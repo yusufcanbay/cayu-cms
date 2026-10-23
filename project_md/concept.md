@@ -98,10 +98,10 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - [ ] Name/Marke auf Verfügbarkeit prüfen (GitHub, DPMA/EUIPO, Domain)
 - [x] Datenbank → PostgreSQL (wie Praxisflow; Hibernate Reactive kann kein H2/SQLite produktiv, läuft als Container in Docker Compose mit)
 - [x] Login → Passkeys direkt in Quarkus, kein Keycloak
-- [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)
+- [x] Editor-Datenformat → eigenes Block-JSON, siehe architecture.md
 - [x] Seitenbau → siehe §9
-- [ ] Formulare — Diskussionsstand siehe §10
-- [ ] Anforderungen öffentliche Hand (Kern/optional) — Diskussionsstand siehe §11
+- [x] Formulare → siehe §10
+- [x] Anforderungen öffentliche Hand (Kern/optional) → siehe §11
 - [x] Mehrsprachigkeit + Leichte Sprache → eine Seite, Sprache als Ansicht, siehe §12
 
 ## 9. Seitenbau (entschieden 2026-10-23)
@@ -164,9 +164,9 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 | Varianten pro Komponente | alle | Hintergrund, Ausrichtung, Spaltenzahl |
 | Eigenes CSS | nur Profis, unter „Erweitert“ | feste, dokumentierte Klassennamen; `@import`/externe `url()` gesperrt |
 
-## 10. Formulare (Diskussion, noch nicht entschieden)
+## 10. Formulare (entschieden 2026-10-23)
 
-Stand 2026-10-23. Nutzer sollen eigene Formulare bauen können (Terminanfrage, Mitgliedsantrag,
+Nutzer sollen eigene Formulare bauen können (Terminanfrage, Mitgliedsantrag,
 Rückrufwunsch …) — Basis ist der Form Builder aus Praxisflow, mit mehr Möglichkeiten.
 
 **Einbindung**
@@ -213,11 +213,11 @@ Bilder neu kodieren, PDF nie öffnen, nie öffentlich ablegen, nur als Mail-Anha
 
 **Tests**: Jede Prüfung bekommt einen eigenen Test, der sie gezielt zu umgehen versucht.
 
-## 11. Anforderungen der öffentlichen Hand (Diskussion, noch nicht entschieden)
+## 11. Anforderungen der öffentlichen Hand (entschieden 2026-10-23)
 
-Stand 2026-10-23. Kein Vertrieb an Behörden geplant — aber CaYu soll deren Anforderungen erfüllen
+Kein Vertrieb an Behörden geplant — aber CaYu soll deren Anforderungen erfüllen
 (Qualitätsmaßstab; Behörden können es z. B. über openCode.de selbst einsetzen).
-Barrierefreiheit ist bereits **entschieden** (Leitplanke 6 in CLAUDE.md).
+Barrierefreiheit ist Leitplanke 6 in CLAUDE.md.
 
 **Fest im Kern (für alle)**
 
@@ -227,7 +227,7 @@ Barrierefreiheit ist bereits **entschieden** (Leitplanke 6 in CLAUDE.md).
 - Versionen einer Seite mit Wiederherstellen
 - Protokoll: wer hat wann was geändert/veröffentlicht (nur Ereignisse, keine Inhalte)
 - Suche auf der Website über statischen Index
-- Sprache pro Seite (`lang`) — ermöglicht z. B. Seiten in Leichter Sprache
+- Sprache pro Seite (`lang`) und Leichte Sprache — umgesetzt als Ansichten, siehe §12
 
 **Optional, standardmäßig aus**
 

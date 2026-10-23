@@ -36,20 +36,29 @@ Stand: 2026-10-23
 ## Phase 3 — Sicherheit & Betrieb
 
 - [ ] Login mit Passkeys (WebAuthn), Rollen ADMIN/EDITOR
-- [ ] Kontaktformular → Mail (Honeypot, Rate-Limit)
+- [ ] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
+      Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
+- [ ] Spam-Schutz ohne Captcha-Dienst: Honeypot, signierter Zeitstempel, Rate-Limit pro IP und Formular
 - [ ] Docker Compose: Caddy + core + PostgreSQL, HTTPS
 - [ ] CSP/Security-Header, E2E-Test „keine externen Ressourcen“
+- [ ] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten, Admin
+- [ ] Editor-Hilfen: Alt-Text-Pflicht, Warnung bei Überschriften-Sprüngen und schwachem Kontrast
+- [ ] Protokoll im Admin anzeigen (audit_event)
 
 ## Phase 4 — Umsteiger & Release
 
 - [ ] WordPress-Import (WXR)
 - [ ] Backup/Export
-- [ ] Impressum-/Datenschutz-Vorlagen
+- [ ] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit
+- [ ] Suche auf der Website über statischen Index
 - [ ] 2 weitere Vorlagen
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo
 - [ ] v0.1 veröffentlichen
 
 ## Später
+
+- Formulare: bedingte Felder, mehrere Schritte, Eingänge speichern (mit automatischem Löschen), Datei-Upload
+- Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
 
 - Revisionen, Vorschau-Links
 - Blöcke: Öffnungszeiten, Team, Termine, FAQ
