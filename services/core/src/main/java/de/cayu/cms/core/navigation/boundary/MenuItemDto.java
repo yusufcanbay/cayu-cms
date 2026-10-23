@@ -1,0 +1,22 @@
+package de.cayu.cms.core.navigation.boundary;
+
+import de.cayu.cms.core.common.Languages;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Menu entry: label per language view and either a page or a URL (exactly one).
+ */
+public record MenuItemDto(
+        @NotEmpty @Size(max = 20)
+        Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotBlank @Size(max = 100) String> labels,
+        UUID pageId,
+        @Size(max = 1000) String url
+) {
+}

@@ -24,6 +24,11 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 
 # Tests
 ./gradlew test
+
+# Docker (PostgreSQL + core + Caddy) → http://localhost:8480
+scripts/docker.sh up      # bauen + starten
+scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache)
+scripts/docker.sh reset   # alles löschen
 ```
 
 ## Projekt-Struktur
@@ -33,8 +38,10 @@ CaYuCms/
 ├── services/
 │   ├── core/           → Quarkus-Service (Port 8090) — Content-API, Medien, Generator, Login
 │   ├── admin-gui/      → (geplant) Editor + Verwaltung (Vanilla JS + Rollup)
-│   ├── themes/         → (geplant) Vorlagen (Qute-Templates + CSS auf Tokens)
+│   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens), erstes: klar
 │   └── design-system/  → Material Design 3: Tokens + Bausteine (übernommen von Praxisflow)
+├── docker/           → docker-compose.yml + Caddyfile
+├── scripts/          → docker.sh, demo.py
 ├── buildSrc/           → Java-Conventions (Java 25, Gruppe de.cayu.cms)
 ├── gradle/             → Version Catalog
 └── project_md/         → Alle Dokumentationsdateien

@@ -1,0 +1,19 @@
+# core as JVM image. Build first: ./gradlew :services:core:build -x test (scripts/docker.sh does this)
+FROM eclipse-temurin:25-jre
+
+WORKDIR /deployments
+COPY build/quarkus-app/lib/ lib/
+COPY build/quarkus-app/*.jar ./
+COPY build/quarkus-app/app/ app/
+COPY build/quarkus-app/quarkus/ quarkus/
+
+# Folders for the generated website and the media — owned by the app user, so fresh Docker volumes are writable
+RUN mkdir -p /srv/site /srv/media && chown -R 1001:1001 /srv/site /srv/media
+
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+ENV CAYU_SITE_DIR=/srv/site
+ENV CAYU_MEDIA_DIR=/srv/media
+
+EXPOSE 8090
+USER 1001
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar quarkus-run.jar"]

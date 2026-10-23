@@ -24,6 +24,7 @@ Stand: 2026-10-23
 
 ## Phase 2 — Admin-Oberfläche
 
+- [x] API für Website-Einstellungen, Startseite, Menüs (`/api/admin/settings/*`, `/api/admin/menus/*`)
 - [ ] Komponenten Welle 2 (Team, FAQ, Galerie, Zitat, Trennlinie, Neueste Beiträge, Karte, Video)
 - [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
 - [ ] Navigations-Varianten: oben, oben zentriert, seitlich links, immer Hamburger
@@ -40,7 +41,8 @@ Stand: 2026-10-23
 - [ ] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
       Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
 - [ ] Spam-Schutz ohne Captcha-Dienst: Honeypot, signierter Zeitstempel, Rate-Limit pro IP und Formular
-- [ ] Docker Compose: Caddy + core + PostgreSQL, HTTPS
+- [x] Docker Compose: Caddy + core + PostgreSQL, Sicherheits-Header, Admin nur aus privaten Netzen (lokal getestet)
+- [ ] Ein-Befehl-Installation für Server (HTTPS über Let's Encrypt)
 - [ ] CSP/Security-Header, E2E-Test „keine externen Ressourcen“
 - [ ] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten, Admin
 - [ ] Editor-Hilfen: Alt-Text-Pflicht, Warnung bei Überschriften-Sprüngen und schwachem Kontrast

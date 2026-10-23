@@ -11,6 +11,9 @@
 
 .cayu-body {
     margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
     font: var(--md-sys-typescale-body-large);
@@ -177,8 +180,9 @@ summary:focus-visible {
 
 /* ── Main + page title ─────────────────────────────────────────────────────── */
 
+/* Grows so the footer sits at the bottom of short pages; blocks bring their own spacing */
 .cayu-main {
-    padding-bottom: var(--pf-space-8);
+    flex: 1;
 }
 
 .cayu-main:focus {
@@ -230,6 +234,15 @@ summary:focus-visible {
 .cayu-heading {
     font: var(--md-sys-typescale-headline-small);
     margin: 0 0 var(--pf-space-3);
+}
+
+/* A heading belongs to the block below it */
+.cayu-heading-block {
+    padding-bottom: 0;
+}
+
+.cayu-heading-block + .cayu-block {
+    padding-top: var(--pf-space-2);
 }
 
 .cayu-text > :first-child {

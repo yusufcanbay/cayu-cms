@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Fills a running CaYu CMS with demo content (a small family practice) — only through the admin API.
+
+Usage: python3 scripts/demo.py [base url, default http://localhost:8480]
+Runs again safely: existing demo pages are reused.
+"""
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8480").rstrip("/")
+
+
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(BASE + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request) as response:
+            text = response.read().decode()
+            return json.loads(text) if text else None
+    except urllib.error.HTTPError as error:
+        raise SystemExit(f"{method} {path} → {error.code}: {error.read().decode()}")
+
+
+def wait_for_core():
+    for _ in range(60):
+        try:
+            call("GET", "/api/admin/settings/site")
+            return
+        except (SystemExit, urllib.error.URLError):
+            time.sleep(2)
+    raise SystemExit("core is not reachable at " + BASE)
+
+
+def t(de, en=None, easy=None):
+    """Translatable text."""
+    value = {"de": de}
+    if en:
+        value["en"] = en
+    if easy:
+        value["de-x-easy"] = easy
+    return value
+
+
+def page(slug, translations, blocks):
+    existing = [p for p in call("GET", "/api/admin/pages?type=PAGE") if p["translations"].get("de", {}).get("slug") == slug]
+    if existing:
+        current = call("GET", f"/api/admin/pages/{existing[0]['id']}")
+        saved = call("PUT", f"/api/admin/pages/{current['id']}",
+                     {"translations": translations, "content": {"blocks": blocks}, "version": current["version"]})
+    else:
+        saved = call("POST", "/api/admin/pages", {"type": "PAGE", "translations": translations, "content": {"blocks": blocks}})
+    call("POST", f"/api/admin/pages/{saved['id']}/publish")
+    return saved["id"]
+
+
+HOURS = {"type": "opening-hours", "id": "hours", "data": {
+    "heading": t("Sprechzeiten", "Opening hours", "Wann wir offen sind"),
+    "days": [
+        {"day": "mon", "from": "08:00", "to": "12:00", "from2": "15:00", "to2": "18:00"},
+        {"day": "tue", "from": "08:00", "to": "12:00", "from2": "15:00", "to2": "18:00"},
+        {"day": "wed", "from": "08:00", "to": "12:00"},
+        {"day": "thu", "from": "08:00", "to": "12:00", "from2": "15:00", "to2": "18:00"},
+        {"day": "fri", "from": "08:00", "to": "12:00"},
+    ],
+    "note": t("Termine nach Vereinbarung. In Notfällen außerhalb der Sprechzeiten: 116 117.",
+              "Appointments by arrangement. Emergencies outside opening hours: 116 117.",
+              "Bitte machen Sie einen Termin.\nIm Notfall rufen Sie an: 116 117."),
+}}
+
+CONTACT = {"type": "contact-box", "id": "contact", "data": {
+    "heading": t("So erreichen Sie uns", "How to reach us", "So finden Sie uns"),
+    "name": "Hausarztpraxis Dr. Muster",
+    "street": "Lindenstraße 12",
+    "postalCode": "12345",
+    "city": "Musterstadt",
+    "phone": "+49 1234 56789",
+    "email": "praxis@example.org",
+}}
+
+
+def main():
+    wait_for_core()
+    call("PUT", "/api/admin/settings/site", {
+        "name": "Hausarztpraxis Dr. Muster", "defaultLanguage": "de",
+        "languages": ["de", "en"], "easyLanguages": ["de"], "theme": "klar"})
+
+    home = page("start", {
+        "de": {"slug": "start", "title": "Willkommen", "description": "Ihre Hausarztpraxis in Musterstadt."},
+        "en": {"slug": "home", "title": "Welcome", "description": "Your family practice in Musterstadt."},
+        "de-x-easy": {"title": "Willkommen"},
+    }, [
+        {"type": "hero", "id": "hero", "data": {
+            "heading": t("Ihre Hausarztpraxis in Musterstadt", "Your family practice in Musterstadt",
+                         "Wir sind Ihre Ärzte in Musterstadt"),
+            "text": t("Persönlich, nah und mit Zeit für Sie — seit über 20 Jahren.",
+                      "Personal, close by and with time for you — for more than 20 years.",
+                      "Wir helfen Ihnen, wenn Sie krank sind.\nWir nehmen uns Zeit für Sie."),
+            "buttonLabel": t("Termin vereinbaren", "Make an appointment", "Termin machen"),
+            "buttonLink": "tel:+49123456789"}},
+        {"type": "cards", "id": "services", "data": {
+            "heading": t("Unsere Leistungen", "Our services", "Das machen wir"),
+            "items": [
+                {"title": t("Vorsorge", "Check-ups", "Untersuchung"),
+                 "text": t("Check-up ab 35, Krebsvorsorge und Hautkrebs-Screening.",
+                           "Check-up from 35, cancer screening and skin cancer screening.",
+                           "Wir schauen, ob Sie gesund sind."),
+                 "link": "/leistungen/", "linkLabel": t("Mehr zur Vorsorge", "More about check-ups", "Mehr lesen")},
+                {"title": t("Impfungen", "Vaccinations", "Impfen"),
+                 "text": t("Alle Standardimpfungen sowie Reiseimpfungen.",
+                           "All standard and travel vaccinations.",
+                           "Eine Impfung schützt Sie vor Krankheiten.")},
+                {"title": t("Hausbesuche", "Home visits", "Wir kommen zu Ihnen"),
+                 "text": t("Für Patientinnen und Patienten, die nicht in die Praxis kommen können.",
+                           "For patients who cannot come to the practice.",
+                           "Sie können nicht kommen?\nDann kommen wir zu Ihnen nach Hause.")},
+            ]}},
+        HOURS,
+        CONTACT,
+        {"type": "call-to-action", "id": "cta", "data": {
+            "heading": t("Fragen? Rufen Sie uns an.", "Questions? Give us a call.", "Haben Sie Fragen?"),
+            "text": t("Unser Team hilft Ihnen gern weiter.", "Our team is happy to help.", "Rufen Sie uns an.\nWir helfen Ihnen gern."),
+            "buttonLabel": t("+49 1234 56789"),
+            "buttonLink": "tel:+49123456789"},
+         "options": {"background": "primary"}},
+    ])
+
+    services = page("leistungen", {
+        "de": {"slug": "leistungen", "title": "Leistungen"},
+        "en": {"slug": "services", "title": "Services"},
+    }, [
+        {"type": "text", "id": "intro", "data": {"text": t(
+            "<p>Als Hausarztpraxis sind wir Ihre <strong>erste Anlaufstelle</strong> bei allen gesundheitlichen Fragen.</p>",
+            "<p>As a family practice we are your <strong>first point of contact</strong> for all health questions.</p>")}},
+        {"type": "heading", "id": "h-prevention", "data": {"text": t("Vorsorge", "Check-ups")}},
+        {"type": "text", "id": "prevention", "data": {"text": t(
+            "<ul><li>Check-up ab 35</li><li>Krebsvorsorge</li><li>Hautkrebs-Screening</li></ul>",
+            "<ul><li>Check-up from 35</li><li>Cancer screening</li><li>Skin cancer screening</li></ul>")}},
+        {"type": "button", "id": "to-contact", "data": {"label": t("Termin vereinbaren", "Make an appointment"),
+                                                         "link": "/kontakt/"}},
+    ])
+
+    contact = page("kontakt", {
+        "de": {"slug": "kontakt", "title": "Kontakt"},
+        "en": {"slug": "contact", "title": "Contact"},
+    }, [CONTACT, HOURS])
+
+    imprint = page("impressum", {"de": {"slug": "impressum", "title": "Impressum"}}, [
+        {"type": "text", "id": "imprint", "data": {"text": t(
+            "<p>Hausarztpraxis Dr. Muster<br>Lindenstraße 12<br>12345 Musterstadt</p>"
+            "<p>Demo-Inhalt — keine echte Praxis.</p>")}},
+    ])
+
+    call("PUT", "/api/admin/settings/home-page", {"pageId": home})
+    call("PUT", "/api/admin/menus/MAIN", [
+        {"labels": {"de": "Start", "en": "Home"}, "pageId": home},
+        {"labels": {"de": "Leistungen", "en": "Services"}, "pageId": services},
+        {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact},
+    ])
+    call("PUT", "/api/admin/menus/FOOTER", [
+        {"labels": {"de": "Impressum", "en": "Legal notice"}, "pageId": imprint},
+    ])
+    print(f"Demo fertig: {BASE}/  ·  {BASE}/en/  ·  {BASE}/leichte-sprache/")
+
+
+if __name__ == "__main__":
+    main()

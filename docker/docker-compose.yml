@@ -1,0 +1,66 @@
+# CaYu CMS: PostgreSQL + core + Caddy. Locally: scripts/docker.sh → http://localhost:8480
+# Production (later one-command install): set CAYU_SITE=meine-praxis.de, CAYU_BASE_URL=https://meine-praxis.de,
+# CAYU_HTTP_PORT=80, CAYU_HTTPS_PORT=443 and a real CAYU_DB_PASSWORD in docker/.env — Caddy then gets the
+# HTTPS certificate from Let's Encrypt by itself.
+name: cayu
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: cayu
+      POSTGRES_USER: cayu
+      POSTGRES_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cayu"]
+      interval: 2s
+      retries: 30
+    # Not published: only core talks to the database
+    restart: unless-stopped
+
+  core:
+    build:
+      context: ../services/core
+      dockerfile: src/main/docker/Dockerfile.jvm
+    image: cayu/core:local
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CAYU_DB_REACTIVE_URL: vertx-reactive:postgresql://db:5432/cayu
+      CAYU_DB_JDBC_URL: jdbc:postgresql://db:5432/cayu
+      CAYU_DB_USER: cayu
+      CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
+      CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
+    volumes:
+      - site:/srv/site
+      - media:/srv/media
+    # Not published: reachable only through Caddy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      - core
+    environment:
+      # Site address: ":80" = any host over HTTP (local); a domain = automatic HTTPS (production)
+      CAYU_SITE: ${CAYU_SITE:-:80}
+    ports:
+      - "${CAYU_HTTP_PORT:-8480}:80"
+      - "${CAYU_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Caddy only reads the website — core writes it
+      - site:/srv/site:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  db:
+  site:
+  media:
+  caddy_data:
+  caddy_config:

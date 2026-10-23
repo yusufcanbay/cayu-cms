@@ -205,8 +205,19 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 ## Betrieb
 
-- `docker compose up` → Caddy + core + PostgreSQL, Volumes für `site/`, Medien und DB
-- HTTPS über Caddy (Let's Encrypt), Setup wie Praxisflow
+- `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest
+  nur), `media`, Caddy-Daten. DB und core sind nicht veröffentlicht, alles läuft über Caddy.
+- Lokal: `scripts/docker.sh up` → http://localhost:8480, `scripts/docker.sh demo` füllt Demo-Inhalte über die
+  Admin-API.
+- Produktion: in `docker/.env` `CAYU_SITE=<domain>`, `CAYU_BASE_URL=https://<domain>`, `CAYU_HTTP_PORT=80`,
+  `CAYU_HTTPS_PORT=443`, eigenes `CAYU_DB_PASSWORD` → Caddy holt das Zertifikat selbst (Let's Encrypt).
+  Das Ein-Befehl-Installationsskript folgt in Phase 3.
+- **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/api/admin/*` → core;
+  sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`), `X-Frame-Options DENY`, `nosniff`,
+  Referrer-/Permissions-Policy, HSTS bei HTTPS, kein `Server`-Header.
+- **Bis zum Login (Phase 3)** sperrt Caddy `/admin` und `/api/admin` für alles außer privaten Netzen
+  (dieser Rechner, LAN, VPN).
+- Beim ersten Start ohne Website erzeugt core sie einmal (`SiteStartup`).
 - Backup = DB-Export + Medien + `site/` als ein Archiv
 
 ## Ports
@@ -214,6 +225,7 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 | Service | Port |
 |---|---|
 | core (dev) | 8090 |
+| Docker (Caddy) | 8480 (HTTP), 8443 (HTTPS) |
 | admin-gui (dev) | 3090 |
 
 Bewusst andere Ports als Praxisflow (8080/8081/3000/3001), damit beide parallel laufen.

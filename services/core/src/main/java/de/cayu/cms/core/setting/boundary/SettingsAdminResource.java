@@ -1,0 +1,53 @@
+package de.cayu.cms.core.setting.boundary;
+
+import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import io.smallrye.mutiny.Uni;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+/**
+ * Site settings. Every change rebuilds the website. Access control follows with the login (phase 3).
+ */
+@Path("/api/admin/settings")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class SettingsAdminResource {
+
+    @Inject
+    SiteSettingsService siteSettingsService;
+
+    @Inject
+    SiteGenerator siteGenerator;
+
+    @GET
+    @Path("/site")
+    public Uni<SiteSettingsDto> getSite() {
+        return this.siteSettingsService.getSite();
+    }
+
+    @PUT
+    @Path("/site")
+    public Uni<SiteSettingsDto> saveSite(@NotNull @Valid final SiteSettingsDto dto) {
+        return this.siteSettingsService.saveSite(dto).call(this.siteGenerator::generate);
+    }
+
+    @GET
+    @Path("/home-page")
+    public Uni<HomePageDto> getHomePage() {
+        return this.siteSettingsService.getHomePage();
+    }
+
+    @PUT
+    @Path("/home-page")
+    public Uni<HomePageDto> saveHomePage(@NotNull final HomePageDto dto) {
+        return this.siteSettingsService.saveHomePage(dto).call(this.siteGenerator::generate);
+    }
+}

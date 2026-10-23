@@ -1,0 +1,49 @@
+# Public website = static files from core's generator. Only /api/admin/* goes to core.
+{
+	admin off
+}
+
+{$CAYU_SITE} {
+	encode zstd gzip
+
+	# Strict headers: only own resources, no framing, no tracking APIs
+	header {
+		Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	header /assets/* Cache-Control "public, max-age=604800"
+	header /media/* Cache-Control "public, max-age=604800"
+
+	# No login yet (comes with phase 3): admin only from private networks (this machine, LAN, VPN)
+	@adminFromOutside {
+		path /admin /admin/* /api/admin/*
+		not remote_ip private_ranges
+	}
+	respond @adminFromOutside 403
+
+	handle /api/admin/* {
+		reverse_proxy core:8090
+	}
+
+	# Nothing else under /api is public yet (contact form follows in phase 3)
+	handle /api/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv/site/current
+		file_server
+	}
+
+	handle_errors 404 {
+		root * /srv/site/current
+		rewrite * /404.html
+		file_server
+	}
+}
