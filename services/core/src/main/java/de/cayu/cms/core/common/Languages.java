@@ -1,5 +1,7 @@
 package de.cayu.cms.core.common;
 
+import java.util.List;
+
 /**
  * Language keys of content views. A key is a language ({@code "de"}, {@code "en"}, {@code "pt-BR"}) or its
  * easy-language variant ({@code "de-x-easy"} = Leichte Sprache, {@code "en-x-easy"} = Easy Read). The variant
@@ -14,6 +16,12 @@ public final class Languages {
     public static final String LANGUAGE_PATTERN = "^[a-z]{2,3}(-[A-Z]{2})?$";
 
     private static final String EASY_SUFFIX = "-x-easy";
+
+    /** Languages with website texts ({@code messages/site_<language>.properties}) — only these can be switched on. */
+    public static final List<String> SUPPORTED = List.of("de", "en", "tr", "fr", "es", "it", "pl");
+
+    /** Languages with an easy-language variant: Leichte Sprache, Easy Read. */
+    public static final List<String> EASY_SUPPORTED = List.of("de", "en");
 
     private Languages() {
     }

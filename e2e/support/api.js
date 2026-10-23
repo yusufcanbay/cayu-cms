@@ -45,3 +45,7 @@ export const deleteMedia = (id) => call('DELETE', `/api/admin/media/${id}`);
 
 export const findMediaByName = async (fileName) =>
     (await call('GET', '/api/admin/media')).find((media) => media.fileName === fileName) ?? null;
+
+export const loadSite = () => call('GET', '/api/admin/settings/site');
+
+export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);

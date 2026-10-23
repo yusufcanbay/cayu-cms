@@ -124,6 +124,25 @@ class SiteGeneratorTest {
     }
 
     @Test
+    void frenchPageGetsFrenchWebsiteTexts() throws IOException {
+        TestSettings.put("site", """
+                {"name": "Praxis Muster", "defaultLanguage": "de", "languages": ["de", "en", "fr"], "easyLanguages": ["de"]}""");
+        try {
+            final String id = this.createPage(Map.of(
+                    "de", this.translation("gen-preise", "Preise"),
+                    "fr", this.translation("gen-prix", "Prix")), List.of(
+                    Map.of("type", "opening-hours", "id", "o1", "data", Map.of("days", List.of(Map.of("day", "mon", "from", "08:00", "to", "12:00"))))));
+            this.publish(id);
+
+            final String html = this.read("fr/gen-prix/index.html");
+            assertThat(html).contains("<html lang=\"fr\">").contains("Aller au contenu").contains("<th scope=\"row\">Lundi</th>");
+            assertThat(html).contains(">Français</a>");
+        } finally {
+            TestSettings.siteWithLanguages();
+        }
+    }
+
+    @Test
     void untranslatedLanguageIsNotOffered() throws IOException {
         final String id = this.createPage(Map.of("de", this.translation("gen-nur-deutsch", "Nur Deutsch")), List.of());
         this.publish(id);

@@ -32,3 +32,13 @@ export function publicPath(page, defaultLanguage, homePageId) {
     }
     return page.type === 'POST' ? `/blog/${slug}/` : `/${slug}/`;
 }
+
+/** Name of a language in that language, e.g. "de" → "Deutsch", "fr" → "Français" (from the browser, no texts needed). */
+export function languageName(code) {
+    try {
+        const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+        return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+    } catch {
+        return code;
+    }
+}

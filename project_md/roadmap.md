@@ -27,7 +27,6 @@ Stand: 2026-10-23
 - [x] API für Website-Einstellungen, Startseite, Menüs (`/api/admin/settings/*`, `/api/admin/menus/*`)
 - [ ] Komponenten Welle 2 (Team, FAQ, Galerie, Zitat, Trennlinie, Neueste Beiträge, Karte, Video)
 - [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
-- [ ] Navigations-Varianten: oben, oben zentriert, seitlich links, immer Hamburger
 
 - [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow
 - [x] Seitenliste: Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, „Neue Seite“
@@ -37,8 +36,9 @@ Stand: 2026-10-23
 - [ ] Versionen im Editor anzeigen und wiederherstellen
 - [x] Medienverwaltung (Upload mit Magic-Bytes, neu kodieren, EXIF-Drehung, Versionen + srcset, Alt-Texte pro Sprache, Bildauswahl im Editor)
 - [ ] WebP-Ausgabe (native libwebp)
-- [ ] Menü + Footer
-- [ ] Design-Einstellungen (Logo, Farben, Schrift, Vorlage)
+- [x] Menü + Footer (Oberfläche)
+- [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
+- [ ] Design-Einstellungen (Navigation-Variante, Farben, Logo, Schrift)
 
 ## Phase 3 — Sicherheit & Betrieb
 

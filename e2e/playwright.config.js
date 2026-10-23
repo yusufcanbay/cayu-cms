@@ -18,7 +18,15 @@ export default defineConfig({
         screenshot: 'only-on-failure',
     },
     projects: [
-        { name: 'chrome',  use: { ...devices['Desktop Chrome'],  locale: 'de-DE' } },
-        { name: 'firefox', use: { ...devices['Desktop Firefox'], locale: 'de-DE' } },
+        { name: 'chrome',  use: { ...devices['Desktop Chrome'],  locale: 'de-DE' }, testIgnore: /site-wide/ },
+        { name: 'firefox', use: { ...devices['Desktop Firefox'], locale: 'de-DE' }, testIgnore: /site-wide/ },
+        // Tests that change the whole website (settings, menus) run alone, after all others
+        {
+            name: 'site-wide',
+            use: { ...devices['Desktop Chrome'], locale: 'de-DE' },
+            testMatch: /site-wide/,
+            dependencies: ['chrome', 'firefox'],
+            fullyParallel: false,
+        },
     ],
 });

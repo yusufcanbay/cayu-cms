@@ -1,5 +1,6 @@
 package de.cayu.cms.core.setting.boundary;
 
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.smallrye.mutiny.Uni;
@@ -12,6 +13,9 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * Site settings. Every change rebuilds the website. Access control follows with the login (phase 3).
@@ -37,6 +41,13 @@ public class SettingsAdminResource {
     @Path("/site")
     public Uni<SiteSettingsDto> saveSite(@NotNull @Valid final SiteSettingsDto dto) {
         return this.siteSettingsService.saveSite(dto).call(this.siteGenerator::generate);
+    }
+
+    /** Languages that can be switched on, and those with an easy-language variant. */
+    @GET
+    @Path("/languages")
+    public Map<String, List<String>> getLanguages() {
+        return Map.of("supported", Languages.SUPPORTED, "easySupported", Languages.EASY_SUPPORTED);
     }
 
     @GET

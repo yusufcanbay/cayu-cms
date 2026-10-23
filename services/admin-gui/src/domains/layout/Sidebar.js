@@ -59,6 +59,8 @@ class Sidebar extends BaseElement {
         const items = [
             { href: '/pages', icon: 'file-text', label: get('nav.pages') },
             { href: '/media', icon: 'photo',     label: get('nav.media') },
+            { href: '/menu',  icon: 'list',      label: get('nav.menus') },
+            { href: '/settings', icon: 'settings', label: get('nav.settings') },
         ];
         const overlay = COMPACT.matches && this._expanded;
         return html`

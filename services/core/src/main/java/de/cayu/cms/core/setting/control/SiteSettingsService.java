@@ -70,8 +70,14 @@ public class SiteSettingsService {
             languages.addAll(dto.languages());
         }
         final Set<String> easy = new LinkedHashSet<>(dto.easyLanguages() != null ? dto.easyLanguages() : List.of());
+        if (!Languages.SUPPORTED.containsAll(languages)) {
+            throw ApiErrors.badRequest("settings.languageNotSupported");
+        }
         if (!languages.containsAll(easy)) {
             throw ApiErrors.badRequest("settings.easyLanguageNotEnabled");
+        }
+        if (!Languages.EASY_SUPPORTED.containsAll(easy)) {
+            throw ApiErrors.badRequest("settings.easyLanguageNotSupported");
         }
         final ObjectNode value = this.objectMapper.createObjectNode();
         value.put("name", dto.name().strip());

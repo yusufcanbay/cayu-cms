@@ -44,10 +44,14 @@ test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
     expect(found).toEqual({ pageList: [], newPageDialog: [] });
 });
 
-test('mediaLibraryHasNoAccessibilityViolations', async ({ page }) => {
-    await page.goto('/admin/media');
-    await expect(page.getByRole('heading', { level: 1, name: 'Medien' })).toBeVisible();
-    expect(await violations(page)).toEqual([]);
+test('mediaMenuAndSettingsHaveNoAccessibilityViolations', async ({ page }) => {
+    const found = {};
+    for (const [path, title] of [['/admin/media', 'Medien'], ['/admin/menu', 'Menü'], ['/admin/settings', 'Einstellungen']]) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        found[path] = await violations(page);
+    }
+    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [] });
 });
 
 test('editorHasNoAccessibilityViolations', async ({ page }) => {

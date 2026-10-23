@@ -54,6 +54,54 @@ class SettingsAdminResourceTest {
     }
 
     @Test
+    void onlyLanguagesWithWebsiteTextsCanBeSwitchedOn() {
+        given().when().get("/api/admin/settings/languages")
+                .then().statusCode(200)
+                .body("supported", contains("de", "en", "tr", "fr", "es", "it", "pl"))
+                .body("easySupported", contains("de", "en"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("name", "X", "defaultLanguage", "de", "languages", List.of("nl")))
+                .when().put("/api/admin/settings/site")
+                .then().statusCode(400).body("code", is("settings.languageNotSupported"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("name", "X", "defaultLanguage", "de", "languages", List.of("fr"), "easyLanguages", List.of("fr")))
+                .when().put("/api/admin/settings/site")
+                .then().statusCode(400).body("code", is("settings.easyLanguageNotSupported"));
+    }
+
+    @Test
+    void pageKeepsTextsOfALanguageThatWasSwitchedOff() {
+        final Map<String, Object> de = new HashMap<>();
+        de.put("slug", "aus-geschaltet");
+        de.put("title", "Ausgeschaltet");
+        final Map<String, Object> en = new HashMap<>();
+        en.put("slug", "switched-off");
+        en.put("title", "Switched off");
+        final Map<String, Object> block = Map.of("type", "heading", "id", "b1", "data", Map.of("text", Map.of("de", "Hallo", "en", "Hello")));
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", de, "en", en), "content", Map.of("blocks", List.of(block))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+
+        given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Nur Deutsch", "defaultLanguage", "de", "languages", List.of("de")))
+                .when().put("/api/admin/settings/site").then().statusCode(200);
+
+        // still editable with its English texts
+        given().contentType(ContentType.JSON)
+                .body(Map.of("translations", Map.of("de", de, "en", en), "content", Map.of("blocks", List.of(block)), "version", 0))
+                .when().put("/api/admin/pages/" + id)
+                .then().statusCode(200).body("content.blocks[0].data.text.en", is("Hello"));
+        // but no new language that is switched off
+        final Map<String, Object> fr = new HashMap<>();
+        fr.put("slug", "eteint");
+        fr.put("title", "Éteint");
+        given().contentType(ContentType.JSON)
+                .body(Map.of("translations", Map.of("de", de, "en", en, "fr", fr), "content", Map.of("blocks", List.of(block)), "version", 1))
+                .when().put("/api/admin/pages/" + id)
+                .then().statusCode(400).body("code", is("page.languageNotEnabled"));
+    }
+
+    @Test
     void homePageMustExist() {
         given().contentType(ContentType.JSON)
                 .body(Map.of("pageId", "0192f3c4-0000-7000-8000-000000000000"))

@@ -60,6 +60,9 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - Domänen-Ordner wie Praxisflow: `domains/<bereich>/boundary` (Seiten, Dialoge) und `control` (API-Aufrufe).
 - Seitenliste (`/admin/pages`) mit Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, Dialog „Neue Seite“
   (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
+- **Menü** (`/admin/menu`): Hauptmenü und Fußzeile, Einträge mit Seite oder Link, Beschriftung pro Sprache
+  (Leichte Sprache fällt auf ihre Sprache zurück), Reihenfolge mit ↑ ↓, Speichern pro Menü.
+- **Einstellungen** (`/admin/settings`): Name, Startseite, Hauptsprache, weitere Sprachen, Leichte Sprache.
 - **Editor** (`/admin/pages/:id`):
   - `GET /api/admin/pages/{id}/preview?view=` rendert den Entwurf mit dem echten Theme plus Markierungen
     (`EditMarks`: `data-cayu-block`, `data-cayu-field="items[1].title"`), leere Felder werden mit ausgegeben.
@@ -116,7 +119,11 @@ User-Tabelle (Phase 3) kommt.
 - Schlüssel einer Ansicht: Sprache (`de`, `en`, `pt-BR`) oder ihre Variante in Leichter Sprache
   (`de-x-easy`, gültiges BCP-47, HTML bleibt `lang="de"`). Helfer: `common.Languages`.
 - Website-Sprachen in `site = {"name", "defaultLanguage", "languages": [...], "easyLanguages": [...]}`.
-  Ohne Einstellung: nur Deutsch.
+  Ohne Einstellung: nur Deutsch. Einschaltbar sind nur Sprachen mit Website-Texten (`Languages.SUPPORTED`:
+  de, en, tr, fr, es, it, pl — je `messages/site_<sprache>.properties`); Leichte Sprache nur für de und en.
+  Rechts-nach-links-Sprachen (z. B. Arabisch) brauchen erst `dir="rtl"` im Theme.
+- Wird eine Sprache ausgeschaltet, behalten Seiten ihre Texte darin (bleiben bearbeitbar), sie erscheinen nur
+  nicht mehr auf der Website; neue Ansichten gehen nur in eingeschalteten Sprachen.
 - Aufbau (`content` = `{"blocks": [...]}`) gibt es einmal; Texte in Blöcken pro Ansicht:
   `"text": {"de": "...", "en": "...", "de-x-easy": "..."}`. Block-Feld `show` = `all|normal|easy`.
 - Titel/Beschreibung pro Ansicht in `page_translation` (Entwurf + veröffentlicht); Adresse (`slug`)

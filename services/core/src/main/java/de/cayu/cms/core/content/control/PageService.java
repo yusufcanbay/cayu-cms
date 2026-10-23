@@ -83,7 +83,7 @@ public class PageService {
 
     @WithTransaction
     public Uni<PageDto> create(final PageCreateDto dto) {
-        return this.checkTranslations(dto.type(), dto.translations(), null)
+        return this.checkTranslations(dto.type(), dto.translations(), null, Set.of())
                 .flatMap(languages -> {
                     final JsonNode content = this.contentValidator.validate(
                             dto.content() != null ? dto.content() : this.emptyContent(), null, languages.views());
@@ -107,10 +107,11 @@ public class PageService {
                         throw ApiErrors.conflict("versionConflict");
                     }
                 })
-                .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId())
+                .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId(),
+                                page.getTranslations().keySet())
                         .invoke(languages -> {
                             final JsonNode content = this.contentValidator.validate(dto.content(), page.getContent(),
-                                    languages.views());
+                                    this.editableViews(languages, page));
                             this.applyTranslations(page, dto.translations());
                             page.setContent(content);
                         }))
@@ -215,11 +216,11 @@ public class PageService {
                 .flatMap(revision -> {
                     final Page page = revision.getPage();
                     final Map<String, TranslationDto> translations = this.translationsFromJson(revision.getTranslations());
-                    return this.checkTranslations(page.getType(), translations, page.getId())
+                    return this.checkTranslations(page.getType(), translations, page.getId(), page.getTranslations().keySet())
                             .map(languages -> {
                                 // the revision itself counts as "stored", so blocks of unknown types are kept
                                 final JsonNode content = this.contentValidator.validate(revision.getContent(),
-                                        revision.getContent(), languages.views());
+                                        revision.getContent(), this.editableViews(languages, page));
                                 this.applyTranslations(page, translations);
                                 page.setContent(content);
                                 return page;
@@ -245,10 +246,14 @@ public class PageService {
      * Language views must be switched on for the site; languages need a slug, easy-language variants must not
      * have one and need their language; slugs must be free and not reserved.
      */
+    /**
+     * @param existing views the page already has — they stay editable even if their language was switched off for
+     *                 the site (they are just not published then); new views must be switched on
+     */
     private Uni<SiteLanguages> checkTranslations(final PageType type, final Map<String, TranslationDto> translations,
-                                                 final UUID excludeId) {
+                                                 final UUID excludeId, final Set<String> existing) {
         return this.siteSettingsService.languages()
-                .invoke(languages -> this.checkTranslationRules(type, translations, languages))
+                .invoke(languages -> this.checkTranslationRules(type, translations, languages, existing))
                 .call(languages -> Multi.createFrom().iterable(translations.entrySet())
                         .filter(entry -> !Languages.isEasy(entry.getKey()))
                         .onItem().transformToUniAndConcatenate(entry ->
@@ -262,11 +267,11 @@ public class PageService {
     }
 
     private void checkTranslationRules(final PageType type, final Map<String, TranslationDto> translations,
-                                       final SiteLanguages languages) {
+                                       final SiteLanguages languages, final Set<String> existing) {
         for (final Map.Entry<String, TranslationDto> entry : translations.entrySet()) {
             final String language = entry.getKey();
             final String slug = entry.getValue().slug();
-            if (!languages.allows(language)) {
+            if (!languages.allows(language) && !existing.contains(language)) {
                 throw ApiErrors.badRequest("page.languageNotEnabled");
             }
             if (Languages.isEasy(language)) {
@@ -285,6 +290,13 @@ public class PageService {
                 throw ApiErrors.badRequest("page.slugReserved");
             }
         }
+    }
+
+    /** Views whose texts may appear in blocks: those of the site plus those the page already has. */
+    private Set<String> editableViews(final SiteLanguages languages, final Page page) {
+        final Set<String> views = new HashSet<>(languages.views());
+        views.addAll(page.getTranslations().keySet());
+        return views;
     }
 
     /** Replaces the draft texts; the published texts of existing views stay until the next publish. */
