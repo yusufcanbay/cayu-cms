@@ -46,12 +46,22 @@ test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
 
 test('mediaMenuAndSettingsHaveNoAccessibilityViolations', async ({ page }) => {
     const found = {};
-    for (const [path, title] of [['/admin/media', 'Medien'], ['/admin/menu', 'Menü'], ['/admin/settings', 'Einstellungen'], ['/admin/design', 'Design']]) {
+    for (const [path, title] of [['/admin/media', 'Medien'], ['/admin/menu', 'Menü'], ['/admin/settings', 'Einstellungen'], ['/admin/design', 'Design'], ['/admin/users', 'Benutzer']]) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         found[path] = await violations(page);
     }
-    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [], '/admin/design': [] });
+    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [], '/admin/design': [], '/admin/users': [] });
+});
+
+test.describe('without sign-in', () => {
+    test.use({ extraHTTPHeaders: {} });
+
+    test('loginPageHasNoAccessibilityViolations', async ({ page }) => {
+        await page.goto('/admin/');
+        await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|CaYu CMS einrichten)$/ })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+    });
 });
 
 test('editorHasNoAccessibilityViolations', async ({ page }) => {

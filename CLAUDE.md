@@ -27,7 +27,8 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 
 # Docker (PostgreSQL + core + Caddy) → http://localhost:8480
 scripts/docker.sh up      # bauen + starten
-scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache)
+scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache) — über das Admin-Token
+scripts/docker.sh setup-code   # Code für die erste Admin-Person (Login nur mit Passkey)
 scripts/docker.sh reset   # alles löschen
 scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__init.sql (bis zum ersten Release)
 
@@ -69,7 +70,7 @@ CaYuCms/
 - Keine inline styles im Frontend — immer CSS-Klassen
 - Alle sichtbaren Strings über i18n
 - Design: nur Tokens + Bausteine aus `services/design-system/`, keine festen Farben/Schriftgrößen
-- Admin-REST-Endpunkte immer unter `/api/admin/*`, Seiten-URLs der admin-gui unter `/admin/*`
+- Admin-REST-Endpunkte immer unter `/api/admin/*` mit `@RolesAllowed`, Seiten-URLs der admin-gui unter `/admin/*`
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad
 - Nie .drawio / .*drawio.bkp committen
 - Nie .claude/ committen

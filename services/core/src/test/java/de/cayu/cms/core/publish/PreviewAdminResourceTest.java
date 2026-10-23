@@ -10,6 +10,7 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class PreviewAdminResourceTest {
 
     @Inject

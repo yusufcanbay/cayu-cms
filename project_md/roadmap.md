@@ -44,7 +44,8 @@ Stand: 2026-10-23
 
 ## Phase 3 — Sicherheit & Betrieb
 
-- [ ] Login mit Passkeys (WebAuthn), Rollen ADMIN/EDITOR
+- [x] Login mit Passkeys (WebAuthn), Einrichtungs-Code, Einladungen, Rollen ADMIN/EDITOR, Benutzerverwaltung, Admin-Token für Skripte
+- [ ] Notfallzugang (verlorener Passkey der einzigen Admin-Person) per Kommandozeile
 - [ ] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
       Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
 - [ ] Spam-Schutz ohne Captcha-Dienst: Honeypot, signierter Zeitstempel, Rate-Limit pro IP und Formular

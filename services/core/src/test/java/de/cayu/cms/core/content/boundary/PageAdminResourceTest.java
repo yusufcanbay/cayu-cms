@@ -15,6 +15,7 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEvent;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class PageAdminResourceTest {
 
     private static final String PAGES = "/api/admin/pages";

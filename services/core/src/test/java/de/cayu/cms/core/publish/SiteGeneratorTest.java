@@ -12,6 +12,7 @@ import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
@@ -30,6 +31,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class SiteGeneratorTest {
 
     private static final String PAGES = "/api/admin/pages";

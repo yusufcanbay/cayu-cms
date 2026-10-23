@@ -1,7 +1,7 @@
 # CaYu CMS: PostgreSQL + core + Caddy. Locally: scripts/docker.sh → http://localhost:8480
 # Production (later one-command install): set CAYU_SITE=meine-praxis.de, CAYU_BASE_URL=https://meine-praxis.de,
-# CAYU_HTTP_PORT=80, CAYU_HTTPS_PORT=443 and a real CAYU_DB_PASSWORD in docker/.env — Caddy then gets the
-# HTTPS certificate from Let's Encrypt by itself.
+# CAYU_RP_ID=meine-praxis.de, CAYU_ORIGINS=https://meine-praxis.de, CAYU_HTTP_PORT=80, CAYU_HTTPS_PORT=443, a real
+# CAYU_DB_PASSWORD and CAYU_SESSION_KEY in docker/.env — Caddy then gets the HTTPS certificate by itself.
 name: cayu
 
 services:
@@ -17,6 +17,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U cayu"]
       interval: 2s
       retries: 30
+      # time for crash recovery after an unclean shutdown before health checks count
+      start_period: 60s
     # Not published: only core talks to the database
     restart: unless-stopped
 
@@ -34,6 +36,13 @@ services:
       CAYU_DB_USER: cayu
       CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
       CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
+      # Passkeys are bound to this domain and these addresses of the admin
+      CAYU_RP_ID: ${CAYU_RP_ID:-localhost}
+      CAYU_ORIGINS: ${CAYU_ORIGINS:-http://localhost:8480}
+      # Keeps people signed in across restarts (scripts/docker.sh writes a random one to docker/.env)
+      CAYU_SESSION_KEY: ${CAYU_SESSION_KEY:-}
+      # Optional token for scripts — empty = off
+      CAYU_ADMIN_TOKEN: ${CAYU_ADMIN_TOKEN:-}
     volumes:
       - site:/srv/site
       - media:/srv/media

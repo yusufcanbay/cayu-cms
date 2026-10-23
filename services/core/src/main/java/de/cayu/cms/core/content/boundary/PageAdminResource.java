@@ -5,6 +5,8 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.content.entity.PageType;
 import io.smallrye.mutiny.Uni;
+import de.cayu.cms.core.auth.entity.Role;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -30,6 +32,7 @@ import java.util.UUID;
 @Path("/api/admin/pages")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class PageAdminResource {
 
     @Inject

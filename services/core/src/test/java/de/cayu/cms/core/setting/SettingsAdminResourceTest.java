@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.is;
 
 import de.cayu.cms.core.TestSettings;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class SettingsAdminResourceTest {
 
     @AfterEach

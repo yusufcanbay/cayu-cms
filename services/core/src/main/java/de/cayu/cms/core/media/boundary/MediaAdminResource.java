@@ -6,6 +6,8 @@ import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
+import de.cayu.cms.core.auth.entity.Role;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -35,6 +37,7 @@ import java.util.UUID;
  */
 @Path("/api/admin/media")
 @Produces(MediaType.APPLICATION_JSON)
+@RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class MediaAdminResource {
 
     @Inject

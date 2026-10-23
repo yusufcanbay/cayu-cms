@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.MissingText;
@@ -66,6 +67,9 @@ public class PageService {
 
     @Inject
     AuditService auditService;
+
+    @Inject
+    CurrentUser currentUser;
 
     @Inject
     ObjectMapper objectMapper;
@@ -312,9 +316,9 @@ public class PageService {
 
     /** Writes revision + audit event and flushes, so the returned version is the new one. */
     private Uni<Void> snapshot(final Page page, final RevisionReason reason, final AuditAction action) {
-        // user id follows with the login (phase 3)
         return this.pageRepository.flush()
-                .call(() -> this.pageRevisionRepository.persist(PageRevision.of(page, reason, null)))
+                .call(() -> this.currentUser.id()
+                        .flatMap(userId -> this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId))))
                 .call(() -> this.auditService.record(action, AUDIT_TYPE, page.getId()))
                 .call(() -> this.pageRepository.flush())
                 .replaceWithVoid();

@@ -1,0 +1,72 @@
+package de.cayu.cms.core.auth.control;
+
+import de.cayu.cms.core.auth.entity.Role;
+import io.quarkus.logging.Log;
+import io.quarkus.security.AuthenticationFailedException;
+import io.quarkus.security.identity.IdentityProviderManager;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.identity.request.AuthenticationRequest;
+import io.quarkus.security.runtime.QuarkusPrincipal;
+import io.quarkus.security.runtime.QuarkusSecurityIdentity;
+import io.quarkus.vertx.http.runtime.security.ChallengeData;
+import io.quarkus.vertx.http.runtime.security.HttpAuthenticationMechanism;
+import io.smallrye.mutiny.Uni;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.annotation.Priority;
+import jakarta.enterprise.context.ApplicationScoped;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Optional token for scripts and automation ({@code Authorization: Bearer <token>}), acting as ADMIN.
+ * Off unless {@code cayu.admin-token} is set (at least 32 characters) — equivalent to server access, keep it secret.
+ */
+@ApplicationScoped
+@Priority(2000)
+public class AdminTokenMechanism implements HttpAuthenticationMechanism {
+
+    public static final String PRINCIPAL = "admin-token";
+    private static final int MIN_LENGTH = 32;
+
+    private final byte[] token;
+
+    public AdminTokenMechanism(@ConfigProperty(name = "cayu.admin-token") final Optional<String> token) {
+        final String value = token.map(String::strip).orElse("");
+        if (!value.isEmpty() && value.length() < MIN_LENGTH) {
+            Log.warnf("cayu.admin-token ignored: shorter than %d characters", MIN_LENGTH);
+        }
+        this.token = value.length() >= MIN_LENGTH ? value.getBytes(StandardCharsets.UTF_8) : null;
+    }
+
+    @Override
+    public Uni<SecurityIdentity> authenticate(final RoutingContext context, final IdentityProviderManager identityProviderManager) {
+        final String header = context.request().getHeader("Authorization");
+        if (this.token == null || header == null || !header.startsWith("Bearer ")) {
+            return Uni.createFrom().nullItem();
+        }
+        final byte[] given = header.substring("Bearer ".length()).strip().getBytes(StandardCharsets.UTF_8);
+        // constant time: the comparison must not reveal how many characters were right
+        if (!MessageDigest.isEqual(this.token, given)) {
+            return Uni.createFrom().failure(new AuthenticationFailedException("invalid admin token"));
+        }
+        return Uni.createFrom().item(QuarkusSecurityIdentity.builder()
+                .setPrincipal(new QuarkusPrincipal(PRINCIPAL))
+                .addRole(Role.ADMIN_NAME)
+                .addAttribute(RoleAugmentor.NAME_ATTRIBUTE, "Admin-Token")
+                .build());
+    }
+
+    @Override
+    public Uni<ChallengeData> getChallenge(final RoutingContext context) {
+        return Uni.createFrom().item(new ChallengeData(401, null, null));
+    }
+
+    @Override
+    public Set<Class<? extends AuthenticationRequest>> getCredentialTypes() {
+        return Set.of();
+    }
+}

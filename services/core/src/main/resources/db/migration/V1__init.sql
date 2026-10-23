@@ -1,3 +1,37 @@
+-- People who may sign in. Login only with passkeys (WebAuthn); the WebAuthn user name is the id (no personal data
+-- in the authenticator). role: ADMIN (everything) or EDITOR (pages and media)
+CREATE TABLE app_user (
+    id            UUID          PRIMARY KEY,
+    name          VARCHAR(100)  NOT NULL,
+    role          VARCHAR(10)   NOT NULL,
+    date_created  TIMESTAMPTZ,
+    date_modified TIMESTAMPTZ,
+    version       BIGINT        NOT NULL DEFAULT 0
+);
+
+-- Passkeys of a user (one per device); public key only — the private key never leaves the device
+CREATE TABLE webauthn_credential (
+    credential_id        VARCHAR(1024) PRIMARY KEY,
+    user_id              UUID          NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    public_key           BYTEA         NOT NULL,
+    public_key_algorithm BIGINT        NOT NULL,
+    counter              BIGINT        NOT NULL,
+    aaguid               UUID,
+    date_created         TIMESTAMPTZ   NOT NULL,
+    last_used_at         TIMESTAMPTZ
+);
+
+CREATE INDEX ix_webauthn_credential_user ON webauthn_credential (user_id);
+
+-- One-time invitations to set up a passkey; only the SHA-256 hash of the token is stored
+CREATE TABLE invite (
+    token_hash   VARCHAR(64)  PRIMARY KEY,
+    user_id      UUID         NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    expires_at   TIMESTAMPTZ  NOT NULL,
+    used_at      TIMESTAMPTZ,
+    date_created TIMESTAMPTZ  NOT NULL
+);
+
 -- Pages and blog posts. The structure (content) exists once; texts per view live in page_translation and
 -- inside the blocks as {"de": "...", "en": "...", "de-x-easy": "..."}. content/published_content are JSON
 -- objects {"blocks": [...]} (Hibernate Reactive only binds JSON objects, not arrays).
@@ -37,8 +71,8 @@ CREATE TABLE page_revision (
     reason       VARCHAR(20)  NOT NULL,
     translations JSONB        NOT NULL,
     content      JSONB        NOT NULL,
-    -- Author; FK to the user table follows together with the login (phase 3)
-    user_id      UUID,
+    -- Author (kept as null when the user is removed)
+    user_id      UUID         REFERENCES app_user(id) ON DELETE SET NULL,
     date_created TIMESTAMPTZ  NOT NULL
 );
 
@@ -92,8 +126,8 @@ CREATE TABLE audit_event (
     action       VARCHAR(30)  NOT NULL,
     entity_type  VARCHAR(30)  NOT NULL,
     entity_id    VARCHAR(100) NOT NULL,
-    -- Actor; FK to the user table follows together with the login (phase 3)
-    user_id      UUID,
+    -- Actor (kept as null when the user is removed; null also for the admin token)
+    user_id      UUID         REFERENCES app_user(id) ON DELETE SET NULL,
     occurred_at  TIMESTAMPTZ  NOT NULL
 );
 

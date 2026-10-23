@@ -3,12 +3,22 @@
 #   scripts/docker.sh up      build core and start (default)
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
+#   scripts/docker.sh setup-code   show the one-time code for creating the first admin
 #   scripts/docker.sh down    stop (data stays)
 #   scripts/docker.sh reset   stop and delete all data
 #   scripts/docker.sh fresh   reset + up + demo (needed after a change of V1__init.sql until the first release)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 COMPOSE=(docker compose -f docker/docker-compose.yml)
+
+# Local secrets in docker/.env (not in git): session key and the admin token for scripts and E2E tests
+if [ ! -f docker/.env ]; then
+    {
+        echo "CAYU_SESSION_KEY=$(openssl rand -base64 48 | tr -d '\n')"
+        echo "CAYU_ADMIN_TOKEN=$(openssl rand -hex 32)"
+    } > docker/.env
+    chmod 600 docker/.env
+fi
 
 case "${1:-up}" in
     up)
@@ -36,6 +46,9 @@ case "${1:-up}" in
     logs)
         "${COMPOSE[@]}" logs -f core
         ;;
+    setup-code)
+        "${COMPOSE[@]}" logs --no-log-prefix core 2>&1 | grep -A1 "Einrichtungs-Code" | tail -1 | grep -oE '[A-Z0-9]{16}' || echo "kein Code — es gibt schon eine Admin-Person" >&2
+        ;;
     down)
         "${COMPOSE[@]}" down
         ;;
@@ -43,7 +56,7 @@ case "${1:-up}" in
         "${COMPOSE[@]}" down -v
         ;;
     *)
-        echo "usage: scripts/docker.sh [up|demo|logs|down|reset|fresh]" >&2
+        echo "usage: scripts/docker.sh [up|demo|logs|setup-code|down|reset|fresh]" >&2
         exit 1
         ;;
 esac

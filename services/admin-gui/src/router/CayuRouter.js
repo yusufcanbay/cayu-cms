@@ -5,18 +5,23 @@ import '../domains/media/boundary/MediaPage.js';
 import '../domains/menu/boundary/MenuPage.js';
 import '../domains/settings/boundary/SettingsPage.js';
 import '../domains/design/boundary/DesignPage.js';
+import '../domains/users/boundary/UsersPage.js';
+import { isAdmin } from '../shared/session.js';
 
 export class CayuRouter extends Router {
     constructor(outlet) {
         super(outlet);
+        // Editors only edit pages and media; admin pages lead them back (the backend refuses anyway)
+        const admin = (context, commands) => isAdmin() ? undefined : commands.redirect('/admin/pages');
         this.setRoutes([
             { path: '/admin/',      redirect: '/admin/pages' },
             { path: '/admin/pages',     component: 'cayu-pages-page' },
             { path: '/admin/pages/:id', component: 'cayu-editor-page' },
             { path: '/admin/media',     component: 'cayu-media-page' },
-            { path: '/admin/menu',      component: 'cayu-menu-page' },
-            { path: '/admin/settings',  component: 'cayu-settings-page' },
-            { path: '/admin/design',    component: 'cayu-design-page' },
+            { path: '/admin/menu',      component: 'cayu-menu-page', action: admin },
+            { path: '/admin/settings',  component: 'cayu-settings-page', action: admin },
+            { path: '/admin/design',    component: 'cayu-design-page', action: admin },
+            { path: '/admin/users',     component: 'cayu-users-page', action: admin },
             { path: '(.*)',         redirect: '/admin/pages' },
         ]);
     }

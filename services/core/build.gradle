@@ -13,6 +13,7 @@ dependencies {
     implementation libs.io.quarkus.reactive.pg.client
     implementation libs.io.quarkus.hibernate.validator
     implementation libs.io.quarkus.flyway
+    implementation libs.io.quarkus.security.webauthn
     implementation libs.io.quarkus.jdbc.postgresql
     implementation libs.org.flywaydb.flyway.database.postgresql
     implementation libs.com.github.f4b6a3.uuid.creator
@@ -22,6 +23,8 @@ dependencies {
 
     testImplementation libs.io.quarkus.junit5
     testImplementation libs.io.quarkus.test.hibernate.reactive.panache
+    testImplementation libs.io.quarkus.test.security
+    testImplementation libs.io.quarkus.test.security.webauthn
     testImplementation libs.io.rest.assured
     testImplementation libs.org.assertj.core
     testImplementation libs.org.junit.jupiter.engine

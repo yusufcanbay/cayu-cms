@@ -1,0 +1,77 @@
+package de.cayu.cms.core.auth.boundary;
+
+import de.cayu.cms.core.auth.control.UserIds;
+import de.cayu.cms.core.auth.control.UserService;
+import de.cayu.cms.core.auth.entity.Role;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.smallrye.mutiny.Uni;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * People who may sign in, with invitation links. Admins only.
+ */
+@Path("/api/admin/users")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed(Role.ADMIN_NAME)
+public class UserAdminResource {
+
+    @Inject
+    UserService userService;
+
+    @Inject
+    SecurityIdentity identity;
+
+    @GET
+    public Uni<List<UserDto>> getAll() {
+        return this.userService.findAll(this.me());
+    }
+
+    /** New person; the invitation token is returned only here, once. */
+    @POST
+    public Uni<Response> create(@NotNull @Valid final UserCreateDto dto) {
+        return this.userService.create(dto, this.me())
+                .map(invited -> Response.status(Response.Status.CREATED)
+                        .entity(Map.of("user", invited.user(), "inviteToken", invited.inviteToken())).build());
+    }
+
+    @POST
+    @Path("/{id}/invite")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, String>> invite(@PathParam("id") final UUID id) {
+        return this.userService.invite(id).map(token -> Map.of("inviteToken", token));
+    }
+
+    @PUT
+    @Path("/{id}")
+    public Uni<UserDto> update(@PathParam("id") final UUID id, @NotNull @Valid final UserCreateDto dto) {
+        return this.userService.update(id, dto, this.me());
+    }
+
+    @DELETE
+    @Path("/{id}")
+    public Uni<Response> delete(@PathParam("id") final UUID id) {
+        return this.userService.delete(id, this.me()).map(ignored -> Response.noContent().build());
+    }
+
+    private UUID me() {
+        return UserIds.parse(this.identity.getPrincipal().getName());
+    }
+}

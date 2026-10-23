@@ -1,10 +1,32 @@
 import { html, render } from './libs/lit-html.js';
 import './domains/layout/Sidebar.js';
 import './shared/components/LangSelect.js';
+import './domains/auth/boundary/LoginPage.js';
+import './domains/auth/boundary/InvitePage.js';
+import './domains/auth/boundary/UserMenu.js';
 import { CayuRouter } from './router/CayuRouter.js';
+import { loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
+import { setMe } from './shared/session.js';
 
+/**
+ * Starts the admin: invitation links work without sign-in; otherwise the person must be signed in (passkey) —
+ * if not, the login (or, on a fresh installation, the setup) is shown instead of the admin.
+ */
 class AdminRoot extends HTMLElement {
-    connectedCallback() {
+    async connectedCallback() {
+        if (location.pathname.startsWith('/admin/invite')) {
+            render(html`<cayu-invite-page></cayu-invite-page>`, this);
+            return;
+        }
+        try {
+            setMe(await loadMe());
+        } catch {
+            const { setupRequired } = await loadStatus().catch(() => ({ setupRequired: false }));
+            render(html`<cayu-login-page .setupRequired="${setupRequired}"></cayu-login-page>`, this);
+            return;
+        }
+        // A session that ends while working (expired, person removed) leads back to the login
+        window.addEventListener('cayu-unauthorized', () => location.reload(), { once: true });
         render(html`
             <div class="pf-layout">
                 <cayu-sidebar></cayu-sidebar>
@@ -12,6 +34,7 @@ class AdminRoot extends HTMLElement {
                     <header class="pf-topbar">
                         <div class="pf-topbar__actions">
                             <cayu-lang-select></cayu-lang-select>
+                            <cayu-user-menu></cayu-user-menu>
                         </div>
                     </header>
                     <main id="outlet"></main>

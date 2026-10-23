@@ -2,6 +2,7 @@ import { html } from '../../libs/lit-html.js';
 import BaseElement from '../../BaseElement.js';
 import { get } from '../../App.js';
 import { icon } from '../../shared/icons.js';
+import { isAdmin } from '../../shared/session.js';
 
 // Tablet and smaller: icon rail by default, full navigation opens over the content
 const COMPACT = window.matchMedia('(max-width: 1279px)');
@@ -59,9 +60,12 @@ class Sidebar extends BaseElement {
         const items = [
             { href: '/pages', icon: 'file-text', label: get('nav.pages') },
             { href: '/media', icon: 'photo',     label: get('nav.media') },
-            { href: '/menu',  icon: 'list',      label: get('nav.menus') },
-            { href: '/design',   icon: 'palette',  label: get('nav.design') },
-            { href: '/settings', icon: 'settings', label: get('nav.settings') },
+            ...(isAdmin() ? [
+                { href: '/menu',     icon: 'list',     label: get('nav.menus') },
+                { href: '/design',   icon: 'palette',  label: get('nav.design') },
+                { href: '/settings', icon: 'settings', label: get('nav.settings') },
+                { href: '/users',    icon: 'users',    label: get('nav.users') },
+            ] : []),
         ];
         const overlay = COMPACT.matches && this._expanded;
         return html`

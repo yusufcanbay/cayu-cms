@@ -14,19 +14,19 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}
-	@website not path /admin /admin/* /api/admin/*
+	@website not path /admin /admin/* /api/admin/* /api/auth/* /q/webauthn/*
 	header @website Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	# Admin: same, plus data: images (icons of the design system). The editor preview is a srcdoc frame — not affected by frame-ancestors
-	@admin path /admin /admin/* /api/admin/*
+	@admin path /admin /admin/* /api/admin/* /api/auth/* /q/webauthn/*
 	header @admin Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	@https protocol https
 	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header /assets/* Cache-Control "public, max-age=604800"
 	header /media/* Cache-Control "public, max-age=604800"
 
-	# No login yet (comes with phase 3): admin only from private networks (this machine, LAN, VPN)
+	# Admin only from private networks (this machine, LAN, VPN) — on top of the passkey login, for now
 	@adminFromOutside {
-		path /admin /admin/* /api/admin/*
+		path /admin /admin/* /api/admin/* /api/auth/* /q/webauthn/*
 		not remote_ip private_ranges
 	}
 	respond @adminFromOutside 403
@@ -35,8 +35,16 @@
 		reverse_proxy core:8090
 	}
 
-	# Admin interface (served by core)
+	# Admin interface and sign-in with passkeys (served by core)
 	handle /admin* {
+		reverse_proxy core:8090
+	}
+
+	handle /api/auth/* {
+		reverse_proxy core:8090
+	}
+
+	handle /q/webauthn/* {
 		reverse_proxy core:8090
 	}
 

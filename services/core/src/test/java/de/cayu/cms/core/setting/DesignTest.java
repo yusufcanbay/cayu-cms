@@ -9,6 +9,7 @@ import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class DesignTest {
 
     private static final String DESIGN = "/api/admin/settings/design";

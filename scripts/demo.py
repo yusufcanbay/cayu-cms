@@ -5,6 +5,7 @@ Usage: python3 scripts/demo.py [base url, default http://localhost:8480]
 Runs again safely: existing demo pages are reused.
 """
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -13,10 +14,26 @@ import urllib.request
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8480").rstrip("/")
 
 
+def admin_token():
+    """Admin token for scripts: environment or docker/.env (written by scripts/docker.sh)."""
+    token = os.environ.get("CAYU_ADMIN_TOKEN")
+    env = os.path.join(os.path.dirname(__file__), "..", "docker", ".env")
+    if not token and os.path.exists(env):
+        for line in open(env):
+            if line.startswith("CAYU_ADMIN_TOKEN="):
+                token = line.split("=", 1)[1].strip()
+    if not token:
+        raise SystemExit("no admin token: set CAYU_ADMIN_TOKEN or start with scripts/docker.sh")
+    return token
+
+
+TOKEN = admin_token()
+
+
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(BASE + path, data=data, method=method,
-                                     headers={"Content-Type": "application/json"})
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}"})
     try:
         with urllib.request.urlopen(request) as response:
             text = response.read().decode()

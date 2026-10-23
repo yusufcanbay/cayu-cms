@@ -1,12 +1,14 @@
 /*
  * Test data over the admin API (no GUI clicks where the GUI is not under test).
  */
+import { adminToken } from './token.js';
+
 const BASE = process.env.E2E_URL ?? 'http://localhost:8480';
 
 async function call(method, path, body) {
     const response = await fetch(BASE + path, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken()}` },
         body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!response.ok) {
@@ -53,3 +55,7 @@ export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);
 export const loadDesign = () => call('GET', '/api/admin/settings/design');
 
 export const saveDesign = (design) => call('PUT', '/api/admin/settings/design', design);
+
+export const createUser = (name, role) => call('POST', '/api/admin/users', { name, role });
+
+export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);

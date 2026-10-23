@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.nullValue;
 
 import de.cayu.cms.core.TestSettings;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class ComponentValidationTest {
 
     private static final String PAGES = "/api/admin/pages";

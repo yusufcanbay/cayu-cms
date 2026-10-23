@@ -4,6 +4,8 @@ import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.smallrye.mutiny.Uni;
+import de.cayu.cms.core.auth.entity.Role;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -23,6 +25,7 @@ import java.util.Map;
 @Path("/api/admin/settings")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed(Role.ADMIN_NAME)
 public class SettingsAdminResource {
 
     @Inject
@@ -33,6 +36,7 @@ public class SettingsAdminResource {
 
     @GET
     @Path("/site")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public Uni<SiteSettingsDto> getSite() {
         return this.siteSettingsService.getSite();
     }
@@ -45,6 +49,7 @@ public class SettingsAdminResource {
 
     @GET
     @Path("/design")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public Uni<DesignDto> getDesign() {
         return this.siteSettingsService.getDesign();
     }
@@ -58,6 +63,7 @@ public class SettingsAdminResource {
     /** Keys of the checked colour palettes, in display order. */
     @GET
     @Path("/design/colors")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public List<String> getColors() {
         return SiteSettingsService.paletteKeys();
     }
@@ -65,12 +71,14 @@ public class SettingsAdminResource {
     /** Languages that can be switched on, and those with an easy-language variant. */
     @GET
     @Path("/languages")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public Map<String, List<String>> getLanguages() {
         return Map.of("supported", Languages.SUPPORTED, "easySupported", Languages.EASY_SUPPORTED);
     }
 
     @GET
     @Path("/home-page")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public Uni<HomePageDto> getHomePage() {
         return this.siteSettingsService.getHomePage();
     }

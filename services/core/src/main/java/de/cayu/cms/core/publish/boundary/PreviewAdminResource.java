@@ -8,6 +8,8 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
+import de.cayu.cms.core.auth.entity.Role;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -28,6 +30,7 @@ import java.util.regex.Pattern;
  * itself, so the preview also works without Caddy. Access control follows with the login.
  */
 @Path("/api/admin/preview")
+@RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class PreviewAdminResource {
 
     /** Only the design-system files the theme uses — nothing else from the classpath. */

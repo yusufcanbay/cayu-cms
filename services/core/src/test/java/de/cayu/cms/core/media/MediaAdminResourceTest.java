@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.is;
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 @QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
 class MediaAdminResourceTest {
 
     private static final String MEDIA = "/api/admin/media";

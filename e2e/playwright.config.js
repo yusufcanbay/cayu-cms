@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { adminToken } from './support/token.js';
 
 /*
  * End-to-end tests against the running Docker environment with demo content:
@@ -15,6 +16,8 @@ export default defineConfig({
         baseURL: process.env.E2E_URL ?? 'http://localhost:8480',
         locale: 'de-DE',
         trace: 'retain-on-failure',
+        // Signed in as admin through the admin token (docker/.env); the passkey flow itself has its own test
+        extraHTTPHeaders: { Authorization: `Bearer ${adminToken()}` },
         screenshot: 'only-on-failure',
     },
     projects: [

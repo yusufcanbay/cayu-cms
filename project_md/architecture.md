@@ -41,7 +41,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `design` | Logo, Farben, Schrift, gewählte Vorlage → erzeugt `tokens.css` der Website |
 | `publish` | Generator: rendert alle Seiten mit Qute nach `site/`, Sitemap, robots.txt |
 | `form` | Kontaktformular-Endpunkt → Mail (Quarkus Mailer), Honeypot + Rate-Limit |
-| `auth` | Login mit Passkeys (WebAuthn), Sessions, Rollen ADMIN/EDITOR |
+| `auth` | Login mit Passkeys (WebAuthn), Einladungen, Rollen ADMIN/EDITOR, Admin-Token für Skripte |
 | `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
 | `backup` | Export/Import als Archiv |
 | `audit` | Protokoll: wer hat wann was geändert/veröffentlicht |
@@ -111,8 +111,7 @@ AuditEvent      id, action, entityType, entityId, userId, occurredAt     — nur
 ```
 
 Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_modified`, `version`
-(Optimistic Locking). `userId` in PageRevision/AuditEvent bekommt den Fremdschlüssel, sobald die
-User-Tabelle (Phase 3) kommt.
+(Optimistic Locking). `userId` in PageRevision/AuditEvent verweist auf `app_user` (bleibt beim Entfernen als null).
 
 ### Ansichten (Sprachen + Leichte Sprache) — concept.md §12
 
@@ -248,13 +247,32 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - Logo aus der Medienverwaltung (480-px-Version), mit oder ohne Namen; ohne Namen ist der Name der Alt-Text.
 - Admin `/admin/design`: Farben als echte Radio-Buttons, Skizzen der Varianten, Vorschau der Startseite.
 
+### Anmeldung (`auth`)
+
+- **Nur Passkeys** (Quarkus WebAuthn, discoverable credentials, User Verification Pflicht). WebAuthn-Benutzername =
+  Benutzer-Id (keine persönlichen Daten auf Geräten). Session-Cookie (8 h, SameSite Strict), verschlüsselt mit
+  `CAYU_SESSION_KEY`.
+- **Registrieren nur mit Einladung**: der Registrierungs-Endpunkt der Erweiterung ist aus; `POST /api/auth/register?token=`
+  prüft die Einladung (einmalig, 7 Tage, nur der SHA-256-Hash liegt in der DB) und meldet danach an.
+  Einladungslink `/admin/invite#<token>` — der Token steht im Fragment, erreicht also keine Server-Logs.
+- **Einrichtung**: Solange keine Admin-Person mit Passkey existiert, schreibt core beim Start einen
+  Einrichtungs-Code ins Log (`scripts/docker.sh setup-code`); damit wird eine Admin-Person angelegt. Ein abgebrochener
+  Versuch oder früh eingeladene Redakteure sperren nichts aus.
+- **Rollen** kommen bei jeder Anfrage aus der DB (`RoleAugmentor`) — entfernte Personen oder geänderte Rollen wirken
+  sofort. ADMIN: alles; EDITOR: Seiten, Medien (Einstellungen nur lesen). Immer mindestens eine Admin-Person, niemand
+  entfernt sich selbst. Login-Endpunkt der Erweiterung: `/q/webauthn/login`.
+- **Admin-Token** (`CAYU_ADMIN_TOKEN`, ≥ 32 Zeichen, Vergleich in konstanter Zeit) für Skripte/E2E — wirkt als ADMIN,
+  in Produktion standardmäßig aus. Lokal erzeugt `scripts/docker.sh` Token und Session-Schlüssel in `docker/.env`.
+- Versionen und Protokoll tragen jetzt die Person ein (`CurrentUser`).
+- Ohne Anmeldung: Admin-APIs 401, die Oberfläche zeigt Login bzw. Einrichtung.
+
 ## Sicherheit
 
 - **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher
 - **Einziger öffentlicher dynamischer Endpunkt**: `POST /api/form/{formId}` (Rate-Limit, Honeypot,
   Größenlimit, keine Speicherung außer Mailversand)
 - **Admin** unter `/admin` + `/api/admin/*`, per Caddy optional auf interne IPs/VPN beschränkbar
-- **Login** nur Passkeys (Passwort höchstens als Notfall-Fallback beim Einrichten)
+- **Login** nur Passkeys; Registrierung nur per Einladung bzw. Einrichtungs-Code
 - **Uploads**: Typ über Magic-Bytes prüfen, Bilder neu kodieren (entfernt Metadaten und eingebetteten
   Code), kein SVG, Pixel-Grenze gegen „Pixelbomben“, Ablage außerhalb von ausführbaren Pfaden
 - **HTML im Editor**: nur erlaubte Auszeichnungen (Allowlist-Sanitizer), keine Script-/Event-Attribute
@@ -270,12 +288,13 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - Produktion: in `docker/.env` `CAYU_SITE=<domain>`, `CAYU_BASE_URL=https://<domain>`, `CAYU_HTTP_PORT=80`,
   `CAYU_HTTPS_PORT=443`, eigenes `CAYU_DB_PASSWORD` → Caddy holt das Zertifikat selbst (Let's Encrypt).
   Das Ein-Befehl-Installationsskript folgt in Phase 3.
-- **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*` und `/api/admin/*` → core;
+- **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*`, `/api/admin/*`, `/api/auth/*`
+  und `/q/webauthn/*` → core;
   sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
   Design-Systems), `X-Frame-Options DENY`, `nosniff`, Referrer-/Permissions-Policy, HSTS bei HTTPS, kein
   `Server`-Header.
-- **Bis zum Login (Phase 3)** sperrt Caddy `/admin` und `/api/admin` für alles außer privaten Netzen
-  (dieser Rechner, LAN, VPN).
+- Zusätzlich zum Login lässt Caddy den Admin vorerst nur aus privaten Netzen zu (dieser Rechner, LAN, VPN) —
+  wird mit der Server-Installation einstellbar.
 - Beim ersten Start ohne Website erzeugt core sie einmal (`SiteStartup`).
 - Backup = DB-Export + Medien + `site/` als ein Archiv
 
