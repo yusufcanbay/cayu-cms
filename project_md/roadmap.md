@@ -8,7 +8,8 @@ Stand: 2026-10-23
 - [x] `services/core` mit Status-Endpunkt `/api/status` + Test
 - [x] Konzept, Architektur, Roadmap
 - [x] Lizenz: AGPL-3.0
-- [ ] Offene Entscheidungen klären (DB, Login, Name prüfen) — siehe concept.md §8
+- [x] Datenbank: PostgreSQL, Login: Passkeys ohne Keycloak
+- [ ] Name/Marke prüfen — siehe concept.md §8
 
 ## Phase 1 — Inhalte & Generator (MVP-Kern)
 

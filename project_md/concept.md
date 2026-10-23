@@ -78,7 +78,8 @@ Erweiterungen in Sandbox.
 | Playwright-E2E | Tests für Editor und erzeugte Seiten |
 | Gradle/buildSrc/Konventionen | identisch |
 
-Keycloak wird **nicht** übernommen — zu schwer für „schlank“. Login direkt in Quarkus (WebAuthn/Passkeys).
+Keycloak wird **nicht** übernommen — zu schwer für „schlank“. Login direkt in Quarkus (WebAuthn/Passkeys),
+Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 
 ## 7. Open Source
 
@@ -94,5 +95,6 @@ Keycloak wird **nicht** übernommen — zu schwer für „schlank“. Login dire
 
 - [x] Lizenz → AGPL-3.0
 - [ ] Name/Marke auf Verfügbarkeit prüfen (GitHub, DPMA/EUIPO, Domain)
-- [ ] Datenbank: PostgreSQL (wie Praxisflow) vs. eingebettet (H2/Dateien) für noch einfachere Installation
+- [x] Datenbank → PostgreSQL (wie Praxisflow; Hibernate Reactive kann kein H2/SQLite produktiv, läuft als Container in Docker Compose mit)
+- [x] Login → Passkeys direkt in Quarkus, kein Keycloak
 - [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)

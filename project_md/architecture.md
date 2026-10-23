@@ -1,6 +1,6 @@
 # CaYu CMS — Architektur
 
-Stand: 2026-10-23 (Entwurf)
+Stand: 2026-10-23 (DB: PostgreSQL, Login: Passkeys — entschieden)
 
 ## Überblick
 
