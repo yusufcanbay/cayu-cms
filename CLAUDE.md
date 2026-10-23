@@ -29,6 +29,7 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 scripts/docker.sh up      # bauen + starten
 scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache) — über das Admin-Token
 scripts/docker.sh setup-code   # Code für die erste Admin-Person (Login nur mit Passkey)
+scripts/docker.sh recovery "Name"   # Notfall-Link, z. B. wenn der einzige Admin-Passkey verloren ist
 scripts/docker.sh reset   # alles löschen
 scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__init.sql (bis zum ersten Release)
 

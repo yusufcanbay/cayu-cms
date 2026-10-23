@@ -264,6 +264,10 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - **Admin-Token** (`CAYU_ADMIN_TOKEN`, ≥ 32 Zeichen, Vergleich in konstanter Zeit) für Skripte/E2E — wirkt als ADMIN,
   in Produktion standardmäßig aus. Lokal erzeugt `scripts/docker.sh` Token und Session-Schlüssel in `docker/.env`.
 - Versionen und Protokoll tragen jetzt die Person ein (`CurrentUser`).
+- Es bleibt immer eine **andere Admin-Person mit Passkey** übrig (Admins mit nur offener Einladung zählen nicht).
+- **Notfallzugang** nur vom Server aus: `scripts/docker.sh recovery "Name"` startet core einmalig im Kommando-Modus
+  (`CayuMain`, Webserver aus) und gibt einen Einladungslink aus — für die Admin-Person dieses Namens (neues Gerät)
+  oder eine neue Admin-Person.
 - Ohne Anmeldung: Admin-APIs 401, die Oberfläche zeigt Login bzw. Einrichtung.
 
 ## Sicherheit

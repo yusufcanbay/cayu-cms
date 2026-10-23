@@ -11,8 +11,10 @@ import java.util.UUID;
 @ApplicationScoped
 public class AppUserRepository implements PanacheRepositoryBase<AppUser, UUID> {
 
-    public Uni<Long> countAdmins() {
-        return this.count("role", Role.ADMIN);
+    /** Admins who can actually sign in, apart from the given person. */
+    public Uni<Long> countOtherAdminsWithPasskey(final UUID except) {
+        return this.count("from AppUser u where u.role = ?1 and u.id <> ?2 and exists (from WebAuthnCredential c where c.user = u)",
+                Role.ADMIN, except);
     }
 
     /** Admins who can actually sign in (have at least one passkey). */

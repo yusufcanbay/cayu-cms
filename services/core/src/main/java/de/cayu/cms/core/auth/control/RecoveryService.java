@@ -1,0 +1,51 @@
+package de.cayu.cms.core.auth.control;
+
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.Role;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.smallrye.mutiny.Uni;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+/**
+ * Emergency access from the server (never over the internet): an invitation for the admin with this name — e.g. after
+ * losing the only passkey — or, if there is none, for a new admin.
+ */
+@ApplicationScoped
+public class RecoveryService {
+
+    /** Result: the invitation token and whether the person is new. */
+    public record Recovery(String name, String inviteToken, boolean created) {
+    }
+
+    @Inject
+    AppUserRepository appUserRepository;
+
+    @Inject
+    InviteService inviteService;
+
+    @Inject
+    AuditService auditService;
+
+    @WithTransaction
+    public Uni<Recovery> recover(final String name) {
+        final String trimmed = name == null ? "" : name.strip();
+        if (trimmed.isEmpty() || trimmed.length() > 100) {
+            return Uni.createFrom().failure(new IllegalArgumentException("name required (at most 100 characters)"));
+        }
+        return this.appUserRepository.find("role = ?1 and lower(name) = lower(?2)", Role.ADMIN, trimmed).firstResult()
+                .flatMap(existing -> {
+                    if (existing != null) {
+                        return this.inviteService.create(existing).map(token -> new Recovery(existing.getName(), token, false));
+                    }
+                    final AppUser user = new AppUser();
+                    user.setName(trimmed);
+                    user.setRole(Role.ADMIN);
+                    return this.appUserRepository.persist(user)
+                            .flatMap(saved -> this.inviteService.create(saved).map(token -> new Recovery(saved.getName(), token, true)));
+                })
+                .call(recovery -> this.auditService.record(AuditAction.CREATED, "Recovery", recovery.name()));
+    }
+}

@@ -159,6 +159,9 @@ class AuthTest {
     @Test
     @Order(8)
     void lastAdminCannotBeRemovedOrDemoted() {
+        // an admin with only an open invitation does not count — it cannot sign in
+        given().filter(ADMIN_SESSION).contentType(ContentType.JSON).body(Map.of("name", "Admin ohne Passkey", "role", "ADMIN"))
+                .when().post("/api/admin/users").then().statusCode(201);
         final String me = given().filter(ADMIN_SESSION).when().get("/api/auth/me").then().extract().path("id");
         given().filter(ADMIN_SESSION).when().delete("/api/admin/users/" + me).then().statusCode(409).body("code", is("users.self"));
         given().filter(ADMIN_SESSION).contentType(ContentType.JSON).body(Map.of("name", "Dr. Muster", "role", "EDITOR"))

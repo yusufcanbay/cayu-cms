@@ -95,7 +95,7 @@ public class UserService {
     @WithTransaction
     public Uni<UserDto> update(final UUID id, final UserCreateDto dto, final UUID me) {
         return this.find(id)
-                .call(user -> user.getRole() == Role.ADMIN && dto.role() != Role.ADMIN ? this.requireOtherAdmin() : Uni.createFrom().voidItem())
+                .call(user -> user.getRole() == Role.ADMIN && dto.role() != Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
                 .invoke(user -> {
                     user.setName(dto.name().strip());
                     user.setRole(dto.role());
@@ -110,7 +110,7 @@ public class UserService {
             return Uni.createFrom().failure(ApiErrors.conflict("users.self"));
         }
         return this.find(id)
-                .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin() : Uni.createFrom().voidItem())
+                .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
                 .call(user -> this.appUserRepository.delete(user))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
                 .replaceWithVoid();
@@ -126,10 +126,11 @@ public class UserService {
                         .map(token -> new Invited(this.toDto(saved, List.of(), me), token)));
     }
 
-    private Uni<Void> requireOtherAdmin() {
-        return this.appUserRepository.countAdmins()
+    /** Someone else must still be able to sign in as admin — admins with only an open invitation do not count. */
+    private Uni<Void> requireOtherAdmin(final UUID id) {
+        return this.appUserRepository.countOtherAdminsWithPasskey(id)
                 .invoke(admins -> {
-                    if (admins <= 1) {
+                    if (admins == 0) {
                         throw ApiErrors.conflict("users.lastAdmin");
                     }
                 })
