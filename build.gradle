@@ -1,0 +1,26 @@
+plugins {
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.1.9'
+}
+
+def fixAnnotationProcessing = tasks.register('fixAnnotationProcessing') {
+    group = 'ide'
+    def compilerXml = layout.projectDirectory.file('.idea/compiler.xml')
+    doLast {
+        def f = compilerXml.asFile
+        if (!f.exists()) return
+        def content = f.text
+        content = content.replaceAll(
+                'name="Gradle Imported"(\\s+enabled="[^"]*")?',
+                'name="Gradle Imported" enabled="false"')
+        content = content.replaceAll(
+                'name="Maven default annotation processors profile"(\\s+enabled="[^"]*")?',
+                'name="Maven default annotation processors profile" enabled="false"')
+        f.text = content
+    }
+}
+
+idea.project.settings {
+    taskTriggers {
+        afterSync fixAnnotationProcessing
+    }
+}

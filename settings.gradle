@@ -1,0 +1,21 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+        mavenLocal()
+    }
+    plugins {
+        id "io.quarkus" version "${quarkusPluginVersion}"
+    }
+}
+
+dependencyResolutionManagement {
+    versionCatalogs {
+        libs {
+            version('io-quarkus-version', quarkusPluginVersion)
+        }
+    }
+}
+
+rootProject.name = 'cayu-cms'
+include(':services:core')

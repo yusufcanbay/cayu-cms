@@ -1,0 +1,160 @@
+/*
+ * CaYu CMS design tokens (adopted from Praxisflow) — Material Design 3 (https://m3.material.io)
+ *
+ * Shared by intake-gui and admin-gui. Pages and components only use these variables,
+ * never hard-coded colours or sizes.
+ *
+ * - Colours: M3 colour roles. The values below are the default scheme (seed #1a73e8);
+ *   design-system/js/theme.js overwrites them with the practice's colour at runtime.
+ * - Typography: M3 type scale as `font` shorthands, e.g. `font: var(--md-sys-typescale-body-large);`
+ *   An app may enlarge the scale (intake-gui does this for older patients).
+ */
+
+/* ── Font (served locally, no Google servers) ─────────────────────────────── */
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/roboto-cyrillic-wght-normal.woff2') format('woff2-variations');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/roboto-latin-ext-wght-normal.woff2') format('woff2-variations');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/roboto-latin-wght-normal.woff2') format('woff2-variations');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    /* ── Colour roles (default scheme, replaced by theme.js) ──────────────── */
+    --md-sys-color-primary: #005bbf;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-primary-container: #1a73e8;
+    --md-sys-color-on-primary-container: #ffffff;
+    --md-sys-color-secondary: #475e8c;
+    --md-sys-color-on-secondary: #ffffff;
+    --md-sys-color-secondary-container: #b2c9fe;
+    --md-sys-color-on-secondary-container: #3d5481;
+    --md-sys-color-tertiary: #9e4300;
+    --md-sys-color-on-tertiary: #ffffff;
+    --md-sys-color-tertiary-container: #c55500;
+    --md-sys-color-on-tertiary-container: #0e0200;
+    --md-sys-color-error: #ba1a1a;
+    --md-sys-color-on-error: #ffffff;
+    --md-sys-color-error-container: #ffdad6;
+    --md-sys-color-on-error-container: #93000a;
+    --md-sys-color-surface: #f9f9ff;
+    --md-sys-color-on-surface: #191c23;
+    --md-sys-color-surface-variant: #dee2f2;
+    --md-sys-color-on-surface-variant: #414754;
+    --md-sys-color-surface-dim: #d8d9e3;
+    --md-sys-color-surface-bright: #f9f9ff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f2f3fd;
+    --md-sys-color-surface-container: #ecedf7;
+    --md-sys-color-surface-container-high: #e6e8f2;
+    --md-sys-color-surface-container-highest: #e0e2ec;
+    --md-sys-color-outline: #727785;
+    --md-sys-color-outline-variant: #c1c6d6;
+    --md-sys-color-inverse-surface: #2d3038;
+    --md-sys-color-inverse-on-surface: #eff0fa;
+    --md-sys-color-inverse-primary: #adc7ff;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-shadow: #000000;
+
+    /* Status colours (not part of M3, fixed hues — independent of the practice colour) */
+    --pf-sys-color-success: #296b2a;
+    --pf-sys-color-on-success: #ffffff;
+    --pf-sys-color-success-container: #acf4a2;
+    --pf-sys-color-on-success-container: #002203;
+    --pf-sys-color-warning: #865300;
+    --pf-sys-color-on-warning: #ffffff;
+    --pf-sys-color-warning-container: #ffddb8;
+    --pf-sys-color-on-warning-container: #2b1700;
+
+    /* Selected cards/options: light tint of the primary colour (text stays on-surface) */
+    --pf-sys-color-selected: color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface-container-lowest));
+    --pf-sys-color-tertiary-soft: color-mix(in srgb, var(--md-sys-color-tertiary) 16%, var(--md-sys-color-surface-container-lowest));
+
+    /* ── State layers (opacity of the content colour over the container) ─── */
+    --md-sys-state-hover-opacity: 8%;
+    --md-sys-state-focus-opacity: 10%;
+    --md-sys-state-pressed-opacity: 10%;
+    --md-sys-state-disabled-container-opacity: 12%;
+    --md-sys-state-disabled-content-opacity: 38%;
+
+    /* ── Typography ────────────────────────────────────────────────────────── */
+    --md-ref-typeface-plain: 'Roboto', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+
+    --md-sys-typescale-display-large:   400 57px/64px var(--md-ref-typeface-plain);
+    --md-sys-typescale-display-medium:  400 45px/52px var(--md-ref-typeface-plain);
+    --md-sys-typescale-display-small:   400 36px/44px var(--md-ref-typeface-plain);
+    --md-sys-typescale-headline-large:  400 32px/40px var(--md-ref-typeface-plain);
+    --md-sys-typescale-headline-medium: 400 28px/36px var(--md-ref-typeface-plain);
+    --md-sys-typescale-headline-small:  400 24px/32px var(--md-ref-typeface-plain);
+    --md-sys-typescale-title-large:     400 22px/28px var(--md-ref-typeface-plain);
+    --md-sys-typescale-title-medium:    500 16px/24px var(--md-ref-typeface-plain);
+    --md-sys-typescale-title-small:     500 14px/20px var(--md-ref-typeface-plain);
+    --md-sys-typescale-body-large:      400 16px/24px var(--md-ref-typeface-plain);
+    --md-sys-typescale-body-medium:     400 14px/20px var(--md-ref-typeface-plain);
+    --md-sys-typescale-body-small:      400 12px/16px var(--md-ref-typeface-plain);
+    --md-sys-typescale-label-large:     500 14px/20px var(--md-ref-typeface-plain);
+    --md-sys-typescale-label-medium:    500 12px/16px var(--md-ref-typeface-plain);
+    --md-sys-typescale-label-small:     500 11px/16px var(--md-ref-typeface-plain);
+
+    /* ── Shape ─────────────────────────────────────────────────────────────── */
+    --md-sys-shape-corner-extra-small: 4px;
+    --md-sys-shape-corner-small: 8px;
+    --md-sys-shape-corner-medium: 12px;
+    --md-sys-shape-corner-large: 16px;
+    --md-sys-shape-corner-extra-large: 28px;
+    --md-sys-shape-corner-full: 9999px;
+
+    /* ── Elevation ─────────────────────────────────────────────────────────── */
+    --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+    --md-sys-elevation-level2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+    --md-sys-elevation-level3: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
+    --md-sys-elevation-level4: 0 6px 10px 4px rgb(0 0 0 / 0.15), 0 2px 3px rgb(0 0 0 / 0.3);
+    --md-sys-elevation-level5: 0 8px 12px 6px rgb(0 0 0 / 0.15), 0 4px 4px rgb(0 0 0 / 0.3);
+
+    /* ── Motion ────────────────────────────────────────────────────────────── */
+    --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-duration-short: 150ms;
+    --md-sys-motion-duration-medium: 250ms;
+
+    /* ── Spacing (4px grid) ────────────────────────────────────────────────── */
+    --pf-space-1: 4px;
+    --pf-space-2: 8px;
+    --pf-space-3: 12px;
+    --pf-space-4: 16px;
+    --pf-space-5: 20px;
+    --pf-space-6: 24px;
+    --pf-space-8: 32px;
+    --pf-space-10: 40px;
+    --pf-space-12: 48px;
+    --pf-space-16: 64px;
+
+    /* ── Component sizes (apps may scale these up) ─────────────────────────── */
+    --pf-control-height: 56px;      /* text fields, choice cards */
+    --pf-button-height: 40px;
+    --pf-touch-target: 48px;        /* minimum size of anything tappable */
+    --pf-icon-size: 24px;
+    --pf-focus-ring: 3px solid var(--md-sys-color-primary);
+    --pf-content-width: 640px;
+}

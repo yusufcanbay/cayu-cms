@@ -1,0 +1,18 @@
+plugins {
+    id 'buildlogic.java-conventions'
+    id 'io.quarkus'
+}
+
+dependencies {
+    implementation enforcedPlatform(libs.io.quarkus.bom)
+    implementation libs.io.quarkus.arc
+    implementation libs.io.quarkus.rest
+    implementation libs.io.quarkus.rest.jackson
+    implementation libs.io.quarkus.qute
+
+    testImplementation libs.io.quarkus.junit5
+    testImplementation libs.io.rest.assured
+    testImplementation libs.org.assertj.core
+    testImplementation libs.org.junit.jupiter.engine
+    testImplementation libs.org.junit.platform.launcher
+}

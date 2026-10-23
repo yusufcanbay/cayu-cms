@@ -1,0 +1,65 @@
+# CLAUDE.md — CaYu CMS
+
+## Was ist dieses Projekt?
+
+CaYu CMS ist ein schlankes, sicheres Open-Source-CMS für kleine Websites (Praxen, Handwerker, Vereine,
+kleine Firmen). Kein WordPress-Nachbau, sondern bewusst weniger — aber besser: statische Auslieferung,
+keine Fremd-Plugins im Kern, DSGVO ab Werk, Installation mit einem Befehl.
+
+Eigenständiges Projekt, technische Basis übernommen von Praxisflow (`../Praxisflow`).
+Entwickler: Yusuf.
+
+Vollständiges Konzept: `project_md/concept.md`
+Technische Architektur: `project_md/architecture.md`
+Roadmap & offene Tasks: `project_md/roadmap.md`
+
+## Build & Run
+
+```bash
+# Alles bauen
+./gradlew build -x test
+
+# core im Dev-Modus starten (Port 8090)
+./gradlew :services:core:quarkusDev
+
+# Tests
+./gradlew test
+```
+
+## Projekt-Struktur
+
+```
+CaYuCms/
+├── services/
+│   ├── core/           → Quarkus-Service (Port 8090) — Content-API, Medien, Generator, Login
+│   ├── admin-gui/      → (geplant) Editor + Verwaltung (Vanilla JS + Rollup)
+│   ├── themes/         → (geplant) Vorlagen (Qute-Templates + CSS auf Tokens)
+│   └── design-system/  → Material Design 3: Tokens + Bausteine (übernommen von Praxisflow)
+├── buildSrc/           → Java-Conventions (Java 25, Gruppe de.cayu.cms)
+├── gradle/             → Version Catalog
+└── project_md/         → Alle Dokumentationsdateien
+```
+
+## Coding-Konventionen (identisch zu Praxisflow)
+
+- Java 25, Quarkus, Hibernate Reactive + Mutiny
+- `this.` für alle Instanzmethoden/-felder
+- `final` für alle Object-Parameter
+- Immer `if () {}` mit Klammern
+- camelCase für alle Methodennamen (auch Tests)
+- Kommentare auf Englisch, Doku auf Deutsch
+- Keine inline styles im Frontend — immer CSS-Klassen
+- Alle sichtbaren Strings über i18n
+- Design: nur Tokens + Bausteine aus `services/design-system/`, keine festen Farben/Schriftgrößen
+- Admin-REST-Endpunkte immer unter `/api/admin/*`, Seiten-URLs der admin-gui unter `/admin/*`
+- Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad
+- Nie .drawio / .*drawio.bkp committen
+- Nie .claude/ committen
+
+## Leitplanken (nicht verhandelbar ohne bewusste Entscheidung)
+
+1. **Schlank vor vollständig** — jedes Feature muss für die Zielgruppe nötig sein. Im Zweifel weglassen.
+2. **Sicher durch Architektur** — öffentlich nur HTML/CSS/Bilder; Admin getrennt; kein Upload ausführbarer Dateien.
+3. **Keine Fremd-Plugins im Kern** — Erweiterungen erst nach stabilem Kern und nur in Sandbox.
+4. **Datenschutz ab Werk** — keine externen Ressourcen (Fonts, CDNs, Tracking), cookie-frei.
+5. **Ein Befehl zur Installation** — Docker + Caddy + HTTPS automatisch.

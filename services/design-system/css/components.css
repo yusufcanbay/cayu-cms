@@ -1,0 +1,1113 @@
+/*
+ * CaYu CMS base components (adopted from Praxisflow) — Material Design 3 style, built only on tokens.css.
+ *
+ * Interaction states follow M3 state layers: the content colour is mixed over the
+ * container colour (hover 8 %, pressed 10 %). Every component reads its colours from
+ * the private variables --_container / --_content so variants only swap those.
+ */
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100vh;
+    font: var(--md-sys-typescale-body-large);
+    color: var(--md-sys-color-on-surface);
+    background: var(--md-sys-color-surface);
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+
+:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0ms !important;
+        animation-duration: 0ms !important;
+    }
+}
+
+/* Inline SVG icon wrapper (icon() helper) */
+.ti-wrap {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    line-height: 0;
+}
+
+.pf-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ── Button ───────────────────────────────────────────────────────────────── */
+
+.pf-btn {
+    --_container: var(--md-sys-color-primary);
+    --_content: var(--md-sys-color-on-primary);
+    --_outline: transparent;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pf-space-2);
+    min-height: var(--pf-button-height);
+    min-width: var(--pf-touch-target);
+    padding: 0 var(--pf-space-6);
+    border: 1px solid var(--_outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--_container);
+    color: var(--_content);
+    font: var(--md-sys-typescale-label-large);
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    user-select: none;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--_content) var(--md-sys-state-hover-opacity), var(--_container));
+}
+
+.pf-btn:active:not(:disabled) {
+    background: color-mix(in srgb, var(--_content) var(--md-sys-state-pressed-opacity), var(--_container));
+}
+
+/* aria-disabled: label buttons around a file input (a <label> cannot be :disabled) */
+.pf-btn:disabled,
+.pf-btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-opacity), transparent);
+    color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent);
+    box-shadow: none;
+}
+
+.pf-btn--filled { /* default */ }
+
+.pf-btn--tonal {
+    --_container: var(--md-sys-color-secondary-container);
+    --_content: var(--md-sys-color-on-secondary-container);
+}
+
+.pf-btn--outlined {
+    --_container: transparent;
+    --_content: var(--md-sys-color-primary);
+    --_outline: var(--md-sys-color-outline);
+}
+
+.pf-btn--outlined:disabled {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-opacity), transparent);
+}
+
+.pf-btn--text {
+    --_container: transparent;
+    --_content: var(--md-sys-color-primary);
+    padding: 0 var(--pf-space-3);
+}
+
+.pf-btn--text:disabled { background: transparent; }
+
+.pf-btn--elevated {
+    --_container: var(--md-sys-color-surface-container-low);
+    --_content: var(--md-sys-color-primary);
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+.pf-btn--danger {
+    --_container: var(--md-sys-color-error);
+    --_content: var(--md-sys-color-on-error);
+}
+
+.pf-btn--danger.pf-btn--outlined,
+.pf-btn--danger.pf-btn--text {
+    --_container: transparent;
+    --_content: var(--md-sys-color-error);
+}
+
+.pf-btn--success {
+    --_container: var(--pf-sys-color-success);
+    --_content: var(--pf-sys-color-on-success);
+}
+
+/* On a coloured background (e.g. inside the top app bar) */
+.pf-btn--on-color {
+    --_container: transparent;
+    --_content: currentColor;
+    --_outline: currentColor;
+}
+
+.pf-btn--block { display: flex; width: 100%; }
+
+.pf-btn--small {
+    min-height: 32px;
+    padding: 0 var(--pf-space-4);
+    font: var(--md-sys-typescale-label-medium);
+}
+
+.pf-btn--small.pf-btn--text { padding: 0 var(--pf-space-2); }
+
+/* ── Icon button ──────────────────────────────────────────────────────────── */
+
+.pf-icon-btn {
+    --_container: transparent;
+    --_content: var(--md-sys-color-on-surface-variant);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--pf-touch-target);
+    height: var(--pf-touch-target);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--_container);
+    color: var(--_content);
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-icon-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--_content) var(--md-sys-state-hover-opacity), var(--_container));
+}
+
+.pf-icon-btn:disabled {
+    cursor: not-allowed;
+    color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent);
+}
+
+.pf-icon-btn--tonal {
+    --_container: var(--md-sys-color-secondary-container);
+    --_content: var(--md-sys-color-on-secondary-container);
+}
+
+.pf-icon-btn--danger { --_content: var(--md-sys-color-error); }
+
+.pf-icon-btn--small {
+    width: 32px;
+    height: 32px;
+}
+
+.pf-icon-btn--outlined { border: 1px solid var(--md-sys-color-outline-variant); }
+
+/* ── Form field (label + control + hint/error) ────────────────────────────── */
+
+.pf-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+}
+
+.pf-field__label {
+    font: var(--md-sys-typescale-title-medium);
+    color: var(--md-sys-color-on-surface);
+}
+
+.pf-field__required {
+    color: var(--md-sys-color-error);
+    margin-inline-start: var(--pf-space-1);
+}
+
+.pf-field__hint {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-field__error {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    font: var(--md-sys-typescale-body-medium);
+    font-weight: 500;
+    color: var(--md-sys-color-error);
+}
+
+/* ── Text field (outlined) ────────────────────────────────────────────────── */
+
+.pf-input {
+    width: 100%;
+    min-height: var(--pf-control-height);
+    padding: 0 var(--pf-space-4);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-input::placeholder { color: var(--md-sys-color-on-surface-variant); }
+
+.pf-input:hover:not(:disabled):not(:focus) { border-color: var(--md-sys-color-on-surface); }
+
+/* M3 focus: 2px primary border (box-shadow keeps the layout stable) */
+.pf-input:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.pf-input:disabled {
+    cursor: not-allowed;
+    border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-opacity), transparent);
+    color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent);
+}
+
+.pf-input[readonly] { background: var(--md-sys-color-surface-container-low); }
+
+.pf-input--textarea {
+    min-height: calc(var(--pf-control-height) * 2);
+    padding: var(--pf-space-4);
+    resize: vertical;
+}
+
+.pf-input--select {
+    cursor: pointer;
+    padding-inline-end: var(--pf-space-12);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z' fill='%23414754'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--pf-space-3) center;
+}
+
+[dir='rtl'] .pf-input--select { background-position: left var(--pf-space-3) center; }
+
+.pf-input--small {
+    min-height: 32px;
+    padding: 0 var(--pf-space-2);
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.pf-input--small.pf-input--select { padding-inline-end: var(--pf-space-8); background-position: right var(--pf-space-1) center; }
+
+.pf-input--file {
+    padding: var(--pf-space-3) var(--pf-space-4);
+    cursor: pointer;
+}
+
+.pf-input--error,
+.pf-field--error .pf-input {
+    border-color: var(--md-sys-color-error);
+    box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
+}
+
+/* ── Checkbox ─────────────────────────────────────────────────────────────── */
+
+.pf-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pf-space-4);
+    min-height: var(--pf-touch-target);
+    padding: var(--pf-space-3) 0;
+    cursor: pointer;
+}
+
+.pf-checkbox__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.pf-checkbox__box {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--pf-icon-size);
+    height: var(--pf-icon-size);
+    border: 2px solid var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: transparent;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-checkbox__input:checked + .pf-checkbox__box {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+}
+
+/* Check mark */
+.pf-checkbox__input:checked + .pf-checkbox__box::after {
+    content: '';
+    width: 30%;
+    height: 60%;
+    border: solid var(--md-sys-color-on-primary);
+    border-width: 0 3px 3px 0;
+    transform: translateY(-10%) rotate(45deg);
+}
+
+.pf-checkbox__input:focus-visible + .pf-checkbox__box {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+.pf-field--error .pf-checkbox__box { border-color: var(--md-sys-color-error); }
+
+.pf-checkbox__label {
+    flex: 1;
+    font: var(--md-sys-typescale-body-large);
+    color: var(--md-sys-color-on-surface);
+}
+
+/* ── Choice card (single/multiple choice as large tappable cards) ─────────── */
+
+.pf-choice-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--pf-space-3);
+}
+
+.pf-choice-group--stacked { grid-template-columns: 1fr; }
+
+.pf-choice {
+    --_container: var(--md-sys-color-surface-container-lowest);
+    --_content: var(--md-sys-color-on-surface);
+
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    width: 100%;
+    min-height: var(--pf-control-height);
+    padding: var(--pf-space-3) var(--pf-space-4);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--_container);
+    color: var(--_content);
+    font: var(--md-sys-typescale-title-medium);
+    text-align: start;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-choice:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--_content) var(--md-sys-state-hover-opacity), var(--_container));
+}
+
+.pf-choice--selected {
+    /* Light tint + strong border keeps the text at full contrast */
+    --_container: var(--pf-sys-color-selected);
+    --_content: var(--md-sys-color-on-surface);
+    border-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.pf-choice:disabled { cursor: default; opacity: 0.6; }
+
+.pf-choice__label { flex: 1; }
+
+/* Choice with title + description */
+.pf-choice--rich { align-items: flex-start; padding: var(--pf-space-4); }
+.pf-choice--rich .pf-choice__indicator { margin-top: 2px; }
+
+.pf-choice__label:has(.pf-choice__title) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.pf-choice__title { font: var(--md-sys-typescale-title-medium); }
+
+.pf-choice__desc {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Radio indicator (round) */
+.pf-choice__indicator {
+    flex-shrink: 0;
+    width: var(--pf-icon-size);
+    height: var(--pf-icon-size);
+    border: 2px solid var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-sys-shape-corner-full);
+}
+
+.pf-choice--selected .pf-choice__indicator {
+    border-color: var(--md-sys-color-primary);
+    background: radial-gradient(circle, var(--md-sys-color-primary) 0 42%, transparent 46%);
+}
+
+.pf-field--error .pf-choice { border-color: var(--md-sys-color-error); }
+
+/* ── Chip (filter chip) ───────────────────────────────────────────────────── */
+
+.pf-chip-set {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+}
+
+.pf-chip {
+    --_container: transparent;
+    --_content: var(--md-sys-color-on-surface-variant);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    min-height: 32px;
+    padding: 0 var(--pf-space-4);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--_container);
+    color: var(--_content);
+    font: var(--md-sys-typescale-label-large);
+}
+
+.pf-chip:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--_content) var(--md-sys-state-hover-opacity), var(--_container));
+}
+
+.pf-chip--selected {
+    --_container: var(--md-sys-color-secondary-container);
+    --_content: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+}
+
+.pf-chip:disabled { cursor: default; opacity: 0.7; }
+
+/* ── Card ─────────────────────────────────────────────────────────────────── */
+
+.pf-card {
+    --_container: var(--md-sys-color-surface-container-lowest);
+
+    display: block;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--_container);
+    color: var(--md-sys-color-on-surface);
+    text-align: start;
+}
+
+.pf-card--elevated {
+    --_container: var(--md-sys-color-surface-container-low);
+    border-color: transparent;
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+.pf-card--filled {
+    --_container: var(--md-sys-color-surface-container-highest);
+    border-color: transparent;
+}
+
+/* Whole card is tappable (rendered as <button> or <a>) */
+.pf-card--interactive {
+    width: 100%;
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-card--interactive:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), var(--_container));
+}
+
+.pf-card--interactive.pf-card--elevated:hover:not(:disabled) { box-shadow: var(--md-sys-elevation-level2); }
+
+.pf-card--interactive:disabled { cursor: default; opacity: 0.6; }
+
+/* ── Banner / inline message ──────────────────────────────────────────────── */
+
+.pf-banner {
+    --_container: var(--md-sys-color-surface-container-high);
+    --_content: var(--md-sys-color-on-surface);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pf-space-3);
+    padding: var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--_container);
+    color: var(--_content);
+    font: var(--md-sys-typescale-body-large);
+}
+
+.pf-banner--error {
+    --_container: var(--md-sys-color-error-container);
+    --_content: var(--md-sys-color-on-error-container);
+}
+
+.pf-banner--warning {
+    --_container: var(--pf-sys-color-warning-container);
+    --_content: var(--pf-sys-color-on-warning-container);
+}
+
+.pf-banner--success {
+    --_container: var(--pf-sys-color-success-container);
+    --_content: var(--pf-sys-color-on-success-container);
+}
+
+.pf-banner--action { align-items: center; }
+.pf-banner__text { flex: 1; }
+
+.pf-banner--info {
+    --_container: var(--md-sys-color-secondary-container);
+    --_content: var(--md-sys-color-on-secondary-container);
+}
+
+/* A second, clearly different kind of note next to --info (e.g. tablet locked, patient on the own phone).
+   Light tint of the tertiary colour with normal dark text — the full tertiary container is too dark to read. */
+.pf-banner--tertiary {
+    --_container: var(--pf-sys-color-tertiary-soft);
+    --_content: var(--md-sys-color-on-surface);
+    border-left: 4px solid var(--md-sys-color-tertiary);
+}
+
+/* ── Top app bar ──────────────────────────────────────────────────────────── */
+
+.pf-top-app-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    min-height: 64px;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.pf-top-app-bar__titles {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-top-app-bar__title { font: var(--md-sys-typescale-title-large); }
+.pf-top-app-bar__subtitle { font: var(--md-sys-typescale-body-medium); }
+
+/* ── Linear progress ──────────────────────────────────────────────────────── */
+
+/* Native <progress class="pf-progress" value="2" max="5"> — accessible, no inline width needed */
+.pf-progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-primary);
+    overflow: hidden;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.pf-progress::-webkit-progress-bar { background: var(--md-sys-color-secondary-container); }
+
+.pf-progress::-webkit-progress-value {
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-primary);
+    transition: width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.pf-progress::-moz-progress-bar {
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-primary);
+}
+
+/* ── Circular loading indicator ───────────────────────────────────────────── */
+
+.pf-spinner {
+    width: var(--pf-space-12);
+    height: var(--pf-space-12);
+    border: 4px solid var(--md-sys-color-secondary-container);
+    border-top-color: var(--md-sys-color-primary);
+    border-radius: var(--md-sys-shape-corner-full);
+    animation: pf-spin 0.9s linear infinite;
+}
+
+.pf-spinner--small {
+    width: var(--pf-space-6);
+    height: var(--pf-space-6);
+    border-width: 3px;
+}
+
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+
+/* ── Dialog ───────────────────────────────────────────────────────────────── */
+
+.pf-dialog-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--pf-space-6);
+    background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+}
+
+.pf-dialog {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 2 * var(--pf-space-6));
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-6);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    box-shadow: var(--md-sys-elevation-level3);
+}
+
+.pf-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+}
+
+.pf-dialog__title { font: var(--md-sys-typescale-headline-small); }
+
+.pf-dialog__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+}
+
+.pf-dialog__text {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+}
+
+/* ── Divider ──────────────────────────────────────────────────────────────── */
+
+.pf-divider {
+    height: 1px;
+    border: none;
+    background: var(--md-sys-color-outline-variant);
+}
+
+/* ── Switch ───────────────────────────────────────────────────────────────── */
+
+/* <input type="checkbox" class="pf-switch"> */
+.pf-switch {
+    flex-shrink: 0;
+    position: relative;
+    width: 52px;
+    height: 32px;
+    border: 2px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-surface-container-highest);
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-switch::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-outline);
+    transform: translateY(-50%);
+    transition: left var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                width var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                height var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-switch:checked {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+}
+
+.pf-switch:checked::before {
+    left: 22px;
+    width: 24px;
+    height: 24px;
+    background: var(--md-sys-color-on-primary);
+}
+
+/* ── Tabs (primary tabs) ──────────────────────────────────────────────────── */
+
+.pf-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.pf-tab {
+    --_container: transparent;
+    --_content: var(--md-sys-color-on-surface-variant);
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    min-height: 48px;
+    padding: 0 var(--pf-space-4);
+    border: none;
+    background: var(--_container);
+    color: var(--_content);
+    font: var(--md-sys-typescale-title-small);
+    white-space: nowrap;
+}
+
+.pf-tab:hover { background: color-mix(in srgb, var(--_content) var(--md-sys-state-hover-opacity), transparent); }
+
+.pf-tab--active { --_content: var(--md-sys-color-primary); }
+
+.pf-tab--active::after {
+    content: '';
+    position: absolute;
+    left: var(--pf-space-2);
+    right: var(--pf-space-2);
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--md-sys-color-primary);
+}
+
+/* ── Badge (status pill) ──────────────────────────────────────────────────── */
+
+.pf-badge {
+    --_container: var(--md-sys-color-surface-container-highest);
+    --_content: var(--md-sys-color-on-surface-variant);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    padding: 2px var(--pf-space-3);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--_container);
+    color: var(--_content);
+    font: var(--md-sys-typescale-label-medium);
+    white-space: nowrap;
+}
+
+.pf-badge--primary {
+    --_container: var(--md-sys-color-primary-container);
+    --_content: var(--md-sys-color-on-primary-container);
+}
+
+.pf-badge--success {
+    --_container: var(--pf-sys-color-success-container);
+    --_content: var(--pf-sys-color-on-success-container);
+}
+
+.pf-badge--warning {
+    --_container: var(--pf-sys-color-warning-container);
+    --_content: var(--pf-sys-color-on-warning-container);
+}
+
+.pf-badge--error {
+    --_container: var(--md-sys-color-error-container);
+    --_content: var(--md-sys-color-on-error-container);
+}
+
+/* ── Avatar (round icon / initials) ───────────────────────────────────────── */
+
+.pf-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.pf-avatar--large {
+    width: 64px;
+    height: 64px;
+    font: var(--md-sys-typescale-headline-small);
+}
+
+/* ── Practice logo (uploaded PNG/JPEG, any aspect ratio) ──────────────────── */
+
+.pf-logo {
+    display: block;
+    flex-shrink: 0;
+    width: auto;
+    height: 40px;
+    max-width: 160px;
+    object-fit: contain;
+}
+
+.pf-logo--large {
+    height: 64px;
+    max-width: 200px;
+}
+
+/* On coloured surfaces (top app bar): light frame, so every logo stays readable */
+.pf-logo--framed {
+    box-sizing: border-box;
+    padding: var(--pf-space-1);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-lowest);
+}
+
+/* ── List ─────────────────────────────────────────────────────────────────── */
+
+.pf-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-list > li + li { border-top: 1px solid var(--md-sys-color-outline-variant); }
+
+.pf-list-item {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-4);
+    width: 100%;
+    min-height: 72px;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    text-align: start;
+    text-decoration: none;
+}
+
+.pf-list > .pf-list-item + .pf-list-item { border-top: 1px solid var(--md-sys-color-outline-variant); }
+
+.pf-list-item--link { cursor: pointer; }
+
+.pf-list-item--link:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-list-item--selected { background: var(--pf-sys-color-selected); }
+
+.pf-list-item__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-list-item__title { font: var(--md-sys-typescale-body-large); }
+
+.pf-list-item__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-list-item__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    flex-shrink: 0;
+}
+
+/* ── Description list (label / value rows) ────────────────────────────────── */
+
+.pf-dl { display: flex; flex-direction: column; }
+
+.pf-dl__row {
+    display: grid;
+    grid-template-columns: minmax(160px, 2fr) 3fr;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-3) 0;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.pf-dl__row:last-child { border-bottom: none; }
+
+.pf-dl__term {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-dl__value {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    font: var(--md-sys-typescale-body-large);
+    word-break: break-word;
+}
+
+/* Narrow variant: label above value */
+.pf-dl--stacked .pf-dl__row { grid-template-columns: 1fr; gap: 2px; }
+
+/* ── Empty state ──────────────────────────────────────────────────────────── */
+
+.pf-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-10) var(--pf-space-6);
+    text-align: center;
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ── Code / technical value ───────────────────────────────────────────────── */
+
+.pf-code {
+    display: block;
+    padding: var(--pf-space-3) var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 20px;
+    word-break: break-all;
+}
+
+/* ── Search field (M3 search bar) ─────────────────────────────────────────── */
+
+.pf-search {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    max-width: 360px;
+    min-height: 48px;
+    padding: 0 var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: text;
+}
+
+.pf-search:focus-within { outline: var(--pf-focus-ring); outline-offset: 0; }
+
+.pf-search__input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+    outline: none;
+}
+
+/* ── Colour swatches (colour picker with a fixed palette) ─────────────────── */
+
+.pf-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+}
+
+/* <button class="pf-swatch" style="--pf-swatch-color: #hex"> */
+.pf-swatch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--pf-swatch-color);
+    color: var(--md-sys-color-on-primary);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-shadow) 12%, transparent);
+    transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-swatch:hover { transform: scale(1.1); }
+
+.pf-swatch--selected {
+    outline: 3px solid var(--pf-swatch-color);
+    outline-offset: 3px;
+}
+
+/* ── Menu (button that opens a list below it) ─────────────────────────────── */
+
+.pf-menu-anchor { position: relative; }
+
+.pf-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    min-height: 32px;
+    padding: 0 var(--pf-space-2) 0 var(--pf-space-3);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--md-sys-typescale-label-large);
+}
+
+.pf-menu-trigger:hover,
+.pf-menu-trigger[aria-expanded='true'] {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-menu {
+    position: absolute;
+    top: calc(100% + var(--pf-space-1));
+    right: 0;
+    z-index: 100;
+    min-width: 200px;
+    list-style: none;
+    padding: var(--pf-space-2) 0;
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-level2);
+}
+
+.pf-menu__header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--pf-space-2) var(--pf-space-4) var(--pf-space-3);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    margin-bottom: var(--pf-space-2);
+}
+
+.pf-menu__title { font: var(--md-sys-typescale-title-small); color: var(--md-sys-color-on-surface); }
+.pf-menu__subtitle { font: var(--md-sys-typescale-body-small); color: var(--md-sys-color-on-surface-variant); }
+
+.pf-menu__item {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--pf-space-4) 0 var(--pf-space-3);
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+    text-align: start;
+}
+
+.pf-menu__item:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-menu__item--active { color: var(--md-sys-color-primary); }
+.pf-menu__label { flex: 1; }

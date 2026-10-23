@@ -1,0 +1,118 @@
+# CaYu CMS — Architektur
+
+Stand: 2026-10-23 (Entwurf)
+
+## Überblick
+
+```
+                 Internet
+                    │
+               ┌────▼────┐
+               │  Caddy  │  HTTPS (Let's Encrypt), liefert statische Seiten aus
+               └┬───────┬┘
+   /*  (statisch)│       │ /admin/*, /api/admin/*  (optional nur intern/VPN)
+                 │       │ /api/form/*            (Kontaktformular, rate-limited)
+        ┌────────▼──┐  ┌─▼──────────────────────┐
+        │ site/     │◄─┤ core (Quarkus, :8090)  │
+        │ (HTML,CSS,│  │ Content-API, Medien,   │
+        │  Bilder)  │  │ Generator, Login, Mail │
+        └───────────┘  └─┬──────────────────────┘
+                         │
+                    ┌────▼─────┐
+                    │PostgreSQL│
+                    └──────────┘
+```
+
+**Kernprinzip:** Die öffentliche Website besteht nur aus Dateien im Ordner `site/`. `core` schreibt sie
+beim Veröffentlichen neu. Fällt `core` aus, bleibt die Website online.
+
+## Services
+
+### services/core (Quarkus)
+
+Ein einziger Service — bewusst kein Microservice-Schnitt.
+
+| Paket | Aufgabe |
+|---|---|
+| `content` | Seiten, Beiträge, Blöcke (Entwurf / veröffentlicht) |
+| `media` | Upload, Prüfung (nur Bildformate/PDF, Magic-Bytes statt Dateiendung), Verkleinern, WebP |
+| `navigation` | Menü, Footer |
+| `design` | Logo, Farben, Schrift, gewählte Vorlage → erzeugt `tokens.css` der Website |
+| `publish` | Generator: rendert alle Seiten mit Qute nach `site/`, Sitemap, robots.txt |
+| `form` | Kontaktformular-Endpunkt → Mail (Quarkus Mailer), Honeypot + Rate-Limit |
+| `auth` | Login mit Passkeys (WebAuthn), Sessions, Rollen ADMIN/EDITOR |
+| `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
+| `backup` | Export/Import als Archiv |
+| `status` | Status/Health |
+
+Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (Schema nur in `V1__init.sql`
+bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
+
+### services/admin-gui (Vanilla JS + Rollup)
+
+- Aufbau wie Praxisflow admin-gui (Router, Web Components `<cayu-*>`, i18n, design-system)
+- Block-Editor auf Basis des Form-Builder-Prinzips (Sortable.js, Blöcke als JSON)
+- Live-Vorschau: Admin rendert die Seite über `core` mit derselben Vorlage wie der Generator
+
+### services/themes
+
+- Qute-Templates + CSS, das nur Tokens nutzt
+- Eine Vorlage = Ordner mit `layout.html`, Block-Templates, `theme.css`, `theme.json` (Name, Optionen)
+- Kein JavaScript in Vorlagen, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie, Menü mobil)
+
+### services/design-system
+
+Übernommen aus Praxisflow (M3-Tokens, Bausteine, Roboto lokal, Flaggen). Wird für admin-gui und als
+Grundlage der Vorlagen genutzt.
+
+## Datenmodell (Entwurf)
+
+```
+Page        id, type(PAGE|POST), slug, title, description, status(DRAFT|PUBLISHED),
+            blocks(jsonb), publishedBlocks(jsonb), publishedAt, updatedAt
+Media       id, fileName, mimeType, width, height, altText, variants(jsonb)
+MenuItem    id, menu(MAIN|FOOTER), label, pageId|url, position
+SiteSetting key, value(jsonb)        → Name, Logo, Farben, Vorlage, Impressum-Daten, Mail-Ziel
+User        id, name, email, role
+Passkey     id, userId, credentialId, publicKey, signCount
+```
+
+`blocks` = Entwurf, `publishedBlocks` = Stand der öffentlichen Seite. Veröffentlichen kopiert und stößt
+den Generator an.
+
+### Block-Format
+
+```json
+{ "type": "image", "id": "b7", "data": { "mediaId": "…", "alt": "…", "caption": "…" } }
+```
+
+Jeder Blocktyp hat: JSON-Schema (Validierung im Backend), Editor-Komponente (admin-gui),
+Qute-Template (themes). Unbekannte Typen werden beim Speichern abgelehnt.
+
+## Sicherheit
+
+- **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher
+- **Einziger öffentlicher dynamischer Endpunkt**: `POST /api/form/{formId}` (Rate-Limit, Honeypot,
+  Größenlimit, keine Speicherung außer Mailversand)
+- **Admin** unter `/admin` + `/api/admin/*`, per Caddy optional auf interne IPs/VPN beschränkbar
+- **Login** nur Passkeys (Passwort höchstens als Notfall-Fallback beim Einrichten)
+- **Uploads**: Typ über Magic-Bytes prüfen, Bilder neu kodieren (entfernt Metadaten und eingebetteten
+  Code), SVG nur bereinigt oder gar nicht, Ablage außerhalb von ausführbaren Pfaden
+- **HTML im Editor**: nur erlaubte Auszeichnungen (Allowlist-Sanitizer), keine Script-/Event-Attribute
+- **Header**: strikte CSP, HSTS, X-Content-Type-Options über Caddy
+- **Keine externen Ressourcen** in erzeugten Seiten (prüfbar per E2E-Test)
+
+## Betrieb
+
+- `docker compose up` → Caddy + core + PostgreSQL, Volumes für `site/`, Medien und DB
+- HTTPS über Caddy (Let's Encrypt), Setup wie Praxisflow
+- Backup = DB-Export + Medien + `site/` als ein Archiv
+
+## Ports
+
+| Service | Port |
+|---|---|
+| core (dev) | 8090 |
+| admin-gui (dev) | 3090 |
+
+Bewusst andere Ports als Praxisflow (8080/8081/3000/3001), damit beide parallel laufen.
