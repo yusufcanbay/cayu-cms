@@ -98,3 +98,46 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - [x] Datenbank → PostgreSQL (wie Praxisflow; Hibernate Reactive kann kein H2/SQLite produktiv, läuft als Container in Docker Compose mit)
 - [x] Login → Passkeys direkt in Quarkus, kein Keycloak
 - [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)
+- [ ] Seitenbau — Diskussionsstand siehe §9
+
+## 9. Seitenbau (Diskussion, noch nicht entschieden)
+
+Stand 2026-10-23. Gemeinsamer Stand aus der Diskussion, wird am Ende entschieden.
+
+**Ablauf für den Nutzer**
+
+1. **Website-Design zuerst** (einmal, jederzeit änderbar): Navigation (oben / oben zentriert / links,
+   links nicht als Standard), Footer (einfach / mehrspaltig), Logo, Farben, Schrift. Mobil immer
+   automatisch Hamburger-Menü. Wenige, gut getestete Varianten.
+2. **Seite anlegen**: Titel, Adresse, „im Menü anzeigen“.
+3. **Komponenten setzen** (ca. 8–10: Hero, Text+Bild, Karten, Team, Öffnungszeiten, FAQ, Galerie,
+   Kontakt-Aufruf …). Komponenten werden **untereinander gestapelt**, Spalten nur **innerhalb** einer
+   Komponente — kein freies Platzieren, damit die Seite auf dem Handy nie kaputtgeht.
+
+**Bearbeiten direkt in der Seite**
+
+- Der Editor sieht aus wie die echte Website (gleiches Theme, Header, Footer).
+- Text anklicken und tippen (nur fett/kursiv/Link), Bild anklicken → Medienauswahl,
+  beim Darüberfahren Leiste für Verschieben/Variante/Löschen.
+- Header/Footer anklicken öffnet Menü- bzw. Design-Einstellungen (global, nicht pro Seite).
+- Unsichtbares (SEO-Titel/-Beschreibung) in kleinem Seiten-Einstellungsfenster; FAQ im Editor aufgeklappt;
+  Platzhalter für leere Felder; strenger Filter beim Einfügen (z. B. aus Word).
+
+**Technik**
+
+- Pro Komponente **ein** Qute-Template + Daten-Schema + CSS. Website = reines HTML ohne JS.
+- Editor: dieselbe Ausgabe mit Markierungen (`data-cayu-field="…"`) im `iframe` mit echtem Theme-CSS;
+  ein kleines Editor-Skript macht die Stellen bearbeitbar. Beim Hinzufügen/Variantenwechsel rendert der
+  Server nur diese Komponente neu.
+- Keine Web Components für Seiten-Komponenten (sonst alles doppelt in JS und Qute). Web Components nur
+  in der Admin-Oberfläche (Seitenliste, Medien, Einstellungen).
+- Rahmen in `site_setting` (z. B. `layout = {"nav": "top", "footer": "simple"}`),
+  Seite = Liste von Komponenten in `content`.
+
+**Anpassen in drei Stufen**
+
+| Stufe | Für wen | Was |
+|---|---|---|
+| Design-Einstellungen | alle | Farben, Schrift, Ecken, Abstände → Tokens |
+| Varianten pro Komponente | alle | Hintergrund, Ausrichtung, Spaltenzahl |
+| Eigenes CSS | nur Profis, unter „Erweitert“ | feste, dokumentierte Klassennamen; `@import`/externe `url()` gesperrt |
