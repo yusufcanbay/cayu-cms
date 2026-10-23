@@ -1,0 +1,52 @@
+package de.cayu.cms.core.media.entity;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.common.UuidEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/**
+ * An uploaded image or PDF. The file itself lives on disk; {@code variants} lists the generated sizes.
+ */
+@Entity
+@Table(name = "media")
+public class Media extends UuidEntity {
+
+    @Column(name = "file_name", nullable = false)
+    private String fileName;
+
+    @Column(name = "mime_type", length = 100, nullable = false)
+    private String mimeType;
+
+    @Column(name = "size_bytes", nullable = false)
+    private long sizeBytes;
+
+    private Integer width;
+
+    private Integer height;
+
+    @Column(name = "alt_text", length = 500)
+    private String altText;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private JsonNode variants;
+
+    public String getFileName() { return this.fileName; }
+    public void setFileName(final String fileName) { this.fileName = fileName; }
+    public String getMimeType() { return this.mimeType; }
+    public void setMimeType(final String mimeType) { this.mimeType = mimeType; }
+    public long getSizeBytes() { return this.sizeBytes; }
+    public void setSizeBytes(final long sizeBytes) { this.sizeBytes = sizeBytes; }
+    public Integer getWidth() { return this.width; }
+    public void setWidth(final Integer width) { this.width = width; }
+    public Integer getHeight() { return this.height; }
+    public void setHeight(final Integer height) { this.height = height; }
+    public String getAltText() { return this.altText; }
+    public void setAltText(final String altText) { this.altText = altText; }
+    public JsonNode getVariants() { return this.variants; }
+    public void setVariants(final JsonNode variants) { this.variants = variants; }
+}

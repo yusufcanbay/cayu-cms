@@ -37,6 +37,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `content` | Seiten, Beiträge, Blöcke (Entwurf / veröffentlicht) |
 | `media` | Upload, Prüfung (nur Bildformate/PDF, Magic-Bytes statt Dateiendung), Verkleinern, WebP |
 | `navigation` | Menü, Footer |
+| `setting` | Website-Einstellungen als Schlüssel/Wert (`site_setting`) |
 | `design` | Logo, Farben, Schrift, gewählte Vorlage → erzeugt `tokens.css` der Website |
 | `publish` | Generator: rendert alle Seiten mit Qute nach `site/`, Sitemap, robots.txt |
 | `form` | Kontaktformular-Endpunkt → Mail (Quarkus Mailer), Honeypot + Rate-Limit |
@@ -69,16 +70,19 @@ Grundlage der Vorlagen genutzt.
 
 ```
 Page        id, type(PAGE|POST), slug, title, description, status(DRAFT|PUBLISHED),
-            blocks(jsonb), publishedBlocks(jsonb), publishedAt, updatedAt
-Media       id, fileName, mimeType, width, height, altText, variants(jsonb)
-MenuItem    id, menu(MAIN|FOOTER), label, pageId|url, position
+            content(jsonb), publishedContent(jsonb), publishedAt
+Media       id, fileName, mimeType, sizeBytes, width, height, altText, variants(jsonb)
+MenuItem    id, menu(MAIN|FOOTER), label, pageId|url (genau eins, DB-Check), position
 SiteSetting key, value(jsonb)        → Name, Logo, Farben, Vorlage, Impressum-Daten, Mail-Ziel
 User        id, name, email, role
 Passkey     id, userId, credentialId, publicKey, signCount
 ```
 
-`blocks` = Entwurf, `publishedBlocks` = Stand der öffentlichen Seite. Veröffentlichen kopiert und stößt
-den Generator an.
+Alle Tabellen haben zusätzlich `date_created`, `date_modified`, `version` (Optimistic Locking).
+
+`content` = Entwurf, `publishedContent` = Stand der öffentlichen Seite. Beide sind JSON-Objekte
+`{"blocks": [...]}` — Hibernate Reactive kann JSONB nur als Objekt binden, nicht als Array. Das Objekt
+lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert und stößt den Generator an.
 
 ### Block-Format
 
