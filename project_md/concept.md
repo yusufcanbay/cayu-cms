@@ -99,6 +99,7 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - [x] Login → Passkeys direkt in Quarkus, kein Keycloak
 - [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)
 - [ ] Seitenbau — Diskussionsstand siehe §9
+- [ ] Formulare — Diskussionsstand siehe §10
 
 ## 9. Seitenbau (Diskussion, noch nicht entschieden)
 
@@ -141,3 +142,52 @@ Stand 2026-10-23. Gemeinsamer Stand aus der Diskussion, wird am Ende entschieden
 | Design-Einstellungen | alle | Farben, Schrift, Ecken, Abstände → Tokens |
 | Varianten pro Komponente | alle | Hintergrund, Ausrichtung, Spaltenzahl |
 | Eigenes CSS | nur Profis, unter „Erweitert“ | feste, dokumentierte Klassennamen; `@import`/externe `url()` gesperrt |
+
+## 10. Formulare (Diskussion, noch nicht entschieden)
+
+Stand 2026-10-23. Nutzer sollen eigene Formulare bauen können (Terminanfrage, Mitgliedsantrag,
+Rückrufwunsch …) — Basis ist der Form Builder aus Praxisflow, mit mehr Möglichkeiten.
+
+**Einbindung**
+
+- Eigener Formular-Editor (Feldliste mit Einstellungen, wie Praxisflow); auf der Seite als
+  Komponente „Formular“.
+- Website: reines HTML aus dem Generator, Browser-Validierung über HTML-Attribute, kein JS nötig.
+- Absenden an den einzigen öffentlichen Endpunkt `POST /api/form/{formId}`.
+
+**Ausbaustufen**
+
+| Funktion | Stufe |
+|---|---|
+| Feldtypen Text, E-Mail, Telefon, Auswahl, Datum, Zahl, Checkbox; Pflichtfelder | MVP |
+| Pflicht-Einwilligung mit Link zum Datenschutz (automatisch) | MVP |
+| Empfänger pro Formular | MVP |
+| Spam-Schutz ohne Captcha-Dienst (Honeypot, Zeitprüfung, Rate-Limit) | MVP |
+| Bedingte Felder (kleines Skript, funktioniert auch ohne) | später |
+| Mehrere Schritte | später |
+| Eingänge speichern (Liste im Admin, CSV-Export), nur mit automatischem Löschen nach X Tagen | später |
+| Datei-Upload von Besuchern | ganz zum Schluss, nur bei echtem Bedarf |
+| Bestätigungsmail an Absender — nur fester Text, ohne Eingaben | optional |
+
+Bewusst nicht: Berechnungen, Zahlungen, Umfragen mit Auswertung.
+
+**Prüfungen im Backend — alles, was vom Browser kommt, ist nicht vertrauenswürdig**
+
+1. **Vor dem Lesen**: Größenlimit der Anfrage (z. B. 64 KB ohne Upload), Rate-Limit pro IP und
+   Gesamtlimit pro Formular, nur `POST`, nur erlaubte Content-Types, `Origin` = eigene Domain.
+2. **Formular**: Formular-ID existiert und ist veröffentlicht; unbekannte Felder → ablehnen.
+3. **Spam**: Honeypot leer; signierter Zeitstempel aus dem Generator (zu schnell < ~3 s oder zu alt
+   → ablehnen); Bots bekommen trotzdem „Danke“.
+4. **Jedes Feld gegen das Schema**: Pflicht, Typ/Format, Maximallänge, Auswahlwert nur aus erlaubten
+   Optionen, Einwilligung gesetzt, bedingte Felder serverseitig auswerten (versteckt = leer),
+   Steuerzeichen entfernen, Unicode normalisieren, nie HTML interpretieren.
+5. **Weiterverarbeitung**: keine Zeilenumbrüche in Betreff/Reply-To (Header-Injection); Mail als
+   Text oder sauber escaptes HTML; Empfänger nur aus der Admin-Einstellung, nie aus der Anfrage
+   (kein Spam-Relay); Bestätigungsmail nur mit festem Text.
+6. **Antwort/Protokoll**: Fehlermeldungen pro Feld ohne Interna; Log nur „Formular, angenommen/
+   abgelehnt, Grund“ — nie Inhalte.
+
+**Bei Datei-Upload zusätzlich**: nur Bilder/PDF per Magic-Bytes, Größenlimit pro Datei und gesamt,
+Bilder neu kodieren, PDF nie öffnen, nie öffentlich ablegen, nur als Mail-Anhang weitergeben und löschen.
+
+**Tests**: Jede Prüfung bekommt einen eigenen Test, der sie gezielt zu umgehen versucht.
