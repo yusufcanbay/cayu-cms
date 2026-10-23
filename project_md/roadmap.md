@@ -17,9 +17,10 @@ Stand: 2026-10-23
 - [x] Content-API `/api/admin/pages` (CRUD, Entwurf/Veröffentlicht, Versionen, Protokoll)
 - [x] Mehrsprachigkeit + Leichte Sprache (Ansichten pro Seite, Umschalter, hreflang) — concept.md §12
 - [x] Komponenten-Format: Schema pro Komponente + Prüfung im Backend, fehlende Texte pro Ansicht
-- [ ] Komponenten Welle 1 (Kern + Hero, Öffnungszeiten, Kontakt-Box, Kontakt-Aufruf) — concept.md §9
+- [x] Komponenten Welle 1 (Kern + Hero, Öffnungszeiten, Kontakt-Box, Kontakt-Aufruf) — concept.md §9;
+      Komponente „Formular“ kommt mit den Formularen (Phase 3)
 - [x] Generator: Qute → `site/` (atomar über Releases + Symlink), Sitemap, robots.txt, 404, Sprachen
-- [ ] Erste Vorlage „Klar“ auf Tokens
+- [x] Erstes Theme „Klar“ auf Tokens (`services/themes/klar`), Handy-Menü ohne JS
 
 ## Phase 2 — Admin-Oberfläche
 

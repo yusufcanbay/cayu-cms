@@ -26,4 +26,9 @@ public class SiteTemplateExtensions {
         }
         return value instanceof String ? value : "";
     }
+
+    /** Link target for a phone number: {@code "+49 (0)123 / 45-67"} → {@code "tel:+4901234567"}. */
+    static String telHref(final String phone) {
+        return "tel:" + phone.replaceAll("[^0-9+]", "");
+    }
 }

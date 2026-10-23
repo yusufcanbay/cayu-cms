@@ -58,9 +58,13 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 
 ### services/themes
 
-- Qute-Templates + CSS, das nur Tokens nutzt
-- Eine Vorlage = Ordner mit `layout.html`, Block-Templates, `theme.css`, `theme.json` (Name, Optionen)
-- Kein JavaScript in Vorlagen, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie, Menü mobil)
+- Ein Theme = Ordner `services/themes/<id>/` mit `layout.html`, `blocks/<komponente>.html`, `theme.css`
+  (nur Tokens), `theme.json` (id, unterstützte Komponenten).
+- Der Build kopiert Templates nach `templates/themes/<id>/` und CSS nach `site-assets/themes/<id>/` in core.
+- Auswahl über `site.theme` (Standard `klar`); unbekanntes Theme → `klar`.
+- Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
+  läuft ohne JS über `<details>`.
+- Erstes Theme: **Klar** — alle Komponenten der Welle 1.
 
 ### services/design-system
 
@@ -178,7 +182,13 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - **Rendern**: Felder/Optionen bekommen ihre `default`-Werte, `richtext` wird noch einmal bereinigt und per
   `.raw` ausgegeben — alles andere wird escaped. Übersetzbare Werte im Template: `{data.text.or('').tr(view)}`.
 - `GET /api/admin/components` liefert alle Schemas für den Editor.
-- Bisher: `heading`, `text`. Welle 1 folgt (concept.md §9).
+- Welle 1 vorhanden: `heading`, `text`, `image`, `text-image`, `cards`, `button`, `hero`, `opening-hours`,
+  `contact-box`, `call-to-action`. `form` folgt mit den Formularen (Phase 3).
+- **Bilder**: Feld `media` = Id eines Mediums. Der Generator ersetzt sie durch `{src, alt, width, height}`,
+  kopiert die Datei aus `cayu.media.dir/<id>` nach `/media/<id>/<dateiname>`; Alt-Text: eigenes Feld `alt`
+  des Blocks, sonst Alt-Text des Mediums (pro Ansicht). Unbekannte Medien werden weggelassen.
+- **Eine h1 pro Seite**: steht ein Hero oben, ist seine Überschrift die h1 und der Seitentitel entfällt;
+  sonst ist der Seitentitel die h1. Templates bekommen dafür `first`.
 
 ## Sicherheit
 

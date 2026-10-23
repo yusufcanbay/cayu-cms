@@ -1,0 +1,14 @@
+{
+  "type": "text-image",
+  "core": true,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "text": { "kind": "richtext", "translatable": true, "required": true },
+    "image": { "kind": "media", "required": true },
+    "alt": { "kind": "text", "translatable": true, "maxLength": 300 }
+  },
+  "options": {
+    "imagePosition": { "kind": "choice", "choices": ["left", "right"], "default": "right" },
+    "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
+  }
+}

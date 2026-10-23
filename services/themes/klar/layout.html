@@ -14,13 +14,30 @@
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
 {/for}
 <link rel="stylesheet" href="/assets/design-system/css/tokens.css">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body class="cayu-body">
 <a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
 <header class="cayu-header">
   <div class="cayu-container cayu-header__inner">
     <a class="cayu-header__brand" href="{homeHref}">{siteName}</a>
+{#if mainMenu}
+    <nav class="cayu-nav" aria-label="{site:mainMenu}">
+      <ul class="cayu-nav__list">
+{#for link in mainMenu}
+        <li><a class="cayu-nav__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}>{link.label}</a></li>
+{/for}
+      </ul>
+      <details class="cayu-nav__mobile">
+        <summary class="cayu-nav__toggle">{site:menu}</summary>
+        <ul class="cayu-nav__mobile-list">
+{#for link in mainMenu}
+          <li><a class="cayu-nav__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}>{link.label}</a></li>
+{/for}
+        </ul>
+      </details>
+    </nav>
+{/if}
 {#if languageLinks || easyHref || normalHref}
     <div class="cayu-header__tools">
 {#if easyHref}
@@ -40,24 +57,21 @@
 {/if}
     </div>
 {/if}
-{#if mainMenu}
-    <nav class="cayu-nav" aria-label="{site:mainMenu}">
-      <ul class="cayu-nav__list">
-{#for link in mainMenu}
-        <li><a class="cayu-nav__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}>{link.label}</a></li>
-{/for}
-      </ul>
-    </nav>
-{/if}
   </div>
 </header>
-<main id="main" class="cayu-main cayu-container" tabindex="-1">
+<main id="main" class="cayu-main" tabindex="-1">
 {#if notFound}
-  <h1 class="cayu-page-title">{site:notFoundTitle}</h1>
-  <p class="cayu-text">{site:notFoundText}</p>
-  <p class="cayu-text"><a href="{homeHref}">{site:backHome}</a></p>
+  <div class="cayu-container cayu-page-head">
+    <h1 class="cayu-page-title">{site:notFoundTitle}</h1>
+    <p>{site:notFoundText}</p>
+    <p><a href="{homeHref}">{site:backHome}</a></p>
+  </div>
 {#else}
-  <h1 class="cayu-page-title">{title}</h1>
+{#if !heroFirst}
+  <div class="cayu-container cayu-page-head">
+    <h1 class="cayu-page-title">{title}</h1>
+  </div>
+{/if}
 {#for block in blocks}
 {block}
 {/for}

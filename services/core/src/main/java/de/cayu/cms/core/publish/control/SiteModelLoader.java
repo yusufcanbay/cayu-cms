@@ -9,11 +9,14 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
+import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.media.entity.Media;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.publish.control.SiteModel.Alternate;
 import de.cayu.cms.core.publish.control.SiteModel.LanguageLink;
+import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.setting.control.SiteLanguages;
@@ -33,13 +36,15 @@ import java.util.UUID;
 
 /**
  * Loads the published state of the site into a detached {@link SiteModel}: every published page in every
- * language view it is published in. Settings: {@code site} (see {@link SiteSettingsService}) and
+ * language view it is published in, plus all media. Settings: {@code site} (see {@link SiteSettingsService},
+ * optional {@code theme}, default {@value #DEFAULT_THEME}) and
  * {@code homePage = {"pageId": "..."}}.
  */
 @ApplicationScoped
 public class SiteModelLoader {
 
     private static final String FALLBACK_NAME = "CaYu CMS";
+    public static final String DEFAULT_THEME = "klar";
 
     @Inject
     PageRepository pageRepository;
@@ -50,6 +55,9 @@ public class SiteModelLoader {
     @Inject
     SiteSettingsService siteSettingsService;
 
+    @Inject
+    MediaRepository mediaRepository;
+
     public Uni<SiteModel> load(final long sequence) {
         return Panache.withSession(() -> this.siteSettingsService.find(SiteSettingsService.SITE)
                 .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
@@ -58,11 +66,13 @@ public class SiteModelLoader {
                                         PageStatus.PUBLISHED).list()
                                 .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
                                         .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
-                                                .map(footer -> this.toModel(sequence, site, home, pages, main, footer)))))));
+                                                .flatMap(footer -> this.mediaRepository.listAll()
+                                                        .map(media -> this.toModel(sequence, site, home, pages, main,
+                                                                footer, media))))))));
     }
 
     private SiteModel toModel(final long sequence, final SiteSetting site, final SiteSetting home, final List<Page> pages,
-                              final List<MenuItem> main, final List<MenuItem> footer) {
+                              final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media) {
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
         final SitePaths paths = new SitePaths(languages.defaultLanguage(),
                 language -> SiteTexts.messages(language).easyLanguagePath());
@@ -94,9 +104,15 @@ public class SiteModelLoader {
             mainMenus.put(view, this.toLinks(main, view, pagePaths));
             footerMenus.put(view, this.toLinks(footer, view, pagePaths));
         }
+        final Map<String, MediaFile> mediaFiles = new LinkedHashMap<>();
+        for (final Media medium : media) {
+            mediaFiles.put(medium.getId().toString(), new MediaFile(medium.getId().toString(), medium.getFileName(),
+                    medium.getWidth(), medium.getHeight(), medium.getAltTexts()));
+        }
         final String name = this.text(site, "name");
-        return new SiteModel(sequence, name != null ? name : FALLBACK_NAME, languages.defaultLanguage(), views,
-                homeHrefs, mainMenus, footerMenus);
+        final String theme = this.text(site, "theme");
+        return new SiteModel(sequence, theme != null ? theme : DEFAULT_THEME, name != null ? name : FALLBACK_NAME,
+                languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles);
     }
 
     /** Home of the view if published there, else the home of its language, else the default home. */

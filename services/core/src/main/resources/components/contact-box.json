@@ -1,0 +1,14 @@
+{
+  "type": "contact-box",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "name": { "kind": "text", "required": true, "maxLength": 200 },
+    "street": { "kind": "text", "maxLength": 200 },
+    "postalCode": { "kind": "text", "maxLength": 20 },
+    "city": { "kind": "text", "maxLength": 100 },
+    "phone": { "kind": "phone" },
+    "email": { "kind": "email" },
+    "note": { "kind": "multiline", "translatable": true, "maxLength": 500 }
+  }
+}

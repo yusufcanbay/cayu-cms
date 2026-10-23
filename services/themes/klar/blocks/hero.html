@@ -1,0 +1,22 @@
+{#let heading=data.heading.or('').tr(view) text=data.text.or('').tr(view) label=data.buttonLabel.or('').tr(view)}
+<section class="cayu-hero cayu-bg-{options.background} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
+  <div class="cayu-container cayu-hero__inner{#if data.image} cayu-hero__inner--image{/if}">
+    <div class="cayu-hero__text">
+{#if first}
+      <h1 class="cayu-hero__heading">{heading}</h1>
+{#else}
+      <h2 class="cayu-hero__heading">{heading}</h2>
+{/if}
+{#if text}
+      <p class="cayu-hero__lead">{text}</p>
+{/if}
+{#if label && data.buttonLink}
+      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink}">{label}</a>
+{/if}
+    </div>
+{#if data.image}
+    <img class="cayu-hero__image" src="{data.image.src}" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}>
+{/if}
+  </div>
+</section>
+{/let}

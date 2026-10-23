@@ -62,7 +62,7 @@ class SiteGeneratorTest {
         assertThat(html).contains("<main id=\"main\"");
         assertThat(html).contains("<h1 class=\"cayu-page-title\">Kontakt</h1>");
         assertThat(html).contains("<h2 class=\"cayu-heading\">So erreichen Sie uns</h2>");
-        assertThat(html).contains("<div class=\"cayu-text\">Telefon 0123</div>");
+        assertThat(html).contains("<div class=\"cayu-container cayu-text\">Telefon 0123</div>");
         assertThat(html).contains("<link rel=\"canonical\" href=\"http://localhost:8080/gen-kontakt/\">");
         // only one language → no switcher, no hreflang
         assertThat(html).doesNotContain("cayu-languages").doesNotContain("hreflang");
@@ -199,7 +199,7 @@ class SiteGeneratorTest {
                 .contains("<loc>http://localhost:8080/en/gen-sitemap-en/</loc>");
         assertThat(this.read("robots.txt")).contains("Sitemap: http://localhost:8080/sitemap.xml");
         assertThat(this.read("404.html")).contains("Seite nicht gefunden").contains("<html lang=\"de\">");
-        assertThat(this.current().resolve("assets/site.css")).exists();
+        assertThat(this.read("assets/theme.css")).contains(".cayu-hero");
         assertThat(this.read("assets/design-system/css/tokens.css")).contains("--md-sys-color-primary");
         assertThat(this.current().resolve("assets/design-system/fonts/roboto-latin-wght-normal.woff2")).exists();
     }

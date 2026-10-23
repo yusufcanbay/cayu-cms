@@ -56,7 +56,10 @@ public class ComponentValidator {
         return missing;
     }
 
-    /** Data for rendering: field defaults filled in, formatted text sanitized again (defense in depth). */
+    /**
+     * Data for rendering: every schema field present (empty ones as null), defaults filled in, formatted text
+     * sanitized again (defense in depth).
+     */
     public ObjectNode prepareData(final ComponentSchema schema, final JsonNode data) {
         return this.prepare(schema.fields(), data);
     }
@@ -250,6 +253,9 @@ public class ComponentValidator {
             final JsonNode value = result.get(name);
             if ((value == null || value.isNull()) && field.defaultValue() != null) {
                 result.set(name, field.defaultValue().deepCopy());
+            } else if (value == null) {
+                // every schema field exists (as null), so templates can test it without "not found" errors
+                result.putNull(name);
             } else if (value != null && field.kind() == FieldKind.RICHTEXT) {
                 result.set(name, this.sanitizeAll(value));
             } else if (value != null && field.kind() == FieldKind.LIST && value.isArray()) {

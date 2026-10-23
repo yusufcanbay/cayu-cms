@@ -3,10 +3,16 @@ package de.cayu.cms.core.publish.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.FieldKind;
+import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import io.quarkus.logging.Log;
 import io.quarkus.qute.Engine;
@@ -21,28 +27,36 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Renders a {@link SiteModel} into the files of the public website (relative path → bytes). Pure function of
- * the model; all output is escaped by Qute, only rendered blocks are inserted raw.
+ * Renders a {@link SiteModel} with the selected theme into the files of the public website (relative path →
+ * bytes). All output is escaped by Qute; only rendered blocks and sanitized formatted text are inserted raw.
+ *
+ * <p>A theme lives in {@code services/themes/<theme>/}: {@code layout.html}, {@code blocks/<type>.html},
+ * {@code theme.css}.</p>
  */
 @ApplicationScoped
 public class SiteRenderer {
 
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
+    private static final Pattern THEME_ID = Pattern.compile("^[a-z0-9-]{1,50}$");
+    private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
-    private static final List<String> ASSETS = List.of(
-            "site.css",
+    private static final List<String> DESIGN_SYSTEM_ASSETS = List.of(
             "design-system/css/tokens.css",
             "design-system/fonts/roboto-latin-wght-normal.woff2",
             "design-system/fonts/roboto-latin-ext-wght-normal.woff2",
@@ -59,18 +73,21 @@ public class SiteRenderer {
     SiteConfig siteConfig;
 
     @Inject
+    MediaConfig mediaConfig;
+
+    @Inject
     ComponentRegistry componentRegistry;
 
     @Inject
     ComponentValidator componentValidator;
 
-    @Location("site/layout.html")
-    Template layout;
-
     @Location("site/sitemap.xml")
     Template sitemap;
 
     public Map<String, byte[]> render(final SiteModel model) {
+        final String theme = this.themeOf(model);
+        final Template layout = this.engine.getTemplate("themes/" + theme + "/layout");
+        final Set<String> usedMedia = new LinkedHashSet<>();
         final Map<String, byte[]> files = new LinkedHashMap<>();
         for (final PageView page : model.pages()) {
             final String file = page.path().substring(1) + "index.html";
@@ -78,23 +95,40 @@ public class SiteRenderer {
                 Log.warnf("page path %s used twice, second page skipped", page.path());
                 continue;
             }
-            files.put(file, this.utf8(this.renderPage(model, page)));
+            files.put(file, this.utf8(this.renderPage(model, theme, layout, page, usedMedia)));
         }
-        files.put("404.html", this.utf8(this.renderNotFound(model)));
+        files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
         files.put("robots.txt", this.utf8("User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n"));
-        for (final String asset : ASSETS) {
+        for (final String asset : DESIGN_SYSTEM_ASSETS) {
             files.put("assets/" + asset, this.readAsset(asset));
+        }
+        files.put("assets/theme.css", this.readAsset("themes/" + theme + "/theme.css"));
+        for (final String mediaId : usedMedia) {
+            this.copyMedia(model.media().get(mediaId), files);
         }
         return files;
     }
 
-    private String renderPage(final SiteModel model, final PageView page) {
+    /** Theme from the settings if it exists, otherwise the default theme. */
+    private String themeOf(final SiteModel model) {
+        final String theme = model.theme();
+        if (THEME_ID.matcher(theme).matches() && this.engine.getTemplate("themes/" + theme + "/layout") != null) {
+            return theme;
+        }
+        Log.warnf("theme '%s' not found, using '%s'", theme, SiteModelLoader.DEFAULT_THEME);
+        return SiteModelLoader.DEFAULT_THEME;
+    }
+
+    private String renderPage(final SiteModel model, final String theme, final Template layout, final PageView page,
+                              final Set<String> usedMedia) {
         final List<Map<String, String>> alternates = page.alternates().stream()
                 .map(alternate -> Map.of("hreflang", alternate.hreflang(), "href", this.baseUrl() + alternate.path()))
                 .toList();
-        return this.layoutInstance(model, page.view(), page.path())
+        final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia);
+        return this.layoutInstance(layout, model, page.view(), page.path())
                 .data("notFound", false)
+                .data("heroFirst", this.startsWithHero(page))
                 .data("title", page.title())
                 .data("description", page.description())
                 .data("canonical", this.baseUrl() + page.path())
@@ -102,13 +136,14 @@ public class SiteRenderer {
                 .data("languageLinks", page.languageLinks())
                 .data("easyHref", page.easyHref())
                 .data("normalHref", page.normalHref())
-                .data("blocks", this.renderBlocks(page))
+                .data("blocks", blocks)
                 .render();
     }
 
-    private String renderNotFound(final SiteModel model) {
-        return this.layoutInstance(model, model.defaultLanguage(), null)
+    private String renderNotFound(final SiteModel model, final Template layout) {
+        return this.layoutInstance(layout, model, model.defaultLanguage(), null)
                 .data("notFound", true)
+                .data("heroFirst", false)
                 .data("title", null)
                 .data("description", null)
                 .data("canonical", null)
@@ -120,9 +155,10 @@ public class SiteRenderer {
                 .render();
     }
 
-    private TemplateInstance layoutInstance(final SiteModel model, final String view, final String currentPath) {
+    private TemplateInstance layoutInstance(final Template layout, final SiteModel model, final String view,
+                                            final String currentPath) {
         final String language = Languages.base(view);
-        final TemplateInstance instance = this.layout.instance()
+        final TemplateInstance instance = layout.instance()
                 .data("lang", language)
                 .data("siteName", model.siteName())
                 .data("homeHref", model.homeHrefs().getOrDefault(view, "/"))
@@ -133,38 +169,120 @@ public class SiteRenderer {
         return instance;
     }
 
+    /** A hero at the top carries the page's h1 — the layout then leaves out its own title (only one h1). */
+    private boolean startsWithHero(final PageView page) {
+        return !page.blocks().isEmpty() && "hero".equals(page.blocks().get(0).path("type").asText());
+    }
+
     /**
-     * Each block type needs a component schema and a template {@code site/blocks/<type>.html}. Unknown types and
-     * blocks that fail to render are skipped — one broken block must never take the whole website down.
-     * Data gets field defaults and is sanitized again; options get their defaults.
+     * Each block needs a component schema and a template {@code themes/<theme>/blocks/<type>.html}. Unknown types
+     * and blocks that fail to render are skipped — one broken block must never take the whole website down.
      */
-    private List<RawString> renderBlocks(final PageView page) {
+    private List<RawString> renderBlocks(final SiteModel model, final String theme, final PageView page,
+                                         final Set<String> usedMedia) {
         final List<RawString> rendered = new ArrayList<>();
+        boolean first = true;
         for (final JsonNode block : page.blocks()) {
             final String type = block.path("type").asText();
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
             final Template template = schema.isPresent() && BLOCK_TYPE.matcher(type).matches()
-                    ? this.engine.getTemplate("site/blocks/" + type) : null;
+                    ? this.engine.getTemplate("themes/" + theme + "/blocks/" + type) : null;
             if (template == null) {
-                Log.warnf("block type '%s' unknown or without template, skipped (page %s)", type, page.path());
+                Log.warnf("block type '%s' unknown or not supported by theme '%s', skipped (page %s)", type, theme,
+                        page.path());
                 continue;
             }
             try {
-                final Map<String, Object> data = this.objectMapper.convertValue(
-                        this.componentValidator.prepareData(schema.get(), block.get("data")), MAP);
-                final Map<String, Object> options = this.objectMapper.convertValue(
-                        this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP);
-                final TemplateInstance instance = template.data("data", data)
-                        .data("options", options)
-                        .data("view", page.view());
+                final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get("data"));
+                this.resolveMedia(schema.get().fields(), data, page.view(), model.media(), usedMedia);
+                final TemplateInstance instance = template.instance()
+                        .data("data", this.objectMapper.convertValue(data, MAP))
+                        .data("options", this.objectMapper.convertValue(
+                                this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP))
+                        .data("view", page.view())
+                        .data("first", first);
                 instance.setLocale(Locale.forLanguageTag(page.htmlLang()));
                 rendered.add(new RawString(instance.render()));
+                first = false;
             } catch (final RuntimeException e) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
                         block.path("id").asText(), type, page.path(), e.getMessage());
             }
         }
         return rendered;
+    }
+
+    /**
+     * Replaces media ids by {@code {src, width, height, alt}}. Alt text: the block's own {@code alt} field in this
+     * view if filled, else the medium's alt text (the easy-language view falls back to its language). Unknown media
+     * are removed.
+     */
+    private void resolveMedia(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
+                              final Map<String, MediaFile> media, final Set<String> usedMedia) {
+        fields.forEach((name, field) -> {
+            final JsonNode value = data.get(name);
+            if (value == null || value.isNull()) {
+                return;
+            }
+            if (field.kind() == FieldKind.LIST && value.isArray()) {
+                for (final JsonNode item : (ArrayNode) value) {
+                    if (item.isObject()) {
+                        this.resolveMedia(field.fields(), (ObjectNode) item, view, media, usedMedia);
+                    }
+                }
+                return;
+            }
+            if (field.kind() != FieldKind.MEDIA) {
+                return;
+            }
+            final MediaFile file = media.get(value.asText());
+            if (file == null) {
+                Log.warnf("medium %s not found, image left out", value.asText());
+                data.putNull(name);
+                return;
+            }
+            usedMedia.add(file.id());
+            String alt = this.textIn(data.get("alt"), view);
+            if (alt.isEmpty()) {
+                alt = this.textIn(file.altTexts(), view);
+            }
+            final ObjectNode resolved = data.putObject(name);
+            resolved.put("src", "/media/" + file.id() + "/" + this.safeFileName(file.fileName()));
+            resolved.put("alt", alt);
+            if (file.width() != null && file.height() != null) {
+                resolved.put("width", file.width());
+                resolved.put("height", file.height());
+            } else {
+                resolved.putNull("width");
+                resolved.putNull("height");
+            }
+        });
+    }
+
+    private String textIn(final JsonNode texts, final String view) {
+        if (texts == null || !texts.isObject()) {
+            return "";
+        }
+        final JsonNode own = texts.get(view);
+        if (own != null && own.isTextual() && !own.asText().isBlank()) {
+            return own.asText();
+        }
+        final JsonNode base = texts.get(Languages.base(view));
+        return base != null && base.isTextual() ? base.asText() : "";
+    }
+
+    private void copyMedia(final MediaFile file, final Map<String, byte[]> files) {
+        final Path source = this.mediaConfig.dir().toAbsolutePath().resolve(file.id());
+        try {
+            files.put("media/" + file.id() + "/" + this.safeFileName(file.fileName()), Files.readAllBytes(source));
+        } catch (final IOException e) {
+            Log.warnf("file of medium %s missing (%s), not copied", file.id(), source);
+        }
+    }
+
+    private String safeFileName(final String fileName) {
+        final String safe = UNSAFE_FILE_CHARS.matcher(fileName).replaceAll("-");
+        return safe.startsWith(".") ? "file" + safe : safe;
     }
 
     private String renderSitemap(final SiteModel model) {

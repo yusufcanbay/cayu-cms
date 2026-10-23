@@ -1,0 +1,495 @@
+/*
+ * Theme "Klar" — calm, clear, high contrast. Only design-system tokens, no fixed colours or font sizes.
+ * Colour pairs follow M3 roles (container + on-container) so text contrast stays WCAG AA.
+ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.cayu-body {
+    margin: 0;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+.cayu-container {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: var(--pf-space-4);
+}
+
+/* ── Focus + skip link (WCAG 2.4.1, 2.4.7) ─────────────────────────────────── */
+
+.cayu-skip-link {
+    position: absolute;
+    left: var(--pf-space-2);
+    top: calc(-1 * var(--pf-space-12));
+    padding: var(--pf-space-2) var(--pf-space-4);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border-radius: var(--md-sys-shape-corner-small);
+    z-index: 10;
+}
+
+.cayu-skip-link:focus {
+    top: var(--pf-space-2);
+}
+
+a {
+    color: var(--md-sys-color-primary);
+}
+
+a:focus-visible,
+summary:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* ── Header + navigation ───────────────────────────────────────────────────── */
+
+.cayu-header {
+    background: var(--md-sys-color-surface-container);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+    padding-block: var(--pf-space-4);
+}
+
+.cayu-header__brand {
+    font: var(--md-sys-typescale-title-large);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+}
+
+.cayu-header__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pf-space-4);
+}
+
+.cayu-nav__list,
+.cayu-nav__mobile-list,
+.cayu-footer__list,
+.cayu-languages__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-nav__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-4);
+}
+
+.cayu-nav__link {
+    display: inline-block;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+    padding-block: var(--pf-space-2);
+}
+
+.cayu-nav__link[aria-current="page"] {
+    color: var(--md-sys-color-primary);
+    text-decoration: underline;
+    text-underline-offset: var(--pf-space-1);
+}
+
+/* Mobile: hamburger via <details>, works without JavaScript */
+.cayu-nav__mobile {
+    display: none;
+}
+
+.cayu-nav__toggle {
+    cursor: pointer;
+    font: var(--md-sys-typescale-label-large);
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    list-style: none;
+}
+
+.cayu-nav__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.cayu-nav__toggle::before {
+    content: "☰ ";
+}
+
+.cayu-nav__mobile-list {
+    display: grid;
+    gap: var(--pf-space-1);
+    padding-top: var(--pf-space-3);
+}
+
+@media (max-width: 48rem) {
+    .cayu-nav__list {
+        display: none;
+    }
+
+    .cayu-nav__mobile {
+        display: block;
+    }
+}
+
+.cayu-easy-link {
+    font: var(--md-sys-typescale-label-large);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+}
+
+.cayu-languages__list {
+    display: flex;
+    gap: var(--pf-space-3);
+}
+
+.cayu-languages__link {
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-languages__link[aria-current="true"] {
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+}
+
+/* ── Main + page title ─────────────────────────────────────────────────────── */
+
+.cayu-main {
+    padding-bottom: var(--pf-space-8);
+}
+
+.cayu-main:focus {
+    outline: none;
+}
+
+.cayu-page-head {
+    padding-top: var(--pf-space-8);
+}
+
+.cayu-page-title {
+    font: var(--md-sys-typescale-headline-large);
+    margin: 0 0 var(--pf-space-2);
+}
+
+/* ── Blocks ────────────────────────────────────────────────────────────────── */
+
+.cayu-block {
+    padding-block: var(--pf-space-6);
+}
+
+.cayu-bg-surface {
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-bg-accent {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-bg-primary {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.cayu-bg-primary a {
+    color: var(--md-sys-color-on-primary);
+}
+
+.cayu-align-left {
+    text-align: start;
+}
+
+.cayu-align-center {
+    text-align: center;
+}
+
+.cayu-heading {
+    font: var(--md-sys-typescale-headline-small);
+    margin: 0 0 var(--pf-space-3);
+}
+
+.cayu-text > :first-child {
+    margin-top: 0;
+}
+
+.cayu-text > :last-child {
+    margin-bottom: 0;
+}
+
+/* Image */
+.cayu-image {
+    margin-block: 0;
+}
+
+.cayu-image img {
+    display: block;
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-image--normal {
+    max-width: 48rem;
+}
+
+.cayu-image--full img {
+    border-radius: 0;
+}
+
+.cayu-image__caption {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    padding-top: var(--pf-space-2);
+}
+
+/* Text + image */
+.cayu-text-image {
+    display: grid;
+    gap: var(--pf-space-6);
+    align-items: center;
+}
+
+.cayu-text-image__image {
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+@media (min-width: 48rem) {
+    .cayu-text-image {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .cayu-text-image--image-left .cayu-text-image__image {
+        order: -1;
+    }
+}
+
+/* Cards */
+.cayu-cards {
+    display: grid;
+    gap: var(--pf-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40rem) {
+    .cayu-cards--2,
+    .cayu-cards--3,
+    .cayu-cards--4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-cards--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-cards--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.cayu-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-4);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-card__image {
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-card__title {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+}
+
+.cayu-card__text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.cayu-card__link {
+    margin-top: auto;
+    font: var(--md-sys-typescale-label-large);
+}
+
+/* Buttons */
+.cayu-button {
+    display: inline-block;
+    font: var(--md-sys-typescale-label-large);
+    padding: var(--pf-space-3) var(--pf-space-6);
+    border-radius: var(--md-sys-shape-corner-full);
+    text-decoration: none;
+}
+
+.cayu-button--primary {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.cayu-button--secondary {
+    border: 1px solid var(--md-sys-color-outline);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-button--inverse,
+.cayu-bg-primary .cayu-button--inverse {
+    background: var(--md-sys-color-on-primary);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-button:focus-visible {
+    outline: 3px solid var(--md-sys-color-on-surface);
+    outline-offset: 2px;
+}
+
+/* Hero */
+.cayu-hero {
+    padding-block: var(--pf-space-12);
+}
+
+.cayu-hero__inner {
+    display: grid;
+    gap: var(--pf-space-8);
+    align-items: center;
+}
+
+@media (min-width: 48rem) {
+    .cayu-hero__inner--image {
+        grid-template-columns: 3fr 2fr;
+    }
+}
+
+.cayu-hero__heading {
+    font: var(--md-sys-typescale-display-small);
+    margin: 0 0 var(--pf-space-4);
+}
+
+.cayu-hero__lead {
+    font: var(--md-sys-typescale-title-large);
+    margin: 0 0 var(--pf-space-6);
+    white-space: pre-line;
+}
+
+.cayu-hero__image {
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+/* Opening hours */
+.cayu-hours {
+    border-collapse: collapse;
+}
+
+.cayu-hours th,
+.cayu-hours td {
+    text-align: start;
+    padding: var(--pf-space-2) var(--pf-space-6) var(--pf-space-2) 0;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-hours th {
+    font-weight: 500;
+}
+
+.cayu-hours__note {
+    margin: var(--pf-space-4) 0 0;
+    white-space: pre-line;
+}
+
+/* Contact box */
+.cayu-contact {
+    display: grid;
+    gap: var(--pf-space-1);
+    font-style: normal;
+}
+
+.cayu-contact__name {
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-contact__note {
+    margin: var(--pf-space-4) 0 0;
+    white-space: pre-line;
+}
+
+/* Call to action */
+.cayu-cta {
+    padding-block: var(--pf-space-10);
+}
+
+.cayu-cta__inner {
+    display: grid;
+    justify-items: start;
+    gap: var(--pf-space-4);
+}
+
+.cayu-cta__heading {
+    font: var(--md-sys-typescale-headline-medium);
+    margin: 0;
+}
+
+.cayu-cta__text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────────── */
+
+.cayu-footer {
+    padding-block: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.cayu-footer__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-4);
+}
+
+.cayu-footer__link {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

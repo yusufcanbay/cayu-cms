@@ -12,13 +12,19 @@ import java.util.Map;
  */
 public record SiteModel(
         long sequence,
+        String theme,
         String siteName,
         String defaultLanguage,
         List<PageView> pages,
         Map<String, String> homeHrefs,
         Map<String, List<MenuLink>> mainMenus,
-        Map<String, List<MenuLink>> footerMenus
+        Map<String, List<MenuLink>> footerMenus,
+        Map<String, MediaFile> media
 ) {
+
+    /** An uploaded medium; {@code altTexts} per view. */
+    public record MediaFile(String id, String fileName, Integer width, Integer height, JsonNode altTexts) {
+    }
 
     /**
      * One published page in one view. {@code blocks} are already filtered for the view ("show").

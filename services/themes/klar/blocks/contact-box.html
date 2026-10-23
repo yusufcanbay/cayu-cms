@@ -1,0 +1,27 @@
+{#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view)}
+<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading}
+    <h2 class="cayu-heading">{heading}</h2>
+{/if}
+    <address class="cayu-contact">
+      <span class="cayu-contact__name">{data.name.or('')}</span>
+{#if data.street}
+      <span>{data.street}</span>
+{/if}
+{#if data.postalCode || data.city}
+      <span>{data.postalCode.or('')} {data.city.or('')}</span>
+{/if}
+{#if data.phone}
+      <span>{site:phone}: <a href="{data.phone.telHref}">{data.phone}</a></span>
+{/if}
+{#if data.email}
+      <span>{site:email}: <a href="mailto:{data.email}">{data.email}</a></span>
+{/if}
+    </address>
+{#if note}
+    <p class="cayu-contact__note">{note}</p>
+{/if}
+  </div>
+</section>
+{/let}

@@ -40,4 +40,34 @@ public interface SiteMessages {
 
     @Message
     String backHome();
+
+    @Message
+    String menu();
+
+    @Message
+    String phone();
+
+    @Message
+    String email();
+
+    @Message
+    String mon();
+
+    @Message
+    String tue();
+
+    @Message
+    String wed();
+
+    @Message
+    String thu();
+
+    @Message
+    String fri();
+
+    @Message
+    String sat();
+
+    @Message
+    String sun();
 }

@@ -1,0 +1,12 @@
+{
+  "type": "image",
+  "core": true,
+  "fields": {
+    "image": { "kind": "media", "required": true },
+    "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+    "caption": { "kind": "text", "translatable": true, "maxLength": 300 }
+  },
+  "options": {
+    "width": { "kind": "choice", "choices": ["normal", "wide", "full"], "default": "normal" }
+  }
+}

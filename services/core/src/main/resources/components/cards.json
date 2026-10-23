@@ -1,0 +1,22 @@
+{
+  "type": "cards",
+  "core": true,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "items": {
+      "kind": "list", "required": true, "max": 12,
+      "fields": {
+        "title": { "kind": "text", "translatable": true, "required": true, "maxLength": 120 },
+        "text": { "kind": "multiline", "translatable": true, "maxLength": 1000 },
+        "image": { "kind": "media" },
+        "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+        "link": { "kind": "url" },
+        "linkLabel": { "kind": "text", "translatable": true, "maxLength": 80 }
+      }
+    }
+  },
+  "options": {
+    "columns": { "kind": "choice", "choices": [2, 3, 4], "default": 3 },
+    "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
+  }
+}

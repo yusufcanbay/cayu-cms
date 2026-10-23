@@ -1,0 +1,18 @@
+{
+  "type": "opening-hours",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "days": {
+      "kind": "list", "required": true, "max": 14,
+      "fields": {
+        "day": { "kind": "choice", "required": true, "choices": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+        "from": { "kind": "time", "required": true },
+        "to": { "kind": "time", "required": true },
+        "from2": { "kind": "time" },
+        "to2": { "kind": "time" }
+      }
+    },
+    "note": { "kind": "multiline", "translatable": true, "maxLength": 500 }
+  }
+}

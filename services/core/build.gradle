@@ -26,10 +26,19 @@ dependencies {
     testImplementation libs.org.junit.platform.launcher
 }
 
-// Design tokens + local fonts of the design system are copied into the generated website
+// Design tokens + local fonts of the design system and the themes (services/themes/<theme>/) are copied into
+// core: templates → templates/themes/<theme>/, theme.css → site-assets/themes/<theme>/
 processResources {
     from('../design-system') {
         include 'css/tokens.css', 'fonts/*.woff2', 'fonts/OFL.txt'
         into 'site-assets/design-system'
+    }
+    from('../themes') {
+        include '*/layout.html', '*/blocks/*.html'
+        into 'templates/themes'
+    }
+    from('../themes') {
+        include '*/theme.css'
+        into 'site-assets/themes'
     }
 }

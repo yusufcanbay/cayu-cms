@@ -1,0 +1,12 @@
+{
+  "type": "button",
+  "core": true,
+  "fields": {
+    "label": { "kind": "text", "translatable": true, "required": true, "maxLength": 80 },
+    "link": { "kind": "url", "required": true }
+  },
+  "options": {
+    "style": { "kind": "choice", "choices": ["primary", "secondary"], "default": "primary" },
+    "align": { "kind": "choice", "choices": ["left", "center"], "default": "left" }
+  }
+}

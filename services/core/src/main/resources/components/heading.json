@@ -4,5 +4,8 @@
   "fields": {
     "text": { "kind": "text", "translatable": true, "required": true, "maxLength": 200 },
     "level": { "kind": "choice", "choices": [2, 3, 4], "default": 2 }
+  },
+  "options": {
+    "align": { "kind": "choice", "choices": ["left", "center"], "default": "left" }
   }
 }

@@ -1,0 +1,15 @@
+{#let heading=data.heading.or('').tr(view)}
+<section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container cayu-text-image cayu-text-image--image-{options.imagePosition}">
+    <div class="cayu-text-image__text">
+{#if heading}
+      <h2 class="cayu-heading">{heading}</h2>
+{/if}
+      <div class="cayu-text">{data.text.or('').tr(view).raw}</div>
+    </div>
+{#if data.image}
+    <img class="cayu-text-image__image" src="{data.image.src}" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy">
+{/if}
+  </div>
+</section>
+{/let}
