@@ -144,14 +144,41 @@ User-Tabelle (Phase 3) kommt.
 - Konfiguration: `cayu.site.dir`, `cayu.site.base-url` (für canonical und Sitemap).
 - Layout und Blöcke `heading`/`text` sind **vorläufig** — Theme „Klar“ und Komponenten folgen.
 
-### Block-Format
+### Komponenten-Format (`component`)
+
+Ein Block auf einer Seite:
 
 ```json
-{ "type": "image", "id": "b7", "data": { "mediaId": "…", "alt": "…", "caption": "…" } }
+{ "type": "heading", "id": "b7", "show": "all", "data": { "text": { "de": "…", "en": "…" }, "level": 2 },
+  "options": { "background": "accent" } }
 ```
 
-Jeder Blocktyp hat: JSON-Schema (Validierung im Backend), Editor-Komponente (admin-gui),
-Qute-Template (themes). Unbekannte Typen werden beim Speichern abgelehnt.
+Jede Komponente hat ein **Schema** `components/<typ>.json` (Liste in `components/index.json`) und ein
+Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields` (Inhalt → `data`) und
+`options` (Design-Varianten → `options`):
+
+| Feld-Eigenschaft | Bedeutung |
+|---|---|
+| `kind` | `text`, `multiline`, `richtext`, `number`, `boolean`, `choice`, `url`, `email`, `phone`, `time`, `date`, `media`, `list` |
+| `translatable` | Wert pro Ansicht: `{"de": …, "en": …, "de-x-easy": …}` |
+| `required` | muss gefüllt sein, bevor eine Ansicht veröffentlicht werden kann |
+| `maxLength`, `min`, `max`, `choices`, `fields` (bei `list`), `default` | Grenzen, Auswahl, Unterfelder, Standardwert |
+
+- **Speichern**: strenge Prüfung gegen das Schema — unbekannte Felder/Typen, falsche Werte, Sprachen,
+  die nicht eingeschaltet sind → `400 {"code": "block.…", "details": {"blockId", "field"}}`.
+  `richtext` wird über eine Allowlist bereinigt (OWASP: `p br strong em b i ul ol li a[href]`, Links nur
+  http(s)/mailto/tel, `rel="noopener"`). Leere Werte werden entfernt. Pflichtfelder blockieren das
+  Speichern **nicht** — ein Entwurf darf unfertig sein.
+- **Fehlende Texte**: `PageDto.views.<ansicht>.missing` listet pro Ansicht `{blockId, field}` (z. B.
+  `cards[1].title`). Die Leichte Sprache darf den Text ihrer Sprache nutzen.
+- **Veröffentlichen**: nur vollständige Ansichten gehen online, unvollständige werden offline genommen;
+  ist keine vollständig → `400 page.incomplete`.
+- **Theme-Wechsel**: ein Block unbekannten Typs wird nur akzeptiert, wenn er unverändert gespeichert war;
+  der Generator überspringt ihn.
+- **Rendern**: Felder/Optionen bekommen ihre `default`-Werte, `richtext` wird noch einmal bereinigt und per
+  `.raw` ausgegeben — alles andere wird escaped. Übersetzbare Werte im Template: `{data.text.or('').tr(view)}`.
+- `GET /api/admin/components` liefert alle Schemas für den Editor.
+- Bisher: `heading`, `text`. Welle 1 folgt (concept.md §9).
 
 ## Sicherheit
 

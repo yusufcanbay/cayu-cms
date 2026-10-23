@@ -16,6 +16,7 @@ dependencies {
     implementation libs.io.quarkus.jdbc.postgresql
     implementation libs.org.flywaydb.flyway.database.postgresql
     implementation libs.com.github.f4b6a3.uuid.creator
+    implementation libs.com.googlecode.owasp.java.html.sanitizer
 
     testImplementation libs.io.quarkus.junit5
     testImplementation libs.io.quarkus.test.hibernate.reactive.panache

@@ -1,0 +1,44 @@
+package de.cayu.cms.core.component.control;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
+import java.util.Locale;
+
+/**
+ * Value types of component fields.
+ */
+public enum FieldKind {
+    /** Single line of plain text. */
+    TEXT,
+    /** Plain text with line breaks. */
+    MULTILINE,
+    /** Limited HTML (paragraphs, bold, italic, links, lists) — sanitized on save and before rendering. */
+    RICHTEXT,
+    NUMBER,
+    BOOLEAN,
+    /** One of {@code choices}. */
+    CHOICE,
+    /** http(s), mailto, tel or a site-relative path. */
+    URL,
+    EMAIL,
+    PHONE,
+    /** {@code HH:MM}. */
+    TIME,
+    /** {@code YYYY-MM-DD}. */
+    DATE,
+    /** Id of an uploaded medium. */
+    MEDIA,
+    /** Repeated group of {@code fields}, e.g. cards, opening hours, team members. */
+    LIST;
+
+    @JsonCreator
+    public static FieldKind of(final String value) {
+        return FieldKind.valueOf(value.toUpperCase(Locale.ROOT));
+    }
+
+    @JsonValue
+    public String json() {
+        return this.name().toLowerCase(Locale.ROOT);
+    }
+}

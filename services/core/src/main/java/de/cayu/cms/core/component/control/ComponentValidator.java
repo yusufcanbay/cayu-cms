@@ -1,0 +1,301 @@
+package de.cayu.cms.core.component.control;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
+import jakarta.enterprise.context.ApplicationScoped;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * Checks block data and options against the component schema and returns them normalized (formatted text
+ * sanitized, empty values removed). Required values are not enforced here — a draft may be incomplete;
+ * {@link #missing} reports what a view still needs before it can be published.
+ */
+@ApplicationScoped
+public class ComponentValidator {
+
+    private static final int DEFAULT_TEXT_LENGTH = 500;
+    private static final int DEFAULT_MULTILINE_LENGTH = 5000;
+    private static final int DEFAULT_RICHTEXT_LENGTH = 20000;
+    private static final int DEFAULT_LIST_SIZE = 50;
+    private static final int URL_LENGTH = 1000;
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$");
+    private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()/-]{3,30}$");
+    private static final Pattern TIME = Pattern.compile("^([01][0-9]|2[0-3]):[0-5][0-9]$");
+    /** Control characters except tab and line feed. */
+    private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B-\\x1F\\x7F]");
+
+    public ObjectNode validateData(final String blockId, final ComponentSchema schema, final JsonNode data,
+                                   final Collection<String> views) {
+        return this.validateFields(blockId, schema.fields(), data, "", views, true);
+    }
+
+    public ObjectNode validateOptions(final String blockId, final ComponentSchema schema, final JsonNode options,
+                                      final Collection<String> views) {
+        return this.validateFields(blockId, schema.options(), options, "", views, false);
+    }
+
+    /** Required values still empty in {@code view} (the easy-language view may use the text of its language). */
+    public List<MissingText> missing(final String blockId, final ComponentSchema schema, final JsonNode data,
+                                     final String view) {
+        final List<MissingText> missing = new ArrayList<>();
+        this.collectMissing(blockId, schema.fields(), data, "", view, missing);
+        return missing;
+    }
+
+    /** Data for rendering: field defaults filled in, formatted text sanitized again (defense in depth). */
+    public ObjectNode prepareData(final ComponentSchema schema, final JsonNode data) {
+        return this.prepare(schema.fields(), data);
+    }
+
+    /** Options for rendering: defaults filled in. */
+    public ObjectNode prepareOptions(final ComponentSchema schema, final JsonNode options) {
+        return this.prepare(schema.options(), options);
+    }
+
+    private ObjectNode validateFields(final String blockId, final Map<String, FieldSchema> fields, final JsonNode values,
+                                      final String prefix, final Collection<String> views, final boolean allowTranslatable) {
+        final ObjectNode result = JsonNodeFactory.instance.objectNode();
+        if (values == null || values.isNull()) {
+            return result;
+        }
+        if (!values.isObject()) {
+            throw this.invalid(blockId, prefix.isEmpty() ? "data" : prefix);
+        }
+        for (final Map.Entry<String, JsonNode> entry : values.properties()) {
+            final String path = prefix + entry.getKey();
+            final FieldSchema field = fields.get(entry.getKey());
+            if (field == null) {
+                throw ApiErrors.badRequest("block.unknownField", Map.of("blockId", blockId, "field", path));
+            }
+            if (field.translatable() && !allowTranslatable) {
+                throw this.invalid(blockId, path);
+            }
+            final JsonNode value = this.validateValue(blockId, path, field, entry.getValue(), views);
+            if (value != null) {
+                result.set(entry.getKey(), value);
+            }
+        }
+        return result;
+    }
+
+    /** Returns the normalized value, or null if it is empty. */
+    private JsonNode validateValue(final String blockId, final String path, final FieldSchema field, final JsonNode value,
+                                   final Collection<String> views) {
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        if (!field.translatable()) {
+            return this.validateSingle(blockId, path, field, value, views);
+        }
+        if (!value.isObject()) {
+            throw this.invalid(blockId, path);
+        }
+        final ObjectNode result = JsonNodeFactory.instance.objectNode();
+        for (final Map.Entry<String, JsonNode> entry : value.properties()) {
+            if (!views.contains(entry.getKey())) {
+                throw ApiErrors.badRequest("block.languageNotEnabled",
+                        Map.of("blockId", blockId, "field", path, "language", entry.getKey()));
+            }
+            final JsonNode single = this.validateSingle(blockId, path, field, entry.getValue(), views);
+            if (single != null) {
+                result.set(entry.getKey(), single);
+            }
+        }
+        return result.isEmpty() ? null : result;
+    }
+
+    private JsonNode validateSingle(final String blockId, final String path, final FieldSchema field, final JsonNode value,
+                                    final Collection<String> views) {
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        return switch (field.kind()) {
+            case TEXT -> this.text(blockId, path, value, this.limit(field, DEFAULT_TEXT_LENGTH), false);
+            case MULTILINE -> this.text(blockId, path, value, this.limit(field, DEFAULT_MULTILINE_LENGTH), true);
+            case RICHTEXT -> {
+                final JsonNode text = this.text(blockId, path, value, this.limit(field, DEFAULT_RICHTEXT_LENGTH), true);
+                if (text == null) {
+                    yield null;
+                }
+                final String clean = RichTextSanitizer.sanitize(text.asText()).strip();
+                yield clean.isEmpty() ? null : TextNode.valueOf(clean);
+            }
+            case NUMBER -> {
+                if (!value.isNumber()
+                        || (field.min() != null && value.asDouble() < field.min())
+                        || (field.max() != null && value.asDouble() > field.max())) {
+                    throw this.invalid(blockId, path);
+                }
+                yield value;
+            }
+            case BOOLEAN -> {
+                if (!value.isBoolean()) {
+                    throw this.invalid(blockId, path);
+                }
+                yield value;
+            }
+            case CHOICE -> {
+                if (!field.choices().contains(value)) {
+                    throw this.invalid(blockId, path);
+                }
+                yield value;
+            }
+            case URL -> this.matching(blockId, path, value, URL_LENGTH, Urls::isSafe);
+            case EMAIL -> this.matching(blockId, path, value, 254, text -> EMAIL.matcher(text).matches());
+            case PHONE -> this.matching(blockId, path, value, 30, text -> PHONE.matcher(text).matches());
+            case TIME -> this.matching(blockId, path, value, 5, text -> TIME.matcher(text).matches());
+            case DATE -> this.matching(blockId, path, value, 10, this::isDate);
+            case MEDIA -> this.matching(blockId, path, value, 36, this::isUuid);
+            case LIST -> this.list(blockId, path, field, value, views);
+        };
+    }
+
+    private JsonNode text(final String blockId, final String path, final JsonNode value, final int maxLength,
+                          final boolean lineBreaks) {
+        if (!value.isTextual()) {
+            throw this.invalid(blockId, path);
+        }
+        final String text = value.asText().replace("\r\n", "\n");
+        if (text.length() > maxLength || CONTROL.matcher(text).find() || (!lineBreaks && text.indexOf('\n') >= 0)) {
+            throw this.invalid(blockId, path);
+        }
+        return text.isBlank() ? null : TextNode.valueOf(text);
+    }
+
+    private JsonNode matching(final String blockId, final String path, final JsonNode value, final int maxLength,
+                              final java.util.function.Predicate<String> rule) {
+        if (!value.isTextual()) {
+            throw this.invalid(blockId, path);
+        }
+        final String text = value.asText().strip();
+        if (text.isEmpty()) {
+            return null;
+        }
+        if (text.length() > maxLength || !rule.test(text)) {
+            throw this.invalid(blockId, path);
+        }
+        return TextNode.valueOf(text);
+    }
+
+    private JsonNode list(final String blockId, final String path, final FieldSchema field, final JsonNode value,
+                          final Collection<String> views) {
+        if (!value.isArray()) {
+            throw this.invalid(blockId, path);
+        }
+        final int max = field.max() != null ? field.max() : DEFAULT_LIST_SIZE;
+        if (value.size() > max) {
+            throw ApiErrors.badRequest("block.tooManyItems", Map.of("blockId", blockId, "field", path));
+        }
+        final ArrayNode result = JsonNodeFactory.instance.arrayNode();
+        for (int i = 0; i < value.size(); i++) {
+            result.add(this.validateFields(blockId, field.fields(), value.get(i), path + "[" + i + "].", views, true));
+        }
+        return result;
+    }
+
+    private void collectMissing(final String blockId, final Map<String, FieldSchema> fields, final JsonNode values,
+                                final String prefix, final String view, final List<MissingText> missing) {
+        fields.forEach((name, field) -> {
+            final String path = prefix + name;
+            final JsonNode value = values != null ? values.get(name) : null;
+            if (field.kind() == FieldKind.LIST) {
+                final int size = value != null && value.isArray() ? value.size() : 0;
+                if ((field.required() && size == 0) || (field.min() != null && size < field.min())) {
+                    missing.add(new MissingText(blockId, path));
+                }
+                for (int i = 0; i < size; i++) {
+                    this.collectMissing(blockId, field.fields(), value.get(i), path + "[" + i + "].", view, missing);
+                }
+                return;
+            }
+            if (field.required() && !this.isPresent(field, value, view)) {
+                missing.add(new MissingText(blockId, path));
+            }
+        });
+    }
+
+    private boolean isPresent(final FieldSchema field, final JsonNode value, final String view) {
+        if (value == null || value.isNull()) {
+            return false;
+        }
+        if (!field.translatable()) {
+            return !value.isTextual() || !value.asText().isBlank();
+        }
+        final JsonNode own = value.get(view);
+        if (own != null && own.isTextual() && !own.asText().isBlank()) {
+            return true;
+        }
+        final JsonNode base = Languages.isEasy(view) ? value.get(Languages.base(view)) : null;
+        return base != null && base.isTextual() && !base.asText().isBlank();
+    }
+
+    private ObjectNode prepare(final Map<String, FieldSchema> fields, final JsonNode values) {
+        final ObjectNode result = values != null && values.isObject()
+                ? ((ObjectNode) values).deepCopy() : JsonNodeFactory.instance.objectNode();
+        fields.forEach((name, field) -> {
+            final JsonNode value = result.get(name);
+            if ((value == null || value.isNull()) && field.defaultValue() != null) {
+                result.set(name, field.defaultValue().deepCopy());
+            } else if (value != null && field.kind() == FieldKind.RICHTEXT) {
+                result.set(name, this.sanitizeAll(value));
+            } else if (value != null && field.kind() == FieldKind.LIST && value.isArray()) {
+                final ArrayNode items = JsonNodeFactory.instance.arrayNode();
+                value.forEach(item -> items.add(this.prepare(field.fields(), item)));
+                result.set(name, items);
+            }
+        });
+        return result;
+    }
+
+    private JsonNode sanitizeAll(final JsonNode value) {
+        if (value.isTextual()) {
+            return TextNode.valueOf(RichTextSanitizer.sanitize(value.asText()));
+        }
+        if (value.isObject()) {
+            final ObjectNode result = JsonNodeFactory.instance.objectNode();
+            value.properties().forEach(entry -> result.set(entry.getKey(), this.sanitizeAll(entry.getValue())));
+            return result;
+        }
+        return JsonNodeFactory.instance.nullNode();
+    }
+
+    private int limit(final FieldSchema field, final int fallback) {
+        return field.maxLength() != null ? field.maxLength() : fallback;
+    }
+
+    private boolean isDate(final String text) {
+        try {
+            LocalDate.parse(text);
+            return true;
+        } catch (final DateTimeParseException e) {
+            return false;
+        }
+    }
+
+    private boolean isUuid(final String text) {
+        try {
+            UUID.fromString(text);
+            return text.length() == 36;
+        } catch (final IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private RuntimeException invalid(final String blockId, final String path) {
+        return ApiErrors.badRequest("block.invalidValue", Map.of("blockId", blockId, "field", path));
+    }
+}

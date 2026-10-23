@@ -62,33 +62,44 @@ class SiteGeneratorTest {
         assertThat(html).contains("<main id=\"main\"");
         assertThat(html).contains("<h1 class=\"cayu-page-title\">Kontakt</h1>");
         assertThat(html).contains("<h2 class=\"cayu-heading\">So erreichen Sie uns</h2>");
-        assertThat(html).contains("<p class=\"cayu-text\">Telefon 0123</p>");
+        assertThat(html).contains("<div class=\"cayu-text\">Telefon 0123</div>");
         assertThat(html).contains("<link rel=\"canonical\" href=\"http://localhost:8080/gen-kontakt/\">");
         // only one language → no switcher, no hreflang
         assertThat(html).doesNotContain("cayu-languages").doesNotContain("hreflang");
     }
 
     @Test
-    void contentIsEscaped() throws IOException {
+    void contentIsEscapedAndFormattedTextSanitized() throws IOException {
         final String id = this.createPage(Map.of("de", this.translation("gen-xss", "<script>alert(1)</script>")), List.of(
-                Map.of("type", "text", "id", "b1", "data", Map.of("text", Map.of("de", "<img src=x onerror=alert(1)>"))),
-                Map.of("type", "heading", "id", "b2", "data", Map.of("text", "x", "level", "2 onclick=alert(1)"))));
+                Map.of("type", "text", "id", "b1", "data", Map.of("text", Map.of("de",
+                        "Hallo <script>alert(1)</script><img src=x onerror=alert(1)> <b>fett</b> <a href=\"javascript:alert(1)\">x</a>")))));
         this.publish(id);
 
         final String html = this.read("gen-xss/index.html");
-        assertThat(html).doesNotContain("<script>").doesNotContain("<img").doesNotContain("onclick");
+        assertThat(html).doesNotContain("<script>").doesNotContain("<img").doesNotContain("javascript:");
         assertThat(html).contains("&lt;script&gt;alert(1)&lt;/script&gt;");
+        assertThat(html).contains("<b>fett</b>");
     }
 
     @Test
-    void unknownBlockTypesAreSkipped() throws IOException {
+    void blocksOfUnknownTypesAreKeptButNotRendered() throws Throwable {
         final String id = this.createPage(Map.of("de", this.translation("gen-unbekannt", "Unbekannt")), List.of(
-                Map.of("type", "../layout", "id", "b1"),
-                Map.of("type", "gibt-es-nicht", "id", "b2"),
-                Map.of("type", "text", "id", "b3", "data", Map.of("text", Map.of("de", "bleibt")))));
+                Map.of("type", "text", "id", "b1", "data", Map.of("text", Map.of("de", "bleibt")))));
+        // e.g. a component of a previous theme that the current one does not know
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                .flatMap(session -> session.find(Page.class, UUID.fromString(id)))
+                .invoke(page -> ((com.fasterxml.jackson.databind.node.ArrayNode) page.getContent().get("blocks"))
+                        .addObject().put("type", "theme-extra").put("id", "x1"))));
         this.publish(id);
 
         assertThat(this.read("gen-unbekannt/index.html")).contains("bleibt");
+        final Map<String, Object> page = given().when().get(PAGES + "/" + id).then().statusCode(200).extract().as(Map.class);
+        final Map<String, Object> body = new LinkedHashMap<>();
+        body.put("translations", page.get("translations"));
+        body.put("content", page.get("content"));
+        body.put("version", page.get("version"));
+        // saving unchanged → kept
+        given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id).then().statusCode(200);
     }
 
     @Test
@@ -127,7 +138,7 @@ class SiteGeneratorTest {
                 "de", this.translation("gen-sprechzeiten", "Sprechzeiten"),
                 "de-x-easy", this.translation(null, "Wann wir offen sind")), List.of(
                 Map.of("type", "text", "id", "b1", "data", Map.of("text",
-                        Map.of("de", "Die Sprechzeiten sind montags bis freitags.", "de-x-easy", "Unsere Praxis ist offen:\nMontag bis Freitag."))),
+                        Map.of("de", "Die Sprechzeiten sind montags bis freitags.", "de-x-easy", "Unsere Praxis ist offen:<br>Montag bis Freitag."))),
                 Map.of("type", "text", "id", "b2", "show", "normal", "data", Map.of("text", Map.of("de", "Nur normal"))),
                 Map.of("type", "text", "id", "b3", "show", "easy", "data", Map.of("text", Map.of("de-x-easy", "Nur leicht"))),
                 Map.of("type", "text", "id", "b4", "data", Map.of("text", Map.of("de", "Ohne leichte Fassung")))));
@@ -142,7 +153,7 @@ class SiteGeneratorTest {
         assertThat(easy).contains("<html lang=\"de\">");
         assertThat(easy).contains("<h1 class=\"cayu-page-title\">Wann wir offen sind</h1>");
         assertThat(easy).contains("<a class=\"cayu-easy-link\" href=\"/gen-sprechzeiten/\">Normale Sprache</a>");
-        assertThat(easy).contains("Unsere Praxis ist offen:\nMontag bis Freitag.").contains("Nur leicht").doesNotContain("Nur normal");
+        assertThat(easy).contains("Unsere Praxis ist offen:<br />Montag bis Freitag.").contains("Nur leicht").doesNotContain("Nur normal");
         // easy view falls back to the normal text of its language
         assertThat(easy).contains("Ohne leichte Fassung");
         assertThat(easy).doesNotContain("hreflang=");

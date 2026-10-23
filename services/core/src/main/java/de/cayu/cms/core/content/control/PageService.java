@@ -6,6 +6,8 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.component.control.MissingText;
+import de.cayu.cms.core.content.boundary.MissingTextDto;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.PageSummaryDto;
@@ -13,6 +15,7 @@ import de.cayu.cms.core.content.boundary.PageUpdateDto;
 import de.cayu.cms.core.content.boundary.RevisionDto;
 import de.cayu.cms.core.content.boundary.RevisionSummaryDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
+import de.cayu.cms.core.content.boundary.ViewStateDto;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
@@ -30,6 +33,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,10 +83,10 @@ public class PageService {
 
     @WithTransaction
     public Uni<PageDto> create(final PageCreateDto dto) {
-        final JsonNode content = dto.content() != null ? dto.content() : this.emptyContent();
-        this.contentValidator.validate(content);
         return this.checkTranslations(dto.type(), dto.translations(), null)
-                .flatMap(ignored -> {
+                .flatMap(languages -> {
+                    final JsonNode content = this.contentValidator.validate(
+                            dto.content() != null ? dto.content() : this.emptyContent(), null, languages.views());
                     final Page page = new Page();
                     page.setType(dto.type());
                     page.setStatus(PageStatus.DRAFT);
@@ -97,29 +101,52 @@ public class PageService {
 
     @WithTransaction
     public Uni<PageDto> update(final UUID id, final PageUpdateDto dto) {
-        this.contentValidator.validate(dto.content());
         return this.findPage(id)
                 .invoke(page -> {
                     if (!page.getVersion().equals(dto.version())) {
                         throw ApiErrors.conflict("versionConflict");
                     }
                 })
-                .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId()))
-                .invoke(page -> {
-                    this.applyTranslations(page, dto.translations());
-                    page.setContent(dto.content());
-                })
+                .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId())
+                        .invoke(languages -> {
+                            final JsonNode content = this.contentValidator.validate(dto.content(), page.getContent(),
+                                    languages.views());
+                            this.applyTranslations(page, dto.translations());
+                            page.setContent(content);
+                        }))
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
                 .invoke(page -> Log.infof("page %s updated", id))
                 .map(this::toDto);
     }
 
-    /** Copies the draft (structure + all language views) to the published state. */
+    /**
+     * Copies the draft to the published state. Only complete views go online (all required texts filled;
+     * the easy-language view additionally needs its complete language); incomplete views are taken offline.
+     */
     @WithTransaction
     public Uni<PageDto> publish(final UUID id) {
         return this.findPage(id)
                 .invoke(page -> {
-                    page.getTranslations().values().forEach(PageTranslation::publish);
+                    final Map<String, List<MissingText>> missing =
+                            this.contentValidator.missing(page.getContent(), page.getTranslations().keySet());
+                    final Set<String> complete = new HashSet<>();
+                    missing.forEach((view, texts) -> {
+                        final boolean baseComplete = missing.getOrDefault(Languages.base(view), List.of()).isEmpty()
+                                && page.getTranslations().containsKey(Languages.base(view));
+                        if (texts.isEmpty() && baseComplete) {
+                            complete.add(view);
+                        }
+                    });
+                    if (complete.isEmpty()) {
+                        throw ApiErrors.badRequest("page.incomplete");
+                    }
+                    page.getTranslations().forEach((view, translation) -> {
+                        if (complete.contains(view)) {
+                            translation.publish();
+                        } else {
+                            translation.unpublish();
+                        }
+                    });
                     page.setPublishedContent(page.getContent().deepCopy());
                     page.setPublishedAt(Instant.now());
                     page.setStatus(PageStatus.PUBLISHED);
@@ -174,9 +201,12 @@ public class PageService {
                     final Page page = revision.getPage();
                     final Map<String, TranslationDto> translations = this.translationsFromJson(revision.getTranslations());
                     return this.checkTranslations(page.getType(), translations, page.getId())
-                            .map(ignored -> {
+                            .map(languages -> {
+                                // the revision itself counts as "stored", so blocks of unknown types are kept
+                                final JsonNode content = this.contentValidator.validate(revision.getContent(),
+                                        revision.getContent(), languages.views());
                                 this.applyTranslations(page, translations);
-                                page.setContent(revision.getContent().deepCopy());
+                                page.setContent(content);
                                 return page;
                             });
                 })
@@ -200,21 +230,20 @@ public class PageService {
      * Language views must be switched on for the site; languages need a slug, easy-language variants must not
      * have one and need their language; slugs must be free and not reserved.
      */
-    private Uni<Void> checkTranslations(final PageType type, final Map<String, TranslationDto> translations,
-                                        final UUID excludeId) {
+    private Uni<SiteLanguages> checkTranslations(final PageType type, final Map<String, TranslationDto> translations,
+                                                 final UUID excludeId) {
         return this.siteSettingsService.languages()
                 .invoke(languages -> this.checkTranslationRules(type, translations, languages))
-                .flatMap(languages -> Multi.createFrom().iterable(translations.entrySet())
+                .call(languages -> Multi.createFrom().iterable(translations.entrySet())
                         .filter(entry -> !Languages.isEasy(entry.getKey()))
                         .onItem().transformToUniAndConcatenate(entry ->
                                 this.pageRepository.isSlugTaken(type, entry.getKey(), entry.getValue().slug(), excludeId))
-                        .collect().asList())
-                .invoke(taken -> {
-                    if (taken.contains(Boolean.TRUE)) {
-                        throw ApiErrors.conflict("page.slugTaken");
-                    }
-                })
-                .replaceWithVoid();
+                        .collect().asList()
+                        .invoke(taken -> {
+                            if (taken.contains(Boolean.TRUE)) {
+                                throw ApiErrors.conflict("page.slugTaken");
+                            }
+                        }));
     }
 
     private void checkTranslationRules(final PageType type, final Map<String, TranslationDto> translations,
@@ -292,8 +321,15 @@ public class PageService {
     }
 
     private PageDto toDto(final Page page) {
+        final Map<String, List<MissingText>> missing =
+                this.contentValidator.missing(page.getContent(), page.getTranslations().keySet());
+        final Map<String, ViewStateDto> views = new TreeMap<>();
+        page.getTranslations().forEach((view, translation) -> views.put(view, new ViewStateDto(translation.isPublished(),
+                missing.getOrDefault(view, List.of()).stream()
+                        .map(text -> new MissingTextDto(text.blockId(), text.field()))
+                        .toList())));
         return new PageDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
-                this.toTranslationDtos(page), page.getContent(), page.getPublishedAt(), page.getDateModified(),
+                this.toTranslationDtos(page), views, page.getContent(), page.getPublishedAt(), page.getDateModified(),
                 page.getVersion());
     }
 

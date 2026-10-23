@@ -5,6 +5,8 @@ import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import java.util.Map;
+
 /**
  * Factory for client errors that carry an {@link ErrorDto} body.
  */
@@ -14,14 +16,18 @@ public final class ApiErrors {
     }
 
     public static BadRequestException badRequest(final String code) {
-        return new BadRequestException(response(Response.Status.BAD_REQUEST, code));
+        return badRequest(code, null);
+    }
+
+    public static BadRequestException badRequest(final String code, final Map<String, String> details) {
+        return new BadRequestException(response(Response.Status.BAD_REQUEST, new ErrorDto(code, details)));
     }
 
     public static ClientErrorException conflict(final String code) {
-        return new ClientErrorException(response(Response.Status.CONFLICT, code));
+        return new ClientErrorException(response(Response.Status.CONFLICT, new ErrorDto(code)));
     }
 
-    private static Response response(final Response.Status status, final String code) {
-        return Response.status(status).type(MediaType.APPLICATION_JSON).entity(new ErrorDto(code)).build();
+    private static Response response(final Response.Status status, final ErrorDto error) {
+        return Response.status(status).type(MediaType.APPLICATION_JSON).entity(error).build();
     }
 }

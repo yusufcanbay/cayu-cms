@@ -1,0 +1,35 @@
+package de.cayu.cms.core.component.control;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One field of a component.
+ *
+ * @param translatable value is {@code {"de": ..., "en": ...}} per language view
+ * @param required     needed before a view can be published (a draft may be incomplete)
+ * @param maxLength    texts: maximum characters
+ * @param min          number: smallest value; list: fewest items (checked on publish)
+ * @param max          number: largest value; list: most items
+ * @param choices      choice: allowed values
+ * @param fields       list: fields of one item
+ * @param defaultValue used for rendering when the field is empty (design options)
+ */
+@JsonIgnoreProperties(ignoreUnknown = false)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record FieldSchema(
+        FieldKind kind,
+        boolean translatable,
+        boolean required,
+        Integer maxLength,
+        Integer min,
+        Integer max,
+        List<JsonNode> choices,
+        Map<String, FieldSchema> fields,
+        @com.fasterxml.jackson.annotation.JsonProperty("default") JsonNode defaultValue
+) {
+}

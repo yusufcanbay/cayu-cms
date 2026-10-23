@@ -4,6 +4,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ComponentSchema;
+import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import io.quarkus.logging.Log;
 import io.quarkus.qute.Engine;
@@ -25,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -53,6 +57,12 @@ public class SiteRenderer {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    ComponentRegistry componentRegistry;
+
+    @Inject
+    ComponentValidator componentValidator;
 
     @Location("site/layout.html")
     Template layout;
@@ -124,21 +134,28 @@ public class SiteRenderer {
     }
 
     /**
-     * Each block type has its own template {@code site/blocks/<type>.html}. Unknown types and blocks that fail to
-     * render (bad data) are skipped — one broken block must never take the whole website down.
+     * Each block type needs a component schema and a template {@code site/blocks/<type>.html}. Unknown types and
+     * blocks that fail to render are skipped — one broken block must never take the whole website down.
+     * Data gets field defaults and is sanitized again; options get their defaults.
      */
     private List<RawString> renderBlocks(final PageView page) {
         final List<RawString> rendered = new ArrayList<>();
         for (final JsonNode block : page.blocks()) {
             final String type = block.path("type").asText();
-            final Template template = BLOCK_TYPE.matcher(type).matches() ? this.engine.getTemplate("site/blocks/" + type) : null;
+            final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
+            final Template template = schema.isPresent() && BLOCK_TYPE.matcher(type).matches()
+                    ? this.engine.getTemplate("site/blocks/" + type) : null;
             if (template == null) {
-                Log.warnf("block type '%s' has no template, skipped (page %s)", type, page.path());
+                Log.warnf("block type '%s' unknown or without template, skipped (page %s)", type, page.path());
                 continue;
             }
             try {
-                final Map<String, Object> data = this.objectMapper.convertValue(block.path("data"), MAP);
-                final TemplateInstance instance = template.data("data", data != null ? data : Map.of())
+                final Map<String, Object> data = this.objectMapper.convertValue(
+                        this.componentValidator.prepareData(schema.get(), block.get("data")), MAP);
+                final Map<String, Object> options = this.objectMapper.convertValue(
+                        this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP);
+                final TemplateInstance instance = template.data("data", data)
+                        .data("options", options)
                         .data("view", page.view());
                 instance.setLocale(Locale.forLanguageTag(page.htmlLang()));
                 rendered.add(new RawString(instance.render()));

@@ -9,7 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Full page with its draft, for the editor.
+ * Full page with its draft, for the editor. {@code views}: per language view whether it is published and which
+ * required texts are still missing ("EN: 2 Texte fehlen").
  */
 public record PageDto(
         UUID id,
@@ -17,6 +18,7 @@ public record PageDto(
         PageStatus status,
         boolean unpublishedChanges,
         Map<String, TranslationDto> translations,
+        Map<String, ViewStateDto> views,
         JsonNode content,
         Instant publishedAt,
         Instant dateModified,

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
@@ -190,7 +191,7 @@ public class SiteModelLoader {
                 if (href != null) {
                     links.add(new MenuLink(label, href));
                 }
-            } else if (SitePaths.isSafeExternalUrl(item.getUrl())) {
+            } else if (Urls.isSafe(item.getUrl())) {
                 links.add(new MenuLink(label, item.getUrl().strip()));
             } else {
                 Log.warnf("menu item %s skipped: unsafe url", item.getId());
