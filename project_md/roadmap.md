@@ -16,11 +16,16 @@ Stand: 2026-10-23
 - [x] Datenbank + Flyway `V1__init.sql` (Page, Media, MenuItem, SiteSetting) + Repositories
 - [x] Content-API `/api/admin/pages` (CRUD, Entwurf/Veröffentlicht, Versionen, Protokoll)
 - [x] Mehrsprachigkeit + Leichte Sprache (Ansichten pro Seite, Umschalter, hreflang) — concept.md §12
-- [ ] Block-Format + Validierung (Text, Überschrift, Bild, Button, Spalten)
+- [ ] Komponenten-Format: Schema pro Komponente + Prüfung im Backend
+- [ ] Komponenten Welle 1 (Kern + Hero, Öffnungszeiten, Kontakt-Box, Kontakt-Aufruf) — concept.md §9
 - [x] Generator: Qute → `site/` (atomar über Releases + Symlink), Sitemap, robots.txt, 404, Sprachen
 - [ ] Erste Vorlage „Klar“ auf Tokens
 
 ## Phase 2 — Admin-Oberfläche
+
+- [ ] Komponenten Welle 2 (Team, FAQ, Galerie, Zitat, Trennlinie, Neueste Beiträge, Karte, Video)
+- [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
+- [ ] Navigations-Varianten: oben, oben zentriert, seitlich links, immer Hamburger
 
 - [ ] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow
 - [ ] Seitenliste, Block-Editor (Sortable.js), Vorschau

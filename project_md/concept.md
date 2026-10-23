@@ -115,9 +115,21 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 2. **Seite anlegen**: Titel, Adresse, „im Menü anzeigen“; Auswahl **leere Seite oder Seitenvorlage**
    (z. B. Kontakt, Team) mit Beispieltexten als Startpunkt — danach frei bearbeitbar.
    **Eigene Vorlagen** schon im MVP: „diese Seite als Vorlage speichern“.
-3. **Komponenten setzen** (ca. 8–10: Hero, Text+Bild, Karten, Team, Öffnungszeiten, FAQ, Galerie,
-   Kontakt-Aufruf …). Komponenten werden **untereinander gestapelt**, Spalten nur **innerhalb** einer
+3. **Komponenten setzen**. Komponenten werden **untereinander gestapelt**, Spalten nur **innerhalb** einer
    Komponente — kein freies Platzieren, damit die Seite auf dem Handy nie kaputtgeht.
+
+**Komponenten im MVP (19, in zwei Wellen)**
+
+| Welle | Komponenten |
+|---|---|
+| 1 | Kern: Überschrift, Text, Bild, Text+Bild, Karten, Button, Formular — dazu Hero, Öffnungszeiten, Kontakt-Box, Kontakt-Aufruf |
+| 2 | Team, FAQ (`<details>`, ohne JS), Galerie, Zitat/Bewertung, Trennlinie/Abstand, Neueste Beiträge, Karte (Anfahrt), Video |
+
+- **Video**: nur selbst hochgeladen (kein YouTube), mit Untertitel-Datei (`.vtt`) für Barrierefreiheit;
+  Medien-Upload erlaubt dafür Videos mit Größenlimit.
+- **Karte**: keine eingebettete Fremdkarte. Der Server erzeugt beim Speichern einmal ein Kartenbild aus
+  OpenStreetMap (mit Quellenangabe) + Link „Route planen“ — Besucher laden nichts von fremden Servern.
+- **Galerie**: Vergrößern per kleinem Skript, funktioniert auch ohne (Link aufs Bild).
 
 **Bearbeiten direkt in der Seite**
 
