@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
@@ -32,8 +33,7 @@ class MenuItemRepositoryTest {
     void findByMenuSortsByPositionAndLoadsPage(final TransactionalUniAsserter asserter) {
         final Page page = new Page();
         page.setType(PageType.PAGE);
-        page.setSlug("ueber-uns");
-        page.setTitle("Über uns");
+        page.getTranslations().put("de", new PageTranslation("ueber-uns", "Über uns", null));
         page.setStatus(PageStatus.DRAFT);
         page.setContent(this.objectMapper.createObjectNode().set("blocks", this.objectMapper.createArrayNode()));
 
@@ -46,15 +46,15 @@ class MenuItemRepositoryTest {
         asserter.execute(() -> this.menuItemRepository.persist(external));
         asserter.execute(() -> this.menuItemRepository.persist(internal));
         asserter.assertThat(() -> this.menuItemRepository.findByMenu(Menu.MAIN), items -> {
-            assertThat(items).extracting(MenuItem::getLabel).containsExactly("Über uns", "Shop");
-            assertThat(items.get(0).getPage().getSlug()).isEqualTo("ueber-uns");
+            assertThat(items).extracting(item -> item.getLabels().get("de").asText()).containsExactly("Über uns", "Shop");
+            assertThat(items.get(0).getPage().getId()).isEqualTo(page.getId());
         });
     }
 
     private MenuItem menuItem(final String label, final int position) {
         final MenuItem item = new MenuItem();
         item.setMenu(Menu.MAIN);
-        item.setLabel(label);
+        item.setLabels(this.objectMapper.createObjectNode().put("de", label));
         item.setPosition(position);
         return item;
     }

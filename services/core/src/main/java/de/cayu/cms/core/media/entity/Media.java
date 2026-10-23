@@ -28,8 +28,10 @@ public class Media extends UuidEntity {
 
     private Integer height;
 
-    @Column(name = "alt_text", length = 500)
-    private String altText;
+    /** Alternative text per language view, e.g. {@code {"de": "...", "en": "..."}}. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "alt_texts", columnDefinition = "jsonb")
+    private JsonNode altTexts;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
@@ -45,8 +47,8 @@ public class Media extends UuidEntity {
     public void setWidth(final Integer width) { this.width = width; }
     public Integer getHeight() { return this.height; }
     public void setHeight(final Integer height) { this.height = height; }
-    public String getAltText() { return this.altText; }
-    public void setAltText(final String altText) { this.altText = altText; }
+    public JsonNode getAltTexts() { return this.altTexts; }
+    public void setAltTexts(final JsonNode altTexts) { this.altTexts = altTexts; }
     public JsonNode getVariants() { return this.variants; }
     public void setVariants(final JsonNode variants) { this.variants = variants; }
 }

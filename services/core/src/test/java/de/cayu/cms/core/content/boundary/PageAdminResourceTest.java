@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
+import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.audit.control.AuditEventRepository;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEvent;
@@ -17,9 +18,13 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,17 +36,56 @@ class PageAdminResourceTest {
     @Inject
     AuditEventRepository auditEventRepository;
 
+    @BeforeEach
+    void enableLanguages() {
+        TestSettings.siteWithLanguages();
+    }
+
     @Test
-    void createReturnsDraftWithDefaults() {
-        this.create("neu-angelegt", "Neu angelegt")
+    void createReturnsDraft() {
+        this.create(Map.of("de", this.translation("neu-angelegt", "Neu angelegt")))
                 .then()
                 .statusCode(201)
                 .body("id", notNullValue())
                 .body("status", is("DRAFT"))
-                .body("language", is("de"))
+                .body("translations.de.slug", is("neu-angelegt"))
+                .body("translations.de.title", is("Neu angelegt"))
                 .body("content.blocks.size()", is(0))
                 .body("unpublishedChanges", is(false))
                 .body("version", is(0));
+    }
+
+    @Test
+    void createWithLanguagesAndEasyLanguage() {
+        this.create(Map.of(
+                        "de", this.translation("leistungen", "Leistungen"),
+                        "de-x-easy", this.translation(null, "Was wir machen"),
+                        "en", this.translation("services", "Services")))
+                .then()
+                .statusCode(201)
+                .body("translations.en.slug", is("services"))
+                .body("translations.'de-x-easy'.title", is("Was wir machen"))
+                .body("translations.'de-x-easy'.slug", nullValue());
+    }
+
+    @Test
+    void createRejectsLanguageThatIsNotEnabled() {
+        this.create(Map.of("de", this.translation("franz", "Franz"), "fr", this.translation("francais", "Français")))
+                .then().statusCode(400).body("code", is("page.languageNotEnabled"));
+    }
+
+    @Test
+    void easyLanguageRules() {
+        this.create(Map.of("de", this.translation("leicht-slug", "A"), "de-x-easy", this.translation("eigener", "B")))
+                .then().statusCode(400).body("code", is("page.easySlugNotAllowed"));
+        this.create(Map.of("en", this.translation("only-easy", "A"), "de-x-easy", this.translation(null, "B")))
+                .then().statusCode(400).body("code", is("page.easyWithoutLanguage"));
+    }
+
+    @Test
+    void createRejectsMissingSlugForLanguage() {
+        this.create(Map.of("de", this.translation(null, "Ohne Adresse")))
+                .then().statusCode(400).body("code", is("page.slugMissing"));
     }
 
     @Test
@@ -50,33 +94,39 @@ class PageAdminResourceTest {
     }
 
     @Test
-    void createRejectsInvalidSlug() {
-        this.create("Mit Leerzeichen", "Kaputt").then().statusCode(400);
-        this.create("-vorne", "Kaputt").then().statusCode(400);
-        this.create("doppel--strich", "Kaputt").then().statusCode(400);
-    }
-
-    @Test
-    void createRejectsMissingTitle() {
+    void createRejectsInvalidInput() {
+        this.create(Map.of("de", this.translation("Mit Leerzeichen", "Kaputt"))).then().statusCode(400);
+        this.create(Map.of("de", this.translation("doppel--strich", "Kaputt"))).then().statusCode(400);
+        this.create(Map.of("DE", this.translation("sprache-gross", "Kaputt"))).then().statusCode(400);
+        this.create(Map.of()).then().statusCode(400);
         given().contentType(ContentType.JSON)
-                .body(Map.of("type", "PAGE", "slug", "ohne-titel"))
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "ohne-titel"))))
                 .when().post(PAGES)
                 .then().statusCode(400);
     }
 
     @Test
-    void createRejectsDuplicateSlug() {
-        this.create("doppelt", "Erste").then().statusCode(201);
-        this.create("doppelt", "Zweite").then().statusCode(409).body("code", is("page.slugTaken"));
+    void createRejectsDuplicateSlugInSameLanguageOnly() {
+        this.create(Map.of("de", this.translation("doppelt", "Erste"))).then().statusCode(201);
+        this.create(Map.of("de", this.translation("doppelt", "Zweite")))
+                .then().statusCode(409).body("code", is("page.slugTaken"));
+        this.create(Map.of("de", this.translation("anders", "Dritte"), "en", this.translation("doppelt", "Third")))
+                .then().statusCode(201);
     }
 
     @Test
     void sameSlugIsAllowedForPostAndPage() {
-        this.create("aktuelles", "Seite").then().statusCode(201);
+        this.create(Map.of("de", this.translation("aktuelles", "Seite"))).then().statusCode(201);
         given().contentType(ContentType.JSON)
-                .body(Map.of("type", "POST", "slug", "aktuelles", "title", "Beitrag"))
+                .body(Map.of("type", "POST", "translations", Map.of("de", this.translation("aktuelles", "Beitrag"))))
                 .when().post(PAGES)
                 .then().statusCode(201);
+    }
+
+    @Test
+    void reservedSlugIsRejected() {
+        this.create(Map.of("de", this.translation("assets", "Assets")))
+                .then().statusCode(400).body("code", is("page.slugReserved"));
     }
 
     @Test
@@ -86,6 +136,8 @@ class PageAdminResourceTest {
                 .then().statusCode(400).body("code", is("page.content.invalid"));
         this.createWithContent("inhalt-ohne-typ", Map.of("blocks", List.of(Map.of("id", "b1"))))
                 .then().statusCode(400).body("code", is("page.content.invalid"));
+        this.createWithContent("inhalt-show", Map.of("blocks", List.of(Map.of("type", "text", "id", "b1", "show", "nie"))))
+                .then().statusCode(400).body("code", is("page.content.invalid"));
         this.createWithContent("inhalt-doppelte-id", Map.of("blocks", List.of(this.block("b1"), this.block("b1"))))
                 .then().statusCode(400).body("code", is("page.content.duplicateBlockId"));
     }
@@ -94,20 +146,31 @@ class PageAdminResourceTest {
     void updateSavesDraftAndIncreasesVersion() {
         final String id = this.createdId("bearbeiten", "Vorher");
 
-        this.update(id, "bearbeiten", "Nachher", 0)
+        this.update(id, Map.of("de", this.translation("bearbeiten", "Nachher")), 0)
                 .then()
                 .statusCode(200)
-                .body("title", is("Nachher"))
+                .body("translations.de.title", is("Nachher"))
                 .body("content.blocks[0].id", is("b1"))
                 .body("version", is(1));
     }
 
     @Test
+    void updateAddsAndRemovesLanguages() {
+        final String id = this.createdId("sprachen-wechsel", "Sprachen");
+
+        this.update(id, Map.of("de", this.translation("sprachen-wechsel", "Sprachen"),
+                        "en", this.translation("languages-change", "Languages")), 0)
+                .then().statusCode(200).body("translations", hasKey("en"));
+        this.update(id, Map.of("en", this.translation("languages-change", "Languages")), 1)
+                .then().statusCode(200).body("translations", not(hasKey("de")));
+    }
+
+    @Test
     void updateWithOldVersionReturnsConflict() {
         final String id = this.createdId("konflikt", "Start");
-        this.update(id, "konflikt", "Erster speichert", 0).then().statusCode(200);
+        this.update(id, Map.of("de", this.translation("konflikt", "Erster speichert")), 0).then().statusCode(200);
 
-        this.update(id, "konflikt", "Zweiter mit altem Stand", 0)
+        this.update(id, Map.of("de", this.translation("konflikt", "Zweiter mit altem Stand")), 0)
                 .then().statusCode(409).body("code", is("versionConflict"));
     }
 
@@ -116,73 +179,84 @@ class PageAdminResourceTest {
         this.createdId("belegt", "Belegt");
         final String id = this.createdId("frei", "Frei");
 
-        this.update(id, "belegt", "Frei", 0).then().statusCode(409).body("code", is("page.slugTaken"));
+        this.update(id, Map.of("de", this.translation("belegt", "Frei")), 0)
+                .then().statusCode(409).body("code", is("page.slugTaken"));
     }
 
     @Test
     void publishFreezesDraftUntilNextPublish() {
         final String id = this.createdId("veroeffentlichen", "Version 1");
 
-        given().when().post(PAGES + "/" + id + "/publish")
+        this.post(id, "publish")
                 .then().statusCode(200)
                 .body("status", is("PUBLISHED"))
                 .body("publishedAt", notNullValue())
                 .body("unpublishedChanges", is(false));
 
-        final int version = given().when().get(PAGES + "/" + id).then().extract().path("version");
-        this.update(id, "veroeffentlichen", "Version 2", version)
+        this.update(id, Map.of("de", this.translation("veroeffentlichen", "Version 2")), this.version(id))
                 .then().statusCode(200)
                 .body("status", is("PUBLISHED"))
                 .body("unpublishedChanges", is(true));
 
-        given().when().post(PAGES + "/" + id + "/publish")
-                .then().statusCode(200).body("unpublishedChanges", is(false));
+        this.post(id, "publish").then().statusCode(200).body("unpublishedChanges", is(false));
+    }
+
+    @Test
+    void newLanguageAfterPublishCountsAsUnpublishedChange() {
+        final String id = this.createdId("neue-sprache", "Neue Sprache");
+        this.post(id, "publish").then().statusCode(200);
+
+        this.update(id, Map.of("de", this.translation("neue-sprache", "Neue Sprache"),
+                        "en", this.translation("new-language", "New language")), this.version(id))
+                .then().statusCode(200).body("unpublishedChanges", is(true));
     }
 
     @Test
     void unpublishKeepsDraft() {
         final String id = this.createdId("zurueckziehen", "Bleibt als Entwurf");
-        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+        this.post(id, "publish").then().statusCode(200);
 
-        given().when().post(PAGES + "/" + id + "/unpublish")
+        this.post(id, "unpublish")
                 .then().statusCode(200)
                 .body("status", is("DRAFT"))
                 .body("publishedAt", nullValue())
-                .body("title", is("Bleibt als Entwurf"));
+                .body("translations.de.title", is("Bleibt als Entwurf"));
     }
 
     @Test
     void listFiltersByType() {
         this.createdId("liste-seite", "Liste Seite");
         given().contentType(ContentType.JSON)
-                .body(Map.of("type", "POST", "slug", "liste-beitrag", "title", "Liste Beitrag"))
+                .body(Map.of("type", "POST", "translations", Map.of("de", this.translation("liste-beitrag", "Liste Beitrag"))))
                 .when().post(PAGES).then().statusCode(201);
 
         given().queryParam("type", "POST").when().get(PAGES)
                 .then().statusCode(200)
-                .body("slug", hasItem("liste-beitrag"))
-                .body("slug", not(hasItem("liste-seite")))
+                .body("translations.de.slug", hasItem("liste-beitrag"))
+                .body("translations.de.slug", not(hasItem("liste-seite")))
                 .body("[0]", not(hasKey("content")));
     }
 
     @Test
     void revisionsTrackEveryChangeAndRestoreBringsBackOldState() {
         final String id = this.createdId("versionen", "Original");
-        this.update(id, "versionen", "Geändert", 0).then().statusCode(200);
-        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+        this.update(id, Map.of("de", this.translation("versionen", "Geändert"),
+                "en", this.translation("versions", "Changed")), 0).then().statusCode(200);
+        this.post(id, "publish").then().statusCode(200);
 
         final JsonPath revisions = given().when().get(PAGES + "/" + id + "/revisions")
                 .then().statusCode(200).extract().jsonPath();
         assertThat(revisions.getList("reason", String.class)).containsExactly("PUBLISHED", "SAVED", "SAVED");
-        assertThat(revisions.getList("title", String.class)).containsExactly("Geändert", "Geändert", "Original");
+        assertThat(revisions.getList("titles.de", String.class)).containsExactly("Geändert", "Geändert", "Original");
 
         final String originalRevision = revisions.getString("[2].id");
         given().when().get(PAGES + "/" + id + "/revisions/" + originalRevision)
-                .then().statusCode(200).body("content.blocks.size()", is(0));
+                .then().statusCode(200).body("content.blocks.size()", is(0)).body("translations", not(hasKey("en")));
 
-        given().when().post(PAGES + "/" + id + "/revisions/" + originalRevision + "/restore")
+        this.post(id, "revisions/" + originalRevision + "/restore")
                 .then().statusCode(200)
-                .body("title", is("Original"))
+                .body("translations.de.title", is("Original"))
+                .body("translations", not(hasKey("en")))
                 .body("content.blocks.size()", is(0))
                 .body("status", is("PUBLISHED"))
                 .body("unpublishedChanges", is(true));
@@ -197,7 +271,7 @@ class PageAdminResourceTest {
         final String second = this.createdId("fremd-zwei", "Zwei");
         final String revisionOfFirst = given().when().get(PAGES + "/" + first + "/revisions").then().extract().path("[0].id");
 
-        given().when().post(PAGES + "/" + second + "/revisions/" + revisionOfFirst + "/restore").then().statusCode(404);
+        this.post(second, "revisions/" + revisionOfFirst + "/restore").then().statusCode(404);
     }
 
     @Test
@@ -211,9 +285,9 @@ class PageAdminResourceTest {
     @Test
     void everyChangeIsAudited() throws Throwable {
         final String id = this.createdId("protokoll", "Protokoll");
-        this.update(id, "protokoll", "Protokoll 2", 0).then().statusCode(200);
-        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
-        given().when().post(PAGES + "/" + id + "/unpublish").then().statusCode(200);
+        this.update(id, Map.of("de", this.translation("protokoll", "Protokoll 2")), 0).then().statusCode(200);
+        this.post(id, "publish").then().statusCode(200);
+        this.post(id, "unpublish").then().statusCode(200);
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
 
         final List<AuditEvent> events = VertxContextSupport.subscribeAndAwait(
@@ -222,34 +296,46 @@ class PageAdminResourceTest {
                 AuditAction.DELETED, AuditAction.UNPUBLISHED, AuditAction.PUBLISHED, AuditAction.UPDATED, AuditAction.CREATED);
     }
 
-    private io.restassured.response.Response create(final String slug, final String title) {
+    private Map<String, Object> translation(final String slug, final String title) {
+        final Map<String, Object> translation = new HashMap<>();
+        translation.put("slug", slug);
+        translation.put("title", title);
+        return translation;
+    }
+
+    private Response create(final Map<String, ?> translations) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of("type", "PAGE", "slug", slug, "title", title))
+                .body(Map.of("type", "PAGE", "translations", translations))
                 .when().post(PAGES);
     }
 
-    private io.restassured.response.Response createWithContent(final String slug, final Object content) {
+    private Response createWithContent(final String slug, final Object content) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of("type", "PAGE", "slug", slug, "title", "Inhalt", "content", content))
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", this.translation(slug, "Inhalt")), "content", content))
                 .when().post(PAGES);
     }
 
     private String createdId(final String slug, final String title) {
-        return this.create(slug, title).then().statusCode(201).extract().path("id");
+        return this.create(Map.of("de", this.translation(slug, title))).then().statusCode(201).extract().path("id");
     }
 
-    private io.restassured.response.Response update(final String id, final String slug, final String title, final int version) {
-        return given().contentType(ContentType.JSON)
-                .body(Map.of(
-                        "slug", slug,
-                        "language", "de",
-                        "title", title,
-                        "content", Map.of("blocks", List.of(this.block("b1"))),
-                        "version", version))
-                .when().put(PAGES + "/" + id);
+    private Response update(final String id, final Map<String, ?> translations, final int version) {
+        final Map<String, Object> body = new LinkedHashMap<>();
+        body.put("translations", translations);
+        body.put("content", Map.of("blocks", List.of(this.block("b1"))));
+        body.put("version", version);
+        return given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id);
+    }
+
+    private Response post(final String id, final String action) {
+        return given().when().post(PAGES + "/" + id + "/" + action);
+    }
+
+    private int version(final String id) {
+        return given().when().get(PAGES + "/" + id).then().extract().path("version");
     }
 
     private Map<String, Object> block(final String id) {
-        return Map.of("type", "text", "id", id, "data", Map.of("html", "Hallo"));
+        return Map.of("type", "text", "id", id, "data", Map.of("text", Map.of("de", "Hallo")));
     }
 }

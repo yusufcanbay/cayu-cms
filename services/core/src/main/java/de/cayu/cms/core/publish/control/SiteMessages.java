@@ -20,6 +20,19 @@ public interface SiteMessages {
     String footerMenu();
 
     @Message
+    String languageMenu();
+
+    @Message
+    String easyLanguage();
+
+    @Message
+    String normalLanguage();
+
+    /** URL segment of the easy-language variant, e.g. "leichte-sprache". */
+    @Message
+    String easyLanguagePath();
+
+    @Message
     String notFoundTitle();
 
     @Message

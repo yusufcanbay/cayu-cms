@@ -3,7 +3,8 @@ package de.cayu.cms.core.publish.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.publish.control.SiteModel.PublishedPage;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import io.quarkus.logging.Log;
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Location;
@@ -61,7 +62,7 @@ public class SiteRenderer {
 
     public Map<String, byte[]> render(final SiteModel model) {
         final Map<String, byte[]> files = new LinkedHashMap<>();
-        for (final PublishedPage page : model.pages()) {
+        for (final PageView page : model.pages()) {
             final String file = page.path().substring(1) + "index.html";
             if (files.containsKey(file)) {
                 Log.warnf("page path %s used twice, second page skipped", page.path());
@@ -78,12 +79,19 @@ public class SiteRenderer {
         return files;
     }
 
-    private String renderPage(final SiteModel model, final PublishedPage page) {
-        return this.layoutInstance(model, page.language(), page.path())
+    private String renderPage(final SiteModel model, final PageView page) {
+        final List<Map<String, String>> alternates = page.alternates().stream()
+                .map(alternate -> Map.of("hreflang", alternate.hreflang(), "href", this.baseUrl() + alternate.path()))
+                .toList();
+        return this.layoutInstance(model, page.view(), page.path())
                 .data("notFound", false)
                 .data("title", page.title())
                 .data("description", page.description())
                 .data("canonical", this.baseUrl() + page.path())
+                .data("alternates", alternates)
+                .data("languageLinks", page.languageLinks())
+                .data("easyHref", page.easyHref())
+                .data("normalHref", page.normalHref())
                 .data("blocks", this.renderBlocks(page))
                 .render();
     }
@@ -94,18 +102,23 @@ public class SiteRenderer {
                 .data("title", null)
                 .data("description", null)
                 .data("canonical", null)
+                .data("alternates", List.of())
+                .data("languageLinks", List.of())
+                .data("easyHref", null)
+                .data("normalHref", null)
                 .data("blocks", List.of())
                 .render();
     }
 
-    private TemplateInstance layoutInstance(final SiteModel model, final String language, final String currentPath) {
+    private TemplateInstance layoutInstance(final SiteModel model, final String view, final String currentPath) {
+        final String language = Languages.base(view);
         final TemplateInstance instance = this.layout.instance()
                 .data("lang", language)
                 .data("siteName", model.siteName())
-                .data("homeHref", SitePaths.home(language, model.defaultLanguage()))
+                .data("homeHref", model.homeHrefs().getOrDefault(view, "/"))
                 .data("currentPath", currentPath)
-                .data("mainMenu", model.mainMenu())
-                .data("footerMenu", model.footerMenu());
+                .data("mainMenu", model.mainMenus().getOrDefault(view, List.of()))
+                .data("footerMenu", model.footerMenus().getOrDefault(view, List.of()));
         instance.setLocale(Locale.forLanguageTag(language));
         return instance;
     }
@@ -114,7 +127,7 @@ public class SiteRenderer {
      * Each block type has its own template {@code site/blocks/<type>.html}. Unknown types and blocks that fail to
      * render (bad data) are skipped — one broken block must never take the whole website down.
      */
-    private List<RawString> renderBlocks(final PublishedPage page) {
+    private List<RawString> renderBlocks(final PageView page) {
         final List<RawString> rendered = new ArrayList<>();
         for (final JsonNode block : page.blocks()) {
             final String type = block.path("type").asText();
@@ -125,8 +138,9 @@ public class SiteRenderer {
             }
             try {
                 final Map<String, Object> data = this.objectMapper.convertValue(block.path("data"), MAP);
-                final TemplateInstance instance = template.data("data", data != null ? data : Map.of());
-                instance.setLocale(Locale.forLanguageTag(page.language()));
+                final TemplateInstance instance = template.data("data", data != null ? data : Map.of())
+                        .data("view", page.view());
+                instance.setLocale(Locale.forLanguageTag(page.htmlLang()));
                 rendered.add(new RawString(instance.render()));
             } catch (final RuntimeException e) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",

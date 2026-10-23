@@ -1,32 +1,41 @@
--- Pages and blog posts. title/description/content = draft, published_* = what the public site shows.
--- content is a JSON object {"blocks": [...]} (Hibernate Reactive only binds JSON objects, not arrays)
+-- Pages and blog posts. The structure (content) exists once; texts per view live in page_translation and
+-- inside the blocks as {"de": "...", "en": "...", "de-x-easy": "..."}. content/published_content are JSON
+-- objects {"blocks": [...]} (Hibernate Reactive only binds JSON objects, not arrays).
 CREATE TABLE page (
-    id                    UUID         PRIMARY KEY,
-    type                  VARCHAR(10)  NOT NULL,
-    slug                  VARCHAR(200) NOT NULL,
-    -- BCP-47 language of the page (lang attribute), e.g. "de", "en"; allows e.g. pages in Leichte Sprache
-    language              VARCHAR(10)  NOT NULL DEFAULT 'de',
-    title                 VARCHAR(255) NOT NULL,
-    description           VARCHAR(500),
-    status                VARCHAR(20)  NOT NULL,
-    content               JSONB        NOT NULL DEFAULT '{"blocks": []}',
-    published_title       VARCHAR(255),
-    published_description VARCHAR(500),
-    published_content     JSONB,
-    published_at          TIMESTAMPTZ,
-    date_created          TIMESTAMPTZ,
-    date_modified         TIMESTAMPTZ,
-    version               BIGINT       NOT NULL DEFAULT 0,
-    CONSTRAINT uq_page_type_language_slug UNIQUE (type, language, slug)
+    id                UUID         PRIMARY KEY,
+    type              VARCHAR(10)  NOT NULL,
+    status            VARCHAR(20)  NOT NULL,
+    content           JSONB        NOT NULL DEFAULT '{"blocks": []}',
+    published_content JSONB,
+    published_at      TIMESTAMPTZ,
+    date_created      TIMESTAMPTZ,
+    date_modified     TIMESTAMPTZ,
+    version           BIGINT       NOT NULL DEFAULT 0
 );
 
--- Snapshot of a page on every save/publish/restore, so editors can go back to an earlier state
+-- One row per view of a page: a language ("de", "en") or its easy-language variant ("de-x-easy").
+-- slug only for languages (the easy variant uses the slug of its language); title/description = draft,
+-- published_* = what the public site shows. Unique addresses are checked by PageService.
+CREATE TABLE page_translation (
+    page_id               UUID         NOT NULL REFERENCES page(id) ON DELETE CASCADE,
+    language              VARCHAR(20)  NOT NULL,
+    slug                  VARCHAR(200),
+    title                 VARCHAR(255) NOT NULL,
+    description           VARCHAR(500),
+    published_title       VARCHAR(255),
+    published_description VARCHAR(500),
+    PRIMARY KEY (page_id, language)
+);
+
+CREATE INDEX ix_page_translation_slug ON page_translation (language, slug);
+
+-- Snapshot of a page on every save/publish/restore, so editors can go back to an earlier state.
+-- translations = {"de": {"slug", "title", "description"}, ...}
 CREATE TABLE page_revision (
     id           UUID         PRIMARY KEY,
     page_id      UUID         NOT NULL REFERENCES page(id) ON DELETE CASCADE,
     reason       VARCHAR(20)  NOT NULL,
-    title        VARCHAR(255) NOT NULL,
-    description  VARCHAR(500),
+    translations JSONB        NOT NULL,
     content      JSONB        NOT NULL,
     -- Author; FK to the user table follows together with the login (phase 3)
     user_id      UUID,
@@ -35,7 +44,8 @@ CREATE TABLE page_revision (
 
 CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);
 
--- Uploaded images/PDFs; the files live on disk, variants lists the generated sizes (WebP)
+-- Uploaded images/PDFs; the files live on disk, variants lists the generated sizes (WebP).
+-- alt_texts per view: {"de": "...", "en": "..."}
 CREATE TABLE media (
     id            UUID          PRIMARY KEY,
     file_name     VARCHAR(255)  NOT NULL,
@@ -43,18 +53,19 @@ CREATE TABLE media (
     size_bytes    BIGINT        NOT NULL,
     width         INTEGER,
     height        INTEGER,
-    alt_text      VARCHAR(500),
+    alt_texts     JSONB,
     variants      JSONB,
     date_created  TIMESTAMPTZ,
     date_modified TIMESTAMPTZ,
     version       BIGINT        NOT NULL DEFAULT 0
 );
 
--- Entries of the main menu and the footer; points either to a page or to an external URL
+-- Entries of the main menu and the footer; points either to a page or to an external URL.
+-- labels per view: {"de": "Leistungen", "en": "Services"}
 CREATE TABLE menu_item (
     id            UUID          PRIMARY KEY,
     menu          VARCHAR(10)   NOT NULL,
-    label         VARCHAR(100)  NOT NULL,
+    labels        JSONB         NOT NULL,
     page_id       UUID          REFERENCES page(id) ON DELETE CASCADE,
     url           VARCHAR(1000),
     position      INTEGER       NOT NULL DEFAULT 0,

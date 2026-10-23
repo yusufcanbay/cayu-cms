@@ -2,21 +2,28 @@ package de.cayu.cms.core.content.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import de.cayu.cms.core.common.UuidEntity;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * A page or blog post. Title, description and {@code content} are the draft being edited, the
- * {@code published*} fields the state the generator renders into the public site. Content is an object
- * of the form {@code {"blocks": [...]}}.
+ * A page or blog post. The structure ({@code content} = {@code {"blocks": [...]}}) exists once; texts per
+ * language view live in {@code translations} and inside the blocks. Draft fields are edited, the
+ * {@code published*} fields are what the generator renders into the public site.
  */
 @Entity
 @Table(name = "page")
@@ -26,32 +33,19 @@ public class Page extends UuidEntity {
     @Column(length = 10, nullable = false)
     private PageType type;
 
-    @Column(length = 200, nullable = false)
-    private String slug;
-
-    /** BCP-47 language code used as {@code lang} attribute, e.g. {@code "de"}. */
-    @Column(length = 10, nullable = false)
-    private String language = "de";
-
-    @Column(nullable = false)
-    private String title;
-
-    @Column(length = 500)
-    private String description;
-
     @Enumerated(EnumType.STRING)
     @Column(length = 20, nullable = false)
     private PageStatus status;
 
+    /** Key = language view, e.g. {@code "de"}, {@code "en"}, {@code "de-x-easy"}. */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "page_translation", joinColumns = @JoinColumn(name = "page_id"))
+    @MapKeyColumn(name = "language", length = 20)
+    private Map<String, PageTranslation> translations = new HashMap<>();
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
     private JsonNode content;
-
-    @Column(name = "published_title")
-    private String publishedTitle;
-
-    @Column(name = "published_description", length = 500)
-    private String publishedDescription;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "published_content", columnDefinition = "jsonb")
@@ -60,34 +54,22 @@ public class Page extends UuidEntity {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** True if the page is published but the draft differs from what the public site shows. */
+    public boolean hasUnpublishedChanges() {
+        return this.status == PageStatus.PUBLISHED
+                && (!Objects.equals(this.content, this.publishedContent)
+                || this.translations.values().stream().anyMatch(PageTranslation::hasUnpublishedChanges));
+    }
+
     public PageType getType() { return this.type; }
     public void setType(final PageType type) { this.type = type; }
-    public String getSlug() { return this.slug; }
-    public void setSlug(final String slug) { this.slug = slug; }
-    public String getLanguage() { return this.language; }
-    public void setLanguage(final String language) { this.language = language; }
-    public String getTitle() { return this.title; }
-    public void setTitle(final String title) { this.title = title; }
-    public String getDescription() { return this.description; }
-    public void setDescription(final String description) { this.description = description; }
     public PageStatus getStatus() { return this.status; }
     public void setStatus(final PageStatus status) { this.status = status; }
+    public Map<String, PageTranslation> getTranslations() { return this.translations; }
     public JsonNode getContent() { return this.content; }
     public void setContent(final JsonNode content) { this.content = content; }
-    public String getPublishedTitle() { return this.publishedTitle; }
-    public void setPublishedTitle(final String publishedTitle) { this.publishedTitle = publishedTitle; }
-    public String getPublishedDescription() { return this.publishedDescription; }
-    public void setPublishedDescription(final String publishedDescription) { this.publishedDescription = publishedDescription; }
     public JsonNode getPublishedContent() { return this.publishedContent; }
     public void setPublishedContent(final JsonNode publishedContent) { this.publishedContent = publishedContent; }
     public Instant getPublishedAt() { return this.publishedAt; }
     public void setPublishedAt(final Instant publishedAt) { this.publishedAt = publishedAt; }
-
-    /** True if the page is published but the draft differs from what the public site shows. */
-    public boolean hasUnpublishedChanges() {
-        return this.status == PageStatus.PUBLISHED
-                && (!Objects.equals(this.title, this.publishedTitle)
-                || !Objects.equals(this.description, this.publishedDescription)
-                || !Objects.equals(this.content, this.publishedContent));
-    }
 }

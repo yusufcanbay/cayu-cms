@@ -5,6 +5,7 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -13,12 +14,9 @@ import java.util.UUID;
 public record PageDto(
         UUID id,
         PageType type,
-        String slug,
-        String language,
-        String title,
-        String description,
         PageStatus status,
         boolean unpublishedChanges,
+        Map<String, TranslationDto> translations,
         JsonNode content,
         Instant publishedAt,
         Instant dateModified,

@@ -10,6 +10,9 @@
 {#if canonical}
 <link rel="canonical" href="{canonical}">
 {/if}
+{#for alternate in alternates}
+<link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
+{/for}
 <link rel="stylesheet" href="/assets/design-system/css/tokens.css">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
@@ -18,6 +21,25 @@
 <header class="cayu-header">
   <div class="cayu-container cayu-header__inner">
     <a class="cayu-header__brand" href="{homeHref}">{siteName}</a>
+{#if languageLinks || easyHref || normalHref}
+    <div class="cayu-header__tools">
+{#if easyHref}
+      <a class="cayu-easy-link" href="{easyHref}">{site:easyLanguage}</a>
+{/if}
+{#if normalHref}
+      <a class="cayu-easy-link" href="{normalHref}">{site:normalLanguage}</a>
+{/if}
+{#if languageLinks}
+      <nav class="cayu-languages" aria-label="{site:languageMenu}">
+        <ul class="cayu-languages__list">
+{#for link in languageLinks}
+          <li><a class="cayu-languages__link" href="{link.href}" lang="{link.language}" hreflang="{link.language}"{#if link.current} aria-current="true"{/if}>{link.label}</a></li>
+{/for}
+        </ul>
+      </nav>
+{/if}
+    </div>
+{/if}
 {#if mainMenu}
     <nav class="cayu-nav" aria-label="{site:mainMenu}">
       <ul class="cayu-nav__list">

@@ -1,15 +1,22 @@
 package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
+import de.cayu.cms.core.publish.control.SiteModel.Alternate;
+import de.cayu.cms.core.publish.control.SiteModel.LanguageLink;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
-import de.cayu.cms.core.publish.control.SiteModel.PublishedPage;
-import de.cayu.cms.core.setting.control.SiteSettingRepository;
+import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.setting.control.SiteLanguages;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
@@ -17,22 +24,21 @@ import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
+import java.util.UUID;
 
 /**
- * Loads the published state of the site into a detached {@link SiteModel}.
- *
- * <p>Settings used: {@code site = {"name": "...", "defaultLanguage": "de"}} and
- * {@code homePage = {"pageId": "..."}}.</p>
+ * Loads the published state of the site into a detached {@link SiteModel}: every published page in every
+ * language view it is published in. Settings: {@code site} (see {@link SiteSettingsService}) and
+ * {@code homePage = {"pageId": "..."}}.
  */
 @ApplicationScoped
 public class SiteModelLoader {
 
-    static final String SETTING_SITE = "site";
-    static final String SETTING_HOME_PAGE = "homePage";
     private static final String FALLBACK_NAME = "CaYu CMS";
-    private static final String FALLBACK_LANGUAGE = "de";
 
     @Inject
     PageRepository pageRepository;
@@ -41,12 +47,14 @@ public class SiteModelLoader {
     MenuItemRepository menuItemRepository;
 
     @Inject
-    SiteSettingRepository siteSettingRepository;
+    SiteSettingsService siteSettingsService;
 
     public Uni<SiteModel> load(final long sequence) {
-        return Panache.withSession(() -> this.siteSettingRepository.findById(SETTING_SITE)
-                .flatMap(site -> this.siteSettingRepository.findById(SETTING_HOME_PAGE)
-                        .flatMap(home -> this.pageRepository.list("status", PageStatus.PUBLISHED)
+        return Panache.withSession(() -> this.siteSettingsService.find(SiteSettingsService.SITE)
+                .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
+                        .flatMap(home -> this.pageRepository.find(
+                                        "select distinct p from Page p left join fetch p.translations where p.status = ?1",
+                                        PageStatus.PUBLISHED).list()
                                 .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
                                         .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
                                                 .map(footer -> this.toModel(sequence, site, home, pages, main, footer)))))));
@@ -54,56 +62,151 @@ public class SiteModelLoader {
 
     private SiteModel toModel(final long sequence, final SiteSetting site, final SiteSetting home, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer) {
-        final String name = this.text(site, "name", FALLBACK_NAME);
-        final String defaultLanguage = this.text(site, "defaultLanguage", FALLBACK_LANGUAGE);
-        final String homePageId = this.text(home, "pageId", null);
-        final List<PublishedPage> published = pages.stream()
-                .map(page -> new PublishedPage(
-                        this.pathOf(page, homePageId, defaultLanguage),
-                        page.getLanguage(),
-                        page.getPublishedTitle(),
-                        page.getPublishedDescription(),
-                        page.getPublishedContent().path("blocks").deepCopy(),
-                        page.getPublishedAt()))
-                .toList();
-        return new SiteModel(sequence, name, defaultLanguage, published,
-                this.toLinks(main, homePageId, defaultLanguage), this.toLinks(footer, homePageId, defaultLanguage));
-    }
+        final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
+        final SitePaths paths = new SitePaths(languages.defaultLanguage(),
+                language -> SiteTexts.messages(language).easyLanguagePath());
+        final String homePageId = this.text(home, "pageId");
 
-    private String pathOf(final Page page, final String homePageId, final String defaultLanguage) {
-        if (page.getId().toString().equals(homePageId)) {
-            return SitePaths.home(page.getLanguage(), defaultLanguage);
+        // page id → view → path, only for views the page is published in
+        final Map<UUID, Map<String, String>> pagePaths = new LinkedHashMap<>();
+        for (final Page page : pages) {
+            pagePaths.put(page.getId(), this.publishedPaths(page, languages, paths, homePageId));
         }
-        return SitePaths.of(page, defaultLanguage);
-    }
 
-    /** Links to unpublished pages and unsafe URLs are left out. */
-    private List<MenuLink> toLinks(final List<MenuItem> items, final String homePageId, final String defaultLanguage) {
-        return items.stream()
-                .map(item -> {
-                    if (item.getPage() != null) {
-                        if (item.getPage().getStatus() != PageStatus.PUBLISHED) {
-                            return null;
-                        }
-                        return new MenuLink(item.getLabel(), this.pathOf(item.getPage(), homePageId, defaultLanguage));
-                    }
-                    if (!SitePaths.isSafeExternalUrl(item.getUrl())) {
-                        Log.warnf("menu item %s skipped: unsafe url", item.getId());
-                        return null;
-                    }
-                    return new MenuLink(item.getLabel(), item.getUrl().strip());
-                })
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private String text(final SiteSetting setting, final String field, final String fallback) {
-        if (setting == null) {
-            return fallback;
+        final List<PageView> views = new ArrayList<>();
+        for (final Page page : pages) {
+            final Map<String, String> published = pagePaths.get(page.getId());
+            published.forEach((view, path) -> views.add(this.toView(page, view, path, published, languages)));
         }
-        final JsonNode value = setting.getValue().get(field);
+
+        final Map<String, String> homeHrefs = new LinkedHashMap<>();
+        final Map<String, List<MenuLink>> mainMenus = new LinkedHashMap<>();
+        final Map<String, List<MenuLink>> footerMenus = new LinkedHashMap<>();
+        // compared as text, so a broken setting value cannot fail the generation
+        final Map<String, String> homePaths = pagePaths.entrySet().stream()
+                .filter(entry -> entry.getKey().toString().equals(homePageId))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(Map.of());
+        for (final String view : languages.views()) {
+            homeHrefs.put(view, this.homeHref(view, homePaths, languages.defaultLanguage(), paths));
+            mainMenus.put(view, this.toLinks(main, view, pagePaths));
+            footerMenus.put(view, this.toLinks(footer, view, pagePaths));
+        }
+        final String name = this.text(site, "name");
+        return new SiteModel(sequence, name != null ? name : FALLBACK_NAME, languages.defaultLanguage(), views,
+                homeHrefs, mainMenus, footerMenus);
+    }
+
+    /** Home of the view if published there, else the home of its language, else the default home. */
+    private String homeHref(final String view, final Map<String, String> homePaths, final String defaultLanguage,
+                            final SitePaths paths) {
+        if (homePaths.containsKey(view)) {
+            return homePaths.get(view);
+        }
+        if (homePaths.containsKey(Languages.base(view))) {
+            return homePaths.get(Languages.base(view));
+        }
+        return paths.home(defaultLanguage);
+    }
+
+    /** A view is published if its texts are; the easy variant additionally needs its published language (slug). */
+    private Map<String, String> publishedPaths(final Page page, final SiteLanguages languages, final SitePaths paths,
+                                               final String homePageId) {
+        final Map<String, String> result = new LinkedHashMap<>();
+        final boolean isHome = page.getId().toString().equals(homePageId);
+        for (final String view : languages.views()) {
+            final PageTranslation translation = page.getTranslations().get(view);
+            final PageTranslation base = page.getTranslations().get(Languages.base(view));
+            if (translation == null || !translation.isPublished() || base == null || !base.isPublished()) {
+                continue;
+            }
+            result.put(view, isHome ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view));
+        }
+        return result;
+    }
+
+    private PageView toView(final Page page, final String view, final String path, final Map<String, String> published,
+                            final SiteLanguages languages) {
+        final PageTranslation translation = page.getTranslations().get(view);
+        final String language = Languages.base(view);
+        final boolean easy = Languages.isEasy(view);
+
+        final List<Alternate> alternates = new ArrayList<>();
+        final List<LanguageLink> languageLinks = new ArrayList<>();
+        for (final String other : languages.languages()) {
+            final String otherPath = published.get(other);
+            if (otherPath != null) {
+                alternates.add(new Alternate(other, otherPath));
+                languageLinks.add(new LanguageLink(other, SiteTexts.languageName(other), otherPath, other.equals(language)));
+            }
+        }
+        final String defaultPath = published.get(languages.defaultLanguage());
+        if (defaultPath != null && alternates.size() > 1) {
+            alternates.add(new Alternate("x-default", defaultPath));
+        }
+        if (alternates.size() < 2 || easy) {
+            // hreflang only between real language versions; the easy variant shares its language
+            alternates.clear();
+        }
+        final String easyHref = easy ? null : published.get(Languages.easy(language));
+        final String normalHref = easy ? published.get(language) : null;
+
+        return new PageView(view, language, path, translation.getPublishedTitle(), translation.getPublishedDescription(),
+                this.blocksFor(page.getPublishedContent().path("blocks"), easy), page.getPublishedAt(), alternates,
+                languageLinks.size() > 1 ? languageLinks : List.of(), easyHref, normalHref);
+    }
+
+    /** Blocks with {@code show = normal} only in the normal view, {@code show = easy} only in the easy view. */
+    private JsonNode blocksFor(final JsonNode blocks, final boolean easy) {
+        final ArrayNode result = JsonNodeFactory.instance.arrayNode();
+        for (final JsonNode block : blocks) {
+            final String show = block.path("show").asText("all");
+            if (show.equals("all") || show.equals(easy ? "easy" : "normal")) {
+                result.add(block.deepCopy());
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Menu of one view. Label: the view's own, the easy view falls back to its language. Page links point to the
+     * same view of the page (easy view falls back to the normal page); unpublished targets and unsafe URLs are left out.
+     */
+    private List<MenuLink> toLinks(final List<MenuItem> items, final String view, final Map<UUID, Map<String, String>> pagePaths) {
+        final String language = Languages.base(view);
+        final List<MenuLink> links = new ArrayList<>();
+        for (final MenuItem item : items) {
+            String label = this.text(item.getLabels(), view);
+            if (label == null) {
+                label = this.text(item.getLabels(), language);
+            }
+            if (label == null) {
+                continue;
+            }
+            if (item.getPage() != null) {
+                final Map<String, String> targets = pagePaths.getOrDefault(item.getPage().getId(), Map.of());
+                final String href = targets.containsKey(view) ? targets.get(view) : targets.get(language);
+                if (href != null) {
+                    links.add(new MenuLink(label, href));
+                }
+            } else if (SitePaths.isSafeExternalUrl(item.getUrl())) {
+                links.add(new MenuLink(label, item.getUrl().strip()));
+            } else {
+                Log.warnf("menu item %s skipped: unsafe url", item.getId());
+            }
+        }
+        return links;
+    }
+
+    private String text(final SiteSetting setting, final String field) {
+        return setting == null ? null : this.text(setting.getValue(), field);
+    }
+
+    private String text(final JsonNode json, final String field) {
+        final JsonNode value = json != null ? json.get(field) : null;
         if (value == null || !value.isTextual() || value.asText().isBlank()) {
-            return fallback;
+            return null;
         }
         return value.asText();
     }

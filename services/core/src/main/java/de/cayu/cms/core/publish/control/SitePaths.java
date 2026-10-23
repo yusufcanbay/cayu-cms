@@ -1,30 +1,50 @@
 package de.cayu.cms.core.publish.control;
 
-import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.entity.PageType;
 
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
- * URL rules of the public site. Pages in the default language live at the root, others below
- * {@code /<language>/}; posts below {@code /blog/}.
+ * URL rules of the public site. The default language lives at the root, other languages below
+ * {@code /<language>/}; the easy-language variant below {@code <language prefix>/<easy segment>/}
+ * (e.g. {@code /leichte-sprache/}); posts below {@code .../blog/}.
  */
 public final class SitePaths {
 
     private static final Set<String> SAFE_SCHEMES = Set.of("http", "https", "mailto", "tel");
     private static final Pattern SCHEME = Pattern.compile("^([a-zA-Z][a-zA-Z0-9+.-]*):");
 
-    private SitePaths() {
+    private final String defaultLanguage;
+    private final UnaryOperator<String> easySegment;
+
+    /**
+     * @param easySegment language → URL segment of its easy-language variant, e.g. {@code de → leichte-sprache}
+     */
+    public SitePaths(final String defaultLanguage, final UnaryOperator<String> easySegment) {
+        this.defaultLanguage = defaultLanguage;
+        this.easySegment = easySegment;
     }
 
-    public static String home(final String language, final String defaultLanguage) {
-        return prefix(language, defaultLanguage) + "/";
+    public String home(final String view) {
+        return this.prefix(view) + "/";
     }
 
-    public static String of(final Page page, final String defaultLanguage) {
-        final String section = page.getType() == PageType.POST ? "/blog" : "";
-        return prefix(page.getLanguage(), defaultLanguage) + section + "/" + page.getSlug() + "/";
+    /** {@code slug} is the slug of the base language (the easy variant has none of its own). */
+    public String of(final PageType type, final String slug, final String view) {
+        final String section = type == PageType.POST ? "/blog" : "";
+        return this.prefix(view) + section + "/" + slug + "/";
+    }
+
+    private String prefix(final String view) {
+        final String language = Languages.base(view);
+        String prefix = language.equals(this.defaultLanguage) ? "" : "/" + language.toLowerCase();
+        if (Languages.isEasy(view)) {
+            prefix += "/" + this.easySegment.apply(language);
+        }
+        return prefix;
     }
 
     /** Only http(s), mailto and tel — never {@code javascript:} or {@code data:}. Relative paths starting with "/" are fine. */
@@ -38,12 +58,5 @@ public final class SitePaths {
         }
         final var matcher = SCHEME.matcher(trimmed);
         return matcher.find() && SAFE_SCHEMES.contains(matcher.group(1).toLowerCase());
-    }
-
-    private static String prefix(final String language, final String defaultLanguage) {
-        if (language.equals(defaultLanguage)) {
-            return "";
-        }
-        return "/" + language;
     }
 }

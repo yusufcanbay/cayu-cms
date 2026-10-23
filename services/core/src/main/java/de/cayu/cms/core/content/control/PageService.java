@@ -5,27 +5,36 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.PageSummaryDto;
 import de.cayu.cms.core.content.boundary.PageUpdateDto;
 import de.cayu.cms.core.content.boundary.RevisionDto;
 import de.cayu.cms.core.content.boundary.RevisionSummaryDto;
+import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
+import de.cayu.cms.core.setting.control.SiteLanguages;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -35,7 +44,6 @@ import java.util.UUID;
 @ApplicationScoped
 public class PageService {
 
-    private static final String DEFAULT_LANGUAGE = "de";
     private static final String AUDIT_TYPE = "Page";
     /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts). */
     private static final Set<String> RESERVED_PAGE_SLUGS = Set.of("assets", "blog");
@@ -48,6 +56,9 @@ public class PageService {
 
     @Inject
     PageContentValidator contentValidator;
+
+    @Inject
+    SiteSettingsService siteSettingsService;
 
     @Inject
     AuditService auditService;
@@ -70,17 +81,13 @@ public class PageService {
     public Uni<PageDto> create(final PageCreateDto dto) {
         final JsonNode content = dto.content() != null ? dto.content() : this.emptyContent();
         this.contentValidator.validate(content);
-        final String language = dto.language() != null ? dto.language() : DEFAULT_LANGUAGE;
-        return this.ensureSlugFree(dto.type(), language, dto.slug(), null)
+        return this.checkTranslations(dto.type(), dto.translations(), null)
                 .flatMap(ignored -> {
                     final Page page = new Page();
                     page.setType(dto.type());
-                    page.setSlug(dto.slug());
-                    page.setLanguage(language);
-                    page.setTitle(dto.title().strip());
-                    page.setDescription(this.blankToNull(dto.description()));
                     page.setStatus(PageStatus.DRAFT);
                     page.setContent(content);
+                    this.applyTranslations(page, dto.translations());
                     return this.pageRepository.persist(page);
                 })
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.CREATED))
@@ -97,12 +104,9 @@ public class PageService {
                         throw ApiErrors.conflict("versionConflict");
                     }
                 })
-                .call(page -> this.ensureSlugFree(page.getType(), dto.language(), dto.slug(), page.getId()))
+                .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId()))
                 .invoke(page -> {
-                    page.setSlug(dto.slug());
-                    page.setLanguage(dto.language());
-                    page.setTitle(dto.title().strip());
-                    page.setDescription(this.blankToNull(dto.description()));
+                    this.applyTranslations(page, dto.translations());
                     page.setContent(dto.content());
                 })
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
@@ -110,13 +114,12 @@ public class PageService {
                 .map(this::toDto);
     }
 
-    /** Copies the draft to the published state. */
+    /** Copies the draft (structure + all language views) to the published state. */
     @WithTransaction
     public Uni<PageDto> publish(final UUID id) {
         return this.findPage(id)
                 .invoke(page -> {
-                    page.setPublishedTitle(page.getTitle());
-                    page.setPublishedDescription(page.getDescription());
+                    page.getTranslations().values().forEach(PageTranslation::publish);
                     page.setPublishedContent(page.getContent().deepCopy());
                     page.setPublishedAt(Instant.now());
                     page.setStatus(PageStatus.PUBLISHED);
@@ -131,8 +134,7 @@ public class PageService {
     public Uni<PageDto> unpublish(final UUID id) {
         return this.findPage(id)
                 .invoke(page -> {
-                    page.setPublishedTitle(null);
-                    page.setPublishedDescription(null);
+                    page.getTranslations().values().forEach(PageTranslation::unpublish);
                     page.setPublishedContent(null);
                     page.setPublishedAt(null);
                     page.setStatus(PageStatus.DRAFT);
@@ -164,16 +166,19 @@ public class PageService {
         return this.findRevisionOfPage(pageId, revisionId).map(this::toRevisionDto);
     }
 
-    /** Puts an earlier state back into the draft; publishing it is a separate step. */
+    /** Puts an earlier state (texts of all language views + structure) back into the draft; publishing is a separate step. */
     @WithTransaction
     public Uni<PageDto> restore(final UUID pageId, final UUID revisionId) {
         return this.findRevisionOfPage(pageId, revisionId)
-                .map(revision -> {
+                .flatMap(revision -> {
                     final Page page = revision.getPage();
-                    page.setTitle(revision.getTitle());
-                    page.setDescription(revision.getDescription());
-                    page.setContent(revision.getContent().deepCopy());
-                    return page;
+                    final Map<String, TranslationDto> translations = this.translationsFromJson(revision.getTranslations());
+                    return this.checkTranslations(page.getType(), translations, page.getId())
+                            .map(ignored -> {
+                                this.applyTranslations(page, translations);
+                                page.setContent(revision.getContent().deepCopy());
+                                return page;
+                            });
                 })
                 .call(page -> this.snapshot(page, RevisionReason.RESTORED, AuditAction.RESTORED))
                 .invoke(page -> Log.infof("page %s restored from revision %s", pageId, revisionId))
@@ -191,17 +196,62 @@ public class PageService {
                 .onItem().ifNull().failWith(NotFoundException::new);
     }
 
-    private Uni<Void> ensureSlugFree(final PageType type, final String language, final String slug, final UUID excludeId) {
-        if (type == PageType.PAGE && RESERVED_PAGE_SLUGS.contains(slug)) {
-            return Uni.createFrom().failure(ApiErrors.badRequest("page.slugReserved"));
-        }
-        return this.pageRepository.isSlugTaken(type, language, slug, excludeId)
+    /**
+     * Language views must be switched on for the site; languages need a slug, easy-language variants must not
+     * have one and need their language; slugs must be free and not reserved.
+     */
+    private Uni<Void> checkTranslations(final PageType type, final Map<String, TranslationDto> translations,
+                                        final UUID excludeId) {
+        return this.siteSettingsService.languages()
+                .invoke(languages -> this.checkTranslationRules(type, translations, languages))
+                .flatMap(languages -> Multi.createFrom().iterable(translations.entrySet())
+                        .filter(entry -> !Languages.isEasy(entry.getKey()))
+                        .onItem().transformToUniAndConcatenate(entry ->
+                                this.pageRepository.isSlugTaken(type, entry.getKey(), entry.getValue().slug(), excludeId))
+                        .collect().asList())
                 .invoke(taken -> {
-                    if (taken) {
+                    if (taken.contains(Boolean.TRUE)) {
                         throw ApiErrors.conflict("page.slugTaken");
                     }
                 })
                 .replaceWithVoid();
+    }
+
+    private void checkTranslationRules(final PageType type, final Map<String, TranslationDto> translations,
+                                       final SiteLanguages languages) {
+        for (final Map.Entry<String, TranslationDto> entry : translations.entrySet()) {
+            final String language = entry.getKey();
+            final String slug = entry.getValue().slug();
+            if (!languages.allows(language)) {
+                throw ApiErrors.badRequest("page.languageNotEnabled");
+            }
+            if (Languages.isEasy(language)) {
+                if (slug != null) {
+                    throw ApiErrors.badRequest("page.easySlugNotAllowed");
+                }
+                if (!translations.containsKey(Languages.base(language))) {
+                    throw ApiErrors.badRequest("page.easyWithoutLanguage");
+                }
+                continue;
+            }
+            if (slug == null) {
+                throw ApiErrors.badRequest("page.slugMissing");
+            }
+            if (type == PageType.PAGE && RESERVED_PAGE_SLUGS.contains(slug)) {
+                throw ApiErrors.badRequest("page.slugReserved");
+            }
+        }
+    }
+
+    /** Replaces the draft texts; the published texts of existing views stay until the next publish. */
+    private void applyTranslations(final Page page, final Map<String, TranslationDto> translations) {
+        page.getTranslations().keySet().retainAll(translations.keySet());
+        translations.forEach((language, dto) -> {
+            final PageTranslation translation = page.getTranslations().computeIfAbsent(language, key -> new PageTranslation());
+            translation.setSlug(dto.slug());
+            translation.setTitle(dto.title().strip());
+            translation.setDescription(this.blankToNull(dto.description()));
+        });
     }
 
     /** Writes revision + audit event and flushes, so the returned version is the new one. */
@@ -212,6 +262,15 @@ public class PageService {
                 .call(() -> this.auditService.record(action, AUDIT_TYPE, page.getId()))
                 .call(() -> this.pageRepository.flush())
                 .replaceWithVoid();
+    }
+
+    private Map<String, TranslationDto> translationsFromJson(final JsonNode json) {
+        final Map<String, TranslationDto> translations = new LinkedHashMap<>();
+        json.properties().forEach(entry -> translations.put(entry.getKey(), new TranslationDto(
+                entry.getValue().path("slug").textValue(),
+                entry.getValue().path("title").asText(),
+                entry.getValue().path("description").textValue())));
+        return translations;
     }
 
     private JsonNode emptyContent() {
@@ -225,24 +284,34 @@ public class PageService {
         return value.strip();
     }
 
+    private Map<String, TranslationDto> toTranslationDtos(final Page page) {
+        final Map<String, TranslationDto> result = new TreeMap<>();
+        page.getTranslations().forEach((language, translation) -> result.put(language,
+                new TranslationDto(translation.getSlug(), translation.getTitle(), translation.getDescription())));
+        return result;
+    }
+
     private PageDto toDto(final Page page) {
-        return new PageDto(page.getId(), page.getType(), page.getSlug(), page.getLanguage(), page.getTitle(),
-                page.getDescription(), page.getStatus(), page.hasUnpublishedChanges(), page.getContent(),
-                page.getPublishedAt(), page.getDateModified(), page.getVersion());
+        return new PageDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
+                this.toTranslationDtos(page), page.getContent(), page.getPublishedAt(), page.getDateModified(),
+                page.getVersion());
     }
 
     private PageSummaryDto toSummaryDto(final Page page) {
-        return new PageSummaryDto(page.getId(), page.getType(), page.getSlug(), page.getLanguage(), page.getTitle(),
-                page.getStatus(), page.hasUnpublishedChanges(), page.getPublishedAt(), page.getDateModified());
+        return new PageSummaryDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
+                this.toTranslationDtos(page), page.getPublishedAt(), page.getDateModified());
     }
 
     private RevisionSummaryDto toRevisionSummaryDto(final PageRevision revision) {
-        return new RevisionSummaryDto(revision.getId(), revision.getReason(), revision.getTitle(),
-                revision.getUserId(), revision.getDateCreated());
+        final Map<String, String> titles = new TreeMap<>();
+        revision.getTranslations().properties()
+                .forEach(entry -> titles.put(entry.getKey(), entry.getValue().path("title").asText()));
+        return new RevisionSummaryDto(revision.getId(), revision.getReason(), titles, revision.getUserId(),
+                revision.getDateCreated());
     }
 
     private RevisionDto toRevisionDto(final PageRevision revision) {
-        return new RevisionDto(revision.getId(), revision.getReason(), revision.getTitle(), revision.getDescription(),
-                revision.getContent(), revision.getUserId(), revision.getDateCreated());
+        return new RevisionDto(revision.getId(), revision.getReason(), revision.getTranslations(), revision.getContent(),
+                revision.getUserId(), revision.getDateCreated());
     }
 }

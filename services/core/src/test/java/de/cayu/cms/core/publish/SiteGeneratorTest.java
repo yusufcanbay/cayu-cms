@@ -4,23 +4,26 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.setting.control.SiteSettingRepository;
-import de.cayu.cms.core.setting.entity.SiteSetting;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,33 +41,37 @@ class SiteGeneratorTest {
     MenuItemRepository menuItemRepository;
 
     @Inject
-    SiteSettingRepository siteSettingRepository;
-
-    @Inject
     ObjectMapper objectMapper;
+
+    @BeforeEach
+    void enableLanguages() {
+        TestSettings.siteWithLanguages();
+    }
 
     @Test
     void publishWritesPageWithAccessibleLayout() throws IOException {
-        final String id = this.createPage("gen-kontakt", "de", "Kontakt", List.of(
-                Map.of("type", "heading", "id", "b1", "data", Map.of("text", "So erreichen Sie uns", "level", 2)),
-                Map.of("type", "text", "id", "b2", "data", Map.of("text", "Telefon 0123"))));
+        final String id = this.createPage(Map.of("de", this.translation("gen-kontakt", "Kontakt")), List.of(
+                Map.of("type", "heading", "id", "b1", "data", Map.of("text", Map.of("de", "So erreichen Sie uns"), "level", 2)),
+                Map.of("type", "text", "id", "b2", "data", Map.of("text", Map.of("de", "Telefon 0123")))));
         this.publish(id);
 
         final String html = this.read("gen-kontakt/index.html");
         assertThat(html).contains("<html lang=\"de\">");
-        assertThat(html).contains("<title>Kontakt – ");
+        assertThat(html).contains("<title>Kontakt – Praxis Muster</title>");
         assertThat(html).contains("<a class=\"cayu-skip-link\" href=\"#main\">Zum Inhalt springen</a>");
         assertThat(html).contains("<main id=\"main\"");
         assertThat(html).contains("<h1 class=\"cayu-page-title\">Kontakt</h1>");
         assertThat(html).contains("<h2 class=\"cayu-heading\">So erreichen Sie uns</h2>");
         assertThat(html).contains("<p class=\"cayu-text\">Telefon 0123</p>");
         assertThat(html).contains("<link rel=\"canonical\" href=\"http://localhost:8080/gen-kontakt/\">");
+        // only one language → no switcher, no hreflang
+        assertThat(html).doesNotContain("cayu-languages").doesNotContain("hreflang");
     }
 
     @Test
     void contentIsEscaped() throws IOException {
-        final String id = this.createPage("gen-xss", "de", "<script>alert(1)</script>", List.of(
-                Map.of("type", "text", "id", "b1", "data", Map.of("text", "<img src=x onerror=alert(1)>")),
+        final String id = this.createPage(Map.of("de", this.translation("gen-xss", "<script>alert(1)</script>")), List.of(
+                Map.of("type", "text", "id", "b1", "data", Map.of("text", Map.of("de", "<img src=x onerror=alert(1)>"))),
                 Map.of("type", "heading", "id", "b2", "data", Map.of("text", "x", "level", "2 onclick=alert(1)"))));
         this.publish(id);
 
@@ -75,29 +82,78 @@ class SiteGeneratorTest {
 
     @Test
     void unknownBlockTypesAreSkipped() throws IOException {
-        final String id = this.createPage("gen-unbekannt", "de", "Unbekannt", List.of(
+        final String id = this.createPage(Map.of("de", this.translation("gen-unbekannt", "Unbekannt")), List.of(
                 Map.of("type", "../layout", "id", "b1"),
                 Map.of("type", "gibt-es-nicht", "id", "b2"),
-                Map.of("type", "text", "id", "b3", "data", Map.of("text", "bleibt"))));
+                Map.of("type", "text", "id", "b3", "data", Map.of("text", Map.of("de", "bleibt")))));
         this.publish(id);
 
         assertThat(this.read("gen-unbekannt/index.html")).contains("bleibt");
     }
 
     @Test
-    void englishPageUsesEnglishTextsAndPrefix() throws IOException {
-        final String id = this.createPage("gen-about", "en", "About us", List.of());
+    void everyLanguageGetsItsOwnPageWithSwitcherAndHreflang() throws IOException {
+        final String id = this.createPage(Map.of(
+                "de", this.translation("gen-leistungen", "Leistungen"),
+                "en", this.translation("gen-services", "Services")), List.of(
+                Map.of("type", "text", "id", "b1", "data", Map.of("text", Map.of("de", "Vorsorge", "en", "Check-ups")))));
         this.publish(id);
 
-        final String html = this.read("en/gen-about/index.html");
-        assertThat(html).contains("<html lang=\"en\">");
-        assertThat(html).contains("Skip to content");
+        final String german = this.read("gen-leistungen/index.html");
+        final String english = this.read("en/gen-services/index.html");
+        assertThat(german).contains("<html lang=\"de\">").contains("Vorsorge").doesNotContain("Check-ups");
+        assertThat(english).contains("<html lang=\"en\">").contains("Check-ups").contains("Skip to content");
+
+        assertThat(german).contains("<nav class=\"cayu-languages\" aria-label=\"Sprache\">");
+        assertThat(german).contains("href=\"/en/gen-services/\" lang=\"en\" hreflang=\"en\">English</a>");
+        assertThat(german).contains("href=\"/gen-leistungen/\" lang=\"de\" hreflang=\"de\" aria-current=\"true\">Deutsch</a>");
+        assertThat(german).contains("<link rel=\"alternate\" hreflang=\"en\" href=\"http://localhost:8080/en/gen-services/\">");
+        assertThat(german).contains("<link rel=\"alternate\" hreflang=\"x-default\" href=\"http://localhost:8080/gen-leistungen/\">");
+        assertThat(english).contains("<nav class=\"cayu-languages\" aria-label=\"Language\">");
+    }
+
+    @Test
+    void untranslatedLanguageIsNotOffered() throws IOException {
+        final String id = this.createPage(Map.of("de", this.translation("gen-nur-deutsch", "Nur Deutsch")), List.of());
+        this.publish(id);
+
+        assertThat(this.current().resolve("en/gen-nur-deutsch")).doesNotExist();
+        assertThat(this.read("gen-nur-deutsch/index.html")).doesNotContain("English");
+    }
+
+    @Test
+    void easyLanguageIsOwnPageWithButtonsBothWays() throws IOException {
+        final String id = this.createPage(Map.of(
+                "de", this.translation("gen-sprechzeiten", "Sprechzeiten"),
+                "de-x-easy", this.translation(null, "Wann wir offen sind")), List.of(
+                Map.of("type", "text", "id", "b1", "data", Map.of("text",
+                        Map.of("de", "Die Sprechzeiten sind montags bis freitags.", "de-x-easy", "Unsere Praxis ist offen:\nMontag bis Freitag."))),
+                Map.of("type", "text", "id", "b2", "show", "normal", "data", Map.of("text", Map.of("de", "Nur normal"))),
+                Map.of("type", "text", "id", "b3", "show", "easy", "data", Map.of("text", Map.of("de-x-easy", "Nur leicht"))),
+                Map.of("type", "text", "id", "b4", "data", Map.of("text", Map.of("de", "Ohne leichte Fassung")))));
+        this.publish(id);
+
+        final String normal = this.read("gen-sprechzeiten/index.html");
+        final String easy = this.read("leichte-sprache/gen-sprechzeiten/index.html");
+
+        assertThat(normal).contains("<a class=\"cayu-easy-link\" href=\"/leichte-sprache/gen-sprechzeiten/\">Leichte Sprache</a>");
+        assertThat(normal).contains("Die Sprechzeiten sind montags bis freitags.").contains("Nur normal").doesNotContain("Nur leicht");
+
+        assertThat(easy).contains("<html lang=\"de\">");
+        assertThat(easy).contains("<h1 class=\"cayu-page-title\">Wann wir offen sind</h1>");
+        assertThat(easy).contains("<a class=\"cayu-easy-link\" href=\"/gen-sprechzeiten/\">Normale Sprache</a>");
+        assertThat(easy).contains("Unsere Praxis ist offen:\nMontag bis Freitag.").contains("Nur leicht").doesNotContain("Nur normal");
+        // easy view falls back to the normal text of its language
+        assertThat(easy).contains("Ohne leichte Fassung");
+        assertThat(easy).doesNotContain("hreflang=");
+        // no easy-language home page → the site name links to the normal home page
+        assertThat(easy).contains("<a class=\"cayu-header__brand\" href=\"/\">");
     }
 
     @Test
     void draftsAndUnpublishedPagesAreNotOnTheSite() throws IOException {
-        this.createPage("gen-entwurf", "de", "Entwurf", List.of());
-        final String id = this.createPage("gen-zurueck", "de", "Zurückgezogen", List.of());
+        this.createPage(Map.of("de", this.translation("gen-entwurf", "Entwurf")), List.of());
+        final String id = this.createPage(Map.of("de", this.translation("gen-zurueck", "Zurückgezogen")), List.of());
         this.publish(id);
         assertThat(this.current().resolve("gen-zurueck/index.html")).exists();
 
@@ -109,23 +165,27 @@ class SiteGeneratorTest {
 
     @Test
     void draftChangesStayOffTheSiteUntilPublished() throws IOException {
-        final String id = this.createPage("gen-stand", "de", "Alter Titel", List.of());
+        final String id = this.createPage(Map.of("de", this.translation("gen-stand", "Alter Titel")), List.of());
         this.publish(id);
-        given().contentType(ContentType.JSON)
-                .body(Map.of("slug", "gen-stand", "language", "de", "title", "Neuer Titel",
-                        "content", Map.of("blocks", List.of()), "version", 1))
-                .when().put(PAGES + "/" + id)
-                .then().statusCode(200);
+        final Map<String, Object> body = new LinkedHashMap<>();
+        body.put("translations", Map.of("de", this.translation("gen-stand", "Neuer Titel")));
+        body.put("content", Map.of("blocks", List.of()));
+        body.put("version", 1);
+        given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id).then().statusCode(200);
 
         assertThat(this.read("gen-stand/index.html")).contains("Alter Titel").doesNotContain("Neuer Titel");
     }
 
     @Test
     void sitemapRobotsNotFoundAndAssetsAreWritten() throws IOException {
-        final String id = this.createPage("gen-sitemap", "de", "Sitemap", List.of());
+        final String id = this.createPage(Map.of(
+                "de", this.translation("gen-sitemap", "Sitemap"),
+                "en", this.translation("gen-sitemap-en", "Sitemap")), List.of());
         this.publish(id);
 
-        assertThat(this.read("sitemap.xml")).contains("<loc>http://localhost:8080/gen-sitemap/</loc>");
+        assertThat(this.read("sitemap.xml"))
+                .contains("<loc>http://localhost:8080/gen-sitemap/</loc>")
+                .contains("<loc>http://localhost:8080/en/gen-sitemap-en/</loc>");
         assertThat(this.read("robots.txt")).contains("Sitemap: http://localhost:8080/sitemap.xml");
         assertThat(this.read("404.html")).contains("Seite nicht gefunden").contains("<html lang=\"de\">");
         assertThat(this.current().resolve("assets/site.css")).exists();
@@ -135,13 +195,13 @@ class SiteGeneratorTest {
 
     @Test
     void generatedSiteHasNoExternalResources() throws IOException {
-        final String id = this.createPage("gen-extern", "de", "Extern", List.of());
+        final String id = this.createPage(Map.of("de", this.translation("gen-extern", "Extern")), List.of());
         this.publish(id);
 
         try (Stream<Path> files = Files.walk(this.current())) {
             for (final Path file : files.filter(f -> f.toString().endsWith(".html") || f.toString().endsWith(".css")).toList()) {
                 final String text = Files.readString(file, StandardCharsets.UTF_8);
-                assertThat(text).as(file.toString()).doesNotContainPattern("(src|href)=\"(https?:)?//");
+                assertThat(text).as(file.toString()).doesNotContainPattern("(src|href)=\"(https?:)?//(?!localhost:8080/)");
                 assertThat(text).as(file.toString()).doesNotContainPattern("url\\(['\"]?(https?:)?//");
                 assertThat(text).as(file.toString()).doesNotContain("@import");
             }
@@ -149,45 +209,53 @@ class SiteGeneratorTest {
     }
 
     @Test
-    void menuShowsPublishedPagesAndSafeLinksOnly() throws Throwable {
-        final String published = this.createPage("gen-menu-ziel", "de", "Ziel", List.of());
-        this.publish(published);
-        final String draft = this.createPage("gen-menu-entwurf", "de", "Entwurf", List.of());
+    void menuIsBuiltPerLanguageWithPublishedPagesAndSafeLinksOnly() throws Throwable {
+        final String target = this.createPage(Map.of(
+                "de", this.translation("gen-menu-ziel", "Ziel"),
+                "en", this.translation("gen-menu-target", "Target"),
+                "de-x-easy", this.translation(null, "Ziel leicht")), List.of());
+        this.publish(target);
+        final String draft = this.createPage(Map.of("de", this.translation("gen-menu-entwurf", "Entwurf")), List.of());
 
         VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
-                .flatMap(session -> session.find(de.cayu.cms.core.content.entity.Page.class, UUID.fromString(published))
-                        .flatMap(target -> session.find(de.cayu.cms.core.content.entity.Page.class, UUID.fromString(draft))
+                .flatMap(session -> session.find(Page.class, UUID.fromString(target))
+                        .flatMap(targetPage -> session.find(Page.class, UUID.fromString(draft))
                                 .flatMap(draftPage -> this.menuItemRepository.persist(List.of(
-                                        this.menuItem("Ziel", target, null, 1),
-                                        this.menuItem("Entwurf", draftPage, null, 2),
-                                        this.menuItem("Böse", null, "javascript:alert(1)", 3),
-                                        this.menuItem("Partner", null, "https://example.org", 4))))))));
+                                        this.menuItem(Map.of("de", "Ziel", "en", "Target"), targetPage, null, 1),
+                                        this.menuItem(Map.of("de", "Entwurf"), draftPage, null, 2),
+                                        this.menuItem(Map.of("de", "Böse"), null, "javascript:alert(1)", 3),
+                                        this.menuItem(Map.of("de", "Partner"), null, "https://example.org", 4))))))));
         given().when().post("/api/admin/site/generate").then().statusCode(204);
 
-        final String html = this.read("gen-menu-ziel/index.html");
-        assertThat(html).contains("<nav class=\"cayu-nav\" aria-label=\"Hauptmenü\">");
-        assertThat(html).contains("href=\"/gen-menu-ziel/\" aria-current=\"page\">Ziel</a>");
-        assertThat(html).contains("href=\"https://example.org\">Partner</a>");
-        assertThat(html).doesNotContain("javascript:").doesNotContain(">Entwurf</a>");
+        final String german = this.read("gen-menu-ziel/index.html");
+        assertThat(german).contains("<nav class=\"cayu-nav\" aria-label=\"Hauptmenü\">");
+        assertThat(german).contains("href=\"/gen-menu-ziel/\" aria-current=\"page\">Ziel</a>");
+        assertThat(german).contains("href=\"https://example.org\">Partner</a>");
+        assertThat(german).doesNotContain("javascript:").doesNotContain(">Entwurf</a>");
+
+        final String english = this.read("en/gen-menu-target/index.html");
+        assertThat(english).contains("href=\"/en/gen-menu-target/\" aria-current=\"page\">Target</a>");
+        assertThat(english).doesNotContain(">Partner</a>");
+
+        // easy view: German label, link to the easy version of the page
+        final String easy = this.read("leichte-sprache/gen-menu-ziel/index.html");
+        assertThat(easy).contains("href=\"/leichte-sprache/gen-menu-ziel/\" aria-current=\"page\">Ziel</a>");
+        assertThat(easy).contains(">Partner</a>");
     }
 
     @Test
-    void homePageSettingPutsPageAtRoot() throws Throwable {
-        final String id = this.createPage("gen-start", "de", "Willkommen", List.of());
-        final SiteSetting home = new SiteSetting();
-        home.setKey("homePage");
-        home.setValue(this.objectMapper.createObjectNode().put("pageId", id));
-        final SiteSetting site = new SiteSetting();
-        site.setKey("site");
-        site.setValue(this.objectMapper.createObjectNode().put("name", "Praxis Muster"));
-        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(
-                () -> this.siteSettingRepository.persist(List.of(home, site))));
+    void homePageSettingPutsPageAtRootOfEveryLanguage() throws IOException {
+        final String id = this.createPage(Map.of(
+                "de", this.translation("gen-start", "Willkommen"),
+                "en", this.translation("gen-start-en", "Welcome")), List.of());
+        TestSettings.put("homePage", "{\"pageId\": \"" + id + "\"}");
 
         this.publish(id);
 
-        final String html = this.read("index.html");
-        assertThat(html).contains("<title>Willkommen – Praxis Muster</title>");
+        assertThat(this.read("index.html")).contains("<title>Willkommen – Praxis Muster</title>");
+        assertThat(this.read("en/index.html")).contains("<title>Welcome – Praxis Muster</title>");
         assertThat(this.current().resolve("gen-start/index.html")).doesNotExist();
+        TestSettings.put("homePage", "{}");
     }
 
     @Test
@@ -203,18 +271,16 @@ class SiteGeneratorTest {
         assertThat(Files.isSymbolicLink(root.resolve("current"))).isTrue();
     }
 
-    @Test
-    void reservedSlugIsRejected() {
-        given().contentType(ContentType.JSON)
-                .body(Map.of("type", "PAGE", "slug", "assets", "title", "Assets"))
-                .when().post(PAGES)
-                .then().statusCode(400);
+    private Map<String, Object> translation(final String slug, final String title) {
+        final Map<String, Object> translation = new HashMap<>();
+        translation.put("slug", slug);
+        translation.put("title", title);
+        return translation;
     }
 
-    private String createPage(final String slug, final String language, final String title, final List<?> blocks) {
+    private String createPage(final Map<String, ?> translations, final List<?> blocks) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of("type", "PAGE", "slug", slug, "language", language, "title", title,
-                        "content", Map.of("blocks", blocks)))
+                .body(Map.of("type", "PAGE", "translations", translations, "content", Map.of("blocks", blocks)))
                 .when().post(PAGES)
                 .then().statusCode(201)
                 .extract().path("id");
@@ -224,11 +290,10 @@ class SiteGeneratorTest {
         given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
     }
 
-    private MenuItem menuItem(final String label, final de.cayu.cms.core.content.entity.Page page, final String url,
-                              final int position) {
+    private MenuItem menuItem(final Map<String, String> labels, final Page page, final String url, final int position) {
         final MenuItem item = new MenuItem();
         item.setMenu(Menu.MAIN);
-        item.setLabel(label);
+        item.setLabels(this.objectMapper.valueToTree(labels));
         item.setPage(page);
         item.setUrl(url);
         item.setPosition(position);

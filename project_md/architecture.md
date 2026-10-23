@@ -67,30 +67,38 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 Übernommen aus Praxisflow (M3-Tokens, Bausteine, Roboto lokal, Flaggen). Wird für admin-gui und als
 Grundlage der Vorlagen genutzt.
 
-## Datenmodell (Entwurf)
+## Datenmodell
 
 ```
-Page        id, type(PAGE|POST), slug, language, title, description, status(DRAFT|PUBLISHED),
-            content(jsonb), publishedTitle, publishedDescription, publishedContent(jsonb), publishedAt
-                                                                      — eindeutig: (type, language, slug)
-PageRevision id, pageId, reason(SAVED|PUBLISHED|RESTORED), title, description, content(jsonb),
-            userId, dateCreated                                       — unveränderlicher Schnappschuss
-Media       id, fileName, mimeType, sizeBytes, width, height, altText, variants(jsonb)
-MenuItem    id, menu(MAIN|FOOTER), label, pageId|url (genau eins, DB-Check), position
-SiteSetting key, value(jsonb)        → Name, Logo, Farben, Vorlage, Impressum-Daten, Mail-Ziel
-User        id, name, email, role
-Passkey     id, userId, credentialId, publicKey, signCount
-AuditEvent  id, action, entityType, entityId, userId, occurredAt     — nur Ereignisse, keine Inhalte
+Page            id, type(PAGE|POST), status(DRAFT|PUBLISHED), content(jsonb), publishedContent(jsonb), publishedAt
+PageTranslation pageId, language, slug, title, description, publishedTitle, publishedDescription
+                — eine Zeile pro Ansicht: "de", "en", "de-x-easy" (Leichte Sprache, ohne eigenen slug)
+PageRevision    id, pageId, reason(SAVED|PUBLISHED|RESTORED), translations(jsonb), content(jsonb), userId, dateCreated
+Media           id, fileName, mimeType, sizeBytes, width, height, altTexts(jsonb pro Ansicht), variants(jsonb)
+MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (genau eins, DB-Check), position
+SiteSetting     key, value(jsonb)        → site, homePage, später Logo, Farben, Vorlage, Impressum, Mail-Ziel
+User            id, name, email, role
+Passkey         id, userId, credentialId, publicKey, signCount
+AuditEvent      id, action, entityType, entityId, userId, occurredAt     — nur Ereignisse, keine Inhalte
 ```
 
-`userId` in PageRevision/AuditEvent bekommt den Fremdschlüssel, sobald die User-Tabelle (Phase 3) kommt.
+Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_modified`, `version`
+(Optimistic Locking). `userId` in PageRevision/AuditEvent bekommt den Fremdschlüssel, sobald die
+User-Tabelle (Phase 3) kommt.
 
-Alle Tabellen haben zusätzlich `date_created`, `date_modified`, `version` (Optimistic Locking).
+### Ansichten (Sprachen + Leichte Sprache) — concept.md §12
 
-Titel, Beschreibung und `content` = Entwurf, `published*` = Stand der öffentlichen Seite (so ändert ein
-neuer Titel die Website erst beim Veröffentlichen). Beide sind JSON-Objekte
-`{"blocks": [...]}` — Hibernate Reactive kann JSONB nur als Objekt binden, nicht als Array. Das Objekt
-lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert und stößt den Generator an.
+- Schlüssel einer Ansicht: Sprache (`de`, `en`, `pt-BR`) oder ihre Variante in Leichter Sprache
+  (`de-x-easy`, gültiges BCP-47, HTML bleibt `lang="de"`). Helfer: `common.Languages`.
+- Website-Sprachen in `site = {"name", "defaultLanguage", "languages": [...], "easyLanguages": [...]}`.
+  Ohne Einstellung: nur Deutsch.
+- Aufbau (`content` = `{"blocks": [...]}`) gibt es einmal; Texte in Blöcken pro Ansicht:
+  `"text": {"de": "...", "en": "...", "de-x-easy": "..."}`. Block-Feld `show` = `all|normal|easy`.
+- Titel/Beschreibung pro Ansicht in `page_translation` (Entwurf + veröffentlicht); Adresse (`slug`)
+  pro Sprache — die Leichte Sprache nutzt die Adresse ihrer Sprache.
+- Veröffentlichen friert Aufbau + Texte aller Ansichten ein. Live ohne erneutes Veröffentlichen
+  wirken nur: Adresse ändern und eine Ansicht entfernen (Generator läuft dann sofort).
+- Adressen sind pro Typ und Sprache eindeutig (Prüfung im `PageService`).
 
 ### Content-API `/api/admin/pages`
 
@@ -98,7 +106,7 @@ lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert 
 |---|---|---|
 | GET | `?type=PAGE\|POST` | Liste ohne Inhalt |
 | GET / PUT / DELETE | `/{id}` | Seite lesen / Entwurf speichern (mit `version`) / löschen |
-| POST | `/` | Seite anlegen (Sprache Standard `de`, Inhalt Standard leer) |
+| POST | `/` | Seite anlegen (`translations` pro Ansicht, Inhalt Standard leer) |
 | POST | `/{id}/publish`, `/{id}/unpublish` | veröffentlichen / zurückziehen (Entwurf bleibt) |
 | GET | `/{id}/revisions`, `/{id}/revisions/{rid}` | Versionen |
 | POST | `/{id}/revisions/{rid}/restore` | Version in den Entwurf zurückholen |
@@ -106,7 +114,7 @@ lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert 
 - Jede Änderung schreibt in derselben Transaktion eine Version (`page_revision`) und ein `audit_event`.
 - Gleichzeitiges Speichern: `version` passt nicht → `409 {"code": "versionConflict"}`.
 - Fehler als `{"code": "…"}` (stabile Schlüssel, Übersetzung in der admin-gui), z. B. `page.slugTaken`,
-  `page.content.invalid`.
+  `page.content.invalid`, `page.languageNotEnabled`, `page.easyWithoutLanguage`.
 - Inhalt wird streng geprüft: nur `{"blocks": [...]}`, Block nur `type`/`id`/`data`, IDs eindeutig,
   max. 200 Blöcke. Prüfung je Blocktyp folgt mit den Komponenten.
 - Noch **ohne Login** — Zugriffsschutz kommt mit Phase 3, bis dahin nur lokal betreiben.
@@ -118,8 +126,13 @@ lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert 
   Manuell: `POST /api/admin/site/generate`.
 - **Atomar**: schreibt nach `<cayu.site.dir>/releases/<id>/`, schaltet dann den Symlink `current` in einem
   Schritt um. Caddy liefert `<cayu.site.dir>/current` aus. Die letzten 3 Stände bleiben liegen.
-- **Adressen**: Seiten der Standardsprache unter `/<slug>/`, andere Sprachen unter `/<sprache>/<slug>/`,
-  Beiträge unter `/blog/<slug>/`, Startseite unter `/`. `assets` und `blog` sind als Seiten-Adresse gesperrt.
+- **Adressen**: Standardsprache unter `/<slug>/`, andere Sprachen unter `/<sprache>/<slug>/`, Leichte
+  Sprache unter `<sprach-präfix>/leichte-sprache/<slug>/` (Segment aus `site_<sprache>.properties`),
+  Beiträge unter `…/blog/<slug>/`, Startseite unter `/` bzw. `/<sprache>/`. `assets` und `blog` sind als
+  Seiten-Adresse gesperrt.
+- **Pro Ansicht** eine eigene statische Seite; eine Ansicht erscheint nur, wenn sie veröffentlicht ist.
+  Sprachumschalter (nur Sprachen, in denen die Seite existiert), Knopf „Leichte Sprache“ / „Normale
+  Sprache“, `hreflang` + `x-default` zwischen echten Sprachversionen, Menü pro Ansicht.
 - **Ausgabe**: `index.html` je Seite, `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (Tokens + lokale
   Schriften aus dem design-system, `site.css`).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
@@ -127,7 +140,7 @@ lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert 
   fehlerhafte Blöcke werden übersprungen (ein kaputter Block legt nie die Website lahm); Menü-Links nur
   `http(s)`, `mailto`, `tel` oder relative Pfade.
 - **Texte der Website** (z. B. „Zum Inhalt springen“) pro Sprache in `messages/site_<sprache>.properties`.
-- **Einstellungen**: `site = {"name", "defaultLanguage"}`, `homePage = {"pageId"}` in `site_setting`.
+- **Einstellungen**: `site` (siehe Ansichten), `homePage = {"pageId"}` in `site_setting`.
 - Konfiguration: `cayu.site.dir`, `cayu.site.base-url` (für canonical und Sitemap).
 - Layout und Blöcke `heading`/`text` sind **vorläufig** — Theme „Klar“ und Komponenten folgen.
 

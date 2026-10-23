@@ -57,7 +57,7 @@ public class PageAdminResource {
     @PUT
     @Path("/{id}")
     public Uni<PageDto> update(@PathParam("id") final UUID id, @NotNull @Valid final PageUpdateDto dto) {
-        // address/language of a published page are live immediately → rebuild
+        // address and removed language views of a published page are live immediately → rebuild
         return this.pageService.update(id, dto)
                 .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }
@@ -100,6 +100,8 @@ public class PageAdminResource {
     @Path("/{id}/revisions/{revisionId}/restore")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> restore(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
-        return this.pageService.restore(id, revisionId);
+        // a restored revision may remove a language view of a published page → rebuild
+        return this.pageService.restore(id, revisionId)
+                .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }
 }

@@ -4,22 +4,37 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Detached snapshot of everything the generator needs, loaded in one database session.
+ * Detached snapshot of everything the generator needs, loaded in one database session. Everything per
+ * language view ({@code "de"}, {@code "de-x-easy"}, {@code "en"} …).
  */
 public record SiteModel(
         long sequence,
         String siteName,
         String defaultLanguage,
-        List<PublishedPage> pages,
-        List<MenuLink> mainMenu,
-        List<MenuLink> footerMenu
+        List<PageView> pages,
+        Map<String, String> homeHrefs,
+        Map<String, List<MenuLink>> mainMenus,
+        Map<String, List<MenuLink>> footerMenus
 ) {
 
-    /** A published page with its public path, e.g. {@code /leistungen/} or {@code /} for the home page. */
-    public record PublishedPage(String path, String language, String title, String description, JsonNode blocks,
-                                Instant publishedAt) {
+    /**
+     * One published page in one view. {@code blocks} are already filtered for the view ("show").
+     * {@code easyHref}/{@code normalHref}: link to the easy-language / normal version of this page, if any.
+     */
+    public record PageView(String view, String htmlLang, String path, String title, String description,
+                           JsonNode blocks, Instant publishedAt, List<Alternate> alternates,
+                           List<LanguageLink> languageLinks, String easyHref, String normalHref) {
+    }
+
+    /** {@code <link rel="alternate" hreflang>} — path relative to the site root. */
+    public record Alternate(String hreflang, String path) {
+    }
+
+    /** Entry of the language switcher; {@code label} is the language's own name, e.g. "English". */
+    public record LanguageLink(String language, String label, String href, boolean current) {
     }
 
     public record MenuLink(String label, String href) {

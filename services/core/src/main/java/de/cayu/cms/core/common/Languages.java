@@ -1,0 +1,33 @@
+package de.cayu.cms.core.common;
+
+/**
+ * Language keys of content views. A key is a language ({@code "de"}, {@code "en"}, {@code "pt-BR"}) or its
+ * easy-language variant ({@code "de-x-easy"} = Leichte Sprache, {@code "en-x-easy"} = Easy Read). The variant
+ * is a valid BCP-47 private-use tag; its HTML {@code lang} stays the base language.
+ */
+public final class Languages {
+
+    /** Language, optional region, optional easy-language suffix. */
+    public static final String KEY_PATTERN = "^[a-z]{2,3}(-[A-Z]{2})?(-x-easy)?$";
+
+    /** Language without the easy-language suffix (used for site languages). */
+    public static final String LANGUAGE_PATTERN = "^[a-z]{2,3}(-[A-Z]{2})?$";
+
+    private static final String EASY_SUFFIX = "-x-easy";
+
+    private Languages() {
+    }
+
+    public static boolean isEasy(final String key) {
+        return key.endsWith(EASY_SUFFIX);
+    }
+
+    /** {@code "de-x-easy"} → {@code "de"}; a plain language is returned unchanged. */
+    public static String base(final String key) {
+        return isEasy(key) ? key.substring(0, key.length() - EASY_SUFFIX.length()) : key;
+    }
+
+    public static String easy(final String language) {
+        return language + EASY_SUFFIX;
+    }
+}

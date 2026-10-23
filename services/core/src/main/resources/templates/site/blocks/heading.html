@@ -1,4 +1,4 @@
-{#let level=data.level.or(2) text=data.text.or('')}
+{#let level=data.level.or(2) text=data.text.or('').tr(view)}
 {#if level is 3}
 <h3 class="cayu-heading">{text}</h3>
 {#else if level is 4}

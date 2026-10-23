@@ -9,8 +9,7 @@ import java.util.UUID;
 public record RevisionDto(
         UUID id,
         RevisionReason reason,
-        String title,
-        String description,
+        JsonNode translations,
         JsonNode content,
         UUID userId,
         Instant dateCreated

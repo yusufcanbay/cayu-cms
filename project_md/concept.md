@@ -64,7 +64,7 @@ CaYu CMS wird deshalb nicht mit „Java statt PHP“ beworben, sondern mit **„
 10. **Backup/Export** mit einem Klick (Inhalte + Medien als Archiv)
 11. **Login mit Passkeys**, Rollen: Admin, Redakteur
 
-Später (nach MVP): Mehrsprachigkeit, Revisionen/Vorschau-Links, Termine/Öffnungszeiten-Block,
+Später (nach MVP): Vorschau-Links, Termine/Öffnungszeiten-Block,
 Erweiterungen in Sandbox.
 
 ## 6. Was von Praxisflow übernommen wird
@@ -102,6 +102,7 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - [ ] Seitenbau — Diskussionsstand siehe §9
 - [ ] Formulare — Diskussionsstand siehe §10
 - [ ] Anforderungen öffentliche Hand (Kern/optional) — Diskussionsstand siehe §11
+- [x] Mehrsprachigkeit + Leichte Sprache → eine Seite, Sprache als Ansicht, siehe §12
 
 ## 9. Seitenbau (Diskussion, noch nicht entschieden)
 
@@ -218,3 +219,25 @@ Barrierefreiheit ist bereits **entschieden** (Leitplanke 6 in CLAUDE.md).
 
 **Jetzt schon angelegt, damit es später einfach wird**: `page.language`, `page_revision`, `audit_event`
 (siehe architecture.md). Seitenstatus als Text gespeichert → „In Prüfung“ später ohne Umbau.
+
+## 12. Mehrsprachigkeit und Leichte Sprache (entschieden 2026-10-23)
+
+**Eine Seite, Sprache ist nur eine Ansicht** — gleiches Prinzip auf der Website und im Editor:
+
+- Einstellungen: Website-Sprachen auswählen (z. B. Deutsch = Standard, Englisch); Schalter
+  „Leichte Sprache anbieten“ (Standard: aus).
+- Website: Sprachumschalter in der Navigation, führt zur selben Seite in der anderen Sprache.
+  Knopf „Leichte Sprache“ in der Kopfzeile (nur auf Seiten, die eine Fassung haben), zurück über
+  „Normale Sprache“.
+- Editor: derselbe Umschalter, z. B. `DE | DE Leicht | EN`; man sieht dieselbe Seite und füllt die Texte
+  der gewählten Ansicht direkt aus. Fehlende Übersetzungen sind sichtbar markiert.
+- Aufbau (Komponenten, Bilder, Reihenfolge) gibt es nur einmal — Texte, Titel, Beschreibung pro Ansicht,
+  Adresse pro Sprache. Menü-Beschriftungen ebenfalls pro Ansicht.
+- Pro Komponente: „zeigen in: normal / leicht / beide“ — so kann die Fassung in Leichter Sprache
+  Abschnitte weglassen oder zusätzliche Erklärungen bekommen.
+- Eine Seite erscheint in einer Ansicht erst, wenn sie dort übersetzt ist (kein Halb-deutsch-halb-englisch).
+- Leichte Sprache ist technisch eine **Variante einer Sprache** (`de-x-easy`), HTML bleibt `lang="de"`.
+  Dasselbe Prinzip trägt später auch „Easy Read“ für Englisch.
+- Jede Ansicht ist eine eigene statische Seite (z. B. `/leichte-sprache/leistungen/`) — kein JavaScript,
+  funktioniert mit jedem Screenreader, wird von Suchmaschinen gefunden.
+- Gleiches Prinzip wie bei den Formularen in Praxisflow (Texte pro Sprache, gleiche Struktur).

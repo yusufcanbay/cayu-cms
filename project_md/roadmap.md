@@ -15,6 +15,7 @@ Stand: 2026-10-23
 
 - [x] Datenbank + Flyway `V1__init.sql` (Page, Media, MenuItem, SiteSetting) + Repositories
 - [x] Content-API `/api/admin/pages` (CRUD, Entwurf/Veröffentlicht, Versionen, Protokoll)
+- [x] Mehrsprachigkeit + Leichte Sprache (Ansichten pro Seite, Umschalter, hreflang) — concept.md §12
 - [ ] Block-Format + Validierung (Text, Überschrift, Bild, Button, Spalten)
 - [x] Generator: Qute → `site/` (atomar über Releases + Symlink), Sitemap, robots.txt, 404, Sprachen
 - [ ] Erste Vorlage „Klar“ auf Tokens
@@ -45,7 +46,6 @@ Stand: 2026-10-23
 
 ## Später
 
-- Mehrsprachige Seiten
 - Revisionen, Vorschau-Links
 - Blöcke: Öffnungszeiten, Team, Termine, FAQ
 - Erweiterungen in Sandbox

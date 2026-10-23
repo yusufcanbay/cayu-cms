@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import io.quarkus.test.hibernate.reactive.panache.TransactionalUniAsserter;
@@ -32,45 +33,22 @@ class PageRevisionRepositoryTest {
     void revisionsAreSnapshotsNewestFirst(final TransactionalUniAsserter asserter) {
         final Page page = new Page();
         page.setType(PageType.PAGE);
-        page.setSlug("historie");
-        page.setTitle("Erste Fassung");
         page.setStatus(PageStatus.DRAFT);
+        page.getTranslations().put("de", new PageTranslation("historie", "Erste Fassung", null));
         page.setContent(this.objectMapper.createObjectNode().set("blocks", this.objectMapper.createArrayNode()));
 
         asserter.execute(() -> this.pageRepository.persist(page));
         asserter.execute(() -> this.pageRevisionRepository.persist(PageRevision.of(page, RevisionReason.SAVED, null)));
         asserter.execute(() -> {
-            page.setTitle("Zweite Fassung");
+            page.getTranslations().get("de").setTitle("Zweite Fassung");
             ((ObjectNode) page.getContent()).put("changed", true);
             return this.pageRevisionRepository.persist(PageRevision.of(page, RevisionReason.PUBLISHED, null));
         });
         asserter.assertThat(() -> this.pageRevisionRepository.findByPage(page.getId()), revisions -> {
-            assertThat(revisions).extracting(PageRevision::getTitle).containsExactly("Zweite Fassung", "Erste Fassung");
+            assertThat(revisions).extracting(revision -> revision.getTranslations().at("/de/title").asText())
+                    .containsExactly("Zweite Fassung", "Erste Fassung");
             assertThat(revisions.get(1).getContent().has("changed")).isFalse();
             assertThat(revisions.get(0).getReason()).isEqualTo(RevisionReason.PUBLISHED);
         });
-    }
-
-    @Test
-    @RunOnVertxContext
-    void sameSlugIsAllowedInAnotherLanguage(final TransactionalUniAsserter asserter) {
-        final Page german = this.page("angebot", "de");
-        final Page english = this.page("angebot", "en");
-
-        asserter.execute(() -> this.pageRepository.persist(german));
-        asserter.execute(() -> this.pageRepository.persist(english));
-        asserter.assertThat(() -> this.pageRepository.findBySlug(PageType.PAGE, "en", "angebot"),
-                found -> assertThat(found.getId()).isEqualTo(english.getId()));
-    }
-
-    private Page page(final String slug, final String language) {
-        final Page page = new Page();
-        page.setType(PageType.PAGE);
-        page.setSlug(slug);
-        page.setLanguage(language);
-        page.setTitle(slug);
-        page.setStatus(PageStatus.DRAFT);
-        page.setContent(this.objectMapper.createObjectNode().set("blocks", this.objectMapper.createArrayNode()));
-        return page;
     }
 }

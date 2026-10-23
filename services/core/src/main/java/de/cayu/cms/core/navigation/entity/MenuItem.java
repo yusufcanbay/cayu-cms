@@ -1,5 +1,6 @@
 package de.cayu.cms.core.navigation.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import de.cayu.cms.core.common.UuidEntity;
 import de.cayu.cms.core.content.entity.Page;
 import jakarta.persistence.Column;
@@ -10,6 +11,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * Menu entry that links either to a page or to an external URL (exactly one of both, enforced by the DB).
@@ -22,8 +25,10 @@ public class MenuItem extends UuidEntity {
     @Column(length = 10, nullable = false)
     private Menu menu;
 
-    @Column(length = 100, nullable = false)
-    private String label;
+    /** Label per language view, e.g. {@code {"de": "Leistungen", "en": "Services"}}. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private JsonNode labels;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "page_id")
@@ -37,8 +42,8 @@ public class MenuItem extends UuidEntity {
 
     public Menu getMenu() { return this.menu; }
     public void setMenu(final Menu menu) { this.menu = menu; }
-    public String getLabel() { return this.label; }
-    public void setLabel(final String label) { this.label = label; }
+    public JsonNode getLabels() { return this.labels; }
+    public void setLabels(final JsonNode labels) { this.labels = labels; }
     public Page getPage() { return this.page; }
     public void setPage(final Page page) { this.page = page; }
     public String getUrl() { return this.url; }
