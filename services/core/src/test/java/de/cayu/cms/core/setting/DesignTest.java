@@ -1,0 +1,124 @@
+package de.cayu.cms.core.setting;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
+
+@QuarkusTest
+class DesignTest {
+
+    private static final String DESIGN = "/api/admin/settings/design";
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @BeforeEach
+    void enableLanguages() {
+        TestSettings.siteWithLanguages();
+    }
+
+    @AfterEach
+    void resetDesign() {
+        TestSettings.put("design", "{}");
+    }
+
+    @Test
+    void missingOrBrokenValuesFallBackOneByOne() throws IOException {
+        TestSettings.put("design", "{}");
+        given().when().get(DESIGN).then().statusCode(200)
+                .body("color", is("blue")).body("nav", is("top")).body("showName", is(true));
+
+        TestSettings.put("design", "{\"color\": \"green\", \"nav\": \"<script>\", \"logoId\": \"kaputt\"}");
+        given().when().get(DESIGN).then().statusCode(200)
+                .body("color", is("green")).body("nav", is("top")).body("corners", is("rounded"));
+        given().when().post("/api/admin/site/generate").then().statusCode(204);
+        assertThat(this.read("assets/design.css")).contains("palette \"green\"");
+    }
+
+    @Test
+    void paletteCornersFontAndNavigationReachTheWebsite() throws IOException {
+        this.save(Map.of("color", "teal", "corners", "square", "font", "system", "nav", "side", "showName", true))
+                .then().statusCode(200).body("color", is("teal"));
+
+        final String css = this.read("assets/design.css");
+        assertThat(css).contains("palette \"teal\"").contains("--md-sys-color-primary:")
+                .contains("--md-sys-shape-corner-full: 0;")
+                .contains("--md-ref-typeface-plain: system-ui");
+        final String html = this.read("404.html");
+        assertThat(html).contains("<body class=\"cayu-body cayu-nav-side\">");
+        assertThat(html).contains("href=\"/assets/design.css\"");
+    }
+
+    @Test
+    void logoIsShownWithOrWithoutName() throws IOException {
+        final String logoId = given().multiPart("file", "logo.png", TestImages.png(TestImages.redBlue(600, 200)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+
+        this.save(Map.of("color", "blue", "corners", "rounded", "font", "roboto", "nav", "top", "logoId", logoId, "showName", false))
+                .then().statusCode(200);
+        String html = this.read("404.html");
+        assertThat(html).contains("<img class=\"cayu-header__logo\" src=\"/media/" + logoId + "/logo-480.jpg\" alt=\"Praxis Muster\"");
+        assertThat(html).doesNotContain("cayu-header__name");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/media/" + logoId + "/logo-480.jpg")).exists();
+
+        this.save(Map.of("color", "blue", "corners", "rounded", "font", "roboto", "nav", "top", "logoId", logoId, "showName", true))
+                .then().statusCode(200);
+        html = this.read("404.html");
+        assertThat(html).contains("alt=\"\"").contains("<span class=\"cayu-header__name\">Praxis Muster</span>");
+    }
+
+    @Test
+    void invalidDesignIsRefused() {
+        this.save(Map.of("color", "neon", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(400).body("code", is("design.unknownColor"));
+        this.save(Map.of("color", "blue", "corners", "wavy", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(400);
+        this.save(Map.of("color", "../../x", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(400);
+        final String pdfId = given().multiPart("file", "info.pdf", "%PDF-1.4\n%%EOF".getBytes(StandardCharsets.ISO_8859_1))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        final Map<String, Object> withPdf = new HashMap<>(Map.of("color", "blue", "corners", "rounded", "font", "roboto",
+                "nav", "top", "showName", true));
+        withPdf.put("logoId", pdfId);
+        this.save(withPdf).then().statusCode(400).body("code", is("design.logoNotAnImage"));
+    }
+
+    @Test
+    void paletteKeysAreListed() {
+        given().when().get(DESIGN + "/colors").then().statusCode(200)
+                .body("size()", is(14)).body("[0]", is("blue")).body("[13]", is("slate"));
+    }
+
+    @Test
+    void previewServesTheDesignToo() {
+        this.save(Map.of("color", "red", "corners", "soft", "font", "roboto", "nav", "centered", "showName", true))
+                .then().statusCode(200);
+        given().when().get("/api/admin/preview/assets/design.css")
+                .then().statusCode(200).contentType(containsString("text/css")).body(containsString("palette \"red\""));
+    }
+
+    private io.restassured.response.Response save(final Map<String, Object> design) {
+        return given().contentType(ContentType.JSON).body(design).when().put(DESIGN);
+    }
+
+    private String read(final String file) throws IOException {
+        return Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/" + file));
+    }
+}

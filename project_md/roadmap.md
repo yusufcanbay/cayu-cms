@@ -38,7 +38,9 @@ Stand: 2026-10-23
 - [ ] WebP-Ausgabe (native libwebp)
 - [x] Menü + Footer (Oberfläche)
 - [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
-- [ ] Design-Einstellungen (Navigation-Variante, Farben, Logo, Schrift)
+- [x] Design-Einstellungen: 14 geprüfte Farbpaletten, 4 Navigations-Varianten, Ecken, Schrift, Logo
+- [ ] Fußzeilen-Varianten (einfach / mehrspaltig mit Fußzeilen-Text pro Sprache)
+- [ ] Weitere lokale Schriften (OFL) zur Auswahl
 
 ## Phase 3 — Sicherheit & Betrieb
 

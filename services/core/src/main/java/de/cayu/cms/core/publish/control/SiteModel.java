@@ -1,6 +1,7 @@
 package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,7 +20,8 @@ public record SiteModel(
         Map<String, String> homeHrefs,
         Map<String, List<MenuLink>> mainMenus,
         Map<String, List<MenuLink>> footerMenus,
-        Map<String, MediaFile> media
+        Map<String, MediaFile> media,
+        DesignDto design
 ) {
 
     /** An uploaded medium; {@code altTexts} per view, {@code variantWidths} = smaller versions. */

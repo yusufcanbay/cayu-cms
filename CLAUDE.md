@@ -34,6 +34,9 @@ scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__i
 # admin-gui (Vanilla JS + Rollup) → core/src/main/resources/META-INF/resources/admin (nicht im Git)
 cd services/admin-gui && npm run build   # bzw. npm run watch, npm test (Vitest)
 
+# Farbpaletten neu erzeugen (prüft WCAG-Kontrast, bricht bei Fehlern ab)
+node services/design-system/scripts/generate-site-colors.mjs
+
 # E2E (Playwright, gegen Docker mit Demo-Inhalten)
 cd e2e && npx playwright test
 ```

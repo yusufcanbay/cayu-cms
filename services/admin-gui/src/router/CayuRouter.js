@@ -4,6 +4,7 @@ import '../domains/editor/boundary/EditorPage.js';
 import '../domains/media/boundary/MediaPage.js';
 import '../domains/menu/boundary/MenuPage.js';
 import '../domains/settings/boundary/SettingsPage.js';
+import '../domains/design/boundary/DesignPage.js';
 
 export class CayuRouter extends Router {
     constructor(outlet) {
@@ -15,6 +16,7 @@ export class CayuRouter extends Router {
             { path: '/admin/media',     component: 'cayu-media-page' },
             { path: '/admin/menu',      component: 'cayu-menu-page' },
             { path: '/admin/settings',  component: 'cayu-settings-page' },
+            { path: '/admin/design',    component: 'cayu-design-page' },
             { path: '(.*)',         redirect: '/admin/pages' },
         ]);
     }

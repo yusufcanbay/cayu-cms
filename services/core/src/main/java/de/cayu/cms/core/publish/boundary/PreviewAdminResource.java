@@ -3,6 +3,7 @@ package de.cayu.cms.core.publish.boundary;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.SiteModelLoader;
+import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
@@ -46,10 +47,18 @@ public class PreviewAdminResource {
     @Inject
     MediaStorage mediaStorage;
 
+    @Inject
+    SiteRenderer siteRenderer;
+
     @GET
     @Path("/assets/{path: .+}")
     @WithSession
     public Uni<Response> asset(@PathParam("path") final String path) {
+        if ("design.css".equals(path)) {
+            return this.siteSettingsService.find(SiteSettingsService.DESIGN)
+                    .map(design -> Response.ok(this.siteRenderer.designCss(this.siteSettingsService.toDesign(design)),
+                            CONTENT_TYPES.get("css")).build());
+        }
         if ("theme.css".equals(path)) {
             return this.siteSettingsService.find(SiteSettingsService.SITE)
                     .map(site -> site != null && site.getValue().hasNonNull("theme")

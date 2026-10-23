@@ -14,6 +14,7 @@ import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import io.quarkus.logging.Log;
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Location;
@@ -39,6 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -62,6 +64,23 @@ public class SiteRenderer {
     private static final Pattern THEME_ID = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
+    private static final int LOGO_WIDTH = 480;
+    private static final String CORNERS_SOFT = """
+                --md-sys-shape-corner-extra-small: 2px;
+                --md-sys-shape-corner-small: 4px;
+                --md-sys-shape-corner-medium: 6px;
+                --md-sys-shape-corner-large: 8px;
+                --md-sys-shape-corner-extra-large: 12px;
+                --md-sys-shape-corner-full: 8px;
+            """;
+    private static final String CORNERS_SQUARE = """
+                --md-sys-shape-corner-extra-small: 0;
+                --md-sys-shape-corner-small: 0;
+                --md-sys-shape-corner-medium: 0;
+                --md-sys-shape-corner-large: 0;
+                --md-sys-shape-corner-extra-large: 0;
+                --md-sys-shape-corner-full: 0;
+            """;
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
     private static final List<String> DESIGN_SYSTEM_ASSETS = List.of(
@@ -112,10 +131,41 @@ public class SiteRenderer {
             files.put("assets/" + asset, this.readAsset(asset));
         }
         files.put("assets/theme.css", this.readAsset("themes/" + theme + "/theme.css"));
+        files.put("assets/design.css", this.utf8(this.designCss(model.design())));
+        final MediaFile logo = this.logo(model);
+        if (logo != null) {
+            usedMedia.add(logo.id());
+        }
         for (final String mediaId : usedMedia) {
             this.copyMedia(model.media().get(mediaId), files);
         }
         return files;
+    }
+
+    /**
+     * Colours and shapes chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css})
+     * plus overrides for corners and font. Only fixed values from the code — nothing typed by users ends up here.
+     */
+    public String designCss(final DesignDto design) {
+        final StringBuilder css = new StringBuilder(new String(this.readAsset("design-system/css/colors/" + design.color() + ".css"),
+                StandardCharsets.UTF_8));
+        css.append("\n:root {\n");
+        switch (design.corners()) {
+            case "soft" -> css.append(CORNERS_SOFT);
+            case "square" -> css.append(CORNERS_SQUARE);
+            default -> { }
+        }
+        if ("system".equals(design.font())) {
+            css.append("    --md-ref-typeface-plain: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;\n");
+        }
+        return css.append("}\n").toString();
+    }
+
+    /** Logo from the design settings, if it is an uploaded image. */
+    private MediaFile logo(final SiteModel model) {
+        final UUID logoId = model.design().logoId();
+        final MediaFile file = logoId == null ? null : model.media().get(logoId.toString());
+        return file != null && file.isImage() ? file : null;
     }
 
     /** One page as the editor shows it: same theme and templates, with edit markers, also for empty fields. */
@@ -173,9 +223,16 @@ public class SiteRenderer {
     private TemplateInstance layoutInstance(final Template layout, final SiteModel model, final String view,
                                             final String currentPath, final Mode mode) {
         final String language = Languages.base(view);
+        final MediaFile logo = this.logo(model);
         final TemplateInstance instance = layout.instance()
                 .data("assetBase", mode.assetBase())
                 .data("edit", mode.edit())
+                .data("nav", model.design().nav())
+                .data("showName", model.design().showName() || logo == null)
+                .data("logo", logo == null ? null : Map.of(
+                        "src", this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
+                        "width", String.valueOf(logo.width()),
+                        "height", String.valueOf(logo.height())))
                 .data("lang", language)
                 .data("siteName", model.siteName())
                 .data("homeHref", model.homeHrefs().getOrDefault(view, "/"))

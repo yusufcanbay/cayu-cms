@@ -43,6 +43,25 @@ public class SettingsAdminResource {
         return this.siteSettingsService.saveSite(dto).call(this.siteGenerator::generate);
     }
 
+    @GET
+    @Path("/design")
+    public Uni<DesignDto> getDesign() {
+        return this.siteSettingsService.getDesign();
+    }
+
+    @PUT
+    @Path("/design")
+    public Uni<DesignDto> saveDesign(@NotNull @Valid final DesignDto dto) {
+        return this.siteSettingsService.saveDesign(dto).call(this.siteGenerator::generate);
+    }
+
+    /** Keys of the checked colour palettes, in display order. */
+    @GET
+    @Path("/design/colors")
+    public List<String> getColors() {
+        return SiteSettingsService.paletteKeys();
+    }
+
     /** Languages that can be switched on, and those with an easy-language variant. */
     @GET
     @Path("/languages")

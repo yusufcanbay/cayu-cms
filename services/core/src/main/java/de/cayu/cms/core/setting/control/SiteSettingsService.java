@@ -8,6 +8,8 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -16,6 +18,9 @@ import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +37,7 @@ public class SiteSettingsService {
 
     public static final String SITE = "site";
     public static final String HOME_PAGE = "homePage";
+    public static final String DESIGN = "design";
     private static final String FALLBACK_LANGUAGE = "de";
     private static final String FALLBACK_NAME = "CaYu CMS";
     private static final String DEFAULT_THEME = "klar";
@@ -41,6 +47,9 @@ public class SiteSettingsService {
 
     @Inject
     PageRepository pageRepository;
+
+    @Inject
+    MediaRepository mediaRepository;
 
     @Inject
     AuditService auditService;
@@ -86,6 +95,77 @@ public class SiteSettingsService {
         value.set("easyLanguages", this.objectMapper.valueToTree(easy));
         value.put("theme", dto.theme() != null ? dto.theme() : DEFAULT_THEME);
         return this.save(SITE, value).map(this::toSiteDto);
+    }
+
+    @WithTransaction
+    public Uni<DesignDto> getDesign() {
+        return this.siteSettingRepository.findById(DESIGN).map(this::toDesign);
+    }
+
+    /** Palette must exist; a logo must be an uploaded image. */
+    @WithTransaction
+    public Uni<DesignDto> saveDesign(final DesignDto dto) {
+        if (!paletteExists(dto.color())) {
+            throw ApiErrors.badRequest("design.unknownColor");
+        }
+        final Uni<Void> check = dto.logoId() == null ? Uni.createFrom().voidItem()
+                : this.mediaRepository.findById(dto.logoId())
+                        .invoke(media -> {
+                            if (media == null || !media.getMimeType().startsWith("image/")) {
+                                throw ApiErrors.badRequest("design.logoNotAnImage");
+                            }
+                        })
+                        .replaceWithVoid();
+        return check.flatMap(ignored -> this.save(DESIGN, this.objectMapper.valueToTree(dto))).map(this::toDesign);
+    }
+
+    /** Stored design; every missing or broken value falls back to its default on its own. */
+    public DesignDto toDesign(final SiteSetting setting) {
+        final DesignDto fallback = DesignDto.DEFAULT;
+        final JsonNode value = setting != null ? setting.getValue() : null;
+        if (value == null) {
+            return fallback;
+        }
+        final String color = this.choice(value, "color", null, fallback.color());
+        UUID logoId = null;
+        try {
+            logoId = value.hasNonNull("logoId") ? UUID.fromString(value.get("logoId").asText()) : null;
+        } catch (final IllegalArgumentException e) {
+            logoId = null;
+        }
+        return new DesignDto(
+                paletteExists(color) ? color : fallback.color(),
+                this.choice(value, "corners", "^(rounded|soft|square)$", fallback.corners()),
+                this.choice(value, "font", "^(roboto|system)$", fallback.font()),
+                this.choice(value, "nav", "^(top|centered|side|hamburger)$", fallback.nav()),
+                logoId,
+                value.has("showName") ? value.get("showName").asBoolean(true) : fallback.showName());
+    }
+
+    private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {
+        final JsonNode node = value.get(field);
+        if (node == null || !node.isTextual() || (pattern != null && !node.asText().matches(pattern))) {
+            return fallback;
+        }
+        return node.asText();
+    }
+
+    /** Keys of all palettes ({@code design-system/css/colors/index.json}, written by the palette script). */
+    public static List<String> paletteKeys() {
+        try (InputStream in = Thread.currentThread().getContextClassLoader()
+                .getResourceAsStream("site-assets/design-system/css/colors/index.json")) {
+            return in == null ? List.of(DesignDto.DEFAULT.color())
+                    : List.of(new ObjectMapper().readValue(in, String[].class));
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Palettes are generated files ({@code design-system/css/colors/<key>.css}, WCAG AA checked). */
+    public static boolean paletteExists(final String key) {
+        return key != null && key.matches("^[a-z]{2,20}$")
+                && Thread.currentThread().getContextClassLoader()
+                        .getResource("site-assets/design-system/css/colors/" + key + ".css") != null;
     }
 
     @WithTransaction

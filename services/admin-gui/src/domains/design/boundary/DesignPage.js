@@ -1,0 +1,176 @@
+import { html } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
+import { get } from '../../../App.js';
+import { errorCode } from '../../../shared/services/Action.js';
+import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
+import { loadColors, loadDesign, loadHomePage, loadSite, saveDesign } from '../../settings/control/SettingsControl.js';
+import { pickMedia } from '../../media/boundary/MediaPicker.js';
+
+const NAVS = ['top', 'centered', 'side', 'hamburger'];
+const CORNERS = ['rounded', 'soft', 'square'];
+const FONTS = ['roboto', 'system'];
+
+/**
+ * Look of the website: colour palette (all checked for contrast), navigation, corners, font, logo — with a preview
+ * of the home page. Native radio buttons, so arrow keys and screen readers work without extra code.
+ */
+class DesignPage extends BaseElement {
+    constructor() {
+        super();
+        this.state = { loading: true, design: null, colors: [], site: null, previewPage: null, saving: false, message: null, error: null };
+    }
+
+    connectedCallback() {
+        super.connectedCallback();
+        this._load();
+    }
+
+    _set(changes) {
+        Object.assign(this.state, changes);
+        this.triggerViewUpdate();
+    }
+
+    async _load() {
+        const [design, colors, site, home, pages] = await Promise.all([loadDesign(), loadColors(), loadSite(), loadHomePage(), loadPages()]);
+        const previewPage = pages.find(page => page.id === home.pageId) ?? pages[0] ?? null;
+        this._set({ loading: false, design, colors, site, previewPage });
+        await this._refreshPreview();
+    }
+
+    async _refreshPreview() {
+        const { previewPage, site } = this.state;
+        const frame = this.querySelector('.cayu-design__frame');
+        if (!frame || !previewPage) {
+            return;
+        }
+        const view = previewPage.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(previewPage.translations)[0];
+        frame.srcdoc = await loadPreview(previewPage.id, view);
+    }
+
+    _change(key, value) {
+        this.state.design[key] = value;
+        this._set({ message: null });
+    }
+
+    async _chooseLogo() {
+        const id = await pickMedia({ language: this.state.site.defaultLanguage });
+        if (id) {
+            this._change('logoId', id);
+        }
+    }
+
+    async _save(e) {
+        e.preventDefault();
+        this._set({ saving: true, message: null, error: null });
+        try {
+            const design = await saveDesign(this.state.design);
+            this._set({ saving: false, design, message: get('design.saved') });
+            await this._refreshPreview();
+        } catch (err) {
+            const code = errorCode(err);
+            const text = code ? get(`errors.${code}`) : get('errors.generic');
+            this._set({ saving: false, error: text.startsWith('[') ? get('errors.generic') : text });
+        }
+    }
+
+    _radios(name, values, current, render) {
+        return values.map(value => html`
+            <label class="cayu-choice ${value === current ? 'cayu-choice--selected' : ''}">
+                <input class="pf-visually-hidden" type="radio" name="${name}" .value="${value}" .checked="${value === current}"
+                    @change="${() => this._change(name, value)}">
+                ${render(value)}
+            </label>`);
+    }
+
+    view() {
+        const { loading, design, colors, previewPage, saving, message, error } = this.state;
+        if (loading) {
+            return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
+        }
+        return html`
+            <div class="cayu-design">
+                <form class="cayu-design__form" @submit="${(e) => this._save(e)}">
+                    <div class="pf-page__heading">
+                        <h1 class="pf-page__title">${get('design.title')}</h1>
+                        <p class="pf-page__subtitle">${get('design.subtitle')}</p>
+                    </div>
+                    <div aria-live="polite">${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}</div>
+                    ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.color')}</legend>
+                        <p class="pf-field__hint">${get('design.colorHint')}</p>
+                        <div class="cayu-swatches">
+                            ${colors.map(color => html`
+                                <label class="cayu-swatch ${color === design.color ? 'cayu-swatch--selected' : ''}" title="${get(`colors.${color}`)}">
+                                    <input class="pf-visually-hidden" type="radio" name="color" .value="${color}" .checked="${color === design.color}"
+                                        @change="${() => this._change('color', color)}">
+                                    <span class="cayu-swatch__dot cayu-swatch--${color}" aria-hidden="true"></span>
+                                    <span class="cayu-swatch__name">${get(`colors.${color}`)}</span>
+                                </label>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.navigation')}</legend>
+                        <div class="cayu-choices cayu-choices--nav">
+                            ${this._radios('nav', NAVS, design.nav, (nav) => html`
+                                <span class="cayu-nav-sketch cayu-nav-sketch--${nav}" aria-hidden="true">
+                                    <span class="cayu-nav-sketch__bar"></span><span class="cayu-nav-sketch__body"></span>
+                                </span>
+                                <span class="cayu-choice__label">${get(`design.nav.${nav}`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.navHint.${nav}`)}</span>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.corners')}</legend>
+                        <div class="cayu-choices">
+                            ${this._radios('corners', CORNERS, design.corners, (corners) => html`
+                                <span class="cayu-corner-sketch cayu-corner-sketch--${corners}" aria-hidden="true"></span>
+                                <span class="cayu-choice__label">${get(`design.cornerOptions.${corners}`)}</span>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.font')}</legend>
+                        <div class="cayu-choices">
+                            ${this._radios('font', FONTS, design.font, (font) => html`
+                                <span class="cayu-font-sketch cayu-font-sketch--${font}" aria-hidden="true">Aa</span>
+                                <span class="cayu-choice__label">${get(`design.fontOptions.${font}`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.fontHints.${font}`)}</span>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.logo')}</legend>
+                        ${design.logoId ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${design.logoId}/file?w=480" alt="">` : ''}
+                        <div class="cayu-panel__actions">
+                            <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._chooseLogo()}">
+                                ${get(design.logoId ? 'design.changeLogo' : 'design.chooseLogo')}</button>
+                            ${design.logoId ? html`<button type="button" class="pf-btn pf-btn--text"
+                                @click="${() => this._change('logoId', null)}">${get('design.removeLogo')}</button>` : ''}
+                        </div>
+                        <label class="pf-checkbox">
+                            <input class="pf-checkbox__input" type="checkbox" .checked="${design.showName || !design.logoId}"
+                                ?disabled="${!design.logoId}" @change="${(e) => this._change('showName', e.target.checked)}">
+                            <span class="pf-checkbox__box" aria-hidden="true"></span>
+                            <span class="pf-checkbox__label">${get('design.showName')}</span>
+                        </label>
+                    </fieldset>
+
+                    <div class="pf-page__footer-actions">
+                        <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('design.apply')}</button>
+                    </div>
+                </form>
+                <section class="cayu-design__preview" aria-label="${get('design.preview')}">
+                    ${previewPage
+                        ? html`<iframe class="cayu-design__frame" title="${get('design.previewTitle')}"></iframe>`
+                        : html`<div class="pf-empty">${get('design.noPreview')}</div>`}
+                </section>
+            </div>
+        `;
+    }
+}
+
+customElements.define('cayu-design-page', DesignPage);

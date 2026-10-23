@@ -234,6 +234,20 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - Admin: Medien-Seite (Upload per Knopf oder Drag & Drop, „Alt-Text fehlt“, Details mit Alt-Text pro Sprache),
   Bildauswahl im Editor (Klick aufs Bild/den Platzhalter oder in der Seitenleiste, Upload direkt im Dialog).
 
+### Design (`setting` + Generator)
+
+- Einstellung `design = {"color", "corners", "font", "nav", "logoId", "showName"}`; jeder fehlende oder kaputte
+  Wert fällt einzeln auf den Standard zurück (blau, rund, Roboto, oben, ohne Logo).
+- **Farbpaletten**: `services/design-system/scripts/generate-site-colors.mjs` erzeugt aus 14 Grundfarben je ein
+  komplettes M3-Farbschema (`design-system/css/colors/<key>.css`, `index.json`) und **prüft alle Farbpaare,
+  die die Themes verwenden, auf WCAG AA** — fällt eine durch, bricht das Skript ab. Die Website bekommt fertiges
+  CSS, kein JavaScript. Für die Farbfelder im Admin entsteht `color-swatches.css` (Klassen statt Inline-Styles).
+- Generator schreibt `assets/design.css` = Palette + Ecken (rund/leicht/eckig) + Schrift (Roboto/System);
+  `<body class="cayu-nav-<variante>">` steuert die Navigation (oben, oben zentriert, seitlich links ab 64rem,
+  immer Menü-Knopf). Auf dem Handy immer Menü-Knopf ohne JS.
+- Logo aus der Medienverwaltung (480-px-Version), mit oder ohne Namen; ohne Namen ist der Name der Alt-Text.
+- Admin `/admin/design`: Farben als echte Radio-Buttons, Skizzen der Varianten, Vorschau der Startseite.
+
 ## Sicherheit
 
 - **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher

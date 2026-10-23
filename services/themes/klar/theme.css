@@ -75,9 +75,18 @@ summary:focus-visible {
 }
 
 .cayu-header__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-3);
     font: var(--md-sys-typescale-title-large);
     color: var(--md-sys-color-on-surface);
     text-decoration: none;
+}
+
+.cayu-header__logo {
+    display: block;
+    width: auto;
+    height: var(--pf-space-12);
 }
 
 .cayu-header__tools {
@@ -176,6 +185,64 @@ summary:focus-visible {
 .cayu-languages__link[aria-current="true"] {
     color: var(--md-sys-color-primary);
     font-weight: 700;
+}
+
+/* ── Navigation variants (design settings) ─────────────────────────────────── */
+
+/* Centred: name/logo in the middle, menu below */
+.cayu-nav-centered .cayu-header__inner {
+    flex-direction: column;
+    justify-content: center;
+}
+
+.cayu-nav-centered .cayu-nav__list {
+    justify-content: center;
+}
+
+/* Always hamburger: also on large screens only the menu button */
+.cayu-nav-hamburger .cayu-nav__list {
+    display: none;
+}
+
+.cayu-nav-hamburger .cayu-nav__mobile {
+    display: block;
+}
+
+/* Side: navigation as a column on the left on large screens; phones keep the menu button */
+@media (min-width: 64rem) {
+    .cayu-nav-side {
+        display: grid;
+        grid-template-columns: 17rem minmax(0, 1fr);
+        grid-template-rows: 1fr auto;
+    }
+
+    .cayu-nav-side .cayu-header {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        border-bottom: 0;
+        border-right: 1px solid var(--md-sys-color-outline-variant);
+    }
+
+    .cayu-nav-side .cayu-header__inner {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        padding-block: var(--pf-space-8);
+    }
+
+    .cayu-nav-side .cayu-nav__list {
+        flex-direction: column;
+        gap: var(--pf-space-1);
+    }
+
+    .cayu-nav-side .cayu-main,
+    .cayu-nav-side .cayu-footer {
+        grid-column: 2;
+    }
 }
 
 /* ── Main + page title ─────────────────────────────────────────────────────── */

@@ -49,3 +49,7 @@ export const findMediaByName = async (fileName) =>
 export const loadSite = () => call('GET', '/api/admin/settings/site');
 
 export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);
+
+export const loadDesign = () => call('GET', '/api/admin/settings/design');
+
+export const saveDesign = (design) => call('PUT', '/api/admin/settings/design', design);

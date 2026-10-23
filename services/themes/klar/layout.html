@@ -14,13 +14,21 @@
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
 {/for}
 <link rel="stylesheet" href="{assetBase}design-system/css/tokens.css">
+<link rel="stylesheet" href="{assetBase}design.css">
 <link rel="stylesheet" href="{assetBase}theme.css">
 </head>
-<body class="cayu-body">
+<body class="cayu-body cayu-nav-{nav}">
 <a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
 <header class="cayu-header">
   <div class="cayu-container cayu-header__inner">
-    <a class="cayu-header__brand" href="{homeHref}">{siteName}</a>
+    <a class="cayu-header__brand" href="{homeHref}">
+{#if logo}
+      <img class="cayu-header__logo" src="{logo.src}" alt="{#if showName}{#else}{siteName}{/if}" width="{logo.width}" height="{logo.height}">
+{/if}
+{#if showName}
+      <span class="cayu-header__name">{siteName}</span>
+{/if}
+    </a>
 {#if mainMenu}
     <nav class="cayu-nav" aria-label="{site:mainMenu}">
       <ul class="cayu-nav__list">

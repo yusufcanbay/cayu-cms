@@ -58,17 +58,26 @@ public class SiteModelLoader {
     @Inject
     MediaRepository mediaRepository;
 
+    /** The settings the generator needs, loaded together. */
+    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home) {
+    }
+
     public Uni<SiteModel> load(final long sequence) {
-        return Panache.withSession(() -> this.siteSettingsService.find(SiteSettingsService.SITE)
-                .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
-                        .flatMap(home -> this.pageRepository.find(
-                                        "select distinct p from Page p left join fetch p.translations where p.status = ?1",
-                                        PageStatus.PUBLISHED).list()
-                                .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
-                                        .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
-                                                .flatMap(footer -> this.mediaRepository.listAll()
-                                                        .map(media -> this.toModel(sequence, site, home, pages, main,
-                                                                footer, media))))))));
+        return Panache.withSession(() -> this.loadSettings()
+                .flatMap(settings -> this.pageRepository.find(
+                                "select distinct p from Page p left join fetch p.translations where p.status = ?1",
+                                PageStatus.PUBLISHED).list()
+                        .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
+                                .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
+                                        .flatMap(footer -> this.mediaRepository.listAll()
+                                                .map(media -> this.toModel(sequence, settings, pages, main, footer, media)))))));
+    }
+
+    private Uni<Settings> loadSettings() {
+        return this.siteSettingsService.find(SiteSettingsService.SITE)
+                .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.DESIGN)
+                        .flatMap(design -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
+                                .map(home -> new Settings(site, design, home))));
     }
 
     /** Site model (published state for menus etc.) plus one page's draft in one view, for the editor preview. */
@@ -98,8 +107,10 @@ public class SiteModelLoader {
                 List.of(), List.of(), null, null);
     }
 
-    private SiteModel toModel(final long sequence, final SiteSetting site, final SiteSetting home, final List<Page> pages,
+    private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media) {
+        final SiteSetting site = settings.site();
+        final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
         final SitePaths paths = new SitePaths(languages.defaultLanguage(),
                 language -> SiteTexts.messages(language).easyLanguagePath());
@@ -143,7 +154,8 @@ public class SiteModelLoader {
         final String name = this.text(site, "name");
         final String theme = this.text(site, "theme");
         return new SiteModel(sequence, theme != null ? theme : DEFAULT_THEME, name != null ? name : FALLBACK_NAME,
-                languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles);
+                languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
+                this.siteSettingsService.toDesign(settings.design()));
     }
 
     /** Home of the view if published there, else the home of its language, else the default home. */

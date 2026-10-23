@@ -23,6 +23,7 @@ export default {
                 { src: 'index.html',               dest: SERVER_RES },
                 { src: `${DESIGN}/css/tokens.css`, dest: `${SERVER_RES}/design-system/css` },
                 { src: `${DESIGN}/css/components.css`, dest: `${SERVER_RES}/design-system/css` },
+                { src: `${DESIGN}/css/color-swatches.css`, dest: `${SERVER_RES}/design-system/css` },
                 { src: `${DESIGN}/fonts`,          dest: `${SERVER_RES}/design-system` },
                 { src: 'src/css/style.css',        dest: `${SERVER_RES}/css` },
                 { src: 'src/css/editor-frame.css', dest: `${SERVER_RES}/css` }

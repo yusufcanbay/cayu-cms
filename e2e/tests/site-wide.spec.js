@@ -2,7 +2,7 @@
  * Menu (main menu, footer) and website settings. Every test puts the demo state back.
  */
 import { test, expect } from '@playwright/test';
-import { loadMenu, loadSite, saveMenu, saveSite } from '../support/api.js';
+import { loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite } from '../support/api.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -59,4 +59,59 @@ test('websiteNameAndLanguagesAreChanged', async ({ page, request }) => {
     } finally {
         await saveSite(before);
     }
+});
+
+test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
+    const before = await loadDesign();
+    try {
+        await page.goto('/admin/design');
+        await expect(page.locator('.cayu-design__frame')).toBeVisible();
+        // the radios are visually hidden — people click the labels
+        await page.locator('label', { hasText: 'Petrol' }).click();
+        await page.locator('label', { hasText: 'Seitlich links' }).click();
+        await page.locator('label', { hasText: 'Eckig' }).click();
+        await page.locator('label', { hasText: 'Systemschrift' }).click();
+        await expect(page.getByRole('radio', { name: 'Petrol' })).toBeChecked();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+
+        const css = await (await request.get('/assets/design.css')).text();
+        expect(css).toContain('palette "teal"');
+        expect(css).toContain('--md-sys-shape-corner-full: 0;');
+        expect(css).toContain('--md-ref-typeface-plain: system-ui');
+        await page.goto('/');
+        await expect(page.locator('body')).toHaveClass(/cayu-nav-side/);
+        // side navigation: the menu is a column next to the content on large screens
+        const header = await page.locator('.cayu-header').boundingBox();
+        const main = await page.locator('main').boundingBox();
+        expect(header.x + header.width).toBeLessThanOrEqual(main.x + 1);
+    } finally {
+        await saveDesign(before);
+    }
+});
+
+test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => {
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    const before = await loadDesign();
+    const found = {};
+    try {
+        for (const nav of ['top', 'centered', 'side', 'hamburger']) {
+            await saveDesign({ ...before, nav });
+            for (const [device, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+                await page.setViewportSize(viewport);
+                await page.goto('/kontakt/');
+                const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+                found[`${nav}-${device}`] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+                // the menu can always be reached: as a list or behind the menu button
+                const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+                if (!(await menu.getByRole('link', { name: 'Kontakt' }).first().isVisible())) {
+                    await menu.getByText('Menü').click();
+                }
+                await expect(menu.getByRole('link', { name: 'Kontakt' }).first()).toBeVisible();
+            }
+        }
+    } finally {
+        await saveDesign(before);
+    }
+    expect(Object.values(found).flat()).toEqual([]);
 });
