@@ -29,8 +29,10 @@ Stand: 2026-10-23
 - [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
 - [ ] Navigations-Varianten: oben, oben zentriert, seitlich links, immer Hamburger
 
-- [ ] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow
-- [ ] Seitenliste, Block-Editor (Sortable.js), Vorschau
+- [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow
+- [x] Seitenliste: Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, „Neue Seite“
+- [x] E2E-Tests (Playwright): Admin, Website ohne fremde Ressourcen/JS, Barrierefreiheit (axe-core)
+- [ ] Editor direkt in der Seite (iframe, Sprachumschalter, fehlende Texte), Komponenten verschieben (Sortable.js)
 - [ ] Medienverwaltung (Upload, Verkleinern, WebP, Alt-Texte)
 - [ ] Menü + Footer
 - [ ] Design-Einstellungen (Logo, Farben, Schrift, Vorlage)

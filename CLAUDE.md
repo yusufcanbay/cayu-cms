@@ -29,6 +29,12 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 scripts/docker.sh up      # bauen + starten
 scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache)
 scripts/docker.sh reset   # alles löschen
+
+# admin-gui (Vanilla JS + Rollup) → core/src/main/resources/META-INF/resources/admin (nicht im Git)
+cd services/admin-gui && npm run build   # bzw. npm run watch, npm test (Vitest)
+
+# E2E (Playwright, gegen Docker mit Demo-Inhalten)
+cd e2e && npx playwright test
 ```
 
 ## Projekt-Struktur
@@ -37,9 +43,10 @@ scripts/docker.sh reset   # alles löschen
 CaYuCms/
 ├── services/
 │   ├── core/           → Quarkus-Service (Port 8090) — Content-API, Medien, Generator, Login
-│   ├── admin-gui/      → (geplant) Editor + Verwaltung (Vanilla JS + Rollup)
+│   ├── admin-gui/      → Verwaltung unter /admin (Vanilla JS + Rollup, lit-html, Vaadin-Router)
 │   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens), erstes: klar
 │   └── design-system/  → Material Design 3: Tokens + Bausteine (übernommen von Praxisflow)
+├── e2e/              → Playwright-Tests (Admin, Website, Barrierefreiheit mit axe-core)
 ├── docker/           → docker-compose.yml + Caddyfile
 ├── scripts/          → docker.sh, demo.py
 ├── buildSrc/           → Java-Conventions (Java 25, Gruppe de.cayu.cms)

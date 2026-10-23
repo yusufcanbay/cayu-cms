@@ -1,0 +1,415 @@
+/*
+ * admin-gui — CaYu CMS administration (desktop first).
+ * Builds on design-system tokens.css + components.css; only layout and admin-specific parts live here.
+ * Layout, navigation and tables adopted from Praxisflow. No hard-coded colours: everything comes from the tokens.
+ */
+
+/* ── Admin density (standard M3 scale, compact controls for desktop work) ── */
+
+:root {
+    --pf-control-height: 40px;
+    --pf-button-height: 40px;
+    --pf-touch-target: 40px;
+    --pf-icon-size: 20px;
+    --pf-nav-width: 264px;
+    --pf-page-width: 1200px;
+}
+
+body { background: var(--md-sys-color-surface-container-low); }
+
+/* ── App layout: navigation drawer + content ──────────────────────────────── */
+
+.pf-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.pf-main {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+}
+
+
+/* ── Navigation drawer ────────────────────────────────────────────────────── */
+
+cayu-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    flex-shrink: 0;
+}
+
+.pf-nav {
+    width: var(--pf-nav-width);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-3);
+    background: var(--md-sys-color-surface-container-low);
+    overflow-x: hidden;
+    transition: width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.pf-nav__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-1) var(--pf-space-4);
+    font: var(--md-sys-typescale-title-large);
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    white-space: nowrap;
+}
+
+.pf-nav__menu {
+    width: 56px;
+    height: 48px;
+}
+
+.pf-nav__logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.pf-nav__list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.pf-nav__item {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    min-height: 56px;
+    padding: 0 var(--pf-space-6) 0 var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--md-sys-typescale-label-large);
+    text-decoration: none;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-nav__item:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-nav__item--active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 600;
+}
+
+.pf-nav__item--active:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) var(--md-sys-state-hover-opacity), var(--md-sys-color-secondary-container));
+}
+
+.pf-nav__label {
+    flex: 1;
+    white-space: nowrap;
+}
+
+/* Rail: icons only (hamburger opens the full navigation) */
+.pf-nav--rail {
+    width: 80px;
+    align-items: center;
+}
+
+.pf-nav--rail .pf-nav__logo,
+.pf-nav--rail .pf-nav__name,
+.pf-nav--rail .pf-nav__label { display: none; }
+
+.pf-nav--rail .pf-nav__brand { padding-inline: 0; }
+
+.pf-nav--rail .pf-nav__item {
+    justify-content: center;
+    width: 56px;
+    padding: 0;
+}
+
+/* Tablet: the rail keeps its place in the layout, the full navigation opens over the content */
+@media (max-width: 1279px) {
+    cayu-sidebar { width: 80px; }
+
+    .pf-page { padding-inline: var(--pf-space-6); }
+}
+
+.pf-nav--overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 300;
+    border-radius: 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0;
+    box-shadow: var(--md-sys-elevation-level3);
+}
+
+.pf-nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 299;
+    background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+}
+
+/* ── Top bar (language menu, top right) ───────────────────────────────────── */
+
+.pf-topbar {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--pf-space-3) var(--pf-space-6) 0;
+}
+
+
+.pf-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+}
+
+/* ── Page ─────────────────────────────────────────────────────────────────── */
+
+.pf-page {
+    max-width: var(--pf-page-width);
+    margin: 0 auto;
+    padding: 0 var(--pf-space-10) var(--pf-space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-6);
+}
+
+.pf-page--narrow > * { max-width: 840px; }
+
+.pf-page__back {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    margin: 0 0 calc(-1 * var(--pf-space-4)) calc(-1 * var(--pf-space-3));
+}
+
+.pf-page__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--pf-space-4);
+    padding-top: var(--pf-space-4);
+}
+
+.pf-page__heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    min-width: 0;
+}
+
+.pf-page__title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+    font: var(--md-sys-typescale-headline-medium);
+    color: var(--md-sys-color-on-surface);
+}
+
+.pf-page__subtitle {
+    max-width: 720px;
+    font: var(--md-sys-typescale-body-large);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-page__actions,
+.pf-page__footer-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+}
+
+.pf-page__footer-actions { justify-content: flex-end; }
+
+.pf-loading {
+    display: flex;
+    justify-content: center;
+    padding: var(--pf-space-12);
+}
+
+.pf-loading--compact { padding: var(--pf-space-4); }
+
+/* ── Section card (title, content, actions) ───────────────────────────────── */
+
+.pf-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-6);
+}
+
+.pf-section__header {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-4);
+}
+
+.pf-section__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.pf-section__icon--success {
+    background: var(--pf-sys-color-success-container);
+    color: var(--pf-sys-color-on-success-container);
+}
+
+.pf-section__heading {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.pf-section__title {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    font: var(--md-sys-typescale-title-large);
+    color: var(--md-sys-color-on-surface);
+}
+
+.pf-section__subtitle {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-section__actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+}
+
+/* List inside a section card runs edge to edge */
+.pf-section > .pf-list { margin: 0 calc(-1 * var(--pf-space-6)); }
+.pf-section > .pf-list .pf-list-item { padding-inline: var(--pf-space-6); }
+
+/* ── Tables (page list) ─────────────────────────────────────────────── */
+
+.pf-table-card { overflow: hidden; }
+
+.pf-table-toolbar {
+    padding: var(--pf-space-4);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.pf-table-wrap { overflow-x: auto; }
+
+.pf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.pf-table thead th {
+    padding: var(--pf-space-3) var(--pf-space-4);
+    text-align: start;
+    font: var(--md-sys-typescale-title-small);
+    color: var(--md-sys-color-on-surface-variant);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.pf-table-th--sortable { cursor: pointer; }
+.pf-table-th--sortable:hover { color: var(--md-sys-color-on-surface); }
+
+.pf-th-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+}
+
+.pf-table td {
+    height: 56px;
+    padding: 0 var(--pf-space-4);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface);
+    vertical-align: middle;
+}
+
+.pf-table tbody tr:last-child td { border-bottom: none; }
+
+.pf-table-row {
+    cursor: pointer;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-table-row:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-table-row td:last-child { color: var(--md-sys-color-on-surface-variant); }
+
+.pf-table .pf-table-center {
+    height: auto;
+    padding: var(--pf-space-10);
+    text-align: center;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-table-center .pf-spinner { margin: 0 auto; }
+
+.pf-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+
+/* ── Page list ────────────────────────────────────────────────────────────── */
+
+.cayu-page-title-cell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.cayu-page-address {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-1);
+}
+
+.cayu-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--pf-space-1);
+}
+
+.cayu-table-actions-col { width: 1%; white-space: nowrap; }

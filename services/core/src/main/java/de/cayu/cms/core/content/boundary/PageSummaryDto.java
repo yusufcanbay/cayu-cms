@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Page without content, for the page list.
+ * Page without content, for the page list; {@code views} as in {@link PageDto}.
  */
 public record PageSummaryDto(
         UUID id,
@@ -16,6 +16,7 @@ public record PageSummaryDto(
         PageStatus status,
         boolean unpublishedChanges,
         Map<String, TranslationDto> translations,
+        Map<String, ViewStateDto> views,
         Instant publishedAt,
         Instant dateModified
 ) {

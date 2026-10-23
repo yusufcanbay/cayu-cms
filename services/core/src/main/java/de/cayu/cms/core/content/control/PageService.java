@@ -320,7 +320,7 @@ public class PageService {
         return result;
     }
 
-    private PageDto toDto(final Page page) {
+    private Map<String, ViewStateDto> toViewStates(final Page page) {
         final Map<String, List<MissingText>> missing =
                 this.contentValidator.missing(page.getContent(), page.getTranslations().keySet());
         final Map<String, ViewStateDto> views = new TreeMap<>();
@@ -328,14 +328,18 @@ public class PageService {
                 missing.getOrDefault(view, List.of()).stream()
                         .map(text -> new MissingTextDto(text.blockId(), text.field()))
                         .toList())));
+        return views;
+    }
+
+    private PageDto toDto(final Page page) {
         return new PageDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
-                this.toTranslationDtos(page), views, page.getContent(), page.getPublishedAt(), page.getDateModified(),
-                page.getVersion());
+                this.toTranslationDtos(page), this.toViewStates(page), page.getContent(), page.getPublishedAt(),
+                page.getDateModified(), page.getVersion());
     }
 
     private PageSummaryDto toSummaryDto(final Page page) {
         return new PageSummaryDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
-                this.toTranslationDtos(page), page.getPublishedAt(), page.getDateModified());
+                this.toTranslationDtos(page), this.toViewStates(page), page.getPublishedAt(), page.getDateModified());
     }
 
     private RevisionSummaryDto toRevisionSummaryDto(final PageRevision revision) {

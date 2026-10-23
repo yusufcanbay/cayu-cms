@@ -1,0 +1,33 @@
+/*
+ * Test data over the admin API (no GUI clicks where the GUI is not under test).
+ */
+const BASE = process.env.E2E_URL ?? 'http://localhost:8480';
+
+async function call(method, path, body) {
+    const response = await fetch(BASE + path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+        throw new Error(`${method} ${path} → ${response.status}: ${await response.text()}`);
+    }
+    return response.status === 204 ? null : response.json();
+}
+
+/** Unique slug per test run and browser, so parallel runs never collide. */
+export const uniqueSlug = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+
+export const createPage = (slug, title) =>
+    call('POST', '/api/admin/pages', { type: 'PAGE', translations: { de: { slug, title } } });
+
+export const publishPage = (id) => call('POST', `/api/admin/pages/${id}/publish`);
+
+export const deletePage = (id) => call('DELETE', `/api/admin/pages/${id}`);
+
+export const findPageBySlug = async (slug) =>
+    (await call('GET', '/api/admin/pages')).find((page) => page.translations.de?.slug === slug) ?? null;
+
+export const loadMenu = (menu) => call('GET', `/api/admin/menus/${menu}`);
+
+export const saveMenu = (menu, items) => call('PUT', `/api/admin/menus/${menu}`, items);

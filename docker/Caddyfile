@@ -1,4 +1,4 @@
-# Public website = static files from core's generator. Only /api/admin/* goes to core.
+# Public website = static files from core's generator. Only /admin and /api/admin/* go to core.
 {
 	admin off
 }
@@ -28,6 +28,11 @@
 	respond @adminFromOutside 403
 
 	handle /api/admin/* {
+		reverse_proxy core:8090
+	}
+
+	# Admin interface (served by core)
+	handle /admin* {
 		reverse_proxy core:8090
 	}
 

@@ -52,7 +52,14 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 
 ### services/admin-gui (Vanilla JS + Rollup)
 
-- Aufbau wie Praxisflow admin-gui (Router, Web Components `<cayu-*>`, i18n, design-system)
+- Aufbau wie Praxisflow admin-gui: Vaadin-Router, Web Components `<cayu-*>` auf `BaseElement` (lit-html),
+  i18n mit lit-translate (`src/lang/de.js`, `en.js` — Sprache der Verwaltung, unabhängig von den
+  Website-Sprachen), design-system (`tokens.css`, `components.css`), Layout/Navigation/Tabellen aus Praxisflow.
+- Rollup schreibt nach `core/src/main/resources/META-INF/resources/admin/` (Build-Artefakt, nicht im Git);
+  core liefert es unter `/admin/` aus, `AdminSpaFallbackResource` beantwortet Router-Pfade mit `index.html`.
+- Domänen-Ordner wie Praxisflow: `domains/<bereich>/boundary` (Seiten, Dialoge) und `control` (API-Aufrufe).
+- Bisher: Seitenliste (`/admin/pages`) mit Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen,
+  Dialog „Neue Seite“ (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
 - Block-Editor auf Basis des Form-Builder-Prinzips (Sortable.js, Blöcke als JSON)
 - Live-Vorschau: Admin rendert die Seite über `core` mit derselben Vorlage wie der Generator
 

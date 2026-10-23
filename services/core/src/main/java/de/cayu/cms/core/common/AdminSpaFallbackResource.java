@@ -1,0 +1,39 @@
+package de.cayu.cms.core.common;
+
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import java.io.InputStream;
+import java.net.URI;
+
+/**
+ * Serves admin/index.html for all client-side routes under /admin/* (e.g. a reload on /admin/pages).
+ * Real files (app.js, css …) are found first as static resources. The REST API lives under /api/admin/*.
+ */
+@Path("/admin")
+public class AdminSpaFallbackResource {
+
+    private static final String INDEX = "/META-INF/resources/admin/index.html";
+
+    /** /admin without trailing slash — the address people type. */
+    @GET
+    public Response root() {
+        return Response.seeOther(URI.create("/admin/")).build();
+    }
+
+    @GET
+    @Path("/{path:.+}")
+    @Produces(MediaType.TEXT_HTML)
+    public Response fallback(@PathParam("path") final String path) {
+        final InputStream index = this.getClass().getResourceAsStream(INDEX);
+        if (index == null) {
+            // admin-gui not built (npm run build in services/admin-gui)
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+        return Response.ok(index).build();
+    }
+}

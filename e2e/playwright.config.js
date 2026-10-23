@@ -1,0 +1,24 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/*
+ * End-to-end tests against the running Docker environment with demo content:
+ *   scripts/docker.sh up && scripts/docker.sh demo && (cd e2e && npm test)
+ * Other address: E2E_URL=http://<host>:8480 npm test
+ */
+export default defineConfig({
+    testDir: './tests',
+    timeout: 60_000,
+    expect: { timeout: 10_000 },
+    workers: 2,
+    reporter: [['list'], ['html', { open: 'never' }]],
+    use: {
+        baseURL: process.env.E2E_URL ?? 'http://localhost:8480',
+        locale: 'de-DE',
+        trace: 'retain-on-failure',
+        screenshot: 'only-on-failure',
+    },
+    projects: [
+        { name: 'chrome',  use: { ...devices['Desktop Chrome'],  locale: 'de-DE' } },
+        { name: 'firefox', use: { ...devices['Desktop Firefox'], locale: 'de-DE' } },
+    ],
+});

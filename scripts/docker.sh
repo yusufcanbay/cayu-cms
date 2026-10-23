@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local Docker environment: PostgreSQL + core + Caddy → http://localhost:8480
+# Local Docker environment: PostgreSQL + core + Caddy → http://localhost:8480 (admin: /admin/)
 #   scripts/docker.sh up      build core and start (default)
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
@@ -11,8 +11,12 @@ COMPOSE=(docker compose -f docker/docker-compose.yml)
 
 case "${1:-up}" in
     up)
+        # admin-gui → core's static resources, then core
+        (cd services/admin-gui && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build --silent)
         ./gradlew :services:core:build -x test -q
         "${COMPOSE[@]}" up -d --build
+        # Caddy keeps its config until restarted (admin API is off) — pick up Caddyfile changes
+        "${COMPOSE[@]}" restart caddy >/dev/null
         echo "CaYu CMS läuft: http://localhost:${CAYU_HTTP_PORT:-8480}"
         ;;
     demo)
