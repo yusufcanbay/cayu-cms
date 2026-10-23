@@ -6,6 +6,7 @@ import io.smallrye.mutiny.infrastructure.Infrastructure;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -36,6 +37,13 @@ public class SiteGenerator {
                 .invoke(this::renderAndWrite)
                 .onFailure().transform(SiteGenerationException::new)
                 .replaceWithVoid();
+    }
+
+    /** HTML of a page draft as the editor shows it; null if the page does not exist. */
+    public Uni<String> preview(final UUID pageId, final String view) {
+        return this.siteModelLoader.loadPreview(pageId, view)
+                .emitOn(Infrastructure.getDefaultWorkerPool())
+                .map(preview -> preview == null ? null : this.siteRenderer.renderPreview(preview.model(), preview.page()));
     }
 
     private synchronized void renderAndWrite(final SiteModel model) {

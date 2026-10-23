@@ -141,7 +141,7 @@ class ThemeKlarTest {
                 "email", "info@praxis-muster.de"))));
 
         assertThat(html).contains("<address class=\"cayu-contact\">");
-        assertThat(html).contains("<span>12345 Musterstadt</span>");
+        assertThat(html).contains("<span><span>12345</span> <span>Musterstadt</span></span>");
         assertThat(html).contains("Telefon: <a href=\"tel:+4901234567\">+49 (0)123 / 45-67</a>");
         assertThat(html).contains("E-Mail: <a href=\"mailto:info@praxis-muster.de\">info@praxis-muster.de</a>");
     }

@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { fieldSchema, moveBlock, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/control/EditorModel.js';
+
+const CARDS = {
+    type: 'cards',
+    fields: {
+        heading: { kind: 'text', translatable: true },
+        items: { kind: 'list', required: true, fields: { title: { kind: 'text', translatable: true }, link: { kind: 'url' } } },
+    },
+};
+
+describe('EditorModel', () => {
+    it('parsesListPaths', () => {
+        expect(parsePath('items[12].title')).toEqual(['items', 12, 'title']);
+        expect(parsePath('heading')).toEqual(['heading']);
+    });
+
+    it('findsNestedFieldSchemas', () => {
+        expect(fieldSchema(CARDS, 'items[0].link').kind).toBe('url');
+        expect(fieldSchema(CARDS, 'items[0].nope')).toBeNull();
+    });
+
+    it('writesAndReadsTranslatableValuesPerView', () => {
+        const block = { type: 'cards', id: 'b1', data: {} };
+        writeValue(block, CARDS, 'items[1].title', 'en', 'Services');
+        writeValue(block, CARDS, 'items[1].title', 'de', 'Leistungen');
+        expect(block.data.items[1].title).toEqual({ en: 'Services', de: 'Leistungen' });
+        expect(readValue(block, CARDS, 'items[1].title', 'de')).toBe('Leistungen');
+        expect(readValue(block, CARDS, 'items[1].title', 'de-x-easy')).toBeNull();
+        expect(readValue(block, CARDS, 'items[1].title', 'de-x-easy', { fallback: true })).toBe('Leistungen');
+    });
+
+    it('removesEmptyValues', () => {
+        const block = { type: 'cards', id: 'b1', data: { heading: { de: 'A' }, items: [{ link: '/x/' }] } };
+        writeValue(block, CARDS, 'heading', 'de', '  ');
+        writeValue(block, CARDS, 'items[0].link', 'de', '');
+        expect(block.data.heading).toBeUndefined();
+        expect(block.data.items[0].link).toBeUndefined();
+    });
+
+    it('createsBlocksWithUniqueIdsAndOneListItem', () => {
+        const blocks = [{ id: 'b1' }, { id: 'b3' }];
+        expect(uniqueId(blocks)).toBe('b4');
+        expect(newBlock(CARDS, blocks)).toEqual({ type: 'cards', id: 'b4', data: { items: [{}] } });
+    });
+
+    it('movesBlocksWithinBounds', () => {
+        const blocks = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+        expect(moveBlock(blocks, 0, -1)).toBe(false);
+        expect(moveBlock(blocks, 0, 1)).toBe(true);
+        expect(blocks.map(b => b.id)).toEqual(['b', 'a', 'c']);
+    });
+});

@@ -43,3 +43,18 @@ test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
 
     expect(found).toEqual({ pageList: [], newPageDialog: [] });
 });
+
+test('editorHasNoAccessibilityViolations', async ({ page }) => {
+    await page.goto('/admin/pages');
+    await page.getByRole('link', { name: 'Willkommen', exact: true }).click();
+    const frame = page.frameLocator('.cayu-editor__frame');
+    await expect(frame.locator('[data-cayu-block]').first()).toBeVisible();
+    const found = { editor: await violations(page) };
+
+    await frame.locator('[data-cayu-block="hours"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Öffnungszeiten' }).click();
+    await expect(page.getByRole('complementary', { name: 'Einstellungen' })).toBeVisible();
+    found.blockPanel = await violations(page);
+
+    expect(found).toEqual({ editor: [], blockPanel: [] });
+});

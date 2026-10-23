@@ -3,15 +3,15 @@
   <div class="cayu-container cayu-hero__inner{#if data.image} cayu-hero__inner--image{/if}">
     <div class="cayu-hero__text">
 {#if first}
-      <h1 class="cayu-hero__heading">{heading}</h1>
+      <h1 class="cayu-hero__heading"{edit.field('heading')}>{heading}</h1>
 {#else}
-      <h2 class="cayu-hero__heading">{heading}</h2>
+      <h2 class="cayu-hero__heading"{edit.field('heading')}>{heading}</h2>
 {/if}
-{#if text}
-      <p class="cayu-hero__lead">{text}</p>
+{#if text || edit.active}
+      <p class="cayu-hero__lead"{edit.field('text')}>{text}</p>
 {/if}
-{#if label && data.buttonLink}
-      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink}">{label}</a>
+{#if (label && data.buttonLink) || edit.active}
+      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}"{edit.field('buttonLabel')}>{label}</a>
 {/if}
     </div>
 {#if data.image}

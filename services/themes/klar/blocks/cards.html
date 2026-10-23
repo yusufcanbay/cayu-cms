@@ -1,8 +1,8 @@
 {#let heading=data.heading.or('').tr(view)}
 <section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
   <div class="cayu-container">
-{#if heading}
-    <h2 class="cayu-heading">{heading}</h2>
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
 {/if}
     <ul class="cayu-cards cayu-cards--{options.columns}" role="list">
 {#for item in data.items.orEmpty}
@@ -11,17 +11,17 @@
         <img class="cayu-card__image" src="{item.image.src}" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy">
 {/if}
 {#if heading}
-        <h3 class="cayu-card__title">{item.title.or('').tr(view)}</h3>
+        <h3 class="cayu-card__title"{edit.field('items', item_index, 'title')}>{item.title.or('').tr(view)}</h3>
 {#else}
-        <h2 class="cayu-card__title">{item.title.or('').tr(view)}</h2>
+        <h2 class="cayu-card__title"{edit.field('items', item_index, 'title')}>{item.title.or('').tr(view)}</h2>
 {/if}
 {#let text=item.text.or('').tr(view)}
-{#if text}
-        <p class="cayu-card__text">{text}</p>
+{#if text || edit.active}
+        <p class="cayu-card__text"{edit.field('items', item_index, 'text')}>{text}</p>
 {/if}
 {/let}
 {#if item.link}
-        <a class="cayu-card__link" href="{item.link}">{item.linkLabel.or('').tr(view).or(item.title.or('').tr(view))}</a>
+        <a class="cayu-card__link" href="{item.link}"{edit.field('items', item_index, 'linkLabel')}>{item.linkLabel.or('').tr(view).or(item.title.or('').tr(view))}</a>
 {/if}
       </li>
 {/for}

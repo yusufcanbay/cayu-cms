@@ -71,6 +71,33 @@ public class SiteModelLoader {
                                                                 footer, media))))))));
     }
 
+    /** Site model (published state for menus etc.) plus one page's draft in one view, for the editor preview. */
+    public record Preview(SiteModel model, PageView page) {
+    }
+
+    public Uni<Preview> loadPreview(final UUID pageId, final String view) {
+        return this.load(0).flatMap(model -> Panache.withSession(() -> this.pageRepository.findById(pageId)
+                .flatMap(page -> this.siteSettingsService.find(SiteSettingsService.SITE)
+                        .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
+                                .map(home -> page == null ? null
+                                        : new Preview(model, this.draftView(page, view, site, home)))))));
+    }
+
+    /** The draft of a page in one view: draft texts and structure, blocks filtered by "show". */
+    private PageView draftView(final Page page, final String view, final SiteSetting site, final SiteSetting home) {
+        final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
+        final SitePaths paths = new SitePaths(languages.defaultLanguage(),
+                language -> SiteTexts.messages(language).easyLanguagePath());
+        final PageTranslation translation = page.getTranslations().get(view);
+        final PageTranslation base = page.getTranslations().get(Languages.base(view));
+        final boolean isHome = page.getId().toString().equals(this.text(home, "pageId"));
+        final String path = isHome || base == null || base.getSlug() == null
+                ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
+        return new PageView(view, Languages.base(view), path, translation.getTitle(), translation.getDescription(),
+                this.blocksFor(page.getContent().path("blocks"), Languages.isEasy(view)), page.getPublishedAt(),
+                List.of(), List.of(), null, null);
+    }
+
     private SiteModel toModel(final long sequence, final SiteSetting site, final SiteSetting home, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media) {
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);

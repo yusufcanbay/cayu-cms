@@ -1,10 +1,12 @@
-{#if data.image}
+{#if data.image || edit.active}
 <div class="cayu-block">
   <figure class="cayu-image cayu-image--{options.width}{#if options.width != 'full'} cayu-container{/if}">
+{#if data.image}
     <img src="{data.image.src}" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy">
+{/if}
 {#let caption=data.caption.or('').tr(view)}
-{#if caption}
-    <figcaption class="cayu-image__caption">{caption}</figcaption>
+{#if caption || edit.active}
+    <figcaption class="cayu-image__caption"{edit.field('caption')}>{caption}</figcaption>
 {/if}
 {/let}
   </figure>

@@ -181,6 +181,21 @@ public class PageService {
                 .replaceWithVoid();
     }
 
+    /** Fails unless {@code view} is a language view of the page. */
+    @WithTransaction
+    public Uni<Void> requireView(final UUID id, final String view) {
+        if (view == null || !view.matches(Languages.KEY_PATTERN)) {
+            return Uni.createFrom().failure(ApiErrors.badRequest("preview.invalidView"));
+        }
+        return this.findPage(id)
+                .invoke(page -> {
+                    if (!page.getTranslations().containsKey(view)) {
+                        throw ApiErrors.badRequest("preview.invalidView");
+                    }
+                })
+                .replaceWithVoid();
+    }
+
     @WithTransaction
     public Uni<List<RevisionSummaryDto>> findRevisions(final UUID pageId) {
         return this.findPage(pageId)

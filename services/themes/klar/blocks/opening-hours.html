@@ -1,8 +1,8 @@
 {#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view)}
 <section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
   <div class="cayu-container">
-{#if heading}
-    <h2 class="cayu-heading">{heading}</h2>
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
 {/if}
     <table class="cayu-hours">
       <tbody>
@@ -14,8 +14,8 @@
 {/for}
       </tbody>
     </table>
-{#if note}
-    <p class="cayu-hours__note">{note}</p>
+{#if note || edit.active}
+    <p class="cayu-hours__note"{edit.field('note')}>{note}</p>
 {/if}
   </div>
 </section>

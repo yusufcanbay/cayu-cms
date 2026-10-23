@@ -31,3 +31,12 @@ export const findPageBySlug = async (slug) =>
 export const loadMenu = (menu) => call('GET', `/api/admin/menus/${menu}`);
 
 export const saveMenu = (menu, items) => call('PUT', `/api/admin/menus/${menu}`, items);
+
+/** Page with given views ({de: {title}}; slug added for languages) and blocks. */
+export const createPageWith = (slug, translations, blocks) => {
+    const withSlugs = Object.fromEntries(Object.entries(translations).map(([view, t]) =>
+        [view, view.endsWith('-x-easy') ? t : { slug: view === 'de' ? slug : `${slug}-${view}`, ...t }]));
+    return call('POST', '/api/admin/pages', { type: 'PAGE', translations: withSlugs, content: { blocks } });
+};
+
+export const loadPage = (id) => call('GET', `/api/admin/pages/${id}`);

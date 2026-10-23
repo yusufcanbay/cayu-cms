@@ -1,0 +1,167 @@
+import { html } from '../../../libs/lit-html.js';
+import { get } from '../../../App.js';
+import { readValue, writeValue } from '../control/EditorModel.js';
+
+/*
+ * Side panel of the selected component: everything that is not typed directly in the page — links, times,
+ * choices, list entries, design options, "show in". Generated from the component schema.
+ *
+ * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, onChange() }
+ */
+
+const INPUT_TYPES = { url: 'text', email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
+
+function fieldId(blockId, path) {
+    return `cayu-field-${blockId}-${path.replace(/[^A-Za-z0-9]/g, '-')}`;
+}
+
+function choiceLabel(name, value) {
+    const key = `choices.${name}.${value}`;
+    const text = get(key);
+    return text === `[${key}]` ? String(value) : text;
+}
+
+function control(ctx, path, name, field) {
+    const { block, schema, view } = ctx;
+    const id = fieldId(block.id, path);
+    const value = readValue(block, schema, path, view);
+    const hintId = `${id}-hint`;
+    const hint = get(`fieldHints.${field.kind}`);
+    const hasHint = hint !== `[fieldHints.${field.kind}]`;
+    const set = (newValue) => {
+        writeValue(block, schema, path, view, newValue);
+        ctx.onChange();
+    };
+
+    if (field.kind === 'media') {
+        return html`
+            <div class="pf-field">
+                <span class="pf-field__label">${get(`fields.${name}`)}</span>
+                <span class="pf-field__hint">${get('editor.mediaLater')}</span>
+            </div>`;
+    }
+    if (field.kind === 'boolean') {
+        return html`
+            <label class="pf-checkbox">
+                <input class="pf-checkbox__input" type="checkbox" .checked="${value === true}"
+                    @change="${(e) => set(e.target.checked ? true : null)}">
+                <span class="pf-checkbox__box" aria-hidden="true"></span>
+                <span class="pf-checkbox__label">${get(`fields.${name}`)}</span>
+            </label>`;
+    }
+    if (field.kind === 'choice') {
+        const current = value ?? field.default ?? null;
+        return html`
+            <div class="pf-field">
+                <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
+                <select class="pf-input pf-input--select" id="${id}"
+                    @change="${(e) => set(e.target.value === '' ? null : field.choices[Number(e.target.value)])}">
+                    ${field.required || field.default != null ? '' : html`<option value="" ?selected="${current == null}">—</option>`}
+                    ${field.choices.map((choice, index) => html`
+                        <option value="${index}" ?selected="${choice === current}">${choiceLabel(name, choice)}</option>`)}
+                </select>
+            </div>`;
+    }
+    const type = INPUT_TYPES[field.kind] ?? 'text';
+    return html`
+        <div class="pf-field">
+            <label class="pf-field__label" for="${id}">
+                ${get(`fields.${name}`)}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
+            </label>
+            ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+            <input class="pf-input" id="${id}" type="${type}" autocomplete="off"
+                inputmode="${field.kind === 'url' ? 'url' : ''}"
+                aria-describedby="${hasHint ? hintId : ''}"
+                .value="${value ?? ''}"
+                @change="${(e) => set(field.kind === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)}">
+        </div>`;
+}
+
+/** Fields of one level that belong in the panel (not typed in the page). */
+function panelFields(ctx, fields, prefix) {
+    return Object.entries(fields)
+        .filter(([name, field]) => field.kind !== 'list')
+        .filter(([name, field]) => !['text', 'multiline', 'richtext'].includes(field.kind) || !ctx.inlinePaths.has(prefix + name))
+        .filter(([, field]) => field.kind !== 'richtext');
+}
+
+function list(ctx, name, field) {
+    const { block } = ctx;
+    const items = block.data?.[name] ?? [];
+    const max = field.max ?? 50;
+    const change = (mutate) => {
+        block.data = block.data ?? {};
+        block.data[name] = block.data[name] ?? [];
+        mutate(block.data[name]);
+        ctx.onChange();
+    };
+    return html`
+        <fieldset class="cayu-panel__list">
+            <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
+            ${items.map((item, index) => html`
+                <div class="cayu-panel__item">
+                    <div class="cayu-panel__item-header">
+                        <span class="cayu-panel__item-title">${get('editor.entry', { number: index + 1 })}</span>
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === 0}"
+                            aria-label="${get('editor.entryUp', { number: index + 1 })}"
+                            @click="${() => change(list => list.splice(index - 1, 0, list.splice(index, 1)[0]))}">↑</button>
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === items.length - 1}"
+                            aria-label="${get('editor.entryDown', { number: index + 1 })}"
+                            @click="${() => change(list => list.splice(index + 1, 0, list.splice(index, 1)[0]))}">↓</button>
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
+                            aria-label="${get('editor.entryRemove', { number: index + 1 })}"
+                            @click="${() => change(list => list.splice(index, 1))}">✕</button>
+                    </div>
+                    ${panelFields(ctx, field.fields, `${name}[${index}].`).map(([child, childField]) =>
+                        control(ctx, `${name}[${index}].${child}`, child, childField))}
+                </div>
+            `)}
+            <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${items.length >= max}"
+                @click="${() => change(list => list.push({}))}">${get('editor.entryAdd')}</button>
+        </fieldset>`;
+}
+
+export function blockPanel(ctx) {
+    const { block, schema, easyEnabled } = ctx;
+    const show = block.show ?? 'all';
+    const lists = Object.entries(schema.fields ?? {}).filter(([, field]) => field.kind === 'list');
+    const options = Object.entries(schema.options ?? {});
+    return html`
+        <div class="cayu-panel__section">
+            ${panelFields(ctx, schema.fields ?? {}, '').map(([name, field]) => control(ctx, name, name, field))}
+            ${lists.map(([name, field]) => list(ctx, name, field))}
+        </div>
+        ${options.length ? html`
+            <div class="cayu-panel__section">
+                <h3 class="cayu-panel__subtitle">${get('editor.design')}</h3>
+                ${options.map(([name, field]) => control({ ...ctx, schema: { fields: schema.options }, block: optionsBlock(ctx) }, name, name, field))}
+            </div>` : ''}
+        ${easyEnabled ? html`
+            <div class="cayu-panel__section">
+                <div class="pf-field">
+                    <label class="pf-field__label" for="cayu-show-${block.id}">${get('editor.show')}</label>
+                    <select class="pf-input pf-input--select" id="cayu-show-${block.id}"
+                        @change="${(e) => { if (e.target.value === 'all') { delete block.show; } else { block.show = e.target.value; } ctx.onChange(); }}">
+                        ${['all', 'normal', 'easy'].map(value => html`
+                            <option value="${value}" ?selected="${show === value}">${get(`editor.showIn.${value}`)}</option>`)}
+                    </select>
+                </div>
+            </div>` : ''}
+    `;
+}
+
+/** Options are edited with the same controls — as a pseudo block whose data is the options object. */
+function optionsBlock(ctx) {
+    const { block } = ctx;
+    const pseudo = {
+        id: block.id,
+        get data() {
+            block.options = block.options ?? {};
+            return block.options;
+        },
+        set data(value) {
+            block.options = value;
+        },
+    };
+    return pseudo;
+}

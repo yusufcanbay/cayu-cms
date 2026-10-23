@@ -58,8 +58,22 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - Rollup schreibt nach `core/src/main/resources/META-INF/resources/admin/` (Build-Artefakt, nicht im Git);
   core liefert es unter `/admin/` aus, `AdminSpaFallbackResource` beantwortet Router-Pfade mit `index.html`.
 - Domänen-Ordner wie Praxisflow: `domains/<bereich>/boundary` (Seiten, Dialoge) und `control` (API-Aufrufe).
-- Bisher: Seitenliste (`/admin/pages`) mit Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen,
-  Dialog „Neue Seite“ (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
+- Seitenliste (`/admin/pages`) mit Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, Dialog „Neue Seite“
+  (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
+- **Editor** (`/admin/pages/:id`):
+  - `GET /api/admin/pages/{id}/preview?view=` rendert den Entwurf mit dem echten Theme plus Markierungen
+    (`EditMarks`: `data-cayu-block`, `data-cayu-field="items[1].title"`), leere Felder werden mit ausgegeben.
+    Öffentlich rendert `EditMarks.OFF` nichts davon. Theme-CSS, Schriften und Medien liefert
+    `/api/admin/preview/assets|media/*` (nur erlaubte Dateien).
+  - Die Vorschau steht als `srcdoc`-iframe (gleicher Ursprung, kein Skript im iframe); `FrameEditor` macht
+    Texte bearbeitbar (`contenteditable`, beim Einfügen nur reiner Text), setzt pro Komponente eine Leiste
+    (↑ ↓ Einstellungen Einfügen Löschen) und markiert fehlende Texte; `editor-frame.css` nur im Editor.
+  - `EditorModel` (ohne DOM, mit Unit-Tests): Felder per Pfad lesen/schreiben, übersetzbare Werte pro Ansicht.
+  - Seitenleiste aus dem Schema: alles, was nicht in der Seite getippt wird (Links, Uhrzeiten, Auswahl,
+    Listen-Einträge, Aussehen, „Zeigen in“) bzw. Seiteneinstellungen (Titel, Beschreibung, Adresse, Sprachen).
+  - Entwurf wird automatisch gespeichert (nacheinander, lokaler Inhalt bleibt — Tippen wird nie gestört);
+    Strukturänderungen speichern und laden die Vorschau neu. Veröffentlichen meldet, welche Sprachen online
+    gingen und welche noch Texte brauchen.
 - Block-Editor auf Basis des Form-Builder-Prinzips (Sortable.js, Blöcke als JSON)
 - Live-Vorschau: Admin rendert die Seite über `core` mit derselben Vorlage wie der Generator
 
@@ -219,9 +233,10 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - Produktion: in `docker/.env` `CAYU_SITE=<domain>`, `CAYU_BASE_URL=https://<domain>`, `CAYU_HTTP_PORT=80`,
   `CAYU_HTTPS_PORT=443`, eigenes `CAYU_DB_PASSWORD` → Caddy holt das Zertifikat selbst (Let's Encrypt).
   Das Ein-Befehl-Installationsskript folgt in Phase 3.
-- **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/api/admin/*` → core;
-  sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`), `X-Frame-Options DENY`, `nosniff`,
-  Referrer-/Permissions-Policy, HSTS bei HTTPS, kein `Server`-Header.
+- **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*` und `/api/admin/*` → core;
+  sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
+  Design-Systems), `X-Frame-Options DENY`, `nosniff`, Referrer-/Permissions-Policy, HSTS bei HTTPS, kein
+  `Server`-Header.
 - **Bis zum Login (Phase 3)** sperrt Caddy `/admin` und `/api/admin` für alles außer privaten Netzen
   (dieser Rechner, LAN, VPN).
 - Beim ersten Start ohne Website erzeugt core sie einmal (`SiteStartup`).

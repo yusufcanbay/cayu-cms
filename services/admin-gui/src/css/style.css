@@ -413,3 +413,217 @@ cayu-sidebar {
 }
 
 .cayu-table-actions-col { width: 1%; white-space: nowrap; }
+
+.cayu-page-link {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 500;
+}
+
+/* ── Editor ───────────────────────────────────────────────────────────────── */
+
+/* The editor needs the full width — navigation and top bar step aside */
+.pf-layout:has(.cayu-editor) cayu-sidebar,
+.pf-layout:has(.cayu-editor) .pf-topbar { display: none; }
+
+.cayu-editor {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.cayu-editor__bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+    padding: var(--pf-space-2) var(--pf-space-4);
+    background: var(--md-sys-color-surface-container);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-editor__title {
+    font: var(--md-sys-typescale-title-large);
+    margin-right: auto;
+}
+
+.cayu-editor__views {
+    display: flex;
+    gap: var(--pf-space-1);
+}
+
+.cayu-editor__missing {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    margin-inline-start: var(--pf-space-1);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error);
+    font: var(--md-sys-typescale-label-small);
+}
+
+.cayu-editor__status {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-editor__status--error {
+    color: var(--md-sys-color-error);
+}
+
+.cayu-editor > [aria-live] > .pf-banner,
+.cayu-editor > .pf-banner {
+    margin: var(--pf-space-2) var(--pf-space-4) 0;
+}
+
+.cayu-editor__body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+.cayu-editor__frame {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-editor__panel {
+    position: relative;
+    width: 360px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-4);
+    background: var(--md-sys-color-surface-container-low);
+    border-left: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-editor__panel-close {
+    position: absolute;
+    top: var(--pf-space-2);
+    right: var(--pf-space-2);
+}
+
+.cayu-panel__title {
+    font: var(--md-sys-typescale-title-large);
+    padding-right: var(--pf-space-10);
+}
+
+/* Receives focus programmatically when the panel opens (screen readers continue there) — no focus ring needed */
+.cayu-panel__title:focus {
+    outline: none;
+}
+
+.cayu-panel__subtitle {
+    font: var(--md-sys-typescale-title-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-panel__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-3);
+}
+
+.cayu-panel__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-3);
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.cayu-panel__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-3);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container-lowest);
+}
+
+.cayu-panel__item-header {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+}
+
+.cayu-panel__item-title {
+    flex: 1;
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-panel__views {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-panel__view {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cayu-view-tag {
+    font: var(--md-sys-typescale-label-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Component chooser */
+.cayu-add-block {
+    max-width: 720px;
+}
+
+.cayu-add-block__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--pf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-add-block__choice {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-3);
+    text-align: start;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+}
+
+.cayu-add-block__choice:hover {
+    border-color: var(--md-sys-color-primary);
+}
+
+.cayu-add-block__choice:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+.cayu-add-block__name {
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-add-block__hint {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}

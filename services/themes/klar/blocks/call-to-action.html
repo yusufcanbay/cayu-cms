@@ -1,12 +1,12 @@
 {#let heading=data.heading.or('').tr(view) text=data.text.or('').tr(view) label=data.buttonLabel.or('').tr(view)}
 <section class="cayu-block cayu-cta cayu-bg-{options.background}" aria-label="{heading}">
   <div class="cayu-container cayu-cta__inner">
-    <h2 class="cayu-cta__heading">{heading}</h2>
-{#if text}
-    <p class="cayu-cta__text">{text}</p>
+    <h2 class="cayu-cta__heading"{edit.field('heading')}>{heading}</h2>
+{#if text || edit.active}
+    <p class="cayu-cta__text"{edit.field('text')}>{text}</p>
 {/if}
-{#if label && data.buttonLink}
-    <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink}">{label}</a>
+{#if (label && data.buttonLink) || edit.active}
+    <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}"{edit.field('buttonLabel')}>{label}</a>
 {/if}
   </div>
 </section>

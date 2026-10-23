@@ -1,0 +1,108 @@
+package de.cayu.cms.core.publish;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@QuarkusTest
+class PreviewAdminResourceTest {
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @BeforeEach
+    void enableLanguages() {
+        TestSettings.siteWithLanguages();
+    }
+
+    @Test
+    void previewShowsDraftWithEditMarkersAndEmptyFields() {
+        final String id = this.createPage("vorschau", List.of(
+                Map.of("type", "hero", "id", "h1", "data", Map.of("heading", Map.of("de", "Entwurfs-Hero"))),
+                Map.of("type", "cards", "id", "c1", "data", Map.of("items", List.of(
+                        Map.of("title", Map.of("de", "Karte A")))))));
+
+        final String html = given().queryParam("view", "de").when().get("/api/admin/pages/" + id + "/preview")
+                .then().statusCode(200).contentType(containsString("text/html")).extract().asString();
+
+        assertThat(html).contains("<div class=\"cayu-edit-block\" data-cayu-block=\"h1\" data-cayu-type=\"hero\">");
+        assertThat(html).contains("<h1 class=\"cayu-hero__heading\" data-cayu-field=\"heading\">Entwurfs-Hero</h1>");
+        // empty optional field is rendered so it can be filled in
+        assertThat(html).contains("<p class=\"cayu-hero__lead\" data-cayu-field=\"text\"></p>");
+        assertThat(html).contains("data-cayu-field=\"items[0].title\">Karte A</h2>");
+        assertThat(html).contains("href=\"/api/admin/preview/assets/theme.css\"");
+    }
+
+    @Test
+    void publicWebsiteHasNoEditMarkers() throws Exception {
+        final String id = this.createPage("ohne-marker", List.of(
+                Map.of("type", "hero", "id", "h1", "data", Map.of("heading", Map.of("de", "Öffentlich")))));
+        given().when().post("/api/admin/pages/" + id + "/publish").then().statusCode(200);
+
+        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/ohne-marker/index.html"));
+        assertThat(html).doesNotContain("data-cayu").doesNotContain("cayu-edit-block").doesNotContain("cayu-hero__lead");
+    }
+
+    @Test
+    void unknownBlockGetsPlaceholderInPreview() throws Throwable {
+        final String id = this.createPage("vorschau-unbekannt", List.of());
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                .flatMap(session -> session.find(Page.class, UUID.fromString(id)))
+                .invoke(page -> ((com.fasterxml.jackson.databind.node.ArrayNode) page.getContent().get("blocks"))
+                        .addObject().put("type", "alt-theme-extra").put("id", "x9"))));
+
+        given().queryParam("view", "de").when().get("/api/admin/pages/" + id + "/preview")
+                .then().statusCode(200)
+                .body(containsString("data-cayu-block=\"x9\" data-cayu-type=\"alt-theme-extra\" data-cayu-unknown"));
+    }
+
+    @Test
+    void viewMustBelongToThePage() {
+        final String id = this.createPage("vorschau-sprache", List.of());
+        given().queryParam("view", "en").when().get("/api/admin/pages/" + id + "/preview")
+                .then().statusCode(400).body("code", is("preview.invalidView"));
+        given().queryParam("view", "<script>").when().get("/api/admin/pages/" + id + "/preview").then().statusCode(400);
+        given().queryParam("view", "de").when().get("/api/admin/pages/0192f3c4-0000-7000-8000-000000000000/preview")
+                .then().statusCode(404);
+    }
+
+    @Test
+    void previewAssetsAreServedButNothingElse() {
+        given().when().get("/api/admin/preview/assets/theme.css")
+                .then().statusCode(200).contentType(containsString("text/css")).body(containsString(".cayu-hero"));
+        given().when().get("/api/admin/preview/assets/design-system/css/tokens.css")
+                .then().statusCode(200).body(containsString("--md-sys-color-primary"));
+        given().when().get("/api/admin/preview/assets/design-system/fonts/roboto-latin-wght-normal.woff2").then().statusCode(200);
+        given().when().get("/api/admin/preview/assets/../application.properties").then().statusCode(404);
+        given().when().get("/api/admin/preview/assets/design-system/js/theme.js").then().statusCode(404);
+        given().when().get("/api/admin/preview/assets/themes/klar/theme.css").then().statusCode(404);
+    }
+
+    private String createPage(final String slug, final List<?> blocks) {
+        final Map<String, Object> translation = new HashMap<>();
+        translation.put("slug", slug);
+        translation.put("title", "Vorschau " + slug);
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", translation), "content", Map.of("blocks", blocks)))
+                .when().post("/api/admin/pages")
+                .then().statusCode(201).extract().path("id");
+    }
+}

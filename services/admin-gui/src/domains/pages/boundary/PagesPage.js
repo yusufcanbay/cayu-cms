@@ -108,7 +108,7 @@ class PagesPage extends BaseElement {
             <tr>
                 <td>
                     <div class="cayu-page-title-cell">
-                        <span>${title}
+                        <span><a class="cayu-page-link" href="/admin/pages/${page.id}">${title}</a>
                             ${page.id === this.state.homePageId ? html`<span class="pf-badge">${get('pages.home')}</span>` : ''}
                             ${page.type === 'POST' ? html`<span class="pf-badge">${get('pages.type.POST')}</span>` : ''}
                         </span>

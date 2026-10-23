@@ -8,13 +8,17 @@
 
 	# Strict headers: only own resources, no framing, no tracking APIs
 	header {
-		Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}
+	@website not path /admin /admin/* /api/admin/*
+	header @website Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	# Admin: same, plus data: images (icons of the design system). The editor preview is a srcdoc frame — not affected by frame-ancestors
+	@admin path /admin /admin/* /api/admin/*
+	header @admin Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	@https protocol https
 	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header /assets/* Cache-Control "public, max-age=604800"

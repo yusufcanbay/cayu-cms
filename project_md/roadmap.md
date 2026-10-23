@@ -32,7 +32,9 @@ Stand: 2026-10-23
 - [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow
 - [x] Seitenliste: Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, „Neue Seite“
 - [x] E2E-Tests (Playwright): Admin, Website ohne fremde Ressourcen/JS, Barrierefreiheit (axe-core)
-- [ ] Editor direkt in der Seite (iframe, Sprachumschalter, fehlende Texte), Komponenten verschieben (Sortable.js)
+- [x] Editor direkt in der Seite (iframe, Sprachumschalter, fehlende Texte, Komponenten-Leiste, Seitenleiste, Autosave)
+- [ ] Komponenten per Drag & Drop verschieben (Sortable.js) — ↑ ↓ gibt es schon
+- [ ] Versionen im Editor anzeigen und wiederherstellen
 - [ ] Medienverwaltung (Upload, Verkleinern, WebP, Alt-Texte)
 - [ ] Menü + Footer
 - [ ] Design-Einstellungen (Logo, Farben, Schrift, Vorlage)

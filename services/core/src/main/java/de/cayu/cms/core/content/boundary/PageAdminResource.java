@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -82,6 +83,16 @@ public class PageAdminResource {
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> unpublish(@PathParam("id") final UUID id) {
         return this.pageService.unpublish(id).call(this.siteGenerator::generate);
+    }
+
+    /** The draft in one language view as the editor shows it (real theme + edit markers). */
+    @GET
+    @Path("/{id}/preview")
+    @Produces(MediaType.TEXT_HTML)
+    public Uni<String> preview(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
+        return this.pageService.requireView(id, view)
+                .flatMap(ignored -> this.siteGenerator.preview(id, view))
+                .onItem().ifNull().failWith(NotFoundException::new);
     }
 
     @GET

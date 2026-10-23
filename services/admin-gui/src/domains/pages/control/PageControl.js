@@ -15,3 +15,8 @@ export async function addToMainMenu(pageId, language, label) {
     const items = await loadMenu('MAIN');
     return saveMenu('MAIN', [...items, { labels: { [language]: label }, pageId }]);
 }
+
+export const loadPage       = (id)       => get(`/api/admin/pages/${id}`).then(r => r.data);
+export const savePage       = (id, body) => put(`/api/admin/pages/${id}`, body).then(r => r.data);
+export const loadPreview    = (id, view) => get(`/api/admin/pages/${id}/preview?view=${encodeURIComponent(view)}`).then(r => r.data);
+export const loadComponents = ()         => get('/api/admin/components').then(r => r.data);

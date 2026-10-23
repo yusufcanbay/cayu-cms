@@ -51,6 +51,13 @@ import java.util.regex.Pattern;
 @ApplicationScoped
 public class SiteRenderer {
 
+    /** Public website, or editor preview (markers on, assets and media served by the admin API). */
+    record Mode(EditMarks edit, String assetBase, String mediaBase) {
+    }
+
+    static final Mode PUBLIC = new Mode(EditMarks.OFF, "/assets/", "/media/");
+    static final Mode PREVIEW = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/");
+
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern THEME_ID = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
@@ -95,7 +102,7 @@ public class SiteRenderer {
                 Log.warnf("page path %s used twice, second page skipped", page.path());
                 continue;
             }
-            files.put(file, this.utf8(this.renderPage(model, theme, layout, page, usedMedia)));
+            files.put(file, this.utf8(this.renderPage(model, theme, layout, page, usedMedia, PUBLIC)));
         }
         files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
@@ -110,8 +117,15 @@ public class SiteRenderer {
         return files;
     }
 
+    /** One page as the editor shows it: same theme and templates, with edit markers, also for empty fields. */
+    public String renderPreview(final SiteModel model, final PageView page) {
+        final String theme = this.themeOf(model);
+        return this.renderPage(model, theme, this.engine.getTemplate("themes/" + theme + "/layout"), page,
+                new LinkedHashSet<>(), PREVIEW);
+    }
+
     /** Theme from the settings if it exists, otherwise the default theme. */
-    private String themeOf(final SiteModel model) {
+    public String themeOf(final SiteModel model) {
         final String theme = model.theme();
         if (THEME_ID.matcher(theme).matches() && this.engine.getTemplate("themes/" + theme + "/layout") != null) {
             return theme;
@@ -121,12 +135,12 @@ public class SiteRenderer {
     }
 
     private String renderPage(final SiteModel model, final String theme, final Template layout, final PageView page,
-                              final Set<String> usedMedia) {
+                              final Set<String> usedMedia, final Mode mode) {
         final List<Map<String, String>> alternates = page.alternates().stream()
                 .map(alternate -> Map.of("hreflang", alternate.hreflang(), "href", this.baseUrl() + alternate.path()))
                 .toList();
-        final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia);
-        return this.layoutInstance(layout, model, page.view(), page.path())
+        final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
+        return this.layoutInstance(layout, model, page.view(), page.path(), mode)
                 .data("notFound", false)
                 .data("heroFirst", this.startsWithHero(page))
                 .data("title", page.title())
@@ -141,7 +155,7 @@ public class SiteRenderer {
     }
 
     private String renderNotFound(final SiteModel model, final Template layout) {
-        return this.layoutInstance(layout, model, model.defaultLanguage(), null)
+        return this.layoutInstance(layout, model, model.defaultLanguage(), null, PUBLIC)
                 .data("notFound", true)
                 .data("heroFirst", false)
                 .data("title", null)
@@ -156,9 +170,11 @@ public class SiteRenderer {
     }
 
     private TemplateInstance layoutInstance(final Template layout, final SiteModel model, final String view,
-                                            final String currentPath) {
+                                            final String currentPath, final Mode mode) {
         final String language = Languages.base(view);
         final TemplateInstance instance = layout.instance()
+                .data("assetBase", mode.assetBase())
+                .data("edit", mode.edit())
                 .data("lang", language)
                 .data("siteName", model.siteName())
                 .data("homeHref", model.homeHrefs().getOrDefault(view, "/"))
@@ -179,7 +195,7 @@ public class SiteRenderer {
      * and blocks that fail to render are skipped — one broken block must never take the whole website down.
      */
     private List<RawString> renderBlocks(final SiteModel model, final String theme, final PageView page,
-                                         final Set<String> usedMedia) {
+                                         final Set<String> usedMedia, final Mode mode) {
         final List<RawString> rendered = new ArrayList<>();
         boolean first = true;
         for (final JsonNode block : page.blocks()) {
@@ -190,19 +206,25 @@ public class SiteRenderer {
             if (template == null) {
                 Log.warnf("block type '%s' unknown or not supported by theme '%s', skipped (page %s)", type, theme,
                         page.path());
+                if (mode.edit().isActive()) {
+                    // the editor shows a placeholder, so the block can still be moved or deleted
+                    rendered.add(this.editWrapper(block, "", true));
+                }
                 continue;
             }
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get("data"));
-                this.resolveMedia(schema.get().fields(), data, page.view(), model.media(), usedMedia);
+                this.resolveMedia(schema.get().fields(), data, page.view(), model.media(), usedMedia, mode);
                 final TemplateInstance instance = template.instance()
+                        .data("edit", mode.edit())
                         .data("data", this.objectMapper.convertValue(data, MAP))
                         .data("options", this.objectMapper.convertValue(
                                 this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP))
                         .data("view", page.view())
                         .data("first", first);
                 instance.setLocale(Locale.forLanguageTag(page.htmlLang()));
-                rendered.add(new RawString(instance.render()));
+                final String html = instance.render();
+                rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(html));
                 first = false;
             } catch (final RuntimeException e) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
@@ -218,7 +240,7 @@ public class SiteRenderer {
      * are removed.
      */
     private void resolveMedia(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
-                              final Map<String, MediaFile> media, final Set<String> usedMedia) {
+                              final Map<String, MediaFile> media, final Set<String> usedMedia, final Mode mode) {
         fields.forEach((name, field) -> {
             final JsonNode value = data.get(name);
             if (value == null || value.isNull()) {
@@ -227,7 +249,7 @@ public class SiteRenderer {
             if (field.kind() == FieldKind.LIST && value.isArray()) {
                 for (final JsonNode item : (ArrayNode) value) {
                     if (item.isObject()) {
-                        this.resolveMedia(field.fields(), (ObjectNode) item, view, media, usedMedia);
+                        this.resolveMedia(field.fields(), (ObjectNode) item, view, media, usedMedia, mode);
                     }
                 }
                 return;
@@ -247,7 +269,7 @@ public class SiteRenderer {
                 alt = this.textIn(file.altTexts(), view);
             }
             final ObjectNode resolved = data.putObject(name);
-            resolved.put("src", "/media/" + file.id() + "/" + this.safeFileName(file.fileName()));
+            resolved.put("src", mode.mediaBase() + file.id() + "/" + this.safeFileName(file.fileName()));
             resolved.put("alt", alt);
             if (file.width() != null && file.height() != null) {
                 resolved.put("width", file.width());
@@ -257,6 +279,17 @@ public class SiteRenderer {
                 resolved.putNull("height");
             }
         });
+    }
+
+    /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
+    private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
+        return new RawString("<div class=\"cayu-edit-block\" data-cayu-block=\"" + this.attr(block.path("id").asText())
+                + "\" data-cayu-type=\"" + this.attr(block.path("type").asText()) + "\""
+                + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
+    }
+
+    private String attr(final String value) {
+        return value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private String textIn(final JsonNode texts, final String view) {

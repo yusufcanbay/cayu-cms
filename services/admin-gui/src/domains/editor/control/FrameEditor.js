@@ -1,0 +1,226 @@
+import { fieldSchema, readValue } from './EditorModel.js';
+
+/*
+ * Makes the preview inside the iframe editable. The iframe shows the real theme output with markers
+ * (data-cayu-block, data-cayu-field); this class adds contenteditable, a toolbar per component, a small
+ * toolbar for formatted text and the marks for missing texts. The iframe is same-origin (srcdoc), so no
+ * script runs inside it — everything is attached from here.
+ *
+ * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onLink() → Promise<url|null>
+ */
+export class FrameEditor {
+
+    /**
+     * @param {HTMLIFrameElement} frame
+     * @param {object} options { schemas, blocks, view, missing, label(key, values), onChange, onAction, onLink }
+     */
+    constructor(frame, options) {
+        this.frame = frame;
+        this.options = options;
+    }
+
+    get doc() {
+        return this.frame.contentDocument;
+    }
+
+    attach() {
+        const doc = this.doc;
+        const link = doc.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/admin/css/editor-frame.css';
+        doc.head.appendChild(link);
+
+        // The preview is not for navigating — links must not leave the editor
+        doc.addEventListener('click', (e) => {
+            if (e.target.closest('a')) {
+                e.preventDefault();
+            }
+        }, true);
+
+        doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
+        this._createRichToolbar();
+        this.markMissing(this.options.missing);
+    }
+
+    _prepareBlock(element, index, count) {
+        const { schemas, label } = this.options;
+        const blockId = element.dataset.cayuBlock;
+        const type = element.dataset.cayuType;
+        const schema = schemas[type];
+        const name = schema ? label(`components.${type}`) : label('editor.unknownComponent');
+        if (!schema) {
+            element.dataset.unknownLabel = label('editor.unknownComponentHint', { type });
+        }
+
+        const toolbar = this.doc.createElement('div');
+        toolbar.className = 'cayu-edit-toolbar';
+        toolbar.setAttribute('role', 'toolbar');
+        toolbar.setAttribute('aria-label', label('editor.componentToolbar', { name }));
+        const nameTag = this.doc.createElement('span');
+        nameTag.className = 'cayu-edit-toolbar__name';
+        nameTag.textContent = name;
+        toolbar.appendChild(nameTag);
+        const actions = [
+            ['up', '↑', index > 0],
+            ['down', '↓', index < count - 1],
+            ['settings', '⚙', Boolean(schema)],
+            ['insert', '+', true],
+            ['delete', '🗑', true],
+        ];
+        for (const [action, symbol, enabled] of actions) {
+            const button = this.doc.createElement('button');
+            button.type = 'button';
+            button.className = `cayu-edit-toolbar__button cayu-edit-toolbar__button--${action}`;
+            button.textContent = symbol;
+            button.disabled = !enabled;
+            button.setAttribute('aria-label', label(`editor.action.${action}`, { name }));
+            button.title = label(`editor.action.${action}`, { name });
+            button.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.options.onAction(action, blockId);
+            });
+            toolbar.appendChild(button);
+        }
+        element.prepend(toolbar);
+
+        if (!schema) {
+            return;
+        }
+        const block = this.options.blocks.find(b => b.id === blockId);
+        element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
+    }
+
+    _prepareField(element, block, schema) {
+        const path = element.dataset.cayuField;
+        const field = fieldSchema(schema, path);
+        if (!field || !['text', 'multiline', 'richtext'].includes(field.kind)) {
+            return;
+        }
+        const { view, label } = this.options;
+        const fieldName = path.split('.').pop();
+        const fieldLabel = label(`fields.${fieldName}`);
+        element.setAttribute('contenteditable', field.kind === 'richtext' ? 'true' : 'plaintext-only');
+        element.setAttribute('role', 'textbox');
+        element.setAttribute('aria-label', fieldLabel);
+        element.setAttribute('spellcheck', 'true');
+        if (field.kind !== 'text') {
+            element.setAttribute('aria-multiline', 'true');
+        }
+        element.dataset.placeholder = fieldLabel;
+        element.classList.add('cayu-editable');
+
+        // The easy-language view shows the normal text until it has its own — mark that it is borrowed
+        if (readValue(block, schema, path, view) == null && readValue(block, schema, path, view, { fallback: true }) != null) {
+            element.classList.add('cayu-borrowed');
+            element.title = label('editor.borrowedText');
+        }
+
+        element.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && field.kind === 'text') {
+                e.preventDefault();
+            }
+        });
+        // Pasting keeps only plain text — no Word formatting, no foreign markup
+        element.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text/plain');
+            this.doc.execCommand('insertText', false, field.kind === 'text' ? text.replace(/\s*\n\s*/g, ' ') : text);
+        });
+        element.addEventListener('input', () => {
+            element.classList.remove('cayu-borrowed', 'cayu-missing');
+            const value = field.kind === 'richtext'
+                ? element.innerHTML
+                : field.kind === 'text' ? element.innerText.replace(/\n/g, ' ') : element.innerText;
+            this.options.onChange(block.id, path, value);
+        });
+        if (field.kind === 'richtext') {
+            element.addEventListener('focus', () => this._showRichToolbar(element));
+            element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
+        }
+    }
+
+    _createRichToolbar() {
+        const { label } = this.options;
+        const toolbar = this.doc.createElement('div');
+        toolbar.className = 'cayu-rich-toolbar';
+        toolbar.setAttribute('role', 'toolbar');
+        toolbar.setAttribute('aria-label', label('editor.formatting'));
+        toolbar.hidden = true;
+        const commands = [
+            ['bold', 'B', label('editor.bold')],
+            ['italic', 'I', label('editor.italic')],
+            ['insertUnorderedList', '•', label('editor.list')],
+            ['link', '🔗', label('editor.link')],
+        ];
+        for (const [command, symbol, title] of commands) {
+            const button = this.doc.createElement('button');
+            button.type = 'button';
+            button.className = `cayu-rich-toolbar__button cayu-rich-toolbar__button--${command}`;
+            button.textContent = symbol;
+            button.title = title;
+            button.setAttribute('aria-label', title);
+            // keep the selection in the text while clicking the button
+            button.addEventListener('mousedown', (e) => e.preventDefault());
+            button.addEventListener('click', () => this._format(command));
+            toolbar.appendChild(button);
+        }
+        this.doc.body.appendChild(toolbar);
+        this.richToolbar = toolbar;
+    }
+
+    /** Sits at the top left of the block being edited — placed by CSS, no computed coordinates. */
+    _showRichToolbar(element) {
+        this.richTarget = element;
+        element.closest('[data-cayu-block]').appendChild(this.richToolbar);
+        this.richToolbar.hidden = false;
+    }
+
+    _hideRichToolbarUnlessFocused() {
+        const active = this.doc.activeElement;
+        if (!this.richToolbar.contains(active) && active !== this.richTarget) {
+            this.richToolbar.hidden = true;
+        }
+    }
+
+    async _format(command) {
+        const target = this.richTarget;
+        if (!target) {
+            return;
+        }
+        if (command === 'link') {
+            const selection = this.frame.contentWindow.getSelection();
+            const range = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+            const url = await this.options.onLink();
+            target.focus();
+            if (range) {
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+            if (url) {
+                this.doc.execCommand('createLink', false, url);
+            }
+        } else {
+            this.doc.execCommand(command);
+        }
+        target.dispatchEvent(new Event('input'));
+    }
+
+    /** Red marks for required texts that are still empty in this view; marks the block if the field is not shown. */
+    markMissing(missing) {
+        const doc = this.doc;
+        if (!doc) {
+            return;
+        }
+        doc.querySelectorAll('.cayu-missing').forEach(element => element.classList.remove('cayu-missing'));
+        for (const { blockId, field } of missing ?? []) {
+            const block = doc.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`);
+            const element = block?.querySelector(`[data-cayu-field="${CSS.escape(field)}"]`);
+            (element ?? block)?.classList.add('cayu-missing');
+        }
+    }
+
+    scrollTo(blockId) {
+        this.doc?.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`)?.scrollIntoView({ block: 'center' });
+    }
+}
