@@ -1,0 +1,96 @@
+package de.cayu.cms.core.content.boundary;
+
+import de.cayu.cms.core.content.control.PageService;
+import de.cayu.cms.core.content.entity.PageType;
+import io.smallrye.mutiny.Uni;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Admin API for pages and blog posts. Access control follows with the login (phase 3).
+ */
+@Path("/api/admin/pages")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class PageAdminResource {
+
+    @Inject
+    PageService pageService;
+
+    @GET
+    public Uni<List<PageSummaryDto>> getAll(@QueryParam("type") final PageType type) {
+        return this.pageService.findAll(type);
+    }
+
+    @GET
+    @Path("/{id}")
+    public Uni<PageDto> getById(@PathParam("id") final UUID id) {
+        return this.pageService.findById(id);
+    }
+
+    @POST
+    public Uni<Response> create(@NotNull @Valid final PageCreateDto dto) {
+        return this.pageService.create(dto)
+                .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
+    }
+
+    @PUT
+    @Path("/{id}")
+    public Uni<PageDto> update(@PathParam("id") final UUID id, @NotNull @Valid final PageUpdateDto dto) {
+        return this.pageService.update(id, dto);
+    }
+
+    @DELETE
+    @Path("/{id}")
+    public Uni<Response> delete(@PathParam("id") final UUID id) {
+        return this.pageService.delete(id).map(ignored -> Response.noContent().build());
+    }
+
+    @POST
+    @Path("/{id}/publish")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<PageDto> publish(@PathParam("id") final UUID id) {
+        return this.pageService.publish(id);
+    }
+
+    @POST
+    @Path("/{id}/unpublish")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<PageDto> unpublish(@PathParam("id") final UUID id) {
+        return this.pageService.unpublish(id);
+    }
+
+    @GET
+    @Path("/{id}/revisions")
+    public Uni<List<RevisionSummaryDto>> getRevisions(@PathParam("id") final UUID id) {
+        return this.pageService.findRevisions(id);
+    }
+
+    @GET
+    @Path("/{id}/revisions/{revisionId}")
+    public Uni<RevisionDto> getRevision(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
+        return this.pageService.findRevision(id, revisionId);
+    }
+
+    @POST
+    @Path("/{id}/revisions/{revisionId}/restore")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<PageDto> restore(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
+        return this.pageService.restore(id, revisionId);
+    }
+}

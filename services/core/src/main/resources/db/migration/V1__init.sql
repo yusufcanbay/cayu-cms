@@ -1,20 +1,22 @@
--- Pages and blog posts. content = draft, published_content = what the public site shows.
--- Both are JSON objects {"blocks": [...]} (Hibernate Reactive only binds JSON objects, not arrays)
+-- Pages and blog posts. title/description/content = draft, published_* = what the public site shows.
+-- content is a JSON object {"blocks": [...]} (Hibernate Reactive only binds JSON objects, not arrays)
 CREATE TABLE page (
-    id               UUID         PRIMARY KEY,
-    type             VARCHAR(10)  NOT NULL,
-    slug             VARCHAR(200) NOT NULL,
+    id                    UUID         PRIMARY KEY,
+    type                  VARCHAR(10)  NOT NULL,
+    slug                  VARCHAR(200) NOT NULL,
     -- BCP-47 language of the page (lang attribute), e.g. "de", "en"; allows e.g. pages in Leichte Sprache
-    language         VARCHAR(10)  NOT NULL DEFAULT 'de',
-    title            VARCHAR(255) NOT NULL,
-    description      VARCHAR(500),
-    status           VARCHAR(20)  NOT NULL,
-    content           JSONB        NOT NULL DEFAULT '{"blocks": []}',
-    published_content JSONB,
-    published_at      TIMESTAMPTZ,
-    date_created     TIMESTAMPTZ,
-    date_modified    TIMESTAMPTZ,
-    version          BIGINT       NOT NULL DEFAULT 0,
+    language              VARCHAR(10)  NOT NULL DEFAULT 'de',
+    title                 VARCHAR(255) NOT NULL,
+    description           VARCHAR(500),
+    status                VARCHAR(20)  NOT NULL,
+    content               JSONB        NOT NULL DEFAULT '{"blocks": []}',
+    published_title       VARCHAR(255),
+    published_description VARCHAR(500),
+    published_content     JSONB,
+    published_at          TIMESTAMPTZ,
+    date_created          TIMESTAMPTZ,
+    date_modified         TIMESTAMPTZ,
+    version               BIGINT       NOT NULL DEFAULT 0,
     CONSTRAINT uq_page_type_language_slug UNIQUE (type, language, slug)
 );
 

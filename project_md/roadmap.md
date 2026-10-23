@@ -14,7 +14,7 @@ Stand: 2026-10-23
 ## Phase 1 — Inhalte & Generator (MVP-Kern)
 
 - [x] Datenbank + Flyway `V1__init.sql` (Page, Media, MenuItem, SiteSetting) + Repositories
-- [ ] Content-API `/api/admin/pages` (CRUD, Entwurf/Veröffentlicht)
+- [x] Content-API `/api/admin/pages` (CRUD, Entwurf/Veröffentlicht, Versionen, Protokoll)
 - [ ] Block-Format + Validierung (Text, Überschrift, Bild, Button, Spalten)
 - [ ] Generator: Qute → `site/`, Sitemap, robots.txt
 - [ ] Erste Vorlage „Klar“ auf Tokens

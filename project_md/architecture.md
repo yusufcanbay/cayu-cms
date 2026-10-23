@@ -71,7 +71,8 @@ Grundlage der Vorlagen genutzt.
 
 ```
 Page        id, type(PAGE|POST), slug, language, title, description, status(DRAFT|PUBLISHED),
-            content(jsonb), publishedContent(jsonb), publishedAt      — eindeutig: (type, language, slug)
+            content(jsonb), publishedTitle, publishedDescription, publishedContent(jsonb), publishedAt
+                                                                      — eindeutig: (type, language, slug)
 PageRevision id, pageId, reason(SAVED|PUBLISHED|RESTORED), title, description, content(jsonb),
             userId, dateCreated                                       — unveränderlicher Schnappschuss
 Media       id, fileName, mimeType, sizeBytes, width, height, altText, variants(jsonb)
@@ -86,9 +87,29 @@ AuditEvent  id, action, entityType, entityId, userId, occurredAt     — nur Ere
 
 Alle Tabellen haben zusätzlich `date_created`, `date_modified`, `version` (Optimistic Locking).
 
-`content` = Entwurf, `publishedContent` = Stand der öffentlichen Seite. Beide sind JSON-Objekte
+Titel, Beschreibung und `content` = Entwurf, `published*` = Stand der öffentlichen Seite (so ändert ein
+neuer Titel die Website erst beim Veröffentlichen). Beide sind JSON-Objekte
 `{"blocks": [...]}` — Hibernate Reactive kann JSONB nur als Objekt binden, nicht als Array. Das Objekt
 lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert und stößt den Generator an.
+
+### Content-API `/api/admin/pages`
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `?type=PAGE\|POST` | Liste ohne Inhalt |
+| GET / PUT / DELETE | `/{id}` | Seite lesen / Entwurf speichern (mit `version`) / löschen |
+| POST | `/` | Seite anlegen (Sprache Standard `de`, Inhalt Standard leer) |
+| POST | `/{id}/publish`, `/{id}/unpublish` | veröffentlichen / zurückziehen (Entwurf bleibt) |
+| GET | `/{id}/revisions`, `/{id}/revisions/{rid}` | Versionen |
+| POST | `/{id}/revisions/{rid}/restore` | Version in den Entwurf zurückholen |
+
+- Jede Änderung schreibt in derselben Transaktion eine Version (`page_revision`) und ein `audit_event`.
+- Gleichzeitiges Speichern: `version` passt nicht → `409 {"code": "versionConflict"}`.
+- Fehler als `{"code": "…"}` (stabile Schlüssel, Übersetzung in der admin-gui), z. B. `page.slugTaken`,
+  `page.content.invalid`.
+- Inhalt wird streng geprüft: nur `{"blocks": [...]}`, Block nur `type`/`id`/`data`, IDs eindeutig,
+  max. 200 Blöcke. Prüfung je Blocktyp folgt mit den Komponenten.
+- Noch **ohne Login** — Zugriffsschutz kommt mit Phase 3, bis dahin nur lokal betreiben.
 
 ### Block-Format
 
