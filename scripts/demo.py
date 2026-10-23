@@ -160,10 +160,38 @@ def main():
                                                          "link": "/kontakt/"}},
     ])
 
+    privacy = page("datenschutz", {"de": {"slug": "datenschutz", "title": "Datenschutz"}}, [
+        {"type": "text", "id": "privacy", "data": {"text": t(
+            "<p>Diese Website setzt keine Cookies und lädt nichts von fremden Servern.</p>"
+            "<p>Nachrichten aus dem Kontaktformular gehen nur per E-Mail an uns und werden nicht gespeichert.</p>"
+            "<p>Demo-Inhalt — keine echte Datenschutzerklärung.</p>")}},
+    ])
+
+    existing_forms = [f for f in call("GET", "/api/admin/forms") if f["name"] == "Kontakt"]
+    form_body = {"name": "Kontakt", "recipientEmail": "praxis@example.org", "definition": {
+        "consentPageId": privacy,
+        "fields": [
+            {"id": "name", "type": "text", "label": t("Ihr Name", "Your name"), "required": True, "maxLength": 200, "autocomplete": "name"},
+            {"id": "email", "type": "email", "label": t("E-Mail", "Email"), "required": True, "autocomplete": "email"},
+            {"id": "phone", "type": "phone", "label": t("Telefon (für Rückruf)", "Phone (for a call back)"), "autocomplete": "tel"},
+            {"id": "subject", "type": "select", "label": t("Anliegen", "Subject"), "required": True, "options": [
+                {"value": "termin", "label": t("Terminanfrage", "Appointment")},
+                {"value": "rezept", "label": t("Rezept", "Prescription")},
+                {"value": "frage", "label": t("Sonstige Frage", "Other question")}]},
+            {"id": "message", "type": "textarea", "label": t("Nachricht", "Message"), "required": True, "maxLength": 3000},
+        ],
+        "successMessage": t("Danke! Wir melden uns innerhalb von zwei Werktagen.", "Thank you! We will get back to you within two working days."),
+    }}
+    if existing_forms:
+        form_id = call("PUT", f"/api/admin/forms/{existing_forms[0]['id']}", form_body)["id"]
+    else:
+        form_id = call("POST", "/api/admin/forms", form_body)["id"]
+
     contact = page("kontakt", {
         "de": {"slug": "kontakt", "title": "Kontakt"},
         "en": {"slug": "contact", "title": "Contact"},
-    }, [CONTACT, HOURS])
+    }, [CONTACT, HOURS, {"type": "form", "id": "form", "data": {
+        "heading": t("Schreiben Sie uns", "Write to us"), "form": form_id}}])
 
     imprint = page("impressum", {"de": {"slug": "impressum", "title": "Impressum"}}, [
         {"type": "text", "id": "imprint", "data": {"text": t(
@@ -179,6 +207,7 @@ def main():
     ])
     call("PUT", "/api/admin/menus/FOOTER", [
         {"labels": {"de": "Impressum", "en": "Legal notice"}, "pageId": imprint},
+        {"labels": {"de": "Datenschutz", "en": "Privacy"}, "pageId": privacy},
     ])
     print(f"Demo fertig: {BASE}/  ·  {BASE}/en/  ·  {BASE}/leichte-sprache/")
 

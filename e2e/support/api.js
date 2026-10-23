@@ -59,3 +59,32 @@ export const saveDesign = (design) => call('PUT', '/api/admin/settings/design', 
 export const createUser = (name, role) => call('POST', '/api/admin/users', { name, role });
 
 export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);
+
+export const createForm = (form) => call('POST', '/api/admin/forms', form);
+
+export const deleteForm = (id) => call('DELETE', `/api/admin/forms/${id}`);
+
+/** A published page with its own small contact form — each test its own, so rate limits never collide. */
+export async function pageWithForm(slugPrefix) {
+    const form = await createForm({
+        name: `E2E ${slugPrefix}`, recipientEmail: 'e2e@example.org',
+        definition: { fields: [
+            { id: 'name', type: 'text', label: { de: 'Ihr Name', en: 'Your name' }, required: true, autocomplete: 'name' },
+            { id: 'email', type: 'email', label: { de: 'E-Mail', en: 'Email' }, required: true, autocomplete: 'email' },
+            { id: 'subject', type: 'select', label: { de: 'Anliegen', en: 'Subject' }, required: true, options: [
+                { value: 'termin', label: { de: 'Termin', en: 'Appointment' } }] },
+            { id: 'message', type: 'textarea', label: { de: 'Nachricht', en: 'Message' }, required: true },
+        ], successMessage: { de: 'Danke vom Test!', en: 'Thanks from the test!' } },
+    });
+    const slug = uniqueSlug(slugPrefix);
+    const page = await call('POST', '/api/admin/pages', { type: 'PAGE',
+        translations: { de: { slug, title: 'Formular-Test' }, en: { slug: `${slug}-en`, title: 'Form test' } },
+        content: { blocks: [{ type: 'form', id: 'f1', data: { form: form.id } }] } });
+    await publishPage(page.id);
+    return { form, page, slug };
+}
+
+export async function removePageWithForm({ form, page }) {
+    await deletePage(page.id);
+    await deleteForm(form.id);
+}

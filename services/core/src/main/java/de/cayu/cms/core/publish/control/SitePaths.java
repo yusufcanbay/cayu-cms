@@ -3,6 +3,7 @@ package de.cayu.cms.core.publish.control;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.entity.PageType;
 
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 /**
@@ -31,6 +32,11 @@ public final class SitePaths {
     public String of(final PageType type, final String slug, final String view) {
         final String section = type == PageType.POST ? "/blog" : "";
         return this.prefix(view) + section + "/" + slug + "/";
+    }
+
+    /** Static page after sending a form: {@code …/form/<id>/sent/} (thank you) or {@code …/form/<id>/failed/}. */
+    public String formResult(final UUID formId, final String view, final boolean sent) {
+        return this.prefix(view) + "/form/" + formId + (sent ? "/sent/" : "/failed/");
     }
 
     private String prefix(final String view) {

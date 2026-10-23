@@ -17,6 +17,7 @@ if [ ! -f docker/.env ]; then
     {
         echo "CAYU_SESSION_KEY=$(openssl rand -base64 48 | tr -d '\n')"
         echo "CAYU_ADMIN_TOKEN=$(openssl rand -hex 32)"
+        echo "CAYU_MAIL_MOCK=true"
     } > docker/.env
     chmod 600 docker/.env
 fi
@@ -29,9 +30,14 @@ case "${1:-up}" in
         "${COMPOSE[@]}" up -d --build
         # Caddy keeps its config until restarted (admin API is off) — pick up Caddyfile changes
         "${COMPOSE[@]}" restart caddy >/dev/null
-        sleep 5
+        sleep 8
         if "${COMPOSE[@]}" logs --tail 50 core 2>&1 | grep -q FlywayValidateException; then
             echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
+            exit 1
+        fi
+        if "${COMPOSE[@]}" ps core --format '{{.Status}}' | grep -q Restarting; then
+            echo "core startet nicht:" >&2
+            "${COMPOSE[@]}" logs --tail 80 core 2>&1 | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2
             exit 1
         fi
         echo "CaYu CMS läuft: http://localhost:${CAYU_HTTP_PORT:-8480}"

@@ -1,0 +1,51 @@
+{#let form=data.form heading=data.heading.or('').tr(view)}
+{#if form || edit.active}
+<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container cayu-form-block">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{#if form}
+    <form class="cayu-form" method="post" action="{form.action}">
+      <input type="hidden" name="view" value="{view}">
+      <div class="cayu-form__hp" aria-hidden="true">
+        <label for="{form.uid}-website">Website</label>
+        <input id="{form.uid}-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+{#for field in form.fields}
+{#if field.type == 'checkbox'}
+      <div class="cayu-form__field cayu-form__field--check">
+        <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.required} required{/if}>
+        <label for="{form.uid}-{field.id}">{field.label}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+      </div>
+{#else}
+      <div class="cayu-form__field">
+        <label for="{form.uid}-{field.id}">{field.label}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+{#if field.type == 'textarea'}
+        <textarea id="{form.uid}-{field.id}" name="{field.id}" rows="6"{#if field.maxLength} maxlength="{field.maxLength}"{/if}{#if field.required} required{/if}></textarea>
+{#else if field.type == 'select'}
+        <select id="{form.uid}-{field.id}" name="{field.id}"{#if field.required} required{/if}>
+          <option value=""></option>
+{#for option in field.options}
+          <option value="{option.value}">{option.label}</option>
+{/for}
+        </select>
+{#else}
+        <input id="{form.uid}-{field.id}" name="{field.id}" type="{#when field.type}{#is 'email'}email{#is 'phone'}tel{#is 'date'}date{#is 'number'}number{#else}text{/when}"{#if field.maxLength} maxlength="{field.maxLength}"{/if}{#if field.autocomplete} autocomplete="{field.autocomplete}"{/if}{#if field.type == 'number'} inputmode="decimal" step="any"{/if}{#if field.required} required{/if}>
+{/if}
+      </div>
+{/if}
+{/for}
+      <div class="cayu-form__field cayu-form__field--check">
+        <input id="{form.uid}-consent" name="consent" type="checkbox" value="on" required>
+        <label for="{form.uid}-consent">{site:formConsent}{#if form.consentHref} <a href="{form.consentHref}">{site:formConsentLink}</a>{/if} <span class="cayu-form__required">({site:formRequired})</span></label>
+      </div>
+      <button type="submit" class="cayu-button cayu-button--primary">{form.submitLabel}</button>
+    </form>
+{#else}
+    <div class="cayu-edit-image-placeholder"{edit.field('form')}></div>
+{/if}
+  </div>
+</section>
+{/if}
+{/let}

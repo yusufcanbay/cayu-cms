@@ -941,3 +941,35 @@ cayu-sidebar {
     padding: var(--pf-space-3);
     word-break: break-all;
 }
+
+/* ── Forms ────────────────────────────────────────────────────────────────── */
+
+.cayu-forms__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-forms__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-4);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-forms__item:last-child {
+    border-bottom: 0;
+}
+
+.cayu-forms__option {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--pf-space-2);
+}
+
+.cayu-forms__option > .cayu-menu__labels {
+    flex: 1;
+}

@@ -14,6 +14,7 @@ dependencies {
     implementation libs.io.quarkus.hibernate.validator
     implementation libs.io.quarkus.flyway
     implementation libs.io.quarkus.security.webauthn
+    implementation libs.io.quarkus.mailer
     implementation libs.io.quarkus.jdbc.postgresql
     implementation libs.org.flywaydb.flyway.database.postgresql
     implementation libs.com.github.f4b6a3.uuid.creator

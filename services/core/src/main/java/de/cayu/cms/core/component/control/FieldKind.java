@@ -29,6 +29,8 @@ public enum FieldKind {
     DATE,
     /** Id of an uploaded medium. */
     MEDIA,
+    /** Id of a form. */
+    FORM,
     /** Repeated group of {@code fields}, e.g. cards, opening hours, team members. */
     LIST;
 

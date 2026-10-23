@@ -197,8 +197,9 @@ Bewusst nicht: Berechnungen, Zahlungen, Umfragen mit Auswertung.
 1. **Vor dem Lesen**: Größenlimit der Anfrage (z. B. 64 KB ohne Upload), Rate-Limit pro IP und
    Gesamtlimit pro Formular, nur `POST`, nur erlaubte Content-Types, `Origin` = eigene Domain.
 2. **Formular**: Formular-ID existiert und ist veröffentlicht; unbekannte Felder → ablehnen.
-3. **Spam**: Honeypot leer; signierter Zeitstempel aus dem Generator (zu schnell < ~3 s oder zu alt
-   → ablehnen); Bots bekommen trotzdem „Danke“.
+3. **Spam**: Honeypot leer; Bots bekommen trotzdem „Danke“. *Umgesetzt ohne Zeitprüfung* (2026-10-23): Seiten
+   sind statisch und oft Tage alt erzeugt — ohne JavaScript weiß der Server nicht, wann die Seite geladen wurde.
+   Stattdessen: Honeypot + Rate-Limit + `Origin`-Prüfung + strenge Feldprüfung.
 4. **Jedes Feld gegen das Schema**: Pflicht, Typ/Format, Maximallänge, Auswahlwert nur aus erlaubten
    Optionen, Einwilligung gesetzt, bedingte Felder serverseitig auswerten (versteckt = leer),
    Steuerzeichen entfernen, Unicode normalisieren, nie HTML interpretieren.

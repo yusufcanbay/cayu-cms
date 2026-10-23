@@ -17,17 +17,17 @@ async function violations(page) {
 
 test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     const found = {};
-    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/gibt-es-nicht/']) {
+    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/datenschutz/', '/gibt-es-nicht/']) {
         await page.goto(path);
         found[path] = await violations(page);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü').click();
+    await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).click();
     found.mobileMenuOpen = await violations(page);
 
     expect(found).toEqual({
-        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/kontakt/': [], '/gibt-es-nicht/': [],
+        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/kontakt/': [], '/datenschutz/': [], '/gibt-es-nicht/': [],
         mobileMenuOpen: [],
     });
 });
@@ -46,12 +46,12 @@ test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
 
 test('mediaMenuAndSettingsHaveNoAccessibilityViolations', async ({ page }) => {
     const found = {};
-    for (const [path, title] of [['/admin/media', 'Medien'], ['/admin/menu', 'Menü'], ['/admin/settings', 'Einstellungen'], ['/admin/design', 'Design'], ['/admin/users', 'Benutzer']]) {
+    for (const [path, title] of [['/admin/media', 'Medien'], ['/admin/menu', 'Menü'], ['/admin/settings', 'Einstellungen'], ['/admin/design', 'Design'], ['/admin/users', 'Benutzer'], ['/admin/forms', 'Formulare']]) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         found[path] = await violations(page);
     }
-    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [], '/admin/design': [], '/admin/users': [] });
+    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [], '/admin/design': [], '/admin/users': [], '/admin/forms': [] });
 });
 
 test.describe('without sign-in', () => {

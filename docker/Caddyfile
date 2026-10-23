@@ -48,7 +48,15 @@
 		reverse_proxy core:8090
 	}
 
-	# Nothing else under /api is public yet (contact form follows in phase 3)
+	# Forms: the only public dynamic endpoint (checks and rate limits in core)
+	handle /api/form/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy core:8090
+	}
+
+	# Nothing else under /api is public
 	handle /api/* {
 		respond 404
 	}

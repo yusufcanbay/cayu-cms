@@ -48,6 +48,17 @@ function control(ctx, path, name, field) {
                 </div>
             </div>`;
     }
+    if (field.kind === 'form') {
+        return html`
+            <div class="pf-field">
+                <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
+                <select class="pf-input pf-input--select" id="${id}" @change="${(e) => set(e.target.value || null)}">
+                    <option value="" ?selected="${!value}">—</option>
+                    ${(ctx.forms ?? []).map(form => html`<option value="${form.id}" ?selected="${form.id === value}">${form.name}</option>`)}
+                </select>
+                ${(ctx.forms ?? []).length === 0 ? html`<span class="pf-field__hint">${get('editor.noForms')}</span>` : ''}
+            </div>`;
+    }
     if (field.kind === 'boolean') {
         return html`
             <label class="pf-checkbox">

@@ -1,0 +1,233 @@
+package de.cayu.cms.core.form;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.is;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.form.control.RateLimiter;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.MockMailbox;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Forms: definition, rendering on the website, and every check of a submission (concept §10) — each one tries to get
+ * around it on purpose.
+ */
+@QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
+class FormTest {
+
+    private static final String ORIGIN = "http://localhost:8080";
+    private static final String RECIPIENT = "praxis@example.org";
+
+    @Inject
+    MockMailbox mailbox;
+
+    @Inject
+    RateLimiter rateLimiter;
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @BeforeEach
+    void reset() {
+        TestSettings.siteWithLanguages();
+        this.mailbox.clear();
+        this.rateLimiter.reset();
+    }
+
+    @Test
+    void formIsRenderedAccessiblyOnThePage() throws IOException {
+        final String formId = this.createForm();
+        final String privacy = this.publishedPage("datenschutz-form", "Datenschutz", List.of());
+        given().contentType(ContentType.JSON).body(this.formBody(privacy)).when().put("/api/admin/forms/" + formId).then().statusCode(200);
+        this.publishedPage("kontakt-form", "Kontakt", List.of(
+                Map.of("type", "form", "id", "f1", "data", Map.of("heading", Map.of("de", "Schreiben Sie uns"), "form", formId))));
+
+        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/kontakt-form/index.html"));
+        assertThat(html).contains("<form class=\"cayu-form\" method=\"post\" action=\"/api/form/" + formId + "\">");
+        assertThat(html).contains("<input type=\"hidden\" name=\"view\" value=\"de\">");
+        assertThat(html).containsPattern("<label for=\"f[0-9a-f]{8}-name\">Ihr Name <span class=\"cayu-form__required\">\\(Pflichtfeld\\)</span></label>");
+        assertThat(html).containsPattern("name=\"email\" type=\"email\"[^>]* autocomplete=\"email\" required>");
+        assertThat(html).contains("<option value=\"termin\">Termin</option>");
+        assertThat(html).contains("<a href=\"/datenschutz-form/\">Datenschutzerklärung</a>");
+        assertThat(html).contains("name=\"website\" type=\"text\" tabindex=\"-1\" autocomplete=\"off\"");
+        // result pages exist and are not indexed
+        final String sent = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/form/" + formId + "/sent/index.html"));
+        assertThat(sent).contains("Wir melden uns bald.").contains("<meta name=\"robots\" content=\"noindex\">");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/en/form/" + formId + "/failed/index.html")).exists();
+    }
+
+    @Test
+    void validSubmissionIsMailedToTheRecipient() {
+        final String formId = this.createForm();
+
+        this.post(formId, this.valid()).then().statusCode(303).header("Location", endsWith("/form/" + formId + "/sent/"));
+
+        final List<Mail> mails = this.mailbox.getMailsSentTo(RECIPIENT);
+        assertThat(mails).hasSize(1);
+        assertThat(mails.get(0).getSubject()).isEqualTo("Neue Nachricht über das Formular „Kontakt“");
+        assertThat(mails.get(0).getReplyTo()).isEqualTo("anna@example.org");
+        assertThat(mails.get(0).getText()).contains("Ihr Name:\nAnna Beispiel").contains("Anliegen:\nTermin").contains("Rückruf:\nja");
+    }
+
+    @Test
+    void englishSubmissionGoesBackToTheEnglishPage() {
+        final String formId = this.createForm();
+        final Map<String, String> fields = this.valid();
+        fields.put("view", "en");
+        this.post(formId, fields).then().statusCode(303).header("Location", endsWith("/en/form/" + formId + "/sent/"));
+    }
+
+    @Test
+    void honeypotLooksLikeSuccessButSendsNothing() {
+        final String formId = this.createForm();
+        final Map<String, String> fields = this.valid();
+        fields.put("website", "https://spam.example");
+
+        this.post(formId, fields).then().statusCode(303).header("Location", endsWith("/sent/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+    }
+
+    @Test
+    void everyManipulationIsRefused() {
+        final String formId = this.createForm();
+        final Map<String, Map<String, String>> attempts = new HashMap<>();
+        attempts.put("unknown field", this.with("isAdmin", "true"));
+        attempts.put("missing consent", this.without("consent"));
+        attempts.put("missing required", this.without("name"));
+        attempts.put("bad email", this.with("email", "keine-mail"));
+        attempts.put("header injection", this.with("email", "anna@example.org\nBcc: alle@example.org"));
+        attempts.put("line break in text", this.with("name", "Anna\nBeispiel"));
+        attempts.put("too long", this.with("name", "x".repeat(101)));
+        attempts.put("foreign option", this.with("subject", "werbung"));
+        attempts.put("bad checkbox", this.with("callback", "yes"));
+        attempts.put("control character", this.with("message", "Hallo\u0007"));
+        for (final Map.Entry<String, Map<String, String>> attempt : attempts.entrySet()) {
+            this.post(formId, attempt.getValue())
+                    .then().statusCode(303).header("Location", endsWith("/failed/"));
+        }
+        assertThat(this.mailbox.getTotalMessagesSent()).as("no mail for any attempt").isZero();
+    }
+
+    @Test
+    void postsFromOtherWebsitesAreRefused() {
+        final String formId = this.createForm();
+        given().redirects().follow(false).header("Origin", "https://evil.example").formParams(this.valid())
+                .when().post("/api/form/" + formId)
+                .then().statusCode(303).header("Location", endsWith("/failed/"));
+        given().redirects().follow(false).formParams(this.valid())
+                .when().post("/api/form/" + formId)
+                .then().statusCode(303).header("Location", endsWith("/failed/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+    }
+
+    @Test
+    void rateLimitStopsFloods() {
+        final String formId = this.createForm();
+        for (int i = 0; i < 5; i++) {
+            this.post(formId, this.valid()).then().header("Location", endsWith("/sent/"));
+        }
+        this.post(formId, this.valid()).then().header("Location", endsWith("/failed/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isEqualTo(5);
+    }
+
+    @Test
+    void invalidDefinitionsAreRefused() {
+        final Map<String, Object> reserved = new HashMap<>(Map.of("name", "X", "recipientEmail", RECIPIENT,
+                "definition", Map.of("fields", List.of(Map.of("id", "website", "type", "text", "label", Map.of("de", "Website"))))));
+        given().contentType(ContentType.JSON).body(reserved).when().post("/api/admin/forms")
+                .then().statusCode(400).body("code", is("form.invalid")).body("details.field", is("fieldId"));
+        given().contentType(ContentType.JSON).body(Map.of("name", "Betreff\nBcc: x", "recipientEmail", RECIPIENT,
+                        "definition", Map.of("fields", List.of(Map.of("id", "a", "type", "text", "label", Map.of("de", "A"))))))
+                .when().post("/api/admin/forms").then().statusCode(400);
+        given().contentType(ContentType.JSON).body(Map.of("name", "X", "recipientEmail", RECIPIENT,
+                        "definition", Map.of("fields", List.of(Map.of("id", "a", "type", "script", "label", Map.of("de", "A"))))))
+                .when().post("/api/admin/forms").then().statusCode(400).body("details.field", is("fieldType"));
+    }
+
+    @Test
+    @TestSecurity(user = "test-editor", roles = "EDITOR")
+    void editorsMayListButNotChangeForms() {
+        given().when().get("/api/admin/forms").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(this.formBody(null)).when().post("/api/admin/forms").then().statusCode(403);
+    }
+
+    private io.restassured.response.Response post(final String formId, final Map<String, String> fields) {
+        final RequestSpecification request = given().redirects().follow(false).header("Origin", ORIGIN);
+        fields.forEach(request::formParam);
+        return request.when().post("/api/form/" + formId);
+    }
+
+    private Map<String, String> valid() {
+        final Map<String, String> fields = new HashMap<>();
+        fields.put("view", "de");
+        fields.put("name", "Anna Beispiel");
+        fields.put("email", "anna@example.org");
+        fields.put("subject", "termin");
+        fields.put("message", "Ich hätte gern einen Termin.\nAm liebsten vormittags.");
+        fields.put("callback", "on");
+        fields.put("consent", "on");
+        fields.put("website", "");
+        return fields;
+    }
+
+    private Map<String, String> with(final String name, final String value) {
+        final Map<String, String> fields = this.valid();
+        fields.put(name, value);
+        return fields;
+    }
+
+    private Map<String, String> without(final String name) {
+        final Map<String, String> fields = this.valid();
+        fields.remove(name);
+        return fields;
+    }
+
+    private String createForm() {
+        return given().contentType(ContentType.JSON).body(this.formBody(null))
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+    }
+
+    private Map<String, Object> formBody(final String privacyPageId) {
+        final Map<String, Object> definition = new HashMap<>();
+        definition.put("fields", List.of(
+                Map.of("id", "name", "type", "text", "label", Map.of("de", "Ihr Name", "en", "Your name"), "required", true,
+                        "maxLength", 100, "autocomplete", "name"),
+                Map.of("id", "email", "type", "email", "label", Map.of("de", "E-Mail"), "required", true, "autocomplete", "email"),
+                Map.of("id", "subject", "type", "select", "label", Map.of("de", "Anliegen"), "options", List.of(
+                        Map.of("value", "termin", "label", Map.of("de", "Termin")),
+                        Map.of("value", "frage", "label", Map.of("de", "Frage")))),
+                Map.of("id", "message", "type", "textarea", "label", Map.of("de", "Nachricht")),
+                Map.of("id", "callback", "type", "checkbox", "label", Map.of("de", "Rückruf"))));
+        definition.put("successMessage", Map.of("de", "Danke für Ihre Nachricht! Wir melden uns bald."));
+        if (privacyPageId != null) {
+            definition.put("consentPageId", privacyPageId);
+        }
+        return Map.of("name", "Kontakt", "recipientEmail", RECIPIENT, "definition", definition);
+    }
+
+    private String publishedPage(final String slug, final String title, final List<?> blocks) {
+        final Map<String, Object> translation = new HashMap<>(Map.of("slug", slug, "title", title));
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", translation), "content", Map.of("blocks", blocks)))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + id + "/publish").then().statusCode(200);
+        return id;
+    }
+}

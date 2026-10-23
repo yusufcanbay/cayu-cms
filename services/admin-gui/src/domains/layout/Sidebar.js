@@ -62,6 +62,7 @@ class Sidebar extends BaseElement {
             { href: '/media', icon: 'photo',     label: get('nav.media') },
             ...(isAdmin() ? [
                 { href: '/menu',     icon: 'list',     label: get('nav.menus') },
+                { href: '/forms',    icon: 'mail',     label: get('nav.forms') },
                 { href: '/design',   icon: 'palette',  label: get('nav.design') },
                 { href: '/settings', icon: 'settings', label: get('nav.settings') },
                 { href: '/users',    icon: 'users',    label: get('nav.users') },

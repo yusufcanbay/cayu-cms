@@ -125,6 +125,7 @@ public class SiteRenderer {
             files.put(file, this.utf8(this.renderPage(model, theme, layout, page, usedMedia, PUBLIC)));
         }
         files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
+        this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
         files.put("robots.txt", this.utf8("User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n"));
         for (final String asset : DESIGN_SYSTEM_ASSETS) {
@@ -192,7 +193,7 @@ public class SiteRenderer {
                 .toList();
         final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
         return this.layoutInstance(layout, model, page.view(), page.path(), mode)
-                .data("notFound", false)
+                .data("notice", null)
                 .data("heroFirst", this.startsWithHero(page))
                 .data("title", page.title())
                 .data("description", page.description())
@@ -206,8 +207,34 @@ public class SiteRenderer {
     }
 
     private String renderNotFound(final SiteModel model, final Template layout) {
-        return this.layoutInstance(layout, model, model.defaultLanguage(), null, PUBLIC)
-                .data("notFound", true)
+        final SiteMessages texts = SiteTexts.messages(model.defaultLanguage());
+        return this.renderNotice(model, layout, model.defaultLanguage(), texts.notFoundTitle(), texts.notFoundText());
+    }
+
+    /**
+     * Static pages the form endpoint redirects to: {@code …/form/<id>/sent/} and {@code …/failed/} per view. The thank-you
+     * text can be set per form and view.
+     */
+    private void renderFormResults(final SiteModel model, final Template layout, final Map<String, byte[]> files) {
+        final SitePaths paths = new SitePaths(model.defaultLanguage(), language -> SiteTexts.messages(language).easyLanguagePath());
+        for (final SiteModel.FormData form : model.forms().values()) {
+            for (final String view : model.homeHrefs().keySet()) {
+                final SiteMessages texts = SiteTexts.messages(Languages.base(view));
+                final UUID id = UUID.fromString(form.id());
+                final String own = this.textIn(form.definition().get("successMessage"), view);
+                files.put(paths.formResult(id, view, true).substring(1) + "index.html", this.utf8(this.renderNotice(model, layout, view,
+                        texts.formSentTitle(), own.isEmpty() ? texts.formSentText() : own)));
+                files.put(paths.formResult(id, view, false).substring(1) + "index.html", this.utf8(this.renderNotice(model, layout, view,
+                        texts.formFailedTitle(), texts.formFailedText())));
+            }
+        }
+    }
+
+    /** A page with only a title and a short text (not found, form sent/failed) — not for search engines. */
+    private String renderNotice(final SiteModel model, final Template layout, final String view, final String title,
+                                final String text) {
+        return this.layoutInstance(layout, model, view, null, PUBLIC)
+                .data("notice", Map.of("title", title, "text", text))
                 .data("heroFirst", false)
                 .data("title", null)
                 .data("description", null)
@@ -272,7 +299,7 @@ public class SiteRenderer {
             }
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get("data"));
-                this.resolveMedia(schema.get().fields(), data, page.view(), model.media(), usedMedia, mode);
+                this.resolveMedia(schema.get().fields(), data, page.view(), model, usedMedia, mode);
                 final TemplateInstance instance = template.instance()
                         .data("edit", mode.edit())
                         .data("data", this.objectMapper.convertValue(data, MAP))
@@ -298,7 +325,8 @@ public class SiteRenderer {
      * are removed.
      */
     private void resolveMedia(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
-                              final Map<String, MediaFile> media, final Set<String> usedMedia, final Mode mode) {
+                              final SiteModel model, final Set<String> usedMedia, final Mode mode) {
+        final Map<String, MediaFile> media = model.media();
         fields.forEach((name, field) -> {
             final JsonNode value = data.get(name);
             if (value == null || value.isNull()) {
@@ -307,9 +335,13 @@ public class SiteRenderer {
             if (field.kind() == FieldKind.LIST && value.isArray()) {
                 for (final JsonNode item : (ArrayNode) value) {
                     if (item.isObject()) {
-                        this.resolveMedia(field.fields(), (ObjectNode) item, view, media, usedMedia, mode);
+                        this.resolveMedia(field.fields(), (ObjectNode) item, view, model, usedMedia, mode);
                     }
                 }
+                return;
+            }
+            if (field.kind() == FieldKind.FORM) {
+                this.resolveForm(data, name, value.asText(), view, model);
                 return;
             }
             if (field.kind() != FieldKind.MEDIA) {
@@ -338,6 +370,45 @@ public class SiteRenderer {
                 resolved.putNull("height");
             }
         });
+    }
+
+    /**
+     * Replaces a form id by everything the template needs: action, fields with texts in this view, consent link to the
+     * chosen privacy page in this view. Unknown forms are left out.
+     */
+    private void resolveForm(final ObjectNode data, final String name, final String formId, final String view,
+                             final SiteModel model) {
+        final SiteModel.FormData form = model.forms().get(formId);
+        if (form == null) {
+            Log.warnf("form %s not found, left out", formId);
+            data.putNull(name);
+            return;
+        }
+        final SiteMessages texts = SiteTexts.messages(Languages.base(view));
+        final ObjectNode resolved = data.putObject(name);
+        resolved.put("action", "/api/form/" + form.id());
+        resolved.put("uid", "f" + form.id().substring(form.id().length() - 8));
+        final String submit = this.textIn(form.definition().get("submitLabel"), view);
+        resolved.put("submitLabel", submit.isEmpty() ? texts.formSubmit() : submit);
+        final String consentPage = form.definition().path("consentPageId").asText(null);
+        resolved.put("consentHref", model.pages().stream()
+                .filter(page -> page.pageId().equals(consentPage))
+                .sorted((a, b) -> Boolean.compare(!a.view().equals(view), !b.view().equals(view)))
+                .map(PageView::path).findFirst().orElse(null));
+        final ArrayNode fields = resolved.putArray("fields");
+        for (final JsonNode field : form.definition().path("fields")) {
+            final ObjectNode item = fields.addObject();
+            item.put("id", field.path("id").asText());
+            item.put("type", field.path("type").asText());
+            item.put("label", this.textIn(field.get("label"), view));
+            item.put("required", field.path("required").asBoolean(false));
+            item.set("maxLength", field.has("maxLength") ? field.get("maxLength") : null);
+            item.set("autocomplete", field.has("autocomplete") ? field.get("autocomplete") : null);
+            final ArrayNode options = item.putArray("options");
+            field.path("options").forEach(option -> options.addObject()
+                    .put("value", option.path("value").asText())
+                    .put("label", this.textIn(option.get("label"), view)));
+        }
     }
 
     /** Width used for {@code src}: the largest version up to 1600 px (null = the original). */
@@ -383,6 +454,7 @@ public class SiteRenderer {
         return value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /** Text in the view; the easy variant falls back to its language, anything else to the first text there is. */
     private String textIn(final JsonNode texts, final String view) {
         if (texts == null || !texts.isObject()) {
             return "";

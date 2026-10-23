@@ -46,9 +46,9 @@ Stand: 2026-10-23
 
 - [x] Login mit Passkeys (WebAuthn), Einrichtungs-Code, Einladungen, Rollen ADMIN/EDITOR, Benutzerverwaltung, Admin-Token für Skripte
 - [x] Notfallzugang (verlorener Passkey der einzigen Admin-Person) per Kommandozeile
-- [ ] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
+- [x] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
       Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
-- [ ] Spam-Schutz ohne Captcha-Dienst: Honeypot, signierter Zeitstempel, Rate-Limit pro IP und Formular
+- [x] Spam-Schutz ohne Captcha-Dienst: Honeypot, Origin-Prüfung, Rate-Limit pro IP und Formular (ohne Zeitprüfung, s. §10)
 - [x] Docker Compose: Caddy + core + PostgreSQL, Sicherheits-Header, Admin nur aus privaten Netzen (lokal getestet)
 - [ ] Ein-Befehl-Installation für Server (HTTPS über Let's Encrypt)
 - [ ] CSP/Security-Header, E2E-Test „keine externen Ressourcen“

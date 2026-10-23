@@ -70,4 +70,40 @@ public interface SiteMessages {
 
     @Message
     String sun();
+
+    @Message
+    String formSubmit();
+
+    @Message
+    String formRequired();
+
+    @Message
+    String formConsent();
+
+    @Message
+    String formConsentLink();
+
+    @Message
+    String formSentTitle();
+
+    @Message
+    String formSentText();
+
+    @Message
+    String formFailedTitle();
+
+    @Message
+    String formFailedText();
+
+    @Message
+    String mailYes();
+
+    @Message
+    String mailNo();
+
+    @Message
+    String mailSubject(String form);
+
+    @Message
+    String mailFooter(String site);
 }

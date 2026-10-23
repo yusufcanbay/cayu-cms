@@ -1,4 +1,16 @@
 {
   "id": "klar",
-  "components": ["heading", "text", "image", "text-image", "cards", "button", "hero", "opening-hours", "contact-box", "call-to-action"]
+  "components": [
+    "heading",
+    "text",
+    "image",
+    "text-image",
+    "cards",
+    "button",
+    "hero",
+    "opening-hours",
+    "contact-box",
+    "call-to-action",
+    "form"
+  ]
 }

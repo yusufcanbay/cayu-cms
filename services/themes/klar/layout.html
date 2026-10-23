@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{#if notFound}{site:notFoundTitle}{#else}{title}{/if} – {siteName}</title>
+<title>{#if notice}{notice.title}{#else}{title}{/if} – {siteName}</title>
+{#if notice}
+<meta name="robots" content="noindex">
+{/if}
 {#if description}
 <meta name="description" content="{description}">
 {/if}
@@ -68,10 +71,10 @@
   </div>
 </header>
 <main id="main" class="cayu-main" tabindex="-1">
-{#if notFound}
-  <div class="cayu-container cayu-page-head">
-    <h1 class="cayu-page-title">{site:notFoundTitle}</h1>
-    <p>{site:notFoundText}</p>
+{#if notice}
+  <div class="cayu-container cayu-page-head cayu-notice">
+    <h1 class="cayu-page-title">{notice.title}</h1>
+    <p>{notice.text}</p>
     <p><a href="{homeHref}">{site:backHome}</a></p>
   </div>
 {#else}

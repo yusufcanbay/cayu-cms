@@ -36,6 +36,8 @@ export class FrameEditor {
                 e.preventDefault();
             }
         }, true);
+        // nor are forms for sending
+        doc.addEventListener('submit', (e) => e.preventDefault(), true);
 
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
         this._createRichToolbar();
@@ -96,6 +98,16 @@ export class FrameEditor {
         const field = fieldSchema(schema, path);
         if (field?.kind === 'media') {
             this._prepareMedia(element, block, path);
+            return;
+        }
+        if (field?.kind === 'form') {
+            // placeholder of a form block without form: opens the settings to choose one
+            element.setAttribute('role', 'button');
+            element.setAttribute('tabindex', '0');
+            element.dataset.label = this.options.label('editor.chooseForm');
+            element.setAttribute('aria-label', element.dataset.label);
+            element.classList.add('cayu-edit-media');
+            element.addEventListener('click', () => this.options.onAction('settings', block.id));
             return;
         }
         if (!field || !['text', 'multiline', 'richtext'].includes(field.kind)) {

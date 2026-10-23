@@ -3,7 +3,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/'];
+const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/', '/datenschutz/'];
 
 test('websiteLoadsNothingFromOtherServersAndNoJavaScript', async ({ page, baseURL }) => {
     const origin = new URL(baseURL).origin;
@@ -60,7 +60,7 @@ test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
     const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
     await expect(menu.getByRole('link', { name: 'Kontakt' })).toBeHidden();
 
-    await menu.getByText('Menü').click();
+    await menu.getByText('Menü', { exact: true }).click();
     await menu.getByRole('link', { name: 'Kontakt' }).click();
     await expect(page).toHaveURL(/\/kontakt\/$/);
     await context.close();

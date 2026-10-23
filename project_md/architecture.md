@@ -40,7 +40,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `setting` | Website-Einstellungen als Schlüssel/Wert (`site_setting`) |
 | `design` | Logo, Farben, Schrift, gewählte Vorlage → erzeugt `tokens.css` der Website |
 | `publish` | Generator: rendert alle Seiten mit Qute nach `site/`, Sitemap, robots.txt |
-| `form` | Kontaktformular-Endpunkt → Mail (Quarkus Mailer), Honeypot + Rate-Limit |
+| `form` | Formulare (Admin), öffentlicher Endpunkt `POST /api/form/{id}` → Mail, alle Prüfungen aus concept.md §10 |
 | `auth` | Login mit Passkeys (WebAuthn), Einladungen, Rollen ADMIN/EDITOR, Admin-Token für Skripte |
 | `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
 | `backup` | Export/Import als Archiv |
@@ -270,11 +270,29 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   oder eine neue Admin-Person.
 - Ohne Anmeldung: Admin-APIs 401, die Oberfläche zeigt Login bzw. Einrichtung.
 
+### Formulare (`form`)
+
+- Formular = Name (Betreff, eine Zeile), Empfänger (nur vom Admin, nie aus der Anfrage), Definition
+  `{"fields": [...], "consentPageId", "submitLabel", "successMessage"}`; Feldarten text, email, phone, textarea,
+  select, checkbox, date, number; Beschriftungen pro Sprache; `autocomplete` aus fester Liste (WCAG 1.3.5).
+  Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view`/`consent` reserviert). Löschen nur, wenn keine Seite es nutzt.
+- Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
+  (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`), Pflicht-Einwilligung mit Link zur Datenschutzseite in
+  der jeweiligen Sprache. Browser prüft Pflicht/Format per HTML-Attribut, funktioniert ohne JavaScript.
+- `POST /api/form/{id}` (öffentlich, Caddy: max. 64 KB): `Origin`/`Referer` = eigene Website → Rate-Limit (5 je
+  10 min je IP und Formular, 30/h je Formular) → Formular → unbekannte/mehrfache Felder → Honeypot (dann still
+  „Danke“) → jedes Feld gegen die Definition (Pflicht, Format, Länge, Option, keine Steuerzeichen/Zeilenumbrüche
+  außer Nachricht, Unicode NFC) → Einwilligung → Mail (Text, Reply-To nur aus geprüftem E-Mail-Feld).
+  Antwort: relative Weiterleitung auf statische Seiten `…/form/<id>/sent/` bzw. `…/failed/` (pro Sprache, `noindex`).
+  Log nur Formular + Ergebnis, nie Inhalte. Nichts wird gespeichert.
+- Mail über SMTP (`CAYU_SMTP_*`, `CAYU_MAIL_FROM`). Der Mock (Mails nur im Log — mit Inhalt!) ist nur für dev/test und
+  die lokale Docker-Umgebung (`CAYU_MAIL_MOCK=true` in `docker/.env`); in Produktion standardmäßig aus.
+
 ## Sicherheit
 
 - **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher
-- **Einziger öffentlicher dynamischer Endpunkt**: `POST /api/form/{formId}` (Rate-Limit, Honeypot,
-  Größenlimit, keine Speicherung außer Mailversand)
+- **Einziger öffentlicher dynamischer Endpunkt**: `POST /api/form/{formId}` (Origin-Prüfung, Rate-Limit, Honeypot,
+  Größenlimit, strenge Feldprüfung, keine Speicherung — nur Mailversand)
 - **Admin** unter `/admin` + `/api/admin/*`, per Caddy optional auf interne IPs/VPN beschränkbar
 - **Login** nur Passkeys; Registrierung nur per Einladung bzw. Einrichtungs-Code
 - **Uploads**: Typ über Magic-Bytes prüfen, Bilder neu kodieren (entfernt Metadaten und eingebetteten
@@ -294,7 +312,7 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   Das Ein-Befehl-Installationsskript folgt in Phase 3.
 - **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*`, `/api/admin/*`, `/api/auth/*`
   und `/q/webauthn/*` → core;
-  sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
+  `/api/form/*` → core (öffentlich, max. 64 KB); sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
   Design-Systems), `X-Frame-Options DENY`, `nosniff`, Referrer-/Permissions-Policy, HSTS bei HTTPS, kein
   `Server`-Header.
 - Zusätzlich zum Login lässt Caddy den Admin vorerst nur aus privaten Netzen zu (dieser Rechner, LAN, VPN) —

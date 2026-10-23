@@ -9,6 +9,8 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
+import de.cayu.cms.core.form.control.FormRepository;
+import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.entity.Media;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
@@ -16,6 +18,7 @@ import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.publish.control.SiteModel.Alternate;
 import de.cayu.cms.core.publish.control.SiteModel.LanguageLink;
+import de.cayu.cms.core.publish.control.SiteModel.FormData;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
@@ -33,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Loads the published state of the site into a detached {@link SiteModel}: every published page in every
@@ -58,6 +62,9 @@ public class SiteModelLoader {
     @Inject
     MediaRepository mediaRepository;
 
+    @Inject
+    FormRepository formRepository;
+
     /** The settings the generator needs, loaded together. */
     private record Settings(SiteSetting site, SiteSetting design, SiteSetting home) {
     }
@@ -70,7 +77,9 @@ public class SiteModelLoader {
                         .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
                                 .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
                                         .flatMap(footer -> this.mediaRepository.listAll()
-                                                .map(media -> this.toModel(sequence, settings, pages, main, footer, media)))))));
+                                                .flatMap(media -> this.formRepository.listAll()
+                                                        .map(forms -> this.toModel(sequence, settings, pages, main, footer,
+                                                                media, forms))))))));
     }
 
     private Uni<Settings> loadSettings() {
@@ -102,13 +111,15 @@ public class SiteModelLoader {
         final boolean isHome = page.getId().toString().equals(this.text(home, "pageId"));
         final String path = isHome || base == null || base.getSlug() == null
                 ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
-        return new PageView(view, Languages.base(view), path, translation.getTitle(), translation.getDescription(),
+        return new PageView(page.getId().toString(), view, Languages.base(view), path, translation.getTitle(),
+                translation.getDescription(),
                 this.blocksFor(page.getContent().path("blocks"), Languages.isEasy(view)), page.getPublishedAt(),
                 List.of(), List.of(), null, null);
     }
 
     private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
-                              final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media) {
+                              final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media,
+                              final List<Form> forms) {
         final SiteSetting site = settings.site();
         final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
@@ -155,7 +166,9 @@ public class SiteModelLoader {
         final String theme = this.text(site, "theme");
         return new SiteModel(sequence, theme != null ? theme : DEFAULT_THEME, name != null ? name : FALLBACK_NAME,
                 languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
-                this.siteSettingsService.toDesign(settings.design()));
+                this.siteSettingsService.toDesign(settings.design()),
+                forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
+                        form -> new FormData(form.getId().toString(), form.getDefinition()))));
     }
 
     /** Home of the view if published there, else the home of its language, else the default home. */
@@ -212,7 +225,8 @@ public class SiteModelLoader {
         final String easyHref = easy ? null : published.get(Languages.easy(language));
         final String normalHref = easy ? published.get(language) : null;
 
-        return new PageView(view, language, path, translation.getPublishedTitle(), translation.getPublishedDescription(),
+        return new PageView(page.getId().toString(), view, language, path, translation.getPublishedTitle(),
+                translation.getPublishedDescription(),
                 this.blocksFor(page.getPublishedContent().path("blocks"), easy), page.getPublishedAt(), alternates,
                 languageLinks.size() > 1 ? languageLinks : List.of(), easyHref, normalHref);
     }

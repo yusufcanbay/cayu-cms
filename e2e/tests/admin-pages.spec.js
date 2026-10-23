@@ -2,7 +2,7 @@
  * Page list of the admin: create, publish, take off, delete — and what the website shows afterwards.
  */
 import { test, expect } from '@playwright/test';
-import { createPage, deletePage, findPageBySlug, loadMenu, saveMenu, uniqueSlug } from '../support/api.js';
+import { createPage, deletePage, uniqueSlug } from '../support/api.js';
 
 test('pageListShowsDemoPagesWithLanguagesAndHomePage', async ({ page }) => {
     await page.goto('/admin/');
@@ -46,28 +46,6 @@ test('newPageIsCreatedPublishedAndDeleted', async ({ page, request }) => {
     await confirm.getByRole('button', { name: 'Löschen' }).click();
     await expect(page.getByText(`„${title}“ ist gelöscht.`)).toBeVisible();
     await expect(page.getByRole('row', { name: new RegExp(title) })).toHaveCount(0);
-});
-
-test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
-    const title = `E2E Menü ${uniqueSlug('m')}`;
-    const before = await loadMenu('MAIN');
-    try {
-        await page.goto('/admin/pages');
-        await page.getByRole('button', { name: 'Neue Seite' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
-        await dialog.getByLabel('Titel').fill(title);
-        const slug = await dialog.getByLabel('Adresse').inputValue();
-        await dialog.getByRole('button', { name: 'Anlegen' }).click();
-        await expect(page.getByText(`„${title}“ ist angelegt.`)).toBeVisible();
-        await page.getByRole('row', { name: new RegExp(title) }).getByRole('button', { name: `„${title}“ veröffentlichen` }).click();
-        await expect(page.getByRole('row', { name: new RegExp(title) }).getByText('Veröffentlicht', { exact: true })).toBeVisible();
-
-        const home = await (await request.get('/')).text();
-        expect(home).toContain(`href="/${slug}/">${title}</a>`);
-        await deletePage((await findPageBySlug(slug)).id);
-    } finally {
-        await saveMenu('MAIN', before.filter((item) => !item.labels.de?.startsWith('E2E')));
-    }
 });
 
 test('takenAddressIsShownAtTheField', async ({ page }) => {

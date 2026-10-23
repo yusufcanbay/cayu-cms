@@ -6,7 +6,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
-import { loadComponents, loadPage, loadPreview, loadSite, publishPage, savePage } from '../../pages/control/PageControl.js';
+import { loadComponents, loadForms, loadPage, loadPreview, loadSite, publishPage, savePage } from '../../pages/control/PageControl.js';
 import { FrameEditor } from '../control/FrameEditor.js';
 import { moveBlock, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
@@ -64,10 +64,10 @@ class EditorPage extends BaseElement {
 
     async _load() {
         try {
-            const [page, site, components] = await Promise.all([loadPage(this.pageId), loadSite(), loadComponents()]);
+            const [page, site, components, forms] = await Promise.all([loadPage(this.pageId), loadSite(), loadComponents(), loadForms()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const view = page.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(page.translations)[0];
-            this._set({ loading: false, page, site, schemas, view });
+            this._set({ loading: false, page, site, schemas, view, forms });
             await this._refreshPreview();
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -306,7 +306,7 @@ class EditorPage extends BaseElement {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
                 ${blockPanel({
-                    block, schema: schemas[block.type], view, inlinePaths,
+                    block, schema: schemas[block.type], view, inlinePaths, forms: this.state.forms,
                     onChooseImage: (path) => this._chooseImage(block, path),
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),

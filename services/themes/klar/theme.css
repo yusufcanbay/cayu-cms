@@ -546,6 +546,79 @@ summary:focus-visible {
     white-space: pre-line;
 }
 
+/* Form */
+.cayu-form {
+    max-width: 48rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pf-space-4);
+}
+
+.cayu-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    width: 100%;
+}
+
+.cayu-form__field label {
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-form__field input,
+.cayu-form__field textarea,
+.cayu-form__field select {
+    width: 100%;
+    padding: var(--pf-space-3);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+}
+
+.cayu-form__field input:focus-visible,
+.cayu-form__field textarea:focus-visible,
+.cayu-form__field select:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
+}
+
+.cayu-form__field--check {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--pf-space-3);
+}
+
+.cayu-form__field--check input {
+    width: auto;
+    margin-top: var(--pf-space-1);
+}
+
+.cayu-form__field--check label {
+    font: var(--md-sys-typescale-body-large);
+}
+
+.cayu-form__required {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-form button {
+    border: 0;
+    cursor: pointer;
+}
+
+/* Honeypot: invisible for people, filled in by simple bots */
+.cayu-form__hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 /* ── Footer ────────────────────────────────────────────────────────────────── */
 
 .cayu-footer {

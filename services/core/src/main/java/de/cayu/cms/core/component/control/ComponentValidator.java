@@ -162,7 +162,7 @@ public class ComponentValidator {
             case PHONE -> this.matching(blockId, path, value, 30, text -> PHONE.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, 5, text -> TIME.matcher(text).matches());
             case DATE -> this.matching(blockId, path, value, 10, this::isDate);
-            case MEDIA -> this.matching(blockId, path, value, 36, this::isUuid);
+            case MEDIA, FORM -> this.matching(blockId, path, value, 36, this::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
         };
     }

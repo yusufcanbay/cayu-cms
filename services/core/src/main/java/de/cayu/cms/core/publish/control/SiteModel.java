@@ -21,8 +21,13 @@ public record SiteModel(
         Map<String, List<MenuLink>> mainMenus,
         Map<String, List<MenuLink>> footerMenus,
         Map<String, MediaFile> media,
-        DesignDto design
+        DesignDto design,
+        Map<String, FormData> forms
 ) {
+
+    /** A form for rendering: definition with texts per view. */
+    public record FormData(String id, JsonNode definition) {
+    }
 
     /** An uploaded medium; {@code altTexts} per view, {@code variantWidths} = smaller versions. */
     public record MediaFile(String id, String fileName, String mimeType, Integer width, Integer height,
@@ -37,7 +42,7 @@ public record SiteModel(
      * One published page in one view. {@code blocks} are already filtered for the view ("show").
      * {@code easyHref}/{@code normalHref}: link to the easy-language / normal version of this page, if any.
      */
-    public record PageView(String view, String htmlLang, String path, String title, String description,
+    public record PageView(String pageId, String view, String htmlLang, String path, String title, String description,
                            JsonNode blocks, Instant publishedAt, List<Alternate> alternates,
                            List<LanguageLink> languageLinks, String easyHref, String normalHref) {
     }

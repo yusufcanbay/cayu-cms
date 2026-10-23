@@ -2,7 +2,7 @@
  * Menu (main menu, footer) and website settings. Every test puts the demo state back.
  */
 import { test, expect } from '@playwright/test';
-import { loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite } from '../support/api.js';
+import { deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite, uniqueSlug } from '../support/api.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -16,8 +16,10 @@ test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) 
         await entry.getByLabel('Ziel').selectOption('url');
         await entry.getByLabel('Link', { exact: true }).fill('https://example.org/verband');
         await entry.getByLabel('Beschriftung DE', { exact: true }).fill('Ärzteverband');
-        // move it to the top
-        await entry.getByRole('button', { name: /Eintrag 2 nach oben/ }).click();
+        // move it to the top, however many entries the footer already has
+        for (let number = before.length + 1; number > 1; number--) {
+            await footer.getByRole('button', { name: `Eintrag ${number} nach oben` }).click();
+        }
         await footer.getByRole('button', { name: 'Fußzeile speichern' }).click();
         await expect(page.getByText('Fußzeile ist gespeichert.')).toBeVisible();
 
@@ -105,7 +107,7 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
                 // the menu can always be reached: as a list or behind the menu button
                 const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
                 if (!(await menu.getByRole('link', { name: 'Kontakt' }).first().isVisible())) {
-                    await menu.getByText('Menü').click();
+                    await menu.getByText('Menü', { exact: true }).click();
                 }
                 await expect(menu.getByRole('link', { name: 'Kontakt' }).first()).toBeVisible();
             }
@@ -114,4 +116,26 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
         await saveDesign(before);
     }
     expect(Object.values(found).flat()).toEqual([]);
+});
+
+test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
+    const title = `E2E Menü ${uniqueSlug('m')}`;
+    const before = await loadMenu('MAIN');
+    try {
+        await page.goto('/admin/pages');
+        await page.getByRole('button', { name: 'Neue Seite' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
+        await dialog.getByLabel('Titel').fill(title);
+        const slug = await dialog.getByLabel('Adresse').inputValue();
+        await dialog.getByRole('button', { name: 'Anlegen' }).click();
+        await expect(page.getByText(`„${title}“ ist angelegt.`)).toBeVisible();
+        await page.getByRole('row', { name: new RegExp(title) }).getByRole('button', { name: `„${title}“ veröffentlichen` }).click();
+        await expect(page.getByRole('row', { name: new RegExp(title) }).getByText('Veröffentlicht', { exact: true })).toBeVisible();
+
+        const home = await (await request.get('/')).text();
+        expect(home).toContain(`href="/${slug}/">${title}</a>`);
+        await deletePage((await findPageBySlug(slug)).id);
+    } finally {
+        await saveMenu('MAIN', before.filter((item) => !item.labels.de?.startsWith('E2E')));
+    }
 });

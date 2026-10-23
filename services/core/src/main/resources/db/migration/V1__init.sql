@@ -78,6 +78,18 @@ CREATE TABLE page_revision (
 
 CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);
 
+-- Forms (contact, appointment request …). definition = {"fields": [...], "consentPageId", "submitLabel", "successMessage"};
+-- texts per view. Submissions are only mailed to recipient_email, never stored.
+CREATE TABLE form (
+    id              UUID          PRIMARY KEY,
+    name            VARCHAR(100)  NOT NULL,
+    recipient_email VARCHAR(254)  NOT NULL,
+    definition      JSONB         NOT NULL,
+    date_created    TIMESTAMPTZ,
+    date_modified   TIMESTAMPTZ,
+    version         BIGINT        NOT NULL DEFAULT 0
+);
+
 -- Uploaded images/PDFs; the files live on disk (<media dir>/<id>, <id>-<width>).
 -- variants = {"sizes": [{"width": 480, "height": 320}, ...]}, alt_texts per view: {"de": "...", "en": "..."}
 CREATE TABLE media (

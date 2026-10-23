@@ -43,6 +43,13 @@ services:
       CAYU_SESSION_KEY: ${CAYU_SESSION_KEY:-}
       # Optional token for scripts — empty = off
       CAYU_ADMIN_TOKEN: ${CAYU_ADMIN_TOKEN:-}
+      # Mail for forms (SMTP). CAYU_MAIL_MOCK=true only locally: mails then only appear in the log
+      CAYU_SMTP_HOST: ${CAYU_SMTP_HOST:-localhost}
+      CAYU_SMTP_PORT: ${CAYU_SMTP_PORT:-587}
+      CAYU_SMTP_USER: ${CAYU_SMTP_USER:-}
+      CAYU_SMTP_PASSWORD: ${CAYU_SMTP_PASSWORD:-}
+      CAYU_MAIL_FROM: ${CAYU_MAIL_FROM:-website@localhost}
+      CAYU_MAIL_MOCK: ${CAYU_MAIL_MOCK:-false}
     volumes:
       - site:/srv/site
       - media:/srv/media

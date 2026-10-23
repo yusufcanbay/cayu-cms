@@ -20,3 +20,4 @@ export const loadPage       = (id)       => get(`/api/admin/pages/${id}`).then(r
 export const savePage       = (id, body) => put(`/api/admin/pages/${id}`, body).then(r => r.data);
 export const loadPreview    = (id, view) => get(`/api/admin/pages/${id}/preview?view=${encodeURIComponent(view)}`).then(r => r.data);
 export const loadComponents = ()         => get('/api/admin/components').then(r => r.data);
+export const loadForms      = ()         => get('/api/admin/forms').then(r => r.data);
