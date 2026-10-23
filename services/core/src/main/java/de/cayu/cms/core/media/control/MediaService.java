@@ -1,0 +1,177 @@
+package de.cayu.cms.core.media.control;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.github.f4b6a3.uuid.UuidCreator;
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.media.boundary.MediaDto;
+import de.cayu.cms.core.media.boundary.MediaUpdateDto;
+import de.cayu.cms.core.media.entity.Media;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Upload (check, prepare, store), alt texts, delete. Image work and file I/O run on a worker thread; the database
+ * work on the request's Vert.x context.
+ */
+@ApplicationScoped
+public class MediaService {
+
+    private static final String AUDIT_TYPE = "Media";
+
+    @Inject
+    MediaRepository mediaRepository;
+
+    @Inject
+    MediaStorage mediaStorage;
+
+    @Inject
+    PageRepository pageRepository;
+
+    @Inject
+    SiteSettingsService siteSettingsService;
+
+    @Inject
+    AuditService auditService;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    @WithTransaction
+    public Uni<List<MediaDto>> findAll() {
+        return this.mediaRepository.find("order by id desc").list().map(list -> list.stream().map(this::toDto).toList());
+    }
+
+    @WithTransaction
+    public Uni<MediaDto> findById(final UUID id) {
+        return this.find(id).map(this::toDto);
+    }
+
+    public Uni<MediaDto> upload(final byte[] bytes, final String fileName) {
+        final Context context = Vertx.currentContext();
+        final UUID id = UuidCreator.getTimeOrderedEpoch();
+        return Uni.createFrom().item(() -> {
+                    final MediaProcessor.Prepared prepared = MediaProcessor.prepare(bytes);
+                    this.mediaStorage.write(id, prepared);
+                    return prepared;
+                })
+                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
+                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
+                .flatMap(prepared -> Panache.withTransaction(() -> {
+                    final Media media = new Media();
+                    media.setId(id);
+                    media.setFileName(MediaProcessor.baseName(fileName) + "." + prepared.extension());
+                    media.setMimeType(prepared.mimeType());
+                    media.setSizeBytes(prepared.original().length);
+                    media.setWidth(prepared.width());
+                    media.setHeight(prepared.height());
+                    media.setVariants(this.variantsJson(prepared));
+                    media.setAltTexts(this.objectMapper.createObjectNode());
+                    return this.mediaRepository.persist(media)
+                            .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id));
+                }))
+                .onFailure().call(failure -> Uni.createFrom().item(() -> {
+                    this.mediaStorage.delete(id);
+                    return null;
+                }).runSubscriptionOn(Infrastructure.getDefaultWorkerPool()))
+                .invoke(media -> Log.infof("medium %s uploaded (%s)", id, media.getMimeType()))
+                .map(this::toDto);
+    }
+
+    /** Name and alt texts; alt texts only for language views switched on for the site. */
+    @WithTransaction
+    public Uni<MediaDto> update(final UUID id, final MediaUpdateDto dto) {
+        return this.siteSettingsService.languages()
+                .invoke(languages -> {
+                    if (!languages.views().containsAll(dto.altTexts().keySet())) {
+                        throw ApiErrors.badRequest("media.languageNotEnabled");
+                    }
+                })
+                .flatMap(languages -> this.find(id))
+                .invoke(media -> {
+                    final String extension = media.getFileName().substring(media.getFileName().lastIndexOf('.') + 1);
+                    media.setFileName(MediaProcessor.baseName(dto.fileName()) + "." + extension);
+                    final ObjectNode altTexts = this.objectMapper.createObjectNode();
+                    dto.altTexts().forEach((view, text) -> {
+                        if (!text.isBlank()) {
+                            altTexts.put(view, text.strip());
+                        }
+                    });
+                    media.setAltTexts(altTexts);
+                })
+                .call(media -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id))
+                .map(this::toDto);
+    }
+
+    /** Refused while a page (draft or published state) still uses the medium. */
+    @WithTransaction
+    public Uni<Void> delete(final UUID id) {
+        final String needle = id.toString();
+        return this.find(id)
+                .call(media -> this.pageRepository.listAll().invoke(pages -> {
+                    final boolean used = pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
+                            || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)));
+                    if (used) {
+                        throw ApiErrors.conflict("media.inUse");
+                    }
+                }))
+                .call(media -> this.mediaRepository.delete(media))
+                .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
+                .replaceWithVoid();
+    }
+
+    /** Removes the files — after the transaction of {@link #delete}, never inside it (blocking I/O on a worker). */
+    public Uni<Void> deleteFiles(final UUID id) {
+        return Uni.createFrom().item(() -> {
+            this.mediaStorage.delete(id);
+            return (Void) null;
+        }).runSubscriptionOn(Infrastructure.getDefaultWorkerPool());
+    }
+
+    private Uni<Media> find(final UUID id) {
+        return this.mediaRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
+    }
+
+    /** {@code {"sizes": [{"width": 480, "height": 320}, ...]}} — an object, Hibernate Reactive binds no JSON arrays. */
+    private JsonNode variantsJson(final MediaProcessor.Prepared prepared) {
+        final ObjectNode variants = this.objectMapper.createObjectNode();
+        final ArrayNode sizes = variants.putArray("sizes");
+        prepared.variants().forEach(variant -> sizes.addObject()
+                .put("width", variant.width())
+                .put("height", variant.height()));
+        return variants;
+    }
+
+    private MediaDto toDto(final Media media) {
+        final List<Integer> variants = new ArrayList<>();
+        if (media.getVariants() != null) {
+            media.getVariants().path("sizes").forEach(variant -> variants.add(variant.path("width").asInt()));
+        }
+        final Map<String, String> altTexts = new LinkedHashMap<>();
+        if (media.getAltTexts() != null) {
+            media.getAltTexts().properties().forEach(entry -> altTexts.put(entry.getKey(), entry.getValue().asText()));
+        }
+        return new MediaDto(media.getId(), media.getFileName(), media.getMimeType(), media.getSizeBytes(),
+                media.getWidth(), media.getHeight(), variants, altTexts, media.getDateCreated());
+    }
+}

@@ -8,7 +8,9 @@
       <div class="cayu-text"{edit.field('text')}>{data.text.or('').tr(view).raw}</div>
     </div>
 {#if data.image}
-    <img class="cayu-text-image__image" src="{data.image.src}" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy">
+    <img class="cayu-text-image__image" src="{data.image.src}" srcset="{data.image.srcset}" sizes="(min-width: 48rem) 36rem, 100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy"{edit.field('image')}>
+{#else if edit.active}
+    <div class="cayu-edit-image-placeholder"{edit.field('image')}></div>
 {/if}
   </div>
 </section>

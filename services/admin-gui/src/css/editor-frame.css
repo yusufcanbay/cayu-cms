@@ -143,3 +143,30 @@
 .cayu-rich-toolbar__button--italic {
     font-style: italic;
 }
+
+/* Images: click (or Enter) to choose another one; empty image fields show a placeholder */
+.cayu-edit-media {
+    cursor: pointer;
+}
+
+.cayu-edit-media:hover,
+.cayu-edit-media:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.cayu-edit-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    border: 2px dashed var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-edit-image-placeholder::after {
+    content: attr(data-label);
+    font: var(--md-sys-typescale-label-large);
+}

@@ -133,8 +133,12 @@ public class SiteModelLoader {
         }
         final Map<String, MediaFile> mediaFiles = new LinkedHashMap<>();
         for (final Media medium : media) {
+            final List<Integer> widths = new ArrayList<>();
+            if (medium.getVariants() != null) {
+                medium.getVariants().path("sizes").forEach(variant -> widths.add(variant.path("width").asInt()));
+            }
             mediaFiles.put(medium.getId().toString(), new MediaFile(medium.getId().toString(), medium.getFileName(),
-                    medium.getWidth(), medium.getHeight(), medium.getAltTexts()));
+                    medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths, medium.getAltTexts()));
         }
         final String name = this.text(site, "name");
         final String theme = this.text(site, "theme");

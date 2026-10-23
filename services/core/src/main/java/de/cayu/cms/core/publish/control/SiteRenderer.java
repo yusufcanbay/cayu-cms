@@ -61,6 +61,7 @@ public class SiteRenderer {
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern THEME_ID = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
+    private static final int SRC_MAX_WIDTH = 1600;
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
     private static final List<String> DESIGN_SYSTEM_ASSETS = List.of(
@@ -258,8 +259,8 @@ public class SiteRenderer {
                 return;
             }
             final MediaFile file = media.get(value.asText());
-            if (file == null) {
-                Log.warnf("medium %s not found, image left out", value.asText());
+            if (file == null || !file.isImage()) {
+                Log.warnf("medium %s not found or not an image, image left out", value.asText());
                 data.putNull(name);
                 return;
             }
@@ -269,7 +270,8 @@ public class SiteRenderer {
                 alt = this.textIn(file.altTexts(), view);
             }
             final ObjectNode resolved = data.putObject(name);
-            resolved.put("src", mode.mediaBase() + file.id() + "/" + this.safeFileName(file.fileName()));
+            resolved.put("src", this.mediaUrl(mode, file, this.srcWidth(file)));
+            resolved.put("srcset", this.srcset(mode, file));
             resolved.put("alt", alt);
             if (file.width() != null && file.height() != null) {
                 resolved.put("width", file.width());
@@ -279,6 +281,38 @@ public class SiteRenderer {
                 resolved.putNull("height");
             }
         });
+    }
+
+    /** Width used for {@code src}: the largest version up to 1600 px (null = the original). */
+    private Integer srcWidth(final MediaFile file) {
+        if (file.width() != null && file.width() <= SRC_MAX_WIDTH) {
+            return null;
+        }
+        return file.variantWidths().stream().filter(width -> width <= SRC_MAX_WIDTH).max(Integer::compare).orElse(null);
+    }
+
+    /** All versions with their widths — the browser picks the one that fits. */
+    private String srcset(final Mode mode, final MediaFile file) {
+        final List<String> entries = new ArrayList<>();
+        file.variantWidths().stream().sorted().forEach(width -> entries.add(this.mediaUrl(mode, file, width) + " " + width + "w"));
+        if (file.width() != null) {
+            entries.add(this.mediaUrl(mode, file, null) + " " + file.width() + "w");
+        }
+        return String.join(", ", entries);
+    }
+
+    /** {@code /media/<id>/<name>.jpg} or {@code /media/<id>/<name>-960.jpg} */
+    private String mediaUrl(final Mode mode, final MediaFile file, final Integer width) {
+        return mode.mediaBase() + file.id() + "/" + this.fileName(file, width);
+    }
+
+    private String fileName(final MediaFile file, final Integer width) {
+        final String safe = this.safeFileName(file.fileName());
+        if (width == null) {
+            return safe;
+        }
+        final int dot = safe.lastIndexOf('.');
+        return dot < 0 ? safe + "-" + width : safe.substring(0, dot) + "-" + width + safe.substring(dot);
     }
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
@@ -304,12 +338,18 @@ public class SiteRenderer {
         return base != null && base.isTextual() ? base.asText() : "";
     }
 
+    /** Original and all versions of a used medium. */
     private void copyMedia(final MediaFile file, final Map<String, byte[]> files) {
-        final Path source = this.mediaConfig.dir().toAbsolutePath().resolve(file.id());
-        try {
-            files.put("media/" + file.id() + "/" + this.safeFileName(file.fileName()), Files.readAllBytes(source));
-        } catch (final IOException e) {
-            Log.warnf("file of medium %s missing (%s), not copied", file.id(), source);
+        final Path dir = this.mediaConfig.dir().toAbsolutePath();
+        final List<Integer> widths = new ArrayList<>(file.variantWidths());
+        widths.add(null);
+        for (final Integer width : widths) {
+            final Path source = dir.resolve(width == null ? file.id() : file.id() + "-" + width);
+            try {
+                files.put("media/" + file.id() + "/" + this.fileName(file, width), Files.readAllBytes(source));
+            } catch (final IOException e) {
+                Log.warnf("file of medium %s missing (%s), not copied", file.id(), source);
+            }
         }
     }
 

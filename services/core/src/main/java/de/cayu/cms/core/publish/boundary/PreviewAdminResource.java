@@ -1,6 +1,6 @@
 package de.cayu.cms.core.publish.boundary;
 
-import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.SiteModelLoader;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -17,9 +17,9 @@ import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -32,6 +32,7 @@ public class PreviewAdminResource {
     /** Only the design-system files the theme uses — nothing else from the classpath. */
     private static final Pattern DESIGN_SYSTEM_ASSET =
             Pattern.compile("^design-system/(css/tokens\\.css|fonts/[A-Za-z0-9._-]+\\.woff2)$");
+    private static final Pattern VARIANT = Pattern.compile("^.+-(\\d{2,5})\\.[a-z]{3,4}$");
     private static final Map<String, String> CONTENT_TYPES = Map.of(
             "css", "text/css; charset=utf-8",
             "woff2", "font/woff2");
@@ -43,7 +44,7 @@ public class PreviewAdminResource {
     MediaRepository mediaRepository;
 
     @Inject
-    MediaConfig mediaConfig;
+    MediaStorage mediaStorage;
 
     @GET
     @Path("/assets/{path: .+}")
@@ -62,24 +63,19 @@ public class PreviewAdminResource {
         return Uni.createFrom().item(this.classpathAsset(path, path.substring(path.lastIndexOf('.') + 1)));
     }
 
+    /** Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version. */
     @GET
     @Path("/media/{id}/{name}")
     @WithSession
     public Uni<Response> media(@PathParam("id") final UUID id, @PathParam("name") final String name) {
+        final Matcher variant = VARIANT.matcher(name);
+        final Integer width = variant.matches() ? Integer.valueOf(variant.group(1)) : null;
         return this.mediaRepository.findById(id)
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(medium -> {
-                    final java.nio.file.Path file = this.mediaConfig.dir().toAbsolutePath().resolve(id.toString());
-                    if (!Files.isRegularFile(file)) {
-                        throw new NotFoundException();
-                    }
-                    try {
-                        return Response.ok(Files.readAllBytes(file), medium.getMimeType()).build();
-                    } catch (final IOException e) {
-                        throw new UncheckedIOException(e);
-                    }
-                });
+                .map(medium -> this.mediaStorage.read(id, width)
+                        .map(bytes -> Response.ok(bytes, medium.getMimeType()).build())
+                        .orElseThrow(NotFoundException::new));
     }
 
     private Response classpathAsset(final String resource, final String extension) {

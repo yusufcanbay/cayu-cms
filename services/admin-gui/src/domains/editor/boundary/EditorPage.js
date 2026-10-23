@@ -12,6 +12,7 @@ import { moveBlock, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
+import { pickMedia } from '../../media/boundary/MediaPicker.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -153,7 +154,7 @@ class EditorPage extends BaseElement {
             missing: page.views[view]?.missing,
             label: (key, values) => get(key, values),
             onChange: (blockId, path, value) => this._onText(blockId, path, value),
-            onAction: (action, blockId) => this._onAction(action, blockId),
+            onAction: (action, blockId, path) => this._onAction(action, blockId, path),
             onLink: () => promptDialog({
                 title: get('editor.link'), label: get('fields.link'), hint: get('fieldHints.url'),
                 confirmLabel: get('editor.linkInsert'),
@@ -171,11 +172,13 @@ class EditorPage extends BaseElement {
 
     // ── Component actions ─────────────────────────────────────────────────────
 
-    async _onAction(action, blockId) {
+    async _onAction(action, blockId, path) {
         const blocks = this.state.page.content.blocks;
         const index = blocks.findIndex(b => b.id === blockId);
         const block = blocks[index];
-        if (action === 'up' || action === 'down') {
+        if (action === 'media') {
+            await this._chooseImage(block, path);
+        } else if (action === 'up' || action === 'down') {
             if (moveBlock(blocks, index, action === 'up' ? -1 : 1)) {
                 await this._saveAndRefresh();
                 this.frameEditor?.scrollTo(blockId);
@@ -195,6 +198,15 @@ class EditorPage extends BaseElement {
             this.querySelector('.cayu-editor__panel h2')?.focus();
         } else if (action === 'insert') {
             await this._insert(index + 1);
+        }
+    }
+
+    async _chooseImage(block, path) {
+        const mediaId = await pickMedia({ language: this.state.site.defaultLanguage });
+        if (mediaId) {
+            writeValue(block, this.state.schemas[block.type], path, this.state.view, mediaId);
+            await this._saveAndRefresh();
+            this.triggerViewUpdate();
         }
     }
 
@@ -295,6 +307,7 @@ class EditorPage extends BaseElement {
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
                 ${blockPanel({
                     block, schema: schemas[block.type], view, inlinePaths,
+                    onChooseImage: (path) => this._chooseImage(block, path),
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),
                 })}`;

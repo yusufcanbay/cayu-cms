@@ -94,6 +94,10 @@ export class FrameEditor {
     _prepareField(element, block, schema) {
         const path = element.dataset.cayuField;
         const field = fieldSchema(schema, path);
+        if (field?.kind === 'media') {
+            this._prepareMedia(element, block, path);
+            return;
+        }
         if (!field || !['text', 'multiline', 'richtext'].includes(field.kind)) {
             return;
         }
@@ -138,6 +142,28 @@ export class FrameEditor {
             element.addEventListener('focus', () => this._showRichToolbar(element));
             element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
         }
+    }
+
+    /** Images (or their placeholder) open the image chooser — by click, Enter or Space. */
+    _prepareMedia(element, block, path) {
+        const { label } = this.options;
+        const text = label(element.tagName === 'IMG' ? 'editor.changeImage' : 'editor.chooseImage');
+        element.setAttribute('role', 'button');
+        element.setAttribute('tabindex', '0');
+        element.setAttribute('aria-label', text);
+        element.dataset.label = text;
+        element.classList.add('cayu-edit-media');
+        const choose = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('media', block.id, path);
+        };
+        element.addEventListener('click', choose);
+        element.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                choose(e);
+            }
+        });
     }
 
     _createRichToolbar() {

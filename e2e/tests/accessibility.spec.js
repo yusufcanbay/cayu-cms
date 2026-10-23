@@ -44,6 +44,12 @@ test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
     expect(found).toEqual({ pageList: [], newPageDialog: [] });
 });
 
+test('mediaLibraryHasNoAccessibilityViolations', async ({ page }) => {
+    await page.goto('/admin/media');
+    await expect(page.getByRole('heading', { level: 1, name: 'Medien' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+});
+
 test('editorHasNoAccessibilityViolations', async ({ page }) => {
     await page.goto('/admin/pages');
     await page.getByRole('link', { name: 'Willkommen', exact: true }).click();

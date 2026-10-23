@@ -35,7 +35,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | Paket | Aufgabe |
 |---|---|
 | `content` | Seiten, Beiträge, Blöcke (Entwurf / veröffentlicht) |
-| `media` | Upload, Prüfung (nur Bildformate/PDF, Magic-Bytes statt Dateiendung), Verkleinern, WebP |
+| `media` | Upload, Prüfung (Magic-Bytes), neu kodieren, Versionen für `srcset`, Alt-Texte pro Sprache |
 | `navigation` | Menü, Footer |
 | `setting` | Website-Einstellungen als Schlüssel/Wert (`site_setting`) |
 | `design` | Logo, Farben, Schrift, gewählte Vorlage → erzeugt `tokens.css` der Website |
@@ -211,6 +211,22 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - **Eine h1 pro Seite**: steht ein Hero oben, ist seine Überschrift die h1 und der Seitentitel entfällt;
   sonst ist der Seitentitel die h1. Templates bekommen dafür `first`.
 
+### Medien (`media`)
+
+- `POST /api/admin/media` (multipart `file`, max. 20 MB). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF —
+  SVG und alles andere wird abgelehnt, egal wie die Datei heißt.
+- Bilder werden dekodiert und neu kodiert (entfernt Metadaten wie GPS und alles Versteckte), nach EXIF-Orientierung
+  aufgerichtet, ohne Transparenz als JPEG (Qualität 0,85), mit Transparenz als PNG. Mehr als 40 Megapixel → vor dem
+  Dekodieren abgelehnt. Versionen 480/960/1600 px (nur kleiner als das Original). PDFs werden nie geöffnet.
+- Lesen über TwelveMonkeys (WebP, robustes JPEG). **WebP schreiben** braucht eine native Bibliothek — bewusst
+  später; Daten und API ändern sich dafür nicht.
+- Ablage: `<cayu.media.dir>/<id>` und `<id>-<breite>`; `variants = {"sizes": [{"width", "height"}]}`.
+- Website: `/media/<id>/<name>.jpg` + `<name>-960.jpg`; `src` = größte Version bis 1600 px, `srcset` mit allen,
+  `sizes` passend zur Komponente. Alt-Text: eigenes `alt`-Feld des Blocks, sonst der des Mediums (pro Sprache).
+- Löschen nur, wenn keine Seite (Entwurf oder veröffentlicht) das Medium nutzt (`409 media.inUse`).
+- Admin: Medien-Seite (Upload per Knopf oder Drag & Drop, „Alt-Text fehlt“, Details mit Alt-Text pro Sprache),
+  Bildauswahl im Editor (Klick aufs Bild/den Platzhalter oder in der Seitenleiste, Upload direkt im Dialog).
+
 ## Sicherheit
 
 - **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher
@@ -219,7 +235,7 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - **Admin** unter `/admin` + `/api/admin/*`, per Caddy optional auf interne IPs/VPN beschränkbar
 - **Login** nur Passkeys (Passwort höchstens als Notfall-Fallback beim Einrichten)
 - **Uploads**: Typ über Magic-Bytes prüfen, Bilder neu kodieren (entfernt Metadaten und eingebetteten
-  Code), SVG nur bereinigt oder gar nicht, Ablage außerhalb von ausführbaren Pfaden
+  Code), kein SVG, Pixel-Grenze gegen „Pixelbomben“, Ablage außerhalb von ausführbaren Pfaden
 - **HTML im Editor**: nur erlaubte Auszeichnungen (Allowlist-Sanitizer), keine Script-/Event-Attribute
 - **Header**: strikte CSP, HSTS, X-Content-Type-Options über Caddy
 - **Keine externen Ressourcen** in erzeugten Seiten (prüfbar per E2E-Test)

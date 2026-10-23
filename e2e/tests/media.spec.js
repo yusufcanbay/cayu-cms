@@ -1,0 +1,65 @@
+/*
+ * Media library and choosing images in the editor.
+ */
+import { test, expect } from '@playwright/test';
+import { png } from '../support/images.js';
+import { createPageWith, deleteMedia, deletePage, findMediaByName, loadPage, uniqueSlug } from '../support/api.js';
+
+test('imageIsUploadedDescribedAndDeleted', async ({ page }) => {
+    const name = uniqueSlug('e2e-bild');
+    await page.goto('/admin/media');
+    await page.getByLabel('Hochladen').setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: png(1200, 800) });
+    await expect(page.getByText('1 Datei(en) hochgeladen.')).toBeVisible();
+
+    // no alpha → stored as JPEG; the card says the alt text is missing
+    const card = page.getByRole('button', { name: new RegExp(`${name}\\.jpg`) });
+    await expect(card.getByText('Alt-Text fehlt')).toBeVisible();
+
+    await card.click();
+    const dialog = page.getByRole('dialog', { name: 'Medium bearbeiten' });
+    await expect(dialog.getByText('1200 × 800 px')).toBeVisible();
+    await dialog.getByLabel('Bildbeschreibung (Alt-Text) DE', { exact: true }).fill('Blaue Fläche');
+    await dialog.getByRole('button', { name: 'Speichern' }).click();
+    await expect(page.getByText(`„${name}.jpg“ ist gespeichert.`)).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`${name}\\.jpg`) }).getByText('Alt-Text fehlt')).toHaveCount(0);
+
+    await page.getByRole('button', { name: new RegExp(`${name}\\.jpg`) }).click();
+    await page.getByRole('dialog', { name: 'Medium bearbeiten' }).getByRole('button', { name: 'Löschen' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+    await expect(page.getByText(`„${name}.jpg“ ist gelöscht.`)).toBeVisible();
+});
+
+test('fileWithWrongContentIsRefused', async ({ page }) => {
+    await page.goto('/admin/media');
+    await page.getByLabel('Hochladen').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload="alert(1)"/>') });
+    await expect(page.getByRole('alert')).toContainText('logo.png: Nur JPEG-, PNG-, WebP-Bilder und PDF sind erlaubt.');
+});
+
+test('imageIsChosenInTheEditorAndPublishedWithSizes', async ({ page, request }) => {
+    const name = uniqueSlug('e2e-editorbild');
+    const created = await createPageWith(uniqueSlug('e2e-bildseite'), { de: { title: 'Bildseite' } },
+        [{ type: 'image', id: 'img', data: {} }]);
+    let mediaId = null;
+    try {
+        await page.goto(`/admin/pages/${created.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+        await frame.getByRole('button', { name: 'Bild auswählen' }).click();
+
+        const picker = page.getByRole('dialog', { name: 'Bild auswählen' });
+        await picker.getByLabel('Hochladen').setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: png(1200, 800) });
+        await expect(frame.getByRole('button', { name: 'Bild ändern' })).toBeVisible();
+        mediaId = (await findMediaByName(`${name}.jpg`)).id;
+        expect((await loadPage(created.id)).content.blocks[0].data.image).toBe(mediaId);
+
+        await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+        await expect(page.getByText('Veröffentlicht: DE.')).toBeVisible();
+        const html = await (await request.get(`/${created.translations.de.slug}/`)).text();
+        expect(html).toContain(`srcset="/media/${mediaId}/${name}-480.jpg 480w, /media/${mediaId}/${name}-960.jpg 960w, /media/${mediaId}/${name}.jpg 1200w"`);
+        expect((await request.get(`/media/${mediaId}/${name}-480.jpg`)).status()).toBe(200);
+    } finally {
+        await deletePage(created.id);
+        if (mediaId) {
+            await deleteMedia(mediaId);
+        }
+    }
+});

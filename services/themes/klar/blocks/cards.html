@@ -8,7 +8,9 @@
 {#for item in data.items.orEmpty}
       <li class="cayu-card">
 {#if item.image}
-        <img class="cayu-card__image" src="{item.image.src}" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy">
+        <img class="cayu-card__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('items', item_index, 'image')}>
+{#else if edit.active}
+        <div class="cayu-edit-image-placeholder"{edit.field('items', item_index, 'image')}></div>
 {/if}
 {#if heading}
         <h3 class="cayu-card__title"{edit.field('items', item_index, 'title')}>{item.title.or('').tr(view)}</h3>

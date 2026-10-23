@@ -6,7 +6,8 @@ import { readValue, writeValue } from '../control/EditorModel.js';
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
  * choices, list entries, design options, "show in". Generated from the component schema.
  *
- * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, onChange() }
+ * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, onChange(),
+ *        onChooseImage(path) }
  */
 
 const INPUT_TYPES = { url: 'text', email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
@@ -26,8 +27,9 @@ function control(ctx, path, name, field) {
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
     const hintId = `${id}-hint`;
-    const hint = get(`fieldHints.${field.kind}`);
-    const hasHint = hint !== `[fieldHints.${field.kind}]`;
+    const hintKey = name === 'alt' ? 'fieldHints.alt' : `fieldHints.${field.kind}`;
+    const hint = get(hintKey);
+    const hasHint = hint !== `[${hintKey}]`;
     const set = (newValue) => {
         writeValue(block, schema, path, view, newValue);
         ctx.onChange();
@@ -36,8 +38,14 @@ function control(ctx, path, name, field) {
     if (field.kind === 'media') {
         return html`
             <div class="pf-field">
-                <span class="pf-field__label">${get(`fields.${name}`)}</span>
-                <span class="pf-field__hint">${get('editor.mediaLater')}</span>
+                <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
+                ${value ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
+                <div class="cayu-panel__actions">
+                    <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label"
+                        @click="${() => ctx.onChooseImage(path)}">${get(value ? 'editor.changeImage' : 'editor.chooseImage')}</button>
+                    ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${id}-label"
+                        @click="${() => set(null)}">${get('editor.removeImage')}</button>` : ''}
+                </div>
             </div>`;
     }
     if (field.kind === 'boolean') {

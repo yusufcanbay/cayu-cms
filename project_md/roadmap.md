@@ -35,7 +35,8 @@ Stand: 2026-10-23
 - [x] Editor direkt in der Seite (iframe, Sprachumschalter, fehlende Texte, Komponenten-Leiste, Seitenleiste, Autosave)
 - [ ] Komponenten per Drag & Drop verschieben (Sortable.js) — ↑ ↓ gibt es schon
 - [ ] Versionen im Editor anzeigen und wiederherstellen
-- [ ] Medienverwaltung (Upload, Verkleinern, WebP, Alt-Texte)
+- [x] Medienverwaltung (Upload mit Magic-Bytes, neu kodieren, EXIF-Drehung, Versionen + srcset, Alt-Texte pro Sprache, Bildauswahl im Editor)
+- [ ] WebP-Ausgabe (native libwebp)
 - [ ] Menü + Footer
 - [ ] Design-Einstellungen (Logo, Farben, Schrift, Vorlage)
 

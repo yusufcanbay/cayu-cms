@@ -10,7 +10,7 @@ COPY build/quarkus-app/quarkus/ quarkus/
 # Folders for the generated website and the media — owned by the app user, so fresh Docker volumes are writable
 RUN mkdir -p /srv/site /srv/media && chown -R 1001:1001 /srv/site /srv/media
 
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Djava.awt.headless=true -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
 ENV CAYU_SITE_DIR=/srv/site
 ENV CAYU_MEDIA_DIR=/srv/media
 

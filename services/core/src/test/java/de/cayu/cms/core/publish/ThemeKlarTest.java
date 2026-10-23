@@ -179,7 +179,8 @@ class ThemeKlarTest {
         this.publish(id);
 
         final String german = this.read("klar-bild/index.html");
-        assertThat(german).contains("<img src=\"/media/" + mediaId + "/praxis-team.jpg\" alt=\"Unser Team\" width=\"800\" height=\"600\" loading=\"lazy\">");
+        assertThat(german).contains("<img src=\"/media/" + mediaId + "/praxis-team.jpg\" srcset=\"/media/" + mediaId
+                + "/praxis-team.jpg 800w\" sizes=\"(min-width: 48rem) 48rem, 100vw\" alt=\"Unser Team\" width=\"800\" height=\"600\" loading=\"lazy\">");
         assertThat(german).contains("<figcaption class=\"cayu-image__caption\">Das Team 2026</figcaption>");
         // own alt text of the block wins
         assertThat(german).contains("alt=\"Eigener Alt-Text\"");

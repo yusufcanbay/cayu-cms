@@ -40,3 +40,8 @@ export const createPageWith = (slug, translations, blocks) => {
 };
 
 export const loadPage = (id) => call('GET', `/api/admin/pages/${id}`);
+
+export const deleteMedia = (id) => call('DELETE', `/api/admin/media/${id}`);
+
+export const findMediaByName = async (fileName) =>
+    (await call('GET', '/api/admin/media')).find((media) => media.fileName === fileName) ?? null;

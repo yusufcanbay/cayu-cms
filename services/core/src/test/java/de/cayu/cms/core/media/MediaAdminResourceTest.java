@@ -1,0 +1,105 @@
+package de.cayu.cms.core.media;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@QuarkusTest
+class MediaAdminResourceTest {
+
+    private static final String MEDIA = "/api/admin/media";
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @BeforeEach
+    void enableLanguages() {
+        TestSettings.siteWithLanguages();
+    }
+
+    @Test
+    void uploadedPhotoGetsVersionsAndIsListed() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(1200, 800)), "Praxis Team.JPG")
+                .then().statusCode(201)
+                .body("fileName", is("praxis-team.jpg"))
+                .body("mimeType", is("image/jpeg"))
+                .body("width", is(1200))
+                .body("variants", contains(480, 960))
+                .extract().path("id");
+
+        given().when().get(MEDIA).then().statusCode(200).body("id", hasItem(id));
+        final byte[] small = given().queryParam("w", 480).when().get(MEDIA + "/" + id + "/file")
+                .then().statusCode(200).contentType("image/jpeg").extract().asByteArray();
+        assertThat(ImageIO.read(new ByteArrayInputStream(small)).getWidth()).isEqualTo(480);
+    }
+
+    @Test
+    void wrongContentIsRefusedWhateverTheName() {
+        this.upload("<svg onload=\"alert(1)\"/>".getBytes(), "logo.png")
+                .then().statusCode(400).body("code", is("media.unsupportedType"));
+        this.upload(TestImages.pngClaiming(50_000, 50_000), "riesig.png")
+                .then().statusCode(400).body("code", is("media.tooManyPixels"));
+    }
+
+    @Test
+    void altTextsPerLanguage() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(100, 50)), "bild.jpg").then().extract().path("id");
+
+        given().contentType(ContentType.JSON)
+                .body(Map.of("fileName", "Unser Team", "altTexts", Map.of("de", " Das Team vor der Praxis ", "en", "The team")))
+                .when().put(MEDIA + "/" + id)
+                .then().statusCode(200)
+                .body("fileName", is("unser-team.jpg"))
+                .body("altTexts.de", is("Das Team vor der Praxis"))
+                .body("altTexts.en", is("The team"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("fileName", "x", "altTexts", Map.of("fr", "Équipe")))
+                .when().put(MEDIA + "/" + id)
+                .then().statusCode(400).body("code", is("media.languageNotEnabled"));
+    }
+
+    @Test
+    void mediumInUseCannotBeDeletedAndWebsiteGetsAllVersions() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(1000, 500)), "Haus.jpg").then().extract().path("id");
+        final Map<String, Object> translation = new HashMap<>();
+        translation.put("slug", "medien-seite");
+        translation.put("title", "Medien");
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", translation), "content", Map.of("blocks", List.of(
+                        Map.of("type", "image", "id", "i1", "data", Map.of("image", id))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
+
+        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/medien-seite/index.html"));
+        assertThat(html).contains("src=\"/media/" + id + "/haus.jpg\"")
+                .contains("srcset=\"/media/" + id + "/haus-480.jpg 480w, /media/" + id + "/haus-960.jpg 960w, /media/" + id + "/haus.jpg 1000w\"");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/media/" + id + "/haus-480.jpg")).exists();
+
+        given().when().delete(MEDIA + "/" + id).then().statusCode(409).body("code", is("media.inUse"));
+        given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+        given().when().delete(MEDIA + "/" + id).then().statusCode(204);
+        given().when().get(MEDIA + "/" + id).then().statusCode(404);
+    }
+
+    private io.restassured.response.Response upload(final byte[] bytes, final String fileName) {
+        return given().multiPart("file", fileName, bytes).when().post(MEDIA);
+    }
+}

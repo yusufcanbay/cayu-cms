@@ -58,6 +58,7 @@ class Sidebar extends BaseElement {
         const isActive = (href) => path === href || path.startsWith(href + '/');
         const items = [
             { href: '/pages', icon: 'file-text', label: get('nav.pages') },
+            { href: '/media', icon: 'photo',     label: get('nav.media') },
         ];
         const overlay = COMPACT.matches && this._expanded;
         return html`

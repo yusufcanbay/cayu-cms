@@ -22,8 +22,13 @@ public record SiteModel(
         Map<String, MediaFile> media
 ) {
 
-    /** An uploaded medium; {@code altTexts} per view. */
-    public record MediaFile(String id, String fileName, Integer width, Integer height, JsonNode altTexts) {
+    /** An uploaded medium; {@code altTexts} per view, {@code variantWidths} = smaller versions. */
+    public record MediaFile(String id, String fileName, String mimeType, Integer width, Integer height,
+                            List<Integer> variantWidths, JsonNode altTexts) {
+
+        public boolean isImage() {
+            return this.mimeType != null && this.mimeType.startsWith("image/");
+        }
     }
 
     /**

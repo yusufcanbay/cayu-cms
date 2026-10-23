@@ -2,7 +2,9 @@
 <div class="cayu-block">
   <figure class="cayu-image cayu-image--{options.width}{#if options.width != 'full'} cayu-container{/if}">
 {#if data.image}
-    <img src="{data.image.src}" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy">
+    <img src="{data.image.src}" srcset="{data.image.srcset}" sizes="{#if options.width == 'normal'}(min-width: 48rem) 48rem, {/if}100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy"{edit.field('image')}>
+{#else}
+    <div class="cayu-edit-image-placeholder"{edit.field('image')}></div>
 {/if}
 {#let caption=data.caption.or('').tr(view)}
 {#if caption || edit.active}

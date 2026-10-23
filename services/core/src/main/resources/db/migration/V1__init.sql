@@ -44,8 +44,8 @@ CREATE TABLE page_revision (
 
 CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);
 
--- Uploaded images/PDFs; the files live on disk, variants lists the generated sizes (WebP).
--- alt_texts per view: {"de": "...", "en": "..."}
+-- Uploaded images/PDFs; the files live on disk (<media dir>/<id>, <id>-<width>).
+-- variants = {"sizes": [{"width": 480, "height": 320}, ...]}, alt_texts per view: {"de": "...", "en": "..."}
 CREATE TABLE media (
     id            UUID          PRIMARY KEY,
     file_name     VARCHAR(255)  NOT NULL,
