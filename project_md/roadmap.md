@@ -16,7 +16,7 @@ Stand: 2026-10-23
 - [x] Datenbank + Flyway `V1__init.sql` (Page, Media, MenuItem, SiteSetting) + Repositories
 - [x] Content-API `/api/admin/pages` (CRUD, Entwurf/Veröffentlicht, Versionen, Protokoll)
 - [ ] Block-Format + Validierung (Text, Überschrift, Bild, Button, Spalten)
-- [ ] Generator: Qute → `site/`, Sitemap, robots.txt
+- [x] Generator: Qute → `site/` (atomar über Releases + Symlink), Sitemap, robots.txt, 404, Sprachen
 - [ ] Erste Vorlage „Klar“ auf Tokens
 
 ## Phase 2 — Admin-Oberfläche

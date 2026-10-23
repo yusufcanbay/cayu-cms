@@ -24,3 +24,11 @@ dependencies {
     testImplementation libs.org.junit.jupiter.engine
     testImplementation libs.org.junit.platform.launcher
 }
+
+// Design tokens + local fonts of the design system are copied into the generated website
+processResources {
+    from('../design-system') {
+        include 'css/tokens.css', 'fonts/*.woff2', 'fonts/OFL.txt'
+        into 'site-assets/design-system'
+    }
+}

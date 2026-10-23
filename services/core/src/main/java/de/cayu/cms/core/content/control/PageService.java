@@ -25,6 +25,7 @@ import jakarta.ws.rs.NotFoundException;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,6 +37,8 @@ public class PageService {
 
     private static final String DEFAULT_LANGUAGE = "de";
     private static final String AUDIT_TYPE = "Page";
+    /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts). */
+    private static final Set<String> RESERVED_PAGE_SLUGS = Set.of("assets", "blog");
 
     @Inject
     PageRepository pageRepository;
@@ -189,6 +192,9 @@ public class PageService {
     }
 
     private Uni<Void> ensureSlugFree(final PageType type, final String language, final String slug, final UUID excludeId) {
+        if (type == PageType.PAGE && RESERVED_PAGE_SLUGS.contains(slug)) {
+            return Uni.createFrom().failure(ApiErrors.badRequest("page.slugReserved"));
+        }
         return this.pageRepository.isSlugTaken(type, language, slug, excludeId)
                 .invoke(taken -> {
                     if (taken) {

@@ -1,0 +1,171 @@
+package de.cayu.cms.core.publish.control;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.publish.control.SiteModel.PublishedPage;
+import io.quarkus.logging.Log;
+import io.quarkus.qute.Engine;
+import io.quarkus.qute.Location;
+import io.quarkus.qute.RawString;
+import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Renders a {@link SiteModel} into the files of the public website (relative path → bytes). Pure function of
+ * the model; all output is escaped by Qute, only rendered blocks are inserted raw.
+ */
+@ApplicationScoped
+public class SiteRenderer {
+
+    private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
+    private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
+    };
+    private static final List<String> ASSETS = List.of(
+            "site.css",
+            "design-system/css/tokens.css",
+            "design-system/fonts/roboto-latin-wght-normal.woff2",
+            "design-system/fonts/roboto-latin-ext-wght-normal.woff2",
+            "design-system/fonts/roboto-cyrillic-wght-normal.woff2",
+            "design-system/fonts/OFL.txt");
+
+    @Inject
+    Engine engine;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @Location("site/layout.html")
+    Template layout;
+
+    @Location("site/sitemap.xml")
+    Template sitemap;
+
+    public Map<String, byte[]> render(final SiteModel model) {
+        final Map<String, byte[]> files = new LinkedHashMap<>();
+        for (final PublishedPage page : model.pages()) {
+            final String file = page.path().substring(1) + "index.html";
+            if (files.containsKey(file)) {
+                Log.warnf("page path %s used twice, second page skipped", page.path());
+                continue;
+            }
+            files.put(file, this.utf8(this.renderPage(model, page)));
+        }
+        files.put("404.html", this.utf8(this.renderNotFound(model)));
+        files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
+        files.put("robots.txt", this.utf8("User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n"));
+        for (final String asset : ASSETS) {
+            files.put("assets/" + asset, this.readAsset(asset));
+        }
+        return files;
+    }
+
+    private String renderPage(final SiteModel model, final PublishedPage page) {
+        return this.layoutInstance(model, page.language(), page.path())
+                .data("notFound", false)
+                .data("title", page.title())
+                .data("description", page.description())
+                .data("canonical", this.baseUrl() + page.path())
+                .data("blocks", this.renderBlocks(page))
+                .render();
+    }
+
+    private String renderNotFound(final SiteModel model) {
+        return this.layoutInstance(model, model.defaultLanguage(), null)
+                .data("notFound", true)
+                .data("title", null)
+                .data("description", null)
+                .data("canonical", null)
+                .data("blocks", List.of())
+                .render();
+    }
+
+    private TemplateInstance layoutInstance(final SiteModel model, final String language, final String currentPath) {
+        final TemplateInstance instance = this.layout.instance()
+                .data("lang", language)
+                .data("siteName", model.siteName())
+                .data("homeHref", SitePaths.home(language, model.defaultLanguage()))
+                .data("currentPath", currentPath)
+                .data("mainMenu", model.mainMenu())
+                .data("footerMenu", model.footerMenu());
+        instance.setLocale(Locale.forLanguageTag(language));
+        return instance;
+    }
+
+    /**
+     * Each block type has its own template {@code site/blocks/<type>.html}. Unknown types and blocks that fail to
+     * render (bad data) are skipped — one broken block must never take the whole website down.
+     */
+    private List<RawString> renderBlocks(final PublishedPage page) {
+        final List<RawString> rendered = new ArrayList<>();
+        for (final JsonNode block : page.blocks()) {
+            final String type = block.path("type").asText();
+            final Template template = BLOCK_TYPE.matcher(type).matches() ? this.engine.getTemplate("site/blocks/" + type) : null;
+            if (template == null) {
+                Log.warnf("block type '%s' has no template, skipped (page %s)", type, page.path());
+                continue;
+            }
+            try {
+                final Map<String, Object> data = this.objectMapper.convertValue(block.path("data"), MAP);
+                final TemplateInstance instance = template.data("data", data != null ? data : Map.of());
+                instance.setLocale(Locale.forLanguageTag(page.language()));
+                rendered.add(new RawString(instance.render()));
+            } catch (final RuntimeException e) {
+                Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
+                        block.path("id").asText(), type, page.path(), e.getMessage());
+            }
+        }
+        return rendered;
+    }
+
+    private String renderSitemap(final SiteModel model) {
+        final List<Map<String, String>> entries = model.pages().stream()
+                .map(page -> {
+                    final Map<String, String> entry = new LinkedHashMap<>();
+                    entry.put("loc", this.baseUrl() + page.path());
+                    entry.put("lastModified", page.publishedAt() == null ? null
+                            : DateTimeFormatter.ISO_LOCAL_DATE.format(page.publishedAt().atZone(ZoneOffset.UTC)));
+                    return entry;
+                })
+                .toList();
+        return this.sitemap.data("entries", entries).render();
+    }
+
+    private String baseUrl() {
+        final String url = this.siteConfig.baseUrl().strip();
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    private byte[] readAsset(final String asset) {
+        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("site-assets/" + asset)) {
+            if (in == null) {
+                throw new IllegalStateException("site asset missing: " + asset);
+            }
+            return in.readAllBytes();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private byte[] utf8(final String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
+    }
+}

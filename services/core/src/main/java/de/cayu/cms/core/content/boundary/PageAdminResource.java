@@ -1,6 +1,8 @@
 package de.cayu.cms.core.content.boundary;
 
 import de.cayu.cms.core.content.control.PageService;
+import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.content.entity.PageType;
 import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
@@ -32,6 +34,9 @@ public class PageAdminResource {
     @Inject
     PageService pageService;
 
+    @Inject
+    SiteGenerator siteGenerator;
+
     @GET
     public Uni<List<PageSummaryDto>> getAll(@QueryParam("type") final PageType type) {
         return this.pageService.findAll(type);
@@ -52,27 +57,31 @@ public class PageAdminResource {
     @PUT
     @Path("/{id}")
     public Uni<PageDto> update(@PathParam("id") final UUID id, @NotNull @Valid final PageUpdateDto dto) {
-        return this.pageService.update(id, dto);
+        // address/language of a published page are live immediately → rebuild
+        return this.pageService.update(id, dto)
+                .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }
 
     @DELETE
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
-        return this.pageService.delete(id).map(ignored -> Response.noContent().build());
+        return this.pageService.delete(id)
+                .call(this.siteGenerator::generate)
+                .map(ignored -> Response.noContent().build());
     }
 
     @POST
     @Path("/{id}/publish")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> publish(@PathParam("id") final UUID id) {
-        return this.pageService.publish(id);
+        return this.pageService.publish(id).call(this.siteGenerator::generate);
     }
 
     @POST
     @Path("/{id}/unpublish")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> unpublish(@PathParam("id") final UUID id) {
-        return this.pageService.unpublish(id);
+        return this.pageService.unpublish(id).call(this.siteGenerator::generate);
     }
 
     @GET

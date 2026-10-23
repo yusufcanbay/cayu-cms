@@ -23,7 +23,7 @@ Stand: 2026-10-23 (DB: PostgreSQL, Login: Passkeys — entschieden)
                     └──────────┘
 ```
 
-**Kernprinzip:** Die öffentliche Website besteht nur aus Dateien im Ordner `site/`. `core` schreibt sie
+**Kernprinzip:** Die öffentliche Website besteht nur aus Dateien im Ordner `site/` (genauer: `site/current`, siehe Generator). `core` schreibt sie
 beim Veröffentlichen neu. Fällt `core` aus, bleibt die Website online.
 
 ## Services
@@ -110,6 +110,26 @@ lässt außerdem Platz für spätere Felder pro Seite. Veröffentlichen kopiert 
 - Inhalt wird streng geprüft: nur `{"blocks": [...]}`, Block nur `type`/`id`/`data`, IDs eindeutig,
   max. 200 Blöcke. Prüfung je Blocktyp folgt mit den Komponenten.
 - Noch **ohne Login** — Zugriffsschutz kommt mit Phase 3, bis dahin nur lokal betreiben.
+
+### Generator (`publish`)
+
+- Baut bei jedem Veröffentlichen/Zurückziehen/Löschen (und beim Speichern einer veröffentlichten Seite) die
+  **komplette** Website neu — bei kleinen Websites schnell und immer konsistent (Menü, Links, Sitemap).
+  Manuell: `POST /api/admin/site/generate`.
+- **Atomar**: schreibt nach `<cayu.site.dir>/releases/<id>/`, schaltet dann den Symlink `current` in einem
+  Schritt um. Caddy liefert `<cayu.site.dir>/current` aus. Die letzten 3 Stände bleiben liegen.
+- **Adressen**: Seiten der Standardsprache unter `/<slug>/`, andere Sprachen unter `/<sprache>/<slug>/`,
+  Beiträge unter `/blog/<slug>/`, Startseite unter `/`. `assets` und `blog` sind als Seiten-Adresse gesperrt.
+- **Ausgabe**: `index.html` je Seite, `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (Tokens + lokale
+  Schriften aus dem design-system, `site.css`).
+- **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
+- **Sicherheit**: alles escaped; Blöcke je Typ über `templates/site/blocks/<typ>.html`, unbekannte oder
+  fehlerhafte Blöcke werden übersprungen (ein kaputter Block legt nie die Website lahm); Menü-Links nur
+  `http(s)`, `mailto`, `tel` oder relative Pfade.
+- **Texte der Website** (z. B. „Zum Inhalt springen“) pro Sprache in `messages/site_<sprache>.properties`.
+- **Einstellungen**: `site = {"name", "defaultLanguage"}`, `homePage = {"pageId"}` in `site_setting`.
+- Konfiguration: `cayu.site.dir`, `cayu.site.base-url` (für canonical und Sitemap).
+- Layout und Blöcke `heading`/`text` sind **vorläufig** — Theme „Klar“ und Komponenten folgen.
 
 ### Block-Format
 

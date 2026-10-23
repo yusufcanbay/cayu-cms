@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{#if notFound}{site:notFoundTitle}{#else}{title}{/if} – {siteName}</title>
+{#if description}
+<meta name="description" content="{description}">
+{/if}
+{#if canonical}
+<link rel="canonical" href="{canonical}">
+{/if}
+<link rel="stylesheet" href="/assets/design-system/css/tokens.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="cayu-body">
+<a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
+<header class="cayu-header">
+  <div class="cayu-container cayu-header__inner">
+    <a class="cayu-header__brand" href="{homeHref}">{siteName}</a>
+{#if mainMenu}
+    <nav class="cayu-nav" aria-label="{site:mainMenu}">
+      <ul class="cayu-nav__list">
+{#for link in mainMenu}
+        <li><a class="cayu-nav__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}>{link.label}</a></li>
+{/for}
+      </ul>
+    </nav>
+{/if}
+  </div>
+</header>
+<main id="main" class="cayu-main cayu-container" tabindex="-1">
+{#if notFound}
+  <h1 class="cayu-page-title">{site:notFoundTitle}</h1>
+  <p class="cayu-text">{site:notFoundText}</p>
+  <p class="cayu-text"><a href="{homeHref}">{site:backHome}</a></p>
+{#else}
+  <h1 class="cayu-page-title">{title}</h1>
+{#for block in blocks}
+{block}
+{/for}
+{/if}
+</main>
+<footer class="cayu-footer">
+  <div class="cayu-container">
+{#if footerMenu}
+    <nav aria-label="{site:footerMenu}">
+      <ul class="cayu-footer__list">
+{#for link in footerMenu}
+        <li><a class="cayu-footer__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}>{link.label}</a></li>
+{/for}
+      </ul>
+    </nav>
+{/if}
+  </div>
+</footer>
+</body>
+</html>

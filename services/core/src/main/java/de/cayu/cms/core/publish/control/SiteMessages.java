@@ -1,0 +1,30 @@
+package de.cayu.cms.core.publish.control;
+
+import io.quarkus.qute.i18n.Message;
+import io.quarkus.qute.i18n.MessageBundle;
+
+/**
+ * Fixed texts of the generated website. All languages, including the default, live in
+ * {@code messages/site_<language>.properties} — no texts in code. A new language = a new file.
+ */
+@MessageBundle(value = "site", locale = "de")
+public interface SiteMessages {
+
+    @Message
+    String skipToContent();
+
+    @Message
+    String mainMenu();
+
+    @Message
+    String footerMenu();
+
+    @Message
+    String notFoundTitle();
+
+    @Message
+    String notFoundText();
+
+    @Message
+    String backHome();
+}

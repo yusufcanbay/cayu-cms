@@ -17,3 +17,4 @@ logs/
 *.drawio.bkp
 coverage/
 playwright-report/
+data/
