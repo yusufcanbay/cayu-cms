@@ -126,9 +126,13 @@ public class UserService {
                         .map(token -> new Invited(this.toDto(saved, List.of(), me), token)));
     }
 
-    /** Someone else must still be able to sign in as admin — admins with only an open invitation do not count. */
+    /**
+     * Removing or demoting an admin who can sign in (has a passkey) needs another admin who can — admins with only an
+     * open invitation do not count. An admin without passkey can always go: that locks nobody out.
+     */
     private Uni<Void> requireOtherAdmin(final UUID id) {
-        return this.appUserRepository.countOtherAdminsWithPasskey(id)
+        return this.credentialRepository.count("user.id", id)
+                .flatMap(passkeys -> passkeys == 0 ? Uni.createFrom().item(1L) : this.appUserRepository.countOtherAdminsWithPasskey(id))
                 .invoke(admins -> {
                     if (admins == 0) {
                         throw ApiErrors.conflict("users.lastAdmin");
