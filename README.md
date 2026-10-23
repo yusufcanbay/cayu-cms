@@ -11,3 +11,7 @@ Installation mit einem Befehl.
 ./gradlew :services:core:quarkusDev   # http://localhost:8090/api/status
 ./gradlew test
 ```
+
+## Lizenz
+
+[AGPL-3.0](LICENSE)

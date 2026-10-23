@@ -83,14 +83,16 @@ Keycloak wird **nicht** übernommen — zu schwer für „schlank“. Login dire
 ## 7. Open Source
 
 - Öffentliches Repo (GitHub), Name **CaYu CMS**
-- Lizenz: **offen** — Kandidaten:
-  - **AGPL-3.0**: Hoster/Anbieter müssen Änderungen zurückgeben; schützt vor „Cloud-Abgreifen“
-  - **Apache-2.0**: maximale Verbreitung, auch kommerzielle Nutzung ohne Pflichten
+- Lizenz: **AGPL-3.0** (entschieden 2026-10-23, Datei `LICENSE`)
+  - Hoster/Anbieter müssen Änderungen zurückgeben; schützt vor „Cloud-Abgreifen“
+  - Nutzer und Website-Inhalte sind nicht betroffen
+  - Wechsel zu Apache-2.0 später möglich, solange Yusuf alleiniger Urheber ist (Rückweg nicht möglich)
+  - Daher vor externen Beiträgen: CLA einführen (hält Wechsel/Dual-Licensing offen)
 - Mögliches Geschäftsmodell später: gehostete Variante, Einrichtung/Umzug als Dienstleistung, Support
 
 ## 8. Offene Entscheidungen
 
-- [ ] Lizenz (AGPL vs. Apache)
+- [x] Lizenz → AGPL-3.0
 - [ ] Name/Marke auf Verfügbarkeit prüfen (GitHub, DPMA/EUIPO, Domain)
 - [ ] Datenbank: PostgreSQL (wie Praxisflow) vs. eingebettet (H2/Dateien) für noch einfachere Installation
 - [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)

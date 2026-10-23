@@ -7,7 +7,8 @@ Stand: 2026-10-23
 - [x] Projekt angelegt (Gradle, buildSrc, Version Catalog, design-system aus Praxisflow)
 - [x] `services/core` mit Status-Endpunkt `/api/status` + Test
 - [x] Konzept, Architektur, Roadmap
-- [ ] Offene Entscheidungen klären (Lizenz, DB, Name prüfen) — siehe concept.md §8
+- [x] Lizenz: AGPL-3.0
+- [ ] Offene Entscheidungen klären (DB, Login, Name prüfen) — siehe concept.md §8
 
 ## Phase 1 — Inhalte & Generator (MVP-Kern)
 
@@ -38,7 +39,7 @@ Stand: 2026-10-23
 - [ ] Backup/Export
 - [ ] Impressum-/Datenschutz-Vorlagen
 - [ ] 2 weitere Vorlagen
-- [ ] README, Installationsanleitung, Lizenz, öffentliches Repo
+- [ ] README, Installationsanleitung, CLA, öffentliches Repo
 - [ ] v0.1 veröffentlichen
 
 ## Später
