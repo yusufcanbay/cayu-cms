@@ -99,21 +99,22 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - [x] Datenbank → PostgreSQL (wie Praxisflow; Hibernate Reactive kann kein H2/SQLite produktiv, läuft als Container in Docker Compose mit)
 - [x] Login → Passkeys direkt in Quarkus, kein Keycloak
 - [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)
-- [ ] Seitenbau — Diskussionsstand siehe §9
+- [x] Seitenbau → siehe §9
 - [ ] Formulare — Diskussionsstand siehe §10
 - [ ] Anforderungen öffentliche Hand (Kern/optional) — Diskussionsstand siehe §11
 - [x] Mehrsprachigkeit + Leichte Sprache → eine Seite, Sprache als Ansicht, siehe §12
 
-## 9. Seitenbau (Diskussion, noch nicht entschieden)
-
-Stand 2026-10-23. Gemeinsamer Stand aus der Diskussion, wird am Ende entschieden.
+## 9. Seitenbau (entschieden 2026-10-23)
 
 **Ablauf für den Nutzer**
 
-1. **Website-Design zuerst** (einmal, jederzeit änderbar): Navigation (oben / oben zentriert / links,
-   links nicht als Standard), Footer (einfach / mehrspaltig), Logo, Farben, Schrift. Mobil immer
-   automatisch Hamburger-Menü. Wenige, gut getestete Varianten.
-2. **Seite anlegen**: Titel, Adresse, „im Menü anzeigen“.
+1. **Website-Design zuerst** (einmal, jederzeit änderbar): Navigation in vier Varianten — oben (Logo links,
+   Menü rechts; Standard), oben zentriert, seitlich links, immer Hamburger —, Footer (einfach / mehrspaltig),
+   Logo, Farben, Schrift. Mobil immer automatisch Hamburger-Menü. Jede Variante wird auf Desktop und Handy
+   getestet.
+2. **Seite anlegen**: Titel, Adresse, „im Menü anzeigen“; Auswahl **leere Seite oder Seitenvorlage**
+   (z. B. Kontakt, Team) mit Beispieltexten als Startpunkt — danach frei bearbeitbar.
+   **Eigene Vorlagen** schon im MVP: „diese Seite als Vorlage speichern“.
 3. **Komponenten setzen** (ca. 8–10: Hero, Text+Bild, Karten, Team, Öffnungszeiten, FAQ, Galerie,
    Kontakt-Aufruf …). Komponenten werden **untereinander gestapelt**, Spalten nur **innerhalb** einer
    Komponente — kein freies Platzieren, damit die Seite auf dem Handy nie kaputtgeht.
@@ -137,6 +138,11 @@ Stand 2026-10-23. Gemeinsamer Stand aus der Diskussion, wird am Ende entschieden
   in der Admin-Oberfläche (Seitenliste, Medien, Einstellungen).
 - Rahmen in `site_setting` (z. B. `layout = {"nav": "top", "footer": "simple"}`),
   Seite = Liste von Komponenten in `content`.
+- **Themes**: Es gibt Kern-Komponenten, die jedes Theme unterstützen muss (z. B. Überschrift, Text, Bild,
+  Text+Bild, Karten, Button, Formular). Ein Theme darf zusätzlich eigene Komponenten mitbringen. Beim
+  Theme-Wechsel bleibt der Inhalt unbekannter Komponenten gespeichert, sie werden aber nicht angezeigt;
+  der Editor warnt („3 Seiten nutzen Komponenten, die das neue Theme nicht kennt“).
+- **Seitenvorlagen** (mitgeliefert und eigene) = gespeicherte Liste von Komponenten mit Beispielinhalt.
 
 **Anpassen in drei Stufen**
 
