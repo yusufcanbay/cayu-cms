@@ -11,7 +11,7 @@ import java.util.UUID;
 @ApplicationScoped
 public class PageRepository implements PanacheRepositoryBase<Page, UUID> {
 
-    public Uni<Page> findBySlug(final PageType type, final String slug) {
-        return this.find("type = ?1 and slug = ?2", type, slug).firstResult();
+    public Uni<Page> findBySlug(final PageType type, final String language, final String slug) {
+        return this.find("type = ?1 and language = ?2 and slug = ?3", type, language, slug).firstResult();
     }
 }

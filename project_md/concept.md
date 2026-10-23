@@ -40,6 +40,7 @@ CaYu CMS wird deshalb nicht mit „Java statt PHP“ beworben, sondern mit **„
 | Login mit Passwort unter bekannter URL | **Passkeys**, Admin optional nur intern/VPN erreichbar |
 | Webspace, DB, FTP, Caching-, Security-Plugin | **Ein Docker-Befehl** inkl. HTTPS |
 | DSGVO über Plugins | **Ab Werk**: keine externen Ressourcen, cookie-frei, Impressum-/Datenschutz-Vorlagen |
+| Barrierefreiheit über Plugins/Themes, oft lückenhaft | **Ab Werk** WCAG 2.1 AA / BITV 2.0, Editor hilft (Alt-Text, Überschriften, Kontrast) |
 | Tausende Themes unterschiedlicher Qualität | 3–5 gute Vorlagen, anpassbar über Design-Tokens (Logo, Farben, Schrift) |
 
 ### Bewusst weggelassen
@@ -100,6 +101,7 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - [ ] Editor-Datenformat (eigenes Block-JSON, siehe architecture.md)
 - [ ] Seitenbau — Diskussionsstand siehe §9
 - [ ] Formulare — Diskussionsstand siehe §10
+- [ ] Anforderungen öffentliche Hand (Kern/optional) — Diskussionsstand siehe §11
 
 ## 9. Seitenbau (Diskussion, noch nicht entschieden)
 
@@ -191,3 +193,28 @@ Bewusst nicht: Berechnungen, Zahlungen, Umfragen mit Auswertung.
 Bilder neu kodieren, PDF nie öffnen, nie öffentlich ablegen, nur als Mail-Anhang weitergeben und löschen.
 
 **Tests**: Jede Prüfung bekommt einen eigenen Test, der sie gezielt zu umgehen versucht.
+
+## 11. Anforderungen der öffentlichen Hand (Diskussion, noch nicht entschieden)
+
+Stand 2026-10-23. Kein Vertrieb an Behörden geplant — aber CaYu soll deren Anforderungen erfüllen
+(Qualitätsmaßstab; Behörden können es z. B. über openCode.de selbst einsetzen).
+Barrierefreiheit ist bereits **entschieden** (Leitplanke 6 in CLAUDE.md).
+
+**Fest im Kern (für alle)**
+
+- Barrierefreiheit WCAG 2.1 AA / BITV 2.0 in Themes, Komponenten, Formularen, Admin
+- Editor-Hilfen: Alt-Text-Pflicht, Warnung bei Überschriften-Sprüngen und schwachem Kontrast
+- Seitenvorlage „Erklärung zur Barrierefreiheit“ (wie Impressum/Datenschutz) mit Feedback-Möglichkeit
+- Versionen einer Seite mit Wiederherstellen
+- Protokoll: wer hat wann was geändert/veröffentlicht (nur Ereignisse, keine Inhalte)
+- Suche auf der Website über statischen Index
+- Sprache pro Seite (`lang`) — ermöglicht z. B. Seiten in Leichter Sprache
+
+**Optional, standardmäßig aus**
+
+- Freigabe nach Vier-Augen-Prinzip (Status „In Prüfung“)
+- Login über LDAP/Active Directory/SAML zusätzlich zu Passkeys
+- Feinere Rollen (z. B. nur ein Bereich bearbeitbar)
+
+**Jetzt schon angelegt, damit es später einfach wird**: `page.language`, `page_revision`, `audit_event`
+(siehe architecture.md). Seitenstatus als Text gespeichert → „In Prüfung“ später ohne Umbau.

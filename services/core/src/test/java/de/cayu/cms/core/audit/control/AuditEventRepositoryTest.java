@@ -1,0 +1,30 @@
+package de.cayu.cms.core.audit.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEvent;
+import io.quarkus.test.hibernate.reactive.panache.TransactionalUniAsserter;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.vertx.RunOnVertxContext;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+@QuarkusTest
+class AuditEventRepositoryTest {
+
+    @Inject
+    AuditEventRepository auditEventRepository;
+
+    @Test
+    @RunOnVertxContext
+    void findByEntityReturnsNewestFirst(final TransactionalUniAsserter asserter) {
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "p-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.PUBLISHED, "Page", "p-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "p-2", null)));
+        asserter.assertThat(() -> this.auditEventRepository.findByEntity("Page", "p-1"), events -> {
+            assertThat(events).extracting(AuditEvent::getAction).containsExactly(AuditAction.PUBLISHED, AuditAction.CREATED);
+            assertThat(events.get(0).getOccurredAt()).isNotNull();
+        });
+    }
+}

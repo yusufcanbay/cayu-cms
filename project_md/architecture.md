@@ -44,6 +44,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `auth` | Login mit Passkeys (WebAuthn), Sessions, Rollen ADMIN/EDITOR |
 | `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
 | `backup` | Export/Import als Archiv |
+| `audit` | Protokoll: wer hat wann was geändert/veröffentlicht |
 | `status` | Status/Health |
 
 Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (Schema nur in `V1__init.sql`
@@ -69,14 +70,19 @@ Grundlage der Vorlagen genutzt.
 ## Datenmodell (Entwurf)
 
 ```
-Page        id, type(PAGE|POST), slug, title, description, status(DRAFT|PUBLISHED),
-            content(jsonb), publishedContent(jsonb), publishedAt
+Page        id, type(PAGE|POST), slug, language, title, description, status(DRAFT|PUBLISHED),
+            content(jsonb), publishedContent(jsonb), publishedAt      — eindeutig: (type, language, slug)
+PageRevision id, pageId, reason(SAVED|PUBLISHED|RESTORED), title, description, content(jsonb),
+            userId, dateCreated                                       — unveränderlicher Schnappschuss
 Media       id, fileName, mimeType, sizeBytes, width, height, altText, variants(jsonb)
 MenuItem    id, menu(MAIN|FOOTER), label, pageId|url (genau eins, DB-Check), position
 SiteSetting key, value(jsonb)        → Name, Logo, Farben, Vorlage, Impressum-Daten, Mail-Ziel
 User        id, name, email, role
 Passkey     id, userId, credentialId, publicKey, signCount
+AuditEvent  id, action, entityType, entityId, userId, occurredAt     — nur Ereignisse, keine Inhalte
 ```
+
+`userId` in PageRevision/AuditEvent bekommt den Fremdschlüssel, sobald die User-Tabelle (Phase 3) kommt.
 
 Alle Tabellen haben zusätzlich `date_created`, `date_modified`, `version` (Optimistic Locking).
 

@@ -63,3 +63,5 @@ CaYuCms/
 3. **Keine Fremd-Plugins im Kern** — Erweiterungen erst nach stabilem Kern und nur in Sandbox.
 4. **Datenschutz ab Werk** — keine externen Ressourcen (Fonts, CDNs, Tracking), cookie-frei.
 5. **Ein Befehl zur Installation** — Docker + Caddy + HTTPS automatisch.
+6. **Barrierefrei ab Werk** — WCAG 2.1 AA / BITV 2.0 in allen Themes, Komponenten, Formularen und im Admin;
+   jede neue Komponente wird darauf geprüft (E2E mit axe-core).

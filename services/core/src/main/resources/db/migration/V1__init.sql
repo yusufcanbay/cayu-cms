@@ -4,6 +4,8 @@ CREATE TABLE page (
     id               UUID         PRIMARY KEY,
     type             VARCHAR(10)  NOT NULL,
     slug             VARCHAR(200) NOT NULL,
+    -- BCP-47 language of the page (lang attribute), e.g. "de", "en"; allows e.g. pages in Leichte Sprache
+    language         VARCHAR(10)  NOT NULL DEFAULT 'de',
     title            VARCHAR(255) NOT NULL,
     description      VARCHAR(500),
     status           VARCHAR(20)  NOT NULL,
@@ -13,8 +15,23 @@ CREATE TABLE page (
     date_created     TIMESTAMPTZ,
     date_modified    TIMESTAMPTZ,
     version          BIGINT       NOT NULL DEFAULT 0,
-    CONSTRAINT uq_page_type_slug UNIQUE (type, slug)
+    CONSTRAINT uq_page_type_language_slug UNIQUE (type, language, slug)
 );
+
+-- Snapshot of a page on every save/publish/restore, so editors can go back to an earlier state
+CREATE TABLE page_revision (
+    id           UUID         PRIMARY KEY,
+    page_id      UUID         NOT NULL REFERENCES page(id) ON DELETE CASCADE,
+    reason       VARCHAR(20)  NOT NULL,
+    title        VARCHAR(255) NOT NULL,
+    description  VARCHAR(500),
+    content      JSONB        NOT NULL,
+    -- Author; FK to the user table follows together with the login (phase 3)
+    user_id      UUID,
+    date_created TIMESTAMPTZ  NOT NULL
+);
+
+CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);
 
 -- Uploaded images/PDFs; the files live on disk, variants lists the generated sizes (WebP)
 CREATE TABLE media (
@@ -55,3 +72,17 @@ CREATE TABLE site_setting (
     date_modified TIMESTAMPTZ,
     version       BIGINT       NOT NULL DEFAULT 0
 );
+
+-- Who did what when (created, updated, published, deleted …) — only events, never content
+CREATE TABLE audit_event (
+    id           UUID         PRIMARY KEY,
+    action       VARCHAR(30)  NOT NULL,
+    entity_type  VARCHAR(30)  NOT NULL,
+    entity_id    VARCHAR(100) NOT NULL,
+    -- Actor; FK to the user table follows together with the login (phase 3)
+    user_id      UUID,
+    occurred_at  TIMESTAMPTZ  NOT NULL
+);
+
+CREATE INDEX ix_audit_event_occurred ON audit_event (occurred_at DESC);
+CREATE INDEX ix_audit_event_entity ON audit_event (entity_type, entity_id);

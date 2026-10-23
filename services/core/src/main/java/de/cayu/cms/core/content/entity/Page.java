@@ -27,6 +27,10 @@ public class Page extends UuidEntity {
     @Column(length = 200, nullable = false)
     private String slug;
 
+    /** BCP-47 language code used as {@code lang} attribute, e.g. {@code "de"}. */
+    @Column(length = 10, nullable = false)
+    private String language = "de";
+
     @Column(nullable = false)
     private String title;
 
@@ -52,6 +56,8 @@ public class Page extends UuidEntity {
     public void setType(final PageType type) { this.type = type; }
     public String getSlug() { return this.slug; }
     public void setSlug(final String slug) { this.slug = slug; }
+    public String getLanguage() { return this.language; }
+    public void setLanguage(final String language) { this.language = language; }
     public String getTitle() { return this.title; }
     public void setTitle(final String title) { this.title = title; }
     public String getDescription() { return this.description; }

@@ -32,7 +32,7 @@ class PageRepositoryTest {
         page.setContent(this.objectMapper.readTree("{\"blocks\":[{\"type\":\"text\",\"id\":\"b1\",\"data\":{\"html\":\"Hallo\"}}]}"));
 
         asserter.execute(() -> this.pageRepository.persist(page));
-        asserter.assertThat(() -> this.pageRepository.findBySlug(PageType.PAGE, "kontakt"), found -> {
+        asserter.assertThat(() -> this.pageRepository.findBySlug(PageType.PAGE, "de", "kontakt"), found -> {
             assertThat(found.getId()).isNotNull();
             assertThat(found.getDateCreated()).isNotNull();
             assertThat(found.getContent().get("blocks").get(0).get("type").asText()).isEqualTo("text");

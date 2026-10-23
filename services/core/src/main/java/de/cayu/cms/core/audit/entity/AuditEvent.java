@@ -1,0 +1,66 @@
+package de.cayu.cms.core.audit.entity;
+
+import com.github.f4b6a3.uuid.UuidCreator;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Immutable log entry: who did what to which entity when. Deliberately stores no content (privacy).
+ */
+@Entity
+@Table(name = "audit_event")
+public class AuditEvent {
+
+    @Id
+    private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30, nullable = false)
+    private AuditAction action;
+
+    /** Simple entity name, e.g. {@code "Page"}. */
+    @Column(name = "entity_type", length = 30, nullable = false)
+    private String entityType;
+
+    /** Id of the entity as text, so non-UUID keys (e.g. site settings) fit too. */
+    @Column(name = "entity_id", length = 100, nullable = false)
+    private String entityId;
+
+    @Column(name = "user_id")
+    private UUID userId;
+
+    @Column(name = "occurred_at", nullable = false)
+    private Instant occurredAt;
+
+    public static AuditEvent of(final AuditAction action, final String entityType, final String entityId, final UUID userId) {
+        final AuditEvent event = new AuditEvent();
+        event.action = action;
+        event.entityType = entityType;
+        event.entityId = entityId;
+        event.userId = userId;
+        return event;
+    }
+
+    @PrePersist
+    void prePersist() {
+        if (this.id == null) {
+            this.id = UuidCreator.getTimeOrderedEpoch();
+        }
+        this.occurredAt = Instant.now();
+    }
+
+    public UUID getId() { return this.id; }
+    public AuditAction getAction() { return this.action; }
+    public String getEntityType() { return this.entityType; }
+    public String getEntityId() { return this.entityId; }
+    public UUID getUserId() { return this.userId; }
+    public Instant getOccurredAt() { return this.occurredAt; }
+}
