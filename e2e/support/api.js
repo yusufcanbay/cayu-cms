@@ -88,3 +88,16 @@ export async function removePageWithForm({ form, page }) {
     await deletePage(page.id);
     await deleteForm(form.id);
 }
+
+/** Uploads an image (Buffer) with alt texts per view and returns the medium. */
+export async function uploadMedia(fileName, buffer, altTexts = {}) {
+    const body = new FormData();
+    body.append('file', new Blob([buffer], { type: 'image/png' }), fileName);
+    const response = await fetch(BASE + '/api/admin/media', {
+        method: 'POST', headers: { Authorization: `Bearer ${adminToken()}` }, body });
+    if (!response.ok) {
+        throw new Error(`upload ${fileName} → ${response.status}: ${await response.text()}`);
+    }
+    const media = await response.json();
+    return Object.keys(altTexts).length ? call('PUT', `/api/admin/media/${media.id}`, { fileName: media.fileName, altTexts }) : media;
+}

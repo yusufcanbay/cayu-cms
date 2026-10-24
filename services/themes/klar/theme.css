@@ -619,6 +619,217 @@ summary:focus-visible {
     overflow: hidden;
 }
 
+/* Team */
+.cayu-team {
+    display: grid;
+    gap: var(--pf-space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40rem) {
+    .cayu-team--2,
+    .cayu-team--3,
+    .cayu-team--4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-team--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-team--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.cayu-team__member {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.cayu-team__image {
+    width: 100%;
+    max-width: 12rem;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--md-sys-shape-corner-full);
+    margin-bottom: var(--pf-space-3);
+}
+
+.cayu-team__name {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+}
+
+.cayu-team__role {
+    margin: 0;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-team__text {
+    margin: var(--pf-space-2) 0 0;
+    white-space: pre-line;
+}
+
+/* FAQ: <details> opens without JavaScript */
+.cayu-faq {
+    max-width: 48rem;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-faq__item {
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-faq__question {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+    padding-block: var(--pf-space-4);
+    font: var(--md-sys-typescale-title-medium);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cayu-faq__question::-webkit-details-marker {
+    display: none;
+}
+
+/* Plus / minus as the open state — decoration only, <details> tells screen readers itself */
+.cayu-faq__question::after {
+    content: "+";
+    flex-shrink: 0;
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-faq__item[open] > .cayu-faq__question::after {
+    content: "−";
+}
+
+.cayu-faq__answer {
+    margin: 0;
+    padding-bottom: var(--pf-space-4);
+    white-space: pre-line;
+}
+
+/* Quote / review */
+.cayu-quote {
+    max-width: 48rem;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.cayu-quote__rating {
+    margin: 0 0 var(--pf-space-2);
+    color: var(--md-sys-color-primary);
+    font: var(--md-sys-typescale-title-large);
+    letter-spacing: 0.1em;
+}
+
+.cayu-quote__text {
+    margin: 0;
+    font: var(--md-sys-typescale-headline-small);
+}
+
+.cayu-quote__text p {
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* Quotation marks of the page language („…“, “…”, « … ») */
+.cayu-quote__text p::before {
+    content: open-quote;
+}
+
+.cayu-quote__text p::after {
+    content: close-quote;
+}
+
+.cayu-quote__author {
+    margin-top: var(--pf-space-3);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Gallery: each image links to its large version (no script needed) */
+.cayu-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--pf-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 64rem) {
+    .cayu-gallery--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-gallery--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.cayu-gallery__figure {
+    margin: 0;
+}
+
+.cayu-gallery__link {
+    display: block;
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-gallery__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-gallery__caption {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    padding-top: var(--pf-space-1);
+}
+
+/* Divider / spacing */
+.cayu-divider--small {
+    padding-block: var(--pf-space-2);
+}
+
+.cayu-divider--medium {
+    padding-block: var(--pf-space-6);
+}
+
+.cayu-divider--large {
+    padding-block: var(--pf-space-12);
+}
+
+.cayu-divider__line {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* Text only for screen readers */
+.cayu-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
 /* ── Footer ────────────────────────────────────────────────────────────────── */
 
 .cayu-footer {

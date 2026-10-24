@@ -1,0 +1,18 @@
+{
+  "type": "gallery",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "images": {
+      "kind": "list", "required": true, "max": 48,
+      "fields": {
+        "image": { "kind": "media", "required": true },
+        "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+        "caption": { "kind": "text", "translatable": true, "maxLength": 300 }
+      }
+    }
+  },
+  "options": {
+    "columns": { "kind": "choice", "choices": [2, 3, 4], "default": 3 }
+  }
+}

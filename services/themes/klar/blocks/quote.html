@@ -1,0 +1,17 @@
+{#let text=data.text.or('').tr(view) author=data.author.or('').tr(view)}
+<div class="cayu-block cayu-bg-{options.background}">
+  <div class="cayu-container">
+    <figure class="cayu-quote">
+{#if data.rating}
+      <p class="cayu-quote__rating"><span aria-hidden="true">{#for star in 5}{#if star <= data.rating}★{#else}☆{/if}{/for}</span><span class="cayu-visually-hidden">{site:ratingOf(data.rating)}</span></p>
+{/if}
+      <blockquote class="cayu-quote__text">
+        <p{edit.field('text')}>{text}</p>
+      </blockquote>
+{#if author || edit.active}
+      <figcaption class="cayu-quote__author"{edit.field('author')}>{author}</figcaption>
+{/if}
+    </figure>
+  </div>
+</div>
+{/let}

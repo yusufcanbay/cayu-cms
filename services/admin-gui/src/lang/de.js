@@ -121,13 +121,16 @@ export default {
     components: {
         heading: 'Überschrift', text: 'Text', image: 'Bild', 'text-image': 'Text und Bild', cards: 'Karten',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Öffnungszeiten', 'contact-box': 'Kontakt-Box',
-        'call-to-action': 'Kontakt-Aufruf', form: 'Formular',
+        'call-to-action': 'Kontakt-Aufruf', form: 'Formular', team: 'Team', faq: 'Fragen und Antworten',
+        quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie',
     },
     componentHints: {
         heading: 'Zwischenüberschrift', text: 'Absätze, Listen, Links', image: 'Ein Bild mit Bildunterschrift',
         'text-image': 'Text neben einem Bild', cards: 'Mehrere Kästen nebeneinander', button: 'Ein auffälliger Link',
         hero: 'Großer Einstieg oben auf der Seite', 'opening-hours': 'Wochentage mit Zeiten',
         'contact-box': 'Adresse, Telefon, E-Mail', 'call-to-action': 'Farbiger Kasten mit Aufforderung', form: 'Kontakt- oder Anfrageformular',
+        team: 'Personen mit Foto und Aufgabe', faq: 'Häufige Fragen zum Aufklappen', quote: 'Stimme oder Bewertung mit Sternen',
+        gallery: 'Mehrere Bilder im Raster', divider: 'Linie oder Abstand zwischen Abschnitten',
     },
     fields: {
         heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)',
@@ -136,7 +139,8 @@ export default {
         from: 'Von', to: 'Bis', from2: 'Von (2. Zeit)', to2: 'Bis (2. Zeit)', note: 'Hinweis', name: 'Name',
         street: 'Straße', postalCode: 'PLZ', city: 'Ort', phone: 'Telefon', email: 'E-Mail',
         align: 'Ausrichtung', background: 'Hintergrund', columns: 'Spalten', width: 'Breite',
-        imagePosition: 'Bild', style: 'Stil', form: 'Formular',
+        imagePosition: 'Bild', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
+        question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand',
     },
     fieldHints: {
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',
@@ -150,7 +154,9 @@ export default {
         columns:       { 2: '2', 3: '3', 4: '4' },
         width:         { normal: 'Normal', wide: 'Breit', full: 'Ganze Breite' },
         imagePosition: { left: 'Links', right: 'Rechts' },
-        style:         { primary: 'Hauptbutton', secondary: 'Zweitbutton' },
+        style:         { primary: 'Hauptbutton', secondary: 'Zweitbutton', line: 'Linie', space: 'Nur Abstand' },
+        spacing:       { small: 'Klein', medium: 'Mittel', large: 'Groß' },
+        rating:        { 1: '1 Stern', 2: '2 Sterne', 3: '3 Sterne', 4: '4 Sterne', 5: '5 Sterne' },
         day:           { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag' },
     },
     media: {

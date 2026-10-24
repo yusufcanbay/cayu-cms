@@ -1,0 +1,27 @@
+{#let heading=data.heading.or('').tr(view)}
+<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+    <ul class="cayu-gallery cayu-gallery--{options.columns}" role="list">
+{#for item in data.images.orEmpty}
+{#let caption=item.caption.or('').tr(view)}
+      <li class="cayu-gallery__item">
+        <figure class="cayu-gallery__figure">
+{#if item.image}
+          <a class="cayu-gallery__link" href="{item.image.src}"{#if !item.image.alt} aria-label="{site:openImage}"{/if}><img class="cayu-gallery__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('images', item_index, 'image')}></a>
+{#else if edit.active}
+          <div class="cayu-edit-image-placeholder cayu-gallery__image"{edit.field('images', item_index, 'image')}></div>
+{/if}
+{#if caption || edit.active}
+          <figcaption class="cayu-gallery__caption"{edit.field('images', item_index, 'caption')}>{caption}</figcaption>
+{/if}
+        </figure>
+      </li>
+{/let}
+{/for}
+    </ul>
+  </div>
+</section>
+{/let}

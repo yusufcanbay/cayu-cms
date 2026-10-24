@@ -11,6 +11,11 @@
     "opening-hours",
     "contact-box",
     "call-to-action",
-    "form"
+    "form",
+    "team",
+    "faq",
+    "quote",
+    "gallery",
+    "divider"
   ]
 }

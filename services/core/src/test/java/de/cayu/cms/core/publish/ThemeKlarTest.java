@@ -29,7 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Wave-1 components rendered by theme "Klar".
+ * Components rendered by theme "Klar".
  */
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")
@@ -198,6 +198,94 @@ class ThemeKlarTest {
                 Map.of("image", "0192f3c4-0000-7000-8000-000000000000"))));
 
         assertThat(html).doesNotContain("<img").doesNotContain("<figure");
+    }
+
+    @Test
+    void teamShowsPhotoNameAndRole() throws Throwable {
+        final String mediaId = this.createMedia("anna.jpg", Map.of("de", "Dr. Anna Muster lacht"));
+        final String html = this.publishPage("klar-team", List.of(Map.of("type", "team", "id", "t1", "data", Map.of(
+                "heading", Map.of("de", "Unser Team"),
+                "members", List.of(
+                        Map.of("name", "Dr. Anna Muster", "role", Map.of("de", "Fachärztin für Allgemeinmedizin"),
+                                "image", mediaId),
+                        Map.of("name", "Ben Beispiel", "text", Map.of("de", "Seit 2010 bei uns")))))));
+
+        assertThat(html).contains("<ul class=\"cayu-team cayu-team--3\" role=\"list\">");
+        assertThat(html).contains("<h3 class=\"cayu-team__name\">Dr. Anna Muster</h3>");
+        assertThat(html).contains("<p class=\"cayu-team__role\">Fachärztin für Allgemeinmedizin</p>");
+        assertThat(html).contains("alt=\"Dr. Anna Muster lacht\"");
+        assertThat(html).contains("<p class=\"cayu-team__text\">Seit 2010 bei uns</p>");
+        assertThat(this.count(html, "<img class=\"cayu-team__image\"")).isEqualTo(1);
+    }
+
+    @Test
+    void faqOpensWithoutJavaScript() throws IOException {
+        final String html = this.publishPage("klar-faq", List.of(Map.of("type", "faq", "id", "f1", "data", Map.of(
+                "heading", Map.of("de", "Häufige Fragen"),
+                "items", List.of(Map.of(
+                        "question", Map.of("de", "Brauche ich einen Termin?"),
+                        "answer", Map.of("de", "Ja, bitte rufen Sie vorher an.")))))));
+
+        assertThat(html).contains("<details class=\"cayu-faq__item\">");
+        assertThat(html).contains("<summary class=\"cayu-faq__question\"><span>Brauche ich einen Termin?</span></summary>");
+        assertThat(html).contains("<p class=\"cayu-faq__answer\">Ja, bitte rufen Sie vorher an.</p>");
+        assertThat(html).doesNotContain("<script");
+    }
+
+    @Test
+    void quoteStarsAreReadOutPerLanguage() throws IOException {
+        final String id = this.createPage(Map.of(
+                "de", this.translation("klar-zitat", "Zitat"),
+                "en", this.translation("klar-quote", "Quote")), List.of(Map.of("type", "quote", "id", "q1", "data", Map.of(
+                "text", Map.of("de", "Sehr freundlich und kompetent.", "en", "Very friendly and competent."),
+                "author", Map.of("de", "Maria K., Patientin"),
+                "rating", 4))));
+        this.publish(id);
+
+        final String german = this.read("klar-zitat/index.html");
+        assertThat(german).contains("<span aria-hidden=\"true\">★★★★☆</span><span class=\"cayu-visually-hidden\">4 von 5 Sternen</span>");
+        assertThat(german).contains("<p>Sehr freundlich und kompetent.</p>");
+        assertThat(german).contains("<figcaption class=\"cayu-quote__author\">Maria K., Patientin</figcaption>");
+        assertThat(this.read("en/klar-quote/index.html")).contains("4 out of 5 stars");
+    }
+
+    @Test
+    void quoteRejectsRatingOutsideOneToFive() {
+        for (final Object rating : List.of(6, 0, "4")) {
+            given().contentType(ContentType.JSON)
+                    .body(this.pageBody("klar-sterne-falsch", List.of(Map.of("type", "quote", "id", "q1", "data",
+                            Map.of("text", Map.of("de", "Gut"), "rating", rating)))))
+                    .when().post(PAGES).then().statusCode(400);
+        }
+    }
+
+    @Test
+    void dividerIsALineOrOnlySpace() throws IOException {
+        final String html = this.publishPage("klar-trenner", List.of(
+                Map.of("type", "divider", "id", "d1"),
+                Map.of("type", "divider", "id", "d2", "options", Map.of("style", "space", "spacing", "large"))));
+
+        assertThat(html).contains("<div class=\"cayu-divider cayu-divider--medium\">");
+        assertThat(html).contains("<div class=\"cayu-divider cayu-divider--large\">");
+        assertThat(this.count(html, "<hr")).isEqualTo(1);
+    }
+
+    @Test
+    void galleryLinksEveryImageToItsLargeVersion() throws Throwable {
+        final String withAlt = this.createMedia("garten.jpg", Map.of("de", "Garten der Praxis"));
+        final String withoutAlt = this.createMedia("flur.jpg", Map.of());
+        final String html = this.publishPage("klar-galerie", List.of(Map.of("type", "gallery", "id", "g1", "data", Map.of(
+                "images", List.of(
+                        Map.of("image", withAlt, "caption", Map.of("de", "Im Sommer")),
+                        Map.of("image", withoutAlt))),
+                "options", Map.of("columns", 4))));
+
+        assertThat(html).contains("<ul class=\"cayu-gallery cayu-gallery--4\" role=\"list\">");
+        assertThat(html).contains("<a class=\"cayu-gallery__link\" href=\"/media/" + withAlt + "/garten.jpg\"><img");
+        assertThat(html).contains("alt=\"Garten der Praxis\"");
+        assertThat(html).contains("<figcaption class=\"cayu-gallery__caption\">Im Sommer</figcaption>");
+        // without alt text the link still needs a name
+        assertThat(html).contains("href=\"/media/" + withoutAlt + "/flur.jpg\" aria-label=\"Bild in voller Größe öffnen\"");
     }
 
     @Test

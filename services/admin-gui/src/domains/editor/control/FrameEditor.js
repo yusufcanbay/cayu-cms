@@ -30,9 +30,9 @@ export class FrameEditor {
         link.href = '/admin/css/editor-frame.css';
         doc.head.appendChild(link);
 
-        // The preview is not for navigating — links must not leave the editor
+        // The preview is not for navigating — links must not leave the editor; FAQ entries stay open for typing
         doc.addEventListener('click', (e) => {
-            if (e.target.closest('a')) {
+            if (e.target.closest('a, summary')) {
                 e.preventDefault();
             }
         }, true);

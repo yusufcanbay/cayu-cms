@@ -1,0 +1,21 @@
+{
+  "type": "team",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "members": {
+      "kind": "list", "required": true, "max": 24,
+      "fields": {
+        "name": { "kind": "text", "required": true, "maxLength": 120 },
+        "role": { "kind": "text", "translatable": true, "maxLength": 160 },
+        "text": { "kind": "multiline", "translatable": true, "maxLength": 1000 },
+        "image": { "kind": "media" },
+        "alt": { "kind": "text", "translatable": true, "maxLength": 300 }
+      }
+    }
+  },
+  "options": {
+    "columns": { "kind": "choice", "choices": [2, 3, 4], "default": 3 },
+    "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
+  }
+}

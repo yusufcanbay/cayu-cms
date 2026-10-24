@@ -1,0 +1,8 @@
+{
+  "type": "divider",
+  "core": false,
+  "options": {
+    "style": { "kind": "choice", "choices": ["line", "space"], "default": "line" },
+    "spacing": { "kind": "choice", "choices": ["small", "medium", "large"], "default": "medium" }
+  }
+}

@@ -71,6 +71,14 @@ public interface SiteMessages {
     @Message
     String sun();
 
+    /** Screen-reader text of the stars in a quote, e.g. "4 von 5 Sternen". */
+    @Message
+    String ratingOf(int rating);
+
+    /** Name of a gallery link whose image has no alt text. */
+    @Message
+    String openImage();
+
     @Message
     String formSubmit();
 

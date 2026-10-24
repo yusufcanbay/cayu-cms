@@ -1,0 +1,33 @@
+{#let heading=data.heading.or('').tr(view)}
+<section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+    <ul class="cayu-team cayu-team--{options.columns}" role="list">
+{#for member in data.members.orEmpty}
+      <li class="cayu-team__member">
+{#if member.image}
+        <img class="cayu-team__image" src="{member.image.src}" srcset="{member.image.srcset}" sizes="12rem" alt="{member.image.alt}"{#if member.image.width} width="{member.image.width}" height="{member.image.height}"{/if} loading="lazy"{edit.field('members', member_index, 'image')}>
+{#else if edit.active}
+        <div class="cayu-edit-image-placeholder cayu-team__image"{edit.field('members', member_index, 'image')}></div>
+{/if}
+{#if heading}
+        <h3 class="cayu-team__name"{edit.field('members', member_index, 'name')}>{member.name.or('')}</h3>
+{#else}
+        <h2 class="cayu-team__name"{edit.field('members', member_index, 'name')}>{member.name.or('')}</h2>
+{/if}
+{#let role=member.role.or('').tr(view) text=member.text.or('').tr(view)}
+{#if role || edit.active}
+        <p class="cayu-team__role"{edit.field('members', member_index, 'role')}>{role}</p>
+{/if}
+{#if text || edit.active}
+        <p class="cayu-team__text"{edit.field('members', member_index, 'text')}>{text}</p>
+{/if}
+{/let}
+      </li>
+{/for}
+    </ul>
+  </div>
+</section>
+{/let}

@@ -158,6 +158,43 @@ def main():
             "<ul><li>Check-up from 35</li><li>Cancer screening</li><li>Skin cancer screening</li></ul>")}},
         {"type": "button", "id": "to-contact", "data": {"label": t("Termin vereinbaren", "Make an appointment"),
                                                          "link": "/kontakt/"}},
+        {"type": "divider", "id": "line"},
+        {"type": "faq", "id": "faq", "data": {
+            "heading": t("Häufige Fragen", "Frequently asked questions"),
+            "items": [
+                {"question": t("Brauche ich einen Termin?", "Do I need an appointment?"),
+                 "answer": t("Ja, bitte vereinbaren Sie vorher telefonisch einen Termin. In dringenden Fällen kommen Sie gern "
+                             "in die offene Sprechstunde.",
+                             "Yes, please make an appointment by phone. In urgent cases you are welcome to come to the open "
+                             "consultation hour.")},
+                {"question": t("Was muss ich mitbringen?", "What do I need to bring?"),
+                 "answer": t("Ihre Versichertenkarte und, wenn vorhanden, Ihren Impfpass und Medikamentenplan.",
+                             "Your health insurance card and, if you have them, your vaccination record and medication plan.")},
+                {"question": t("Gibt es Parkplätze?", "Is there parking?"),
+                 "answer": t("Ja, direkt vor dem Haus und im Parkhaus gegenüber.", "Yes, right in front of the building and in "
+                             "the car park opposite.")},
+            ]}},
+        {"type": "quote", "id": "review", "data": {
+            "text": t("Hier nimmt man sich wirklich Zeit für mich. Sehr freundliches Team!",
+                      "They really take time for me here. A very friendly team!"),
+            "author": t("Maria K., Patientin", "Maria K., patient"),
+            "rating": 5},
+         "options": {"background": "accent"}},
+    ])
+
+    team = page("team", {
+        "de": {"slug": "team", "title": "Team"},
+        "en": {"slug": "team", "title": "Team"},
+    }, [
+        {"type": "team", "id": "team", "data": {
+            "heading": t("Unser Praxisteam", "Our practice team"),
+            "members": [
+                {"name": "Dr. med. Anna Muster", "role": t("Fachärztin für Allgemeinmedizin", "Specialist in general medicine"),
+                 "text": t("Seit 2004 Hausärztin in Musterstadt.", "Family doctor in Musterstadt since 2004.")},
+                {"name": "Dr. med. Ben Beispiel", "role": t("Facharzt für Innere Medizin", "Specialist in internal medicine")},
+                {"name": "Clara Klein", "role": t("Medizinische Fachangestellte", "Medical assistant"),
+                 "text": t("Ihre erste Ansprechpartnerin am Empfang.", "Your first contact at the reception.")},
+            ]}},
     ])
 
     privacy = page("datenschutz", {"de": {"slug": "datenschutz", "title": "Datenschutz"}}, [
@@ -203,6 +240,7 @@ def main():
     call("PUT", "/api/admin/menus/MAIN", [
         {"labels": {"de": "Start", "en": "Home"}, "pageId": home},
         {"labels": {"de": "Leistungen", "en": "Services"}, "pageId": services},
+        {"labels": {"de": "Team", "en": "Team"}, "pageId": team},
         {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact},
     ])
     call("PUT", "/api/admin/menus/FOOTER", [

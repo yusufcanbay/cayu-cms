@@ -1,6 +1,6 @@
 # CaYu CMS — Roadmap
 
-Stand: 2026-10-23
+Stand: 2026-10-24
 
 ## Phase 0 — Fundament ✅ / ⏳
 
@@ -25,7 +25,8 @@ Stand: 2026-10-23
 ## Phase 2 — Admin-Oberfläche
 
 - [x] API für Website-Einstellungen, Startseite, Menüs (`/api/admin/settings/*`, `/api/admin/menus/*`)
-- [ ] Komponenten Welle 2 (Team, FAQ, Galerie, Zitat, Trennlinie, Neueste Beiträge, Karte, Video)
+- [x] Komponenten Welle 2a: Team, FAQ, Zitat/Bewertung, Galerie, Trennlinie/Abstand
+- [ ] Komponenten Welle 2b: Neueste Beiträge, Karte (Anfahrt), Video (mit Untertiteln)
 - [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
 
 - [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow

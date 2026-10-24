@@ -121,13 +121,16 @@ export default {
     components: {
         heading: 'Heading', text: 'Text', image: 'Image', 'text-image': 'Text and image', cards: 'Cards',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Opening hours', 'contact-box': 'Contact box',
-        'call-to-action': 'Call to action', form: 'Form',
+        'call-to-action': 'Call to action', form: 'Form', team: 'Team', faq: 'Questions and answers',
+        quote: 'Quote', gallery: 'Gallery', divider: 'Divider',
     },
     componentHints: {
         heading: 'Section heading', text: 'Paragraphs, lists, links', image: 'An image with caption',
         'text-image': 'Text next to an image', cards: 'Several boxes side by side', button: 'A prominent link',
         hero: 'Large opening at the top of the page', 'opening-hours': 'Weekdays with times',
         'contact-box': 'Address, phone, email', 'call-to-action': 'Coloured box with a call to action', form: 'Contact or request form',
+        team: 'People with photo and role', faq: 'Frequent questions that open on click', quote: 'Testimonial or review with stars',
+        gallery: 'Several images in a grid', divider: 'Line or space between sections',
     },
     fields: {
         heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)',
@@ -136,7 +139,8 @@ export default {
         from: 'From', to: 'To', from2: 'From (2nd time)', to2: 'To (2nd time)', note: 'Note', name: 'Name',
         street: 'Street', postalCode: 'Postcode', city: 'City', phone: 'Phone', email: 'Email',
         align: 'Alignment', background: 'Background', columns: 'Columns', width: 'Width',
-        imagePosition: 'Image', style: 'Style', form: 'Form',
+        imagePosition: 'Image', style: 'Style', form: 'Form', members: 'People', role: 'Role',
+        question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing',
     },
     fieldHints: {
         alt: 'Empty = description from the media library.',
@@ -150,7 +154,9 @@ export default {
         columns:       { 2: '2', 3: '3', 4: '4' },
         width:         { normal: 'Normal', wide: 'Wide', full: 'Full width' },
         imagePosition: { left: 'Left', right: 'Right' },
-        style:         { primary: 'Main button', secondary: 'Secondary button' },
+        style:         { primary: 'Main button', secondary: 'Secondary button', line: 'Line', space: 'Space only' },
+        spacing:       { small: 'Small', medium: 'Medium', large: 'Large' },
+        rating:        { 1: '1 star', 2: '2 stars', 3: '3 stars', 4: '4 stars', 5: '5 stars' },
         day:           { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' },
     },
     media: {

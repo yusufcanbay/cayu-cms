@@ -88,7 +88,7 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - Auswahl über `site.theme` (Standard `klar`); unbekanntes Theme → `klar`.
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
   läuft ohne JS über `<details>`.
-- Erstes Theme: **Klar** — alle Komponenten der Welle 1.
+- Erstes Theme: **Klar** — alle bisherigen Komponenten (Welle 1 und 2 ohne Beiträge, Karte, Video).
 
 ### services/design-system
 
@@ -210,7 +210,13 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   `.raw` ausgegeben — alles andere wird escaped. Übersetzbare Werte im Template: `{data.text.or('').tr(view)}`.
 - `GET /api/admin/components` liefert alle Schemas für den Editor.
 - Welle 1 vorhanden: `heading`, `text`, `image`, `text-image`, `cards`, `button`, `hero`, `opening-hours`,
-  `contact-box`, `call-to-action`. `form` folgt mit den Formularen (Phase 3).
+  `contact-box`, `call-to-action`, `form`.
+- Welle 2 vorhanden: `team`, `faq` (`<details>`, im Editor immer offen, Klicks auf `<summary>` fängt der Editor ab),
+  `quote` (Sterne 1–5 mit Text für Screenreader, Anführungszeichen per `open-quote` in der Seitensprache),
+  `gallery` (jedes Bild verlinkt seine große Version — kein Skript; ohne Alt-Text bekommt der Link einen festen
+  Namen), `divider` (Linie oder nur Abstand). Offen: `latest-posts`, `map`, `video`.
+- **Achtung Qute**: Feld-/Optionsnamen, die Methoden von `Map` sind (`size`, `empty`, `keys` …), liefern im Template
+  die Methode statt des Werts — solche Namen nicht verwenden.
 - **Bilder**: Feld `media` = Id eines Mediums. Der Generator ersetzt sie durch `{src, alt, width, height}`,
   kopiert die Datei aus `cayu.media.dir/<id>` nach `/media/<id>/<dateiname>`; Alt-Text: eigenes Feld `alt`
   des Blocks, sonst Alt-Text des Mediums (pro Ansicht). Unbekannte Medien werden weggelassen.

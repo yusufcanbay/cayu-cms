@@ -1,0 +1,12 @@
+{
+  "type": "quote",
+  "core": false,
+  "fields": {
+    "text": { "kind": "multiline", "translatable": true, "required": true, "maxLength": 1000 },
+    "author": { "kind": "text", "translatable": true, "maxLength": 160 },
+    "rating": { "kind": "choice", "choices": [1, 2, 3, 4, 5] }
+  },
+  "options": {
+    "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
+  }
+}
