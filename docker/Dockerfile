@@ -1,0 +1,42 @@
+# CaYu CMS core, built entirely inside Docker — a server needs nothing but Docker (no Java, Gradle or Node).
+# Build context = repository root (see docker-compose.yml).
+
+# 1) admin-gui → core's static resources
+FROM node:24-alpine AS admin-gui
+WORKDIR /src/services/admin-gui
+COPY services/admin-gui/package.json services/admin-gui/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY services/admin-gui/ ./
+COPY services/design-system/ /src/services/design-system/
+RUN npm run build --silent
+
+# 2) core (Quarkus) with the admin-gui, design system and themes
+FROM eclipse-temurin:25-jdk AS core
+WORKDIR /src
+COPY gradlew settings.gradle build.gradle gradle.properties ./
+COPY gradle/ gradle/
+COPY buildSrc/ buildSrc/
+COPY services/core/ services/core/
+COPY services/design-system/ services/design-system/
+COPY services/themes/ services/themes/
+COPY --from=admin-gui /src/services/core/src/main/resources/META-INF/resources/ services/core/src/main/resources/META-INF/resources/
+RUN --mount=type=cache,target=/root/.gradle ./gradlew :services:core:build -x test -q --no-daemon
+
+# 3) runtime: JRE only
+FROM eclipse-temurin:25-jre
+
+WORKDIR /deployments
+COPY --from=core /src/services/core/build/quarkus-app/lib/ lib/
+COPY --from=core /src/services/core/build/quarkus-app/*.jar ./
+COPY --from=core /src/services/core/build/quarkus-app/app/ app/
+COPY --from=core /src/services/core/build/quarkus-app/quarkus/ quarkus/
+
+RUN mkdir -p /srv/site /srv/media && chown -R 1001:1001 /srv/site /srv/media
+
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Djava.awt.headless=true -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+ENV CAYU_SITE_DIR=/srv/site
+ENV CAYU_MEDIA_DIR=/srv/media
+
+EXPOSE 8090
+USER 1001
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar quarkus-run.jar"]

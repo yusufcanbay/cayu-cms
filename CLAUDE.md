@@ -26,12 +26,17 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 ./gradlew test
 
 # Docker (PostgreSQL + core + Caddy) → http://localhost:8480
-scripts/docker.sh up      # bauen + starten
+scripts/docker.sh up      # bauen (komplett in Docker) + starten
 scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache) — über das Admin-Token
 scripts/docker.sh setup-code   # Code für die erste Admin-Person (Login nur mit Passkey)
 scripts/docker.sh recovery "Name"   # Notfall-Link, z. B. wenn der einzige Admin-Passkey verloren ist
 scripts/docker.sh reset   # alles löschen
 scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__init.sql (bis zum ersten Release)
+
+# Server (Linux mit Docker, Domain zeigt auf den Server): fragt Domain, SMTP, Admin-Zugriff → HTTPS automatisch
+scripts/install.sh
+scripts/docker.sh update              # neue Version holen + neu bauen
+scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen
 
 # admin-gui (Vanilla JS + Rollup) → core/src/main/resources/META-INF/resources/admin (nicht im Git)
 cd services/admin-gui && npm run build   # bzw. npm run watch, npm test (Vitest)
@@ -53,8 +58,8 @@ CaYuCms/
 │   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens), erstes: klar
 │   └── design-system/  → Material Design 3: Tokens + Bausteine (übernommen von Praxisflow)
 ├── e2e/              → Playwright-Tests (Admin, Website, Barrierefreiheit mit axe-core)
-├── docker/           → docker-compose.yml + Caddyfile
-├── scripts/          → docker.sh, demo.py
+├── docker/           → docker-compose.yml, Caddyfile, Dockerfile (baut admin-gui + core)
+├── scripts/          → docker.sh, install.sh, demo.py
 ├── buildSrc/           → Java-Conventions (Java 25, Gruppe de.cayu.cms)
 ├── gradle/             → Version Catalog
 └── project_md/         → Alle Dokumentationsdateien

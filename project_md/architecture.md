@@ -305,18 +305,27 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest
   nur), `media`, Caddy-Daten. DB und core sind nicht veröffentlicht, alles läuft über Caddy.
+- **Bauen nur mit Docker**: `docker/Dockerfile` baut admin-gui (Node) und core (Gradle/JDK) in eigenen Stufen,
+  das Laufzeit-Image enthält nur JRE + Quarkus-App. Auf dem Server reichen Docker und git.
 - Lokal: `scripts/docker.sh up` → http://localhost:8480, `scripts/docker.sh demo` füllt Demo-Inhalte über die
   Admin-API.
-- Produktion: in `docker/.env` `CAYU_SITE=<domain>`, `CAYU_BASE_URL=https://<domain>`, `CAYU_HTTP_PORT=80`,
-  `CAYU_HTTPS_PORT=443`, eigenes `CAYU_DB_PASSWORD` → Caddy holt das Zertifikat selbst (Let's Encrypt).
-  Das Ein-Befehl-Installationsskript folgt in Phase 3.
+- **Server-Installation**: `git clone … && scripts/install.sh` — fragt Domain, Mailserver (SMTP) und ob die
+  Verwaltung aus dem Internet erreichbar sein soll, prüft Ports 80/443 und den DNS-Eintrag, erzeugt
+  DB-Passwort und Session-Schlüssel und schreibt alles nach `docker/.env` (nur für den Besitzer lesbar, kein
+  Admin-Token). Caddy holt das Zertifikat selbst (Let's Encrypt) und verlängert es. Ohne Rückfragen: Antworten
+  als Umgebungsvariablen (`CAYU_DOMAIN`, `CAYU_SMTP_*`, `CAYU_MAIL_FROM`, `CAYU_ADMIN_OUTSIDE`).
+- Updates: `scripts/docker.sh update` (git pull + neu bauen). Fertige Images aus einer Registry erst mit
+  öffentlichem Repo.
 - **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*`, `/api/admin/*`, `/api/auth/*`
   und `/q/webauthn/*` → core;
   `/api/form/*` → core (öffentlich, max. 64 KB); sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
   Design-Systems), `X-Frame-Options DENY`, `nosniff`, Referrer-/Permissions-Policy, HSTS bei HTTPS, kein
   `Server`-Header.
-- Zusätzlich zum Login lässt Caddy den Admin vorerst nur aus privaten Netzen zu (dieser Rechner, LAN, VPN) —
-  wird mit der Server-Installation einstellbar.
+- **Admin-Zugriff** (zusätzlich zum Login): `CAYU_ADMIN_FROM` = `private_ranges` (dieser Rechner, LAN, VPN —
+  Standard lokal) oder `0.0.0.0/0 ::/0` (überall); umschalten mit `scripts/docker.sh admin-access on|off`. Die Sperre
+  ist ein eigener `handle`-Block vor den anderen — ein einfaches `respond` liefe in Caddys Reihenfolge erst danach.
+  Das Compose-Netz hat IPv6 an, sonst leitet Docker IPv6-Besucher über einen Proxy und Caddy sähe nur eine interne
+  (private) Adresse.
 - Beim ersten Start ohne Website erzeugt core sie einmal (`SiteStartup`).
 - Backup = DB-Export + Medien + `site/` als ein Archiv
 

@@ -1,7 +1,6 @@
 # CaYu CMS: PostgreSQL + core + Caddy. Locally: scripts/docker.sh → http://localhost:8480
-# Production (later one-command install): set CAYU_SITE=meine-praxis.de, CAYU_BASE_URL=https://meine-praxis.de,
-# CAYU_RP_ID=meine-praxis.de, CAYU_ORIGINS=https://meine-praxis.de, CAYU_HTTP_PORT=80, CAYU_HTTPS_PORT=443, a real
-# CAYU_DB_PASSWORD and CAYU_SESSION_KEY in docker/.env — Caddy then gets the HTTPS certificate by itself.
+# Server: scripts/install.sh writes docker/.env (domain, ports 80/443, secrets, mail) — Caddy then gets the HTTPS
+# certificate from Let's Encrypt by itself.
 name: cayu
 
 services:
@@ -24,8 +23,8 @@ services:
 
   core:
     build:
-      context: ../services/core
-      dockerfile: src/main/docker/Dockerfile.jvm
+      context: ..
+      dockerfile: docker/Dockerfile
     image: cayu/core:local
     depends_on:
       db:
@@ -63,9 +62,13 @@ services:
     environment:
       # Site address: ":80" = any host over HTTP (local); a domain = automatic HTTPS (production)
       CAYU_SITE: ${CAYU_SITE:-:80}
+      # Who may open the admin: "private_ranges" (this machine, LAN, VPN) or "0.0.0.0/0 ::/0" (everybody)
+      CAYU_ADMIN_FROM: ${CAYU_ADMIN_FROM:-private_ranges}
     ports:
       - "${CAYU_HTTP_PORT:-8480}:80"
       - "${CAYU_HTTPS_PORT:-8443}:443"
+      # HTTP/3
+      - "${CAYU_HTTPS_PORT:-8443}:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Caddy only reads the website — core writes it
@@ -73,6 +76,12 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     restart: unless-stopped
+
+# IPv6 inside the network: otherwise Docker forwards IPv6 visitors through a proxy and Caddy only sees an internal
+# address — the admin restriction (CAYU_ADMIN_FROM) would then let everybody in over IPv6
+networks:
+  default:
+    enable_ipv6: true
 
 volumes:
   db:

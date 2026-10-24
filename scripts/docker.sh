@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Local Docker environment: PostgreSQL + core + Caddy → http://localhost:8480 (admin: /admin/)
-#   scripts/docker.sh up      build core and start (default)
+# Docker environment: PostgreSQL + core + Caddy → locally http://localhost:8480 (admin: /admin/)
+# On a server first scripts/install.sh — afterwards the same commands work there.
+#   scripts/docker.sh up      build core (inside Docker) and start (default)
+#   scripts/docker.sh update  fetch the latest version (git pull) and restart
+#   scripts/docker.sh admin-access on|off   admin reachable from everywhere / only from private networks
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
 #   scripts/docker.sh setup-code   show the one-time code for creating the first admin
@@ -12,7 +15,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 COMPOSE=(docker compose -f docker/docker-compose.yml)
 
-# Local secrets in docker/.env (not in git): session key and the admin token for scripts and E2E tests
+# Local secrets in docker/.env (not in git): session key and the admin token for scripts and E2E tests.
+# On a server scripts/install.sh writes it instead.
 if [ ! -f docker/.env ]; then
     {
         echo "CAYU_SESSION_KEY=$(openssl rand -base64 48 | tr -d '\n')"
@@ -24,9 +28,7 @@ fi
 
 case "${1:-up}" in
     up)
-        # admin-gui → core's static resources, then core
-        (cd services/admin-gui && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build --silent)
-        ./gradlew :services:core:build -x test -q
+        # admin-gui and core are built inside Docker (docker/Dockerfile)
         "${COMPOSE[@]}" up -d --build
         # Caddy keeps its config until restarted (admin API is off) — pick up Caddyfile changes
         "${COMPOSE[@]}" restart caddy >/dev/null
@@ -40,7 +42,30 @@ case "${1:-up}" in
             "${COMPOSE[@]}" logs --tail 80 core 2>&1 | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2
             exit 1
         fi
-        echo "CaYu CMS läuft: http://localhost:${CAYU_HTTP_PORT:-8480}"
+        url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
+        echo "CaYu CMS läuft: ${url:-http://localhost:8480}"
+        ;;
+    update)
+        git pull --ff-only
+        "$0" up
+        ;;
+    admin-access)
+        case "${2:-}" in
+            on)  from="0.0.0.0/0 ::/0" ;;
+            off) from="private_ranges" ;;
+            *)   echo "usage: scripts/docker.sh admin-access on|off" >&2; exit 1 ;;
+        esac
+        grep -v '^CAYU_ADMIN_FROM=' docker/.env > docker/.env.new || true
+        echo "CAYU_ADMIN_FROM='$from'" >> docker/.env.new
+        chmod 600 docker/.env.new
+        mv docker/.env.new docker/.env
+        # recreates Caddy with the new setting
+        "${COMPOSE[@]}" up -d caddy
+        if [ "$2" = on ]; then
+            echo "Verwaltung von überall erreichbar (Anmeldung nur mit Passkey)."
+        else
+            echo "Verwaltung nur noch aus privaten Netzen erreichbar (dieser Rechner, LAN, VPN)."
+        fi
         ;;
     fresh)
         "${COMPOSE[@]}" down -v
@@ -71,7 +96,7 @@ case "${1:-up}" in
         "${COMPOSE[@]}" down -v
         ;;
     *)
-        echo "usage: scripts/docker.sh [up|demo|logs|setup-code|recovery|down|reset|fresh]" >&2
+        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|down|reset|fresh]" >&2
         exit 1
         ;;
 esac

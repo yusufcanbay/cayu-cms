@@ -1,0 +1,12 @@
+# Only sources go into the build — no local builds, dependencies, secrets or data
+**/build/
+**/.gradle/
+**/node_modules/
+**/data/
+.git/
+.idea/
+.claude/
+e2e/
+project_md/
+docker/.env
+services/core/src/main/resources/META-INF/resources/

@@ -24,12 +24,16 @@
 	header /assets/* Cache-Control "public, max-age=604800"
 	header /media/* Cache-Control "public, max-age=604800"
 
-	# Admin only from private networks (this machine, LAN, VPN) — on top of the passkey login, for now
+	# Admin only from the allowed networks (default: this machine, LAN, VPN) — on top of the passkey login.
+	# scripts/docker.sh admin-access on|off switches CAYU_ADMIN_FROM.
 	@adminFromOutside {
 		path /admin /admin/* /api/admin/* /api/auth/* /q/webauthn/*
-		not remote_ip private_ranges
+		not remote_ip {$CAYU_ADMIN_FROM}
 	}
-	respond @adminFromOutside 403
+	# as a handle block: a plain "respond" would only run after the handle blocks below (Caddy's directive order)
+	handle @adminFromOutside {
+		respond 403
+	}
 
 	handle /api/admin/* {
 		reverse_proxy core:8090

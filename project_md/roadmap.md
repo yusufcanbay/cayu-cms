@@ -50,7 +50,8 @@ Stand: 2026-10-23
       Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
 - [x] Spam-Schutz ohne Captcha-Dienst: Honeypot, Origin-Prüfung, Rate-Limit pro IP und Formular (ohne Zeitprüfung, s. §10)
 - [x] Docker Compose: Caddy + core + PostgreSQL, Sicherheits-Header, Admin nur aus privaten Netzen (lokal getestet)
-- [ ] Ein-Befehl-Installation für Server (HTTPS über Let's Encrypt)
+- [x] Ein-Befehl-Installation für Server (`scripts/install.sh`: HTTPS über Let's Encrypt, SMTP, Schlüssel, Admin-Zugriff schaltbar)
+- [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain)
 - [ ] CSP/Security-Header, E2E-Test „keine externen Ressourcen“
 - [ ] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten, Admin
 - [ ] Editor-Hilfen: Alt-Text-Pflicht, Warnung bei Überschriften-Sprüngen und schwachem Kontrast
