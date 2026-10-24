@@ -5,6 +5,7 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ public record PageDto(
         Map<String, ViewStateDto> views,
         JsonNode content,
         Instant publishedAt,
+        LocalDate postDate,
         Instant dateModified,
         Long version
 ) {

@@ -108,3 +108,14 @@ test('publishingFromTheEditorReportsTheLanguages', async ({ page: browserPage, r
     const slug = (await loadPage(page.id)).translations.de.slug;
     expect((await request.get(`/${slug}/`)).status()).toBe(200);
 });
+
+test('postDateIsChosenInThePageSettings', async ({ page: browserPage }) => {
+    page = await createPageWith(uniqueSlug('e2e-beitrag'), { de: { title: 'Ein Beitrag' } }, [], 'POST');
+    await browserPage.goto(`/admin/pages/${page.id}`);
+    await browserPage.getByRole('button', { name: 'Seite', exact: true }).click();
+
+    await browserPage.getByLabel('Datum des Beitrags').fill('2025-03-14');
+    await browserPage.getByLabel('Datum des Beitrags').blur();
+    await saved(browserPage);
+    expect((await loadPage(page.id)).postDate).toBe('2025-03-14');
+});

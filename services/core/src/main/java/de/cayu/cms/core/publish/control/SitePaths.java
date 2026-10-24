@@ -34,6 +34,11 @@ public final class SitePaths {
         return this.prefix(view) + section + "/" + slug + "/";
     }
 
+    /** List of all posts of a view: {@code …/blog/}. */
+    public String blog(final String view) {
+        return this.prefix(view) + "/blog/";
+    }
+
     /** Static page after sending a form: {@code …/form/<id>/sent/} (thank you) or {@code …/form/<id>/failed/}. */
     public String formResult(final UUID formId, final String view, final boolean sent) {
         return this.prefix(view) + "/form/" + formId + (sent ? "/sent/" : "/failed/");

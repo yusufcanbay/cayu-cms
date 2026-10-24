@@ -109,7 +109,9 @@ export default {
         pageFor:         'Page ({{view}})',
         pageTitle:       'Title',
         description:     'Description',
-        descriptionHint: 'Shown by search engines below the title (about 150 characters).',
+        descriptionHint: 'Shown by search engines below the title (about 150 characters), for posts also in the post list.',
+        postDate:        'Date of the post',
+        postDateHint:    'Set when first published. Change it e.g. for older posts.',
         slugHint:        'Changes the address right away, also on the website.',
         languages:       'Languages of this page',
         addView:         'Add {{view}}',
@@ -122,7 +124,7 @@ export default {
         heading: 'Heading', text: 'Text', image: 'Image', 'text-image': 'Text and image', cards: 'Cards',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Opening hours', 'contact-box': 'Contact box',
         'call-to-action': 'Call to action', form: 'Form', team: 'Team', faq: 'Questions and answers',
-        quote: 'Quote', gallery: 'Gallery', divider: 'Divider',
+        quote: 'Quote', gallery: 'Gallery', divider: 'Divider', 'latest-posts': 'Latest posts',
     },
     componentHints: {
         heading: 'Section heading', text: 'Paragraphs, lists, links', image: 'An image with caption',
@@ -131,6 +133,7 @@ export default {
         'contact-box': 'Address, phone, email', 'call-to-action': 'Coloured box with a call to action', form: 'Contact or request form',
         team: 'People with photo and role', faq: 'Frequent questions that open on click', quote: 'Testimonial or review with stars',
         gallery: 'Several images in a grid', divider: 'Line or space between sections',
+        'latest-posts': 'The most recent posts with their date',
     },
     fields: {
         heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)',
@@ -140,7 +143,7 @@ export default {
         street: 'Street', postalCode: 'Postcode', city: 'City', phone: 'Phone', email: 'Email',
         align: 'Alignment', background: 'Background', columns: 'Columns', width: 'Width',
         imagePosition: 'Image', style: 'Style', form: 'Form', members: 'People', role: 'Role',
-        question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing',
+        question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing', count: 'Number',
     },
     fieldHints: {
         alt: 'Empty = description from the media library.',

@@ -26,7 +26,9 @@ Stand: 2026-10-24
 
 - [x] API für Website-Einstellungen, Startseite, Menüs (`/api/admin/settings/*`, `/api/admin/menus/*`)
 - [x] Komponenten Welle 2a: Team, FAQ, Zitat/Bewertung, Galerie, Trennlinie/Abstand
-- [ ] Komponenten Welle 2b: Neueste Beiträge, Karte (Anfahrt), Video (mit Untertiteln)
+- [x] Neueste Beiträge + Beitragsdatum + Übersicht `/blog/` pro Sprache
+- [ ] Komponenten Welle 2b: Karte (Anfahrt), Video (mit Untertiteln)
+- [ ] Beitragsübersicht `/blog/`: Sprachumschalter und hreflang zwischen den Sprachen
 - [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
 
 - [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow

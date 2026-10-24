@@ -1,0 +1,11 @@
+{
+  "type": "latest-posts",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 }
+  },
+  "options": {
+    "count": { "kind": "choice", "choices": [3, 6, 9], "default": 3 },
+    "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
+  }
+}

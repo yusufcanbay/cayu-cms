@@ -88,7 +88,7 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - Auswahl über `site.theme` (Standard `klar`); unbekanntes Theme → `klar`.
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
   läuft ohne JS über `<details>`.
-- Erstes Theme: **Klar** — alle bisherigen Komponenten (Welle 1 und 2 ohne Beiträge, Karte, Video).
+- Erstes Theme: **Klar** — alle bisherigen Komponenten (Welle 1 und 2 ohne Karte und Video).
 
 ### services/design-system
 
@@ -214,7 +214,13 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - Welle 2 vorhanden: `team`, `faq` (`<details>`, im Editor immer offen, Klicks auf `<summary>` fängt der Editor ab),
   `quote` (Sterne 1–5 mit Text für Screenreader, Anführungszeichen per `open-quote` in der Seitensprache),
   `gallery` (jedes Bild verlinkt seine große Version — kein Skript; ohne Alt-Text bekommt der Link einen festen
-  Namen), `divider` (Linie oder nur Abstand). Offen: `latest-posts`, `map`, `video`.
+  Namen), `divider` (Linie oder nur Abstand), `latest-posts` (3/6/9 neueste Beiträge der Ansicht + Link „Alle
+  Beiträge“; öffentlich unsichtbar, solange es keine gibt). Offen: `map`, `video`.
+- **Beiträge** (`type = POST`) liegen unter `…/blog/<slug>/`. `page.post_date` ist das angezeigte Datum: beim ersten
+  Veröffentlichen gesetzt, beim erneuten Veröffentlichen unverändert, im Editor änderbar (`postDate` im PUT, leer =
+  bleibt). Der Generator schreibt pro Ansicht mit Beiträgen eine Übersicht `…/blog/` (mit dem Template von
+  `latest-posts`, `index = true`) und nimmt sie in die Sitemap auf. Datum in der Seitensprache
+  (`FormatStyle.LONG`: „24. Oktober 2026“, „October 24, 2026“). Templates bekommen dafür `posts` und `blogHref`.
 - **Achtung Qute**: Feld-/Optionsnamen, die Methoden von `Map` sind (`size`, `empty`, `keys` …), liefern im Template
   die Methode statt des Werts — solche Namen nicht verwenden.
 - **Bilder**: Feld `media` = Id eines Mediums. Der Generator ersetzt sie durch `{src, alt, width, height}`,

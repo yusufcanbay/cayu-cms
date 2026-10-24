@@ -71,6 +71,17 @@ public interface SiteMessages {
     @Message
     String sun();
 
+    /** Title of the blog index and of its link. */
+    @Message
+    String posts();
+
+    @Message
+    String allPosts();
+
+    /** Editor only: a "latest posts" block while nothing is published yet. */
+    @Message
+    String noPosts();
+
     /** Screen-reader text of the stars in a quote, e.g. "4 von 5 Sternen". */
     @Message
     String ratingOf(int rating);

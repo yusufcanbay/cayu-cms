@@ -62,16 +62,19 @@ def t(de, en=None, easy=None):
     return value
 
 
-def page(slug, translations, blocks):
-    existing = [p for p in call("GET", "/api/admin/pages?type=PAGE") if p["translations"].get("de", {}).get("slug") == slug]
-    if existing:
-        current = call("GET", f"/api/admin/pages/{existing[0]['id']}")
-        saved = call("PUT", f"/api/admin/pages/{current['id']}",
-                     {"translations": translations, "content": {"blocks": blocks}, "version": current["version"]})
-    else:
-        saved = call("POST", "/api/admin/pages", {"type": "PAGE", "translations": translations, "content": {"blocks": blocks}})
+def page(slug, translations, blocks, kind="PAGE", post_date=None):
+    existing = [p for p in call("GET", f"/api/admin/pages?type={kind}") if p["translations"].get("de", {}).get("slug") == slug]
+    if not existing:
+        existing = [call("POST", "/api/admin/pages", {"type": kind, "translations": translations, "content": {"blocks": []}})]
+    current = call("GET", f"/api/admin/pages/{existing[0]['id']}")
+    saved = call("PUT", f"/api/admin/pages/{current['id']}", {"translations": translations, "content": {"blocks": blocks},
+                                                              "postDate": post_date, "version": current["version"]})
     call("POST", f"/api/admin/pages/{saved['id']}/publish")
     return saved["id"]
+
+
+def post(slug, translations, post_date, text):
+    return page(slug, translations, [{"type": "text", "id": "text", "data": {"text": text}}], "POST", post_date)
 
 
 HOURS = {"type": "opening-hours", "id": "hours", "data": {
@@ -105,6 +108,27 @@ def main():
         "name": "Hausarztpraxis Dr. Muster", "defaultLanguage": "de",
         "languages": ["de", "en"], "easyLanguages": ["de"], "theme": "klar"})
 
+    post("grippeimpfung", {
+        "de": {"slug": "grippeimpfung", "title": "Grippeimpfung ab sofort",
+               "description": "Der Impfstoff für diese Saison ist da — ohne Termin in der offenen Sprechstunde."},
+        "en": {"slug": "flu-vaccination", "title": "Flu vaccination now available",
+               "description": "This season's vaccine has arrived — no appointment needed in the open consultation hour."},
+    }, "2026-10-20", t("<p>Der Impfstoff ist da. Kommen Sie gern ohne Termin in die offene Sprechstunde.</p>",
+                       "<p>The vaccine has arrived. Feel free to come to the open consultation hour without an appointment.</p>"))
+    post("neue-kollegin", {
+        "de": {"slug": "neue-kollegin", "title": "Verstärkung im Team",
+               "description": "Dr. Ben Beispiel ergänzt unsere Praxis als Facharzt für Innere Medizin."},
+        "en": {"slug": "new-colleague", "title": "A new member of the team",
+               "description": "Dr. Ben Beispiel joins our practice as a specialist in internal medicine."},
+    }, "2026-09-01", t("<p>Wir freuen uns über Verstärkung.</p>", "<p>We are happy to welcome a new colleague.</p>"))
+    post("sommerpause", {
+        "de": {"slug": "sommerpause", "title": "Praxisurlaub im August",
+               "description": "Vom 4. bis 15. August vertritt uns die Praxis Dr. Nachbar."},
+        "en": {"slug": "summer-break", "title": "Practice holiday in August",
+               "description": "From 4 to 15 August the practice of Dr. Nachbar stands in for us."},
+    }, "2026-07-10", t("<p>In dringenden Fällen wenden Sie sich bitte an die Praxis Dr. Nachbar.</p>",
+                       "<p>In urgent cases please contact the practice of Dr. Nachbar.</p>"))
+
     home = page("start", {
         "de": {"slug": "start", "title": "Willkommen", "description": "Ihre Hausarztpraxis in Musterstadt."},
         "en": {"slug": "home", "title": "Welcome", "description": "Your family practice in Musterstadt."},
@@ -135,6 +159,7 @@ def main():
                            "For patients who cannot come to the practice.",
                            "Sie können nicht kommen?\nDann kommen wir zu Ihnen nach Hause.")},
             ]}},
+        {"type": "latest-posts", "id": "news", "data": {"heading": t("Aktuelles", "News", "Neuigkeiten")}},
         HOURS,
         CONTACT,
         {"type": "call-to-action", "id": "cta", "data": {

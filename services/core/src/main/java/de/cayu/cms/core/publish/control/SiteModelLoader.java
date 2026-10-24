@@ -9,6 +9,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
+import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -22,6 +23,7 @@ import de.cayu.cms.core.publish.control.SiteModel.FormData;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.publish.control.SiteModel.PostLink;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -31,7 +33,10 @@ import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,10 +116,10 @@ public class SiteModelLoader {
         final boolean isHome = page.getId().toString().equals(this.text(home, "pageId"));
         final String path = isHome || base == null || base.getSlug() == null
                 ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
-        return new PageView(page.getId().toString(), view, Languages.base(view), path, translation.getTitle(),
-                translation.getDescription(),
+        return new PageView(page.getId().toString(), page.getType(), view, Languages.base(view), path,
+                translation.getTitle(), translation.getDescription(),
                 this.blocksFor(page.getContent().path("blocks"), Languages.isEasy(view)), page.getPublishedAt(),
-                List.of(), List.of(), null, null);
+                page.getPostDate(), List.of(), List.of(), null, null);
     }
 
     private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
@@ -168,7 +173,23 @@ public class SiteModelLoader {
                 languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
                 this.siteSettingsService.toDesign(settings.design()),
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
-                        form -> new FormData(form.getId().toString(), form.getDefinition()))));
+                        form -> new FormData(form.getId().toString(), form.getDefinition()))),
+                this.postsPerView(views));
+    }
+
+    /** Published posts per view, newest first (post date, then time of publishing). */
+    private Map<String, List<PostLink>> postsPerView(final List<PageView> views) {
+        final Comparator<PageView> newestFirst = Comparator
+                .comparing((PageView view) -> view.postDate() != null ? view.postDate() : LocalDate.MIN)
+                .thenComparing(view -> view.publishedAt() != null ? view.publishedAt() : Instant.MIN)
+                .reversed();
+        final Map<String, List<PostLink>> posts = new LinkedHashMap<>();
+        views.stream()
+                .filter(view -> view.type() == PageType.POST)
+                .sorted(newestFirst)
+                .forEach(view -> posts.computeIfAbsent(view.view(), key -> new ArrayList<>())
+                        .add(new PostLink(view.title(), view.description(), view.path(), view.postDate())));
+        return posts;
     }
 
     /** Home of the view if published there, else the home of its language, else the default home. */
@@ -225,10 +246,10 @@ public class SiteModelLoader {
         final String easyHref = easy ? null : published.get(Languages.easy(language));
         final String normalHref = easy ? published.get(language) : null;
 
-        return new PageView(page.getId().toString(), view, language, path, translation.getPublishedTitle(),
-                translation.getPublishedDescription(),
-                this.blocksFor(page.getPublishedContent().path("blocks"), easy), page.getPublishedAt(), alternates,
-                languageLinks.size() > 1 ? languageLinks : List.of(), easyHref, normalHref);
+        return new PageView(page.getId().toString(), page.getType(), view, language, path,
+                translation.getPublishedTitle(), translation.getPublishedDescription(),
+                this.blocksFor(page.getPublishedContent().path("blocks"), easy), page.getPublishedAt(),
+                page.getPostDate(), alternates, languageLinks.size() > 1 ? languageLinks : List.of(), easyHref, normalHref);
     }
 
     /** Blocks with {@code show = normal} only in the normal view, {@code show = easy} only in the easy view. */

@@ -81,6 +81,9 @@
 {#if !heroFirst}
   <div class="cayu-container cayu-page-head">
     <h1 class="cayu-page-title">{title}</h1>
+{#if postDate}
+    <p class="cayu-page-date"><time datetime="{postDate.iso}">{postDate.label}</time></p>
+{/if}
   </div>
 {/if}
 {#for block in blocks}

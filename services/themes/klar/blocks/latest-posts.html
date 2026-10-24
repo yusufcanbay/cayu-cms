@@ -1,0 +1,37 @@
+{#let heading=data.heading.or('').tr(view)}
+{#if posts || edit.active}
+<section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{#if posts}
+    <ul class="cayu-posts" role="list">
+{#for post in posts}
+{#if post_index < options.count}
+      <li class="cayu-post">
+{#if heading}
+        <h3 class="cayu-post__title"><a href="{post.href}">{post.title}</a></h3>
+{#else}
+        <h2 class="cayu-post__title"><a href="{post.href}">{post.title}</a></h2>
+{/if}
+{#if post.date}
+        <p class="cayu-post__date"><time datetime="{post.date.iso}">{post.date.label}</time></p>
+{/if}
+{#if post.description}
+        <p class="cayu-post__text">{post.description}</p>
+{/if}
+      </li>
+{/if}
+{/for}
+    </ul>
+{#if !index}
+    <p class="cayu-posts__all"><a href="{blogHref}">{site:allPosts}</a></p>
+{/if}
+{#else}
+    <p class="cayu-posts__empty">{site:noPosts}</p>
+{/if}
+  </div>
+</section>
+{/if}
+{/let}

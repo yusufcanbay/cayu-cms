@@ -42,6 +42,8 @@ CREATE TABLE page (
     content           JSONB        NOT NULL DEFAULT '{"blocks": []}',
     published_content JSONB,
     published_at      TIMESTAMPTZ,
+    -- posts only: date shown on the website, set on first publishing, editable (e.g. for older posts)
+    post_date         DATE,
     date_created      TIMESTAMPTZ,
     date_modified     TIMESTAMPTZ,
     version           BIGINT       NOT NULL DEFAULT 0

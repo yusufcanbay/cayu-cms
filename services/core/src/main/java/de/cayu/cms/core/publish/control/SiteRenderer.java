@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
@@ -30,9 +31,12 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -60,6 +64,10 @@ public class SiteRenderer {
     static final Mode PUBLIC = new Mode(EditMarks.OFF, "/assets/", "/media/");
     static final Mode PREVIEW = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/");
 
+    /** Block type that lists posts — the blog index of each view is rendered with it. */
+    private static final String LATEST_POSTS = "latest-posts";
+    /** Blog index: every post (the block itself offers 3, 6 or 9). */
+    private static final int ALL_POSTS = 10_000;
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern THEME_ID = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
@@ -124,6 +132,7 @@ public class SiteRenderer {
             }
             files.put(file, this.utf8(this.renderPage(model, theme, layout, page, usedMedia, PUBLIC)));
         }
+        this.renderBlogIndexes(model, theme, layout, files);
         files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
@@ -194,6 +203,8 @@ public class SiteRenderer {
         final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
         return this.layoutInstance(layout, model, page.view(), page.path(), mode)
                 .data("notice", null)
+                .data("postDate", page.type() == PageType.POST && page.postDate() != null
+                        ? this.dateData(page.postDate(), page.htmlLang()) : null)
                 .data("heroFirst", this.startsWithHero(page))
                 .data("title", page.title())
                 .data("description", page.description())
@@ -216,7 +227,7 @@ public class SiteRenderer {
      * text can be set per form and view.
      */
     private void renderFormResults(final SiteModel model, final Template layout, final Map<String, byte[]> files) {
-        final SitePaths paths = new SitePaths(model.defaultLanguage(), language -> SiteTexts.messages(language).easyLanguagePath());
+        final SitePaths paths = this.paths(model);
         for (final SiteModel.FormData form : model.forms().values()) {
             for (final String view : model.homeHrefs().keySet()) {
                 final SiteMessages texts = SiteTexts.messages(Languages.base(view));
@@ -235,6 +246,7 @@ public class SiteRenderer {
                                 final String text) {
         return this.layoutInstance(layout, model, view, null, PUBLIC)
                 .data("notice", Map.of("title", title, "text", text))
+                .data("postDate", null)
                 .data("heroFirst", false)
                 .data("title", null)
                 .data("description", null)
@@ -300,15 +312,10 @@ public class SiteRenderer {
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get("data"));
                 this.resolveMedia(schema.get().fields(), data, page.view(), model, usedMedia, mode);
-                final TemplateInstance instance = template.instance()
-                        .data("edit", mode.edit())
-                        .data("data", this.objectMapper.convertValue(data, MAP))
-                        .data("options", this.objectMapper.convertValue(
-                                this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP))
-                        .data("view", page.view())
-                        .data("first", first);
-                instance.setLocale(Locale.forLanguageTag(page.htmlLang()));
-                final String html = instance.render();
+                final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode,
+                        this.objectMapper.convertValue(data, MAP),
+                        this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP),
+                        first, false).render();
                 rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(html));
                 first = false;
             } catch (final RuntimeException e) {
@@ -317,6 +324,86 @@ public class SiteRenderer {
             }
         }
         return rendered;
+    }
+
+    /**
+     * Template of one block with everything a block may use: its data and options, the view, and the posts of the
+     * view ({@code posts}, {@code blogHref}; {@code index} = rendered as the blog index itself).
+     */
+    private TemplateInstance blockInstance(final Template template, final SiteModel model, final String view,
+                                           final String htmlLang, final Mode mode, final Map<String, Object> data,
+                                           final Map<String, Object> options, final boolean first, final boolean index) {
+        final TemplateInstance instance = template.instance()
+                .data("edit", mode.edit())
+                .data("data", data)
+                .data("options", options)
+                .data("view", view)
+                .data("first", first)
+                .data("posts", this.postsData(model, view, htmlLang))
+                .data("blogHref", this.paths(model).blog(view))
+                .data("index", index);
+        instance.setLocale(Locale.forLanguageTag(htmlLang));
+        return instance;
+    }
+
+    /** Posts of a view for templates: title, link, short description, date (ISO and written out in the language). */
+    private List<Map<String, Object>> postsData(final SiteModel model, final String view, final String htmlLang) {
+        return model.posts().getOrDefault(view, List.of()).stream()
+                .map(post -> {
+                    final Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("title", post.title());
+                    entry.put("description", post.description());
+                    entry.put("href", post.href());
+                    entry.put("date", post.date() != null ? this.dateData(post.date(), htmlLang) : null);
+                    return entry;
+                })
+                .toList();
+    }
+
+    /** {@code {iso: "2026-10-24", label: "24. Oktober 2026"}} — the label in the page language. */
+    private Map<String, String> dateData(final LocalDate date, final String htmlLang) {
+        return Map.of("iso", DateTimeFormatter.ISO_LOCAL_DATE.format(date),
+                "label", DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(htmlLang)).format(date));
+    }
+
+    /**
+     * {@code …/blog/} per view that has posts: all posts, newest first, rendered with the theme's latest-posts
+     * template. Themes without it get no blog index (the posts themselves stay online).
+     */
+    private void renderBlogIndexes(final SiteModel model, final String theme, final Template layout,
+                                   final Map<String, byte[]> files) {
+        final Template list = this.engine.getTemplate("themes/" + theme + "/blocks/" + LATEST_POSTS);
+        if (list == null) {
+            return;
+        }
+        for (final String view : model.posts().keySet()) {
+            final String language = Languages.base(view);
+            final String path = this.paths(model).blog(view);
+            final Map<String, Object> options = new HashMap<>();
+            options.put("count", ALL_POSTS);
+            options.put("background", "surface");
+            final Map<String, Object> data = new HashMap<>();
+            data.put("heading", null);
+            final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true).render();
+            final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
+                    .data("notice", null)
+                    .data("postDate", null)
+                    .data("heroFirst", false)
+                    .data("title", SiteTexts.messages(language).posts())
+                    .data("description", null)
+                    .data("canonical", this.baseUrl() + path)
+                    .data("alternates", List.of())
+                    .data("languageLinks", List.of())
+                    .data("easyHref", null)
+                    .data("normalHref", null)
+                    .data("blocks", List.of(new RawString(block)))
+                    .render();
+            files.put(path.substring(1) + "index.html", this.utf8(html));
+        }
+    }
+
+    private SitePaths paths(final SiteModel model) {
+        return new SitePaths(model.defaultLanguage(), language -> SiteTexts.messages(language).easyLanguagePath());
     }
 
     /**
@@ -488,7 +575,7 @@ public class SiteRenderer {
     }
 
     private String renderSitemap(final SiteModel model) {
-        final List<Map<String, String>> entries = model.pages().stream()
+        final List<Map<String, String>> entries = new ArrayList<>(model.pages().stream()
                 .map(page -> {
                     final Map<String, String> entry = new LinkedHashMap<>();
                     entry.put("loc", this.baseUrl() + page.path());
@@ -496,7 +583,13 @@ public class SiteRenderer {
                             : DateTimeFormatter.ISO_LOCAL_DATE.format(page.publishedAt().atZone(ZoneOffset.UTC)));
                     return entry;
                 })
-                .toList();
+                .toList());
+        for (final String view : model.posts().keySet()) {
+            final Map<String, String> entry = new LinkedHashMap<>();
+            entry.put("loc", this.baseUrl() + this.paths(model).blog(view));
+            entry.put("lastModified", null);
+            entries.add(entry);
+        }
         return this.sitemap.data("entries", entries).render();
     }
 

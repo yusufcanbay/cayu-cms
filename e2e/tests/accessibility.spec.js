@@ -17,7 +17,7 @@ async function violations(page) {
 
 test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     const found = {};
-    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/team/', '/kontakt/', '/datenschutz/', '/gibt-es-nicht/']) {
+    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/team/', '/kontakt/', '/datenschutz/', '/blog/', '/blog/grippeimpfung/', '/gibt-es-nicht/']) {
         await page.goto(path);
         found[path] = await violations(page);
     }
@@ -27,7 +27,7 @@ test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     found.mobileMenuOpen = await violations(page);
 
     expect(found).toEqual({
-        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/team/': [], '/kontakt/': [], '/datenschutz/': [], '/gibt-es-nicht/': [],
+        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/team/': [], '/kontakt/': [], '/datenschutz/': [], '/blog/': [], '/blog/grippeimpfung/': [], '/gibt-es-nicht/': [],
         mobileMenuOpen: [],
     });
 });

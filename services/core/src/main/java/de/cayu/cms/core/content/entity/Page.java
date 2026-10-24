@@ -16,6 +16,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -54,6 +55,10 @@ public class Page extends UuidEntity {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** Posts only: date shown on the website — set on first publishing, re-publishing keeps it. */
+    @Column(name = "post_date")
+    private LocalDate postDate;
+
     /** True if the page is published but the draft differs from what the public site shows. */
     public boolean hasUnpublishedChanges() {
         return this.status == PageStatus.PUBLISHED
@@ -72,4 +77,6 @@ public class Page extends UuidEntity {
     public void setPublishedContent(final JsonNode publishedContent) { this.publishedContent = publishedContent; }
     public Instant getPublishedAt() { return this.publishedAt; }
     public void setPublishedAt(final Instant publishedAt) { this.publishedAt = publishedAt; }
+    public LocalDate getPostDate() { return this.postDate; }
+    public void setPostDate(final LocalDate postDate) { this.postDate = postDate; }
 }

@@ -1,9 +1,11 @@
 package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -22,8 +24,13 @@ public record SiteModel(
         Map<String, List<MenuLink>> footerMenus,
         Map<String, MediaFile> media,
         DesignDto design,
-        Map<String, FormData> forms
+        Map<String, FormData> forms,
+        Map<String, List<PostLink>> posts
 ) {
+
+    /** A published post in one view, for lists ("latest posts", blog index); per view sorted newest first. */
+    public record PostLink(String title, String description, String href, LocalDate date) {
+    }
 
     /** A form for rendering: definition with texts per view. */
     public record FormData(String id, JsonNode definition) {
@@ -42,8 +49,9 @@ public record SiteModel(
      * One published page in one view. {@code blocks} are already filtered for the view ("show").
      * {@code easyHref}/{@code normalHref}: link to the easy-language / normal version of this page, if any.
      */
-    public record PageView(String pageId, String view, String htmlLang, String path, String title, String description,
-                           JsonNode blocks, Instant publishedAt, List<Alternate> alternates,
+    public record PageView(String pageId, PageType type, String view, String htmlLang, String path, String title,
+                           String description, JsonNode blocks, Instant publishedAt, LocalDate postDate,
+                           List<Alternate> alternates,
                            List<LanguageLink> languageLinks, String easyHref, String normalHref) {
     }
 

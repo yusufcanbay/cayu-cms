@@ -1,0 +1,157 @@
+package de.cayu.cms.core.publish;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Blog posts: fixed post date, "latest posts" component, blog index per view. Dates lie far in the future, so the
+ * posts of this class are always the newest, whatever other tests publish.
+ */
+@QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
+class PostsTest {
+
+    private static final String PAGES = "/api/admin/pages";
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @BeforeEach
+    void enableLanguages() {
+        TestSettings.siteWithLanguages();
+    }
+
+    @Test
+    void latestPostsShowTheNewestWithDateAndLinkToAllPosts() throws IOException {
+        this.post("pt-alt", Map.of("de", this.translation("pt-alt", "Ganz alt", null)), "2090-01-01");
+        this.post("pt-drei", Map.of("de", this.translation("pt-drei", "Dritter", null)), "2090-01-02");
+        this.post("pt-zwei", Map.of("de", this.translation("pt-zwei", "Zweiter", "Kurz gesagt.")), "2090-01-03");
+        this.post("pt-neu", Map.of("de", this.translation("pt-neu", "Neuester", null)), "2090-01-04");
+
+        final String id = this.create("PAGE", Map.of("de", this.translation("pt-liste", "Liste", null)), List.of(
+                Map.of("type", "latest-posts", "id", "l1", "data", Map.of("heading", Map.of("de", "Aktuelles")))));
+        this.publish(id);
+        final String html = this.read("pt-liste/index.html");
+
+        assertThat(html).contains("<h3 class=\"cayu-post__title\"><a href=\"/blog/pt-neu/\">Neuester</a></h3>");
+        assertThat(html).contains("<time datetime=\"2090-01-04\">4. Januar 2090</time>");
+        assertThat(html).contains("<p class=\"cayu-post__text\">Kurz gesagt.</p>");
+        assertThat(html.indexOf("Neuester")).isLessThan(html.indexOf("Zweiter"));
+        assertThat(html.indexOf("Zweiter")).isLessThan(html.indexOf("Dritter"));
+        // default: three posts
+        assertThat(html).doesNotContain("Ganz alt");
+        assertThat(html).contains("<a href=\"/blog/\">Alle Beiträge</a>");
+    }
+
+    @Test
+    void blogIndexListsEveryPostOfItsLanguage() throws IOException {
+        this.post("pt-index-de", Map.of(
+                "de", this.translation("pt-index-de", "Sommerpause", null),
+                "en", this.translation("pt-index-en", "Summer break", null)), "2080-02-01");
+
+        final String german = this.read("blog/index.html");
+        assertThat(german).contains("<title>Beiträge – Praxis Muster</title>");
+        assertThat(german).contains("<h1 class=\"cayu-page-title\">Beiträge</h1>");
+        assertThat(german).contains("<h2 class=\"cayu-post__title\"><a href=\"/blog/pt-index-de/\">Sommerpause</a></h2>");
+        assertThat(german).doesNotContain("Alle Beiträge");
+        final String english = this.read("en/blog/index.html");
+        assertThat(english).contains("<h1 class=\"cayu-page-title\">Posts</h1>");
+        assertThat(english).contains("<a href=\"/en/blog/pt-index-en/\">Summer break</a>");
+        assertThat(english).contains("February 1, 2080");
+        assertThat(english).doesNotContain("Sommerpause");
+        assertThat(this.read("sitemap.xml")).contains("/blog/</loc>").contains("/en/blog/</loc>");
+    }
+
+    @Test
+    void firstPublishingSetsTheDateAndRepublishingKeepsIt() throws IOException {
+        final Map<String, Object> translations = Map.of("de", this.translation("pt-datum", "Neu im Team", null));
+        final String id = this.create("POST", translations, List.of());
+        this.publish(id);
+        final String today = LocalDate.now(ZoneOffset.UTC).toString();
+        given().when().get(PAGES + "/" + id).then().body("postDate", is(today));
+        assertThat(this.read("blog/pt-datum/index.html")).contains("<p class=\"cayu-page-date\"><time datetime=\"" + today + "\">");
+
+        this.update(id, translations, "2089-12-24");
+        this.publish(id);
+        given().when().get(PAGES + "/" + id).then().body("postDate", is("2089-12-24"));
+        assertThat(this.read("blog/pt-datum/index.html")).contains("<time datetime=\"2089-12-24\">24. Dezember 2089</time>");
+
+        // saving without a date keeps it
+        this.update(id, translations, null);
+        this.publish(id);
+        given().when().get(PAGES + "/" + id).then().body("postDate", is("2089-12-24"));
+    }
+
+    @Test
+    void pagesHaveNoPostDate() throws IOException {
+        final Map<String, Object> translations = Map.of("de", this.translation("pt-seite", "Seite", null));
+        final String id = this.create("PAGE", translations, List.of());
+        this.update(id, translations, "2090-01-01");
+        this.publish(id);
+
+        given().when().get(PAGES + "/" + id).then().body("postDate", nullValue());
+        assertThat(this.read("pt-seite/index.html")).doesNotContain("cayu-page-date");
+    }
+
+    /** Creates a post, gives it its date and publishes it. */
+    private void post(final String slug, final Map<String, Object> translations, final String date) {
+        final String id = this.create("POST", translations, List.of());
+        this.update(id, translations, date);
+        this.publish(id);
+    }
+
+    private String create(final String type, final Map<String, Object> translations, final List<?> blocks) {
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("type", type, "translations", translations, "content", Map.of("blocks", blocks)))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+    }
+
+    private void update(final String id, final Map<String, Object> translations, final String date) {
+        final JsonPath page = given().when().get(PAGES + "/" + id).then().statusCode(200).extract().jsonPath();
+        final Map<String, Object> body = new HashMap<>();
+        body.put("translations", translations);
+        body.put("content", page.getMap("content"));
+        body.put("postDate", date);
+        body.put("version", page.getLong("version"));
+        given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id).then().statusCode(200);
+    }
+
+    private Map<String, Object> translation(final String slug, final String title, final String description) {
+        final Map<String, Object> translation = new HashMap<>();
+        translation.put("slug", slug);
+        translation.put("title", title);
+        translation.put("description", description);
+        return translation;
+    }
+
+    private void publish(final String id) {
+        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+    }
+
+    private String read(final String file) throws IOException {
+        final Path current = this.siteConfig.dir().toAbsolutePath().resolve("current");
+        return Files.readString(current.resolve(file), StandardCharsets.UTF_8);
+    }
+}

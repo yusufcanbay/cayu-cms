@@ -109,7 +109,9 @@ export default {
         pageFor:         'Seite ({{view}})',
         pageTitle:       'Titel',
         description:     'Beschreibung',
-        descriptionHint: 'Erscheint bei Suchmaschinen unter dem Titel (etwa 150 Zeichen).',
+        descriptionHint: 'Erscheint bei Suchmaschinen unter dem Titel (etwa 150 Zeichen), bei Beiträgen auch in der Beitragsliste.',
+        postDate:        'Datum des Beitrags',
+        postDateHint:    'Wird beim ersten Veröffentlichen gesetzt. Ändern z. B. für ältere Beiträge.',
         slugHint:        'Ändert die Adresse sofort, auch auf der Website.',
         languages:       'Sprachen dieser Seite',
         addView:         '{{view}} hinzufügen',
@@ -122,7 +124,7 @@ export default {
         heading: 'Überschrift', text: 'Text', image: 'Bild', 'text-image': 'Text und Bild', cards: 'Karten',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Öffnungszeiten', 'contact-box': 'Kontakt-Box',
         'call-to-action': 'Kontakt-Aufruf', form: 'Formular', team: 'Team', faq: 'Fragen und Antworten',
-        quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie',
+        quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie', 'latest-posts': 'Neueste Beiträge',
     },
     componentHints: {
         heading: 'Zwischenüberschrift', text: 'Absätze, Listen, Links', image: 'Ein Bild mit Bildunterschrift',
@@ -131,6 +133,7 @@ export default {
         'contact-box': 'Adresse, Telefon, E-Mail', 'call-to-action': 'Farbiger Kasten mit Aufforderung', form: 'Kontakt- oder Anfrageformular',
         team: 'Personen mit Foto und Aufgabe', faq: 'Häufige Fragen zum Aufklappen', quote: 'Stimme oder Bewertung mit Sternen',
         gallery: 'Mehrere Bilder im Raster', divider: 'Linie oder Abstand zwischen Abschnitten',
+        'latest-posts': 'Die letzten Beiträge mit Datum',
     },
     fields: {
         heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)',
@@ -140,7 +143,7 @@ export default {
         street: 'Straße', postalCode: 'PLZ', city: 'Ort', phone: 'Telefon', email: 'E-Mail',
         align: 'Ausrichtung', background: 'Hintergrund', columns: 'Spalten', width: 'Breite',
         imagePosition: 'Bild', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
-        question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand',
+        question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand', count: 'Anzahl',
     },
     fieldHints: {
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',

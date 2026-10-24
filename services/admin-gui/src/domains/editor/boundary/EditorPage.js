@@ -100,9 +100,11 @@ class EditorPage extends BaseElement {
                 const saved = await savePage(page.id, {
                     translations: page.translations,
                     content: page.content,
+                    postDate: page.postDate ?? null,
                     version: page.version,
                 });
                 page.version = saved.version;
+                page.postDate = saved.postDate;
                 page.views = saved.views;
                 page.status = saved.status;
                 page.unpublishedChanges = saved.unpublishedChanges;

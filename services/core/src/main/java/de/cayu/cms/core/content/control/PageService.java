@@ -34,6 +34,8 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -118,6 +120,9 @@ public class PageService {
                                     this.editableViews(languages, page));
                             this.applyTranslations(page, dto.translations());
                             page.setContent(content);
+                            if (dto.postDate() != null && page.getType() == PageType.POST) {
+                                page.setPostDate(dto.postDate());
+                            }
                         }))
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
                 .invoke(page -> Log.infof("page %s updated", id))
@@ -154,6 +159,9 @@ public class PageService {
                     });
                     page.setPublishedContent(page.getContent().deepCopy());
                     page.setPublishedAt(Instant.now());
+                    if (page.getType() == PageType.POST && page.getPostDate() == null) {
+                        page.setPostDate(LocalDate.now(ZoneOffset.UTC));
+                    }
                     page.setStatus(PageStatus.PUBLISHED);
                 })
                 .call(page -> this.snapshot(page, RevisionReason.PUBLISHED, AuditAction.PUBLISHED))
@@ -365,7 +373,7 @@ public class PageService {
     private PageDto toDto(final Page page) {
         return new PageDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
                 this.toTranslationDtos(page), this.toViewStates(page), page.getContent(), page.getPublishedAt(),
-                page.getDateModified(), page.getVersion());
+                page.getPostDate(), page.getDateModified(), page.getVersion());
     }
 
     private PageSummaryDto toSummaryDto(final Page page) {

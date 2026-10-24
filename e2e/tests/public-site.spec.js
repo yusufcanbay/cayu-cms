@@ -3,7 +3,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/', '/datenschutz/'];
+const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/', '/datenschutz/', '/blog/', '/blog/grippeimpfung/'];
 
 test('websiteLoadsNothingFromOtherServersAndNoJavaScript', async ({ page, baseURL }) => {
     const origin = new URL(baseURL).origin;
