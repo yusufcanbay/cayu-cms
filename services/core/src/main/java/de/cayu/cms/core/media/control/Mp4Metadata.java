@@ -1,0 +1,78 @@
+package de.cayu.cms.core.media.control;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Set;
+
+/**
+ * Removes metadata from an MP4/MOV file in place: user data and metadata boxes ({@code udta}, {@code meta}) — where
+ * phones store the place of recording, the device and the like — become {@code free} boxes of the same size with
+ * zeroed content. Nothing moves, so all offsets inside the file stay valid and the video plays as before.
+ *
+ * <p>Looks at the top level, inside {@code moov} and inside each {@code trak}. A broken box structure is rejected
+ * ({@link IOException}).</p>
+ */
+public final class Mp4Metadata {
+
+    private static final Set<String> METADATA = Set.of("udta", "meta");
+    private static final Set<String> CONTAINERS = Set.of("moov", "trak");
+    private static final byte[] FREE = "free".getBytes(StandardCharsets.US_ASCII);
+    private static final int ZEROS = 64 * 1024;
+
+    private Mp4Metadata() {
+    }
+
+    /** @return number of boxes emptied */
+    public static int scrub(final Path file) throws IOException {
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+            return scrub(channel, 0, channel.size(), 0);
+        }
+    }
+
+    private static int scrub(final FileChannel channel, final long start, final long end, final int depth) throws IOException {
+        int emptied = 0;
+        long position = start;
+        while (position + 8 <= end) {
+            final ByteBuffer header = ByteBuffer.allocate(16);
+            channel.read(header, position);
+            header.flip();
+            long size = Integer.toUnsignedLong(header.getInt());
+            final String type = new String(header.array(), 4, 4, StandardCharsets.ISO_8859_1);
+            int headerSize = 8;
+            if (size == 1) {
+                if (header.limit() < 16) {
+                    throw new IOException("box " + type + " truncated");
+                }
+                size = header.getLong(8);
+                headerSize = 16;
+            } else if (size == 0) {
+                size = end - position;
+            }
+            if (size < headerSize || position + size > end) {
+                throw new IOException("box " + type + " has an invalid size");
+            }
+            if (METADATA.contains(type)) {
+                channel.write(ByteBuffer.wrap(FREE), position + 4);
+                zero(channel, position + headerSize, position + size);
+                emptied++;
+            } else if (CONTAINERS.contains(type) && depth < 2) {
+                emptied += scrub(channel, position + headerSize, position + size, depth + 1);
+            }
+            position += size;
+        }
+        return emptied;
+    }
+
+    private static void zero(final FileChannel channel, final long from, final long to) throws IOException {
+        final ByteBuffer zeros = ByteBuffer.allocate(ZEROS);
+        long position = from;
+        while (position < to) {
+            zeros.clear().limit((int) Math.min(ZEROS, to - position));
+            position += channel.write(zeros, position);
+        }
+    }
+}

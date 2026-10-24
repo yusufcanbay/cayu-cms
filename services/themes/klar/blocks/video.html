@@ -1,0 +1,28 @@
+{#if data.video || edit.active}
+{#let title=data.title.or('').tr(view) transcript=data.transcript.or('').tr(view)}
+<div class="cayu-block">
+  <figure class="cayu-video cayu-video--{options.width} cayu-container">
+{#if data.video}
+    <video class="cayu-video__player" controls playsinline preload="{#if data.poster}none{#else}metadata{/if}"{#if data.poster} poster="{data.poster.src}"{/if}>
+      <source src="{data.video.src}" type="{data.video.type}">
+{#if data.captions}
+      <track kind="captions" src="{data.captions.src}" srclang="{lang}" label="{site:captions}" default>
+{/if}
+      <a href="{data.video.src}">{site:videoFallback}</a>
+    </video>
+{#else}
+    <div class="cayu-edit-image-placeholder cayu-video__player"{edit.field('video')}></div>
+{/if}
+{#if title || edit.active}
+    <figcaption class="cayu-video__title"{edit.field('title')}>{title}</figcaption>
+{/if}
+{#if transcript || edit.active}
+    <details class="cayu-video__transcript"{#if edit.active} open{/if}>
+      <summary>{site:transcript}</summary>
+      <p class="cayu-video__transcript-text"{edit.field('transcript')}>{transcript}</p>
+    </details>
+{/if}
+  </figure>
+</div>
+{/let}
+{/if}

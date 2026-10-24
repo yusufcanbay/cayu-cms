@@ -62,6 +62,9 @@ public class ComponentRegistry {
         if (field.kind() == FieldKind.CHOICE && (field.choices() == null || field.choices().isEmpty())) {
             throw new IllegalStateException(where + ": choice without choices");
         }
+        if (field.accept() != null && field.kind() != FieldKind.MEDIA) {
+            throw new IllegalStateException(where + ": accept only for media");
+        }
         if (field.kind() == FieldKind.LIST) {
             if (field.fields() == null || field.fields().isEmpty()) {
                 throw new IllegalStateException(where + ": list without fields");

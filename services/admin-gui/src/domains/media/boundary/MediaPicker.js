@@ -1,13 +1,15 @@
 import { html, render } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { isImage, loadMedia } from '../control/MediaControl.js';
+import { MEDIA_KINDS, loadMedia } from '../control/MediaControl.js';
 import { mediaGrid } from './MediaGrid.js';
 import { uploadButton } from './UploadButton.js';
 
 /**
- * Choose an image from the library (or upload a new one right here). Resolves the media id, or null.
+ * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
+ * here. Resolves the media id, or null.
  */
-export function pickMedia({ language }) {
+export function pickMedia({ language, kind = 'image' }) {
+    const { matches, accept } = MEDIA_KINDS[kind];
     return new Promise((resolve) => {
         const opener = document.activeElement;
         const host = document.createElement('div');
@@ -28,16 +30,16 @@ export function pickMedia({ language }) {
             }
         };
         const load = async () => {
-            items = (await loadMedia()).filter(isImage);
+            items = (await loadMedia()).filter(matches);
             draw();
         };
         const draw = () => render(html`
             <div class="pf-dialog-scrim">
                 <div class="pf-dialog cayu-media-picker" role="dialog" aria-modal="true" aria-labelledby="cayu-picker-title">
                     <div class="pf-dialog__header">
-                        <h2 class="pf-dialog__title" id="cayu-picker-title">${get('media.pick')}</h2>
+                        <h2 class="pf-dialog__title" id="cayu-picker-title">${get(`media.pick.${kind}`)}</h2>
                         ${uploadButton({
-                            id: 'cayu-picker-upload', accept: 'image/jpeg,image/png,image/webp',
+                            id: 'cayu-picker-upload', accept,
                             onStart: () => { busy = true; errors = []; draw(); },
                             onDone: async (uploaded, failed) => {
                                 busy = false;

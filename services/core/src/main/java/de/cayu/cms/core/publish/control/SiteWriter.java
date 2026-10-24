@@ -18,7 +18,8 @@ import java.util.stream.Stream;
 /**
  * Writes a complete website into a new folder {@code releases/<id>} and then switches the symlink
  * {@code current} to it in one atomic step — visitors never see a half-written site. Keeps the newest
- * {@value #KEEP_RELEASES} releases. Blocking I/O: call from a worker thread only.
+ * {@value #KEEP_RELEASES} releases. Media unchanged since the previous release are hard links to its file (no copy,
+ * no extra space); new ones are copied from the media folder. Blocking I/O: call from a worker thread only.
  */
 @ApplicationScoped
 public class SiteWriter {
@@ -30,29 +31,62 @@ public class SiteWriter {
     @Inject
     SiteConfig siteConfig;
 
-    public Path write(final Map<String, byte[]> files) {
+    public Path write(final SiteFiles files) {
         try {
             final Path root = this.siteConfig.dir().toAbsolutePath().normalize();
             final Path releases = root.resolve(RELEASES);
+            final Path previous = Files.isDirectory(root.resolve(CURRENT)) ? root.resolve(CURRENT).toRealPath() : null;
             // time-ordered id, so names sort chronologically
             final String id = UuidCreator.getTimeOrderedEpoch().toString();
             final Path release = releases.resolve(id);
             Files.createDirectories(release);
-            for (final Map.Entry<String, byte[]> file : files.entrySet()) {
-                final Path target = release.resolve(file.getKey()).normalize();
-                if (!target.startsWith(release)) {
-                    throw new IllegalArgumentException("file outside of release: " + file.getKey());
+            for (final Map.Entry<String, byte[]> file : files.generated().entrySet()) {
+                Files.write(this.target(release, file.getKey()), file.getValue());
+            }
+            int linked = 0;
+            for (final Map.Entry<String, Path> medium : files.media().entrySet()) {
+                if (this.linkOrCopy(medium.getValue(), this.target(release, medium.getKey()),
+                        previous != null ? previous.resolve(medium.getKey()) : null)) {
+                    linked++;
                 }
-                Files.createDirectories(target.getParent());
-                Files.write(target, file.getValue());
             }
             this.switchCurrent(root, id);
             this.deleteOldReleases(releases);
-            Log.infof("website written: %d files, release %s", files.size(), id);
+            Log.infof("website written: %d files, %d media (%d unchanged), release %s", files.generated().size(),
+                    files.media().size(), linked, id);
             return release;
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** Path inside the release (never outside of it), with its folders created. */
+    private Path target(final Path release, final String file) throws IOException {
+        final Path target = release.resolve(file).normalize();
+        if (!target.startsWith(release)) {
+            throw new IllegalArgumentException("file outside of release: " + file);
+        }
+        Files.createDirectories(target.getParent());
+        return target;
+    }
+
+    /**
+     * Hard link to the same file of the previous release if it is there and has the source's size — media files never
+     * change under their id, a new name means a new path. Otherwise (or if the file system cannot link) a copy.
+     *
+     * @return true if linked
+     */
+    private boolean linkOrCopy(final Path source, final Path target, final Path previous) throws IOException {
+        if (previous != null && Files.isRegularFile(previous) && Files.size(previous) == Files.size(source)) {
+            try {
+                Files.createLink(target, previous);
+                return true;
+            } catch (final IOException | UnsupportedOperationException e) {
+                Log.debugf("hard link not possible (%s), copying %s", e.getMessage(), target.getFileName());
+            }
+        }
+        Files.copy(source, target);
+        return false;
     }
 
     private void switchCurrent(final Path root, final String id) throws IOException {

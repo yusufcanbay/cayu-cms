@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -25,7 +26,11 @@ public class MediaStorage {
         try {
             final Path dir = this.dir();
             Files.createDirectories(dir);
-            Files.write(dir.resolve(id.toString()), prepared.original());
+            if (prepared.file() != null) {
+                Files.copy(prepared.file(), dir.resolve(id.toString()), StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                Files.write(dir.resolve(id.toString()), prepared.original());
+            }
             for (final MediaProcessor.Variant variant : prepared.variants()) {
                 Files.write(dir.resolve(id + "-" + variant.width()), variant.bytes());
             }
@@ -34,21 +39,17 @@ public class MediaStorage {
         }
     }
 
-    /** The original, or the variant of the given width if there is one. */
-    public Optional<byte[]> read(final UUID id, final Integer width) {
-        try {
-            final Path dir = this.dir();
-            if (width != null) {
-                final Path variant = dir.resolve(id + "-" + width);
-                if (Files.isRegularFile(variant)) {
-                    return Optional.of(Files.readAllBytes(variant));
-                }
+    /** The stored original, or the variant of the given width if there is one — sent as a file, never loaded. */
+    public Optional<Path> file(final UUID id, final Integer width) {
+        final Path dir = this.dir();
+        if (width != null) {
+            final Path variant = dir.resolve(id + "-" + width);
+            if (Files.isRegularFile(variant)) {
+                return Optional.of(variant);
             }
-            final Path original = dir.resolve(id.toString());
-            return Files.isRegularFile(original) ? Optional.of(Files.readAllBytes(original)) : Optional.empty();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
         }
+        final Path original = dir.resolve(id.toString());
+        return Files.isRegularFile(original) ? Optional.of(original) : Optional.empty();
     }
 
     public void delete(final UUID id) {

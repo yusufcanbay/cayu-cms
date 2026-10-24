@@ -97,7 +97,7 @@ export class FrameEditor {
         const path = element.dataset.cayuField;
         const field = fieldSchema(schema, path);
         if (field?.kind === 'media') {
-            this._prepareMedia(element, block, path);
+            this._prepareMedia(element, block, path, field.accept ?? 'image');
             return;
         }
         if (field?.kind === 'form') {
@@ -156,10 +156,10 @@ export class FrameEditor {
         }
     }
 
-    /** Images (or their placeholder) open the image chooser — by click, Enter or Space. */
-    _prepareMedia(element, block, path) {
+    /** Images (or the placeholder of an image or video) open the chooser — by click, Enter or Space. */
+    _prepareMedia(element, block, path, kind) {
         const { label } = this.options;
-        const text = label(element.tagName === 'IMG' ? 'editor.changeImage' : 'editor.chooseImage');
+        const text = label(element.tagName === 'IMG' ? 'editor.changeImage' : `editor.chooseMedia.${kind}`);
         element.setAttribute('role', 'button');
         element.setAttribute('tabindex', '0');
         element.setAttribute('aria-label', text);

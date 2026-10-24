@@ -8,11 +8,12 @@ import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadSite, publishPage, savePage } from '../../pages/control/PageControl.js';
 import { FrameEditor } from '../control/FrameEditor.js';
-import { moveBlock, newBlock, writeValue } from '../control/EditorModel.js';
+import { fieldSchema, moveBlock, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
+import { loadMedia } from '../../media/control/MediaControl.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -64,10 +65,11 @@ class EditorPage extends BaseElement {
 
     async _load() {
         try {
-            const [page, site, components, forms] = await Promise.all([loadPage(this.pageId), loadSite(), loadComponents(), loadForms()]);
+            const [page, site, components, forms, media] = await Promise.all([loadPage(this.pageId), loadSite(),
+                loadComponents(), loadForms(), loadMedia()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const view = page.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(page.translations)[0];
-            this._set({ loading: false, page, site, schemas, view, forms });
+            this._set({ loading: false, page, site, schemas, view, forms, media });
             await this._refreshPreview();
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -203,10 +205,15 @@ class EditorPage extends BaseElement {
         }
     }
 
+    /** Opens the chooser for the field's kind of media (image, video, subtitles). */
     async _chooseImage(block, path) {
-        const mediaId = await pickMedia({ language: this.state.site.defaultLanguage });
+        const schema = this.state.schemas[block.type];
+        const kind = fieldSchema(schema, path)?.accept ?? 'image';
+        const mediaId = await pickMedia({ language: this.state.site.defaultLanguage, kind });
         if (mediaId) {
-            writeValue(block, this.state.schemas[block.type], path, this.state.view, mediaId);
+            writeValue(block, schema, path, this.state.view, mediaId);
+            // names of newly uploaded media for the side panel
+            this.state.media = await loadMedia();
             await this._saveAndRefresh();
             this.triggerViewUpdate();
         }
@@ -308,7 +315,7 @@ class EditorPage extends BaseElement {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
                 ${blockPanel({
-                    block, schema: schemas[block.type], view, inlinePaths, forms: this.state.forms,
+                    block, schema: schemas[block.type], view, inlinePaths, forms: this.state.forms, media: this.state.media,
                     onChooseImage: (path) => this._chooseImage(block, path),
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),

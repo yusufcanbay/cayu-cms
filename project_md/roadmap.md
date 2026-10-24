@@ -27,7 +27,10 @@ Stand: 2026-10-24
 - [x] API für Website-Einstellungen, Startseite, Menüs (`/api/admin/settings/*`, `/api/admin/menus/*`)
 - [x] Komponenten Welle 2a: Team, FAQ, Zitat/Bewertung, Galerie, Trennlinie/Abstand
 - [x] Neueste Beiträge + Beitragsdatum + Übersicht `/blog/` pro Sprache
-- [ ] Komponenten Welle 2b: Karte (Anfahrt), Video (mit Untertiteln)
+- [x] Video: eigene Datei (MP4/MOV/WebM bis 100 MB, Ortsdaten entfernt), Untertitel pro Sprache, Vorschaubild, Textfassung
+- [x] Medien in Releases per Hardlink statt Kopie, Medien-Dateien gestreamt
+- [ ] Karte (Anfahrt): Kartenbild einmal vom Server aus OpenStreetMap
+- [ ] Editor-Hinweis: Video ohne Untertitel
 - [ ] Beitragsübersicht `/blog/`: Sprachumschalter und hreflang zwischen den Sprachen
 - [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
 

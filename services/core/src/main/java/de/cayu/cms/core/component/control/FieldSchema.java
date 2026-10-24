@@ -18,6 +18,7 @@ import java.util.Map;
  * @param choices      choice: allowed values
  * @param fields       list: fields of one item
  * @param defaultValue used for rendering when the field is empty (design options)
+ * @param accept       media: images (default), videos or subtitles
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -30,6 +31,12 @@ public record FieldSchema(
         Integer max,
         List<JsonNode> choices,
         Map<String, FieldSchema> fields,
-        @com.fasterxml.jackson.annotation.JsonProperty("default") JsonNode defaultValue
+        @com.fasterxml.jackson.annotation.JsonProperty("default") JsonNode defaultValue,
+        MediaKind accept
 ) {
+
+    /** Media kind of a media field (images unless the schema says otherwise). */
+    public MediaKind mediaKind() {
+        return this.accept != null ? this.accept : MediaKind.IMAGE;
+    }
 }

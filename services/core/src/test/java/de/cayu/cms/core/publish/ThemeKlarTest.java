@@ -289,6 +289,52 @@ class ThemeKlarTest {
     }
 
     @Test
+    void videoHasSubtitlesPerLanguageAndAWrittenVersion() throws Throwable {
+        final String video = this.createMedia("sprechstunde.mp4", "video/mp4", Map.of());
+        final String poster = this.createMedia("vorschau.jpg", Map.of());
+        final String german = this.createMedia("de.vtt", "text/vtt", Map.of());
+        final String english = this.createMedia("en.vtt", "text/vtt", Map.of());
+        final String id = this.createPage(Map.of(
+                "de", this.translation("klar-video", "Video"),
+                "en", this.translation("klar-video-en", "Video")), List.of(
+                Map.of("type", "video", "id", "v1", "data", Map.of(
+                        "video", video, "poster", poster,
+                        "captions", Map.of("de", german, "en", english),
+                        "title", Map.of("de", "So läuft die Sprechstunde"),
+                        "transcript", Map.of("de", "Frau Dr. Muster begrüßt Sie am Empfang."))),
+                // an image is no video: left out
+                Map.of("type", "video", "id", "v2", "data", Map.of("video", poster))));
+        this.publish(id);
+
+        final String html = this.read("klar-video/index.html");
+        assertThat(html).contains("<video class=\"cayu-video__player\" controls playsinline preload=\"none\" poster=\"/media/"
+                + poster + "/vorschau.jpg\">");
+        assertThat(html).contains("<source src=\"/media/" + video + "/sprechstunde.mp4\" type=\"video/mp4\">");
+        assertThat(html).contains("<track kind=\"captions\" src=\"/media/" + german + "/de.vtt\" srclang=\"de\" label=\"Untertitel\" default>");
+        assertThat(html).contains("<figcaption class=\"cayu-video__title\">So läuft die Sprechstunde</figcaption>");
+        assertThat(html).contains("<summary>Textfassung des Videos</summary>");
+        assertThat(html).doesNotContain("autoplay");
+        assertThat(this.count(html, "<video")).isEqualTo(1);
+        assertThat(this.read("en/klar-video-en/index.html"))
+                .contains("src=\"/media/" + english + "/en.vtt\" srclang=\"en\" label=\"Subtitles\"");
+        assertThat(this.current().resolve("media/" + video + "/sprechstunde.mp4")).exists();
+    }
+
+    @Test
+    void unchangedMediaAreLinkedToThePreviousReleaseInsteadOfCopied() throws Throwable {
+        final String mediaId = this.createMedia("link.jpg", Map.of());
+        final String id = this.createPage(Map.of("de", this.translation("klar-link", "Link")), List.of(
+                Map.of("type", "image", "id", "i1", "data", Map.of("image", mediaId))));
+        this.publish(id);
+        final Path first = this.current().resolve("media/" + mediaId + "/link.jpg").toRealPath();
+        this.publish(id);
+        final Path second = this.current().resolve("media/" + mediaId + "/link.jpg").toRealPath();
+
+        assertThat(second).isNotEqualTo(first);
+        assertThat(Files.isSameFile(first, second)).isTrue();
+    }
+
+    @Test
     void mobileMenuWorksWithoutJavaScript() throws IOException {
         final String html = this.publishPage("klar-mobil", List.of());
 
@@ -297,9 +343,13 @@ class ThemeKlarTest {
     }
 
     private String createMedia(final String fileName, final Map<String, String> altTexts) throws Throwable {
+        return this.createMedia(fileName, "image/jpeg", altTexts);
+    }
+
+    private String createMedia(final String fileName, final String mimeType, final Map<String, String> altTexts) throws Throwable {
         final Media media = new Media();
         media.setFileName(fileName);
-        media.setMimeType("image/jpeg");
+        media.setMimeType(mimeType);
         media.setSizeBytes(4);
         media.setWidth(800);
         media.setHeight(600);

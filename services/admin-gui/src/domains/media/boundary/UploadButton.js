@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
-import { MAX_UPLOAD_BYTES, uploadMedia } from '../control/MediaControl.js';
+import { ALL_ACCEPT, maxUploadBytes, uploadMedia } from '../control/MediaControl.js';
 
 /**
  * Uploads files one after the other; reports with onDone(uploaded, errors). Used by the button and by drag & drop.
@@ -12,7 +12,7 @@ export async function uploadFiles(files, { onStart, onDone }) {
     const uploaded = [];
     const errors = [];
     for (const file of files) {
-        if (file.size > MAX_UPLOAD_BYTES) {
+        if (file.size > maxUploadBytes(file)) {
             errors.push(get('media.errors.tooLargeFile', { name: file.name }));
             continue;
         }
@@ -30,7 +30,7 @@ export async function uploadFiles(files, { onStart, onDone }) {
 /**
  * File chooser styled as a button (label + visually hidden input — keyboard and screen readers work as usual).
  */
-export function uploadButton({ id, accept = 'image/jpeg,image/png,image/webp,application/pdf', onStart, onDone }) {
+export function uploadButton({ id, accept = ALL_ACCEPT, onStart, onDone }) {
     return html`
         <label class="pf-btn pf-btn--filled cayu-upload" for="${id}">
             ${icon('upload')} ${get('media.upload')}

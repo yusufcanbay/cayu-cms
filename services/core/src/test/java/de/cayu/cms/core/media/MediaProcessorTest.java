@@ -6,15 +6,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import jakarta.ws.rs.BadRequestException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 class MediaProcessorTest {
+
+    @TempDir
+    Path dir;
+
 
     @Test
     void phonePhotoIsTurnedUprightAndLosesItsMetadata() throws IOException {
@@ -85,11 +93,59 @@ class MediaProcessorTest {
     }
 
     @Test
+    void videosStayFilesAndPhotosInVideoContainersAreRefused() throws IOException {
+        final Path mp4 = this.write("clip.mov", TestVideos.phoneMp4("qt  "));
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(mp4);
+        assertThat(prepared.mimeType()).isEqualTo("video/mp4");
+        assertThat(prepared.file()).isEqualTo(mp4);
+        assertThat(prepared.original()).isNull();
+
+        assertThat(MediaProcessor.prepare(this.write("clip.webm", TestVideos.webm())).mimeType()).isEqualTo("video/webm");
+        // HEIC/AVIF photos share the container, but are no videos
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("foto.heic", TestVideos.phoneMp4("heic"))))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("foto.avif", TestVideos.phoneMp4("avif"))))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void videosLargerThan100MegabytesAreRefused() throws IOException {
+        final Path file = this.write("lang.mp4", TestVideos.phoneMp4("isom"));
+        try (RandomAccessFile big = new RandomAccessFile(file.toFile(), "rw")) {
+            big.setLength(MediaProcessor.MAX_VIDEO_BYTES + 1);
+        }
+        assertThatThrownBy(() -> MediaProcessor.prepare(file)).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void subtitlesMustBeCleanUtf8Text() throws IOException {
+        final String vtt = "WEBVTT\n\n00:00.000 --> 00:02.000\nGrüß Gott!\n";
+        final byte[] withBom = TestVideos.concat(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}, vtt.getBytes(StandardCharsets.UTF_8));
+
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(this.write("de.vtt", withBom));
+        assertThat(prepared.mimeType()).isEqualTo("text/vtt");
+        assertThat(new String(prepared.original(), StandardCharsets.UTF_8)).isEqualTo(vtt);
+
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("latin1.vtt", "WEBVTT\n\nGr\u00FC\u00DF".getBytes(StandardCharsets.ISO_8859_1))))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("nul.vtt", "WEBVTT\n\u0000".getBytes(StandardCharsets.UTF_8))))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("fake.vtt", "WEBVTTX\n".getBytes(StandardCharsets.UTF_8))))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
     void fileNamesBecomeSafe() {
         assertThat(MediaProcessor.baseName("Mein Foto (1).HEIC")).isEqualTo("mein-foto-1");
         assertThat(MediaProcessor.baseName("../../etc/passwd")).isEqualTo("etc-passwd");
         assertThat(MediaProcessor.baseName("Größe.jpg")).isEqualTo("groesse");
         assertThat(MediaProcessor.baseName("....")).isEqualTo("datei");
+    }
+
+    private Path write(final String name, final byte[] bytes) throws IOException {
+        final Path file = this.dir.resolve(name);
+        Files.write(file, bytes);
+        return file;
     }
 
     private boolean isRed(final int rgb) {

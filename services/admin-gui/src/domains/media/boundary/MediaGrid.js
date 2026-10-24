@@ -1,7 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { isImage, mediaUrl } from '../control/MediaControl.js';
+import { fileIcon, isImage, mediaUrl } from '../control/MediaControl.js';
 
 /**
  * Grid of media cards. `onPick(media)` is called on click; the card says whether the alt text is missing.
@@ -20,7 +20,7 @@ export function mediaGrid(items, { language, onPick, selectedId = null }) {
                             <span class="cayu-media-card__preview">
                                 ${isImage(media)
                                     ? html`<img src="${mediaUrl(media, 480)}" alt="" loading="lazy">`
-                                    : icon('file-type-pdf', 40)}
+                                    : icon(fileIcon(media), 40)}
                             </span>
                             <span class="cayu-media-card__name">${media.fileName}</span>
                             ${missingAlt ? html`<span class="pf-badge pf-badge--warning">${get('media.altMissing')}</span>` : ''}

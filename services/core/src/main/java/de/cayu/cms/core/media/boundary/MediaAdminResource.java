@@ -1,7 +1,6 @@
 package de.cayu.cms.core.media.boundary;
 
 import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 import io.smallrye.mutiny.Uni;
@@ -26,9 +25,6 @@ import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.UUID;
 
@@ -63,16 +59,7 @@ public class MediaAdminResource {
         if (file == null) {
             throw ApiErrors.badRequest("media.noFile");
         }
-        final byte[] bytes;
-        try {
-            if (Files.size(file.uploadedFile()) > MediaProcessor.MAX_BYTES) {
-                throw ApiErrors.badRequest("media.tooLarge");
-            }
-            bytes = Files.readAllBytes(file.uploadedFile());
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return this.mediaService.upload(bytes, file.fileName())
+        return this.mediaService.upload(file.uploadedFile(), file.fileName())
                 .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
 
@@ -98,8 +85,8 @@ public class MediaAdminResource {
     public Uni<Response> file(@PathParam("id") final UUID id, @QueryParam("w") final Integer width) {
         return this.mediaService.findById(id)
                 .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(media -> this.mediaStorage.read(id, width)
-                        .map(bytes -> Response.ok(bytes, media.mimeType())
+                .map(media -> this.mediaStorage.file(id, width)
+                        .map(stored -> Response.ok(stored.toFile(), media.mimeType())
                                 .header("Content-Disposition", "inline")
                                 .header("Cache-Control", "private, max-age=3600")
                                 .build())

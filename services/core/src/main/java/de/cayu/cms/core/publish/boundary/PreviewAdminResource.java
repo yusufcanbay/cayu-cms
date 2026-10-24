@@ -85,8 +85,8 @@ public class PreviewAdminResource {
         return this.mediaRepository.findById(id)
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(medium -> this.mediaStorage.read(id, width)
-                        .map(bytes -> Response.ok(bytes, medium.getMimeType()).build())
+                .map(medium -> this.mediaStorage.file(id, width)
+                        .map(stored -> Response.ok(stored.toFile(), medium.getMimeType()).build())
                         .orElseThrow(NotFoundException::new));
     }
 

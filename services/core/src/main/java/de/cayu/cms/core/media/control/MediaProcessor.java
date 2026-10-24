@@ -17,26 +17,45 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Checks and prepares an upload. The type comes from the file's first bytes (magic bytes), never from its name.
  * Images are decoded and encoded again — this drops metadata (GPS, camera) and anything hidden in the file —
  * turned upright according to EXIF, and made available in a few widths for {@code srcset}. PDFs are stored as they
- * are (never opened). SVG and everything else is rejected.
+ * are (never opened). Videos (MP4/MOV, WebM) stay a file (too large for memory; MP4 metadata is removed by
+ * {@link Mp4Metadata} after storing). Subtitles ({@code .vtt}) must be valid UTF-8 text. SVG and everything else is
+ * rejected.
  */
 public final class MediaProcessor {
 
     public static final long MAX_BYTES = 20L * 1024 * 1024;
+    public static final long MAX_VIDEO_BYTES = 100L * 1024 * 1024;
+    public static final long MAX_CAPTIONS_BYTES = 512L * 1024;
+    /** MP4 brands of videos; image brands of the same container (HEIC, AVIF) are not among them. */
+    private static final Set<String> VIDEO_BRANDS = Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42",
+            "avc1", "M4V ", "M4VH", "M4VP", "mmp4", "dash", "qt  ");
+    private static final int HEAD_BYTES = 64;
     /** Decoding a huge image would take a lot of memory ("pixel bomb") — refused before decoding. */
     public static final long MAX_PIXELS = 40_000_000L;
     public static final int[] WIDTHS = {480, 960, 1600};
     private static final float JPEG_QUALITY = 0.85f;
+    /** Control characters except tab, line feed and carriage return. */
+    private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]");
 
     static {
         // TwelveMonkeys readers (WebP, better JPEG) register themselves as ImageIO plugins
@@ -44,21 +63,81 @@ public final class MediaProcessor {
         ImageIO.setUseCache(false);
     }
 
-    enum Kind { JPEG, PNG, WEBP, PDF }
+    enum Kind { JPEG, PNG, WEBP, PDF, MP4, WEBM, VTT }
 
     /** A prepared variant, e.g. 960 px wide. */
     public record Variant(int width, int height, byte[] bytes) {
     }
 
     /**
-     * Result: {@code original} (re-encoded image or the PDF), its type and size, and smaller variants of images.
-     * {@code extension} matches the stored format ({@code jpg}, {@code png}, {@code pdf}).
+     * Result: {@code original} (re-encoded image, the PDF, the subtitles) or — for videos — {@code file} (the upload as
+     * it is), its type and size, and smaller variants of images. {@code extension} matches the stored format
+     * ({@code jpg}, {@code png}, {@code pdf}, {@code mp4}, {@code webm}, {@code vtt}).
      */
     public record Prepared(String mimeType, String extension, Integer width, Integer height, byte[] original,
-                           List<Variant> variants) {
+                           List<Variant> variants, Path file) {
+
+        public Prepared(final String mimeType, final String extension, final Integer width, final Integer height,
+                        final byte[] original, final List<Variant> variants) {
+            this(mimeType, extension, width, height, original, variants, null);
+        }
+
+        public long size() throws IOException {
+            return this.file != null ? Files.size(this.file) : this.original.length;
+        }
     }
 
     private MediaProcessor() {
+    }
+
+    /** An uploaded file: videos stay a file, everything else is checked in memory. */
+    public static Prepared prepare(final Path upload) {
+        try {
+            final long size = Files.size(upload);
+            final byte[] head = new byte[(int) Math.min(HEAD_BYTES, size)];
+            try (InputStream in = Files.newInputStream(upload)) {
+                in.readNBytes(head, 0, head.length);
+            }
+            final Kind kind = size == 0 ? null : detect(head);
+            if (kind == Kind.MP4 || kind == Kind.WEBM) {
+                if (size > MAX_VIDEO_BYTES) {
+                    throw ApiErrors.badRequest("media.tooLarge");
+                }
+                return kind == Kind.MP4
+                        ? new Prepared("video/mp4", "mp4", null, null, null, List.of(), upload)
+                        : new Prepared("video/webm", "webm", null, null, null, List.of(), upload);
+            }
+            if (kind == Kind.VTT) {
+                if (size > MAX_CAPTIONS_BYTES) {
+                    throw ApiErrors.badRequest("media.tooLarge");
+                }
+                return captions(Files.readAllBytes(upload));
+            }
+            if (size > MAX_BYTES) {
+                throw ApiErrors.badRequest("media.tooLarge");
+            }
+            return prepare(Files.readAllBytes(upload));
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Subtitles: strict UTF-8, without byte order mark and without control characters other than line breaks/tabs. */
+    static Prepared captions(final byte[] upload) {
+        final String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(upload)).toString();
+        } catch (final CharacterCodingException e) {
+            throw ApiErrors.badRequest("media.unreadable");
+        }
+        final String clean = text.startsWith("\uFEFF") ? text.substring(1) : text;
+        if (CONTROL.matcher(clean).find()) {
+            throw ApiErrors.badRequest("media.unreadable");
+        }
+        return new Prepared("text/vtt", "vtt", null, null, clean.getBytes(StandardCharsets.UTF_8), List.of());
     }
 
     public static Prepared prepare(final byte[] upload) {
@@ -66,11 +145,17 @@ public final class MediaProcessor {
             throw ApiErrors.badRequest("media.tooLarge");
         }
         final Kind kind = detect(upload);
-        if (kind == null) {
+        if (kind == null || kind == Kind.MP4 || kind == Kind.WEBM) {
             throw ApiErrors.badRequest("media.unsupportedType");
         }
         if (kind == Kind.PDF) {
             return new Prepared("application/pdf", "pdf", null, null, upload, List.of());
+        }
+        if (kind == Kind.VTT) {
+            if (upload.length > MAX_CAPTIONS_BYTES) {
+                throw ApiErrors.badRequest("media.tooLarge");
+            }
+            return captions(upload);
         }
         try {
             final BufferedImage image = upright(decode(upload), kind == Kind.JPEG ? exifOrientation(upload) : 1);
@@ -103,6 +188,19 @@ public final class MediaProcessor {
         }
         if (startsWith(bytes, 0, '%', 'P', 'D', 'F', '-')) {
             return Kind.PDF;
+        }
+        if (startsWith(bytes, 4, 'f', 't', 'y', 'p') && bytes.length >= 12
+                && VIDEO_BRANDS.contains(new String(bytes, 8, 4, StandardCharsets.ISO_8859_1))) {
+            return Kind.MP4;
+        }
+        if (startsWith(bytes, 0, 0x1A, 0x45, 0xDF, 0xA3)
+                && new String(bytes, 0, Math.min(bytes.length, HEAD_BYTES), StandardCharsets.ISO_8859_1).contains("webm")) {
+            return Kind.WEBM;
+        }
+        final int bom = startsWith(bytes, 0, 0xEF, 0xBB, 0xBF) ? 3 : 0;
+        if (startsWith(bytes, bom, 'W', 'E', 'B', 'V', 'T', 'T')
+                && (bytes.length == bom + 6 || " \t\r\n".indexOf(bytes[bom + 6]) >= 0)) {
+            return Kind.VTT;
         }
         return null;
     }

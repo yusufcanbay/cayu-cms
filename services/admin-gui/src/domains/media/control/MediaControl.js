@@ -19,5 +19,29 @@ export function mediaUrl(media, width) {
 }
 
 export const isImage = (media) => media.mimeType?.startsWith('image/');
+export const isVideo = (media) => media.mimeType?.startsWith('video/');
+export const isCaptions = (media) => media.mimeType === 'text/vtt';
 
-export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+/** Media kinds of component fields ("accept" in the schema): which media fit and which files the chooser offers. */
+export const MEDIA_KINDS = {
+    image:    { matches: isImage, accept: 'image/jpeg,image/png,image/webp' },
+    video:    { matches: isVideo, accept: 'video/mp4,video/webm,video/quicktime' },
+    captions: { matches: isCaptions, accept: '.vtt,text/vtt' },
+};
+
+/** Everything the media library takes. */
+export const ALL_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,video/mp4,video/webm,video/quicktime,.vtt,text/vtt';
+
+/** Same limits as the server (MediaProcessor): videos 100 MB, subtitles 512 KB, images and PDF 20 MB. */
+export function maxUploadBytes(file) {
+    if (file.type.startsWith('video/')) {
+        return 100 * 1024 * 1024;
+    }
+    if (file.name.toLowerCase().endsWith('.vtt')) {
+        return 512 * 1024;
+    }
+    return 20 * 1024 * 1024;
+}
+
+/** Icon of a medium that has no image preview. */
+export const fileIcon = (media) => isVideo(media) ? 'movie' : isCaptions(media) ? 'badge-cc' : 'file-type-pdf';

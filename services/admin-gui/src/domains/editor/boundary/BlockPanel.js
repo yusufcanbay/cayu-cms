@@ -6,8 +6,8 @@ import { readValue, writeValue } from '../control/EditorModel.js';
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
  * choices, list entries, design options, "show in". Generated from the component schema.
  *
- * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, onChange(),
- *        onChooseImage(path) }
+ * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, media (library, for
+ *        names), onChange(), onChooseImage(path) }
  */
 
 const INPUT_TYPES = { url: 'text', email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
@@ -27,7 +27,7 @@ function control(ctx, path, name, field) {
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
     const hintId = `${id}-hint`;
-    const hintKey = name === 'alt' ? 'fieldHints.alt' : `fieldHints.${field.kind}`;
+    const hintKey = ['alt', 'captions'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
     const hint = get(hintKey);
     const hasHint = hint !== `[${hintKey}]`;
     const set = (newValue) => {
@@ -36,15 +36,21 @@ function control(ctx, path, name, field) {
     };
 
     if (field.kind === 'media') {
+        const kind = field.accept ?? 'image';
+        const chosen = value ? (ctx.media ?? []).find(media => media.id === value) : null;
         return html`
             <div class="pf-field">
-                <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
-                ${value ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
+                <span class="pf-field__label" id="${id}-label">
+                    ${get(`fields.${name}`)}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
+                </span>
+                ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+                ${value && kind === 'image' ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
+                ${value && kind !== 'image' ? html`<span class="cayu-panel__file">${chosen?.fileName ?? ''}</span>` : ''}
                 <div class="cayu-panel__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label"
-                        @click="${() => ctx.onChooseImage(path)}">${get(value ? 'editor.changeImage' : 'editor.chooseImage')}</button>
+                    <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label${hasHint ? ` ${hintId}` : ''}"
+                        @click="${() => ctx.onChooseImage(path)}">${get(value ? 'editor.change' : 'editor.choose')}</button>
                     ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${id}-label"
-                        @click="${() => set(null)}">${get('editor.removeImage')}</button>` : ''}
+                        @click="${() => set(null)}">${get('editor.remove')}</button>` : ''}
                 </div>
             </div>`;
     }

@@ -231,17 +231,33 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 ### Medien (`media`)
 
-- `POST /api/admin/media` (multipart `file`, max. 20 MB). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF —
-  SVG und alles andere wird abgelehnt, egal wie die Datei heißt.
+- `POST /api/admin/media` (multipart `file`). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF (bis 20 MB),
+  Video MP4/MOV und WebM (bis 100 MB), Untertitel WebVTT (bis 512 KB) — SVG und alles andere wird abgelehnt, egal wie
+  die Datei heißt. HEIC/AVIF-Fotos stecken im selben Container wie MP4 und werden über die Marke (`ftyp`) erkannt
+  und abgelehnt.
 - Bilder werden dekodiert und neu kodiert (entfernt Metadaten wie GPS und alles Versteckte), nach EXIF-Orientierung
   aufgerichtet, ohne Transparenz als JPEG (Qualität 0,85), mit Transparenz als PNG. Mehr als 40 Megapixel → vor dem
   Dekodieren abgelehnt. Versionen 480/960/1600 px (nur kleiner als das Original). PDFs werden nie geöffnet.
+- **Videos** werden nie in den Speicher geladen (Datei → Ablage). MP4/MOV: `udta`/`meta`-Boxen (Aufnahmeort, Gerät)
+  werden zu gleich großen `free`-Boxen mit Nullen (`Mp4Metadata`) — nichts verschiebt sich, das Video spielt wie
+  vorher; kaputte Box-Struktur → abgelehnt. MOV wird als `video/mp4` ausgeliefert. WebM bleibt unverändert. Kein
+  Umkodieren (kein ffmpeg im Kern); welche Codecs der Browser abspielt, liegt beim Hochladenden.
+- **Untertitel** (`.vtt`): streng UTF-8, ohne BOM, ohne Steuerzeichen.
+- Medienfelder der Komponenten haben `accept` (`image` Standard, `video`, `captions`); der Renderer lässt Medien
+  der falschen Art weg, die Auswahl im Editor zeigt nur passende. Übersetzbare Medienfelder (Untertitel pro Sprache)
+  sind `{"de": id, "en": id}`; Leichte Sprache nimmt die ihrer Sprache.
+- Admin liefert Dateien gestreamt (`/api/admin/media/<id>/file`, Vorschau) — nichts wird ganz geladen.
 - Lesen über TwelveMonkeys (WebP, robustes JPEG). **WebP schreiben** braucht eine native Bibliothek — bewusst
   später; Daten und API ändern sich dafür nicht.
 - Ablage: `<cayu.media.dir>/<id>` und `<id>-<breite>`; `variants = {"sizes": [{"width", "height"}]}`.
 - Website: `/media/<id>/<name>.jpg` + `<name>-960.jpg`; `src` = größte Version bis 1600 px, `srcset` mit allen,
   `sizes` passend zur Komponente. Alt-Text: eigenes `alt`-Feld des Blocks, sonst der des Mediums (pro Sprache).
 - Löschen nur, wenn keine Seite (Entwurf oder veröffentlicht) das Medium nutzt (`409 media.inUse`).
+- **Releases**: Medien werden nicht jedes Mal kopiert — eine unveränderte Datei (gleicher Pfad, gleiche Größe; Dateien
+  ändern sich unter ihrer Id nie) wird per Hardlink aus dem vorigen Release übernommen, neue werden gestreamt kopiert.
+  Ein Video belegt so nicht viermal Platz (Ablage + 3 Releases).
+- **Größengrenzen**: Quarkus bis 101 MB; Caddy erlaubt das nur für `POST /api/admin/media`, alle anderen
+  `/api/admin/*` bis 4 MB, Formulare bis 64 KB.
 - Admin: Medien-Seite (Upload per Knopf oder Drag & Drop, „Alt-Text fehlt“, Details mit Alt-Text pro Sprache),
   Bildauswahl im Editor (Klick aufs Bild/den Platzhalter oder in der Seitenleiste, Upload direkt im Dialog).
 

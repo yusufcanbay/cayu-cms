@@ -863,6 +863,43 @@ summary:focus-visible {
     margin: var(--pf-space-4) 0 0;
 }
 
+/* Video: own file, never autoplay, subtitles and a written version for accessibility */
+.cayu-video {
+    margin-block: 0;
+}
+
+.cayu-video--normal {
+    max-width: 48rem;
+}
+
+.cayu-video__player {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--md-sys-color-surface-container-highest);
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-video__title {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    padding-top: var(--pf-space-2);
+}
+
+.cayu-video__transcript {
+    margin-top: var(--pf-space-3);
+}
+
+.cayu-video__transcript summary {
+    cursor: pointer;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-video__transcript-text {
+    white-space: pre-line;
+}
+
 /* Text only for screen readers */
 .cayu-visually-hidden {
     position: absolute;

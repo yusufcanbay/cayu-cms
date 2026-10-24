@@ -12,6 +12,7 @@ import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
@@ -119,7 +120,7 @@ public class SiteRenderer {
     @Location("site/sitemap.xml")
     Template sitemap;
 
-    public Map<String, byte[]> render(final SiteModel model) {
+    public SiteFiles render(final SiteModel model) {
         final String theme = this.themeOf(model);
         final Template layout = this.engine.getTemplate("themes/" + theme + "/layout");
         final Set<String> usedMedia = new LinkedHashSet<>();
@@ -146,10 +147,11 @@ public class SiteRenderer {
         if (logo != null) {
             usedMedia.add(logo.id());
         }
+        final Map<String, Path> media = new LinkedHashMap<>();
         for (final String mediaId : usedMedia) {
-            this.copyMedia(model.media().get(mediaId), files);
+            this.addMedia(model.media().get(mediaId), media);
         }
-        return files;
+        return new SiteFiles(files, media);
     }
 
     /**
@@ -327,7 +329,8 @@ public class SiteRenderer {
     }
 
     /**
-     * Template of one block with everything a block may use: its data and options, the view, and the posts of the
+     * Template of one block with everything a block may use: its data and options, the view and its language
+     * ({@code lang}), and the posts of the
      * view ({@code posts}, {@code blogHref}; {@code index} = rendered as the blog index itself).
      */
     private TemplateInstance blockInstance(final Template template, final SiteModel model, final String view,
@@ -338,6 +341,7 @@ public class SiteRenderer {
                 .data("data", data)
                 .data("options", options)
                 .data("view", view)
+                .data("lang", htmlLang)
                 .data("first", first)
                 .data("posts", this.postsData(model, view, htmlLang))
                 .data("blogHref", this.paths(model).blog(view))
@@ -407,9 +411,9 @@ public class SiteRenderer {
     }
 
     /**
-     * Replaces media ids by {@code {src, width, height, alt}}. Alt text: the block's own {@code alt} field in this
-     * view if filled, else the medium's alt text (the easy-language view falls back to its language). Unknown media
-     * are removed.
+     * Replaces media ids: images by {@code {src, srcset, width, height, alt}}, videos and subtitles by
+     * {@code {src, type}}. Alt text: the block's own {@code alt} field in this view if filled, else the medium's alt
+     * text (the easy-language view falls back to its language). Unknown media and media of the wrong kind are removed.
      */
     private void resolveMedia(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
                               final SiteModel model, final Set<String> usedMedia, final Mode mode) {
@@ -434,13 +438,23 @@ public class SiteRenderer {
             if (field.kind() != FieldKind.MEDIA) {
                 return;
             }
-            final MediaFile file = media.get(value.asText());
-            if (file == null || !file.isImage()) {
-                Log.warnf("medium %s not found or not an image, image left out", value.asText());
+            // translatable media (subtitles per language): the medium of this view
+            final String mediaId = field.translatable() ? this.textIn(value, view) : value.asText();
+            final MediaKind kind = field.mediaKind();
+            final MediaFile file = media.get(mediaId);
+            if (file == null || !kind.matches(file.mimeType())) {
+                Log.warnf("medium %s not found or not of kind %s, left out", mediaId, kind);
                 data.putNull(name);
                 return;
             }
             usedMedia.add(file.id());
+            if (kind != MediaKind.IMAGE) {
+                // video or subtitles: just the file
+                data.putObject(name)
+                        .put("src", this.mediaUrl(mode, file, null))
+                        .put("type", file.mimeType());
+                return;
+            }
             String alt = this.textIn(data.get("alt"), view);
             if (alt.isEmpty()) {
                 alt = this.textIn(file.altTexts(), view);
@@ -554,16 +568,16 @@ public class SiteRenderer {
         return base != null && base.isTextual() ? base.asText() : "";
     }
 
-    /** Original and all versions of a used medium. */
-    private void copyMedia(final MediaFile file, final Map<String, byte[]> files) {
+    /** Original and all versions of a used medium (their stored files — the writer links or copies them). */
+    private void addMedia(final MediaFile file, final Map<String, Path> media) {
         final Path dir = this.mediaConfig.dir().toAbsolutePath();
         final List<Integer> widths = new ArrayList<>(file.variantWidths());
         widths.add(null);
         for (final Integer width : widths) {
             final Path source = dir.resolve(width == null ? file.id() : file.id() + "-" + width);
-            try {
-                files.put("media/" + file.id() + "/" + this.fileName(file, width), Files.readAllBytes(source));
-            } catch (final IOException e) {
+            if (Files.isRegularFile(source)) {
+                media.put("media/" + file.id() + "/" + this.fileName(file, width), source);
+            } else {
                 Log.warnf("file of medium %s missing (%s), not copied", file.id(), source);
             }
         }

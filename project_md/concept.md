@@ -128,7 +128,8 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - **Video**: nur selbst hochgeladen (kein YouTube), mit Untertitel-Datei (`.vtt`) für Barrierefreiheit;
   Medien-Upload erlaubt dafür Videos mit Größenlimit.
 - **Karte**: keine eingebettete Fremdkarte. Der Server erzeugt beim Speichern einmal ein Kartenbild aus
-  OpenStreetMap (mit Quellenangabe) + Link „Route planen“ — Besucher laden nichts von fremden Servern.
+  OpenStreetMap (mit Quellenangabe) + Link „Route planen“ — Besucher laden nichts von fremden Servern. Entschieden 2026-10-24: Dieser
+  einmalige Abruf durch den Server ist in Ordnung.
 - **Galerie**: Vergrößern per kleinem Skript, funktioniert auch ohne (Link aufs Bild).
 
 **Bearbeiten direkt in der Seite**

@@ -3,7 +3,7 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
-import { deleteMedia, isImage, mediaUrl, updateMedia } from '../control/MediaControl.js';
+import { deleteMedia, isImage, isVideo, mediaUrl, updateMedia } from '../control/MediaControl.js';
 
 function viewLabel(view) {
     const language = baseLanguage(view).toUpperCase();
@@ -68,7 +68,9 @@ export function mediaDetailDialog(media, views) {
                     <h2 class="pf-dialog__title" id="cayu-media-title">${get('media.details')}</h2>
                     ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                     <div class="cayu-media-detail__preview">
-                        ${isImage(media) ? html`<img src="${mediaUrl(media, 960)}" alt="">` : html`<span>${media.fileName}</span>`}
+                        ${isImage(media) ? html`<img src="${mediaUrl(media, 960)}" alt="">`
+                            : isVideo(media) ? html`<video src="${mediaUrl(media)}" controls preload="metadata"></video>`
+                            : html`<span>${media.fileName}</span>`}
                     </div>
                     <p class="pf-dialog__text">
                         ${media.width ? `${media.width} × ${media.height} px · ` : ''}${Math.max(1, Math.round(media.sizeBytes / 1024))} KB

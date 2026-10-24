@@ -71,6 +71,18 @@ public interface SiteMessages {
     @Message
     String sun();
 
+    /** Name of the subtitle track of a video (shown in the player's subtitle menu). */
+    @Message
+    String captions();
+
+    /** Shown by browsers that cannot play the video. */
+    @Message
+    String videoFallback();
+
+    /** Opens the written version of a video. */
+    @Message
+    String transcript();
+
     /** Title of the blog index and of its link. */
     @Message
     String posts();

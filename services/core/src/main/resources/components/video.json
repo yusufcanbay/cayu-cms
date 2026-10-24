@@ -1,0 +1,14 @@
+{
+  "type": "video",
+  "core": false,
+  "fields": {
+    "video": { "kind": "media", "accept": "video", "required": true },
+    "poster": { "kind": "media" },
+    "captions": { "kind": "media", "accept": "captions", "translatable": true },
+    "title": { "kind": "text", "translatable": true, "maxLength": 300 },
+    "transcript": { "kind": "multiline", "translatable": true, "maxLength": 20000 }
+  },
+  "options": {
+    "width": { "kind": "choice", "choices": ["normal", "wide"], "default": "normal" }
+  }
+}

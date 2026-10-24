@@ -24,6 +24,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,12 +70,16 @@ public class MediaService {
         return this.find(id).map(this::toDto);
     }
 
-    public Uni<MediaDto> upload(final byte[] bytes, final String fileName) {
+    /** The uploaded file (temporary, deleted after the request); videos are copied without loading them. */
+    public Uni<MediaDto> upload(final Path upload, final String fileName) {
         final Context context = Vertx.currentContext();
         final UUID id = UuidCreator.getTimeOrderedEpoch();
         return Uni.createFrom().item(() -> {
-                    final MediaProcessor.Prepared prepared = MediaProcessor.prepare(bytes);
+                    final MediaProcessor.Prepared prepared = MediaProcessor.prepare(upload);
                     this.mediaStorage.write(id, prepared);
+                    if ("video/mp4".equals(prepared.mimeType())) {
+                        this.scrubMetadata(id);
+                    }
                     return prepared;
                 })
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
@@ -82,7 +89,7 @@ public class MediaService {
                     media.setId(id);
                     media.setFileName(MediaProcessor.baseName(fileName) + "." + prepared.extension());
                     media.setMimeType(prepared.mimeType());
-                    media.setSizeBytes(prepared.original().length);
+                    media.setSizeBytes(this.size(prepared));
                     media.setWidth(prepared.width());
                     media.setHeight(prepared.height());
                     media.setVariants(this.variantsJson(prepared));
@@ -96,6 +103,25 @@ public class MediaService {
                 }).runSubscriptionOn(Infrastructure.getDefaultWorkerPool()))
                 .invoke(media -> Log.infof("medium %s uploaded (%s)", id, media.getMimeType()))
                 .map(this::toDto);
+    }
+
+    /** Removes place of recording, device etc. from a stored MP4; a broken file is refused. */
+    private void scrubMetadata(final UUID id) {
+        final Path stored = this.mediaStorage.file(id, null).orElseThrow();
+        try {
+            final int emptied = Mp4Metadata.scrub(stored);
+            Log.debugf("medium %s: %d metadata boxes emptied", id, emptied);
+        } catch (final IOException e) {
+            throw ApiErrors.badRequest("media.unreadable");
+        }
+    }
+
+    private long size(final MediaProcessor.Prepared prepared) {
+        try {
+            return prepared.size();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Name and alt texts; alt texts only for language views switched on for the site. */
