@@ -1,0 +1,56 @@
+package de.cayu.cms.core.map;
+
+import de.cayu.cms.core.map.control.Coordinates;
+import de.cayu.cms.core.map.control.OsmClient;
+import io.quarkus.test.Mock;
+import jakarta.enterprise.context.ApplicationScoped;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Stands in for OpenStreetMap in every test — no test ever talks to an outside server. Knows one address; "Offline"
+ * behaves like an unreachable server. Tiles are plain green squares.
+ */
+@Mock
+@ApplicationScoped
+public class FakeOsmClient extends OsmClient {
+
+    public static final Coordinates BERLIN = new Coordinates(52.5200, 13.4050);
+    public static final AtomicInteger TILES = new AtomicInteger();
+
+    @Override
+    public Optional<Coordinates> geocode(final String address, final String language) throws IOException {
+        if (address.contains("Offline")) {
+            throw new IOException("unreachable");
+        }
+        return address.contains("Musterstadt") ? Optional.of(BERLIN) : Optional.empty();
+    }
+
+    @Override
+    public byte[] tile(final int zoom, final int x, final int y) {
+        TILES.incrementAndGet();
+        return greenTile();
+    }
+
+    public static byte[] greenTile() {
+        final BufferedImage tile = new BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB);
+        final Graphics2D g = tile.createGraphics();
+        g.setColor(new Color(0x80, 0xC0, 0x80));
+        g.fillRect(0, 0, 256, 256);
+        g.dispose();
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            ImageIO.write(tile, "png", out);
+            return out.toByteArray();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

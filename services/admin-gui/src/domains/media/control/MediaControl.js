@@ -1,9 +1,12 @@
-import { get, put, remove } from '../../../shared/services/Action.js';
+import { get, post, put, remove } from '../../../shared/services/Action.js';
 import axios from '../../../libs/axios.min.js';
 
 export const loadMedia   = ()         => get('/api/admin/media').then(r => r.data);
 export const updateMedia = (id, body) => put(`/api/admin/media/${id}`, body).then(r => r.data);
 export const deleteMedia = (id)       => remove(`/api/admin/media/${id}`);
+
+/** Map picture from an address (the server asks OpenStreetMap once) → { mediaId, lat, lon }. */
+export const createMap   = (address, language) => post('/api/admin/maps', { address, language }).then(r => r.data);
 
 /** Multipart upload, field "file". */
 export function uploadMedia(file) {

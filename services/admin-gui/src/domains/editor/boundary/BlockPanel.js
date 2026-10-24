@@ -27,7 +27,7 @@ function control(ctx, path, name, field) {
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
     const hintId = `${id}-hint`;
-    const hintKey = ['alt', 'captions'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
+    const hintKey = ['alt', 'captions', 'map'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
     const hint = get(hintKey);
     const hasHint = hint !== `[${hintKey}]`;
     const set = (newValue) => {
@@ -48,7 +48,9 @@ function control(ctx, path, name, field) {
                 ${value && kind !== 'image' ? html`<span class="cayu-panel__file">${chosen?.fileName ?? ''}</span>` : ''}
                 <div class="cayu-panel__actions">
                     <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label${hasHint ? ` ${hintId}` : ''}"
-                        @click="${() => ctx.onChooseImage(path)}">${get(value ? 'editor.change' : 'editor.choose')}</button>
+                        @click="${() => ctx.onChooseImage(path)}">${kind === 'map'
+                            ? get(value ? 'editor.updateMap' : 'editor.chooseMedia.map')
+                            : get(value ? 'editor.change' : 'editor.choose')}</button>
                     ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${id}-label"
                         @click="${() => set(null)}">${get('editor.remove')}</button>` : ''}
                 </div>
@@ -105,7 +107,7 @@ function control(ctx, path, name, field) {
 /** Fields of one level that belong in the panel (not typed in the page). */
 function panelFields(ctx, fields, prefix) {
     return Object.entries(fields)
-        .filter(([name, field]) => field.kind !== 'list')
+        .filter(([name, field]) => field.kind !== 'list' && !field.internal)
         .filter(([name, field]) => !['text', 'multiline', 'richtext'].includes(field.kind) || !ctx.inlinePaths.has(prefix + name))
         .filter(([, field]) => field.kind !== 'richtext');
 }

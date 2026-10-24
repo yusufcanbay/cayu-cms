@@ -32,7 +32,7 @@ test('imageIsUploadedDescribedAndDeleted', async ({ page }) => {
 test('fileWithWrongContentIsRefused', async ({ page }) => {
     await page.goto('/admin/media');
     await page.getByLabel('Hochladen').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload="alert(1)"/>') });
-    await expect(page.getByRole('alert')).toContainText('logo.png: Nur JPEG-, PNG-, WebP-Bilder und PDF sind erlaubt.');
+    await expect(page.getByRole('alert')).toContainText('logo.png: Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM) und Untertitel (.vtt).');
 });
 
 test('imageIsChosenInTheEditorAndPublishedWithSizes', async ({ page, request }) => {

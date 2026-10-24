@@ -900,6 +900,38 @@ summary:focus-visible {
     white-space: pre-line;
 }
 
+/* Map: a picture made once from OpenStreetMap — visitors load nothing from other servers */
+.cayu-map {
+    max-width: 48rem;
+    margin: 0;
+}
+
+.cayu-map__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-map__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--pf-space-2) var(--pf-space-4);
+    padding-top: var(--pf-space-2);
+}
+
+.cayu-map__route {
+    font: var(--md-sys-typescale-label-large);
+}
+
+.cayu-map__credit {
+    flex-basis: 100%;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
 /* Text only for screen readers */
 .cayu-visually-hidden {
     position: absolute;

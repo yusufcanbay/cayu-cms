@@ -448,7 +448,7 @@ public class SiteRenderer {
                 return;
             }
             usedMedia.add(file.id());
-            if (kind != MediaKind.IMAGE) {
+            if (!kind.isImage()) {
                 // video or subtitles: just the file
                 data.putObject(name)
                         .put("src", this.mediaUrl(mode, file, null))

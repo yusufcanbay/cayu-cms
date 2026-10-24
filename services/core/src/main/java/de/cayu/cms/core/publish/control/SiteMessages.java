@@ -71,6 +71,17 @@ public interface SiteMessages {
     @Message
     String sun();
 
+    /** Alt text of a map picture, e.g. "Karte: Lage von Hauptstraße 1, 12345 Musterstadt". */
+    @Message
+    String mapAlt(String address);
+
+    @Message
+    String planRoute();
+
+    /** Attribution required by OpenStreetMap (after "©"). */
+    @Message
+    String osmContributors();
+
     /** Name of the subtitle track of a video (shown in the player's subtitle menu). */
     @Message
     String captions();

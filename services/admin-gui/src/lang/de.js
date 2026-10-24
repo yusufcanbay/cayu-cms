@@ -95,7 +95,10 @@ export default {
         chooseForm:      'Formular auswählen',
         noForms:         'Noch keine Formulare — legen Sie unter „Formulare“ eines an.',
         changeImage:     'Bild ändern',
-        chooseMedia:     { image: 'Bild auswählen', video: 'Video auswählen', captions: 'Untertitel auswählen' },
+        chooseMedia:     { image: 'Bild auswählen', video: 'Video auswählen', captions: 'Untertitel auswählen', map: 'Karte aus Adresse erstellen' },
+        updateMap:       'Karte neu erstellen',
+        mapCreating:     'Die Karte wird erstellt …',
+        mapCreated:      'Die Karte ist erstellt.',
         choose:          'Auswählen',
         change:          'Ändern',
         remove:          'Entfernen',
@@ -126,7 +129,7 @@ export default {
         heading: 'Überschrift', text: 'Text', image: 'Bild', 'text-image': 'Text und Bild', cards: 'Karten',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Öffnungszeiten', 'contact-box': 'Kontakt-Box',
         'call-to-action': 'Kontakt-Aufruf', form: 'Formular', team: 'Team', faq: 'Fragen und Antworten',
-        quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie', 'latest-posts': 'Neueste Beiträge', video: 'Video',
+        quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie', 'latest-posts': 'Neueste Beiträge', video: 'Video', map: 'Karte',
     },
     componentHints: {
         heading: 'Zwischenüberschrift', text: 'Absätze, Listen, Links', image: 'Ein Bild mit Bildunterschrift',
@@ -136,6 +139,7 @@ export default {
         team: 'Personen mit Foto und Aufgabe', faq: 'Häufige Fragen zum Aufklappen', quote: 'Stimme oder Bewertung mit Sternen',
         gallery: 'Mehrere Bilder im Raster', divider: 'Linie oder Abstand zwischen Abschnitten',
         'latest-posts': 'Die letzten Beiträge mit Datum', video: 'Eigenes Video mit Untertiteln',
+        map: 'Anfahrt mit Kartenbild und Route',
     },
     fields: {
         heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)',
@@ -146,12 +150,13 @@ export default {
         align: 'Ausrichtung', background: 'Hintergrund', columns: 'Spalten', width: 'Breite',
         imagePosition: 'Bild', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
         question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand', count: 'Anzahl', video: 'Video', poster: 'Vorschaubild', captions: 'Untertitel (.vtt)',
-        transcript: 'Textfassung',
+        transcript: 'Textfassung', address: 'Adresse', map: 'Kartenbild',
     },
     fieldHints: {
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',
         url: 'Adresse wie /kontakt/ oder https://…, auch mailto: und tel:',
         phone: 'z. B. +49 1234 56789',
+        map: 'Lädt einmal ein Kartenbild von OpenStreetMap. Besucher der Website laden nichts von fremden Servern.',
         captions: 'Eine Untertitel-Datei pro Sprache. Videos mit Ton brauchen Untertitel (Barrierefreiheit).',
     },
     choices: {
@@ -377,11 +382,16 @@ export default {
         },
         media: {
             inUse:           'Das Medium wird noch auf einer Seite verwendet. Entfernen Sie es dort zuerst.',
-            unsupportedType: 'Nur JPEG-, PNG-, WebP-Bilder und PDF sind erlaubt.',
-            tooLarge:        'Die Datei ist zu groß (höchstens 20 MB).',
+            unsupportedType: 'Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM) und Untertitel (.vtt).',
+            tooLarge:        'Die Datei ist zu groß (Bilder und PDF bis 20 MB, Videos bis 100 MB, Untertitel bis 512 KB).',
             tooManyPixels:   'Das Bild hat zu viele Pixel (höchstens 40 Megapixel).',
-            unreadable:      'Die Datei ist beschädigt oder kein gültiges Bild.',
+            unreadable:      'Die Datei ist beschädigt oder nicht lesbar (Untertitel müssen UTF-8 sein).',
             languageNotEnabled: 'Diese Sprache ist für die Website nicht eingeschaltet.',
+        },
+        map: {
+            addressMissing: 'Bitte tragen Sie zuerst die Adresse ein.',
+            notFound:       'Diese Adresse wurde auf der Karte nicht gefunden. Bitte prüfen Sie Straße, PLZ und Ort.',
+            unavailable:    'OpenStreetMap ist gerade nicht erreichbar. Bitte versuchen Sie es später noch einmal.',
         },
         preview: {
             invalidView: 'Diese Sprache gibt es auf der Seite nicht.',

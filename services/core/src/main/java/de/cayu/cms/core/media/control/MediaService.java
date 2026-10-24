@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Upload (check, prepare, store), alt texts, delete. Image work and file I/O run on a worker thread; the database
@@ -72,10 +73,24 @@ public class MediaService {
 
     /** The uploaded file (temporary, deleted after the request); videos are copied without loading them. */
     public Uni<MediaDto> upload(final Path upload, final String fileName) {
+        return this.store(() -> MediaProcessor.prepare(upload), fileName);
+    }
+
+    /** A picture made by CaYu CMS itself (e.g. a map) with its alt texts — checked and prepared like an upload. */
+    public Uni<MediaDto> create(final byte[] bytes, final String fileName, final Map<String, String> altTexts) {
+        return this.store(() -> MediaProcessor.prepare(bytes), fileName, altTexts);
+    }
+
+    private Uni<MediaDto> store(final Supplier<MediaProcessor.Prepared> preparation, final String fileName) {
+        return this.store(preparation, fileName, Map.of());
+    }
+
+    private Uni<MediaDto> store(final Supplier<MediaProcessor.Prepared> preparation, final String fileName,
+                                final Map<String, String> altTexts) {
         final Context context = Vertx.currentContext();
         final UUID id = UuidCreator.getTimeOrderedEpoch();
         return Uni.createFrom().item(() -> {
-                    final MediaProcessor.Prepared prepared = MediaProcessor.prepare(upload);
+                    final MediaProcessor.Prepared prepared = preparation.get();
                     this.mediaStorage.write(id, prepared);
                     if ("video/mp4".equals(prepared.mimeType())) {
                         this.scrubMetadata(id);
@@ -93,7 +108,7 @@ public class MediaService {
                     media.setWidth(prepared.width());
                     media.setHeight(prepared.height());
                     media.setVariants(this.variantsJson(prepared));
-                    media.setAltTexts(this.objectMapper.createObjectNode());
+                    media.setAltTexts(this.objectMapper.valueToTree(altTexts));
                     return this.mediaRepository.persist(media)
                             .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id));
                 }))

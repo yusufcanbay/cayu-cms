@@ -13,7 +13,7 @@ import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
-import { loadMedia } from '../../media/control/MediaControl.js';
+import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -205,10 +205,14 @@ class EditorPage extends BaseElement {
         }
     }
 
-    /** Opens the chooser for the field's kind of media (image, video, subtitles). */
+    /** Opens the chooser for the field's kind of media (image, video, subtitles); a map is made from the address. */
     async _chooseImage(block, path) {
         const schema = this.state.schemas[block.type];
         const kind = fieldSchema(schema, path)?.accept ?? 'image';
+        if (kind === 'map') {
+            await this._createMap(block, path);
+            return;
+        }
         const mediaId = await pickMedia({ language: this.state.site.defaultLanguage, kind });
         if (mediaId) {
             writeValue(block, schema, path, this.state.view, mediaId);
@@ -216,6 +220,29 @@ class EditorPage extends BaseElement {
             this.state.media = await loadMedia();
             await this._saveAndRefresh();
             this.triggerViewUpdate();
+        }
+    }
+
+    /** Asks the server for a map picture of the block's address — the only moment anything is loaded from OpenStreetMap. */
+    async _createMap(block, path) {
+        const address = block.data?.address?.trim();
+        if (!address) {
+            this._set({ error: get('errors.map.addressMissing'), message: null });
+            return;
+        }
+        this._set({ error: null, message: get('editor.mapCreating') });
+        try {
+            const map = await createMap(address, this.state.view);
+            const schema = this.state.schemas[block.type];
+            writeValue(block, schema, path, this.state.view, map.mediaId);
+            block.data.lat = map.lat;
+            block.data.lon = map.lon;
+            this.state.media = await loadMedia();
+            this._set({ message: get('editor.mapCreated') });
+            await this._saveAndRefresh();
+            this.triggerViewUpdate();
+        } catch (err) {
+            this._set({ error: this._errorText(err), message: null });
         }
     }
 

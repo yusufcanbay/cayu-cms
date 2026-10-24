@@ -2,6 +2,7 @@ package de.cayu.cms.core.common;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -25,6 +26,11 @@ public final class ApiErrors {
 
     public static ClientErrorException conflict(final String code) {
         return new ClientErrorException(response(Response.Status.CONFLICT, new ErrorDto(code)));
+    }
+
+    /** An outside service (e.g. OpenStreetMap) did not answer — worth trying again later. */
+    public static ServiceUnavailableException unavailable(final String code) {
+        return new ServiceUnavailableException(response(Response.Status.SERVICE_UNAVAILABLE, new ErrorDto(code)));
     }
 
     private static Response response(final Response.Status status, final ErrorDto error) {

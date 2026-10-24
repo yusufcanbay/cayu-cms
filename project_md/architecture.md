@@ -88,7 +88,7 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - Auswahl über `site.theme` (Standard `klar`); unbekanntes Theme → `klar`.
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
   läuft ohne JS über `<details>`.
-- Erstes Theme: **Klar** — alle bisherigen Komponenten (Welle 1 und 2 ohne Karte und Video).
+- Erstes Theme: **Klar** — alle Komponenten der Wellen 1 und 2.
 
 ### services/design-system
 
@@ -215,7 +215,15 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   `quote` (Sterne 1–5 mit Text für Screenreader, Anführungszeichen per `open-quote` in der Seitensprache),
   `gallery` (jedes Bild verlinkt seine große Version — kein Skript; ohne Alt-Text bekommt der Link einen festen
   Namen), `divider` (Linie oder nur Abstand), `latest-posts` (3/6/9 neueste Beiträge der Ansicht + Link „Alle
-  Beiträge“; öffentlich unsichtbar, solange es keine gibt). Offen: `map`, `video`.
+  Beiträge“; öffentlich unsichtbar, solange es keine gibt), `video`, `map` (siehe unten). Damit ist Welle 2 komplett.
+- **Karte** (`map`): Im Editor erzeugt „Karte aus Adresse erstellen“ (`POST /api/admin/maps`) einmal ein Bild — der
+  einzige Kontakt zu einem fremden Server (`OsmClient`), nur auf Knopfdruck: Adresssuche über Nominatim (höchstens
+  1/s), dann 12–20 Kacheln von `tile.openstreetmap.org` (Zoom 16) nacheinander, zusammengesetzt zu 960 × 540 px mit
+  Markierung (`MapImage`), gespeichert als normales Medium (Versionen, Alt-Text „Karte: Lage von …“). Eigener
+  User-Agent mit der Website-Adresse. Website: Bild, Adresse, Link „Route planen“ (OSM-Routenplaner mit den
+  Koordinaten), Pflicht-Quellenangabe „© OpenStreetMap-Mitwirkende“ — Besucher laden nichts von OSM. Koordinaten
+  liegen im Block (`lat`/`lon`, Felder mit `internal`: im Seitenpanel nicht sichtbar). Fehler: `400 map.notFound`,
+  `503 map.unavailable`. In Tests ersetzt `FakeOsmClient` (`@Mock`) den Client — kein Test geht ins Internet.
 - **Beiträge** (`type = POST`) liegen unter `…/blog/<slug>/`. `page.post_date` ist das angezeigte Datum: beim ersten
   Veröffentlichen gesetzt, beim erneuten Veröffentlichen unverändert, im Editor änderbar (`postDate` im PUT, leer =
   bleibt). Der Generator schreibt pro Ansicht mit Beiträgen eine Übersicht `…/blog/` (mit dem Template von
@@ -243,7 +251,8 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   vorher; kaputte Box-Struktur → abgelehnt. MOV wird als `video/mp4` ausgeliefert. WebM bleibt unverändert. Kein
   Umkodieren (kein ffmpeg im Kern); welche Codecs der Browser abspielt, liegt beim Hochladenden.
 - **Untertitel** (`.vtt`): streng UTF-8, ohne BOM, ohne Steuerzeichen.
-- Medienfelder der Komponenten haben `accept` (`image` Standard, `video`, `captions`); der Renderer lässt Medien
+- Medienfelder der Komponenten haben `accept` (`image` Standard, `video`, `captions`, `map` = Bild, aber erzeugt statt
+  ausgewählt); der Renderer lässt Medien
   der falschen Art weg, die Auswahl im Editor zeigt nur passende. Übersetzbare Medienfelder (Untertitel pro Sprache)
   sind `{"de": id, "en": id}`; Leichte Sprache nimmt die ihrer Sprache.
 - Admin liefert Dateien gestreamt (`/api/admin/media/<id>/file`, Vorschau) — nichts wird ganz geladen.

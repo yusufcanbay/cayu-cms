@@ -95,7 +95,10 @@ export default {
         chooseForm:      'Choose form',
         noForms:         'No forms yet — create one under “Forms”.',
         changeImage:     'Change image',
-        chooseMedia:     { image: 'Choose image', video: 'Choose video', captions: 'Choose subtitles' },
+        chooseMedia:     { image: 'Choose image', video: 'Choose video', captions: 'Choose subtitles', map: 'Create map from address' },
+        updateMap:       'Create map again',
+        mapCreating:     'Creating the map …',
+        mapCreated:      'The map has been created.',
         choose:          'Choose',
         change:          'Change',
         remove:          'Remove',
@@ -126,7 +129,7 @@ export default {
         heading: 'Heading', text: 'Text', image: 'Image', 'text-image': 'Text and image', cards: 'Cards',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Opening hours', 'contact-box': 'Contact box',
         'call-to-action': 'Call to action', form: 'Form', team: 'Team', faq: 'Questions and answers',
-        quote: 'Quote', gallery: 'Gallery', divider: 'Divider', 'latest-posts': 'Latest posts', video: 'Video',
+        quote: 'Quote', gallery: 'Gallery', divider: 'Divider', 'latest-posts': 'Latest posts', video: 'Video', map: 'Map',
     },
     componentHints: {
         heading: 'Section heading', text: 'Paragraphs, lists, links', image: 'An image with caption',
@@ -136,6 +139,7 @@ export default {
         team: 'People with photo and role', faq: 'Frequent questions that open on click', quote: 'Testimonial or review with stars',
         gallery: 'Several images in a grid', divider: 'Line or space between sections',
         'latest-posts': 'The most recent posts with their date', video: 'Own video with subtitles',
+        map: 'Directions with map picture and route',
     },
     fields: {
         heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)',
@@ -146,12 +150,13 @@ export default {
         align: 'Alignment', background: 'Background', columns: 'Columns', width: 'Width',
         imagePosition: 'Image', style: 'Style', form: 'Form', members: 'People', role: 'Role',
         question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing', count: 'Number', video: 'Video', poster: 'Preview image', captions: 'Subtitles (.vtt)',
-        transcript: 'Written version',
+        transcript: 'Written version', address: 'Address', map: 'Map picture',
     },
     fieldHints: {
         alt: 'Empty = description from the media library.',
         url: 'Address like /contact/ or https://…, also mailto: and tel:',
         phone: 'e.g. +49 1234 56789',
+        map: 'Loads a map picture from OpenStreetMap once. Visitors of the website load nothing from other servers.',
         captions: 'One subtitle file per language. Videos with sound need subtitles (accessibility).',
     },
     choices: {
@@ -377,11 +382,16 @@ export default {
         },
         media: {
             inUse:           'The medium is still used on a page. Remove it there first.',
-            unsupportedType: 'Only JPEG, PNG, WebP images and PDF are allowed.',
-            tooLarge:        'The file is too large (at most 20 MB).',
+            unsupportedType: 'Allowed are images (JPEG, PNG, WebP), PDF, videos (MP4, MOV, WebM) and subtitles (.vtt).',
+            tooLarge:        'The file is too large (images and PDF up to 20 MB, videos up to 100 MB, subtitles up to 512 KB).',
             tooManyPixels:   'The image has too many pixels (at most 40 megapixels).',
-            unreadable:      'The file is damaged or not a valid image.',
+            unreadable:      'The file is damaged or cannot be read (subtitles must be UTF-8).',
             languageNotEnabled: 'This language is not switched on for the website.',
+        },
+        map: {
+            addressMissing: 'Please enter the address first.',
+            notFound:       'This address was not found on the map. Please check street, postcode and town.',
+            unavailable:    'OpenStreetMap cannot be reached right now. Please try again later.',
         },
         preview: {
             invalidView: 'This page does not have that language.',

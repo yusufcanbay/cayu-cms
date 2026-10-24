@@ -18,7 +18,8 @@ import java.util.Map;
  * @param choices      choice: allowed values
  * @param fields       list: fields of one item
  * @param defaultValue used for rendering when the field is empty (design options)
- * @param accept       media: images (default), videos or subtitles
+ * @param accept       media: images (default), videos, subtitles or a map picture
+ * @param internal     set by the editor itself (e.g. coordinates of a map), not shown as a field in the side panel
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -32,7 +33,8 @@ public record FieldSchema(
         List<JsonNode> choices,
         Map<String, FieldSchema> fields,
         @com.fasterxml.jackson.annotation.JsonProperty("default") JsonNode defaultValue,
-        MediaKind accept
+        MediaKind accept,
+        boolean internal
 ) {
 
     /** Media kind of a media field (images unless the schema says otherwise). */

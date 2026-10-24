@@ -12,12 +12,19 @@ public enum MediaKind {
     IMAGE("image/"),
     VIDEO("video/"),
     /** Subtitles ({@code text/vtt}). */
-    CAPTIONS("text/vtt");
+    CAPTIONS("text/vtt"),
+    /** A map picture — an image, but made in the editor from an address instead of chosen. */
+    MAP("image/");
 
     private final String mimePrefix;
 
     MediaKind(final String mimePrefix) {
         this.mimePrefix = mimePrefix;
+    }
+
+    /** Rendered as a picture ({@code src, srcset, width, height, alt}). */
+    public boolean isImage() {
+        return this == IMAGE || this == MAP;
     }
 
     public boolean matches(final String mimeType) {
