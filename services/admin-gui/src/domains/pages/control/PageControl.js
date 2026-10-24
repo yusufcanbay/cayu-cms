@@ -21,3 +21,10 @@ export const savePage       = (id, body) => put(`/api/admin/pages/${id}`, body).
 export const loadPreview    = (id, view) => get(`/api/admin/pages/${id}/preview?view=${encodeURIComponent(view)}`).then(r => r.data);
 export const loadComponents = ()         => get('/api/admin/components').then(r => r.data);
 export const loadForms      = ()         => get('/api/admin/forms').then(r => r.data);
+
+export const loadPageTemplates  = ()                => get('/api/admin/page-templates').then(r => r.data);
+export const savePageTemplate   = (name, pageId)    => post('/api/admin/page-templates', { name, pageId }).then(r => r.data);
+export const deletePageTemplate = (id)              => remove(`/api/admin/page-templates/${id}`);
+
+/** Name of a template: built-in ones are named in the admin's language, own ones by whoever saved them. */
+export const templateName = (template, translate) => template.builtIn ? translate(`pages.templates.${template.id}.name`) : template.name;

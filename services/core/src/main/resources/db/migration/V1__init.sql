@@ -82,6 +82,17 @@ CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC)
 
 -- Forms (contact, appointment request …). definition = {"fields": [...], "consentPageId", "submitLabel", "successMessage"};
 -- texts per view. Submissions are only mailed to recipient_email, never stored.
+-- Own page templates ("save this page as a template"): a copy of the page's blocks with their texts. The built-in
+-- templates are files in the application (page-templates/).
+CREATE TABLE page_template (
+    id            UUID          PRIMARY KEY,
+    name          VARCHAR(120)  NOT NULL,
+    content       JSONB         NOT NULL,
+    date_created  TIMESTAMPTZ,
+    date_modified TIMESTAMPTZ,
+    version       BIGINT        NOT NULL DEFAULT 0
+);
+
 CREATE TABLE form (
     id              UUID          PRIMARY KEY,
     name            VARCHAR(100)  NOT NULL,

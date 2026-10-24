@@ -6,7 +6,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
-import { loadComponents, loadForms, loadPage, loadPreview, loadSite, publishPage, savePage } from '../../pages/control/PageControl.js';
+import { loadComponents, loadForms, loadPage, loadPreview, loadSite, publishPage, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { FrameEditor } from '../control/FrameEditor.js';
 import { fieldSchema, moveBlock, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
@@ -223,6 +223,25 @@ class EditorPage extends BaseElement {
         }
     }
 
+    /** "Save as template": the current draft (saved first) becomes an own template for new pages. */
+    async _saveAsTemplate() {
+        const { page, site } = this.state;
+        const name = await promptDialog({
+            title: get('editor.saveAsTemplate'), label: get('editor.templateName'),
+            value: pageTitle(page, site.defaultLanguage), confirmLabel: get('common.save'),
+        });
+        if (!name?.trim()) {
+            return;
+        }
+        try {
+            await this._saveNow();
+            await savePageTemplate(name.trim(), page.id);
+            this._set({ error: null, message: get('editor.templateSaved', { name: name.trim() }) });
+        } catch (err) {
+            this._set({ error: this._errorText(err), message: null });
+        }
+    }
+
     /** Asks the server for a map picture of the block's address — the only moment anything is loaded from OpenStreetMap. */
     async _createMap(block, path) {
         const address = block.data?.address?.trim();
@@ -332,6 +351,7 @@ class EditorPage extends BaseElement {
                     onChange: () => this._saveAndRefresh(),
                     onAddView: (v) => this._addView(v),
                     onRemoveView: (v) => this._removeView(v),
+                    onSaveTemplate: () => this._saveAsTemplate(),
                 })}`;
         }
         const block = page.content.blocks.find(b => b.id === selectedId);

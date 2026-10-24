@@ -1,0 +1,75 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "intro",
+      "data": {
+        "text": {
+          "de": "<p>Wir freuen uns auf Ihren Anruf, Ihre E-Mail oder Ihren Besuch.</p>",
+          "en": "<p>We look forward to your call, your email or your visit.</p>"
+        }
+      }
+    },
+    {
+      "type": "contact-box",
+      "id": "contact",
+      "data": {
+        "heading": {
+          "de": "So erreichen Sie uns",
+          "en": "How to reach us"
+        }
+      }
+    },
+    {
+      "type": "opening-hours",
+      "id": "hours",
+      "data": {
+        "heading": {
+          "de": "Öffnungszeiten",
+          "en": "Opening hours"
+        },
+        "days": [
+          {
+            "day": "mon",
+            "from": "08:00",
+            "to": "12:00"
+          },
+          {
+            "day": "tue",
+            "from": "08:00",
+            "to": "12:00"
+          },
+          {
+            "day": "wed",
+            "from": "08:00",
+            "to": "12:00"
+          },
+          {
+            "day": "thu",
+            "from": "08:00",
+            "to": "12:00"
+          },
+          {
+            "day": "fri",
+            "from": "08:00",
+            "to": "12:00"
+          }
+        ],
+        "note": {
+          "de": "Termine nach Vereinbarung.",
+          "en": "Appointments by arrangement."
+        }
+      }
+    },
+    {
+      "type": "map",
+      "id": "map",
+      "data": {
+        "heading": {
+          "de": "Anfahrt",
+          "en": "Directions"
+        }
+      }
+    }
+  ]
+}

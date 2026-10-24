@@ -1,0 +1,56 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "intro",
+      "data": {
+        "text": {
+          "de": "<p>Lernen Sie die Menschen kennen, die für Sie da sind.</p>",
+          "en": "<p>Meet the people who are there for you.</p>"
+        }
+      }
+    },
+    {
+      "type": "team",
+      "id": "team",
+      "data": {
+        "heading": {
+          "de": "Unser Team",
+          "en": "Our team"
+        },
+        "members": [
+          {
+            "role": {
+              "de": "Aufgabe, z. B. Inhaberin",
+              "en": "Role, e.g. owner"
+            },
+            "text": {
+              "de": "Ein, zwei Sätze zur Person.",
+              "en": "One or two sentences about this person."
+            }
+          },
+          {
+            "role": {
+              "de": "Aufgabe, z. B. Inhaberin",
+              "en": "Role, e.g. owner"
+            },
+            "text": {
+              "de": "Ein, zwei Sätze zur Person.",
+              "en": "One or two sentences about this person."
+            }
+          },
+          {
+            "role": {
+              "de": "Aufgabe, z. B. Inhaberin",
+              "en": "Role, e.g. owner"
+            },
+            "text": {
+              "de": "Ein, zwei Sätze zur Person.",
+              "en": "One or two sentences about this person."
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

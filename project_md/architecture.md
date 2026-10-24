@@ -237,6 +237,19 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - **Eine h1 pro Seite**: steht ein Hero oben, ist seine Überschrift die h1 und der Seitentitel entfällt;
   sonst ist der Seitentitel die h1. Templates bekommen dafür `first`.
 
+### Seitenvorlagen (`template`)
+
+- **Mitgeliefert**: `page-templates/index.json` + `<id>.json` (`contact`, `services`, `team`, `about`, `faq`), je
+  `{"blocks": [...]}` mit Beispieltexten auf Deutsch und Englisch. Namen/Beschreibungen in den Sprachdateien des Admins
+  (`pages.templates.<id>`). Unbekannte Komponente → Start bricht ab.
+- **Eigene**: Tabelle `page_template` (Name, `content`) — „Als Vorlage speichern“ im Editor kopiert den aktuellen
+  Entwurf der Seite (`POST /api/admin/page-templates {name, pageId}`), löschen nur eigene (`DELETE …/{id}`).
+- `GET /api/admin/page-templates`: mitgelieferte zuerst, dann eigene nach Name; mit `blockTypes` für die Beschreibung.
+- **Neue Seite**: `POST /api/admin/pages` mit `template` (Wort oder UUID) statt `content` → Kopie der Blöcke;
+  übersetzbare Texte nur in den Sprachansichten der Website (deutsche Website → keine englischen Beispieltexte), dann
+  die übliche Prüfung. Unbekannt → `400 page.templateNotFound`. Pflichtfelder ohne sinnvolles Beispiel (Namen,
+  Adresse) bleiben leer — der Editor markiert sie als fehlend.
+
 ### Medien (`media`)
 
 - `POST /api/admin/media` (multipart `file`). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF (bis 20 MB),

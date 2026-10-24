@@ -1,0 +1,109 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "intro",
+      "data": {
+        "text": {
+          "de": "<p>Beschreiben Sie in ein, zwei Sätzen, wobei Sie Ihren Kundinnen und Kunden helfen.</p>",
+          "en": "<p>Describe in one or two sentences how you help your customers.</p>"
+        }
+      }
+    },
+    {
+      "type": "cards",
+      "id": "services",
+      "data": {
+        "heading": {
+          "de": "Unsere Leistungen",
+          "en": "Our services"
+        },
+        "items": [
+          {
+            "title": {
+              "de": "Leistung 1",
+              "en": "Service 1"
+            },
+            "text": {
+              "de": "Kurz beschreiben, was dazugehört.",
+              "en": "Briefly describe what is included."
+            }
+          },
+          {
+            "title": {
+              "de": "Leistung 2",
+              "en": "Service 2"
+            },
+            "text": {
+              "de": "Kurz beschreiben, was dazugehört.",
+              "en": "Briefly describe what is included."
+            }
+          },
+          {
+            "title": {
+              "de": "Leistung 3",
+              "en": "Service 3"
+            },
+            "text": {
+              "de": "Kurz beschreiben, was dazugehört.",
+              "en": "Briefly describe what is included."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "faq",
+      "id": "faq",
+      "data": {
+        "heading": {
+          "de": "Häufige Fragen",
+          "en": "Frequently asked questions"
+        },
+        "items": [
+          {
+            "question": {
+              "de": "Was kostet das?",
+              "en": "How much does it cost?"
+            },
+            "answer": {
+              "de": "Antworten Sie so, wie Sie es am Telefon tun würden.",
+              "en": "Answer the way you would on the phone."
+            }
+          },
+          {
+            "question": {
+              "de": "Wie schnell bekomme ich einen Termin?",
+              "en": "How soon can I get an appointment?"
+            },
+            "answer": {
+              "de": "Nennen Sie eine ehrliche, ungefähre Zeit.",
+              "en": "Give an honest, rough time."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "call-to-action",
+      "id": "cta",
+      "data": {
+        "heading": {
+          "de": "Haben Sie Fragen?",
+          "en": "Any questions?"
+        },
+        "text": {
+          "de": "Wir beraten Sie gern.",
+          "en": "We are happy to advise you."
+        },
+        "buttonLabel": {
+          "de": "Kontakt aufnehmen",
+          "en": "Get in touch"
+        }
+      },
+      "options": {
+        "background": "primary"
+      }
+    }
+  ]
+}

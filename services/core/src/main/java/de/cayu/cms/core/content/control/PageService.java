@@ -25,6 +25,7 @@ import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.template.control.PageTemplateService;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
@@ -36,6 +37,7 @@ import jakarta.ws.rs.NotFoundException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +73,9 @@ public class PageService {
     AuditService auditService;
 
     @Inject
+    PageTemplateService pageTemplateService;
+
+    @Inject
     CurrentUser currentUser;
 
     @Inject
@@ -90,16 +95,15 @@ public class PageService {
     @WithTransaction
     public Uni<PageDto> create(final PageCreateDto dto) {
         return this.checkTranslations(dto.type(), dto.translations(), null, Set.of())
-                .flatMap(languages -> {
-                    final JsonNode content = this.contentValidator.validate(
-                            dto.content() != null ? dto.content() : this.emptyContent(), null, languages.views());
+                .flatMap(languages -> this.initialContent(dto, languages.views()).flatMap(initial -> {
+                    final JsonNode content = this.contentValidator.validate(initial, null, languages.views());
                     final Page page = new Page();
                     page.setType(dto.type());
                     page.setStatus(PageStatus.DRAFT);
                     page.setContent(content);
                     this.applyTranslations(page, dto.translations());
                     return this.pageRepository.persist(page);
-                })
+                }))
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.CREATED))
                 .invoke(page -> Log.infof("page %s created", page.getId()))
                 .map(this::toDto);
@@ -339,6 +343,17 @@ public class PageService {
                 entry.getValue().path("title").asText(),
                 entry.getValue().path("description").textValue())));
         return translations;
+    }
+
+    /** Given blocks, else those of the chosen template, else none. */
+    private Uni<JsonNode> initialContent(final PageCreateDto dto, final Collection<String> views) {
+        if (dto.content() != null) {
+            return Uni.createFrom().item(dto.content());
+        }
+        if (dto.template() != null) {
+            return this.pageTemplateService.contentFor(dto.template(), views);
+        }
+        return Uni.createFrom().item(this.emptyContent());
     }
 
     private JsonNode emptyContent() {

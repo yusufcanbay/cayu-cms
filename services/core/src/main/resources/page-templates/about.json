@@ -1,0 +1,84 @@
+{
+  "blocks": [
+    {
+      "type": "hero",
+      "id": "hero",
+      "data": {
+        "heading": {
+          "de": "Über uns",
+          "en": "About us"
+        },
+        "text": {
+          "de": "Wer wir sind und was uns wichtig ist.",
+          "en": "Who we are and what matters to us."
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": "story",
+      "data": {
+        "text": {
+          "de": "<p>Erzählen Sie hier Ihre Geschichte: Wie hat alles angefangen? Was machen Sie anders als andere?</p>",
+          "en": "<p>Tell your story here: how did it all start? What do you do differently?</p>"
+        }
+      }
+    },
+    {
+      "type": "cards",
+      "id": "values",
+      "data": {
+        "heading": {
+          "de": "Was uns ausmacht",
+          "en": "What makes us different"
+        },
+        "items": [
+          {
+            "title": {
+              "de": "Erfahrung",
+              "en": "Experience"
+            },
+            "text": {
+              "de": "Ein Satz dazu.",
+              "en": "One sentence about it."
+            }
+          },
+          {
+            "title": {
+              "de": "Zuverlässigkeit",
+              "en": "Reliability"
+            },
+            "text": {
+              "de": "Ein Satz dazu.",
+              "en": "One sentence about it."
+            }
+          },
+          {
+            "title": {
+              "de": "Nähe",
+              "en": "Being close by"
+            },
+            "text": {
+              "de": "Ein Satz dazu.",
+              "en": "One sentence about it."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "quote",
+      "id": "quote",
+      "data": {
+        "text": {
+          "de": "Ein Satz, der zeigt, wofür Sie stehen — gern von einer Kundin oder einem Kunden.",
+          "en": "A sentence that shows what you stand for — ideally from a customer."
+        },
+        "author": {
+          "de": "Name, Ort",
+          "en": "Name, town"
+        }
+      }
+    }
+  ]
+}

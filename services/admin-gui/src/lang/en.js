@@ -49,6 +49,21 @@ export default {
             confirm: 'Delete',
             done:    '“{{title}}” is deleted.',
         },
+        templates: {
+            label:       'Template',
+            empty:       'Empty page',
+            emptyHint:   'You add the components yourself.',
+            builtIn:     'Included',
+            own:         'Own templates',
+            delete:      'Delete this template',
+            deleteTitle: 'Delete template?',
+            deleteText:  'The template “{{name}}” will be deleted. Pages created with it stay as they are.',
+            contact:     { name: 'Contact & directions', description: 'Contact box, opening hours and map — with sample texts.' },
+            services:    { name: 'Services', description: 'Services as cards, frequent questions and a call to action.' },
+            team:        { name: 'Team', description: 'Short introduction and your team with photo and role.' },
+            about:       { name: 'About us', description: 'Large opening, your story, what makes you different and a testimonial.' },
+            faq:         { name: 'Frequently asked questions', description: 'Introduction and questions with answers that open on click.' },
+        },
         new: {
             button:       'New page',
             title:        'New page',
@@ -123,6 +138,11 @@ export default {
         removeView:      'Remove',
         removeViewLabel: 'Remove {{view}}',
         removeViewTitle: 'Remove {{view}}?',
+        template:        'Template',
+        templateHint:    'Save the components and texts of this page as a template for new pages.',
+        saveAsTemplate:  'Save as template',
+        templateName:    'Name of the template',
+        templateSaved:   'Template “{{name}}” has been saved. You will find it under “New page”.',
         removeViewText:  'The texts of this language are deleted and the language disappears from the website right away.',
     },
     components: {
@@ -378,6 +398,7 @@ export default {
         page: {
             slugTaken:    'This address is already taken.',
             slugReserved: 'This address is reserved for the website.',
+            templateNotFound: 'This template no longer exists.',
             incomplete:   'The page cannot be published yet: no language has all required texts.',
         },
         media: {

@@ -1,0 +1,62 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "intro",
+      "data": {
+        "text": {
+          "de": "<p>Hier finden Sie Antworten auf die Fragen, die uns am häufigsten gestellt werden.</p>",
+          "en": "<p>Here you will find answers to the questions we are asked most often.</p>"
+        }
+      }
+    },
+    {
+      "type": "faq",
+      "id": "faq",
+      "data": {
+        "items": [
+          {
+            "question": {
+              "de": "Frage 1?",
+              "en": "Question 1?"
+            },
+            "answer": {
+              "de": "Die Antwort — kurz und verständlich.",
+              "en": "The answer — short and clear."
+            }
+          },
+          {
+            "question": {
+              "de": "Frage 2?",
+              "en": "Question 2?"
+            },
+            "answer": {
+              "de": "Die Antwort — kurz und verständlich.",
+              "en": "The answer — short and clear."
+            }
+          },
+          {
+            "question": {
+              "de": "Frage 3?",
+              "en": "Question 3?"
+            },
+            "answer": {
+              "de": "Die Antwort — kurz und verständlich.",
+              "en": "The answer — short and clear."
+            }
+          },
+          {
+            "question": {
+              "de": "Frage 4?",
+              "en": "Question 4?"
+            },
+            "answer": {
+              "de": "Die Antwort — kurz und verständlich.",
+              "en": "The answer — short and clear."
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

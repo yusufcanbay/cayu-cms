@@ -6,7 +6,7 @@ import { baseLanguage, isEasy, siteViews } from '../../../shared/utils/views.js'
  * Page settings of the current view (title, description for search engines, address; posts: their date) and which
  * language views the page has.
  *
- * ctx: { page, site, view, viewLabel(view), onChange(), onAddView(view), onRemoveView(view) }
+ * ctx: { page, site, view, viewLabel(view), onChange(), onAddView(view), onRemoveView(view), onSaveTemplate() }
  */
 export function pagePanel(ctx) {
     const { page, site, view, viewLabel } = ctx;
@@ -68,6 +68,12 @@ export function pagePanel(ctx) {
                 <button type="button" class="pf-btn pf-btn--outlined" @click="${() => ctx.onAddView(v)}">
                     ${get('editor.addView', { view: viewLabel(v) })}
                 </button>`)}
+        </div>
+        <div class="cayu-panel__section">
+            <h3 class="cayu-panel__subtitle">${get('editor.template')}</h3>
+            <p class="pf-field__hint" id="cayu-page-template-hint">${get('editor.templateHint')}</p>
+            <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="cayu-page-template-hint"
+                @click="${() => ctx.onSaveTemplate()}">${get('editor.saveAsTemplate')}</button>
         </div>
     `;
 }

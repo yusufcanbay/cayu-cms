@@ -61,6 +61,21 @@ export default {
             create:       'Anlegen',
             done:         '„{{title}}“ ist angelegt.',
         },
+        templates: {
+            label:       'Vorlage',
+            empty:       'Leere Seite',
+            emptyHint:   'Sie fügen die Komponenten selbst hinzu.',
+            builtIn:     'Mitgeliefert',
+            own:         'Eigene Vorlagen',
+            delete:      'Diese Vorlage löschen',
+            deleteTitle: 'Vorlage löschen?',
+            deleteText:  'Die Vorlage „{{name}}“ wird gelöscht. Seiten, die damit angelegt wurden, bleiben unverändert.',
+            contact:     { name: 'Kontakt & Anfahrt', description: 'Kontakt-Box, Öffnungszeiten und Karte — mit Beispieltexten.' },
+            services:    { name: 'Leistungen', description: 'Leistungen als Karten, häufige Fragen und ein Kontakt-Aufruf.' },
+            team:        { name: 'Team', description: 'Kurze Einleitung und Ihr Team mit Foto und Aufgabe.' },
+            about:       { name: 'Über uns', description: 'Großer Einstieg, Ihre Geschichte, was Sie ausmacht und eine Stimme.' },
+            faq:         { name: 'Häufige Fragen', description: 'Einleitung und Fragen mit Antworten zum Aufklappen.' },
+        },
     },
     editor: {
         back:            'Zurück zu den Seiten',
@@ -123,6 +138,11 @@ export default {
         removeView:      'Entfernen',
         removeViewLabel: '{{view}} entfernen',
         removeViewTitle: '{{view}} entfernen?',
+        template:        'Vorlage',
+        templateHint:    'Bausteine und Texte dieser Seite als Vorlage für neue Seiten speichern.',
+        saveAsTemplate:  'Als Vorlage speichern',
+        templateName:    'Name der Vorlage',
+        templateSaved:   'Vorlage „{{name}}“ ist gespeichert. Sie finden sie unter „Neue Seite“.',
         removeViewText:  'Die Texte dieser Sprache werden gelöscht und die Sprache verschwindet sofort von der Website.',
     },
     components: {
@@ -378,6 +398,7 @@ export default {
         page: {
             slugTaken:    'Diese Adresse ist schon vergeben.',
             slugReserved: 'Diese Adresse ist für die Website reserviert.',
+            templateNotFound: 'Diese Vorlage gibt es nicht mehr.',
             incomplete:   'Die Seite kann noch nicht veröffentlicht werden: In keiner Sprache sind alle Pflichttexte ausgefüllt.',
         },
         media: {

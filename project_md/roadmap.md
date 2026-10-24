@@ -33,7 +33,7 @@ Stand: 2026-10-24
 - [ ] Karte: Hinweis im Editor, wenn die Adresse nach dem Erstellen geändert wurde
 - [ ] Editor-Hinweis: Video ohne Untertitel
 - [ ] Beitragsübersicht `/blog/`: Sprachumschalter und hreflang zwischen den Sprachen
-- [ ] Seitenvorlagen (mitgeliefert + „als Vorlage speichern“)
+- [x] Seitenvorlagen: 5 mitgelieferte (Kontakt & Anfahrt, Leistungen, Team, Über uns, Häufige Fragen) + „Als Vorlage speichern“
 
 - [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow
 - [x] Seitenliste: Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, „Neue Seite“

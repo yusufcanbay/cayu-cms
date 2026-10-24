@@ -13,12 +13,13 @@ import java.util.Map;
 
 /**
  * New page. Key of {@code translations} = language view ({@code "de"}, {@code "de-x-easy"}, …);
- * {@code content} defaults to an empty block list.
+ * {@code content} defaults to the blocks of {@code template} (built-in word or own UUID), else an empty block list.
  */
 public record PageCreateDto(
         @NotNull PageType type,
         @NotEmpty @Size(max = PageConstraints.MAX_TRANSLATIONS)
         Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotNull @Valid TranslationDto> translations,
-        JsonNode content
+        JsonNode content,
+        @Size(max = 36) @Pattern(regexp = "^[a-z0-9-]+$") String template
 ) {
 }
