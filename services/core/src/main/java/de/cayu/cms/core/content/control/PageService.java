@@ -109,6 +109,12 @@ public class PageService {
 
     @WithTransaction
     public Uni<PageDto> create(final PageCreateDto dto) {
+        return this.create(dto, null);
+    }
+
+    /** Like {@link #create(PageCreateDto)}, for a post with its date from elsewhere (an import). */
+    @WithTransaction
+    public Uni<PageDto> create(final PageCreateDto dto, final LocalDate postDate) {
         return this.checkTranslations(dto.type(), dto.translations(), null, Set.of())
                 .flatMap(languages -> this.initialContent(dto, languages.views()).flatMap(initial -> {
                     final JsonNode content = this.contentValidator.validate(initial, null, languages.views());
@@ -116,6 +122,9 @@ public class PageService {
                     page.setType(dto.type());
                     page.setStatus(PageStatus.DRAFT);
                     page.setContent(content);
+                    if (postDate != null && dto.type() == PageType.POST) {
+                        page.setPostDate(postDate);
+                    }
                     this.applyTranslations(page, dto.translations());
                     return this.pageRepository.persist(page);
                 }))

@@ -1,3 +1,4 @@
+import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
 
 export const loadPages     = ()         => get('/api/admin/pages').then(r => r.data);
@@ -32,3 +33,10 @@ export const deletePageTemplate = (id)              => remove(`/api/admin/page-t
 
 /** Name of a template: built-in ones are named in the admin's language, own ones by whoever saved them. */
 export const templateName = (template, translate) => template.builtIn ? translate(`pages.templates.${template.id}.name`) : template.name;
+
+/** WordPress export file → report { pages, posts, media, skipped, warnings } (all taken over as drafts). */
+export function importWordPress(file) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return axios.post('/api/admin/import/wordpress', form).then(r => r.data);
+}

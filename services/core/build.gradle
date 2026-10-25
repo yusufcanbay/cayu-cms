@@ -22,6 +22,7 @@ dependencies {
     implementation libs.com.googlecode.owasp.java.html.sanitizer
     implementation libs.com.twelvemonkeys.imageio.jpeg
     implementation libs.com.twelvemonkeys.imageio.webp
+    implementation libs.org.jsoup
 
     testImplementation libs.io.quarkus.junit5
     testImplementation libs.io.quarkus.test.hibernate.reactive.panache

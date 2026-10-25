@@ -373,6 +373,23 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   höchstens 10 Minuten im Speicher) und „Erklärung zur Barrierefreiheit“ (BITV 2.0 / BFSG, mit Kontakt zum Melden
   von Barrieren). Jede Stelle, die ausgefüllt oder entschieden werden muss, ist ein Platzhalter; keine Rechtsberatung.
 
+
+## Umzug von WordPress
+
+- `POST /api/admin/import/wordpress` (nur Admins, Datei bis 64 MB — eigene Grenze in Caddy): WordPress-Export (WXR).
+  `WxrParser` liest per StAX **ohne DTD und externe Entities** (kein XXE). Übernommen werden Seiten und Beiträge mit
+  Status publish/draft/pending/future/private — **immer als Entwurf**, in der Standardsprache; Beiträge behalten ihr
+  Datum, das Beitragsbild steht oben. Adressen bleiben (dekodiert, nach CaYu-Regel), belegte bekommen `-2`, `-3` …
+- `HtmlToBlocks` (jsoup): Überschriften → `heading` (h1/h2 → 2, h5/h6 → 4), Absätze/Listen/Zitate → `text`, Bilder
+  (auch in `figure` mit Bildunterschrift) → `image`, `hr` → `divider`, Tabellen → Text (eine Zeile je Absatz).
+  Klassischer Inhalt ohne `<p>` bekommt Absätze wie in WordPress. Links auf die alte Domain werden zu Pfaden.
+  Weggelassen und im Bericht genannt: Shortcodes, eingebettete Inhalte (iframe, video, script …).
+- Bilder: `ImageDownloader` lädt jedes Bild einmal — **nur von der Domain der alten Website** (mit/ohne `www.`),
+  nur http(s), ohne Weiterleitungen, höchstens 20 MB, und nie von Adressen im eigenen Netz (SSRF; Tests erlauben
+  localhost über `cayu.import.allow-private-hosts`). Skalierte Kopien (`-1024x683`) führen zum Original; Alt-Text aus
+  WordPress (`_wp_attachment_image_alt`). Danach normale Prüfung wie ein Upload (neu kodiert, WebP).
+- Nicht übernommen: Menüs, Startseite, Kommentare, Kategorien, Plugins/Formulare — der Bericht sagt es.
+
 ## Betrieb
 
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest

@@ -68,7 +68,7 @@ Stand: 2026-10-24
 
 ## Phase 4 — Umsteiger & Release
 
-- [ ] WordPress-Import (WXR)
+- [x] WordPress-Import (WXR): Seiten, Beiträge, Bilder mit Alt-Texten als Entwürfe, Bericht über Weggelassenes
 - [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
 - [ ] Export im Admin (portables Archiv der Inhalte, z. B. für einen Umzug ohne Server-Zugang)
 - [x] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit (Platzhalter [[…]] halten Seiten offline, bis sie ausgefüllt sind)

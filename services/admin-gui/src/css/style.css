@@ -1036,3 +1036,25 @@ cayu-sidebar {
 .cayu-forms__option > .cayu-menu__labels {
     flex: 1;
 }
+
+/* WordPress import: progress while running, report afterwards */
+.cayu-import__running {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    margin-top: var(--pf-space-4);
+}
+
+.cayu-import__subtitle {
+    margin-top: var(--pf-space-4);
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-import__warnings {
+    max-height: 240px;
+    overflow-y: auto;
+    margin: var(--pf-space-2) 0;
+    padding-left: var(--pf-space-6);
+    font: var(--md-sys-typescale-body-medium);
+}
+

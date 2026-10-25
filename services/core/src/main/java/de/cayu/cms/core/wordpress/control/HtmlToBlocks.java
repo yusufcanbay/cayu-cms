@@ -1,0 +1,279 @@
+package de.cayu.cms.core.wordpress.control;
+
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Entities;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Turns the content of a WordPress page or post into CaYu blocks: headings, text (paragraphs, lists, links) and
+ * images; a horizontal line becomes a divider. What CaYu has no component for is left out and reported: shortcodes,
+ * embedded content of other servers (would load from there — against "nothing from other servers"), forms, scripts.
+ * Tables become text, one paragraph per row. The text itself is sanitized again when the page is saved.
+ */
+public final class HtmlToBlocks {
+
+    /** Below the 20 000 characters of a text field, split at paragraphs. */
+    private static final int TEXT_BLOCK_LENGTH = 15_000;
+    private static final int HEADING_LENGTH = 200;
+    private static final int ALT_LENGTH = 300;
+    private static final Pattern SHORTCODE = Pattern.compile("\\[(/?)([a-zA-Z][\\w-]*)(?:\\s[^\\]]*)?]");
+    private static final Pattern BLOCK_TAG = Pattern.compile("<(p|h[1-6]|ul|ol|div|figure|blockquote|table|hr|pre)[\\s>/]",
+            Pattern.CASE_INSENSITIVE);
+    private static final Set<String> TEXT_ELEMENTS = Set.of("p", "ul", "ol", "blockquote", "pre", "address");
+    private static final Set<String> DROPPED = Set.of("iframe", "video", "audio", "embed", "object", "script", "style",
+            "form", "noscript", "canvas", "svg");
+
+    /** Blocks plus what was left out (in German, shown to the person importing). */
+    public record Result(ArrayNode blocks, List<String> warnings) {
+    }
+
+    private final String language;
+    private final String oldSiteHost;
+    private final Function<String, String> imageIds;
+    private final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
+    private final List<String> warnings = new ArrayList<>();
+    private final StringBuilder text = new StringBuilder();
+    private int counter;
+
+    /**
+     * @param language    view the texts go into
+     * @param oldSiteUrl  address of the WordPress site — links to it become links within the new site
+     * @param imageIds    image address → id of the imported medium, or null if it could not be taken over
+     */
+    private HtmlToBlocks(final String language, final String oldSiteUrl, final Function<String, String> imageIds) {
+        this.language = language;
+        this.oldSiteHost = host(oldSiteUrl);
+        this.imageIds = imageIds;
+    }
+
+    public static Result convert(final String html, final String language, final String oldSiteUrl,
+                                 final Function<String, String> imageIds) {
+        final HtmlToBlocks converter = new HtmlToBlocks(language, oldSiteUrl, imageIds);
+        // relative addresses (/wp-content/…) are read against the old site
+        final Document document = Jsoup.parseBodyFragment(converter.withoutShortcodes(autoParagraphs(html == null ? "" : html)),
+                oldSiteUrl == null ? "" : oldSiteUrl);
+        // as written, without the line breaks and indentation jsoup adds for reading
+        document.outputSettings().prettyPrint(false);
+        converter.walk(document.body());
+        converter.flushText();
+        return new Result(converter.blocks, converter.warnings);
+    }
+
+    /**
+     * The classic editor stores text without {@code <p>} — WordPress adds them only when showing the page: an empty
+     * line starts a paragraph, a line break stays one.
+     */
+    static String autoParagraphs(final String html) {
+        if (BLOCK_TAG.matcher(html).find()) {
+            return html;
+        }
+        final StringBuilder result = new StringBuilder();
+        for (final String paragraph : html.strip().split("\\r?\\n\\s*\\r?\\n")) {
+            if (!paragraph.isBlank()) {
+                result.append("<p>").append(paragraph.strip().replaceAll("\\r?\\n", "<br>")).append("</p>\n");
+            }
+        }
+        return result.toString();
+    }
+
+    private String withoutShortcodes(final String html) {
+        final Matcher matcher = SHORTCODE.matcher(html);
+        final StringBuilder result = new StringBuilder();
+        while (matcher.find()) {
+            if (matcher.group(1).isEmpty()) {
+                this.warn("Shortcode [" + matcher.group(2) + "] entfernt");
+            }
+            matcher.appendReplacement(result, "");
+        }
+        matcher.appendTail(result);
+        return result.toString();
+    }
+
+    private void walk(final Element parent) {
+        for (final Node node : parent.childNodes()) {
+            if (node instanceof TextNode textNode) {
+                if (!textNode.isBlank()) {
+                    this.text.append("<p>").append(textNode.outerHtml().strip()).append("</p>");
+                }
+            } else if (node instanceof Element element) {
+                this.element(element);
+            }
+        }
+    }
+
+    private void element(final Element element) {
+        final String tag = element.normalName();
+        if (DROPPED.contains(tag)) {
+            this.warn(this.describeDropped(element));
+        } else if (tag.matches("h[1-6]")) {
+            this.heading(element, Math.max(2, Math.min(4, tag.charAt(1) - '0')));
+        } else if ("hr".equals(tag)) {
+            this.flushText();
+            this.block("divider", JsonNodeFactory.instance.objectNode());
+        } else if ("img".equals(tag)) {
+            this.image(element, null);
+        } else if ("figure".equals(tag) && element.selectFirst("img") != null) {
+            final Element caption = element.selectFirst("figcaption");
+            element.select("img").forEach(img -> this.image(img, caption == null ? null : caption.text()));
+        } else if ("table".equals(tag)) {
+            this.table(element);
+        } else if (TEXT_ELEMENTS.contains(tag)) {
+            this.textElement(element);
+        } else {
+            // div, section, figure without image, span …: only their content counts
+            this.walk(element);
+        }
+    }
+
+    /** Paragraphs and lists stay text; images inside them become own blocks (the text around them stays). */
+    private void textElement(final Element element) {
+        final List<Element> images = new ArrayList<>(element.select("img"));
+        element.select(String.join(", ", DROPPED)).forEach(dropped -> {
+            this.warn(this.describeDropped(dropped));
+            dropped.remove();
+        });
+        images.forEach(Element::remove);
+        // an image alone in a link to its large version: the link goes too
+        element.select("a").forEach(link -> {
+            if (link.text().isBlank() && link.children().isEmpty()) {
+                link.remove();
+            }
+        });
+        this.rewriteLinks(element);
+        if (!element.text().isBlank()) {
+            final String tag = element.normalName();
+            if ("p".equals(tag) || "ul".equals(tag) || "ol".equals(tag)) {
+                this.text.append(element.outerHtml());
+            } else {
+                // quote, preformatted, address: their paragraphs, or their text as one paragraph
+                final boolean hasParagraphs = element.children().stream().anyMatch(child -> TEXT_ELEMENTS.contains(child.normalName()));
+                this.text.append(hasParagraphs ? element.html() : "<p>" + element.html() + "</p>");
+            }
+            if (this.text.length() > TEXT_BLOCK_LENGTH) {
+                this.flushText();
+            }
+        }
+        images.forEach(img -> this.image(img, null));
+    }
+
+    private void heading(final Element element, final int level) {
+        final String heading = element.text().strip();
+        if (heading.isEmpty()) {
+            return;
+        }
+        this.flushText();
+        final ObjectNode data = JsonNodeFactory.instance.objectNode();
+        data.putObject("text").put(this.language, cut(heading, HEADING_LENGTH));
+        data.put("level", level);
+        this.block("heading", data);
+    }
+
+    private void image(final Element img, final String caption) {
+        final String src = img.absUrl("src").isEmpty() ? img.attr("src") : img.absUrl("src");
+        if (src.isBlank()) {
+            return;
+        }
+        this.flushText();
+        final String mediaId = this.imageIds.apply(src);
+        if (mediaId == null) {
+            this.warn("Bild nicht übernommen: " + src);
+            return;
+        }
+        final ObjectNode data = JsonNodeFactory.instance.objectNode();
+        data.put("image", mediaId);
+        final String alt = img.attr("alt").strip();
+        if (!alt.isEmpty()) {
+            data.putObject("alt").put(this.language, cut(alt, ALT_LENGTH));
+        }
+        if (caption != null && !caption.isBlank()) {
+            data.putObject("caption").put(this.language, cut(caption.strip(), ALT_LENGTH));
+        }
+        this.block("image", data);
+    }
+
+    /** One paragraph per row, cells separated by a dash — CaYu has no table component. */
+    private void table(final Element table) {
+        this.warn("Tabelle als Text übernommen");
+        for (final Element row : table.select("tr")) {
+            final List<String> cells = row.select("th, td").stream().map(Element::text).filter(cell -> !cell.isBlank()).toList();
+            if (!cells.isEmpty()) {
+                this.text.append("<p>").append(Entities.escape(String.join(" – ", cells))).append("</p>");
+            }
+        }
+    }
+
+    /** Links to pages of the old site become addresses within this site (same paths after the import). */
+    private void rewriteLinks(final Element element) {
+        if (this.oldSiteHost == null) {
+            return;
+        }
+        for (final Element link : element.select("a[href]")) {
+            final URI uri = parse(link.attr("href"));
+            if (uri != null && this.oldSiteHost.equalsIgnoreCase(uri.getHost()) && !uri.getPath().contains("/wp-content/")) {
+                final String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
+                link.attr("href", path + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
+            }
+        }
+    }
+
+    private void flushText() {
+        if (this.text.isEmpty()) {
+            return;
+        }
+        final ObjectNode data = JsonNodeFactory.instance.objectNode();
+        data.putObject("text").put(this.language, this.text.toString());
+        this.block("text", data);
+        this.text.setLength(0);
+    }
+
+    private void block(final String type, final ObjectNode data) {
+        final ObjectNode block = this.blocks.addObject();
+        block.put("type", type);
+        block.put("id", "wp" + (++this.counter));
+        block.set("data", data);
+    }
+
+    private String describeDropped(final Element element) {
+        final String src = element.attr("src");
+        final String host = host(src);
+        return "Eingebetteter Inhalt entfernt (" + element.normalName() + (host != null ? ", " + host : "") + ")";
+    }
+
+    private void warn(final String warning) {
+        if (!this.warnings.contains(warning)) {
+            this.warnings.add(warning);
+        }
+    }
+
+    private static String cut(final String text, final int length) {
+        return text.length() <= length ? text : text.substring(0, length - 1).strip() + "…";
+    }
+
+    private static URI parse(final String url) {
+        try {
+            return url == null || url.isBlank() ? null : URI.create(url.strip());
+        } catch (final IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static String host(final String url) {
+        final URI uri = parse(url);
+        return uri == null || uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
+    }
+}

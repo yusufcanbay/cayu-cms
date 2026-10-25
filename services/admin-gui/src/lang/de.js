@@ -11,6 +11,21 @@ export default {
         pages: 'Seiten',
         audit: 'Protokoll',
     },
+    import: {
+        button:    'Aus WordPress importieren',
+        title:     'Aus WordPress importieren',
+        intro:     'Seiten, Beiträge und Bilder Ihrer WordPress-Website werden als Entwürfe übernommen — online geht erst etwas, wenn Sie es veröffentlichen. Bilder werden einmal von Ihrer alten Website geladen; sie muss dafür noch erreichbar sein.',
+        file:      'Export-Datei (.xml)',
+        fileHint:  'In WordPress: Werkzeuge → Daten exportieren → „Alle Inhalte“ → Export-Datei herunterladen.',
+        start:     'Importieren',
+        running:   'Wird übernommen … bei vielen Bildern kann das einige Minuten dauern.',
+        doneTitle: 'Import abgeschlossen',
+        done:      'Übernommen: {{pages}} Seiten, {{posts}} Beiträge und {{media}} Bilder — alle als Entwurf.',
+        skipped:   '{{count}} Einträge aus dem Papierkorb oder automatische Entwürfe wurden nicht übernommen.',
+        warnings:  'Nicht übernommen ({{count}})',
+        next:      'Menü, Startseite und Formulare richten Sie in CaYu neu ein. Prüfen Sie die Seiten, bevor Sie sie veröffentlichen.',
+        close:     'Schließen',
+    },
     audit: {
         title:    'Protokoll',
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
@@ -402,6 +417,11 @@ export default {
         deleteText:     '„{{name}}“ wird gelöscht.',
     },
     errors: {
+        import: {
+            notWordPress: 'Das ist keine WordPress-Export-Datei. In WordPress: Werkzeuge → Daten exportieren.',
+            unreadable:   'Die Datei lässt sich nicht lesen. Bitte exportieren Sie sie in WordPress noch einmal.',
+            noFile:       'Bitte wählen Sie eine Export-Datei aus.',
+        },
         generic: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
         load:    'Die Seiten konnten nicht geladen werden.',
         invalidInput: 'Bitte prüfen Sie die Eingaben.',

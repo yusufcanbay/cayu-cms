@@ -36,13 +36,18 @@
 	}
 
 	handle /api/admin/* {
-		# large bodies only for media uploads (videos up to 100 MB), everything else is small JSON
+		# large bodies only for media uploads (videos up to 100 MB) and the WordPress import, everything else is small JSON
 		@upload path /api/admin/media
 		request_body @upload {
 			max_size 101MB
 		}
-		@notUpload not path /api/admin/media
-		request_body @notUpload {
+		# WordPress export (XML with all pages and posts)
+		@import path /api/admin/import/wordpress
+		request_body @import {
+			max_size 64MB
+		}
+		@small not path /api/admin/media /api/admin/import/wordpress
+		request_body @small {
 			max_size 4MB
 		}
 		reverse_proxy core:8090

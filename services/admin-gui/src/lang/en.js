@@ -11,6 +11,21 @@ export default {
         pages: 'Pages',
         audit: 'Log',
     },
+    import: {
+        button:    'Import from WordPress',
+        title:     'Import from WordPress',
+        intro:     'Pages, posts and images of your WordPress website are taken over as drafts — nothing goes online until you publish it. Images are loaded once from your old website; it has to be reachable for that.',
+        file:      'Export file (.xml)',
+        fileHint:  'In WordPress: Tools → Export → “All content” → Download Export File.',
+        start:     'Import',
+        running:   'Importing … with many images this can take a few minutes.',
+        doneTitle: 'Import finished',
+        done:      'Taken over: {{pages}} pages, {{posts}} posts and {{media}} images — all as drafts.',
+        skipped:   '{{count}} entries from the trash or automatic drafts were not taken over.',
+        warnings:  'Not taken over ({{count}})',
+        next:      'Set up the menu, home page and forms in CaYu again. Check the pages before you publish them.',
+        close:     'Close',
+    },
     audit: {
         title:    'Log',
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
@@ -402,6 +417,11 @@ export default {
         deleteText:     '“{{name}}” will be deleted.',
     },
     errors: {
+        import: {
+            notWordPress: 'This is not a WordPress export file. In WordPress: Tools → Export.',
+            unreadable:   'The file cannot be read. Please export it again in WordPress.',
+            noFile:       'Please choose an export file.',
+        },
         generic: 'That did not work. Please try again.',
         load:    'The pages could not be loaded.',
         invalidInput: 'Please check your input.',
