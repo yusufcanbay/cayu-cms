@@ -390,6 +390,15 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   WordPress (`_wp_attachment_image_alt`). Danach normale Prüfung wie ein Upload (neu kodiert, WebP).
 - Nicht übernommen: Menüs, Startseite, Kommentare, Kategorien, Plugins/Formulare — der Bericht sagt es.
 
+
+## Export
+
+- `GET /api/admin/export` (nur Admins; Knopf in den Einstellungen): ZIP mit `content.json` (Format `cayu-export`,
+  Version 1: Einstellungen, Seiten mit allen Sprachansichten samt Entwurf und veröffentlichtem Stand, Menüs,
+  Formulare, eigene Vorlagen, Medien-Infos), `media/<id>/<datei>` (Originale) und `LIESMICH.txt` (beschreibt das
+  Format). Ohne Benutzer, Passkeys, Protokoll und Versionen. Wird in eine temporäre Datei geschrieben und beim
+  Senden gelöscht. Gedacht als Datenfreiheit; für einen Server-Umzug: `docker.sh backup`/`restore`.
+
 ## Betrieb
 
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest

@@ -281,6 +281,11 @@ export default {
         saved:      '{{menu}} ist gespeichert.',
     },
     settings: {
+        export: {
+            title:  'Daten exportieren',
+            hint:   'Alle Inhalte als ZIP-Datei: Seiten in allen Sprachen, Menüs, Formulare, Einstellungen, eigene Vorlagen und die Originale aller Medien — in einem offenen Format (beschrieben in LIESMICH.txt). Ohne Benutzer und Passkeys.',
+            button: 'Export herunterladen',
+        },
         title:            'Einstellungen',
         subtitle:         'Name, Startseite und Sprachen Ihrer Website.',
         website:          'Website',

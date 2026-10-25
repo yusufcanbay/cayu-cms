@@ -1,6 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
+import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { languageName, pageTitle } from '../../../shared/utils/views.js';
 import { loadPages } from '../../pages/control/PageControl.js';
@@ -144,6 +145,17 @@ class SettingsPage extends BaseElement {
                 <div class="pf-page__footer-actions">
                     <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('common.save')}</button>
                 </div>
+
+                <!-- not part of the settings above: a plain download, nothing is saved -->
+                <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">
+                    <h2 class="pf-section__title" id="cayu-settings-export">${get('settings.export.title')}</h2>
+                    <p class="pf-section__subtitle" id="cayu-settings-export-hint">${get('settings.export.hint')}</p>
+                    <div class="pf-section__actions">
+                        <a class="pf-btn pf-btn--outlined" href="/api/admin/export" download aria-describedby="cayu-settings-export-hint">
+                            ${icon('download')} ${get('settings.export.button')}
+                        </a>
+                    </div>
+                </section>
             </form>
         `;
     }

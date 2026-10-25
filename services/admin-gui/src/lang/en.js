@@ -281,6 +281,11 @@ export default {
         saved:      '{{menu}} is saved.',
     },
     settings: {
+        export: {
+            title:  'Export data',
+            hint:   'All content as a ZIP file: pages in all languages, menus, forms, settings, own templates and the originals of all media — in an open format (described in LIESMICH.txt). Without users and passkeys.',
+            button: 'Download export',
+        },
         title:            'Settings',
         subtitle:         'Name, home page and languages of your website.',
         website:          'Website',
