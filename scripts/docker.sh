@@ -8,6 +8,8 @@
 #   scripts/docker.sh logs    follow core's log
 #   scripts/docker.sh setup-code   show the one-time code for creating the first admin
 #   scripts/docker.sh recovery "Name"   emergency link for an admin (lost passkey) — only on the server
+#   scripts/docker.sh backup [N]   back up database + media to backups/ (keep only the newest N, if given)
+#   scripts/docker.sh restore FILE  replace everything with a backup (asks first)
 #   scripts/docker.sh down    stop (data stays)
 #   scripts/docker.sh reset   stop and delete all data
 #   scripts/docker.sh fresh   reset + up + demo (needed after a change of V1__init.sql until the first release)
@@ -89,6 +91,48 @@ case "${1:-up}" in
     setup-code)
         "${COMPOSE[@]}" logs --no-log-prefix core 2>&1 | grep -A1 "Einrichtungs-Code" | tail -1 | grep -oE '[A-Z0-9]{16}' || echo "kein Code — es gibt schon eine Admin-Person" >&2
         ;;
+    backup)
+        # Database (pg_dump, incl. accounts and passkeys) and media — not docker/.env: it holds the secrets, a new
+        # server gets its own from install.sh. The website itself is generated again from the database.
+        keep="${2:-}"
+        mkdir -p backups
+        chmod 700 backups
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        "${COMPOSE[@]}" exec -T db pg_dump -U cayu -Fc cayu > "$tmp/db.dump"
+        "${COMPOSE[@]}" exec -T core tar -C /srv/media -cf - . > "$tmp/media.tar"
+        git rev-parse --short HEAD > "$tmp/version" 2> /dev/null || echo unknown > "$tmp/version"
+        file="backups/cayu-$(date +%Y%m%d-%H%M%S).tar.gz"
+        tar -C "$tmp" -czf "$file" db.dump media.tar version
+        chmod 600 "$file"
+        if [ -n "$keep" ]; then
+            ls -1t backups/cayu-*.tar.gz | tail -n +"$((keep + 1))" | xargs rm -f
+        fi
+        echo "Sicherung: $file ($(du -h "$file" | cut -f1))"
+        ;;
+    restore)
+        file="${2:-}"
+        if [ ! -f "$file" ]; then
+            echo "usage: scripts/docker.sh restore backups/cayu-….tar.gz" >&2
+            exit 1
+        fi
+        if [ "${3:-}" != "--yes" ]; then
+            read -rp "Alle jetzigen Inhalte, Medien und Zugänge werden durch die Sicherung ersetzt. Weiter? (ja/nein) " answer
+            [ "$answer" = "ja" ] || { echo "Abgebrochen."; exit 1; }
+        fi
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        tar -C "$tmp" -xzf "$file" db.dump media.tar
+        "${COMPOSE[@]}" up -d db
+        "${COMPOSE[@]}" stop core
+        "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists cayu && createdb -U cayu cayu'
+        "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump"
+        # media replaced; the published website is removed, core generates it from the restored database on start
+        "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
+            'find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && rm -f /srv/site/current' < "$tmp/media.tar"
+        "${COMPOSE[@]}" start core
+        echo "Wiederhergestellt aus $file."
+        ;;
     down)
         "${COMPOSE[@]}" down
         ;;
@@ -96,7 +140,7 @@ case "${1:-up}" in
         "${COMPOSE[@]}" down -v
         ;;
     *)
-        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|down|reset|fresh]" >&2
+        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|backup|restore|down|reset|fresh]" >&2
         exit 1
         ;;
 esac

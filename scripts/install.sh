@@ -147,6 +147,18 @@ say ""
 say "Baue und starte CaYu CMS — beim ersten Mal dauert das einige Minuten …"
 scripts/docker.sh up
 
+# 7) Nightly backup at 3:30 (database + media, the newest 14 are kept) — in the crontab of this user
+backupNote="Automatische Sicherung: jede Nacht nach backups/ (die letzten 14)."
+mkdir -p backups
+chmod 700 backups
+if command -v crontab > /dev/null; then
+    { crontab -l 2> /dev/null | grep -v 'scripts/docker.sh backup' || true
+      echo "30 3 * * * cd '$PWD' && scripts/docker.sh backup 14 >> backups/backup.log 2>&1"
+    } | crontab -
+else
+    backupNote="Keine automatische Sicherung (crontab fehlt) — von Hand: scripts/docker.sh backup"
+fi
+
 say ""
 code=""
 for _ in $(seq 1 30); do
@@ -157,6 +169,8 @@ done
 say "Fertig. Die Website: https://$domain"
 say "Erste Admin-Person anlegen: https://$domain/admin/ — mit diesem Einrichtungs-Code:"
 say "  ${code:-(noch nicht da — später: scripts/docker.sh setup-code)}"
+say "$backupNote Zurückholen: scripts/docker.sh restore backups/cayu-….tar.gz"
+say "Tipp: Kopieren Sie die Sicherungen regelmäßig auch auf einen anderen Rechner."
 if [ "$adminFrom" = "private_ranges" ]; then
     say "Die Verwaltung ist nur aus privaten Netzen erreichbar. Ändern: scripts/docker.sh admin-access on"
 fi

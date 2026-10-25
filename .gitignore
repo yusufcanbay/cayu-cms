@@ -22,3 +22,6 @@ data/
 # admin-gui build artifact (Rollup writes it into core's static resources)
 services/core/src/main/resources/META-INF/resources/
 e2e/test-results/
+
+# backups of database and media (scripts/docker.sh backup)
+backups/

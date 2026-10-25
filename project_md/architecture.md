@@ -389,7 +389,13 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   Das Compose-Netz hat IPv6 an, sonst leitet Docker IPv6-Besucher über einen Proxy und Caddy sähe nur eine interne
   (private) Adresse.
 - Beim ersten Start ohne Website erzeugt core sie einmal (`SiteStartup`).
-- Backup = DB-Export + Medien + `site/` als ein Archiv
+- **Sicherung**: `scripts/docker.sh backup [N]` → `backups/cayu-<Zeit>.tar.gz` mit `db.dump` (`pg_dump -Fc`, samt
+  Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
+  (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).
+  `install.sh` trägt eine nächtliche Sicherung (3:30, die letzten 14) in die crontab ein.
+- **Wiederherstellen**: `scripts/docker.sh restore <Datei>` (fragt nach; `--yes` ohne Rückfrage) — stoppt core,
+  ersetzt Datenbank (`dropdb`/`pg_restore`) und Medien, löscht `site/current`; beim Start erzeugt core die Website
+  neu (`SiteStartup`). Funktioniert auch auf einem frisch installierten Server (Umzug).
 
 ## Ports
 

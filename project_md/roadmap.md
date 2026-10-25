@@ -69,7 +69,8 @@ Stand: 2026-10-24
 ## Phase 4 — Umsteiger & Release
 
 - [ ] WordPress-Import (WXR)
-- [ ] Backup/Export
+- [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
+- [ ] Export im Admin (portables Archiv der Inhalte, z. B. für einen Umzug ohne Server-Zugang)
 - [ ] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit
 - [ ] Suche auf der Website über statischen Index
 - [ ] 2 weitere Vorlagen
