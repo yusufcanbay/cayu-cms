@@ -59,7 +59,7 @@ public class WordPressImportService {
     private static final Set<String> STATUSES = Set.of("publish", "draft", "pending", "future", "private");
     /** WordPress' scaled copies: praxis-1024x683.png → praxis.png */
     private static final Pattern SIZE_SUFFIX = Pattern.compile("-\\d+x\\d+(\\.[A-Za-z0-9]+)$");
-    private static final Set<String> RESERVED_SLUGS = Set.of("assets", "blog", "media", "admin", "api");
+    private static final Set<String> RESERVED_SLUGS = Set.of("assets", "blog", "search", "media", "admin", "api");
     private static final int MAX_WARNINGS = 200;
 
     @Inject

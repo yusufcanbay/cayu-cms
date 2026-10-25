@@ -19,6 +19,9 @@
 <link rel="stylesheet" href="{assetBase}design-system/css/tokens.css?v={assetVersion}">
 <link rel="stylesheet" href="{assetBase}design.css?v={assetVersion}">
 <link rel="stylesheet" href="{assetBase}theme.css?v={assetVersion}">
+{#if script}
+<script src="{assetBase}{script}?v={assetVersion}" defer></script>
+{/if}
 </head>
 <body class="cayu-body cayu-nav-{nav}">
 <a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
@@ -49,8 +52,11 @@
       </details>
     </nav>
 {/if}
-{#if languageLinks || easyHref || normalHref}
+{#if languageLinks || easyHref || normalHref || searchHref}
     <div class="cayu-header__tools">
+{#if searchHref}
+      <a class="cayu-search-link" href="{searchHref}"{#if searchHref == currentPath} aria-current="page"{/if}>{site:search}</a>
+{/if}
 {#if easyHref}
       <a class="cayu-easy-link" href="{easyHref}">{site:easyLanguage}</a>
 {/if}

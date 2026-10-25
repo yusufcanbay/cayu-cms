@@ -73,7 +73,7 @@ Stand: 2026-10-24
 - [x] Export im Admin (ZIP: content.json in offenem Format + Medien-Originale + LIESMICH.txt)
 - [ ] Import eines CaYu-Exports (z. B. Umzug ohne Server-Zugang) — erst, wenn jemand ihn braucht
 - [x] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit (Platzhalter [[…]] halten Seiten offline, bis sie ausgefüllt sind)
-- [ ] Suche auf der Website über statischen Index
+- [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [ ] 2 weitere Vorlagen
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo
 - [ ] v0.1 veröffentlichen

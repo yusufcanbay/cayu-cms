@@ -34,6 +34,14 @@ test('strictSecurityHeaders', async ({ request }) => {
     expect(headers['server']).toBeUndefined();
 });
 
+test('menusAreListsWithoutBullets', async ({ page }) => {
+    // guards the theme's CSS: a broken rule shows up here first (menus, languages, footer)
+    await page.goto('/');
+    for (const list of ['.cayu-nav__list', '.cayu-languages__list', '.cayu-footer__list']) {
+        expect(await page.locator(list).first().evaluate(el => getComputedStyle(el).listStyleType), list).toBe('none');
+    }
+});
+
 test('unknownAddressShowsOwnNotFoundPage', async ({ page }) => {
     const response = await page.goto('/gibt-es-nicht/');
     expect(response.status()).toBe(404);

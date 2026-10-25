@@ -1,18 +1,19 @@
 package de.cayu.cms.core.publish.control;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
+import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
@@ -27,6 +28,8 @@ import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -80,6 +84,10 @@ public class SiteRenderer {
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
     private static final int LOGO_WIDTH = 480;
+    /** The only script of the public site, on the search page. */
+    private static final String SEARCH_SCRIPT = "search.js";
+    /** Text per page in the search index — enough to be found, small enough to load quickly. */
+    private static final int SEARCH_TEXT_LENGTH = 3000;
     private static final String CORNERS_SOFT = """
                 --md-sys-shape-corner-extra-small: 2px;
                 --md-sys-shape-corner-small: 4px;
@@ -143,6 +151,8 @@ public class SiteRenderer {
             files.put(file, this.utf8(this.renderPage(model, theme, layout, page, usedMedia, PUBLIC)));
         }
         this.renderBlogIndexes(model, theme, layout, files);
+        // after all pages: the search index is made from their HTML
+        this.renderSearch(model, theme, layout, files);
         files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
@@ -151,6 +161,7 @@ public class SiteRenderer {
             files.put("assets/" + asset, this.readAsset(asset));
         }
         files.put("assets/theme.css", this.readAsset("themes/" + theme + "/theme.css"));
+        files.put("assets/" + SEARCH_SCRIPT, this.readAsset(SEARCH_SCRIPT));
         files.put("assets/design.css", this.utf8(this.designCss(model.design())));
         final MediaFile logo = this.logo(model);
         if (logo != null) {
@@ -189,7 +200,8 @@ public class SiteRenderer {
     private String assetVersion(final SiteModel model) {
         final String theme = this.themeOf(model);
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
-                this.readAsset("design-system/css/tokens.css"), this.readAsset("themes/" + key + "/theme.css")));
+                this.readAsset("design-system/css/tokens.css"), this.readAsset("themes/" + key + "/theme.css"),
+                this.readAsset(SEARCH_SCRIPT)));
         return this.sha256(this.utf8(themeHash), this.utf8(this.designCss(model.design()))).substring(0, 12);
     }
 
@@ -300,6 +312,9 @@ public class SiteRenderer {
         final TemplateInstance instance = layout.instance()
                 .data("assetBase", mode.assetBase())
                 .data("assetVersion", this.assetVersion(model))
+                // only the search page has a script
+                .data("script", null)
+                .data("searchHref", this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
                 .data("edit", mode.edit())
                 .data("nav", model.design().nav())
                 .data("showName", model.design().showName() || logo == null)
@@ -455,6 +470,66 @@ public class SiteRenderer {
                             ? this.paths(model).blog(Languages.easy(language)) : null)
                     .data("normalHref", easy && views.contains(language) ? this.paths(model).blog(language) : null)
                     .data("blocks", List.of(new RawString(block)))
+                    .render();
+            files.put(path.substring(1) + "index.html", this.utf8(html));
+        }
+    }
+
+    private boolean hasSearch(final String theme) {
+        return this.engine.getTemplate("themes/" + theme + "/search") != null;
+    }
+
+    /**
+     * {@code …/search/} per view: the theme's search page with the list of all pages (works without JavaScript) and
+     * {@code index.json} for {@code search.js} — title, address, description and the text of each page, taken from
+     * its generated HTML, so every component is searchable as it is shown.
+     */
+    private void renderSearch(final SiteModel model, final String theme, final Template layout, final Map<String, byte[]> files) {
+        if (!this.hasSearch(theme)) {
+            return;
+        }
+        final Template search = this.engine.getTemplate("themes/" + theme + "/search");
+        for (final String view : model.homeHrefs().keySet()) {
+            final String language = Languages.base(view);
+            final String path = this.paths(model).search(view);
+            final List<Map<String, String>> entries = new ArrayList<>();
+            for (final PageView page : model.pages()) {
+                final byte[] html = page.view().equals(view) ? files.get(page.path().substring(1) + "index.html") : null;
+                final Element main = html == null ? null : Jsoup.parse(new String(html, StandardCharsets.UTF_8)).selectFirst("main");
+                if (main != null) {
+                    // the title is in the entry already — the text starts below it
+                    main.select("h1").remove();
+                    final String text = main.text();
+                    entries.add(Map.of("title", page.title(), "url", page.path(),
+                            "description", page.description() == null ? "" : page.description(),
+                            "text", text.length() <= SEARCH_TEXT_LENGTH ? text : text.substring(0, SEARCH_TEXT_LENGTH)));
+                }
+            }
+            final Collator collator = Collator.getInstance(Locale.forLanguageTag(language));
+            entries.sort((a, b) -> collator.compare(a.get("title"), b.get("title")));
+            try {
+                files.put(path.substring(1) + "index.json", this.objectMapper.writeValueAsBytes(entries));
+            } catch (final JsonProcessingException e) {
+                throw new IllegalStateException(e);
+            }
+            final TemplateInstance body = search.instance()
+                    .data("searchHref", path)
+                    .data("indexUrl", path + "index.json")
+                    .data("pages", entries);
+            body.setLocale(Locale.forLanguageTag(language));
+            final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
+                    .data("notice", null)
+                    .data("postDate", null)
+                    .data("heroFirst", false)
+                    .data("title", SiteTexts.messages(language).search())
+                    .data("description", null)
+                    .data("canonical", this.baseUrl() + path)
+                    .data("alternates", List.of())
+                    .data("languageLinks", List.of())
+                    .data("easyHref", null)
+                    .data("normalHref", null)
+                    .data("script", SEARCH_SCRIPT)
+                    .data("blocks", List.of(new RawString(body.render())))
                     .render();
             files.put(path.substring(1) + "index.html", this.utf8(html));
         }

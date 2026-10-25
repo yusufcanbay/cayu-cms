@@ -399,6 +399,20 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   Format). Ohne Benutzer, Passkeys, Protokoll und Versionen. Wird in eine temporäre Datei geschrieben und beim
   Senden gelöscht. Gedacht als Datenfreiheit; für einen Server-Umzug: `docker.sh backup`/`restore`.
 
+
+## Suche auf der Website
+
+- Beim Erzeugen entsteht je Sprachansicht `…/search/` (`/search/`, `/en/search/`, `/leichte-sprache/search/`; die
+  Adresse `search` ist für Seiten gesperrt): die Vorlage `search.html` des Themes mit Suchfeld und der Liste aller
+  Seiten — funktioniert so auch ohne JavaScript — und `index.json` daneben (Titel, Adresse, Beschreibung und bis zu
+  3000 Zeichen Text je Seite, aus dem erzeugten HTML von `main` ohne die Überschrift, also für jede Komponente so, wie
+  sie angezeigt wird).
+- `assets/search.js` ist das **einzige Skript der öffentlichen Website** und wird nur auf der Suchseite geladen
+  (eigener Server, CSP `script-src 'self'`). Es lädt den Index, sucht ohne Groß-/Kleinschreibung, Akzente und ß, jedes
+  Wort muss vorkommen, Treffer im Titel zählen am meisten. Ergebnisse nur als Text eingefügt (`textContent`), Anzahl
+  über `role="status"` angesagt, Suchbegriff in der Adresse (`?q=`). Nichts wird an den Server geschickt.
+- Jede Seite verlinkt die Suche im Kopf; Themes ohne `search.html` haben keine Suche.
+
 ## Betrieb
 
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest

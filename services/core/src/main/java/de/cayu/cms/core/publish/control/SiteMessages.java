@@ -148,4 +148,26 @@ public interface SiteMessages {
 
     @Message
     String mailFooter(String site);
+
+    @Message
+    String search();
+
+    @Message
+    String searchLabel();
+
+    @Message
+    String searchButton();
+
+    /** For the search script: %count% and %query% are filled in in the browser. */
+    @Message
+    String searchResults();
+
+    @Message
+    String searchOne();
+
+    @Message
+    String searchNone();
+
+    @Message
+    String searchAll();
 }

@@ -42,7 +42,7 @@ processResources {
         into 'site-assets/design-system'
     }
     from('../themes') {
-        include '*/layout.html', '*/blocks/*.html'
+        include '*/layout.html', '*/search.html', '*/blocks/*.html'
         into 'templates/themes'
     }
     from('../themes') {

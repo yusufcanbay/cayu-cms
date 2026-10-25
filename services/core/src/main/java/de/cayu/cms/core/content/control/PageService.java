@@ -60,8 +60,8 @@ import java.util.stream.Collectors;
 public class PageService {
 
     private static final String AUDIT_TYPE = "Page";
-    /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts). */
-    private static final Set<String> RESERVED_PAGE_SLUGS = Set.of("assets", "blog");
+    /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts, search). */
+    private static final Set<String> RESERVED_PAGE_SLUGS = Set.of("assets", "blog", "search");
     /** Saves of one person within this time go into one revision (autosave saves every few seconds). */
     static final Duration SAVE_SESSION = Duration.ofMinutes(10);
 

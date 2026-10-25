@@ -1,0 +1,20 @@
+<div class="cayu-container cayu-search">
+  <form class="cayu-search__form" role="search" action="{searchHref}" method="get" data-search data-index="{indexUrl}"
+        data-results="{site:searchResults}" data-one="{site:searchOne}" data-none="{site:searchNone}">
+    <div class="cayu-form__field">
+      <label for="cayu-search-q">{site:searchLabel}</label>
+      <div class="cayu-search__row">
+        <input id="cayu-search-q" type="search" name="q" autocomplete="off">
+        <button class="cayu-button cayu-button--primary" type="submit">{site:searchButton}</button>
+      </div>
+    </div>
+  </form>
+  <p class="cayu-search__status" role="status" data-search-status></p>
+  <ol class="cayu-search__results" data-search-results hidden></ol>
+  <h2 class="cayu-heading">{site:searchAll}</h2>
+  <ul class="cayu-search__all">
+{#for page in pages}
+    <li><a href="{page.url}">{page.title}</a></li>
+{/for}
+  </ul>
+</div>
