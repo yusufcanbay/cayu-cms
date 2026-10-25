@@ -6,6 +6,7 @@
     "address": { "kind": "text", "required": true, "maxLength": 300 },
     "map": { "kind": "media", "accept": "map" },
     "lat": { "kind": "number", "min": -90, "max": 90, "internal": true },
-    "lon": { "kind": "number", "min": -180, "max": 180, "internal": true }
+    "lon": { "kind": "number", "min": -180, "max": 180, "internal": true },
+    "mapAddress": { "kind": "text", "maxLength": 300, "internal": true }
   }
 }

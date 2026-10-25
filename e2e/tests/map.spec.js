@@ -60,3 +60,27 @@ test('editorAsksForTheAddressBeforeMakingAMap', async ({ page: browserPage }) =>
     const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
     expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 });
+
+test('editorNotesAMapMadeForAnOldAddress', async ({ page: browserPage }) => {
+    picture = await uploadMedia(`${uniqueSlug('e2e-karte')}.png`, png(960, 540, [200, 220, 200]));
+    page = await createPageWith(uniqueSlug('e2e-anfahrt'), { de: { title: 'Anfahrt' } }, [
+        { type: 'map', id: 'map', data: { address: ADDRESS, map: picture.id, lat: 52.52, lon: 13.405, mapAddress: ADDRESS } },
+    ]);
+    await browserPage.goto(`/admin/pages/${page.id}`);
+    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    const notice = frame.locator('.cayu-edit-notice');
+    await expect(frame.locator('[data-cayu-block="map"]')).toBeVisible();
+    await expect(notice).toHaveCount(0);
+
+    const address = frame.getByRole('textbox', { name: 'Adresse' });
+    await address.click();
+    await address.press('End');
+    await address.pressSequentially(' (Hinterhaus)');
+    await expect(notice).toContainText('Die Adresse wurde geändert');
+
+    // back to the address the map was made for → no note
+    for (let i = 0; i < ' (Hinterhaus)'.length; i++) {
+        await address.press('Backspace');
+    }
+    await expect(notice).toHaveCount(0);
+});

@@ -9,7 +9,7 @@ import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js'
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { FrameEditor } from '../control/FrameEditor.js';
-import { fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue } from '../control/EditorModel.js';
+import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
@@ -115,6 +115,7 @@ class EditorPage extends BaseElement {
                 page.unpublishedChanges = saved.unpublishedChanges;
                 this._set({ status: 'saved', error: null });
                 this.frameEditor?.markMissing(page.views[this.state.view]?.missing);
+                this.frameEditor?.markNotices(this._notices());
                 if (this.state.panel === 'versions') {
                     this._loadRevisions();
                 }
@@ -172,6 +173,7 @@ class EditorPage extends BaseElement {
             blocks: page.content.blocks,
             view,
             missing: page.views[view]?.missing,
+            notices: this._notices(),
             label: (key, values) => get(key, values),
             onChange: (blockId, path, value) => this._onText(blockId, path, value),
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
@@ -183,6 +185,13 @@ class EditorPage extends BaseElement {
         });
         this.frameEditor.attach();
         frame.contentWindow.scrollTo(0, scrollY);
+    }
+
+    /** Notes on the blocks in this view, with their texts. */
+    _notices() {
+        const { page, schemas, view } = this.state;
+        return page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view)
+            .map(key => ({ blockId: block.id, text: get(`editor.notice.${key}`, { view: this._viewLabel(view) }) })));
     }
 
     _onText(blockId, path, value) {
@@ -352,6 +361,7 @@ class EditorPage extends BaseElement {
             writeValue(block, schema, path, this.state.view, map.mediaId);
             block.data.lat = map.lat;
             block.data.lon = map.lon;
+            block.data.mapAddress = address;
             this.state.media = await loadMedia();
             this._set({ message: get('editor.mapCreated') });
             await this._saveAndRefresh();
@@ -465,6 +475,7 @@ class EditorPage extends BaseElement {
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
                 ${blockPanel({
                     block, schema: schemas[block.type], view, inlinePaths, forms: this.state.forms, media: this.state.media,
+                    notices: this._notices().filter(notice => notice.blockId === block.id).map(notice => notice.text),
                     onChooseImage: (path) => this._chooseImage(block, path),
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),

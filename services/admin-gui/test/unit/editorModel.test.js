@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldSchema, moveBlock, moveBlockTo, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/control/EditorModel.js';
+import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/control/EditorModel.js';
 
 const CARDS = {
     type: 'cards',
@@ -61,5 +61,18 @@ describe('EditorModel', () => {
         expect(blocks.map(b => b.id)).toEqual(['a', 'b', 'c', 'd']);
         expect(moveBlockTo(blocks, 0, 2)).toBe(true);
         expect(blocks.map(b => b.id)).toEqual(['b', 'a', 'c', 'd']);
+    });
+
+    it('notesMapsOfAnOldAddressAndVideosWithoutSubtitles', () => {
+        const map = { type: 'map', id: 'm', data: { address: 'Neue Straße 2', map: 'x', mapAddress: 'Alte Straße 1' } };
+        expect(blockNotices(map, {}, 'de')).toEqual(['mapOutdated']);
+        map.data.mapAddress = 'Neue Straße 2';
+        expect(blockNotices(map, {}, 'de')).toEqual([]);
+
+        const VIDEO = { type: 'video', fields: { video: { kind: 'media' }, captions: { kind: 'media', translatable: true } } };
+        const video = { type: 'video', id: 'v', data: { video: 'v1', captions: { de: 'c1' } } };
+        expect(blockNotices(video, VIDEO, 'de')).toEqual([]);
+        expect(blockNotices(video, VIDEO, 'de-x-easy')).toEqual([]);
+        expect(blockNotices(video, VIDEO, 'en')).toEqual(['videoWithoutCaptions']);
     });
 });

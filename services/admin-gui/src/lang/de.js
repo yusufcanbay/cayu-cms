@@ -108,6 +108,10 @@ export default {
             restoreConfirm:'Wiederherstellen',
             restored:      'Version vom {{date}} wiederhergestellt — noch nicht veröffentlicht.',
         },
+        notice: {
+            mapOutdated:          'Die Adresse wurde geändert – Karte und Routen-Link zeigen noch die alte. Bitte in den Einstellungen der Komponente „Karte neu erstellen“.',
+            videoWithoutCaptions: 'Dieses Video hat für {{view}} keine Untertitel. Wer nicht hören kann, versteht es so nicht – bitte Untertitel (.vtt) in den Einstellungen der Komponente hinzufügen.',
+        },
         dragHandle: 'Ziehen zum Verschieben',
         action: {
             up:       '{{name}} nach oben',

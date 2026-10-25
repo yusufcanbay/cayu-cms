@@ -77,3 +77,20 @@ test('subtitlesAreChosenInTheSidePanel', async ({ page: browserPage }) => {
     const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
     expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 });
+
+test('editorNotesAVideoWithoutSubtitles', async ({ page: browserPage }) => {
+    await browserPage.goto(`/admin/pages/${page.id}`);
+    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    await expect(frame.locator('[data-cayu-block="video"]')).toBeVisible();
+    await expect(frame.locator('.cayu-edit-notice')).toHaveCount(0);
+
+    await frame.locator('[data-cayu-block="video"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Video' }).click();
+    const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
+    await panel.getByRole('button', { name: 'Entfernen', exact: true }).nth(1).click();
+
+    await expect(frame.locator('.cayu-edit-notice')).toContainText('Dieses Video hat für DE keine Untertitel.');
+    await expect(panel.getByText('Dieses Video hat für DE keine Untertitel.')).toBeVisible();
+    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
+    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+});

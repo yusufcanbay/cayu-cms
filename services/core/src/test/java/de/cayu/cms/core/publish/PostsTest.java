@@ -69,6 +69,7 @@ class PostsTest {
     void blogIndexListsEveryPostOfItsLanguage() throws IOException {
         this.post("pt-index-de", Map.of(
                 "de", this.translation("pt-index-de", "Sommerpause", null),
+                "de-x-easy", this.translation(null, "Die Praxis macht Urlaub", null),
                 "en", this.translation("pt-index-en", "Summer break", null)), "2080-02-01");
 
         final String german = this.read("blog/index.html");
@@ -82,6 +83,18 @@ class PostsTest {
         assertThat(english).contains("February 1, 2080");
         assertThat(english).doesNotContain("Sommerpause");
         assertThat(this.read("sitemap.xml")).contains("/blog/</loc>").contains("/en/blog/</loc>");
+
+        // linked like pages: hreflang and language switcher between languages, easy-language list and back
+        assertThat(german).contains("<link rel=\"alternate\" hreflang=\"en\" href=\"http://localhost:8080/en/blog/\">")
+                .contains("<link rel=\"alternate\" hreflang=\"x-default\" href=\"http://localhost:8080/blog/\">")
+                .contains("href=\"/en/blog/\" lang=\"en\" hreflang=\"en\"")
+                .contains("<a class=\"cayu-easy-link\" href=\"/leichte-sprache/blog/\">");
+        assertThat(english).contains("<link rel=\"alternate\" hreflang=\"de\" href=\"http://localhost:8080/blog/\">")
+                .doesNotContain("cayu-easy-link");
+        final String easy = this.read("leichte-sprache/blog/index.html");
+        assertThat(easy).contains("Die Praxis macht Urlaub")
+                .contains("<a class=\"cayu-easy-link\" href=\"/blog/\">")
+                .doesNotContain("rel=\"alternate\"");
     }
 
     @Test

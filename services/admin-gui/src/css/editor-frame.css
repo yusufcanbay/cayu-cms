@@ -130,6 +130,17 @@
     text-underline-offset: 4px;
 }
 
+/* Note on a block (e.g. map made for an old address, video without subtitles) — editor only, never on the website */
+.cayu-edit-notice {
+    margin: 0;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    padding-right: var(--pf-space-16);
+    border-left: 4px solid var(--pf-sys-color-warning);
+    background: var(--pf-sys-color-warning-container);
+    color: var(--pf-sys-color-on-warning-container);
+    font: var(--md-sys-typescale-body-medium);
+}
+
 /* Required text still empty in this view */
 .cayu-missing {
     outline: 2px dashed var(--md-sys-color-error) !important;

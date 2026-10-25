@@ -13,7 +13,7 @@ export class FrameEditor {
 
     /**
      * @param {HTMLIFrameElement} frame
-     * @param {object} options { schemas, blocks, view, missing, label(key, values), onChange, onAction, onMove, onLink }
+     * @param {object} options { schemas, blocks, view, missing, notices, label(key, values), onChange, onAction, onMove, onLink }
      */
     constructor(frame, options) {
         this.frame = frame;
@@ -37,6 +37,7 @@ export class FrameEditor {
         this._prepareDrop();
         this._createRichToolbar();
         this.markMissing(this.options.missing);
+        this.markNotices(this.options.notices);
     }
 
     /** The preview is not for navigating — links must not leave the editor, forms not send; FAQ entries stay open. */
@@ -326,6 +327,24 @@ export class FrameEditor {
             const block = doc.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`);
             const element = block?.querySelector(`[data-cayu-field="${CSS.escape(field)}"]`);
             (element ?? block)?.classList.add('cayu-missing');
+        }
+    }
+
+    /** Notes on blocks ({ blockId, text }), shown at the top of the block in the preview only. */
+    markNotices(notices) {
+        const doc = this.doc;
+        if (!doc) {
+            return;
+        }
+        doc.querySelectorAll('.cayu-edit-notice').forEach(element => element.remove());
+        for (const { blockId, text } of notices ?? []) {
+            const block = doc.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`);
+            if (block) {
+                const notice = doc.createElement('p');
+                notice.className = 'cayu-edit-notice';
+                notice.textContent = text;
+                block.querySelector('.cayu-edit-toolbar')?.after(notice);
+            }
         }
     }
 

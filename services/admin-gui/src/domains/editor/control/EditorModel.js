@@ -142,5 +142,21 @@ export function moveBlockTo(blocks, index, insertAt) {
     return true;
 }
 
+/**
+ * Notes on a block that do not stop publishing: a map made for another address than the one now typed (map and
+ * route link still show the old place), a video without subtitles in this view. Keys under editor.notice.
+ */
+export function blockNotices(block, schema, view) {
+    const data = block.data ?? {};
+    const notices = [];
+    if (block.type === 'map' && data.map && data.mapAddress != null && data.mapAddress !== (data.address ?? '').trim()) {
+        notices.push('mapOutdated');
+    }
+    if (block.type === 'video' && data.video && schema && !readValue(block, schema, 'captions', view, { fallback: true })) {
+        notices.push('videoWithoutCaptions');
+    }
+    return notices;
+}
+
 /** Fields shown in the side panel: everything that is not typed directly in the page. */
 export const INLINE_KINDS = new Set(['text', 'multiline', 'richtext']);

@@ -374,7 +374,8 @@ public class SiteRenderer {
 
     /**
      * {@code …/blog/} per view that has posts: all posts, newest first, rendered with the theme's latest-posts
-     * template. Themes without it get no blog index (the posts themselves stay online).
+     * template. Themes without it get no blog index (the posts themselves stay online). Like pages, the indexes
+     * link each other: language switcher and hreflang between languages, link to/from the easy-language list.
      */
     private void renderBlogIndexes(final SiteModel model, final String theme, final Template layout,
                                    final Map<String, byte[]> files) {
@@ -382,9 +383,27 @@ public class SiteRenderer {
         if (list == null) {
             return;
         }
-        for (final String view : model.posts().keySet()) {
+        // views in the order of the settings (as the switcher on pages); only those with posts have a blog index
+        final List<String> views = model.homeHrefs().keySet().stream().filter(model.posts()::containsKey).toList();
+        final List<String> languages = views.stream().filter(view -> !Languages.isEasy(view)).toList();
+        for (final String view : views) {
             final String language = Languages.base(view);
             final String path = this.paths(model).blog(view);
+            final List<Map<String, String>> alternates = new ArrayList<>();
+            final List<SiteModel.LanguageLink> languageLinks = new ArrayList<>();
+            if (languages.size() > 1) {
+                for (final String other : languages) {
+                    final String otherPath = this.paths(model).blog(other);
+                    alternates.add(Map.of("hreflang", other, "href", this.baseUrl() + otherPath));
+                    languageLinks.add(new SiteModel.LanguageLink(other, SiteTexts.languageName(other), otherPath,
+                            other.equals(language)));
+                }
+                if (languages.contains(model.defaultLanguage())) {
+                    alternates.add(Map.of("hreflang", "x-default",
+                            "href", this.baseUrl() + this.paths(model).blog(model.defaultLanguage())));
+                }
+            }
+            final boolean easy = Languages.isEasy(view);
             final Map<String, Object> options = new HashMap<>();
             options.put("count", ALL_POSTS);
             options.put("background", "surface");
@@ -398,10 +417,12 @@ public class SiteRenderer {
                     .data("title", SiteTexts.messages(language).posts())
                     .data("description", null)
                     .data("canonical", this.baseUrl() + path)
-                    .data("alternates", List.of())
-                    .data("languageLinks", List.of())
-                    .data("easyHref", null)
-                    .data("normalHref", null)
+                    // hreflang only between real language versions; the easy variant shares its language
+                    .data("alternates", easy ? List.of() : alternates)
+                    .data("languageLinks", languageLinks)
+                    .data("easyHref", !easy && views.contains(Languages.easy(language))
+                            ? this.paths(model).blog(Languages.easy(language)) : null)
+                    .data("normalHref", easy && views.contains(language) ? this.paths(model).blog(language) : null)
                     .data("blocks", List.of(new RawString(block)))
                     .render();
             files.put(path.substring(1) + "index.html", this.utf8(html));

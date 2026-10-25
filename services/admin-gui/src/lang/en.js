@@ -108,6 +108,10 @@ export default {
             restoreConfirm:'Restore',
             restored:      'Version of {{date}} restored — not published yet.',
         },
+        notice: {
+            mapOutdated:          'The address was changed – map and route link still show the old one. Please use “Create map again” in the component settings.',
+            videoWithoutCaptions: 'This video has no subtitles for {{view}}. People who cannot hear will not understand it – please add subtitles (.vtt) in the component settings.',
+        },
         dragHandle: 'Drag to move',
         action: {
             up:       'Move {{name}} up',

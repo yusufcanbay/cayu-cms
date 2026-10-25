@@ -30,9 +30,9 @@ Stand: 2026-10-24
 - [x] Video: eigene Datei (MP4/MOV/WebM bis 100 MB, Ortsdaten entfernt), Untertitel pro Sprache, Vorschaubild, Textfassung
 - [x] Medien in Releases per Hardlink statt Kopie, Medien-Dateien gestreamt
 - [x] Karte (Anfahrt): Kartenbild einmal vom Server aus OpenStreetMap, Route planen, Quellenangabe
-- [ ] Karte: Hinweis im Editor, wenn die Adresse nach dem Erstellen geändert wurde
-- [ ] Editor-Hinweis: Video ohne Untertitel
-- [ ] Beitragsübersicht `/blog/`: Sprachumschalter und hreflang zwischen den Sprachen
+- [x] Karte: Hinweis im Editor, wenn die Adresse nach dem Erstellen geändert wurde
+- [x] Editor-Hinweis: Video ohne Untertitel
+- [x] Beitragsübersicht `/blog/`: Sprachumschalter und hreflang zwischen den Sprachen
 - [x] Seitenvorlagen: 5 mitgelieferte (Kontakt & Anfahrt, Leistungen, Team, Über uns, Häufige Fragen) + „Als Vorlage speichern“
 
 - [x] admin-gui-Gerüst (Rollup, Router, i18n, design-system) — Aufbau wie Praxisflow

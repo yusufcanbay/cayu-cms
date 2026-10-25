@@ -154,6 +154,7 @@ export function blockPanel(ctx) {
     const lists = Object.entries(schema.fields ?? {}).filter(([, field]) => field.kind === 'list');
     const options = Object.entries(schema.options ?? {});
     return html`
+        ${(ctx.notices ?? []).map(text => html`<div class="pf-banner pf-banner--warning">${text}</div>`)}
         <div class="cayu-panel__section">
             ${panelFields(ctx, schema.fields ?? {}, '').map(([name, field]) => control(ctx, name, name, field))}
             ${lists.map(([name, field]) => list(ctx, name, field))}
