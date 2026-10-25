@@ -190,7 +190,7 @@ class EditorPage extends BaseElement {
     /** Notes on the blocks in this view, with their texts. */
     _notices() {
         const { page, schemas, view } = this.state;
-        return page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view)
+        return page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view, this.state.media)
             .map(key => ({ blockId: block.id, text: get(`editor.notice.${key}`, { view: this._viewLabel(view) }) })));
     }
 
@@ -475,7 +475,8 @@ class EditorPage extends BaseElement {
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
                 ${blockPanel({
                     block, schema: schemas[block.type], view, inlinePaths, forms: this.state.forms, media: this.state.media,
-                    notices: this._notices().filter(notice => notice.blockId === block.id).map(notice => notice.text),
+                    notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
+                        .filter(notice => notice.blockId === block.id).map(notice => notice.text),
                     onChooseImage: (path) => this._chooseImage(block, path),
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),

@@ -111,6 +111,8 @@ export default {
         notice: {
             mapOutdated:          'Die Adresse wurde geändert – Karte und Routen-Link zeigen noch die alte. Bitte in den Einstellungen der Komponente „Karte neu erstellen“.',
             videoWithoutCaptions: 'Dieses Video hat für {{view}} keine Untertitel. Wer nicht hören kann, versteht es so nicht – bitte Untertitel (.vtt) in den Einstellungen der Komponente hinzufügen.',
+            imageWithoutAlt:      'Ein Bild hat für {{view}} keine Bildbeschreibung (Alt-Text). Wer nicht sehen kann, erfährt sonst nicht, was darauf ist – bitte in den Einstellungen der Komponente oder unter Medien ergänzen.',
+            headingJump:          'Die Überschrift springt von Ebene {{from}} auf Ebene {{to}}. Wer einen Screenreader nutzt, findet sich so schlechter zurecht – bitte eine passende Ebene wählen.',
         },
         dragHandle: 'Ziehen zum Verschieben',
         action: {

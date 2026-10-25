@@ -75,4 +75,23 @@ describe('EditorModel', () => {
         expect(blockNotices(video, VIDEO, 'de-x-easy')).toEqual([]);
         expect(blockNotices(video, VIDEO, 'en')).toEqual(['videoWithoutCaptions']);
     });
+
+    it('notesImagesWithoutAltTextLikeTheWebsitePicksIt', () => {
+        const IMAGE = { type: 'image', fields: { image: { kind: 'media' }, alt: { kind: 'text', translatable: true } } };
+        const media = [{ id: 'm1', altTexts: { de: 'Wartezimmer' } }, { id: 'm2', altTexts: {} }];
+        expect(blockNotices({ type: 'image', data: { image: 'm1' } }, IMAGE, 'de', media)).toEqual([]);
+        // easy language falls back to its language
+        expect(blockNotices({ type: 'image', data: { image: 'm1' } }, IMAGE, 'de-x-easy', media)).toEqual([]);
+        expect(blockNotices({ type: 'image', data: { image: 'm1' } }, IMAGE, 'en', media)).toEqual(['imageWithoutAlt']);
+        expect(blockNotices({ type: 'image', data: { image: 'm2', alt: { en: 'Room' } } }, IMAGE, 'en', media)).toEqual([]);
+        expect(blockNotices({ type: 'image', data: {} }, IMAGE, 'de', media)).toEqual([]);
+
+        const GALLERY = { type: 'gallery', fields: { images: { kind: 'list', fields: {
+            image: { kind: 'media' }, alt: { kind: 'text', translatable: true } } } } };
+        expect(blockNotices({ type: 'gallery', data: { images: [{ image: 'm1' }, { image: 'm2' }] } }, GALLERY, 'de', media))
+            .toEqual(['imageWithoutAlt']);
+        // no alt field in the component (e.g. a video poster): no note
+        const VIDEO = { type: 'video', fields: { poster: { kind: 'media' } } };
+        expect(blockNotices({ type: 'video', data: { poster: 'm2' } }, VIDEO, 'de', media)).toEqual([]);
+    });
 });

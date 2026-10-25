@@ -111,6 +111,8 @@ export default {
         notice: {
             mapOutdated:          'The address was changed – map and route link still show the old one. Please use “Create map again” in the component settings.',
             videoWithoutCaptions: 'This video has no subtitles for {{view}}. People who cannot hear will not understand it – please add subtitles (.vtt) in the component settings.',
+            imageWithoutAlt:      'An image has no description (alt text) for {{view}}. People who cannot see will not know what it shows – please add one in the component settings or under Media.',
+            headingJump:          'The heading jumps from level {{from}} to level {{to}}. This makes the page harder to follow with a screen reader – please choose a fitting level.',
         },
         dragHandle: 'Drag to move',
         action: {

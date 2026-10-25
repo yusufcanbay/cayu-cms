@@ -144,11 +144,15 @@ export function moveBlockTo(blocks, index, insertAt) {
 
 /**
  * Notes on a block that do not stop publishing: a map made for another address than the one now typed (map and
- * route link still show the old place), a video without subtitles in this view. Keys under editor.notice.
+ * route link still show the old place), a video without subtitles, an image without description (alt text) in this
+ * view. Keys under editor.notice. {@code media}: the media library (alt texts of the media).
  */
-export function blockNotices(block, schema, view) {
+export function blockNotices(block, schema, view, media = []) {
     const data = block.data ?? {};
     const notices = [];
+    if (schema && imageWithoutAlt(schema.fields ?? {}, data, view, media)) {
+        notices.push('imageWithoutAlt');
+    }
     if (block.type === 'map' && data.map && data.mapAddress != null && data.mapAddress !== (data.address ?? '').trim()) {
         notices.push('mapOutdated');
     }
@@ -156,6 +160,32 @@ export function blockNotices(block, schema, view) {
         notices.push('videoWithoutCaptions');
     }
     return notices;
+}
+
+/**
+ * True if an image of these fields (also in lists) has no alt text in this view — neither the block's own "alt"
+ * nor the medium's, as the website picks it. Only images whose component has an "alt" field (not map, not poster).
+ */
+function imageWithoutAlt(fields, data, view, media) {
+    return Object.entries(fields).some(([name, field]) => {
+        if (field.kind === 'list') {
+            return (data[name] ?? []).some(item => imageWithoutAlt(field.fields ?? {}, item ?? {}, view, media));
+        }
+        if (field.kind !== 'media' || (field.accept ?? 'image') !== 'image' || !fields.alt || !data[name]) {
+            return false;
+        }
+        const medium = media.find(m => m.id === data[name]);
+        return !textIn(data.alt, view) && !textIn(medium?.altTexts, view);
+    });
+}
+
+/** Text of a view; the easy variant falls back to its language (like the website). */
+function textIn(texts, view) {
+    const own = texts?.[view]?.trim();
+    if (own) {
+        return own;
+    }
+    return view.endsWith(EASY_SUFFIX) ? texts?.[view.slice(0, -EASY_SUFFIX.length)]?.trim() || '' : '';
 }
 
 /** Fields shown in the side panel: everything that is not typed directly in the page. */

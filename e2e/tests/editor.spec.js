@@ -3,7 +3,8 @@
  * side panel, publishing — each test on its own page.
  */
 import { test, expect } from '@playwright/test';
-import { createPageWith, deletePage, loadPage, uniqueSlug } from '../support/api.js';
+import { createPageWith, deleteMedia, deletePage, loadPage, uniqueSlug, uploadMedia } from '../support/api.js';
+import { png } from '../support/images.js';
 
 const HERO = { type: 'hero', id: 'hero', data: { heading: { de: 'Hallo Welt' } } };
 const HOURS = { type: 'opening-hours', id: 'hours', data: { days: [{ day: 'mon', from: '08:00', to: '12:00' }] } };
@@ -145,4 +146,41 @@ test('postDateIsChosenInThePageSettings', async ({ page: browserPage }) => {
     await browserPage.getByLabel('Datum des Beitrags').blur();
     await saved(browserPage);
     expect((await loadPage(page.id)).postDate).toBe('2025-03-14');
+});
+
+test('editorNotesImagesWithoutAltTextAndHeadingJumps', async ({ page: browserPage }) => {
+    const picture = await uploadMedia(`${uniqueSlug('e2e-ohne-alt')}.png`, png(600, 400));
+    try {
+        const frame = await openEditor(browserPage, { de: { title: 'Hinweise' } }, [
+            { type: 'heading', id: 'h2', data: { text: { de: 'Leistungen' }, level: 2 } },
+            { type: 'heading', id: 'h4', data: { text: { de: 'Impfungen' }, level: 4 } },
+            { type: 'image', id: 'img', data: { image: picture.id } },
+        ]);
+        const notice = (id) => frame.locator(`[data-cayu-block="${id}"] .cayu-edit-notice`);
+        await expect(notice('h4')).toContainText('von Ebene 2 auf Ebene 4');
+        await expect(notice('h2')).toHaveCount(0);
+        await expect(notice('img')).toContainText('keine Bildbeschreibung (Alt-Text)');
+
+        // own alt text in the side panel → the note goes away
+        await frame.locator('[data-cayu-block="img"]').hover();
+        await frame.getByRole('button', { name: 'Einstellungen von Bild' }).click();
+        const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
+        await expect(panel.getByText('keine Bildbeschreibung')).toBeVisible();
+        await panel.getByLabel(/Bildbeschreibung/).fill('Wartezimmer mit Stühlen');
+        await panel.getByLabel(/Bildbeschreibung/).blur();
+        await expect(notice('img')).toHaveCount(0);
+
+        // level 3 closes the gap
+        await frame.locator('[data-cayu-block="h4"]').hover();
+        await frame.locator('[data-cayu-block="h4"]').getByRole('button', { name: 'Einstellungen von Überschrift' }).click();
+        await panel.getByLabel('Ebene').selectOption({ label: 'Ebene 3' });
+        await expect(notice('h4')).toHaveCount(0);
+    } finally {
+        // the page first — a medium in use cannot be deleted
+        if (page) {
+            await deletePage(page.id);
+            page = null;
+        }
+        await deleteMedia(picture.id);
+    }
 });
