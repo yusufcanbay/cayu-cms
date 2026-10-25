@@ -141,6 +141,16 @@ class AuthTest {
                 .then().extract().path("find { it.name == 'Frau Redaktion' }.id");
         given().filter(ADMIN_SESSION).when().delete("/api/admin/users/" + editorId).then().statusCode(204);
         given().filter(editor).when().get("/api/admin/pages").then().statusCode(403);
+        given().filter(editor).when().get("/api/auth/me").then().statusCode(404);
+
+        // and the old session cookie does not get in the way: the next person signs up in the same browser
+        // (before, the log entry named the removed person and the database refused it)
+        final String nextToken = given().filter(ADMIN_SESSION).contentType(ContentType.JSON)
+                .body(Map.of("name", "Herr Nachfolger", "role", "EDITOR"))
+                .when().post("/api/admin/users")
+                .then().statusCode(201).extract().path("inviteToken");
+        this.registerPasskey(nextToken, newDevice(), editor, "Herr Nachfolger");
+        given().filter(editor).when().get("/api/auth/me").then().statusCode(200).body("name", is("Herr Nachfolger"));
     }
 
     @Test

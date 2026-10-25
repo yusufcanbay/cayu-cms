@@ -19,7 +19,10 @@ public class CurrentUser {
     public Uni<UUID> id() {
         try {
             return this.identityAssociation.getDeferredIdentity()
-                    .map(identity -> identity.isAnonymous() ? null : UserIds.parse(identity.getPrincipal().getName()))
+                    // without a role the person no longer exists (see RoleAugmentor) — their id must not end up in the
+                    // log or in versions, the database would refuse it
+                    .map(identity -> identity.isAnonymous() || identity.getRoles().isEmpty()
+                            ? null : UserIds.parse(identity.getPrincipal().getName()))
                     .onFailure().recoverWithNull();
         } catch (final RuntimeException e) {
             return Uni.createFrom().nullItem();

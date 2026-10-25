@@ -33,6 +33,7 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
         if (userId == null) {
             return Uni.createFrom().item(identity);
         }
+        // a person who no longer exists (removed, or a database reset) keeps a session without any role
         return Panache.withSession(() -> this.appUserRepository.findById(userId))
                 .map(user -> user == null ? identity : QuarkusSecurityIdentity.builder(identity)
                         .addRole(user.getRole().name())
