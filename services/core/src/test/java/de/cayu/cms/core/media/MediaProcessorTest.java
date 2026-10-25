@@ -2,8 +2,10 @@ package de.cayu.cms.core.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import de.cayu.cms.core.media.control.MediaProcessor;
+import de.cayu.cms.core.media.control.WebpEncoder;
 import jakarta.ws.rs.BadRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -59,6 +61,34 @@ class MediaProcessorTest {
         assertThat(prepared.mimeType()).isEqualTo("image/png");
         assertThat(prepared.extension()).isEqualTo("png");
         assertThat(prepared.variants()).isEmpty();
+    }
+
+    @Test
+    void photosGetWebpForEverySizeUpTo1600() throws IOException {
+        assumeTrue(WebpEncoder.available(), "libwebp not installed");
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(2000, 1000)));
+
+        // the 2000 px original has no WebP — the website never uses more than 1600 px
+        assertThat(prepared.webp()).extracting(MediaProcessor.Variant::width).containsExactly(480, 960, 1600);
+        final BufferedImage webp = ImageIO.read(new ByteArrayInputStream(prepared.webp().get(1).bytes()));
+        assertThat(webp.getWidth()).isEqualTo(960);
+        assertThat(webp.getHeight()).isEqualTo(480);
+        assertThat(this.isRed(webp.getRGB(100, 240))).isTrue();
+        assertThat(this.isRed(webp.getRGB(860, 240))).isFalse();
+        assertThat(prepared.webp().get(2).bytes().length).isLessThan(prepared.variants().get(2).bytes().length);
+    }
+
+    @Test
+    void transparentImagesGetLosslessWebpOfTheOriginal() throws IOException {
+        assumeTrue(WebpEncoder.available(), "libwebp not installed");
+        final BufferedImage image = new BufferedImage(10, 10, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(2, 2, 0xFF00FF00);
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(TestImages.png(image));
+
+        assertThat(prepared.webp()).extracting(MediaProcessor.Variant::width).containsExactly(10);
+        final BufferedImage webp = ImageIO.read(new ByteArrayInputStream(prepared.webp().get(0).bytes()));
+        assertThat(webp.getRGB(2, 2)).isEqualTo(0xFF00FF00);
+        assertThat(webp.getRGB(5, 5) >>> 24).isZero();
     }
 
     @Test

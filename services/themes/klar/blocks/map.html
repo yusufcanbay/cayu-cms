@@ -6,7 +6,7 @@
 {/if}
     <figure class="cayu-map">
 {#if data.map}
-      <img class="cayu-map__image" src="{data.map.src}" srcset="{data.map.srcset}" sizes="(min-width: 48rem) 48rem, 100vw" alt="{site:mapAlt(address)}"{#if data.map.width} width="{data.map.width}" height="{data.map.height}"{/if} loading="lazy">
+      <picture>{#if data.map.webp}<source type="image/webp" srcset="{data.map.webp}" sizes="(min-width: 48rem) 48rem, 100vw">{/if}<img class="cayu-map__image" src="{data.map.src}" srcset="{data.map.srcset}" sizes="(min-width: 48rem) 48rem, 100vw" alt="{site:mapAlt(address)}"{#if data.map.width} width="{data.map.width}" height="{data.map.height}"{/if} loading="lazy"></picture>
 {#else if edit.active}
       <div class="cayu-edit-image-placeholder cayu-map__image"{edit.field('map')}></div>
 {/if}

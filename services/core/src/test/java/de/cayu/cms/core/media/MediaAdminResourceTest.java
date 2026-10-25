@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.control.WebpEncoder;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -94,6 +95,11 @@ class MediaAdminResourceTest {
         assertThat(html).contains("src=\"/media/" + id + "/haus.jpg\"")
                 .contains("srcset=\"/media/" + id + "/haus-480.jpg 480w, /media/" + id + "/haus-960.jpg 960w, /media/" + id + "/haus.jpg 1000w\"");
         assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/media/" + id + "/haus-480.jpg")).exists();
+        if (WebpEncoder.available()) {
+            assertThat(html).contains("<picture><source type=\"image/webp\" srcset=\"/media/" + id + "/haus-480.webp 480w, /media/"
+                    + id + "/haus-960.webp 960w, /media/" + id + "/haus.webp 1000w\"");
+            assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/media/" + id + "/haus.webp")).exists();
+        }
 
         given().when().delete(MEDIA + "/" + id).then().statusCode(409).body("code", is("media.inUse"));
         given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);

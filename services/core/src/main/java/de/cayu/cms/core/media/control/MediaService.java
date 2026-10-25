@@ -193,13 +193,17 @@ public class MediaService {
         return this.mediaRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
     }
 
-    /** {@code {"sizes": [{"width": 480, "height": 320}, ...]}} — an object, Hibernate Reactive binds no JSON arrays. */
+    /**
+     * {@code {"sizes": [{"width": 480, "height": 320}, ...], "webp": true}} — an object, Hibernate Reactive binds no
+     * JSON arrays. {@code webp}: there is a WebP for every size up to {@link MediaProcessor#WEBP_MAX_WIDTH}.
+     */
     private JsonNode variantsJson(final MediaProcessor.Prepared prepared) {
         final ObjectNode variants = this.objectMapper.createObjectNode();
         final ArrayNode sizes = variants.putArray("sizes");
         prepared.variants().forEach(variant -> sizes.addObject()
                 .put("width", variant.width())
                 .put("height", variant.height()));
+        variants.put("webp", !prepared.webp().isEmpty());
         return variants;
     }
 

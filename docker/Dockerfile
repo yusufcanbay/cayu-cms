@@ -22,8 +22,10 @@ COPY services/themes/ services/themes/
 COPY --from=admin-gui /src/services/core/src/main/resources/META-INF/resources/ services/core/src/main/resources/META-INF/resources/
 RUN --mount=type=cache,target=/root/.gradle ./gradlew :services:core:build -x test -q --no-daemon
 
-# 3) runtime: JRE only
+# 3) runtime: JRE + libwebp (WebP versions of uploaded images, see WebpEncoder)
 FROM eclipse-temurin:25-jre
+
+RUN apt-get update && apt-get install -y --no-install-recommends libwebp7 && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /deployments
 COPY --from=core /src/services/core/build/quarkus-app/lib/ lib/

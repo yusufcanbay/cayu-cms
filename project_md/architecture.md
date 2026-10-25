@@ -269,11 +269,17 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   der falschen Art weg, die Auswahl im Editor zeigt nur passende. Übersetzbare Medienfelder (Untertitel pro Sprache)
   sind `{"de": id, "en": id}`; Leichte Sprache nimmt die ihrer Sprache.
 - Admin liefert Dateien gestreamt (`/api/admin/media/<id>/file`, Vorschau) — nichts wird ganz geladen.
-- Lesen über TwelveMonkeys (WebP, robustes JPEG). **WebP schreiben** braucht eine native Bibliothek — bewusst
-  später; Daten und API ändern sich dafür nicht.
+- Lesen über TwelveMonkeys (WebP, robustes JPEG). **WebP schreiben** mit der libwebp des Systems, direkt über die
+  Foreign Function API von Java (`WebpEncoder`, keine Java-Bibliothek, kein externes Programm; im Docker-Image das
+  Paket `libwebp7`). Fotos verlustbehaftet (Qualität 80), Bilder mit Transparenz verlustfrei. WebP gibt es für jede
+  Größe bis 1600 px (`<id>.webp`, `<id>-960.webp`) — für alle oder für keine; `variants.webp = true`. Ohne libwebp
+  (z. B. Mac ohne Homebrew-Paket) läuft alles weiter, nur ohne WebP. Native Zugriffe sind per
+  `Enable-Native-Access: ALL-UNNAMED` im Manifest erlaubt (Tests/Dev: `--enable-native-access`).
 - Ablage: `<cayu.media.dir>/<id>` und `<id>-<breite>`; `variants = {"sizes": [{"width", "height"}]}`.
 - Website: `/media/<id>/<name>.jpg` + `<name>-960.jpg`; `src` = größte Version bis 1600 px, `srcset` mit allen,
-  `sizes` passend zur Komponente. Alt-Text: eigenes `alt`-Feld des Blocks, sonst der des Mediums (pro Sprache).
+  `sizes` passend zur Komponente. Mit WebP: `<picture>` mit `<source type="image/webp">` davor — alte Geräte
+  (z. B. iPads mit iOS 13) nehmen weiter JPEG/PNG; `picture { display: contents }` lässt das Layout unverändert.
+  Die Editor-Vorschau zeigt nur JPEG/PNG. Alt-Text: eigenes `alt`-Feld des Blocks, sonst der des Mediums (pro Sprache).
 - Löschen nur, wenn keine Seite (Entwurf oder veröffentlicht) das Medium nutzt (`409 media.inUse`).
 - **Releases**: Medien werden nicht jedes Mal kopiert — eine unveränderte Datei (gleicher Pfad, gleiche Größe; Dateien
   ändern sich unter ihrer Id nie) wird per Hardlink aus dem vorigen Release übernommen, neue werden gestreamt kopiert.

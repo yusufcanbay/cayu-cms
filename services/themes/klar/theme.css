@@ -24,6 +24,11 @@ img {
     height: auto;
 }
 
+/* <picture> only offers WebP next to JPEG/PNG — it must not change the layout around the image */
+picture {
+    display: contents;
+}
+
 .cayu-container {
     width: 100%;
     max-width: 72rem;

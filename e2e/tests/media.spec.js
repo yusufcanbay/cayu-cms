@@ -35,7 +35,7 @@ test('fileWithWrongContentIsRefused', async ({ page }) => {
     await expect(page.getByRole('alert')).toContainText('logo.png: Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM) und Untertitel (.vtt).');
 });
 
-test('imageIsChosenInTheEditorAndPublishedWithSizes', async ({ page, request }) => {
+test('imageIsChosenInTheEditorAndPublishedWithSizesAndWebp', async ({ page, request }) => {
     const name = uniqueSlug('e2e-editorbild');
     const created = await createPageWith(uniqueSlug('e2e-bildseite'), { de: { title: 'Bildseite' } },
         [{ type: 'image', id: 'img', data: {} }]);
@@ -56,6 +56,14 @@ test('imageIsChosenInTheEditorAndPublishedWithSizes', async ({ page, request }) 
         const html = await (await request.get(`/${created.translations.de.slug}/`)).text();
         expect(html).toContain(`srcset="/media/${mediaId}/${name}-480.jpg 480w, /media/${mediaId}/${name}-960.jpg 960w, /media/${mediaId}/${name}.jpg 1200w"`);
         expect((await request.get(`/media/${mediaId}/${name}-480.jpg`)).status()).toBe(200);
+
+        // WebP next to it: smaller, chosen by the browser; JPEG stays for old devices
+        expect(html).toContain(`<source type="image/webp" srcset="/media/${mediaId}/${name}-480.webp 480w, /media/${mediaId}/${name}-960.webp 960w, /media/${mediaId}/${name}.webp 1200w"`);
+        const webp = await request.get(`/media/${mediaId}/${name}-960.webp`);
+        expect(webp.status()).toBe(200);
+        expect(webp.headers()['content-type']).toBe('image/webp');
+        await page.goto(`/${created.translations.de.slug}/`);
+        await expect.poll(() => page.locator('main img').first().evaluate(img => img.currentSrc)).toMatch(/\.webp$/);
     } finally {
         await deletePage(created.id);
         if (mediaId) {

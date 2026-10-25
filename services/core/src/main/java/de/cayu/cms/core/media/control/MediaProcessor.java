@@ -53,6 +53,8 @@ public final class MediaProcessor {
     /** Decoding a huge image would take a lot of memory ("pixel bomb") — refused before decoding. */
     public static final long MAX_PIXELS = 40_000_000L;
     public static final int[] WIDTHS = {480, 960, 1600};
+    /** WebP is made for every stored size up to this width — the website's {@code src} never uses a larger one. */
+    public static final int WEBP_MAX_WIDTH = 1600;
     private static final float JPEG_QUALITY = 0.85f;
     /** Control characters except tab, line feed and carriage return. */
     private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]");
@@ -72,14 +74,15 @@ public final class MediaProcessor {
     /**
      * Result: {@code original} (re-encoded image, the PDF, the subtitles) or — for videos — {@code file} (the upload as
      * it is), its type and size, and smaller variants of images. {@code extension} matches the stored format
-     * ({@code jpg}, {@code png}, {@code pdf}, {@code mp4}, {@code webm}, {@code vtt}).
+     * ({@code jpg}, {@code png}, {@code pdf}, {@code mp4}, {@code webm}, {@code vtt}). {@code webp}: the same image
+     * as WebP for every size up to {@link #WEBP_MAX_WIDTH} (the original's has its width) — all of them or none.
      */
     public record Prepared(String mimeType, String extension, Integer width, Integer height, byte[] original,
-                           List<Variant> variants, Path file) {
+                           List<Variant> variants, List<Variant> webp, Path file) {
 
         public Prepared(final String mimeType, final String extension, final Integer width, final Integer height,
                         final byte[] original, final List<Variant> variants) {
-            this(mimeType, extension, width, height, original, variants, null);
+            this(mimeType, extension, width, height, original, variants, List.of(), null);
         }
 
         public long size() throws IOException {
@@ -104,8 +107,8 @@ public final class MediaProcessor {
                     throw ApiErrors.badRequest("media.tooLarge");
                 }
                 return kind == Kind.MP4
-                        ? new Prepared("video/mp4", "mp4", null, null, null, List.of(), upload)
-                        : new Prepared("video/webm", "webm", null, null, null, List.of(), upload);
+                        ? new Prepared("video/mp4", "mp4", null, null, null, List.of(), List.of(), upload)
+                        : new Prepared("video/webm", "webm", null, null, null, List.of(), List.of(), upload);
             }
             if (kind == Kind.VTT) {
                 if (size > MAX_CAPTIONS_BYTES) {
@@ -162,14 +165,19 @@ public final class MediaProcessor {
             final boolean alpha = image.getColorModel().hasAlpha();
             final String format = alpha ? "png" : "jpg";
             final List<Variant> variants = new ArrayList<>();
+            final List<BufferedImage> forWebp = new ArrayList<>();
             for (final int width : WIDTHS) {
                 if (width < image.getWidth()) {
                     final BufferedImage scaled = scale(image, width);
                     variants.add(new Variant(scaled.getWidth(), scaled.getHeight(), encode(scaled, alpha)));
+                    forWebp.add(scaled);
                 }
             }
+            if (image.getWidth() <= WEBP_MAX_WIDTH) {
+                forWebp.add(image);
+            }
             return new Prepared(alpha ? "image/png" : "image/jpeg", format, image.getWidth(), image.getHeight(),
-                    encode(image, alpha), variants);
+                    encode(image, alpha), variants, webp(forWebp, alpha), null);
         } catch (final IOException e) {
             throw ApiErrors.badRequest("media.unreadable");
         }
@@ -360,6 +368,19 @@ public final class MediaProcessor {
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** WebP of each image, or none at all if one of them fails (the website offers WebP per image, never half). */
+    private static List<Variant> webp(final List<BufferedImage> images, final boolean alpha) {
+        final List<Variant> webp = new ArrayList<>();
+        for (final BufferedImage image : images) {
+            final byte[] bytes = WebpEncoder.encode(image, alpha);
+            if (bytes == null) {
+                return List.of();
+            }
+            webp.add(new Variant(image.getWidth(), image.getHeight(), bytes));
+        }
+        return webp;
     }
 
     private static BufferedImage toRgb(final BufferedImage image) {

@@ -27,7 +27,7 @@ java {
 
 test {
     systemProperty "java.util.logging.manager", "org.jboss.logmanager.LogManager"
-    jvmArgs "--add-opens", "java.base/java.lang=ALL-UNNAMED"
+    jvmArgs "--add-opens", "java.base/java.lang=ALL-UNNAMED", "--enable-native-access=ALL-UNNAMED"
     // Coverage: quarkus-jacoco instruments @QuarkusTest, the Gradle agent the plain unit tests —
     // both write into the same file, quarkus-jacoco renders build/jacoco-report/
     jacoco {

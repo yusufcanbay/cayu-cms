@@ -36,9 +36,12 @@ public record SiteModel(
     public record FormData(String id, JsonNode definition) {
     }
 
-    /** An uploaded medium; {@code altTexts} per view, {@code variantWidths} = smaller versions. */
+    /**
+     * An uploaded medium; {@code altTexts} per view, {@code variantWidths} = smaller versions, {@code webp} = there is a
+     * WebP of every size up to 1600 px.
+     */
     public record MediaFile(String id, String fileName, String mimeType, Integer width, Integer height,
-                            List<Integer> variantWidths, JsonNode altTexts) {
+                            List<Integer> variantWidths, boolean webp, JsonNode altTexts) {
 
         public boolean isImage() {
             return this.mimeType != null && this.mimeType.startsWith("image/");

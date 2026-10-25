@@ -281,7 +281,7 @@ class ThemeKlarTest {
                 "options", Map.of("columns", 4))));
 
         assertThat(html).contains("<ul class=\"cayu-gallery cayu-gallery--4\" role=\"list\">");
-        assertThat(html).contains("<a class=\"cayu-gallery__link\" href=\"/media/" + withAlt + "/garten.jpg\"><img");
+        assertThat(html).contains("<a class=\"cayu-gallery__link\" href=\"/media/" + withAlt + "/garten.jpg\"><picture><img");
         assertThat(html).contains("alt=\"Garten der Praxis\"");
         assertThat(html).contains("<figcaption class=\"cayu-gallery__caption\">Im Sommer</figcaption>");
         // without alt text the link still needs a name

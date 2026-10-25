@@ -34,6 +34,10 @@ public class MediaStorage {
             for (final MediaProcessor.Variant variant : prepared.variants()) {
                 Files.write(dir.resolve(id + "-" + variant.width()), variant.bytes());
             }
+            for (final MediaProcessor.Variant webp : prepared.webp()) {
+                Files.write(dir.resolve(webpName(id.toString(), webp.width() == prepared.width() ? null : webp.width())),
+                        webp.bytes());
+            }
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -50,6 +54,11 @@ public class MediaStorage {
         }
         final Path original = dir.resolve(id.toString());
         return Files.isRegularFile(original) ? Optional.of(original) : Optional.empty();
+    }
+
+    /** {@code <id>.webp} for the original, {@code <id>-960.webp} for a smaller version. */
+    public static String webpName(final String id, final Integer width) {
+        return (width == null ? id : id + "-" + width) + ".webp";
     }
 
     public void delete(final UUID id) {

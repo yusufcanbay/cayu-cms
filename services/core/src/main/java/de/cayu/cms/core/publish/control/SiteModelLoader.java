@@ -189,7 +189,9 @@ public class SiteModelLoader {
                 medium.getVariants().path("sizes").forEach(variant -> widths.add(variant.path("width").asInt()));
             }
             mediaFiles.put(medium.getId().toString(), new MediaFile(medium.getId().toString(), medium.getFileName(),
-                    medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths, medium.getAltTexts()));
+                    medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths,
+                    medium.getVariants() != null && medium.getVariants().path("webp").asBoolean(false),
+                    medium.getAltTexts()));
         }
         final String name = this.text(site, "name");
         final String theme = this.text(site, "theme");

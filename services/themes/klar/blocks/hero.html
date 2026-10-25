@@ -15,7 +15,7 @@
 {/if}
     </div>
 {#if data.image}
-    <img class="cayu-hero__image" src="{data.image.src}" srcset="{data.image.srcset}" sizes="(min-width: 48rem) 28rem, 100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}>
+    <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="(min-width: 48rem) 28rem, 100vw">{/if}<img class="cayu-hero__image" src="{data.image.src}" srcset="{data.image.srcset}" sizes="(min-width: 48rem) 28rem, 100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}></picture>
 {/if}
   </div>
 </section>

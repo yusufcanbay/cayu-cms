@@ -14,6 +14,8 @@ import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.media.control.MediaProcessor;
+import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -411,7 +413,8 @@ public class SiteRenderer {
     }
 
     /**
-     * Replaces media ids: images by {@code {src, srcset, width, height, alt}}, videos and subtitles by
+     * Replaces media ids: images by {@code {src, srcset, webp, width, height, alt}} ({@code webp} = srcset of the WebP
+     * versions for a {@code <picture>} source, null if there are none), videos and subtitles by
      * {@code {src, type}}. Alt text: the block's own {@code alt} field in this view if filled, else the medium's alt
      * text (the easy-language view falls back to its language). Unknown media and media of the wrong kind are removed.
      */
@@ -462,6 +465,8 @@ public class SiteRenderer {
             final ObjectNode resolved = data.putObject(name);
             resolved.put("src", this.mediaUrl(mode, file, this.srcWidth(file)));
             resolved.put("srcset", this.srcset(mode, file));
+            // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
+            resolved.put("webp", mode.edit() == EditMarks.OFF ? this.webpSrcset(mode, file) : null);
             resolved.put("alt", alt);
             if (file.width() != null && file.height() != null) {
                 resolved.put("width", file.width());
@@ -530,6 +535,34 @@ public class SiteRenderer {
         return String.join(", ", entries);
     }
 
+    /** The WebP versions (every size up to 1600 px) with their widths; null if the medium has none. */
+    private String webpSrcset(final Mode mode, final MediaFile file) {
+        if (!file.webp()) {
+            return null;
+        }
+        return String.join(", ", this.webpWidths(file).stream()
+                .map(width -> mode.mediaBase() + file.id() + "/" + this.webpFileName(file, width) + " "
+                        + (width == null ? file.width() : width) + "w")
+                .toList());
+    }
+
+    /** Sizes that have a WebP: the smaller versions up to 1600 px, and the original (null) if it is not larger. */
+    private List<Integer> webpWidths(final MediaFile file) {
+        final List<Integer> widths = new ArrayList<>(file.variantWidths().stream()
+                .filter(width -> width <= MediaProcessor.WEBP_MAX_WIDTH).sorted().toList());
+        if (file.width() != null && file.width() <= MediaProcessor.WEBP_MAX_WIDTH) {
+            widths.add(null);
+        }
+        return widths;
+    }
+
+    /** {@code <name>.webp} or {@code <name>-960.webp} */
+    private String webpFileName(final MediaFile file, final Integer width) {
+        final String safe = this.safeFileName(file.fileName());
+        final int dot = safe.lastIndexOf('.');
+        return (dot < 0 ? safe : safe.substring(0, dot)) + (width == null ? "" : "-" + width) + ".webp";
+    }
+
     /** {@code /media/<id>/<name>.jpg} or {@code /media/<id>/<name>-960.jpg} */
     private String mediaUrl(final Mode mode, final MediaFile file, final Integer width) {
         return mode.mediaBase() + file.id() + "/" + this.fileName(file, width);
@@ -579,6 +612,16 @@ public class SiteRenderer {
                 media.put("media/" + file.id() + "/" + this.fileName(file, width), source);
             } else {
                 Log.warnf("file of medium %s missing (%s), not copied", file.id(), source);
+            }
+        }
+        if (file.webp()) {
+            for (final Integer width : this.webpWidths(file)) {
+                final Path source = dir.resolve(MediaStorage.webpName(file.id(), width));
+                if (Files.isRegularFile(source)) {
+                    media.put("media/" + file.id() + "/" + this.webpFileName(file, width), source);
+                } else {
+                    Log.warnf("WebP of medium %s missing (%s), not copied", file.id(), source);
+                }
             }
         }
     }

@@ -8,7 +8,7 @@
 {#for member in data.members.orEmpty}
       <li class="cayu-team__member">
 {#if member.image}
-        <img class="cayu-team__image" src="{member.image.src}" srcset="{member.image.srcset}" sizes="12rem" alt="{member.image.alt}"{#if member.image.width} width="{member.image.width}" height="{member.image.height}"{/if} loading="lazy"{edit.field('members', member_index, 'image')}>
+        <picture>{#if member.image.webp}<source type="image/webp" srcset="{member.image.webp}" sizes="12rem">{/if}<img class="cayu-team__image" src="{member.image.src}" srcset="{member.image.srcset}" sizes="12rem" alt="{member.image.alt}"{#if member.image.width} width="{member.image.width}" height="{member.image.height}"{/if} loading="lazy"{edit.field('members', member_index, 'image')}></picture>
 {#else if edit.active}
         <div class="cayu-edit-image-placeholder cayu-team__image"{edit.field('members', member_index, 'image')}></div>
 {/if}

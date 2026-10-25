@@ -48,3 +48,8 @@ processResources {
         into 'site-assets/themes'
     }
 }
+
+// WebP output calls libwebp through the Foreign Function API (see WebpEncoder)
+quarkusDev {
+    jvmArgs = ['--enable-native-access=ALL-UNNAMED']
+}

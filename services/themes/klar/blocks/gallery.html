@@ -10,7 +10,7 @@
       <li class="cayu-gallery__item">
         <figure class="cayu-gallery__figure">
 {#if item.image}
-          <a class="cayu-gallery__link" href="{item.image.src}"{#if !item.image.alt} aria-label="{site:openImage}"{/if}><img class="cayu-gallery__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('images', item_index, 'image')}></a>
+          <a class="cayu-gallery__link" href="{item.image.src}"{#if !item.image.alt} aria-label="{site:openImage}"{/if}><picture>{#if item.image.webp}<source type="image/webp" srcset="{item.image.webp}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw">{/if}<img class="cayu-gallery__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('images', item_index, 'image')}></picture></a>
 {#else if edit.active}
           <div class="cayu-edit-image-placeholder cayu-gallery__image"{edit.field('images', item_index, 'image')}></div>
 {/if}

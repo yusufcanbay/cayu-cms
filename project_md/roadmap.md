@@ -42,7 +42,7 @@ Stand: 2026-10-24
 - [x] Komponenten per Drag & Drop verschieben (natives HTML-Drag-&-Drop, ohne Bibliothek; Tastatur weiter über ↑ ↓)
 - [x] Versionen im Editor anzeigen und wiederherstellen (Speichern einer Person innerhalb von 10 Minuten = eine Version)
 - [x] Medienverwaltung (Upload mit Magic-Bytes, neu kodieren, EXIF-Drehung, Versionen + srcset, Alt-Texte pro Sprache, Bildauswahl im Editor)
-- [ ] WebP-Ausgabe (native libwebp)
+- [x] WebP-Ausgabe (libwebp über die Foreign Function API, `<picture>` mit JPEG/PNG als Rückfall)
 - [x] Menü + Footer (Oberfläche)
 - [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
 - [x] Design-Einstellungen: 14 geprüfte Farbpaletten, 4 Navigations-Varianten, Ecken, Schrift, Logo
