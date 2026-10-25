@@ -424,7 +424,7 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   ist ein eigener `handle`-Block vor den anderen — ein einfaches `respond` liefe in Caddys Reihenfolge erst danach.
   Das Compose-Netz hat IPv6 an, sonst leitet Docker IPv6-Besucher über einen Proxy und Caddy sähe nur eine interne
   (private) Adresse.
-- Beim ersten Start ohne Website erzeugt core sie einmal (`SiteStartup`).
+- Bei jedem Start erzeugt core die Website neu (`SiteStartup`): beim ersten Mal, und nach einem Update kommen so neue Theme-Vorlagen und Skripte auf die veröffentlichten Seiten.
 - **Sicherung**: `scripts/docker.sh backup [N]` → `backups/cayu-<Zeit>.tar.gz` mit `db.dump` (`pg_dump -Fc`, samt
   Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
   (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).

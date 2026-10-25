@@ -10,7 +10,8 @@ import jakarta.inject.Inject;
 import java.nio.file.Files;
 
 /**
- * A fresh installation has no website yet — build it once at startup so the web server has something to serve.
+ * Builds the website at every start: a fresh installation has none yet, and after an update the new theme
+ * templates and scripts must reach the published pages (until now only publishing did that).
  */
 @ApplicationScoped
 public class SiteStartup {
@@ -22,14 +23,12 @@ public class SiteStartup {
     SiteGenerator siteGenerator;
 
     void onStart(@Observes final StartupEvent event) {
-        if (Files.exists(this.siteConfig.dir().toAbsolutePath().resolve(SiteWriter.CURRENT))) {
-            return;
-        }
+        final boolean first = !Files.exists(this.siteConfig.dir().toAbsolutePath().resolve(SiteWriter.CURRENT));
         try {
             VertxContextSupport.subscribeAndAwait(this.siteGenerator::generate);
-            Log.info("no website found — generated the initial one");
+            Log.info(first ? "no website found — generated the initial one" : "website generated with this version");
         } catch (final Throwable e) {
-            Log.error("initial website could not be generated", e);
+            Log.error("website could not be generated at start", e);
         }
     }
 }
