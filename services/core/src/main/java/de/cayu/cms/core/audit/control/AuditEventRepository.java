@@ -5,6 +5,7 @@ import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,5 +23,10 @@ public class AuditEventRepository implements PanacheRepositoryBase<AuditEvent, U
                 ? this.find("order by id desc")
                 : this.find("id < ?1 order by id desc", before))
                 .page(0, limit).list();
+    }
+
+    /** Deletes entries from before {@code cutoff}; returns how many. */
+    public Uni<Long> deleteOlderThan(final Instant cutoff) {
+        return this.delete("occurredAt < ?1", cutoff);
     }
 }

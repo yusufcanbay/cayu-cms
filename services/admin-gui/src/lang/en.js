@@ -13,7 +13,7 @@ export default {
     },
     audit: {
         title:    'Log',
-        subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry.',
+        subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
         col:      { time: 'Time', person: 'Person', what: 'What' },
         types:    { Page: 'Page', Media: 'Medium', Form: 'Form', User: 'User', PageTemplate: 'Template', Passkey: 'Passkey of', Recovery: 'Emergency access for' },
         names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page' },

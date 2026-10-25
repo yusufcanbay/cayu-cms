@@ -64,7 +64,7 @@ Stand: 2026-10-24
 - [x] Editor-Hilfen: Hinweis bei fehlendem Alt-Text und Überschriften-Sprüngen (Kontrast: nur geprüfte Paletten, alle per E2E getestet)
 - [ ] Alt-Text als echte Pflicht mit Option „dekoratives Bild“ (blockiert dann das Veröffentlichen)
 - [x] Protokoll im Admin anzeigen (audit_event, mit Namen auch nach dem Löschen; Autosave nur einmal pro Sitzung)
-- [ ] Protokoll: Aufbewahrungsdauer festlegen und alte Einträge automatisch löschen (DSGVO, enthält Personenbezug)
+- [x] Protokoll: Einträge nach 365 Tagen automatisch löschen (DSGVO, enthält Personenbezug)
 
 ## Phase 4 — Umsteiger & Release
 

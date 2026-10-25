@@ -13,7 +13,7 @@ export default {
     },
     audit: {
         title:    'Protokoll',
-        subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag.',
+        subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
         col:      { time: 'Zeit', person: 'Person', what: 'Was' },
         types:    { Page: 'Seite', Media: 'Medium', Form: 'Formular', User: 'Benutzer', PageTemplate: 'Vorlage', Passkey: 'Passkey von', Recovery: 'Notfall-Zugang für' },
         names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite' },

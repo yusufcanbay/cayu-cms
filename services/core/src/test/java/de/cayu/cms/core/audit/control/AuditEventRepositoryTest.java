@@ -10,11 +10,17 @@ import io.quarkus.test.vertx.RunOnVertxContext;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.time.Instant;
+
 @QuarkusTest
 class AuditEventRepositoryTest {
 
     @Inject
     AuditEventRepository auditEventRepository;
+
+    @Inject
+    AuditRetention auditRetention;
 
     @Test
     @RunOnVertxContext
@@ -26,5 +32,17 @@ class AuditEventRepositoryTest {
             assertThat(events).extracting(AuditEvent::getAction).containsExactly(AuditAction.PUBLISHED, AuditAction.CREATED);
             assertThat(events.get(0).getOccurredAt()).isNotNull();
         });
+    }
+
+    @Test
+    @RunOnVertxContext
+    void entriesOlderThanAYearAreDeleted(final TransactionalUniAsserter asserter) {
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "alt-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "neu-1", null)));
+        asserter.execute(() -> this.auditEventRepository.update("occurredAt = ?1 where entityId = ?2",
+                Instant.now().minus(Duration.ofDays(366)), "alt-1"));
+        asserter.execute(() -> this.auditRetention.deleteOld());
+        asserter.assertThat(() -> this.auditEventRepository.findByEntity("Page", "alt-1"), events -> assertThat(events).isEmpty());
+        asserter.assertThat(() -> this.auditEventRepository.findByEntity("Page", "neu-1"), events -> assertThat(events).hasSize(1));
     }
 }

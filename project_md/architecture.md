@@ -107,7 +107,7 @@ MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (ge
 SiteSetting     key, value(jsonb)        → site, homePage, später Logo, Farben, Vorlage, Impressum, Mail-Ziel
 User            id, name, email, role
 Passkey         id, userId, credentialId, publicKey, signCount
-AuditEvent      id, action, entityType, entityId, userId, occurredAt     — nur Ereignisse, keine Inhalte
+AuditEvent      id, action, entityType, entityId, label, userId, occurredAt — nur Ereignisse, keine Inhalte; label = Name zur Zeit
 ```
 
 Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_modified`, `version`
@@ -142,7 +142,10 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 | GET | `/{id}/revisions`, `/{id}/revisions/{rid}` | Versionen |
 | POST | `/{id}/revisions/{rid}/restore` | Version in den Entwurf zurückholen |
 
-- Jede Änderung schreibt in derselben Transaktion eine Version (`page_revision`) und ein `audit_event`.
+- Jede Änderung schreibt in derselben Transaktion eine Version (`page_revision`) und ein `audit_event`. Speicherungen
+  einer Person innerhalb von 10 Minuten landen in derselben Version und stehen nur einmal im Protokoll (Autosave).
+- Protokoll im Admin (`/admin/audit`, nur Admins): neueste zuerst, seitenweise über `?before=<id>` (ids sind
+  zeitlich geordnet). Einträge älter als 365 Tage löscht `AuditRetention` täglich (DSGVO — das Protokoll nennt Personen).
 - Gleichzeitiges Speichern: `version` passt nicht → `409 {"code": "versionConflict"}`.
 - Fehler als `{"code": "…"}` (stabile Schlüssel, Übersetzung in der admin-gui), z. B. `page.slugTaken`,
   `page.content.invalid`, `page.languageNotEnabled`, `page.easyWithoutLanguage`.
