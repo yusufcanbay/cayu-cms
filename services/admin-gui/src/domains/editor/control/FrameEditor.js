@@ -31,19 +31,22 @@ export class FrameEditor {
         link.href = '/admin/css/editor-frame.css';
         doc.head.appendChild(link);
 
-        // The preview is not for navigating — links must not leave the editor; FAQ entries stay open for typing
-        doc.addEventListener('click', (e) => {
-            if (e.target.closest('a, summary')) {
-                e.preventDefault();
-            }
-        }, true);
-        // nor are forms for sending
-        doc.addEventListener('submit', (e) => e.preventDefault(), true);
+        FrameEditor.stayInPreview(doc);
 
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
         this._prepareDrop();
         this._createRichToolbar();
         this.markMissing(this.options.missing);
+    }
+
+    /** The preview is not for navigating — links must not leave the editor, forms not send; FAQ entries stay open. */
+    static stayInPreview(doc) {
+        doc.addEventListener('click', (e) => {
+            if (e.target.closest('a, summary')) {
+                e.preventDefault();
+            }
+        }, true);
+        doc.addEventListener('submit', (e) => e.preventDefault(), true);
     }
 
     _prepareBlock(element, index, count) {

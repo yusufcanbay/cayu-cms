@@ -76,5 +76,10 @@ test('editorHasNoAccessibilityViolations', async ({ page }) => {
     await expect(page.getByRole('complementary', { name: 'Einstellungen' })).toBeVisible();
     found.blockPanel = await violations(page);
 
-    expect(found).toEqual({ editor: [], blockPanel: [] });
+    await page.getByRole('button', { name: 'Versionen' }).click();
+    await expect(page.getByRole('heading', { name: 'Versionen' })).toBeVisible();
+    await expect(page.getByRole('complementary').getByRole('listitem').first()).toBeVisible();
+    found.versionsPanel = await violations(page);
+
+    expect(found).toEqual({ editor: [], blockPanel: [], versionsPanel: [] });
 });

@@ -46,6 +46,13 @@ public class SiteGenerator {
                 .map(preview -> preview == null ? null : this.siteRenderer.renderPreview(preview.model(), preview.page()));
     }
 
+    /** HTML of an earlier revision of a page, shown read-only in the editor; null if it has no such view. */
+    public Uni<String> revisionPreview(final UUID pageId, final UUID revisionId, final String view) {
+        return this.siteModelLoader.loadRevisionPreview(pageId, revisionId, view)
+                .emitOn(Infrastructure.getDefaultWorkerPool())
+                .map(preview -> preview == null ? null : this.siteRenderer.renderPreview(preview.model(), preview.page()));
+    }
+
     private synchronized void renderAndWrite(final SiteModel model) {
         if (model.sequence() < this.lastWritten) {
             Log.debugf("generation %d skipped, newer state %d already written", model.sequence(), this.lastWritten);

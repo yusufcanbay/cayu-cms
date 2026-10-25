@@ -12,6 +12,7 @@ public record RevisionDto(
         JsonNode translations,
         JsonNode content,
         UUID userId,
-        Instant dateCreated
+        Instant dateCreated,
+        Instant dateModified
 ) {
 }

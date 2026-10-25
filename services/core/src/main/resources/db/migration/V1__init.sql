@@ -65,7 +65,8 @@ CREATE TABLE page_translation (
 
 CREATE INDEX ix_page_translation_slug ON page_translation (language, slug);
 
--- Snapshot of a page on every save/publish/restore, so editors can go back to an earlier state.
+-- Snapshot of a page on create/publish/restore, so editors can go back to an earlier state. Saves of one person
+-- within a few minutes go into one SAVED revision (date_modified = its last save) — autosave would write dozens.
 -- translations = {"de": {"slug", "title", "description"}, ...}
 CREATE TABLE page_revision (
     id           UUID         PRIMARY KEY,
@@ -74,8 +75,9 @@ CREATE TABLE page_revision (
     translations JSONB        NOT NULL,
     content      JSONB        NOT NULL,
     -- Author (kept as null when the user is removed)
-    user_id      UUID         REFERENCES app_user(id) ON DELETE SET NULL,
-    date_created TIMESTAMPTZ  NOT NULL
+    user_id       UUID         REFERENCES app_user(id) ON DELETE SET NULL,
+    date_created  TIMESTAMPTZ  NOT NULL,
+    date_modified TIMESTAMPTZ  NOT NULL
 );
 
 CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);

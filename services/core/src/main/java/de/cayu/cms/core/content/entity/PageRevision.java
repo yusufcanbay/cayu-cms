@@ -17,14 +17,17 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Immutable snapshot of a page draft, taken on save, publish and restore. Never updated, only deleted together
- * with its page. {@code translations} = {@code {"de": {"slug", "title", "description"}, ...}}.
+ * Snapshot of a page draft, taken on create, save, publish and restore; deleted together with its page. Only a
+ * SAVED revision is updated: by further saves of the same person shortly after (see {@link #takesSaveOf}).
+ * {@code translations} = {@code {"de": {"slug", "title", "description"}, ...}}.
  */
 @Entity
 @Table(name = "page_revision")
@@ -55,6 +58,10 @@ public class PageRevision {
     @Column(name = "date_created", nullable = false)
     private Instant dateCreated;
 
+    /** Time of the state held — the last save that went into this revision. */
+    @Column(name = "date_modified", nullable = false)
+    private Instant dateModified;
+
     public static PageRevision of(final Page page, final RevisionReason reason, final UUID userId) {
         final PageRevision revision = new PageRevision();
         revision.page = page;
@@ -63,6 +70,19 @@ public class PageRevision {
         revision.content = page.getContent().deepCopy();
         revision.userId = userId;
         return revision;
+    }
+
+    /** True if a save of this person still belongs to this revision: a SAVED one, started less than session ago. */
+    public boolean takesSaveOf(final UUID user, final Instant now, final Duration session) {
+        return this.reason == RevisionReason.SAVED && Objects.equals(this.userId, user)
+                && this.dateCreated.isAfter(now.minus(session));
+    }
+
+    /** Takes the current state of the page (a further save in the same session). */
+    public void replaceWith(final Page page) {
+        this.translations = translationsToJson(page.getTranslations());
+        this.content = page.getContent().deepCopy();
+        this.dateModified = Instant.now();
     }
 
     private static JsonNode translationsToJson(final Map<String, PageTranslation> translations) {
@@ -80,6 +100,7 @@ public class PageRevision {
             this.id = UuidCreator.getTimeOrderedEpoch();
         }
         this.dateCreated = Instant.now();
+        this.dateModified = this.dateCreated;
     }
 
     public UUID getId() { return this.id; }
@@ -89,4 +110,5 @@ public class PageRevision {
     public JsonNode getContent() { return this.content; }
     public UUID getUserId() { return this.userId; }
     public Instant getDateCreated() { return this.dateCreated; }
+    public Instant getDateModified() { return this.dateModified; }
 }

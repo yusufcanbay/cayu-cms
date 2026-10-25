@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
@@ -59,6 +60,9 @@ public class SiteModelLoader {
     PageRepository pageRepository;
 
     @Inject
+    PageRevisionRepository pageRevisionRepository;
+
+    @Inject
     MenuItemRepository menuItemRepository;
 
     @Inject
@@ -102,23 +106,43 @@ public class SiteModelLoader {
         return this.load(0).flatMap(model -> Panache.withSession(() -> this.pageRepository.findById(pageId)
                 .flatMap(page -> this.siteSettingsService.find(SiteSettingsService.SITE)
                         .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
-                                .map(home -> page == null ? null
-                                        : new Preview(model, this.draftView(page, view, site, home)))))));
+                                .map(home -> page == null ? null : new Preview(model,
+                                        this.draftView(page, page.getTranslations(), page.getContent(), view, site, home)))))));
+    }
+
+    /** Like {@link #loadPreview}, but with the texts and structure of an earlier revision; null if it has no such view. */
+    public Uni<Preview> loadRevisionPreview(final UUID pageId, final UUID revisionId, final String view) {
+        return this.load(0).flatMap(model -> Panache.withSession(() -> this.pageRevisionRepository.findOfPage(pageId, revisionId)
+                .flatMap(revision -> this.siteSettingsService.find(SiteSettingsService.SITE)
+                        .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
+                                .map(home -> {
+                                    if (revision == null || !revision.getTranslations().has(view)) {
+                                        return null;
+                                    }
+                                    final Map<String, PageTranslation> translations = new LinkedHashMap<>();
+                                    revision.getTranslations().properties().forEach(entry -> translations.put(entry.getKey(),
+                                            new PageTranslation(entry.getValue().path("slug").textValue(),
+                                                    entry.getValue().path("title").asText(),
+                                                    entry.getValue().path("description").textValue())));
+                                    return new Preview(model, this.draftView(revision.getPage(), translations,
+                                            revision.getContent(), view, site, home));
+                                })))));
     }
 
     /** The draft of a page in one view: draft texts and structure, blocks filtered by "show". */
-    private PageView draftView(final Page page, final String view, final SiteSetting site, final SiteSetting home) {
+    private PageView draftView(final Page page, final Map<String, PageTranslation> translations, final JsonNode content,
+                               final String view, final SiteSetting site, final SiteSetting home) {
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
         final SitePaths paths = new SitePaths(languages.defaultLanguage(),
                 language -> SiteTexts.messages(language).easyLanguagePath());
-        final PageTranslation translation = page.getTranslations().get(view);
-        final PageTranslation base = page.getTranslations().get(Languages.base(view));
+        final PageTranslation translation = translations.get(view);
+        final PageTranslation base = translations.get(Languages.base(view));
         final boolean isHome = page.getId().toString().equals(this.text(home, "pageId"));
         final String path = isHome || base == null || base.getSlug() == null
                 ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
         return new PageView(page.getId().toString(), page.getType(), view, Languages.base(view), path,
                 translation.getTitle(), translation.getDescription(),
-                this.blocksFor(page.getContent().path("blocks"), Languages.isEasy(view)), page.getPublishedAt(),
+                this.blocksFor(content.path("blocks"), Languages.isEasy(view)), page.getPublishedAt(),
                 page.getPostDate(), List.of(), List.of(), null, null);
     }
 

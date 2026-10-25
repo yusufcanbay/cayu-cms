@@ -40,7 +40,7 @@ Stand: 2026-10-24
 - [x] E2E-Tests (Playwright): Admin, Website ohne fremde Ressourcen/JS, Barrierefreiheit (axe-core)
 - [x] Editor direkt in der Seite (iframe, Sprachumschalter, fehlende Texte, Komponenten-Leiste, Seitenleiste, Autosave)
 - [x] Komponenten per Drag & Drop verschieben (natives HTML-Drag-&-Drop, ohne Bibliothek; Tastatur weiter über ↑ ↓)
-- [ ] Versionen im Editor anzeigen und wiederherstellen
+- [x] Versionen im Editor anzeigen und wiederherstellen (Speichern einer Person innerhalb von 10 Minuten = eine Version)
 - [x] Medienverwaltung (Upload mit Magic-Bytes, neu kodieren, EXIF-Drehung, Versionen + srcset, Alt-Texte pro Sprache, Bildauswahl im Editor)
 - [ ] WebP-Ausgabe (native libwebp)
 - [x] Menü + Footer (Oberfläche)

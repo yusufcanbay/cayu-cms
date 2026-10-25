@@ -110,6 +110,15 @@ public class PageAdminResource {
         return this.pageService.findRevision(id, revisionId);
     }
 
+    /** An earlier revision in one language view, as the editor shows it before restoring. */
+    @GET
+    @Path("/{id}/revisions/{revisionId}/preview")
+    @Produces(MediaType.TEXT_HTML)
+    public Uni<String> revisionPreview(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId,
+                                       @QueryParam("view") final String view) {
+        return this.siteGenerator.revisionPreview(id, revisionId, view).onItem().ifNull().failWith(NotFoundException::new);
+    }
+
     @POST
     @Path("/{id}/revisions/{revisionId}/restore")
     @Consumes(MediaType.WILDCARD)

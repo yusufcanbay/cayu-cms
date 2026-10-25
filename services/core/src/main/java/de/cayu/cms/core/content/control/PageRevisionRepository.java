@@ -15,4 +15,14 @@ public class PageRevisionRepository implements PanacheRepositoryBase<PageRevisio
     public Uni<List<PageRevision>> findByPage(final UUID pageId) {
         return this.find("page.id = ?1 order by dateCreated desc, id desc", pageId).list();
     }
+
+    public Uni<PageRevision> findNewest(final UUID pageId) {
+        return this.find("page.id = ?1 order by dateCreated desc, id desc", pageId).firstResult();
+    }
+
+    /** The revision only if it belongs to the page, with the page loaded; null otherwise. */
+    public Uni<PageRevision> findOfPage(final UUID pageId, final UUID revisionId) {
+        return this.find("from PageRevision r join fetch r.page where r.id = ?1 and r.page.id = ?2", revisionId, pageId)
+                .firstResult();
+    }
 }

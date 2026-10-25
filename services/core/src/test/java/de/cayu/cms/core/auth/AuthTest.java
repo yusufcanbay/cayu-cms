@@ -3,6 +3,7 @@ package de.cayu.cms.core.auth;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.is;
 
 import de.cayu.cms.core.auth.control.SetupCode;
@@ -180,7 +181,7 @@ class AuthTest {
                 .body(Map.of("type", "PAGE", "translations", Map.of("de", translation)))
                 .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
         given().filter(ADMIN_SESSION).when().get("/api/admin/pages/" + pageId + "/revisions")
-                .then().statusCode(200).body("userId", hasItem(me));
+                .then().statusCode(200).body("userId", hasItem(me)).body("userName", hasItem(notNullValue()));
     }
 
     @Test

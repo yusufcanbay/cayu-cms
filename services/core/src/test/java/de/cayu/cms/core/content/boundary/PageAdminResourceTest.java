@@ -2,6 +2,8 @@ package de.cayu.cms.core.content.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
@@ -24,6 +26,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -248,7 +251,7 @@ class PageAdminResourceTest {
 
         final JsonPath revisions = given().when().get(PAGES + "/" + id + "/revisions")
                 .then().statusCode(200).extract().jsonPath();
-        assertThat(revisions.getList("reason", String.class)).containsExactly("PUBLISHED", "SAVED", "SAVED");
+        assertThat(revisions.getList("reason", String.class)).containsExactly("PUBLISHED", "SAVED", "CREATED");
         assertThat(revisions.getList("titles.de", String.class)).containsExactly("Geändert", "Geändert", "Original");
 
         final String originalRevision = revisions.getString("[2].id");
@@ -265,6 +268,41 @@ class PageAdminResourceTest {
 
         given().when().get(PAGES + "/" + id + "/revisions")
                 .then().statusCode(200).body("[0].reason", is("RESTORED"));
+    }
+
+    @Test
+    void savesShortlyAfterEachOtherGoIntoOneRevision() {
+        final String id = this.createdId("autosave", "Original");
+        this.update(id, Map.of("de", this.translation("autosave", "Getippt")), 0).then().statusCode(200);
+        this.update(id, Map.of("de", this.translation("autosave", "Weiter getippt")), 1).then().statusCode(200);
+
+        final JsonPath revisions = given().when().get(PAGES + "/" + id + "/revisions")
+                .then().statusCode(200).extract().jsonPath();
+        assertThat(revisions.getList("reason", String.class)).containsExactly("SAVED", "CREATED");
+        assertThat(revisions.getList("titles.de", String.class)).containsExactly("Weiter getippt", "Original");
+        assertThat(Instant.parse(revisions.getString("[0].dateModified")))
+                .isAfter(Instant.parse(revisions.getString("[0].dateCreated")));
+
+        // after publishing, the next save starts a new revision — the published state stays as it was
+        this.post(id, "publish").then().statusCode(200);
+        this.update(id, Map.of("de", this.translation("autosave", "Nach dem Veröffentlichen")), this.version(id))
+                .then().statusCode(200);
+        given().when().get(PAGES + "/" + id + "/revisions")
+                .then().statusCode(200).body("reason", contains("SAVED", "PUBLISHED", "SAVED", "CREATED"));
+    }
+
+    @Test
+    void revisionPreviewShowsTheEarlierState() {
+        final String id = this.createdId("vorschau-alt", "Alte Fassung");
+        final String created = given().when().get(PAGES + "/" + id + "/revisions").then().extract().path("[0].id");
+        this.update(id, Map.of("de", this.translation("vorschau-alt", "Neue Fassung")), 0).then().statusCode(200);
+
+        given().queryParam("view", "de").when().get(PAGES + "/" + id + "/revisions/" + created + "/preview")
+                .then().statusCode(200)
+                .body(containsString("Alte Fassung"))
+                .body(not(containsString("Neue Fassung")));
+        given().queryParam("view", "en").when().get(PAGES + "/" + id + "/revisions/" + created + "/preview")
+                .then().statusCode(404);
     }
 
     @Test

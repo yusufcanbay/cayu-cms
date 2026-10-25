@@ -570,6 +570,62 @@ cayu-sidebar {
     list-style: none;
 }
 
+/* Versions of a page (newest first) */
+.cayu-versions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-versions__item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-versions__item--viewing {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.cayu-versions__date {
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-versions__meta {
+    grid-column: 1;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-versions__item--viewing .cayu-versions__meta {
+    color: inherit;
+}
+
+.cayu-versions__current,
+.cayu-versions__item > .pf-btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.cayu-versions__current {
+    font: var(--md-sys-typescale-label-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Receives focus when an earlier version is shown (screen readers hear what is shown) */
+.cayu-editor__revision-text:focus {
+    outline: none;
+}
+
 .cayu-panel__view {
     display: flex;
     align-items: center;

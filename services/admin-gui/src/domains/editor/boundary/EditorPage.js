@@ -6,12 +6,14 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
-import { loadComponents, loadForms, loadPage, loadPreview, loadSite, publishPage, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
+import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
+    savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { FrameEditor } from '../control/FrameEditor.js';
 import { fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
+import { formatDateTime, versionsPanel } from './VersionsPanel.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 
@@ -20,14 +22,15 @@ const AUTOSAVE_DELAY = 800;
 /**
  * Editor of one page: the page as it looks on the website (iframe with the real theme), texts edited directly in
  * it, a view switcher (DE | DE Leicht | EN), a side panel for the selected component or the page settings.
- * Drafts are saved automatically; publishing is a separate step.
+ * Drafts are saved automatically; publishing is a separate step. Earlier versions are shown read-only in the same
+ * frame (state.viewing) and can be restored from there.
  */
 class EditorPage extends BaseElement {
     constructor() {
         super();
         this.state = {
             loading: true, page: null, site: null, schemas: {}, view: null, panel: null, selectedId: null,
-            status: 'saved', message: null, error: null,
+            status: 'saved', message: null, error: null, revisions: null, viewing: null,
         };
         this._saveTimer = null;
         this._saving = Promise.resolve();
@@ -112,6 +115,9 @@ class EditorPage extends BaseElement {
                 page.unpublishedChanges = saved.unpublishedChanges;
                 this._set({ status: 'saved', error: null });
                 this.frameEditor?.markMissing(page.views[this.state.view]?.missing);
+                if (this.state.panel === 'versions') {
+                    this._loadRevisions();
+                }
             } catch (err) {
                 this._dirty = true;
                 this._set({ status: 'error', error: this._errorText(err) });
@@ -145,11 +151,21 @@ class EditorPage extends BaseElement {
             return;
         }
         const scrollY = frame.contentWindow?.scrollY ?? 0;
-        const htmlText = await loadPreview(this.state.page.id, this.state.view);
+        const { viewing } = this.state;
+        const htmlText = viewing
+            ? await loadRevisionPreview(this.state.page.id, viewing.id, this._revisionView(viewing))
+            : await loadPreview(this.state.page.id, this.state.view);
         await new Promise((resolve) => {
             frame.onload = resolve;
             frame.srcdoc = htmlText;
         });
+        if (viewing) {
+            // an earlier version is only looked at
+            this.frameEditor = null;
+            FrameEditor.stayInPreview(frame.contentDocument);
+            frame.contentWindow.scrollTo(0, scrollY);
+            return;
+        }
         const { page, view, schemas } = this.state;
         this.frameEditor = new FrameEditor(frame, {
             schemas,
@@ -231,6 +247,76 @@ class EditorPage extends BaseElement {
             await this._saveAndRefresh();
             this.triggerViewUpdate();
         }
+    }
+
+    // ── Versions ──────────────────────────────────────────────────────────────
+
+    _toggleVersions() {
+        if (this.state.panel === 'versions') {
+            this._closePanel();
+            return;
+        }
+        this._set({ panel: 'versions', selectedId: null, revisions: null });
+        this._loadRevisions();
+    }
+
+    async _loadRevisions() {
+        try {
+            this._set({ revisions: await loadRevisions(this.state.page.id) });
+        } catch (err) {
+            this._set({ error: this._errorText(err) });
+        }
+    }
+
+    /** The current view if the version has it, else its first (a view may have been added later). */
+    _revisionView(revision) {
+        const views = Object.keys(revision.titles);
+        return views.includes(this.state.view) ? this.state.view
+            : views.includes(this.state.site.defaultLanguage) ? this.state.site.defaultLanguage : views[0];
+    }
+
+    async _viewRevision(revision) {
+        await this._saveNow();
+        this._set({ viewing: revision, message: null });
+        await this._refreshPreview();
+        this.querySelector('.cayu-editor__revision-text')?.focus();
+    }
+
+    async _backToCurrent() {
+        this._set({ viewing: null });
+        await this._refreshPreview();
+    }
+
+    async _restore() {
+        const { viewing, page } = this.state;
+        const date = formatDateTime(viewing.dateModified);
+        if (!await confirmDialog({ title: get('editor.versions.restoreTitle'), text: get('editor.versions.restoreText', { date }),
+            confirmLabel: get('editor.versions.restoreConfirm') })) {
+            return;
+        }
+        await this._saveNow();
+        try {
+            const restored = await restoreRevision(page.id, viewing.id);
+            const view = restored.translations[this.state.view] ? this.state.view : this._revisionView(viewing);
+            this._set({ page: restored, view, viewing: null, error: null, message: get('editor.versions.restored', { date }) });
+            await this._loadRevisions();
+            await this._refreshPreview();
+        } catch (err) {
+            this._set({ error: this._errorText(err), message: null });
+        }
+    }
+
+    /** Leaves an earlier version (if one is shown) and applies the changes, e.g. another panel. */
+    _backToCurrentWith(changes) {
+        const wasViewing = this.state.viewing;
+        this._set({ ...changes, viewing: null });
+        if (wasViewing) {
+            this._refreshPreview();
+        }
+    }
+
+    _closePanel() {
+        this._backToCurrentWith({ panel: null, selectedId: null });
     }
 
     /** "Save as template": the current draft (saved first) becomes an own template for new pages. */
@@ -353,6 +439,12 @@ class EditorPage extends BaseElement {
 
     _panel() {
         const { panel, page, site, view, schemas, selectedId } = this.state;
+        if (panel === 'versions') {
+            return html`
+                <h2 class="cayu-panel__title" tabindex="-1">${get('editor.versions.button')}</h2>
+                ${versionsPanel({ revisions: this.state.revisions, viewingId: this.state.viewing?.id,
+                    onView: (revision) => this._viewRevision(revision) })}`;
+        }
         if (panel === 'page') {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get('editor.pageSettings')}</h2>
@@ -382,7 +474,7 @@ class EditorPage extends BaseElement {
     }
 
     view() {
-        const { loading, page, site, view, panel, message, error, status } = this.state;
+        const { loading, page, site, view, panel, message, error, status, viewing } = this.state;
         if (loading) {
             return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
         }
@@ -407,23 +499,41 @@ class EditorPage extends BaseElement {
                             </button>`)}
                     </div>
                     <span class="cayu-editor__status cayu-editor__status--${status}" role="status">${this._statusText()}</span>
-                    <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._insert(page.content.blocks.length)}">
+                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${viewing}"
+                        @click="${() => this._insert(page.content.blocks.length)}">
                         ${icon('plus')} ${get('editor.addComponent')}
                     </button>
                     <button type="button" class="pf-btn pf-btn--text" aria-pressed="${panel === 'page'}"
-                        @click="${() => this._set({ panel: panel === 'page' ? null : 'page' })}">
+                        @click="${() => panel === 'page' ? this._closePanel() : this._backToCurrentWith({ panel: 'page' })}">
                         ${icon('settings')} ${get('editor.pageSettings')}
                     </button>
-                    <button type="button" class="pf-btn pf-btn--filled" @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
+                    <button type="button" class="pf-btn pf-btn--text" aria-pressed="${panel === 'versions'}"
+                        @click="${() => this._toggleVersions()}">
+                        ${icon('arrow-back-up')} ${get('editor.versions.button')}
+                    </button>
+                    <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}"
+                        @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
                 </header>
                 <div aria-live="polite">${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}</div>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${viewing ? html`
+                    <div class="pf-banner pf-banner--info pf-banner--action">
+                        <span class="pf-banner__text cayu-editor__revision-text" tabindex="-1">
+                            ${get('editor.versions.viewing', { date: formatDateTime(viewing.dateModified) })}
+                        </span>
+                        <button type="button" class="pf-btn pf-btn--text" @click="${() => this._backToCurrent()}">
+                            ${get('editor.versions.backToCurrent')}
+                        </button>
+                        <button type="button" class="pf-btn pf-btn--filled" @click="${() => this._restore()}">
+                            ${icon('arrow-back-up')} ${get('editor.versions.restore')}
+                        </button>
+                    </div>` : ''}
                 <div class="cayu-editor__body">
                     <iframe class="cayu-editor__frame" title="${get('editor.previewTitle', { title, view: this._viewLabel(view) })}"></iframe>
                     ${panel ? html`
                         <aside class="cayu-editor__panel" aria-label="${get('editor.panel')}">
                             <button type="button" class="pf-icon-btn cayu-editor__panel-close" aria-label="${get('editor.closePanel')}"
-                                @click="${() => this._set({ panel: null, selectedId: null })}">${icon('x')}</button>
+                                @click="${() => this._closePanel()}">${icon('x')}</button>
                             ${this._panel()}
                         </aside>` : ''}
                 </div>
