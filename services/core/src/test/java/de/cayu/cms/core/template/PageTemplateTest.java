@@ -2,6 +2,7 @@ package de.cayu.cms.core.template;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.Map;
 
 @QuarkusTest
@@ -25,7 +27,9 @@ class PageTemplateTest {
 
     private static final String PAGES = "/api/admin/pages";
     private static final String TEMPLATES = "/api/admin/page-templates";
-    private static final List<String> BUILT_IN = List.of("contact", "services", "team", "about", "faq");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\[\\[[^\\]]+]]");
+    private static final List<String> BUILT_IN = List.of("contact", "services", "team", "about", "faq",
+            "imprint", "privacy", "accessibility");
 
     @BeforeEach
     @AfterEach
@@ -51,6 +55,26 @@ class PageTemplateTest {
             assertThat(json.getList("content.blocks")).as(template).isNotEmpty();
             // sample texts in both languages of the website
             assertThat(page).as(template).contains("\"de\":\"").contains("\"en\":\"");
+        }
+    }
+
+    @Test
+    void legalTemplatesStayOfflineUntilEveryPlaceholderIsFilledIn() {
+        for (final String template : List.of("imprint", "privacy", "accessibility")) {
+            final JsonPath page = this.create("tpl-pflicht-" + template, template).then().statusCode(201).extract().jsonPath();
+            final String id = page.getString("id");
+            // [[…]] spots count as missing texts
+            assertThat(page.getList("views.de.missing")).as(template).isNotEmpty();
+            given().when().post(PAGES + "/" + id + "/publish").then().statusCode(400).body("code", is("page.incomplete"));
+
+            final String filled = page.prettify();
+            final Map<String, Object> body = new HashMap<>();
+            body.put("translations", Map.of("de", this.translation("tpl-pflicht-" + template, "Seite")));
+            body.put("content", JsonPath.from(PLACEHOLDER.matcher(filled).replaceAll("Ausgefüllt")).getMap("content"));
+            body.put("version", page.getLong("version"));
+            given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id).then().statusCode(200)
+                    .body("views.de.missing", empty());
+            given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
         }
     }
 

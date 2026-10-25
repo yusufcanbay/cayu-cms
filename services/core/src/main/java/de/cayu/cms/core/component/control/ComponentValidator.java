@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -30,6 +31,9 @@ public class ComponentValidator {
     /** Fields next to an image: its description, and the mark that it is only decorative. */
     private static final String ALT = "alt";
     private static final String DECORATIVE = "decorative";
+    /** {@code [[…]]} in a text: a spot of a template still to be filled in (e.g. the name in the legal notice). */
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\[\\[[^\\]]+]]");
+    private static final Set<FieldKind> TEXT_KINDS = Set.of(FieldKind.TEXT, FieldKind.MULTILINE, FieldKind.RICHTEXT);
 
     private static final int DEFAULT_TEXT_LENGTH = 500;
     private static final int DEFAULT_MULTILINE_LENGTH = 5000;
@@ -237,7 +241,8 @@ public class ComponentValidator {
             }
             if (field.required() && !this.isPresent(field, value, view)) {
                 missing.add(new MissingText(blockId, path));
-            } else if (this.needsDescription(fields, field, values, value, view, mediaAltTexts)) {
+            } else if (this.needsDescription(fields, field, values, value, view, mediaAltTexts)
+                    || this.hasPlaceholder(field, value, view)) {
                 missing.add(new MissingText(blockId, path));
             }
         });
@@ -256,6 +261,21 @@ public class ComponentValidator {
             return false;
         }
         return !this.isPresent(alt, values.get(ALT), view) && !this.isPresent(alt, mediaAltTexts.get(value.asText()), view);
+    }
+
+    /** A text shown in this view that still contains a {@code [[…]]} placeholder counts as not filled in. */
+    private boolean hasPlaceholder(final FieldSchema field, final JsonNode value, final String view) {
+        if (!TEXT_KINDS.contains(field.kind()) || value == null || value.isNull()) {
+            return false;
+        }
+        JsonNode text = value;
+        if (field.translatable()) {
+            text = value.get(view);
+            if ((text == null || text.asText().isBlank()) && Languages.isEasy(view)) {
+                text = value.get(Languages.base(view));
+            }
+        }
+        return text != null && text.isTextual() && PLACEHOLDER.matcher(text.asText()).find();
     }
 
     private boolean isPresent(final FieldSchema field, final JsonNode value, final String view) {

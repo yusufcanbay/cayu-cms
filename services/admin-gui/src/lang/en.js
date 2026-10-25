@@ -76,6 +76,9 @@ export default {
             team:        { name: 'Team', description: 'Short introduction and your team with photo and role.' },
             about:       { name: 'About us', description: 'Large opening, your story, what makes you different and a testimonial.' },
             faq:         { name: 'Frequently asked questions', description: 'Introduction and questions with answers that open on click.' },
+            imprint:       { name: 'Legal notice', description: 'Information according to § 5 DDG with placeholders [[…]] — the page only goes online once all are filled in. No legal advice.' },
+            privacy:       { name: 'Privacy policy', description: 'Matches what CaYu CMS processes (no cookies, no tracking), with placeholders [[…]]. No legal advice.' },
+            accessibility: { name: 'Accessibility statement', description: 'Following BITV 2.0 / BFSG, with a contact for reporting barriers and placeholders [[…]]. No legal advice.' },
         },
         new: {
             button:       'New page',

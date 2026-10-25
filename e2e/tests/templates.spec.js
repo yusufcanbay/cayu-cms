@@ -78,3 +78,25 @@ test('ownTemplateIsSavedUsedAndDeleted', async ({ page }) => {
     await expect(again.getByLabel('Vorlage').locator('option', { hasText: name })).toHaveCount(0);
     await expect(again.getByLabel('Vorlage')).toHaveValue('');
 });
+
+test('legalNoticeFromTheTemplateStaysOfflineUntilThePlaceholdersAreFilledIn', async ({ page }) => {
+    const title = `E2E Impressum ${uniqueSlug('t')}`;
+    const dialog = await openNewPageDialog(page, title);
+    const slug = await dialog.getByLabel('Adresse').inputValue();
+    await dialog.getByLabel('Vorlage').selectOption({ label: 'Impressum' });
+    await expect(dialog.getByText(/Keine Rechtsberatung/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Anlegen' }).click();
+    await expect(page.getByText(`„${title}“ ist angelegt.`)).toBeVisible();
+    const created = await findPageBySlug(slug);
+    cleanup.push(created.id);
+
+    // every text with a [[…]] spot is marked like a missing text, and the page cannot go online
+    await page.goto(`/admin/pages/${created.id}`);
+    const frame = page.frameLocator('.cayu-editor__frame');
+    await expect(frame.locator('.cayu-missing').filter({ hasText: '[[Name der Praxis' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+    await expect(page.getByRole('alert')).toContainText('nicht veröffentlicht werden');
+    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+    expect(result.violations.map(v => v.id)).toEqual([]);
+});
+

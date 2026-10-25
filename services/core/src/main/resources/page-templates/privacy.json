@@ -1,0 +1,108 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "hint",
+      "data": {
+        "text": {
+          "de": "<p>[[Vorlage: Sie beschreibt, was CaYu CMS tatsächlich verarbeitet (keine Cookies, kein Tracking, nichts von fremden Servern). Bitte ergänzen Sie die markierten Stellen und alles, was Sie zusätzlich nutzen, und lassen Sie den Text prüfen – keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>",
+          "en": "<p>[[Template: it describes what CaYu CMS actually processes (no cookies, no tracking, nothing from other servers). Please fill in the marked spots and add anything else you use, and have the text checked – no legal advice. Then delete this note (bin in the toolbar).]]</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "controller-heading",
+      "data": {
+        "text": {
+          "de": "Verantwortliche Stelle",
+          "en": "Controller"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "controller",
+      "data": {
+        "text": {
+          "de": "<p>[[Name der Praxis bzw. des Unternehmens]]<br>[[Anschrift]]<br>Telefon: [[Telefonnummer]]<br>E-Mail: [[E-Mail-Adresse]]</p><p>[[Datenschutzbeauftragte/r mit Kontakt – oder diesen Absatz löschen, wenn Sie keine/n benennen müssen]]</p>",
+          "en": "<p>[[Name of the practice or company]]<br>[[Address]]<br>Phone: [[phone number]]<br>Email: [[email address]]</p><p>[[Data protection officer with contact – or delete this paragraph if you do not need to appoint one]]</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "visit-heading",
+      "data": {
+        "text": {
+          "de": "Besuch dieser Website",
+          "en": "Visiting this website"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "visit",
+      "data": {
+        "text": {
+          "de": "<p>Beim Aufruf einer Seite überträgt Ihr Browser technisch notwendige Daten wie Ihre IP-Adresse, damit der Server die Seite ausliefern kann. Der Webserver speichert dabei keine Zugriffsprotokolle. Die Website liegt bei [[Name und Sitz des Hosting-Anbieters]], mit dem ein Vertrag zur Auftragsverarbeitung besteht.</p><p>Diese Website setzt keine Cookies, nutzt keine Analyse- oder Tracking-Dienste und lädt nichts von fremden Servern – Schriften, Bilder, Videos und Karten kommen ausschließlich von diesem Server. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (unser berechtigtes Interesse an einer sicheren, funktionierenden Website).</p>",
+          "en": "<p>When you open a page, your browser transfers technically necessary data such as your IP address so that the server can deliver the page. The web server does not keep access logs. The website is hosted by [[name and seat of the hosting provider]], with whom a data processing agreement is in place.</p><p>This website sets no cookies, uses no analytics or tracking services and loads nothing from other servers – fonts, images, videos and maps all come from this server only. The legal basis is Art. 6 (1) (f) GDPR (our legitimate interest in a secure, working website).</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "form-heading",
+      "data": {
+        "text": {
+          "de": "Kontaktformular und E-Mail",
+          "en": "Contact form and email"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "form",
+      "data": {
+        "text": {
+          "de": "<p>Wenn Sie uns über ein Formular schreiben, senden wir Ihre Angaben per E-Mail an uns weiter; auf dem Webserver werden sie nicht gespeichert. Für den Versand nutzen wir [[E-Mail-Anbieter]]. Zum Schutz vor Missbrauch wird Ihre IP-Adresse für höchstens zehn Minuten im Arbeitsspeicher gehalten und dann verworfen.</p><p>Wir verarbeiten Ihre Angaben, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO, sonst lit. f). Wir löschen sie, sobald die Anfrage erledigt ist und keine gesetzlichen Aufbewahrungsfristen entgegenstehen. Bitte senden Sie über das Formular keine Gesundheitsdaten oder andere besonders sensible Angaben.</p>",
+          "en": "<p>When you write to us via a form, we forward your details to us by email; they are not stored on the web server. We use [[email provider]] for sending. To prevent abuse, your IP address is kept in memory for at most ten minutes and then discarded.</p><p>We process your details to answer your request (Art. 6 (1) (b) GDPR, otherwise (f)). We delete them once the request is settled and no legal retention periods apply. Please do not send health data or other particularly sensitive information via the form.</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "rights-heading",
+      "data": {
+        "text": {
+          "de": "Ihre Rechte",
+          "en": "Your rights"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "rights",
+      "data": {
+        "text": {
+          "de": "<p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Wenden Sie sich dazu an die oben genannte verantwortliche Stelle.</p><p>Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der für uns zuständigen: [[Name der Landesdatenschutzbehörde]].</p>",
+          "en": "<p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to object to processing based on legitimate interests (Art. 21). Please contact the controller named above.</p><p>You can also lodge a complaint with a data protection supervisory authority, for example the one responsible for us: [[name of the supervisory authority]].</p>"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": "date",
+      "data": {
+        "text": {
+          "de": "<p>Stand: [[Monat und Jahr]]</p>",
+          "en": "<p>Last updated: [[month and year]]</p>"
+        }
+      }
+    }
+  ]
+}

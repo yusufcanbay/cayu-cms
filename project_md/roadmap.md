@@ -71,7 +71,7 @@ Stand: 2026-10-24
 - [ ] WordPress-Import (WXR)
 - [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
 - [ ] Export im Admin (portables Archiv der Inhalte, z. B. für einen Umzug ohne Server-Zugang)
-- [ ] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit
+- [x] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit (Platzhalter [[…]] halten Seiten offline, bis sie ausgefüllt sind)
 - [ ] Suche auf der Website über statischen Index
 - [ ] 2 weitere Vorlagen
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo

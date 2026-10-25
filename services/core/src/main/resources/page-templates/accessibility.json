@@ -1,0 +1,115 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "hint",
+      "data": {
+        "text": {
+          "de": "<p>[[Vorlage nach BITV 2.0 bzw. Barrierefreiheitsstärkungsgesetz: Bitte füllen Sie die markierten Stellen aus und lassen Sie den Text prüfen – keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>",
+          "en": "<p>[[Template following the German BITV 2.0 / Accessibility Act: please fill in the marked spots and have the text checked – no legal advice. Then delete this note (bin in the toolbar).]]</p>"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": "scope",
+      "data": {
+        "text": {
+          "de": "<p>Wir möchten, dass alle Menschen unsere Website nutzen können. Diese Erklärung gilt für [[Adresse der Website, z. B. www.praxis-muster.de]].</p>",
+          "en": "<p>We want everyone to be able to use our website. This statement applies to [[address of the website, e.g. www.example.com]].</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "status-heading",
+      "data": {
+        "text": {
+          "de": "Stand der Barrierefreiheit",
+          "en": "Compliance status"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "status",
+      "data": {
+        "text": {
+          "de": "<p>Diese Website ist [[vollständig / teilweise]] barrierefrei nach den Web Content Accessibility Guidelines (WCAG) 2.1, Stufe AA, und der BITV 2.0.</p><p>Nicht barrierefrei sind: [[Liste der bekannten Mängel mit Begründung – oder: Uns sind keine Mängel bekannt.]]</p>",
+          "en": "<p>This website is [[fully / partially]] accessible according to the Web Content Accessibility Guidelines (WCAG) 2.1, level AA, and the German BITV 2.0.</p><p>Not accessible are: [[list of known issues with reasons – or: We are not aware of any issues.]]</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "assessment-heading",
+      "data": {
+        "text": {
+          "de": "Wie diese Erklärung entstanden ist",
+          "en": "How this statement was prepared"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "assessment",
+      "data": {
+        "text": {
+          "de": "<p>Die Erklärung beruht auf einer Selbstbewertung vom [[Datum]]. Die Technik der Website wird bei jeder Änderung automatisch auf Barrierefreiheit geprüft; Inhalte wie Texte, Bilder und Videos prüfen wir selbst.</p>",
+          "en": "<p>This statement is based on a self-assessment of [[date]]. The technology of the website is checked for accessibility automatically with every change; we check content such as texts, images and videos ourselves.</p>"
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "id": "feedback-heading",
+      "data": {
+        "text": {
+          "de": "Barrieren melden",
+          "en": "Report barriers"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "feedback",
+      "data": {
+        "text": {
+          "de": "<p>Sind Ihnen Barrieren aufgefallen, oder brauchen Sie Inhalte in einer anderen Form? Schreiben Sie uns oder rufen Sie an – wir antworten so schnell wie möglich, spätestens innerhalb von sechs Wochen.</p>",
+          "en": "<p>Have you noticed barriers, or do you need content in another form? Write to us or call us – we will answer as soon as possible, at the latest within six weeks.</p>"
+        }
+      }
+    },
+    {
+      "type": "contact-box",
+      "id": "feedback-contact",
+      "data": {
+        "name": "[[Name der Praxis bzw. des Unternehmens]]"
+      }
+    },
+    {
+      "type": "heading",
+      "id": "enforcement-heading",
+      "data": {
+        "text": {
+          "de": "Wenn Sie keine Antwort bekommen",
+          "en": "If you get no answer"
+        },
+        "level": 2
+      }
+    },
+    {
+      "type": "text",
+      "id": "enforcement",
+      "data": {
+        "text": {
+          "de": "<p>[[Öffentliche Stellen: Schlichtungsstelle nach dem Behindertengleichstellungsgesetz bzw. die Stelle Ihres Bundeslandes nennen. Unternehmen nach dem Barrierefreiheitsstärkungsgesetz: die zuständige Marktüberwachungsbehörde nennen. Wenn keins von beiden für Sie gilt, Überschrift und Text dieses Abschnitts löschen.]]</p>",
+          "en": "<p>[[Public bodies: name the arbitration board under the Disability Equality Act or that of your state. Companies under the Accessibility Act: name the responsible market surveillance authority. If neither applies to you, delete heading and text of this section.]]</p>"
+        }
+      }
+    }
+  ]
+}

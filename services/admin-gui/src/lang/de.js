@@ -88,6 +88,9 @@ export default {
             team:        { name: 'Team', description: 'Kurze Einleitung und Ihr Team mit Foto und Aufgabe.' },
             about:       { name: 'Über uns', description: 'Großer Einstieg, Ihre Geschichte, was Sie ausmacht und eine Stimme.' },
             faq:         { name: 'Häufige Fragen', description: 'Einleitung und Fragen mit Antworten zum Aufklappen.' },
+            imprint:       { name: 'Impressum', description: 'Angaben nach § 5 DDG mit Platzhaltern [[…]] — erst wenn alle ausgefüllt sind, geht die Seite online. Keine Rechtsberatung.' },
+            privacy:       { name: 'Datenschutzerklärung', description: 'Passt zu dem, was CaYu CMS verarbeitet (keine Cookies, kein Tracking), mit Platzhaltern [[…]]. Keine Rechtsberatung.' },
+            accessibility: { name: 'Erklärung zur Barrierefreiheit', description: 'Nach BITV 2.0 / BFSG, mit Kontakt zum Melden von Barrieren und Platzhaltern [[…]]. Keine Rechtsberatung.' },
         },
     },
     editor: {

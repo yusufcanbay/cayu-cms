@@ -363,6 +363,16 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - **Header**: strikte CSP, HSTS, X-Content-Type-Options über Caddy
 - **Keine externen Ressourcen** in erzeugten Seiten (prüfbar per E2E-Test)
 
+
+## Platzhalter und Rechtstexte
+
+- Ein Text mit `[[…]]` (z. B. `[[Name der Praxis]]`) zählt als fehlender Text dieser Sprache — rot markiert,
+  geht nicht online (`ComponentValidator`). Gilt für alle Text-Felder aller Komponenten.
+- Mitgelieferte Vorlagen „Impressum“ (§ 5 DDG), „Datenschutzerklärung“ (beschreibt, was CaYu tatsächlich
+  verarbeitet: keine Zugriffsprotokolle, keine Cookies, nichts von fremden Servern, Formulare nur per E-Mail, IP
+  höchstens 10 Minuten im Speicher) und „Erklärung zur Barrierefreiheit“ (BITV 2.0 / BFSG, mit Kontakt zum Melden
+  von Barrieren). Jede Stelle, die ausgefüllt oder entschieden werden muss, ist ein Platzhalter; keine Rechtsberatung.
+
 ## Betrieb
 
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest
