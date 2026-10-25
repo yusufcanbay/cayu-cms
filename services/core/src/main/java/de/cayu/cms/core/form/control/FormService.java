@@ -51,7 +51,7 @@ public class FormService {
     public Uni<FormDto> create(final FormSaveDto dto) {
         return this.validated(dto)
                 .flatMap(form -> this.formRepository.persist(form))
-                .call(form -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, form.getId()))
+                .call(form -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, form.getId(), form.getName()))
                 .map(this::toDto);
     }
 
@@ -63,7 +63,7 @@ public class FormService {
                     form.setRecipientEmail(valid.getRecipientEmail());
                     form.setDefinition(valid.getDefinition());
                 }))
-                .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id))
+                .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
                 .call(form -> this.formRepository.flush())
                 .map(this::toDto);
     }
@@ -79,7 +79,7 @@ public class FormService {
                     }
                 }))
                 .call(form -> this.formRepository.delete(form))
-                .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
+                .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, form.getName()))
                 .replaceWithVoid();
     }
 

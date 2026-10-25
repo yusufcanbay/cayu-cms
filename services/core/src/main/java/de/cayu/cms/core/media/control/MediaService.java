@@ -110,7 +110,7 @@ public class MediaService {
                     media.setVariants(this.variantsJson(prepared));
                     media.setAltTexts(this.objectMapper.valueToTree(altTexts));
                     return this.mediaRepository.persist(media)
-                            .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id));
+                            .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id, saved.getFileName()));
                 }))
                 .onFailure().call(failure -> Uni.createFrom().item(() -> {
                     this.mediaStorage.delete(id);
@@ -160,7 +160,7 @@ public class MediaService {
                     });
                     media.setAltTexts(altTexts);
                 })
-                .call(media -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id))
+                .call(media -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, media.getFileName()))
                 .map(this::toDto);
     }
 
@@ -177,7 +177,7 @@ public class MediaService {
                     }
                 }))
                 .call(media -> this.mediaRepository.delete(media))
-                .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
+                .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, media.getFileName()))
                 .replaceWithVoid();
     }
 

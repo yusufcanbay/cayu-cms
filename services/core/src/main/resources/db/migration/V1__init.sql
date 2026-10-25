@@ -153,6 +153,8 @@ CREATE TABLE audit_event (
     action       VARCHAR(30)  NOT NULL,
     entity_type  VARCHAR(30)  NOT NULL,
     entity_id    VARCHAR(100) NOT NULL,
+    -- Readable name at the time (page title, file name …), so the log still says what it was after deleting
+    label        VARCHAR(200),
     -- Actor (kept as null when the user is removed; null also for the admin token)
     user_id      UUID         REFERENCES app_user(id) ON DELETE SET NULL,
     occurred_at  TIMESTAMPTZ  NOT NULL

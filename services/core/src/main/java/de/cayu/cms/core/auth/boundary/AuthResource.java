@@ -121,7 +121,7 @@ public class AuthResource {
                                     .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
                                     .call(usable -> this.credentialRepository.persist(WebAuthnCredential.of(record, usable.getUser())))
                                     .invoke(usable -> usable.markUsed())
-                                    .call(usable -> this.auditService.record(AuditAction.CREATED, "Passkey", usable.getUser().getId()))))
+                                    .call(usable -> this.auditService.record(AuditAction.CREATED, "Passkey", usable.getUser().getId(), usable.getUser().getName()))))
                             .invoke(usable -> {
                                 if (usable.getUser().getRole() == Role.ADMIN) {
                                     this.setupCode.close();

@@ -13,7 +13,8 @@ import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue
 import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
-import { formatDateTime, versionsPanel } from './VersionsPanel.js';
+import { versionsPanel } from './VersionsPanel.js';
+import { formatDateTime } from '../../../shared/utils/dates.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 

@@ -100,7 +100,7 @@ public class UserService {
                     user.setName(dto.name().strip());
                     user.setRole(dto.role());
                 })
-                .call(user -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id))
+                .call(user -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, user.getName()))
                 .flatMap(user -> this.credentialRepository.findByUser(id).map(credentials -> this.toDto(user, credentials, me)));
     }
 
@@ -112,7 +112,7 @@ public class UserService {
         return this.find(id)
                 .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
                 .call(user -> this.appUserRepository.delete(user))
-                .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
+                .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, user.getName()))
                 .replaceWithVoid();
     }
 
@@ -121,7 +121,7 @@ public class UserService {
         user.setName(name.strip());
         user.setRole(role);
         return this.appUserRepository.persist(user)
-                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, saved.getId()))
+                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, saved.getId(), saved.getName()))
                 .flatMap(saved -> this.inviteService.create(saved)
                         .map(token -> new Invited(this.toDto(saved, List.of(), me), token)));
     }

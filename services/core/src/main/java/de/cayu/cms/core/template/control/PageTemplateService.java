@@ -78,7 +78,7 @@ public class PageTemplateService {
                     template.setContent(page.getContent().deepCopy());
                     return this.pageTemplateRepository.persist(template);
                 })
-                .call(template -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, template.getId()))
+                .call(template -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, template.getId(), template.getName()))
                 .invoke(template -> Log.infof("page template %s saved", template.getId()))
                 .map(this::toDto);
     }
@@ -89,7 +89,7 @@ public class PageTemplateService {
         return this.pageTemplateRepository.findById(id)
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .call(template -> this.pageTemplateRepository.delete(template))
-                .call(template -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
+                .call(template -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, template.getName()))
                 .replaceWithVoid();
     }
 

@@ -326,6 +326,8 @@ class PageAdminResourceTest {
     void everyChangeIsAudited() throws Throwable {
         final String id = this.createdId("protokoll", "Protokoll");
         this.update(id, Map.of("de", this.translation("protokoll", "Protokoll 2")), 0).then().statusCode(200);
+        // the next save shortly after continues the same revision — not logged again
+        this.update(id, Map.of("de", this.translation("protokoll", "Protokoll 3")), 1).then().statusCode(200);
         this.post(id, "publish").then().statusCode(200);
         this.post(id, "unpublish").then().statusCode(200);
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
@@ -334,6 +336,9 @@ class PageAdminResourceTest {
                 () -> Panache.withSession(() -> this.auditEventRepository.findByEntity("Page", id)));
         assertThat(events).extracting(AuditEvent::getAction).containsExactly(
                 AuditAction.DELETED, AuditAction.UNPUBLISHED, AuditAction.PUBLISHED, AuditAction.UPDATED, AuditAction.CREATED);
+        // the name stays readable after deleting
+        assertThat(events).extracting(AuditEvent::getLabel).containsExactly(
+                "Protokoll 3", "Protokoll 3", "Protokoll 3", "Protokoll 2", "Protokoll");
     }
 
     private Map<String, Object> translation(final String slug, final String title) {

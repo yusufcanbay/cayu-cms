@@ -34,6 +34,10 @@ public class AuditEvent {
     @Column(name = "entity_id", length = 100, nullable = false)
     private String entityId;
 
+    /** Readable name at the time, e.g. the page title — kept when the entity is deleted. */
+    @Column(length = 200)
+    private String label;
+
     @Column(name = "user_id")
     private UUID userId;
 
@@ -41,10 +45,16 @@ public class AuditEvent {
     private Instant occurredAt;
 
     public static AuditEvent of(final AuditAction action, final String entityType, final String entityId, final UUID userId) {
+        return of(action, entityType, entityId, null, userId);
+    }
+
+    public static AuditEvent of(final AuditAction action, final String entityType, final String entityId, final String label,
+                                final UUID userId) {
         final AuditEvent event = new AuditEvent();
         event.action = action;
         event.entityType = entityType;
         event.entityId = entityId;
+        event.label = label == null || label.length() <= 200 ? label : label.substring(0, 199) + "…";
         event.userId = userId;
         return event;
     }
@@ -61,6 +71,7 @@ public class AuditEvent {
     public AuditAction getAction() { return this.action; }
     public String getEntityType() { return this.entityType; }
     public String getEntityId() { return this.entityId; }
+    public String getLabel() { return this.label; }
     public UUID getUserId() { return this.userId; }
     public Instant getOccurredAt() { return this.occurredAt; }
 }

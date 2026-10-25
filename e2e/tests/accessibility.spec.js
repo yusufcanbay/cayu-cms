@@ -3,6 +3,8 @@
  */
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { deleteMedia, uniqueSlug, uploadMedia } from '../support/api.js';
+import { png } from '../support/images.js';
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -32,6 +34,16 @@ test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     });
 });
 
+test('hoveredActiveNavigationAndSelectedChipKeepTheirContrast', async ({ page }) => {
+    await page.goto('/admin/pages');
+    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Seiten' }).hover();
+    const found = { navigation: await violations(page) };
+    await page.getByRole('link', { name: 'Willkommen', exact: true }).click();
+    await page.getByRole('group', { name: 'Sprache der Seite' }).getByRole('button', { pressed: true }).hover();
+    found.chip = await violations(page);
+    expect(found).toEqual({ navigation: [], chip: [] });
+});
+
 test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
     await page.goto('/admin/pages');
     await expect(page.getByRole('row', { name: /Willkommen/ })).toBeVisible();
@@ -52,11 +64,17 @@ test('mediaMenuAndSettingsHaveNoAccessibilityViolations', async ({ page }) => {
         found[path] = await violations(page);
     }
 
-    // dialogs and sub-pages: a medium, a form
-    await page.goto('/admin/media');
-    await page.locator('.cayu-media-card').first().click();
-    await expect(page.getByRole('dialog', { name: 'Medium bearbeiten' })).toBeVisible();
-    found.mediaDialog = await violations(page);
+    // dialogs and sub-pages: a medium (own one — the library may be empty), a form
+    const name = uniqueSlug('e2e-a11y');
+    const medium = await uploadMedia(`${name}.png`, png(400, 300));
+    try {
+        await page.goto('/admin/media');
+        await page.getByRole('button', { name: new RegExp(`${name}\\.jpg`) }).click();
+        await expect(page.getByRole('dialog', { name: 'Medium bearbeiten' })).toBeVisible();
+        found.mediaDialog = await violations(page);
+    } finally {
+        await deleteMedia(medium.id);
+    }
     await page.goto('/admin/forms');
     await page.locator('.cayu-page-link').first().click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

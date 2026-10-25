@@ -46,6 +46,6 @@ public class RecoveryService {
                     return this.appUserRepository.persist(user)
                             .flatMap(saved -> this.inviteService.create(saved).map(token -> new Recovery(saved.getName(), token, true)));
                 })
-                .call(recovery -> this.auditService.record(AuditAction.CREATED, "Recovery", recovery.name()));
+                .call(recovery -> this.auditService.record(AuditAction.CREATED, "Recovery", recovery.name(), recovery.name()));
     }
 }

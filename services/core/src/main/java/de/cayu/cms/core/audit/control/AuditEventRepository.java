@@ -15,4 +15,12 @@ public class AuditEventRepository implements PanacheRepositoryBase<AuditEvent, U
     public Uni<List<AuditEvent>> findByEntity(final String entityType, final String entityId) {
         return this.find("entityType = ?1 and entityId = ?2 order by occurredAt desc, id desc", entityType, entityId).list();
     }
+
+    /** Newest first, at most {@code limit}; {@code before} = id of the last one already shown (ids are time-ordered). */
+    public Uni<List<AuditEvent>> findRecent(final UUID before, final int limit) {
+        return (before == null
+                ? this.find("order by id desc")
+                : this.find("id < ?1 order by id desc", before))
+                .page(0, limit).list();
+    }
 }

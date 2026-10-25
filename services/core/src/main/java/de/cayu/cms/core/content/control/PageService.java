@@ -193,7 +193,7 @@ public class PageService {
                     page.setPublishedAt(null);
                     page.setStatus(PageStatus.DRAFT);
                 })
-                .call(page -> this.auditService.record(AuditAction.UNPUBLISHED, AUDIT_TYPE, page.getId()))
+                .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.UNPUBLISHED, AUDIT_TYPE, page.getId(), label)))
                 .call(page -> this.pageRepository.flush())
                 .invoke(page -> Log.infof("page %s unpublished", id))
                 .map(this::toDto);
@@ -202,8 +202,8 @@ public class PageService {
     @WithTransaction
     public Uni<Void> delete(final UUID id) {
         return this.findPage(id)
+                .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, label)))
                 .call(page -> this.pageRepository.delete(page))
-                .call(page -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id))
                 .invoke(page -> Log.infof("page %s deleted", id))
                 .replaceWithVoid();
     }
@@ -345,27 +345,42 @@ public class PageService {
         });
     }
 
-    /** Writes revision + audit event and flushes, so the returned version is the new one. */
+    /**
+     * Writes revision + audit event and flushes, so the returned version is the new one. A save that only continues
+     * the revision of the last minutes is not logged again — autosave would fill the log.
+     */
     private Uni<Void> snapshot(final Page page, final RevisionReason reason, final AuditAction action) {
         return this.pageRepository.flush()
-                .call(() -> this.currentUser.id().flatMap(userId -> this.writeRevision(page, reason, userId)))
-                .call(() -> this.auditService.record(action, AUDIT_TYPE, page.getId()))
+                .chain(() -> this.currentUser.id().flatMap(userId -> this.writeRevision(page, reason, userId)))
+                .call(started -> started
+                        ? this.pageLabel(page).flatMap(label -> this.auditService.record(action, AUDIT_TYPE, page.getId(), label))
+                        : Uni.createFrom().voidItem())
                 .call(() -> this.pageRepository.flush())
                 .replaceWithVoid();
     }
 
-    /** A save continues the person's SAVED revision of the last minutes; everything else starts a new one. */
-    private Uni<PageRevision> writeRevision(final Page page, final RevisionReason reason, final UUID userId) {
+    /** A save continues the person's SAVED revision of the last minutes; everything else starts a new one (→ true). */
+    private Uni<Boolean> writeRevision(final Page page, final RevisionReason reason, final UUID userId) {
         if (reason != RevisionReason.SAVED) {
-            return this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId));
+            return this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId)).replaceWith(true);
         }
         return this.pageRevisionRepository.findNewest(page.getId()).flatMap(newest -> {
             if (newest != null && newest.takesSaveOf(userId, Instant.now(), SAVE_SESSION)) {
                 newest.replaceWith(page);
-                return Uni.createFrom().item(newest);
+                return Uni.createFrom().item(false);
             }
-            return this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId));
+            return this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId)).replaceWith(true);
         });
+    }
+
+    /** Title in the site's default language (else any) — the page's name in the log. */
+    private Uni<String> pageLabel(final Page page) {
+        return this.siteSettingsService.find(SiteSettingsService.SITE)
+                .map(site -> {
+                    final PageTranslation own = page.getTranslations().get(this.siteSettingsService.toLanguages(site).defaultLanguage());
+                    return own != null ? own.getTitle()
+                            : page.getTranslations().values().stream().map(PageTranslation::getTitle).findFirst().orElse(null);
+                });
     }
 
     private Map<String, TranslationDto> translationsFromJson(final JsonNode json) {
