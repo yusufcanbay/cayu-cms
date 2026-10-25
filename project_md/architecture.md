@@ -283,6 +283,9 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   `sizes` passend zur Komponente. Mit WebP: `<picture>` mit `<source type="image/webp">` davor — alte Geräte
   (z. B. iPads mit iOS 13) nehmen weiter JPEG/PNG; `picture { display: contents }` lässt das Layout unverändert.
   Die Editor-Vorschau zeigt nur JPEG/PNG. Alt-Text: eigenes `alt`-Feld des Blocks, sonst der des Mediums (pro Sprache).
+  **Pflicht** (WCAG 1.1.1): Ein Bild in einer Komponente mit `alt`-Feld ohne beides zählt als fehlender Text der
+  Sprache (geht nicht online) — außer es ist als `decorative` markiert (pro Verwendung; dann `alt=""`). Dafür lädt
+  `PageService` die Alt-Texte aller Medien und gibt sie an die Prüfung.
 - Löschen nur, wenn keine Seite (Entwurf oder veröffentlicht) das Medium nutzt (`409 media.inUse`).
 - **Releases**: Medien werden nicht jedes Mal kopiert — eine unveränderte Datei (gleicher Pfad, gleiche Größe; Dateien
   ändern sich unter ihrer Id nie) wird per Hardlink aus dem vorigen Release übernommen, neue werden gestreamt kopiert.
