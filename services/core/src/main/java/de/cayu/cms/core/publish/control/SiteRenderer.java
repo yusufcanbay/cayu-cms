@@ -34,12 +34,15 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,6 +51,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
@@ -122,6 +126,9 @@ public class SiteRenderer {
     @Location("site/sitemap.xml")
     Template sitemap;
 
+    /** Hash of tokens.css + theme.css per theme — files of the application, unchanged while it runs. */
+    private final Map<String, String> themeAssetHashes = new ConcurrentHashMap<>();
+
     public SiteFiles render(final SiteModel model) {
         final String theme = this.themeOf(model);
         final Template layout = this.engine.getTemplate("themes/" + theme + "/layout");
@@ -173,6 +180,29 @@ public class SiteRenderer {
             css.append("    --md-ref-typeface-plain: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;\n");
         }
         return css.append("}\n").toString();
+    }
+
+    /**
+     * Short hash of the stylesheets, appended as {@code ?v=} — browsers keep /assets/ for a week (Caddy), so a new
+     * design or a new version of the theme must come under a new address to be seen at once.
+     */
+    private String assetVersion(final SiteModel model) {
+        final String theme = this.themeOf(model);
+        final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
+                this.readAsset("design-system/css/tokens.css"), this.readAsset("themes/" + key + "/theme.css")));
+        return this.sha256(this.utf8(themeHash), this.utf8(this.designCss(model.design()))).substring(0, 12);
+    }
+
+    private String sha256(final byte[]... parts) {
+        try {
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            for (final byte[] part : parts) {
+                digest.update(part);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (final NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Logo from the design settings, if it is an uploaded image. */
@@ -269,6 +299,7 @@ public class SiteRenderer {
         final MediaFile logo = this.logo(model);
         final TemplateInstance instance = layout.instance()
                 .data("assetBase", mode.assetBase())
+                .data("assetVersion", this.assetVersion(model))
                 .data("edit", mode.edit())
                 .data("nav", model.design().nav())
                 .data("showName", model.design().showName() || logo == null)

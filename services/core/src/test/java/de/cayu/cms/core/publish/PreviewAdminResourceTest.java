@@ -51,7 +51,7 @@ class PreviewAdminResourceTest {
         // empty optional field is rendered so it can be filled in
         assertThat(html).contains("<p class=\"cayu-hero__lead\" data-cayu-field=\"text\"></p>");
         assertThat(html).contains("data-cayu-field=\"items[0].title\">Karte A</h2>");
-        assertThat(html).contains("href=\"/api/admin/preview/assets/theme.css\"");
+        assertThat(html).contains("href=\"/api/admin/preview/assets/theme.css?v=");
     }
 
     @Test

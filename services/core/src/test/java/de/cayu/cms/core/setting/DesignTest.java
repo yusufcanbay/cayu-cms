@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")
@@ -65,7 +67,27 @@ class DesignTest {
                 .contains("--md-ref-typeface-plain: system-ui");
         final String html = this.read("404.html");
         assertThat(html).contains("<body class=\"cayu-body cayu-nav-side\">");
-        assertThat(html).contains("href=\"/assets/design.css\"");
+        assertThat(html).contains("href=\"/assets/design.css?v=");
+    }
+
+    @Test
+    void stylesheetsComeUnderANewAddressWhenTheDesignChanges() throws IOException {
+        this.save(Map.of("color", "blue", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(200);
+        final String blue = this.stylesheetVersion();
+        this.save(Map.of("color", "red", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(200);
+
+        // browsers keep /assets/ for a week — a new design must not wait for that
+        assertThat(this.stylesheetVersion()).isNotEqualTo(blue).matches("[0-9a-f]{12}");
+        assertThat(this.read("404.html")).contains("theme.css?v=" + this.stylesheetVersion() + "\"");
+    }
+
+    private String stylesheetVersion() throws IOException {
+        final Matcher version = Pattern.compile("design\\.css\\?v=([0-9a-f]+)\"")
+                .matcher(this.read("404.html"));
+        assertThat(version.find()).isTrue();
+        return version.group(1);
     }
 
     @Test

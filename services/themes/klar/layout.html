@@ -16,9 +16,9 @@
 {#for alternate in alternates}
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
 {/for}
-<link rel="stylesheet" href="{assetBase}design-system/css/tokens.css">
-<link rel="stylesheet" href="{assetBase}design.css">
-<link rel="stylesheet" href="{assetBase}theme.css">
+<link rel="stylesheet" href="{assetBase}design-system/css/tokens.css?v={assetVersion}">
+<link rel="stylesheet" href="{assetBase}design.css?v={assetVersion}">
+<link rel="stylesheet" href="{assetBase}theme.css?v={assetVersion}">
 </head>
 <body class="cayu-body cayu-nav-{nav}">
 <a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
