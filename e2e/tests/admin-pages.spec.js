@@ -4,6 +4,11 @@
 import { test, expect } from '@playwright/test';
 import { createPage, deletePage, uniqueSlug } from '../support/api.js';
 
+test('typedAdminAddressKeepsThePort', async ({ page, baseURL }) => {
+    await page.goto('/admin');
+    await expect(page).toHaveURL(new URL('/admin/pages', baseURL).href);
+});
+
 test('pageListShowsDemoPagesWithLanguagesAndHomePage', async ({ page }) => {
     await page.goto('/admin/');
     await expect(page).toHaveURL(/\/admin\/pages$/);

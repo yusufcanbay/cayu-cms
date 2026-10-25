@@ -8,7 +8,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.io.InputStream;
-import java.net.URI;
 
 /**
  * Serves admin/index.html for all client-side routes under /admin/* (e.g. a reload on /admin/pages).
@@ -19,10 +18,13 @@ public class AdminSpaFallbackResource {
 
     private static final String INDEX = "/META-INF/resources/admin/index.html";
 
-    /** /admin without trailing slash — the address people type. */
+    /**
+     * /admin without trailing slash — the address people type. A relative Location on purpose: an absolute one is
+     * built behind Caddy without the port (http://localhost/admin/ instead of :8480).
+     */
     @GET
     public Response root() {
-        return Response.seeOther(URI.create("/admin/")).build();
+        return Response.status(Response.Status.SEE_OTHER).header("Location", "/admin/").build();
     }
 
     @GET
