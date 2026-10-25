@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.is;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
@@ -61,6 +62,18 @@ class PreviewAdminResourceTest {
 
         final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/ohne-marker/index.html"));
         assertThat(html).doesNotContain("data-cayu").doesNotContain("cayu-edit-block").doesNotContain("cayu-hero__lead");
+    }
+
+    @Test
+    void previewServesMediaOriginalAndVersions() throws Exception {
+        final String id = given().multiPart("file", "bild.png", TestImages.png(TestImages.redBlue(1000, 500)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+
+        given().when().get("/api/admin/preview/media/" + id + "/bild.jpg")
+                .then().statusCode(200).contentType("image/jpeg");
+        given().when().get("/api/admin/preview/media/" + id + "/bild-480.jpg")
+                .then().statusCode(200).contentType("image/jpeg");
+        given().when().get("/api/admin/preview/media/" + UUID.randomUUID() + "/bild.jpg").then().statusCode(404);
     }
 
     @Test

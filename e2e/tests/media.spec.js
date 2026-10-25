@@ -48,6 +48,8 @@ test('imageIsChosenInTheEditorAndPublishedWithSizesAndWebp', async ({ page, requ
         const picker = page.getByRole('dialog', { name: 'Bild auswählen' });
         await picker.getByLabel('Hochladen').setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: png(1200, 800) });
         await expect(frame.getByRole('button', { name: 'Bild ändern' })).toBeVisible();
+        // the image really loads in the editor preview (not just its alt text)
+        await expect.poll(() => frame.getByRole('button', { name: 'Bild ändern' }).evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
         mediaId = (await findMediaByName(`${name}.jpg`)).id;
         expect((await loadPage(created.id)).content.blocks[0].data.image).toBe(mediaId);
 

@@ -5,6 +5,7 @@ import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.SiteModelLoader;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
@@ -78,11 +79,12 @@ public class PreviewAdminResource {
     /** Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version. */
     @GET
     @Path("/media/{id}/{name}")
-    @WithSession
     public Uni<Response> media(@PathParam("id") final UUID id, @PathParam("name") final String name) {
         final Matcher variant = VARIANT.matcher(name);
         final Integer width = variant.matches() ? Integer.valueOf(variant.group(1)) : null;
-        return this.mediaRepository.findById(id)
+        // the session is closed before the file is looked up on a worker thread (a reactive session must close on
+        // the thread that opened it)
+        return Panache.withSession(() -> this.mediaRepository.findById(id))
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(medium -> this.mediaStorage.file(id, width)
