@@ -25,6 +25,9 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew :services:core:build -x te
 # 3) runtime: JRE + libwebp (WebP versions of uploaded images, see WebpEncoder)
 FROM eclipse-temurin:25-jre
 
+# marks the image, so scripts/docker.sh can remove its own old versions after a build (and nothing else)
+LABEL org.opencontainers.image.title="cayu-core"
+
 RUN apt-get update && apt-get install -y --no-install-recommends libwebp7 && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /deployments

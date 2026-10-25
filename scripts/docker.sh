@@ -34,14 +34,30 @@ case "${1:-up}" in
         "${COMPOSE[@]}" up -d --build
         # Caddy keeps its config until restarted (admin API is off) — pick up Caddyfile changes
         "${COMPOSE[@]}" restart caddy >/dev/null
-        sleep 8
-        if "${COMPOSE[@]}" logs --tail 50 core 2>&1 | grep -q FlywayValidateException; then
-            echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
-            exit 1
-        fi
-        if "${COMPOSE[@]}" ps core --format '{{.Status}}' | grep -q Restarting; then
-            echo "core startet nicht:" >&2
-            "${COMPOSE[@]}" logs --tail 80 core 2>&1 | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2
+        # old versions of the core image (left without a name by the build) take gigabytes after a while
+        docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
+        # wait until core has really started (or failed) — a container that restarts over and over looks "up" too
+        started=""
+        for _ in $(seq 1 45); do
+            log=$("${COMPOSE[@]}" logs --since 2m core 2>&1 || true)
+            if echo "$log" | grep -q "started in"; then
+                started=yes
+                break
+            fi
+            if echo "$log" | grep -q "Failed to start"; then
+                break
+            fi
+            sleep 2
+        done
+        if [ -z "$started" ]; then
+            if echo "$log" | grep -q FlywayValidateException; then
+                echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
+            elif echo "$log" | grep -q "No space left on device"; then
+                echo "core startet nicht: Der Speicher von Docker ist voll (docker system df zeigt, was Platz belegt)." >&2
+            else
+                echo "core startet nicht:" >&2
+                echo "$log" | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2
+            fi
             exit 1
         fi
         url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
