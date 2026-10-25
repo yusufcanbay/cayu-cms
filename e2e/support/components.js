@@ -1,0 +1,109 @@
+/*
+ * One page with every component of the core — each with its texts and media, components with a background in
+ * every background. Used for accessibility and "nothing from other servers" over all components and all palettes.
+ */
+import { createForm, createPageWith, deleteForm, deleteMedia, deletePage, publishPage, uniqueSlug, uploadMedia } from './api.js';
+import { png } from './images.js';
+import { phoneMp4, vtt } from './videos.js';
+import { adminToken } from './token.js';
+
+const BASE = process.env.E2E_URL ?? 'http://localhost:8480';
+const de = (text) => ({ de: text });
+
+/** Blocks per component type; a component missing here makes the tests fail until it is added. */
+function samples({ image, video, captions, form }) {
+    const card = (title) => ({ title: de(title), text: de('Kurz erklärt, was Sie erwartet.'), image, link: '/kontakt/' });
+    const member = (name) => ({ name, role: de('Fachärztin'), text: de('Seit 2010 in der Praxis.'), image });
+    return {
+        'hero': [
+            { data: { heading: de('Willkommen in der Praxis'), text: de('Wir sind für Sie da.'), image, alt: de('Empfang der Praxis'),
+                buttonLabel: de('Termin vereinbaren'), buttonLink: '/kontakt/' }, options: { background: 'primary' } },
+            { data: { heading: de('Hero auf hellem Grund'), text: de('Zweite Variante.'), buttonLabel: de('Mehr'),
+                buttonLink: '/kontakt/' }, options: { background: 'surface', align: 'center' } },
+        ],
+        'heading': [{ data: { text: de('Zwischenüberschrift'), level: 2 } }],
+        'text': [{ data: { text: de('<p>Ein Absatz mit <strong>fettem</strong> Text und einem <a href="/kontakt/">Link</a>.</p><ul><li>Eins</li><li>Zwei</li></ul>') } }],
+        'button': [
+            { data: { label: de('Primärer Knopf'), link: '/kontakt/' }, options: { style: 'primary' } },
+            { data: { label: de('Sekundärer Knopf'), link: '/kontakt/' }, options: { style: 'secondary', align: 'center' } },
+        ],
+        'image': [{ data: { image, alt: de('Wartezimmer'), caption: de('Unser Wartezimmer') }, options: { width: 'normal' } }],
+        'text-image': [
+            { data: { heading: de('Text und Bild'), text: de('<p>Text neben einem Bild.</p>'), image, alt: de('Behandlungsraum') },
+                options: { imagePosition: 'left', background: 'surface' } },
+            { data: { heading: de('Auf Akzentgrund'), text: de('<p>Mit <a href="/kontakt/">Link</a>.</p>'), image, alt: de('Labor') },
+                options: { imagePosition: 'right', background: 'accent' } },
+        ],
+        'cards': [
+            { data: { heading: de('Leistungen'), items: [card('Vorsorge'), card('Impfungen'), card('Labor')] }, options: { columns: 3, background: 'surface' } },
+            { data: { heading: de('Auf Akzentgrund'), items: [card('Hausbesuche'), card('Beratung')] }, options: { columns: 2, background: 'accent' } },
+        ],
+        'call-to-action': [
+            { data: { heading: de('Termin gewünscht?'), text: de('Rufen Sie uns an.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'accent' } },
+            { data: { heading: de('Auf Primärgrund'), text: de('Zweite Variante.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'primary' } },
+        ],
+        'contact-box': [{ data: { heading: de('Kontakt'), name: 'Hausarztpraxis Dr. Muster', street: 'Lindenstraße 12',
+            postalCode: '12345', city: 'Musterstadt', phone: '+49 30 1234567', email: 'praxis@example.org', note: de('Bitte vorher anrufen.') } }],
+        'opening-hours': [{ data: { heading: de('Sprechzeiten'), days: [
+            { day: 'mon', from: '08:00', to: '12:00', from2: '14:00', to2: '18:00' }, { day: 'fri', from: '08:00', to: '12:00' }],
+            note: de('Termine nach Vereinbarung.') } }],
+        'divider': [{ options: { style: 'line', spacing: 'medium' } }, { options: { style: 'space', spacing: 'large' } }],
+        'faq': [
+            { data: { heading: de('Häufige Fragen'), items: [{ question: de('Brauche ich einen Termin?'), answer: de('Ja, bitte.') }] }, options: { background: 'surface' } },
+            { data: { heading: de('Auf Akzentgrund'), items: [{ question: de('Gibt es Parkplätze?'), answer: de('Direkt vor dem Haus.') }] }, options: { background: 'accent' } },
+        ],
+        'quote': [
+            { data: { text: de('Sehr freundliches Team.'), author: de('Maria K.'), rating: 5 }, options: { background: 'surface' } },
+            { data: { text: de('Immer gut beraten.'), author: de('Jonas B.'), rating: 4 }, options: { background: 'accent' } },
+        ],
+        'team': [
+            { data: { heading: de('Unser Team'), members: [member('Dr. Anna Muster'), { name: 'Ben Beispiel', role: de('Praxismanagement') }] }, options: { columns: 3, background: 'surface' } },
+            { data: { heading: de('Auf Akzentgrund'), members: [member('Dr. Cem Yilmaz')] }, options: { columns: 2, background: 'accent' } },
+        ],
+        'gallery': [{ data: { heading: de('Einblicke'), images: [{ image, alt: de('Flur'), caption: de('Der Flur') }, { image }] }, options: { columns: 3 } }],
+        'latest-posts': [
+            { data: { heading: de('Aktuelles') }, options: { count: 3, background: 'surface' } },
+            { data: { heading: de('Auf Akzentgrund') }, options: { count: 3, background: 'accent' } },
+        ],
+        'video': [{ data: { video, poster: image, captions: de(captions), title: de('So läuft die Sprechstunde'),
+            transcript: de('Frau Dr. Muster begrüßt Sie am Empfang.') }, options: { width: 'normal' } }],
+        'map': [{ data: { heading: de('Anfahrt'), address: 'Lindenstraße 12, 12345 Musterstadt', map: image, lat: 52.52, lon: 13.405,
+            mapAddress: 'Lindenstraße 12, 12345 Musterstadt' } }],
+        'form': [{ data: { heading: de('Schreiben Sie uns'), form } }],
+    };
+}
+
+async function componentTypes() {
+    const response = await fetch(BASE + '/api/admin/components', { headers: { Authorization: `Bearer ${adminToken()}` } });
+    return (await response.json()).map(component => component.type);
+}
+
+/** Creates and publishes the page; `missing` = component types without a sample (must stay empty). */
+export async function createAllComponentsPage() {
+    const name = uniqueSlug('e2e-alle');
+    const media = [
+        await uploadMedia(`${name}.png`, png(1200, 800, [60, 120, 160]), { de: 'Praxisbild' }),
+        await uploadMedia(`${name}.mp4`, phoneMp4(), {}, 'video/mp4'),
+        await uploadMedia(`${name}.vtt`, vtt('Willkommen in der Praxis.'), {}, 'text/vtt'),
+    ];
+    const form = await createForm({ name: `E2E ${name}`, recipientEmail: 'e2e@example.org', definition: { fields: [
+        { id: 'name', type: 'text', label: de('Ihr Name'), required: true, autocomplete: 'name' },
+        { id: 'email', type: 'email', label: de('E-Mail'), required: true, autocomplete: 'email' },
+        { id: 'message', type: 'textarea', label: de('Nachricht'), required: true },
+    ] } });
+    const byType = samples({ image: media[0].id, video: media[1].id, captions: media[2].id, form: form.id });
+    // the hero first: it carries the page's h1
+    const types = (await componentTypes()).sort((a, b) => (b === 'hero') - (a === 'hero'));
+    const blocks = types.flatMap(type => (byType[type] ?? []).map((block, index) => ({ type, id: `${type}-${index}`, ...block })));
+    const page = await createPageWith(name, { de: { title: 'Alle Komponenten' } }, blocks);
+    await publishPage(page.id);
+    return { page, media, form, path: `/${name}/`, missing: types.filter(type => !byType[type]) };
+}
+
+export async function removeAllComponentsPage({ page, media, form }) {
+    await deletePage(page.id);
+    await deleteForm(form.id);
+    for (const medium of media) {
+        await deleteMedia(medium.id);
+    }
+}

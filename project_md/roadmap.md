@@ -59,8 +59,8 @@ Stand: 2026-10-24
 - [x] Docker Compose: Caddy + core + PostgreSQL, Sicherheits-Header, Admin nur aus privaten Netzen (lokal getestet)
 - [x] Ein-Befehl-Installation für Server (`scripts/install.sh`: HTTPS über Let's Encrypt, SMTP, Schlüssel, Admin-Zugriff schaltbar)
 - [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain)
-- [ ] CSP/Security-Header, E2E-Test „keine externen Ressourcen“
-- [ ] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten, Admin
+- [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
+- [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
 - [ ] Editor-Hilfen: Alt-Text-Pflicht, Warnung bei Überschriften-Sprüngen und schwachem Kontrast
 - [ ] Protokoll im Admin anzeigen (audit_event)
 

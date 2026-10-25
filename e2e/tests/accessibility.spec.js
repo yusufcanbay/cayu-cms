@@ -51,7 +51,20 @@ test('mediaMenuAndSettingsHaveNoAccessibilityViolations', async ({ page }) => {
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         found[path] = await violations(page);
     }
-    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [], '/admin/design': [], '/admin/users': [], '/admin/forms': [] });
+
+    // dialogs and sub-pages: a medium, a form
+    await page.goto('/admin/media');
+    await page.locator('.cayu-media-card').first().click();
+    await expect(page.getByRole('dialog', { name: 'Medium bearbeiten' })).toBeVisible();
+    found.mediaDialog = await violations(page);
+    await page.goto('/admin/forms');
+    await page.locator('.cayu-page-link').first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('.pf-spinner')).toHaveCount(0);
+    found.formEdit = await violations(page);
+
+    expect(found).toEqual({ '/admin/media': [], '/admin/menu': [], '/admin/settings': [], '/admin/design': [], '/admin/users': [], '/admin/forms': [],
+        mediaDialog: [], formEdit: [] });
 });
 
 test.describe('without sign-in', () => {
@@ -81,5 +94,19 @@ test('editorHasNoAccessibilityViolations', async ({ page }) => {
     await expect(page.getByRole('complementary').getByRole('listitem').first()).toBeVisible();
     found.versionsPanel = await violations(page);
 
-    expect(found).toEqual({ editor: [], blockPanel: [], versionsPanel: [] });
+    await page.getByRole('button', { name: 'Seite', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Seite', level: 2 })).toBeVisible();
+    found.pagePanel = await violations(page);
+
+    await page.getByRole('button', { name: 'Komponente einfügen' }).click();
+    const addDialog = page.getByRole('dialog', { name: 'Komponente einfügen' });
+    await expect(addDialog).toBeVisible();
+    found.addBlockDialog = await violations(page);
+    await addDialog.getByRole('button', { name: 'Abbrechen' }).click();
+
+    await frame.locator('.cayu-edit-media').first().click();
+    await expect(page.getByRole('dialog', { name: /auswählen$/ })).toBeVisible();
+    found.mediaPicker = await violations(page);
+
+    expect(found).toEqual({ editor: [], blockPanel: [], versionsPanel: [], pagePanel: [], addBlockDialog: [], mediaPicker: [] });
 });

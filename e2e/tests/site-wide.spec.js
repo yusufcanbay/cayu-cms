@@ -1,10 +1,17 @@
 /*
- * Menu (main menu, footer) and website settings. Every test puts the demo state back.
+ * Menu (main menu, footer) and website settings, every palette with every component. Every test puts the demo state
+ * back. One file on purpose: the site-wide project runs the tests of a file one after another — two files would
+ * change the design at the same time.
  */
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
 import { deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite, uniqueSlug } from '../support/api.js';
 
 test.describe.configure({ mode: 'serial' });
+
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const PALETTES = ['blue', 'indigo', 'violet', 'purple', 'pink', 'red', 'orange', 'amber', 'brown', 'olive', 'green', 'teal', 'cyan', 'slate'];
 
 test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) => {
     const before = await loadMenu('FOOTER');
@@ -93,7 +100,6 @@ test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
 });
 
 test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => {
-    const { default: AxeBuilder } = await import('@axe-core/playwright');
     const before = await loadDesign();
     const found = {};
     try {
@@ -102,7 +108,7 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
             for (const [device, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
                 await page.setViewportSize(viewport);
                 await page.goto('/kontakt/');
-                const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+                const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
                 found[`${nav}-${device}`] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
                 // the menu can always be reached: as a list or behind the menu button
                 const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
@@ -137,5 +143,30 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
         await deletePage((await findPageBySlug(slug)).id);
     } finally {
         await saveMenu('MAIN', before.filter((item) => !item.labels.de?.startsWith('E2E')));
+    }
+});
+
+
+test('everyPaletteIsAccessibleWithEveryComponent', async ({ page }) => {
+    test.setTimeout(180_000);
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        const found = {};
+        const primaries = new Set();
+        for (const color of PALETTES) {
+            await saveDesign({ ...before, color });
+            await page.goto(setup.path);
+            await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
+            primaries.add(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim()));
+            const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+            found[color] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+        }
+        expect(found).toEqual(Object.fromEntries(PALETTES.map(color => [color, []])));
+        // guard: the browser really showed each palette (not a cached stylesheet)
+        expect(primaries.size).toBe(PALETTES.length);
+    } finally {
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
     }
 });
