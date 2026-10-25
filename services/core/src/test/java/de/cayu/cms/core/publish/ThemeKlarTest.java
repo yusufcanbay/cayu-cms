@@ -89,13 +89,16 @@ class ThemeKlarTest {
                 "items", List.of(
                         Map.of("title", Map.of("de", "Vorsorge"), "text", Map.of("de", "Check-up ab 35")),
                         Map.of("title", Map.of("de", "Impfungen"), "link", "/impfungen/",
-                                "linkLabel", Map.of("de", "Mehr erfahren")))))));
+                                "linkLabel", Map.of("de", "Mehr erfahren")),
+                        Map.of("title", Map.of("de", "Labor"), "link", "/labor/"))))));
 
         assertThat(html).contains("<ul class=\"cayu-cards cayu-cards--3\" role=\"list\">");
         assertThat(html).contains("<h2 class=\"cayu-heading\">Leistungen</h2>");
         assertThat(html).contains("<h3 class=\"cayu-card__title\">Vorsorge</h3>");
         assertThat(html).contains("<p class=\"cayu-card__text\">Check-up ab 35</p>");
         assertThat(html).contains("<a class=\"cayu-card__link\" href=\"/impfungen/\">Mehr erfahren</a>");
+        // without own link text the card's title (a link always needs a text)
+        assertThat(html).contains("<a class=\"cayu-card__link\" href=\"/labor/\">Labor</a>");
     }
 
     @Test
