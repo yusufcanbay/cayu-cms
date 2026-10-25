@@ -109,8 +109,9 @@ cayu-sidebar {
     font-weight: 600;
 }
 
+/* Hover lightens the active item: a darker state layer would drop the text below 4.5:1 contrast */
 .pf-nav__item--active:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) var(--md-sys-state-hover-opacity), var(--md-sys-color-secondary-container));
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 30%, var(--md-sys-color-secondary-container));
 }
 
 .pf-nav__label {

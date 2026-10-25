@@ -483,6 +483,11 @@ img, svg { display: block; max-width: 100%; }
     border-color: transparent;
 }
 
+/* Hover lightens a selected chip: a darker state layer would drop the text below 4.5:1 contrast */
+.pf-chip--selected:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 30%, var(--_container));
+}
+
 .pf-chip:disabled { cursor: default; opacity: 0.7; }
 
 /* ── Card ─────────────────────────────────────────────────────────────────── */
