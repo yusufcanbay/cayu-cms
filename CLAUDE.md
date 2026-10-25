@@ -57,7 +57,7 @@ CaYuCms/
 ├── services/
 │   ├── core/           → Quarkus-Service (Port 8090) — Content-API, Medien, Generator, Login
 │   ├── admin-gui/      → Verwaltung unter /admin (Vanilla JS + Rollup, lit-html, Vaadin-Router)
-│   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens), erstes: klar
+│   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens): klar, sanft und solide (bauen auf klar auf)
 │   └── design-system/  → Material Design 3: Tokens + Bausteine (übernommen von Praxisflow)
 ├── e2e/              → Playwright-Tests (Admin, Website, Barrierefreiheit mit axe-core)
 ├── docker/           → docker-compose.yml, Caddyfile, Dockerfile (baut admin-gui + core)

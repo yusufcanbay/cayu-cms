@@ -3,7 +3,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
-import { loadColors, loadDesign, loadHomePage, loadSite, saveDesign } from '../../settings/control/SettingsControl.js';
+import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
@@ -11,13 +11,14 @@ const CORNERS = ['rounded', 'soft', 'square'];
 const FONTS = ['roboto', 'system'];
 
 /**
- * Look of the website: colour palette (all checked for contrast), navigation, corners, font, logo — with a preview
+ * Look of the website: theme, colour palette (all checked for contrast), navigation, corners, font, logo — with a preview
  * of the home page. Native radio buttons, so arrow keys and screen readers work without extra code.
  */
 class DesignPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, design: null, colors: [], site: null, previewPage: null, saving: false, message: null, error: null };
+        this.state = { loading: true, design: null, colors: [], themes: [], site: null, previewPage: null, saving: false, message: null,
+            error: null };
     }
 
     connectedCallback() {
@@ -31,9 +32,10 @@ class DesignPage extends BaseElement {
     }
 
     async _load() {
-        const [design, colors, site, home, pages] = await Promise.all([loadDesign(), loadColors(), loadSite(), loadHomePage(), loadPages()]);
+        const [design, colors, themes, site, home, pages] = await Promise.all([loadDesign(), loadColors(), loadThemes(), loadSite(),
+            loadHomePage(), loadPages()]);
         const previewPage = pages.find(page => page.id === home.pageId) ?? pages[0] ?? null;
-        this._set({ loading: false, design, colors, site, previewPage });
+        this._set({ loading: false, design, colors, themes, site, previewPage });
         await this._refreshPreview();
     }
 
@@ -83,7 +85,7 @@ class DesignPage extends BaseElement {
     }
 
     view() {
-        const { loading, design, colors, previewPage, saving, message, error } = this.state;
+        const { loading, design, colors, themes, previewPage, saving, message, error } = this.state;
         if (loading) {
             return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
         }
@@ -96,6 +98,18 @@ class DesignPage extends BaseElement {
                     </div>
                     <div aria-live="polite">${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}</div>
                     ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.theme')}</legend>
+                        <div class="cayu-choices cayu-choices--theme">
+                            ${this._radios('theme', themes, design.theme, (theme) => html`
+                                <span class="cayu-theme-sketch cayu-theme-sketch--${theme}" aria-hidden="true">
+                                    <span class="cayu-theme-sketch__bar"></span><span class="cayu-theme-sketch__card"></span>
+                                </span>
+                                <span class="cayu-choice__label">${get(`design.themes.${theme}.name`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.themes.${theme}.description`)}</span>`)}
+                        </div>
+                    </fieldset>
 
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.color')}</legend>

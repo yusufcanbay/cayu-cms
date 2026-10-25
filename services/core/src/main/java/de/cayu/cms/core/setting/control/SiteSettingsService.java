@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.publish.control.ThemeRegistry;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -40,7 +41,9 @@ public class SiteSettingsService {
     public static final String DESIGN = "design";
     private static final String FALLBACK_LANGUAGE = "de";
     private static final String FALLBACK_NAME = "CaYu CMS";
-    private static final String DEFAULT_THEME = "klar";
+
+    @Inject
+    ThemeRegistry themeRegistry;
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -93,7 +96,6 @@ public class SiteSettingsService {
         value.put("defaultLanguage", dto.defaultLanguage());
         value.set("languages", this.objectMapper.valueToTree(languages));
         value.set("easyLanguages", this.objectMapper.valueToTree(easy));
-        value.put("theme", dto.theme() != null ? dto.theme() : DEFAULT_THEME);
         return this.save(SITE, value).map(this::toSiteDto);
     }
 
@@ -102,11 +104,17 @@ public class SiteSettingsService {
         return this.siteSettingRepository.findById(DESIGN).map(this::toDesign);
     }
 
-    /** Palette must exist; a logo must be an uploaded image. */
+    /** Palette and theme must exist; a logo must be an uploaded image. */
     @WithTransaction
-    public Uni<DesignDto> saveDesign(final DesignDto dto) {
+    public Uni<DesignDto> saveDesign(final DesignDto given) {
+        // without a theme: the default one
+        final DesignDto dto = given.theme() != null ? given : new DesignDto(given.color(), given.corners(), given.font(),
+                given.nav(), given.logoId(), given.showName(), ThemeRegistry.DEFAULT_THEME);
         if (!paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
+        }
+        if (!this.themeRegistry.exists(dto.theme())) {
+            throw ApiErrors.badRequest("design.unknownTheme");
         }
         final Uni<Void> check = dto.logoId() == null ? Uni.createFrom().voidItem()
                 : this.mediaRepository.findById(dto.logoId())
@@ -139,7 +147,9 @@ public class SiteSettingsService {
                 this.choice(value, "font", "^(roboto|system)$", fallback.font()),
                 this.choice(value, "nav", "^(top|centered|side|hamburger)$", fallback.nav()),
                 logoId,
-                value.has("showName") ? value.get("showName").asBoolean(true) : fallback.showName());
+                value.has("showName") ? value.get("showName").asBoolean(true) : fallback.showName(),
+                this.themeRegistry.exists(this.choice(value, "theme", null, fallback.theme()))
+                        ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme());
     }
 
     private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {
@@ -220,9 +230,8 @@ public class SiteSettingsService {
         final SiteLanguages languages = this.toLanguages(setting);
         final JsonNode value = setting != null ? setting.getValue() : null;
         final String name = value != null && value.hasNonNull("name") ? value.get("name").asText() : FALLBACK_NAME;
-        final String theme = value != null && value.hasNonNull("theme") ? value.get("theme").asText() : DEFAULT_THEME;
         return new SiteSettingsDto(name, languages.defaultLanguage(), languages.languages(),
-                languages.languages().stream().filter(languages.easyLanguages()::contains).toList(), theme);
+                languages.languages().stream().filter(languages.easyLanguages()::contains).toList());
     }
 
     private UUID homePageId(final SiteSetting setting) {

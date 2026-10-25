@@ -2,6 +2,7 @@ package de.cayu.cms.core.setting;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 
@@ -122,6 +123,37 @@ class DesignTest {
                 "nav", "top", "showName", true));
         withPdf.put("logoId", pdfId);
         this.save(withPdf).then().statusCode(400).body("code", is("design.logoNotAnImage"));
+    }
+
+    @Test
+    void themeBuildsOnKlarAndBringsOnlyItsOwnStyles() throws IOException {
+        given().when().get(DESIGN + "/themes").then().statusCode(200).body("", contains("klar", "sanft", "solide"));
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "teal", "corners", "rounded", "font", "roboto",
+                "nav", "top", "showName", true));
+        design.put("theme", "solide");
+        this.save(design).then().statusCode(200).body("theme", is("solide"));
+
+        // the stylesheet of klar, then what solide changes; the pages use klar's templates
+        final String css = this.read("assets/theme.css");
+        assertThat(css).contains("Theme \"Klar\"").contains("Theme \"Solide\"");
+        assertThat(css.indexOf("Theme \"Klar\"")).isLessThan(css.indexOf("Theme \"Solide\""));
+        assertThat(this.read("404.html")).contains("<header class=\"cayu-header\">");
+        given().when().get("/api/admin/preview/assets/theme.css").then().statusCode(200)
+                .body(containsString("Theme \"Solide\""));
+
+        // without a theme in the request: the default one
+        design.remove("theme");
+        this.save(design).then().statusCode(200).body("theme", is("klar"));
+    }
+
+    @Test
+    void unknownThemesAreRefused() {
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "blue", "corners", "rounded", "font", "roboto",
+                "nav", "top", "showName", true));
+        design.put("theme", "gibt-es-nicht");
+        this.save(design).then().statusCode(400).body("code", is("design.unknownTheme"));
+        design.put("theme", "../klar");
+        this.save(design).then().statusCode(400);
     }
 
     @Test

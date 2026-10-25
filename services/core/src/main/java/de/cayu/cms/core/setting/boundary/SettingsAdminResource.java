@@ -1,5 +1,6 @@
 package de.cayu.cms.core.setting.boundary;
 
+import de.cayu.cms.core.publish.control.ThemeRegistry;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -27,6 +28,9 @@ import java.util.Map;
 @Consumes(MediaType.APPLICATION_JSON)
 @RolesAllowed(Role.ADMIN_NAME)
 public class SettingsAdminResource {
+
+    @Inject
+    ThemeRegistry themeRegistry;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -58,6 +62,14 @@ public class SettingsAdminResource {
     @Path("/design")
     public Uni<DesignDto> saveDesign(@NotNull @Valid final DesignDto dto) {
         return this.siteSettingsService.saveDesign(dto).call(this.siteGenerator::generate);
+    }
+
+    /** Themes that come with CaYu, the default first. */
+    @GET
+    @Path("/design/themes")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
+    public List<String> getThemes() {
+        return this.themeRegistry.ids();
     }
 
     /** Keys of the checked colour palettes, in display order. */

@@ -6,7 +6,8 @@ import jakarta.validation.constraints.Pattern;
 import java.util.UUID;
 
 /**
- * Look of the website. {@code color} = key of a checked palette ({@code design-system/css/colors/<key>.css}).
+ * Look of the website. {@code color} = key of a checked palette ({@code design-system/css/colors/<key>.css}),
+ * {@code theme} = one of the themes that come with CaYu (missing: the default one).
  */
 public record DesignDto(
         @NotNull @Pattern(regexp = "^[a-z]{2,20}$") String color,
@@ -14,8 +15,9 @@ public record DesignDto(
         @NotNull @Pattern(regexp = "^(roboto|system)$") String font,
         @NotNull @Pattern(regexp = "^(top|centered|side|hamburger)$") String nav,
         UUID logoId,
-        boolean showName
+        boolean showName,
+        @Pattern(regexp = "^[a-z0-9-]{1,50}$") String theme
 ) {
 
-    public static final DesignDto DEFAULT = new DesignDto("blue", "rounded", "roboto", "top", null, true);
+    public static final DesignDto DEFAULT = new DesignDto("blue", "rounded", "roboto", "top", null, true, "klar");
 }

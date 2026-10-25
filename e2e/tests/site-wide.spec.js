@@ -11,6 +11,7 @@ import { deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign,
 test.describe.configure({ mode: 'serial' });
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const THEMES = ['klar', 'sanft', 'solide'];
 const PALETTES = ['blue', 'indigo', 'violet', 'purple', 'pink', 'red', 'orange', 'amber', 'brown', 'olive', 'green', 'teal', 'cyan', 'slate'];
 
 test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) => {
@@ -147,26 +148,64 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
 });
 
 
-test('everyPaletteIsAccessibleWithEveryComponent', async ({ page }) => {
-    test.setTimeout(180_000);
+test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }) => {
+    test.setTimeout(420_000);
     const before = await loadDesign();
     const setup = await createAllComponentsPage();
     try {
         const found = {};
-        const primaries = new Set();
-        for (const color of PALETTES) {
-            await saveDesign({ ...before, color });
+        for (const theme of THEMES) {
+            const primaries = new Set();
+            for (const color of PALETTES) {
+                await saveDesign({ ...before, theme, color });
+                await page.goto(setup.path);
+                await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
+                primaries.add(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim()));
+                found[`${theme}/${color}`] = await violations(page);
+            }
+            // guard: the browser really showed each palette (not a cached stylesheet)
+            expect(primaries.size, theme).toBe(PALETTES.length);
+
+            // on the phone, with the menu open (the header looks different in every theme)
+            await page.setViewportSize({ width: 390, height: 844 });
             await page.goto(setup.path);
-            await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
-            primaries.add(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim()));
-            const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-            found[color] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+            await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).click();
+            found[`${theme}/phone`] = await violations(page);
+            await page.setViewportSize({ width: 1280, height: 720 });
         }
-        expect(found).toEqual(Object.fromEntries(PALETTES.map(color => [color, []])));
-        // guard: the browser really showed each palette (not a cached stylesheet)
-        expect(primaries.size).toBe(PALETTES.length);
+        const expected = {};
+        THEMES.forEach(theme => {
+            PALETTES.forEach(color => { expected[`${theme}/${color}`] = []; });
+            expected[`${theme}/phone`] = [];
+        });
+        expect(found).toEqual(expected);
     } finally {
         await saveDesign(before);
         await removeAllComponentsPage(setup);
+    }
+});
+
+async function violations(page) {
+    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+    return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+}
+
+test('themeIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) => {
+    const before = await loadDesign();
+    try {
+        await page.goto('/admin/design');
+        await expect(page.getByRole('radio', { name: /^Klar/ })).toBeChecked();
+        await page.locator('label', { hasText: 'Solide' }).click();
+        await expect(page.getByRole('radio', { name: /^Solide/ })).toBeChecked();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+
+        const css = await (await request.get('/assets/theme.css')).text();
+        expect(css).toContain('Theme "Solide"');
+        await page.goto('/');
+        const header = await page.locator('.cayu-header').evaluate(el => getComputedStyle(el).borderBottomWidth);
+        expect(header).toBe('4px');
+    } finally {
+        await saveDesign(before);
     }
 });

@@ -1,0 +1,134 @@
+/*
+ * Theme "Sanft" — warm and friendly, for practices, associations and cafés. Builds on "klar" and says only what
+ * differs: soft tinted surfaces, round shapes, headings in a serif font of the device (nothing is loaded from
+ * elsewhere), cards with a gentle shadow instead of a line. Only design-system tokens and M3 colour pairs
+ * (container + on-container), so text contrast stays WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface-container-low);
+}
+
+.cayu-header {
+    background: var(--md-sys-color-surface);
+    border-bottom: 0;
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+/* Headings: a warm serif of the device — Palatino/Iowan on Apple, Book Antiqua/Georgia on Windows */
+.cayu-header__name,
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading,
+.cayu-card__title,
+.cayu-team__name,
+.cayu-post__title,
+.cayu-quote__text {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading {
+    font-weight: 600;
+}
+
+.cayu-block {
+    padding-block: var(--pf-space-8);
+}
+
+.cayu-hero {
+    padding-block: var(--pf-space-16);
+}
+
+/* Backgrounds: soft containers instead of strong colour */
+.cayu-bg-surface {
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-bg-accent {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.cayu-bg-accent a:not(.cayu-button) {
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+/* subdued texts (role, author, caption …) are too weak on the coloured background — they take its text colour */
+.cayu-bg-accent .cayu-team__role,
+.cayu-bg-accent .cayu-quote__author,
+.cayu-bg-accent .cayu-image__caption,
+.cayu-bg-accent .cayu-gallery__caption,
+.cayu-bg-accent .cayu-page-date,
+.cayu-bg-accent .cayu-video__title,
+.cayu-bg-accent .cayu-form__required,
+.cayu-bg-accent .cayu-map__credit,
+.cayu-bg-primary .cayu-team__role,
+.cayu-bg-primary .cayu-quote__author {
+    color: inherit;
+}
+
+.cayu-bg-primary {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.cayu-bg-primary a:not(.cayu-button) {
+    color: var(--md-sys-color-on-primary-container);
+}
+
+/* on the soft primary container the strong button stands out */
+.cayu-bg-primary .cayu-button--inverse {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+/* Cards and boxes: no line, a soft shadow, rounder */
+.cayu-card,
+.cayu-post {
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-large);
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-hero__image,
+.cayu-gallery__image,
+.cayu-map__image {
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-image--full img {
+    border-radius: 0;
+}
+
+/* people round, like a portrait */
+.cayu-team__image {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+.cayu-faq__item {
+    border-bottom: 0;
+    margin-bottom: var(--pf-space-2);
+    padding-inline: var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-quote__text {
+    font-style: italic;
+}
+
+.cayu-footer {
+    background: var(--md-sys-color-surface-container);
+    border-top: 0;
+}

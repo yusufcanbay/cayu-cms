@@ -46,15 +46,13 @@ import java.util.stream.Collectors;
 
 /**
  * Loads the published state of the site into a detached {@link SiteModel}: every published page in every
- * language view it is published in, plus all media. Settings: {@code site} (see {@link SiteSettingsService},
- * optional {@code theme}, default {@value #DEFAULT_THEME}) and
- * {@code homePage = {"pageId": "..."}}.
+ * language view it is published in, plus all media. Settings: {@code site} (see {@link SiteSettingsService}),
+ * {@code design} (palette, theme …) and {@code homePage = {"pageId": "..."}}.
  */
 @ApplicationScoped
 public class SiteModelLoader {
 
     private static final String FALLBACK_NAME = "CaYu CMS";
-    public static final String DEFAULT_THEME = "klar";
 
     @Inject
     PageRepository pageRepository;
@@ -194,8 +192,7 @@ public class SiteModelLoader {
                     medium.getAltTexts()));
         }
         final String name = this.text(site, "name");
-        final String theme = this.text(site, "theme");
-        return new SiteModel(sequence, theme != null ? theme : DEFAULT_THEME, name != null ? name : FALLBACK_NAME,
+        return new SiteModel(sequence, this.siteSettingsService.toDesign(settings.design()).theme(), name != null ? name : FALLBACK_NAME,
                 languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
                 this.siteSettingsService.toDesign(settings.design()),
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),

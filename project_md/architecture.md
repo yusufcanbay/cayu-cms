@@ -82,13 +82,19 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 
 ### services/themes
 
-- Ein Theme = Ordner `services/themes/<id>/` mit `layout.html`, `blocks/<komponente>.html`, `theme.css`
-  (nur Tokens), `theme.json` (id, unterstützte Komponenten).
-- Der Build kopiert Templates nach `templates/themes/<id>/` und CSS nach `site-assets/themes/<id>/` in core.
-- Auswahl über `site.theme` (Standard `klar`); unbekanntes Theme → `klar`.
+- Ein Theme = Ordner `services/themes/<id>/` mit `layout.html`, `search.html`, `blocks/<komponente>.html`,
+  `theme.css` (nur Tokens), `theme.json`; alle Themes stehen in `services/themes/index.json` (`ThemeRegistry`).
+- **Aufbauen auf einem anderen Theme**: `"base": "klar"` in `theme.json` — das Theme bringt dann nur, was anders ist.
+  Fehlende Vorlagen kommen vom Basis-Theme, `assets/theme.css` = CSS der Basis + eigenes CSS. Nur eine Ebene.
+- Der Build kopiert Templates nach `templates/themes/<id>/`, CSS nach `site-assets/themes/<id>/` und
+  `index.json`/`theme.json` nach `themes/` in core.
+- Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes Theme wird abgelehnt bzw. → `klar`).
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
   läuft ohne JS über `<details>`.
-- Erstes Theme: **Klar** — alle Komponenten der Wellen 1 und 2.
+- **Klar** (ruhig, klare Linien — alle Komponenten), **Sanft** (warm: weiche Flächen, runde Formen, Serifen-
+  Überschriften aus dem System, Karten mit Schatten) und **Solide** (sachlich: dunkler Kopf und Fuß, gerade Kanten,
+  Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.
+- E2E prüft jedes Theme mit jeder der 14 Paletten und allen Komponenten (axe, auch Handy mit offenem Menü).
 
 ### services/design-system
 

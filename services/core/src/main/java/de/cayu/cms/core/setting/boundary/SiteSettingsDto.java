@@ -16,7 +16,6 @@ public record SiteSettingsDto(
         @NotBlank @Size(max = 100) String name,
         @NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String defaultLanguage,
         @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> languages,
-        @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> easyLanguages,
-        @Pattern(regexp = "^[a-z0-9-]{1,50}$") String theme
+        @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> easyLanguages
 ) {
 }

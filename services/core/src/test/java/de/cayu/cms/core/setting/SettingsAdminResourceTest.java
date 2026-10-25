@@ -33,8 +33,7 @@ class SettingsAdminResourceTest {
                 .then().statusCode(200)
                 .body("name", is("Tischlerei Holz"))
                 .body("languages", contains("de", "en"))
-                .body("easyLanguages", contains("de"))
-                .body("theme", is("klar"));
+                .body("easyLanguages", contains("de"));
 
         given().when().get("/api/admin/settings/site").then().statusCode(200).body("name", is("Tischlerei Holz"));
     }
@@ -47,10 +46,6 @@ class SettingsAdminResourceTest {
                 .then().statusCode(400).body("code", is("settings.easyLanguageNotEnabled"));
         given().contentType(ContentType.JSON)
                 .body(Map.of("name", "X", "defaultLanguage", "Deutsch"))
-                .when().put("/api/admin/settings/site")
-                .then().statusCode(400);
-        given().contentType(ContentType.JSON)
-                .body(Map.of("name", "X", "defaultLanguage", "de", "theme", "../etc"))
                 .when().put("/api/admin/settings/site")
                 .then().statusCode(400);
     }

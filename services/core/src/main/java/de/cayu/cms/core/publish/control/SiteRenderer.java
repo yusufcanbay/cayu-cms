@@ -80,7 +80,6 @@ public class SiteRenderer {
     /** Blog index: every post (the block itself offers 3, 6 or 9). */
     private static final int ALL_POSTS = 10_000;
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
-    private static final Pattern THEME_ID = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
     private static final int LOGO_WIDTH = 480;
@@ -129,6 +128,9 @@ public class SiteRenderer {
     ComponentRegistry componentRegistry;
 
     @Inject
+    ThemeRegistry themeRegistry;
+
+    @Inject
     ComponentValidator componentValidator;
 
     @Location("site/sitemap.xml")
@@ -139,7 +141,7 @@ public class SiteRenderer {
 
     public SiteFiles render(final SiteModel model) {
         final String theme = this.themeOf(model);
-        final Template layout = this.engine.getTemplate("themes/" + theme + "/layout");
+        final Template layout = this.template(theme, "layout");
         final Set<String> usedMedia = new LinkedHashSet<>();
         final Map<String, byte[]> files = new LinkedHashMap<>();
         for (final PageView page : model.pages()) {
@@ -160,7 +162,7 @@ public class SiteRenderer {
         for (final String asset : DESIGN_SYSTEM_ASSETS) {
             files.put("assets/" + asset, this.readAsset(asset));
         }
-        files.put("assets/theme.css", this.readAsset("themes/" + theme + "/theme.css"));
+        files.put("assets/theme.css", this.themeCss(theme));
         files.put("assets/" + SEARCH_SCRIPT, this.readAsset(SEARCH_SCRIPT));
         files.put("assets/design.css", this.utf8(this.designCss(model.design())));
         final MediaFile logo = this.logo(model);
@@ -200,7 +202,7 @@ public class SiteRenderer {
     private String assetVersion(final SiteModel model) {
         final String theme = this.themeOf(model);
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
-                this.readAsset("design-system/css/tokens.css"), this.readAsset("themes/" + key + "/theme.css"),
+                this.readAsset("design-system/css/tokens.css"), this.themeCss(key),
                 this.readAsset(SEARCH_SCRIPT)));
         return this.sha256(this.utf8(themeHash), this.utf8(this.designCss(model.design()))).substring(0, 12);
     }
@@ -227,18 +229,42 @@ public class SiteRenderer {
     /** One page as the editor shows it: same theme and templates, with edit markers, also for empty fields. */
     public String renderPreview(final SiteModel model, final PageView page) {
         final String theme = this.themeOf(model);
-        return this.renderPage(model, theme, this.engine.getTemplate("themes/" + theme + "/layout"), page,
+        return this.renderPage(model, theme, this.template(theme, "layout"), page,
                 new LinkedHashSet<>(), PREVIEW);
     }
 
     /** Theme from the settings if it exists, otherwise the default theme. */
     public String themeOf(final SiteModel model) {
         final String theme = model.theme();
-        if (THEME_ID.matcher(theme).matches() && this.engine.getTemplate("themes/" + theme + "/layout") != null) {
+        if (this.themeRegistry.exists(theme)) {
             return theme;
         }
-        Log.warnf("theme '%s' not found, using '%s'", theme, SiteModelLoader.DEFAULT_THEME);
-        return SiteModelLoader.DEFAULT_THEME;
+        Log.warnf("theme '%s' not found, using '%s'", theme, ThemeRegistry.DEFAULT_THEME);
+        return ThemeRegistry.DEFAULT_THEME;
+    }
+
+    /** {@code themes/<theme>/<name>}, else the same template of the theme it builds on; null if neither has it. */
+    private Template template(final String theme, final String name) {
+        final Template own = this.engine.getTemplate("themes/" + theme + "/" + name);
+        if (own != null) {
+            return own;
+        }
+        return this.themeRegistry.base(theme).map(base -> this.engine.getTemplate("themes/" + base + "/" + name)).orElse(null);
+    }
+
+    /** The theme's stylesheet — after the one of the theme it builds on, so it only needs to say what differs. */
+    public byte[] themeCss(final String theme) {
+        final byte[] own = this.readAsset("themes/" + theme + "/theme.css");
+        final Optional<String> base = this.themeRegistry.base(theme);
+        if (base.isEmpty()) {
+            return own;
+        }
+        final byte[] parent = this.readAsset("themes/" + base.get() + "/theme.css");
+        final byte[] combined = new byte[parent.length + 1 + own.length];
+        System.arraycopy(parent, 0, combined, 0, parent.length);
+        combined[parent.length] = '\n';
+        System.arraycopy(own, 0, combined, parent.length + 1, own.length);
+        return combined;
     }
 
     private String renderPage(final SiteModel model, final String theme, final Template layout, final PageView page,
@@ -349,7 +375,7 @@ public class SiteRenderer {
             final String type = block.path("type").asText();
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
             final Template template = schema.isPresent() && BLOCK_TYPE.matcher(type).matches()
-                    ? this.engine.getTemplate("themes/" + theme + "/blocks/" + type) : null;
+                    ? this.template(theme, "blocks/" + type) : null;
             if (template == null) {
                 Log.warnf("block type '%s' unknown or not supported by theme '%s', skipped (page %s)", type, theme,
                         page.path());
@@ -425,7 +451,7 @@ public class SiteRenderer {
      */
     private void renderBlogIndexes(final SiteModel model, final String theme, final Template layout,
                                    final Map<String, byte[]> files) {
-        final Template list = this.engine.getTemplate("themes/" + theme + "/blocks/" + LATEST_POSTS);
+        final Template list = this.template(theme, "blocks/" + LATEST_POSTS);
         if (list == null) {
             return;
         }
@@ -476,7 +502,7 @@ public class SiteRenderer {
     }
 
     private boolean hasSearch(final String theme) {
-        return this.engine.getTemplate("themes/" + theme + "/search") != null;
+        return this.template(theme, "search") != null;
     }
 
     /**
@@ -488,7 +514,7 @@ public class SiteRenderer {
         if (!this.hasSearch(theme)) {
             return;
         }
-        final Template search = this.engine.getTemplate("themes/" + theme + "/search");
+        final Template search = this.template(theme, "search");
         for (final String view : model.homeHrefs().keySet()) {
             final String language = Languages.base(view);
             final String path = this.paths(model).search(view);

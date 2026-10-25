@@ -35,7 +35,7 @@ dependencies {
 }
 
 // Design tokens + local fonts of the design system and the themes (services/themes/<theme>/) are copied into
-// core: templates → templates/themes/<theme>/, theme.css → site-assets/themes/<theme>/
+// core: templates → templates/themes/<theme>/, theme.css → site-assets/themes/<theme>/, theme.json → themes/<theme>/
 processResources {
     from('../design-system') {
         include 'css/tokens.css', 'css/colors/*.css', 'css/colors/index.json', 'fonts/*.woff2', 'fonts/OFL.txt'
@@ -48,6 +48,11 @@ processResources {
     from('../themes') {
         include '*/theme.css'
         into 'site-assets/themes'
+    }
+    // which themes there are, and which theme a theme builds on (theme.json "base")
+    from('../themes') {
+        include 'index.json', '*/theme.json'
+        into 'themes'
     }
 }
 

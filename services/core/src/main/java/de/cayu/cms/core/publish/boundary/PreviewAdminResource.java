@@ -2,7 +2,6 @@ package de.cayu.cms.core.publish.boundary;
 
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.control.MediaRepository;
-import de.cayu.cms.core.publish.control.SiteModelLoader;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.Panache;
@@ -64,11 +63,10 @@ public class PreviewAdminResource {
                             CONTENT_TYPES.get("css")).build());
         }
         if ("theme.css".equals(path)) {
-            return this.siteSettingsService.find(SiteSettingsService.SITE)
-                    .map(site -> site != null && site.getValue().hasNonNull("theme")
-                            ? site.getValue().get("theme").asText() : SiteModelLoader.DEFAULT_THEME)
-                    .map(theme -> theme.matches("^[a-z0-9-]{1,50}$") ? theme : SiteModelLoader.DEFAULT_THEME)
-                    .map(theme -> this.classpathAsset("themes/" + theme + "/theme.css", "css"));
+            // the chosen theme (known themes only — the design falls back otherwise), with the one it builds on
+            return this.siteSettingsService.find(SiteSettingsService.DESIGN)
+                    .map(design -> Response.ok(this.siteRenderer.themeCss(this.siteSettingsService.toDesign(design).theme()),
+                            CONTENT_TYPES.get("css")).build());
         }
         if (!DESIGN_SYSTEM_ASSET.matcher(path).matches()) {
             throw new NotFoundException();

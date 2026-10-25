@@ -305,6 +305,12 @@ export default {
     design: {
         title:       'Design',
         subtitle:    'So sieht Ihre Website aus. Alle Farben sind auf gute Lesbarkeit geprüft.',
+        theme:       'Stil',
+        themes: {
+            klar:   { name: 'Klar', description: 'Ruhig und übersichtlich, mit klaren Linien' },
+            sanft:  { name: 'Sanft', description: 'Warm und freundlich — für Praxen, Vereine, Cafés' },
+            solide: { name: 'Solide', description: 'Sachlich und modern — für Handwerk und Firmen' },
+        },
         color:       'Farbe',
         colorHint:   'Jede Farbe ergibt eine ganze, aufeinander abgestimmte Palette — immer mit ausreichendem Kontrast.',
         navigation:  'Navigation',
@@ -443,6 +449,7 @@ export default {
             inUse: 'Das Formular wird noch auf einer Seite verwendet.',
         },
         design: {
+            unknownTheme:   'Diesen Stil gibt es nicht.',
             unknownColor:   'Diese Farbe gibt es nicht.',
             logoNotAnImage: 'Als Logo geht nur ein Bild.',
         },

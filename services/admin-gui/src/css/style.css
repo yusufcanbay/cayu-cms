@@ -911,6 +911,63 @@ cayu-sidebar {
     cursor: pointer;
 }
 
+/* Theme sketches: header bar and a card, as each theme draws them */
+.cayu-choices--theme {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.cayu-theme-sketch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    height: 64px;
+    padding-bottom: var(--pf-space-2);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface);
+    overflow: hidden;
+}
+
+.cayu-theme-sketch__bar {
+    height: 14px;
+    background: var(--md-sys-color-surface-container-high);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-theme-sketch__card {
+    flex: 1;
+    margin-inline: var(--pf-space-3);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-lowest);
+}
+
+.cayu-theme-sketch--sanft {
+    background: var(--md-sys-color-surface-container-low);
+}
+
+.cayu-theme-sketch--sanft .cayu-theme-sketch__bar {
+    background: var(--md-sys-color-surface);
+    border-bottom: 0;
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+.cayu-theme-sketch--sanft .cayu-theme-sketch__card {
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-large);
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+.cayu-theme-sketch--solide .cayu-theme-sketch__bar {
+    background: var(--md-sys-color-inverse-surface);
+    border-bottom: 3px solid var(--md-sys-color-primary);
+}
+
+.cayu-theme-sketch--solide .cayu-theme-sketch__card {
+    border-top: 3px solid var(--md-sys-color-primary);
+    border-radius: 0;
+}
+
 .cayu-choice--selected {
     border: 2px solid var(--md-sys-color-primary);
 }

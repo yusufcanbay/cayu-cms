@@ -305,6 +305,12 @@ export default {
     design: {
         title:       'Design',
         subtitle:    'This is how your website looks. All colours are checked for good readability.',
+        theme:       'Style',
+        themes: {
+            klar:   { name: 'Klar (clear)', description: 'Calm and tidy, with clear lines' },
+            sanft:  { name: 'Sanft (gentle)', description: 'Warm and friendly — for practices, clubs, cafés' },
+            solide: { name: 'Solide (solid)', description: 'Factual and modern — for trades and companies' },
+        },
         color:       'Colour',
         colorHint:   'Every colour gives a whole matching palette — always with enough contrast.',
         navigation:  'Navigation',
@@ -443,6 +449,7 @@ export default {
             inUse: 'The form is still used on a page.',
         },
         design: {
+            unknownTheme:   'This style does not exist.',
             unknownColor:   'This colour does not exist.',
             logoNotAnImage: 'Only an image can be a logo.',
         },

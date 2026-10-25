@@ -106,7 +106,7 @@ def main():
     wait_for_core()
     call("PUT", "/api/admin/settings/site", {
         "name": "Hausarztpraxis Dr. Muster", "defaultLanguage": "de",
-        "languages": ["de", "en"], "easyLanguages": ["de"], "theme": "klar"})
+        "languages": ["de", "en"], "easyLanguages": ["de"]})
 
     post("grippeimpfung", {
         "de": {"slug": "grippeimpfung", "title": "Grippeimpfung ab sofort",

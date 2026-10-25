@@ -1,0 +1,110 @@
+/*
+ * Theme "Solide" — factual and modern, for trades and small companies. Builds on "klar" and says only what differs:
+ * dark header and footer, straight edges and clear lines, strong headings, a bar in the main colour as accent.
+ * Only design-system tokens and M3 colour pairs (inverse surface + inverse on-surface), so text contrast stays
+ * WCAG AA in every palette.
+ */
+
+/* Header and footer: dark, with a bar in the main colour */
+.cayu-header {
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    border-bottom: 4px solid var(--md-sys-color-primary);
+}
+
+.cayu-header a,
+.cayu-header summary,
+.cayu-header .cayu-nav__link,
+.cayu-header .cayu-languages__link,
+.cayu-header .cayu-search-link,
+.cayu-header .cayu-easy-link {
+    color: var(--md-sys-color-inverse-on-surface);
+}
+
+.cayu-header .cayu-nav__link[aria-current="page"],
+.cayu-header .cayu-search-link[aria-current="page"],
+.cayu-header .cayu-languages__link[aria-current="true"] {
+    color: var(--md-sys-color-inverse-primary);
+}
+
+.cayu-header .cayu-easy-link,
+.cayu-header .cayu-nav__toggle {
+    border-color: var(--md-sys-color-inverse-on-surface);
+}
+
+.cayu-header__name {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.cayu-footer {
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    border-top: 0;
+}
+
+.cayu-footer a,
+.cayu-footer .cayu-footer__link {
+    color: var(--md-sys-color-inverse-on-surface);
+}
+
+/* Headings: strong; the page title with a bar */
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading,
+.cayu-card__title,
+.cayu-team__name,
+.cayu-post__title {
+    font-weight: 700;
+}
+
+.cayu-page-title::after {
+    content: "";
+    display: block;
+    width: var(--pf-space-12);
+    height: 4px;
+    margin-top: var(--pf-space-3);
+    background: var(--md-sys-color-primary);
+}
+
+.cayu-bg-accent {
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+}
+
+/* Straight edges: buttons, cards, images */
+.cayu-button,
+.cayu-easy-link,
+.cayu-nav__toggle {
+    border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.cayu-button {
+    font-weight: 700;
+}
+
+.cayu-card,
+.cayu-post {
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    border-top: 4px solid var(--md-sys-color-primary);
+}
+
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-hero__image,
+.cayu-team__image,
+.cayu-gallery__image,
+.cayu-map__image {
+    border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.cayu-faq__item {
+    border-bottom: 2px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-quote__text {
+    padding-left: var(--pf-space-4);
+    border-left: 4px solid var(--md-sys-color-primary);
+}
