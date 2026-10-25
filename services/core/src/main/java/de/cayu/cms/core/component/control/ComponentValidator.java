@@ -27,6 +27,10 @@ import java.util.regex.Pattern;
 @ApplicationScoped
 public class ComponentValidator {
 
+    /** Fields next to an image: its description, and the mark that it is only decorative. */
+    private static final String ALT = "alt";
+    private static final String DECORATIVE = "decorative";
+
     private static final int DEFAULT_TEXT_LENGTH = 500;
     private static final int DEFAULT_MULTILINE_LENGTH = 5000;
     private static final int DEFAULT_RICHTEXT_LENGTH = 20000;
@@ -49,10 +53,14 @@ public class ComponentValidator {
     }
 
     /** Required values still empty in {@code view} (the easy-language view may use the text of its language). */
+    /**
+     * Required values still empty in this view. An image needs a description too (WCAG 1.1.1): the block's own alt
+     * text or the medium's ({@code mediaAltTexts}, per medium id) — unless it is marked as decorative.
+     */
     public List<MissingText> missing(final String blockId, final ComponentSchema schema, final JsonNode data,
-                                     final String view) {
+                                     final String view, final Map<String, JsonNode> mediaAltTexts) {
         final List<MissingText> missing = new ArrayList<>();
-        this.collectMissing(blockId, schema.fields(), data, "", view, missing);
+        this.collectMissing(blockId, schema.fields(), data, "", view, mediaAltTexts, missing);
         return missing;
     }
 
@@ -211,7 +219,8 @@ public class ComponentValidator {
     }
 
     private void collectMissing(final String blockId, final Map<String, FieldSchema> fields, final JsonNode values,
-                                final String prefix, final String view, final List<MissingText> missing) {
+                                final String prefix, final String view, final Map<String, JsonNode> mediaAltTexts,
+                                final List<MissingText> missing) {
         fields.forEach((name, field) -> {
             final String path = prefix + name;
             final JsonNode value = values != null ? values.get(name) : null;
@@ -221,14 +230,32 @@ public class ComponentValidator {
                     missing.add(new MissingText(blockId, path));
                 }
                 for (int i = 0; i < size; i++) {
-                    this.collectMissing(blockId, field.fields(), value.get(i), path + "[" + i + "].", view, missing);
+                    this.collectMissing(blockId, field.fields(), value.get(i), path + "[" + i + "].", view, mediaAltTexts,
+                            missing);
                 }
                 return;
             }
             if (field.required() && !this.isPresent(field, value, view)) {
                 missing.add(new MissingText(blockId, path));
+            } else if (this.needsDescription(fields, field, values, value, view, mediaAltTexts)) {
+                missing.add(new MissingText(blockId, path));
             }
         });
+    }
+
+    /**
+     * A chosen image of a component with an "alt" field, without own or medium alt text, not decorative. An unknown
+     * medium is not counted — the website leaves it out anyway.
+     */
+    private boolean needsDescription(final Map<String, FieldSchema> fields, final FieldSchema field, final JsonNode values,
+                                     final JsonNode value, final String view, final Map<String, JsonNode> mediaAltTexts) {
+        final FieldSchema alt = fields.get(ALT);
+        if (field.kind() != FieldKind.MEDIA || field.mediaKind() != MediaKind.IMAGE || alt == null
+                || value == null || !value.isTextual() || !mediaAltTexts.containsKey(value.asText())
+                || values.path(DECORATIVE).asBoolean(false)) {
+            return false;
+        }
+        return !this.isPresent(alt, values.get(ALT), view) && !this.isPresent(alt, mediaAltTexts.get(value.asText()), view);
     }
 
     private boolean isPresent(final FieldSchema field, final JsonNode value, final String view) {

@@ -164,7 +164,9 @@ export function blockNotices(block, schema, view, media = []) {
 
 /**
  * True if an image of these fields (also in lists) has no alt text in this view — neither the block's own "alt"
- * nor the medium's, as the website picks it. Only images whose component has an "alt" field (not map, not poster).
+ * nor the medium's, as the website picks it — and is not marked as decorative. Only images whose component has an
+ * "alt" field (not map, not poster); an unknown medium is left out (the website does not show it). Same rule as the
+ * server, which then holds this view back from publishing.
  */
 function imageWithoutAlt(fields, data, view, media) {
     return Object.entries(fields).some(([name, field]) => {
@@ -175,7 +177,7 @@ function imageWithoutAlt(fields, data, view, media) {
             return false;
         }
         const medium = media.find(m => m.id === data[name]);
-        return !textIn(data.alt, view) && !textIn(medium?.altTexts, view);
+        return Boolean(medium) && data.decorative !== true && !textIn(data.alt, view) && !textIn(medium.altTexts, view);
     });
 }
 

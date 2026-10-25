@@ -62,7 +62,7 @@ Stand: 2026-10-24
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
 - [x] Editor-Hilfen: Hinweis bei fehlendem Alt-Text und Überschriften-Sprüngen (Kontrast: nur geprüfte Paletten, alle per E2E getestet)
-- [ ] Alt-Text als echte Pflicht mit Option „dekoratives Bild“ (blockiert dann das Veröffentlichen)
+- [x] Alt-Text als echte Pflicht mit Option „dekoratives Bild“ (pro Verwendung; ohne Beschreibung geht die Sprache nicht online)
 - [x] Protokoll im Admin anzeigen (audit_event, mit Namen auch nach dem Löschen; Autosave nur einmal pro Sitzung)
 - [x] Protokoll: Einträge nach 365 Tagen automatisch löschen (DSGVO, enthält Personenbezug)
 

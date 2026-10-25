@@ -6,6 +6,7 @@
     "text": { "kind": "multiline", "translatable": true, "maxLength": 500 },
     "image": { "kind": "media" },
     "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+    "decorative": { "kind": "boolean" },
     "buttonLabel": { "kind": "text", "translatable": true, "maxLength": 80 },
     "buttonLink": { "kind": "url" }
   },

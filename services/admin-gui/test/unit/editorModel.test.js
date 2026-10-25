@@ -85,6 +85,9 @@ describe('EditorModel', () => {
         expect(blockNotices({ type: 'image', data: { image: 'm1' } }, IMAGE, 'en', media)).toEqual(['imageWithoutAlt']);
         expect(blockNotices({ type: 'image', data: { image: 'm2', alt: { en: 'Room' } } }, IMAGE, 'en', media)).toEqual([]);
         expect(blockNotices({ type: 'image', data: {} }, IMAGE, 'de', media)).toEqual([]);
+        // decorative: no description needed; unknown medium: not shown on the website, no note
+        expect(blockNotices({ type: 'image', data: { image: 'm2', decorative: true } }, IMAGE, 'de', media)).toEqual([]);
+        expect(blockNotices({ type: 'image', data: { image: 'gibt-es-nicht' } }, IMAGE, 'de', media)).toEqual([]);
 
         const GALLERY = { type: 'gallery', fields: { images: { kind: 'list', fields: {
             image: { kind: 'media' }, alt: { kind: 'text', translatable: true } } } } };

@@ -466,7 +466,8 @@ public class SiteRenderer {
 
     /**
      * Replaces media ids: images by {@code {src, srcset, webp, width, height, alt}} ({@code webp} = srcset of the WebP
-     * versions for a {@code <picture>} source, null if there are none), videos and subtitles by
+     * versions for a {@code <picture>} source, null if there are none; {@code alt} empty for a decorative image), videos
+     * and subtitles by
      * {@code {src, type}}. Alt text: the block's own {@code alt} field in this view if filled, else the medium's alt
      * text (the easy-language view falls back to its language). Unknown media and media of the wrong kind are removed.
      */
@@ -510,8 +511,9 @@ public class SiteRenderer {
                         .put("type", file.mimeType());
                 return;
             }
-            String alt = this.textIn(data.get("alt"), view);
-            if (alt.isEmpty()) {
+            // a decorative image gets alt="" — screen readers skip it
+            String alt = data.path("decorative").asBoolean(false) ? "" : this.textIn(data.get("alt"), view);
+            if (alt.isEmpty() && !data.path("decorative").asBoolean(false)) {
                 alt = this.textIn(file.altTexts(), view);
             }
             final ObjectNode resolved = data.putObject(name);

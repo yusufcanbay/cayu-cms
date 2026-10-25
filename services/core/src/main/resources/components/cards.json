@@ -10,6 +10,7 @@
         "text": { "kind": "multiline", "translatable": true, "maxLength": 1000 },
         "image": { "kind": "media" },
         "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+        "decorative": { "kind": "boolean" },
         "link": { "kind": "url" },
         "linkLabel": { "kind": "text", "translatable": true, "maxLength": 80 }
       }

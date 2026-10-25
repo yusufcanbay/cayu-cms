@@ -8,6 +8,7 @@
       "fields": {
         "image": { "kind": "media", "required": true },
         "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+        "decorative": { "kind": "boolean" },
         "caption": { "kind": "text", "translatable": true, "maxLength": 300 }
       }
     }

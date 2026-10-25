@@ -71,8 +71,9 @@ public class PageContentValidator {
         return result;
     }
 
-    /** Required values still empty per view, only for blocks visible in that view. */
-    public Map<String, List<MissingText>> missing(final JsonNode content, final Collection<String> views) {
+    /** Required values (and image descriptions) still empty per view, only for blocks visible in that view. */
+    public Map<String, List<MissingText>> missing(final JsonNode content, final Collection<String> views,
+                                                  final Map<String, JsonNode> mediaAltTexts) {
         final Map<String, List<MissingText>> result = new HashMap<>();
         for (final String view : views) {
             final List<MissingText> missing = new ArrayList<>();
@@ -81,7 +82,8 @@ public class PageContentValidator {
                     continue;
                 }
                 this.componentRegistry.find(block.path("type").asText()).ifPresent(schema -> missing.addAll(
-                        this.componentValidator.missing(block.path("id").asText(), schema, block.get("data"), view)));
+                        this.componentValidator.missing(block.path("id").asText(), schema, block.get("data"), view,
+                                mediaAltTexts)));
             }
             result.put(view, missing);
         }

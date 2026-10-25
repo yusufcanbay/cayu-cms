@@ -28,7 +28,7 @@ test.beforeEach(async () => {
         { type: 'quote', id: 'quote', data: { text: { de: 'Sehr freundlich.' },
             author: { de: 'Maria K.' }, rating: 5 }, options: { background: 'accent' } },
         { type: 'gallery', id: 'gallery', data: { heading: { de: 'Einblicke' }, images: [
-            { image: media[0].id, caption: { de: 'Im Sommer' } }, { image: media[1].id }] } },
+            { image: media[0].id, caption: { de: 'Im Sommer' } }, { image: media[1].id, decorative: true }] } },
         { type: 'divider', id: 'space', options: { style: 'space', spacing: 'large' } },
     ]);
 });
@@ -56,7 +56,7 @@ test('websiteShowsWave2ComponentsAccessiblyWithoutJavaScript', async ({ page: br
     await expect(browserPage.getByText('5 von 5 Sternen')).toHaveCount(1);
     await expect(browserPage.locator('blockquote')).toContainText('Sehr freundlich.');
 
-    // gallery: every image is a link to its large version, also the one without alt text
+    // gallery: every image is a link to its large version, also the decorative one (alt="")
     const links = browserPage.locator('.cayu-gallery__link');
     await expect(links).toHaveCount(2);
     await expect(browserPage.getByRole('link', { name: 'Garten der Praxis' })).toHaveAttribute('href', new RegExp(`/media/${media[0].id}/`));

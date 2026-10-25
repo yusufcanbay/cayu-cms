@@ -124,7 +124,7 @@ export default {
         notice: {
             mapOutdated:          'Die Adresse wurde geändert – Karte und Routen-Link zeigen noch die alte. Bitte in den Einstellungen der Komponente „Karte neu erstellen“.',
             videoWithoutCaptions: 'Dieses Video hat für {{view}} keine Untertitel. Wer nicht hören kann, versteht es so nicht – bitte Untertitel (.vtt) in den Einstellungen der Komponente hinzufügen.',
-            imageWithoutAlt:      'Ein Bild hat für {{view}} keine Bildbeschreibung (Alt-Text). Wer nicht sehen kann, erfährt sonst nicht, was darauf ist – bitte in den Einstellungen der Komponente oder unter Medien ergänzen.',
+            imageWithoutAlt:      'Ein Bild hat für {{view}} keine Bildbeschreibung (Alt-Text). Ohne Beschreibung geht diese Sprache nicht online – bitte in den Einstellungen der Komponente oder unter Medien ergänzen, oder das Bild als dekorativ markieren.',
             headingJump:          'Die Überschrift springt von Ebene {{from}} auf Ebene {{to}}. Wer einen Screenreader nutzt, findet sich so schlechter zurecht – bitte eine passende Ebene wählen.',
         },
         dragHandle: 'Ziehen zum Verschieben',
@@ -198,7 +198,7 @@ export default {
         map: 'Anfahrt mit Kartenbild und Route',
     },
     fields: {
-        heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)',
+        heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)', decorative: 'Dekoratives Bild (ohne Beschreibung)',
         caption: 'Bildunterschrift', items: 'Einträge', title: 'Titel', link: 'Link', linkLabel: 'Link-Text',
         label: 'Beschriftung', buttonLabel: 'Button-Text', buttonLink: 'Button-Link', days: 'Tage', day: 'Tag',
         from: 'Von', to: 'Bis', from2: 'Von (2. Zeit)', to2: 'Bis (2. Zeit)', note: 'Hinweis', name: 'Name',
@@ -210,6 +210,7 @@ export default {
     },
     fieldHints: {
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',
+        decorative: 'Nur ankreuzen, wenn das Bild nichts aussagt (z. B. Muster, Stimmungsbild). Screenreader überspringen es dann.',
         url: 'Adresse wie /kontakt/ oder https://…, auch mailto: und tel:',
         phone: 'z. B. +49 1234 56789',
         map: 'Lädt einmal ein Kartenbild von OpenStreetMap. Besucher der Website laden nichts von fremden Servern.',

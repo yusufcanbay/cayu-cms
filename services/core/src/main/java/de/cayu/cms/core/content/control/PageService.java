@@ -25,6 +25,7 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
+import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.template.control.PageTemplateService;
@@ -89,17 +90,21 @@ public class PageService {
     AppUserRepository appUserRepository;
 
     @Inject
+    MediaRepository mediaRepository;
+
+    @Inject
     ObjectMapper objectMapper;
 
     @WithTransaction
     public Uni<List<PageSummaryDto>> findAll(final PageType type) {
         return this.pageRepository.findAllSorted(type)
-                .map(pages -> pages.stream().map(this::toSummaryDto).toList());
+                .flatMap(pages -> this.mediaRepository.altTexts()
+                        .map(altTexts -> pages.stream().map(page -> this.toSummaryDto(page, altTexts)).toList()));
     }
 
     @WithTransaction
     public Uni<PageDto> findById(final UUID id) {
-        return this.findPage(id).map(this::toDto);
+        return this.findPage(id).flatMap(this::toDto);
     }
 
     @WithTransaction
@@ -116,7 +121,7 @@ public class PageService {
                 }))
                 .call(page -> this.snapshot(page, RevisionReason.CREATED, AuditAction.CREATED))
                 .invoke(page -> Log.infof("page %s created", page.getId()))
-                .map(this::toDto);
+                .flatMap(this::toDto);
     }
 
     @WithTransaction
@@ -140,7 +145,7 @@ public class PageService {
                         }))
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
                 .invoke(page -> Log.infof("page %s updated", id))
-                .map(this::toDto);
+                .flatMap(this::toDto);
     }
 
     /**
@@ -150,9 +155,9 @@ public class PageService {
     @WithTransaction
     public Uni<PageDto> publish(final UUID id) {
         return this.findPage(id)
-                .invoke(page -> {
+                .call(page -> this.mediaRepository.altTexts().invoke(altTexts -> {
                     final Map<String, List<MissingText>> missing =
-                            this.contentValidator.missing(page.getContent(), page.getTranslations().keySet());
+                            this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), altTexts);
                     final Set<String> complete = new HashSet<>();
                     missing.forEach((view, texts) -> {
                         final boolean baseComplete = missing.getOrDefault(Languages.base(view), List.of()).isEmpty()
@@ -177,10 +182,10 @@ public class PageService {
                         page.setPostDate(LocalDate.now(ZoneOffset.UTC));
                     }
                     page.setStatus(PageStatus.PUBLISHED);
-                })
+                }))
                 .call(page -> this.snapshot(page, RevisionReason.PUBLISHED, AuditAction.PUBLISHED))
                 .invoke(page -> Log.infof("page %s published", id))
-                .map(this::toDto);
+                .flatMap(this::toDto);
     }
 
     /** Takes the page off the public site; the draft stays. */
@@ -196,7 +201,7 @@ public class PageService {
                 .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.UNPUBLISHED, AUDIT_TYPE, page.getId(), label)))
                 .call(page -> this.pageRepository.flush())
                 .invoke(page -> Log.infof("page %s unpublished", id))
-                .map(this::toDto);
+                .flatMap(this::toDto);
     }
 
     @WithTransaction
@@ -255,7 +260,7 @@ public class PageService {
                 })
                 .call(page -> this.snapshot(page, RevisionReason.RESTORED, AuditAction.RESTORED))
                 .invoke(page -> Log.infof("page %s restored from revision %s", pageId, revisionId))
-                .map(this::toDto);
+                .flatMap(this::toDto);
     }
 
     private Uni<Page> findPage(final UUID id) {
@@ -421,9 +426,9 @@ public class PageService {
         return result;
     }
 
-    private Map<String, ViewStateDto> toViewStates(final Page page) {
+    private Map<String, ViewStateDto> toViewStates(final Page page, final Map<String, JsonNode> mediaAltTexts) {
         final Map<String, List<MissingText>> missing =
-                this.contentValidator.missing(page.getContent(), page.getTranslations().keySet());
+                this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), mediaAltTexts);
         final Map<String, ViewStateDto> views = new TreeMap<>();
         page.getTranslations().forEach((view, translation) -> views.put(view, new ViewStateDto(translation.isPublished(),
                 missing.getOrDefault(view, List.of()).stream()
@@ -432,15 +437,17 @@ public class PageService {
         return views;
     }
 
-    private PageDto toDto(final Page page) {
-        return new PageDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
-                this.toTranslationDtos(page), this.toViewStates(page), page.getContent(), page.getPublishedAt(),
-                page.getPostDate(), page.getDateModified(), page.getVersion());
+    /** The page with its missing texts — these depend on the media's alt texts, so those are loaded first. */
+    private Uni<PageDto> toDto(final Page page) {
+        return this.mediaRepository.altTexts().map(altTexts -> new PageDto(page.getId(), page.getType(), page.getStatus(),
+                page.hasUnpublishedChanges(), this.toTranslationDtos(page), this.toViewStates(page, altTexts),
+                page.getContent(), page.getPublishedAt(), page.getPostDate(), page.getDateModified(), page.getVersion()));
     }
 
-    private PageSummaryDto toSummaryDto(final Page page) {
+    private PageSummaryDto toSummaryDto(final Page page, final Map<String, JsonNode> mediaAltTexts) {
         return new PageSummaryDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
-                this.toTranslationDtos(page), this.toViewStates(page), page.getPublishedAt(), page.getDateModified());
+                this.toTranslationDtos(page), this.toViewStates(page, mediaAltTexts), page.getPublishedAt(),
+                page.getDateModified());
     }
 
     private RevisionSummaryDto toRevisionSummaryDto(final PageRevision revision, final Map<UUID, String> userNames) {

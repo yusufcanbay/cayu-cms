@@ -27,7 +27,7 @@ function control(ctx, path, name, field) {
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
     const hintId = `${id}-hint`;
-    const hintKey = ['alt', 'captions', 'map'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
+    const hintKey = ['alt', 'captions', 'map', 'decorative'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
     const hint = get(hintKey);
     const hasHint = hint !== `[${hintKey}]`;
     const set = (newValue) => {
@@ -69,12 +69,16 @@ function control(ctx, path, name, field) {
     }
     if (field.kind === 'boolean') {
         return html`
-            <label class="pf-checkbox">
-                <input class="pf-checkbox__input" type="checkbox" .checked="${value === true}"
-                    @change="${(e) => set(e.target.checked ? true : null)}">
-                <span class="pf-checkbox__box" aria-hidden="true"></span>
-                <span class="pf-checkbox__label">${get(`fields.${name}`)}</span>
-            </label>`;
+            <div class="pf-field">
+                <label class="pf-checkbox">
+                    <input class="pf-checkbox__input" type="checkbox" .checked="${value === true}"
+                        aria-describedby="${hasHint ? hintId : ''}"
+                        @change="${(e) => set(e.target.checked ? true : null)}">
+                    <span class="pf-checkbox__box" aria-hidden="true"></span>
+                    <span class="pf-checkbox__label">${get(`fields.${name}`)}</span>
+                </label>
+                ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+            </div>`;
     }
     if (field.kind === 'choice') {
         const current = value ?? field.default ?? null;

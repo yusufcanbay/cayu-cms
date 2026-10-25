@@ -87,7 +87,7 @@ class MediaAdminResourceTest {
         translation.put("title", "Medien");
         final String pageId = given().contentType(ContentType.JSON)
                 .body(Map.of("type", "PAGE", "translations", Map.of("de", translation), "content", Map.of("blocks", List.of(
-                        Map.of("type", "image", "id", "i1", "data", Map.of("image", id))))))
+                        Map.of("type", "image", "id", "i1", "data", Map.of("image", id, "alt", Map.of("de", "Unser Haus")))))))
                 .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
         given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
 

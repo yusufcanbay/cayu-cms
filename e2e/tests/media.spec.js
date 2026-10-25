@@ -53,6 +53,17 @@ test('imageIsChosenInTheEditorAndPublishedWithSizesAndWebp', async ({ page, requ
         mediaId = (await findMediaByName(`${name}.jpg`)).id;
         expect((await loadPage(created.id)).content.blocks[0].data.image).toBe(mediaId);
 
+        // without a description the image is a missing text: marked, and the page cannot go online
+        await expect(frame.getByRole('button', { name: 'Bild ändern' })).toHaveClass(/cayu-missing/);
+        await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+        await expect(page.getByRole('alert')).toBeVisible();
+        await frame.locator('[data-cayu-block="img"]').hover();
+        await frame.getByRole('button', { name: 'Einstellungen von Bild' }).click();
+        const alt = page.getByRole('complementary', { name: 'Einstellungen' }).getByLabel(/Bildbeschreibung/);
+        await alt.fill('Blaue Fläche');
+        await alt.blur();
+        await expect(frame.getByRole('button', { name: 'Bild ändern' })).not.toHaveClass(/cayu-missing/);
+
         await page.getByRole('button', { name: 'Veröffentlichen' }).click();
         await expect(page.getByText('Veröffentlicht: DE.')).toBeVisible();
         const html = await (await request.get(`/${created.translations.de.slug}/`)).text();

@@ -124,7 +124,7 @@ export default {
         notice: {
             mapOutdated:          'The address was changed – map and route link still show the old one. Please use “Create map again” in the component settings.',
             videoWithoutCaptions: 'This video has no subtitles for {{view}}. People who cannot hear will not understand it – please add subtitles (.vtt) in the component settings.',
-            imageWithoutAlt:      'An image has no description (alt text) for {{view}}. People who cannot see will not know what it shows – please add one in the component settings or under Media.',
+            imageWithoutAlt:      'An image has no description (alt text) for {{view}}. Without one this language cannot go online – please add one in the component settings or under Media, or mark the image as decorative.',
             headingJump:          'The heading jumps from level {{from}} to level {{to}}. This makes the page harder to follow with a screen reader – please choose a fitting level.',
         },
         dragHandle: 'Drag to move',
@@ -198,7 +198,7 @@ export default {
         map: 'Directions with map picture and route',
     },
     fields: {
-        heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)',
+        heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)', decorative: 'Decorative image (no description)',
         caption: 'Caption', items: 'Entries', title: 'Title', link: 'Link', linkLabel: 'Link text',
         label: 'Label', buttonLabel: 'Button text', buttonLink: 'Button link', days: 'Days', day: 'Day',
         from: 'From', to: 'To', from2: 'From (2nd time)', to2: 'To (2nd time)', note: 'Note', name: 'Name',
@@ -210,6 +210,7 @@ export default {
     },
     fieldHints: {
         alt: 'Empty = description from the media library.',
+        decorative: 'Only tick if the image says nothing (e.g. a pattern or mood picture). Screen readers then skip it.',
         url: 'Address like /contact/ or https://…, also mailto: and tel:',
         phone: 'e.g. +49 1234 56789',
         map: 'Loads a map picture from OpenStreetMap once. Visitors of the website load nothing from other servers.',

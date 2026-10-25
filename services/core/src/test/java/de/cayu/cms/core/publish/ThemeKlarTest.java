@@ -2,6 +2,8 @@ package de.cayu.cms.core.publish;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.TestSettings;
@@ -280,15 +282,16 @@ class ThemeKlarTest {
         final String html = this.publishPage("klar-galerie", List.of(Map.of("type", "gallery", "id", "g1", "data", Map.of(
                 "images", List.of(
                         Map.of("image", withAlt, "caption", Map.of("de", "Im Sommer")),
-                        Map.of("image", withoutAlt))),
+                        Map.of("image", withoutAlt, "decorative", true))),
                 "options", Map.of("columns", 4))));
 
         assertThat(html).contains("<ul class=\"cayu-gallery cayu-gallery--4\" role=\"list\">");
         assertThat(html).contains("<a class=\"cayu-gallery__link\" href=\"/media/" + withAlt + "/garten.jpg\"><picture><img");
         assertThat(html).contains("alt=\"Garten der Praxis\"");
         assertThat(html).contains("<figcaption class=\"cayu-gallery__caption\">Im Sommer</figcaption>");
-        // without alt text the link still needs a name
+        // a decorative image has alt="" — its link still needs a name
         assertThat(html).contains("href=\"/media/" + withoutAlt + "/flur.jpg\" aria-label=\"Bild in voller Größe öffnen\"");
+        assertThat(html).containsPattern("/flur\\.jpg\"[^>]*alt=\"\"");
     }
 
     @Test
@@ -325,7 +328,7 @@ class ThemeKlarTest {
 
     @Test
     void unchangedMediaAreLinkedToThePreviousReleaseInsteadOfCopied() throws Throwable {
-        final String mediaId = this.createMedia("link.jpg", Map.of());
+        final String mediaId = this.createMedia("link.jpg", Map.of("de", "Verknüpftes Bild"));
         final String id = this.createPage(Map.of("de", this.translation("klar-link", "Link")), List.of(
                 Map.of("type", "image", "id", "i1", "data", Map.of("image", mediaId))));
         this.publish(id);
@@ -335,6 +338,28 @@ class ThemeKlarTest {
 
         assertThat(second).isNotEqualTo(first);
         assertThat(Files.isSameFile(first, second)).isTrue();
+    }
+
+    @Test
+    void imagesNeedADescriptionOrTheDecorativeMark() throws Throwable {
+        final String mediaId = this.createMedia("ohne-text.jpg", Map.of());
+        final String id = this.createPage(Map.of("de", this.translation("klar-alt-pflicht", "Alt")), List.of(
+                Map.of("type", "image", "id", "i1", "data", Map.of("image", mediaId))));
+
+        // without any description the image counts as a missing text — the page cannot go online
+        given().when().get(PAGES + "/" + id).then().statusCode(200)
+                .body("views.de.missing.field", contains("image"));
+        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(400);
+
+        final Map<String, Object> body = new HashMap<>();
+        body.put("translations", Map.of("de", this.translation("klar-alt-pflicht", "Alt")));
+        body.put("content", Map.of("blocks", List.of(Map.of("type", "image", "id", "i1",
+                "data", Map.of("image", mediaId, "decorative", true)))));
+        body.put("version", given().when().get(PAGES + "/" + id).then().extract().path("version"));
+        given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id).then().statusCode(200)
+                .body("views.de.missing", empty());
+        this.publish(id);
+        assertThat(this.read("klar-alt-pflicht/index.html")).contains("alt=\"\"");
     }
 
     @Test

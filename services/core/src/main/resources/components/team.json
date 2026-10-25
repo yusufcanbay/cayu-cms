@@ -10,7 +10,8 @@
         "role": { "kind": "text", "translatable": true, "maxLength": 160 },
         "text": { "kind": "multiline", "translatable": true, "maxLength": 1000 },
         "image": { "kind": "media" },
-        "alt": { "kind": "text", "translatable": true, "maxLength": 300 }
+        "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+        "decorative": { "kind": "boolean" }
       }
     }
   },
