@@ -8,7 +8,7 @@ import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadSite, publishPage, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { FrameEditor } from '../control/FrameEditor.js';
-import { fieldSchema, moveBlock, newBlock, writeValue } from '../control/EditorModel.js';
+import { fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
@@ -159,6 +159,7 @@ class EditorPage extends BaseElement {
             label: (key, values) => get(key, values),
             onChange: (blockId, path, value) => this._onText(blockId, path, value),
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
+            onMove: (blockId, insertAt) => this._onMove(blockId, insertAt),
             onLink: () => promptDialog({
                 title: get('editor.link'), label: get('fields.link'), hint: get('fieldHints.url'),
                 confirmLabel: get('editor.linkInsert'),
@@ -202,6 +203,15 @@ class EditorPage extends BaseElement {
             this.querySelector('.cayu-editor__panel h2')?.focus();
         } else if (action === 'insert') {
             await this._insert(index + 1);
+        }
+    }
+
+    /** A component dragged to another place in the page. */
+    async _onMove(blockId, insertAt) {
+        const blocks = this.state.page.content.blocks;
+        if (moveBlockTo(blocks, blocks.findIndex(b => b.id === blockId), insertAt)) {
+            await this._saveAndRefresh();
+            this.frameEditor?.scrollTo(blockId);
         }
     }
 

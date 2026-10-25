@@ -1,5 +1,5 @@
 /*
- * Editor: texts typed directly in the page, view switch with missing texts, components inserted/moved/deleted,
+ * Editor: texts typed directly in the page, view switch with missing texts, components inserted/moved/dragged/deleted,
  * side panel, publishing — each test on its own page.
  */
 import { test, expect } from '@playwright/test';
@@ -80,6 +80,33 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     await browserPage.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks.map(b => b.type)).toEqual(['hero', 'opening-hours']);
+});
+
+/** Drags a component by its grip with real mouse steps — Playwright's dragTo starts no drag inside an iframe in Chromium. */
+async function dragComponent(browserPage, frame, id, targetId, part) {
+    await frame.locator(`[data-cayu-block="${id}"]`).hover();
+    const grip = await frame.locator(`[data-cayu-block="${id}"] .cayu-edit-toolbar__grip`).boundingBox();
+    const target = await frame.locator(`[data-cayu-block="${targetId}"]`).boundingBox();
+    await browserPage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await browserPage.mouse.down();
+    await browserPage.mouse.move(grip.x + 20, grip.y + 20, { steps: 5 });
+    await browserPage.mouse.move(target.x + target.width / 2, part === 'top' ? target.y + 4 : target.y + target.height - 4, { steps: 10 });
+    await browserPage.mouse.up();
+}
+
+test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
+    const heading = { type: 'heading', id: 'heading', data: { text: { de: 'Zwischentitel' } } };
+    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO, HOURS, heading]);
+    const order = async () => (await loadPage(page.id)).content.blocks.map(b => b.id);
+
+    // lower half of the last component → after it
+    await dragComponent(browserPage, frame, 'hero', 'heading', 'bottom');
+    await expect.poll(order).toEqual(['hours', 'heading', 'hero']);
+
+    // upper half of the first component → before it
+    await dragComponent(browserPage, frame, 'heading', 'hours', 'top');
+    await expect.poll(order).toEqual(['heading', 'hours', 'hero']);
+    await expect(frame.locator('[data-cayu-block]').first()).toHaveAttribute('data-cayu-block', 'heading');
 });
 
 test('sidePanelChangesTimesAndAddsEntries', async ({ page: browserPage }) => {

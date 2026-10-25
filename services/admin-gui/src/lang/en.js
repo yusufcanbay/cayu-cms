@@ -92,6 +92,7 @@ export default {
         componentToolbar:'Component {{name}}',
         unknownComponent:'Unknown component',
         unknownComponentHint: 'This component ({{type}}) does not exist in the current theme. It is not shown on the website.',
+        dragHandle: 'Drag to move',
         action: {
             up:       'Move {{name}} up',
             down:     'Move {{name}} down',

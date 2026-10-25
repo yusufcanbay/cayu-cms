@@ -128,5 +128,19 @@ export function moveBlock(blocks, index, delta) {
     return true;
 }
 
+/**
+ * Moves a block to an insertion point given in the original order (0 = before the first block, length = after the
+ * last), as a drop between two blocks yields it; returns false if the block would stay where it is.
+ */
+export function moveBlockTo(blocks, index, insertAt) {
+    const target = insertAt > index ? insertAt - 1 : insertAt;
+    if (target === index || target < 0 || target >= blocks.length) {
+        return false;
+    }
+    const [block] = blocks.splice(index, 1);
+    blocks.splice(target, 0, block);
+    return true;
+}
+
 /** Fields shown in the side panel: everything that is not typed directly in the page. */
 export const INLINE_KINDS = new Set(['text', 'multiline', 'richtext']);

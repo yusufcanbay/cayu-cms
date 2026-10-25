@@ -92,6 +92,7 @@ export default {
         componentToolbar:'Komponente {{name}}',
         unknownComponent:'Unbekannte Komponente',
         unknownComponentHint: 'Diese Komponente ({{type}}) gibt es im aktuellen Theme nicht. Sie wird auf der Website nicht angezeigt.',
+        dragHandle: 'Ziehen zum Verschieben',
         action: {
             up:       '{{name}} nach oben',
             down:     '{{name}} nach unten',

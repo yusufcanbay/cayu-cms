@@ -84,6 +84,25 @@
     outline-offset: 1px;
 }
 
+/* Dragging a component: grip in the toolbar, line where it will be dropped */
+.cayu-edit-toolbar__grip {
+    padding-inline: var(--pf-space-1);
+    font: var(--md-sys-typescale-label-large);
+    cursor: grab;
+}
+
+.cayu-dragging {
+    opacity: 0.5;
+}
+
+.cayu-drop-before {
+    box-shadow: inset 0 4px 0 0 var(--md-sys-color-primary);
+}
+
+.cayu-drop-after {
+    box-shadow: inset 0 -4px 0 0 var(--md-sys-color-primary);
+}
+
 /* Editable texts */
 .cayu-editable {
     cursor: text;

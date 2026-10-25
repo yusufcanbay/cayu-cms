@@ -6,13 +6,14 @@ import { fieldSchema, readValue } from './EditorModel.js';
  * toolbar for formatted text and the marks for missing texts. The iframe is same-origin (srcdoc), so no
  * script runs inside it — everything is attached from here.
  *
- * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onLink() → Promise<url|null>
+ * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
+ * onLink() → Promise<url|null>
  */
 export class FrameEditor {
 
     /**
      * @param {HTMLIFrameElement} frame
-     * @param {object} options { schemas, blocks, view, missing, label(key, values), onChange, onAction, onLink }
+     * @param {object} options { schemas, blocks, view, missing, label(key, values), onChange, onAction, onMove, onLink }
      */
     constructor(frame, options) {
         this.frame = frame;
@@ -40,6 +41,7 @@ export class FrameEditor {
         doc.addEventListener('submit', (e) => e.preventDefault(), true);
 
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
+        this._prepareDrop();
         this._createRichToolbar();
         this.markMissing(this.options.missing);
     }
@@ -58,6 +60,7 @@ export class FrameEditor {
         toolbar.className = 'cayu-edit-toolbar';
         toolbar.setAttribute('role', 'toolbar');
         toolbar.setAttribute('aria-label', label('editor.componentToolbar', { name }));
+        toolbar.appendChild(this._createGrip(element, blockId));
         const nameTag = this.doc.createElement('span');
         nameTag.className = 'cayu-edit-toolbar__name';
         nameTag.textContent = name;
@@ -91,6 +94,71 @@ export class FrameEditor {
         }
         const block = this.options.blocks.find(b => b.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
+    }
+
+    /** Handle to drag the component; for the mouse only — keyboard and screen readers use ↑ ↓. */
+    _createGrip(element, blockId) {
+        const grip = this.doc.createElement('span');
+        grip.className = 'cayu-edit-toolbar__grip';
+        grip.textContent = '⠿';
+        grip.draggable = true;
+        grip.title = this.options.label('editor.dragHandle');
+        grip.setAttribute('aria-hidden', 'true');
+        grip.addEventListener('dragstart', (e) => {
+            this.dragId = blockId;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', blockId);
+            e.dataTransfer.setDragImage(element, 0, 0);
+            element.classList.add('cayu-dragging');
+        });
+        grip.addEventListener('dragend', () => {
+            this.dragId = null;
+            element.classList.remove('cayu-dragging');
+            this._clearDropMark();
+        });
+        return grip;
+    }
+
+    /**
+     * Dropping on the upper half of a component puts the dragged one before it, on the lower half after it.
+     * Captured on the document so editable texts never take the drop as text.
+     */
+    _prepareDrop() {
+        const dropTarget = (e) => {
+            const target = this.dragId ? e.target.closest?.('[data-cayu-block]') : null;
+            if (!target) {
+                return null;
+            }
+            const rect = target.getBoundingClientRect();
+            return { target, after: e.clientY > rect.top + rect.height / 2 };
+        };
+        this.doc.addEventListener('dragover', (e) => {
+            const drop = dropTarget(e);
+            if (!drop) {
+                return;
+            }
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            this._clearDropMark();
+            drop.target.classList.add(drop.after ? 'cayu-drop-after' : 'cayu-drop-before');
+        }, true);
+        this.doc.addEventListener('drop', (e) => {
+            const drop = dropTarget(e);
+            if (!drop) {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            const dragId = this.dragId;
+            const index = this.options.blocks.findIndex(b => b.id === drop.target.dataset.cayuBlock);
+            this._clearDropMark();
+            this.options.onMove(dragId, index + (drop.after ? 1 : 0));
+        }, true);
+    }
+
+    _clearDropMark() {
+        this.doc.querySelectorAll('.cayu-drop-before, .cayu-drop-after')
+            .forEach(element => element.classList.remove('cayu-drop-before', 'cayu-drop-after'));
     }
 
     _prepareField(element, block, schema) {

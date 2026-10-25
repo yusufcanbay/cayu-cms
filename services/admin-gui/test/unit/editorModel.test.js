@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldSchema, moveBlock, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/control/EditorModel.js';
+import { fieldSchema, moveBlock, moveBlockTo, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/control/EditorModel.js';
 
 const CARDS = {
     type: 'cards',
@@ -49,5 +49,17 @@ describe('EditorModel', () => {
         expect(moveBlock(blocks, 0, -1)).toBe(false);
         expect(moveBlock(blocks, 0, 1)).toBe(true);
         expect(blocks.map(b => b.id)).toEqual(['b', 'a', 'c']);
+    });
+
+    it('movesBlocksToADropPosition', () => {
+        const blocks = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+        expect(moveBlockTo(blocks, 1, 1)).toBe(false);
+        expect(moveBlockTo(blocks, 1, 2)).toBe(false);
+        expect(moveBlockTo(blocks, 0, 4)).toBe(true);
+        expect(blocks.map(b => b.id)).toEqual(['b', 'c', 'd', 'a']);
+        expect(moveBlockTo(blocks, 3, 0)).toBe(true);
+        expect(blocks.map(b => b.id)).toEqual(['a', 'b', 'c', 'd']);
+        expect(moveBlockTo(blocks, 0, 2)).toBe(true);
+        expect(blocks.map(b => b.id)).toEqual(['b', 'a', 'c', 'd']);
     });
 });
