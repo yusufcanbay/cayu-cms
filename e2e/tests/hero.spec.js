@@ -11,6 +11,8 @@ const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 let page;
 let photo;
+// further images of a test, deleted after its page
+let more = [];
 
 /** A hero with a white "photo" — the worst case for light text. */
 async function heroPage(options) {
@@ -23,7 +25,10 @@ async function heroPage(options) {
 
 test.afterEach(async () => {
     await deletePage(page.id);
-    await deleteMedia(photo.id);
+    for (const medium of [photo, ...more]) {
+        await deleteMedia(medium.id);
+    }
+    more = [];
 });
 
 test('backgroundImageMovesOnceAndKeepsTheTextReadable', async ({ page: browser }) => {
@@ -65,6 +70,37 @@ test('backgroundImageMovesOnceAndKeepsTheTextReadable', async ({ page: browser }
     expect(result.violations.map(v => v.id)).toEqual([]);
 });
 
+test('twoOrThreeImagesChangeAndCanBePaused', async ({ page: browser }) => {
+    photo = await uploadMedia('e2e-bild1.png', png(1600, 900, [200, 60, 60]), { de: 'Empfang' });
+    const second = await uploadMedia('e2e-bild2.png', png(1600, 900, [60, 160, 60]), { de: 'Wartezimmer' });
+    const third = await uploadMedia('e2e-bild3.png', png(1600, 900, [60, 60, 200]), { de: 'Behandlungsraum' });
+    more = [second, third];
+    page = await createPageWith(uniqueSlug('e2e-hero-wechsel'), { de: { title: 'Hero' } }, [
+        { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen' }, image: photo.id, image2: second.id, image3: third.id },
+            options: { imageStyle: 'cover' } }]);
+    await publishPage(page.id);
+    await browser.goto(`/${page.translations.de.slug}/`);
+
+    // each image about 6 seconds, crossfading into the next, endless
+    const hero = browser.locator('.cayu-hero--slides-3');
+    await expect(hero).toBeVisible();
+    const timing = await hero.locator('.cayu-hero__backdrop').evaluateAll(images => images.map(img => {
+        const style = getComputedStyle(img);
+        return [style.animationName, style.animationDuration, style.animationIterationCount, style.animationDelay];
+    }));
+    expect(timing).toEqual([
+        ['cayu-hero-slide-3', '18s', 'infinite', '-1s'],
+        ['cayu-hero-slide-3', '18s', 'infinite', '5s'],
+        ['cayu-hero-slide-3', '18s', 'infinite', '11s']]);
+
+    // endless, so it can be paused (WCAG 2.2.2) — a checkbox, no JavaScript needed
+    await browser.getByRole('checkbox', { name: 'Bildwechsel anhalten' }).check();
+    const firstImage = hero.locator('.cayu-hero__backdrop').first();
+    await expect.poll(() => firstImage.evaluate(img => getComputedStyle(img).animationPlayState)).toBe('paused');
+    const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
+    expect(result.violations.map(v => v.id)).toEqual([]);
+});
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 
@@ -74,6 +110,20 @@ test.describe('with reduced motion', () => {
         await browser.goto(`/${page.translations.de.slug}/`);
         const name = await browser.locator('.cayu-hero__backdrop').evaluate(img => getComputedStyle(img).animationName);
         expect(name).toBe('none');
+    });
+
+    test('changingImagesShowOnlyTheFirstWithoutControl', async ({ page: browser }) => {
+        photo = await uploadMedia('e2e-bild1.png', png(1600, 900, [200, 60, 60]), { de: 'Empfang' });
+        const second = await uploadMedia('e2e-bild2.png', png(1600, 900, [60, 160, 60]), { de: 'Wartezimmer' });
+        more = [second];
+        page = await createPageWith(uniqueSlug('e2e-hero-ruhig'), { de: { title: 'Hero' } }, [
+            { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen' }, image: photo.id, image2: second.id },
+                options: { imageStyle: 'cover' } }]);
+        await publishPage(page.id);
+        await browser.goto(`/${page.translations.de.slug}/`);
+        const opacities = await browser.locator('.cayu-hero__backdrop').evaluateAll(images => images.map(img => getComputedStyle(img).opacity));
+        expect(opacities).toEqual(['1', '0']);
+        await expect(browser.getByRole('checkbox', { name: 'Bildwechsel anhalten' })).toBeHidden();
     });
 });
 

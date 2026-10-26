@@ -48,6 +48,10 @@ public interface SiteMessages {
     @Message
     String menu();
 
+    /** Pause control of a hero whose background images change (WCAG 2.2.2). */
+    @Message
+    String slideshowPause();
+
     @Message
     String phone();
 

@@ -820,6 +820,131 @@ summary:focus-visible {
     animation: cayu-hero-pan 5s ease-in-out both;
 }
 
+/*
+ * Two or three background images that change: each stays about 6 seconds and crossfades into the next in 1 second
+ * (a delay of i × 6 s − 1 s per image), gently zooming while it shows — endless, so there is a pause control
+ * (WCAG 2.2.2), a checkbox that works without JavaScript. "Reduce motion": only the first image, no control.
+ */
+.cayu-hero--slides .cayu-hero__backdrop {
+    opacity: 0;
+}
+
+.cayu-hero--slides-2 .cayu-hero__backdrop {
+    animation: cayu-hero-slide-2 12s ease-in-out infinite;
+}
+
+.cayu-hero--slides-3 .cayu-hero__backdrop {
+    animation: cayu-hero-slide-3 18s ease-in-out infinite;
+}
+
+.cayu-hero--slides .cayu-hero__backdrop--1 {
+    animation-delay: -1s;
+}
+
+.cayu-hero--slides .cayu-hero__backdrop--2 {
+    animation-delay: 5s;
+}
+
+.cayu-hero--slides .cayu-hero__backdrop--3 {
+    animation-delay: 11s;
+}
+
+/* "no motion": only the crossfade */
+.cayu-hero--slides.cayu-hero--motion-none .cayu-hero__backdrop {
+    transform: none !important;
+}
+
+@keyframes cayu-hero-slide-2 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    8.33% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    58.33% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+@keyframes cayu-hero-slide-3 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    5.56% {
+        opacity: 1;
+    }
+
+    33.33% {
+        opacity: 1;
+    }
+
+    38.89% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero:has(.cayu-hero__pause input:checked) .cayu-hero__backdrop {
+    animation-play-state: paused;
+}
+
+.cayu-hero__pause {
+    position: absolute;
+    right: var(--pf-space-4);
+    bottom: var(--pf-space-4);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: color-mix(in srgb, var(--md-sys-color-scrim) 55%, transparent);
+    color: var(--md-sys-color-inverse-on-surface);
+    font: var(--md-sys-typescale-label-medium);
+    cursor: pointer;
+}
+
+.cayu-hero__pause input {
+    width: 1.2em;
+    height: 1.2em;
+    margin: 0;
+    accent-color: var(--md-sys-color-inverse-primary);
+}
+
+.cayu-hero__pause:has(input:focus-visible) {
+    outline: 3px solid var(--md-sys-color-inverse-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cayu-hero--slides .cayu-hero__backdrop--1 {
+        opacity: 1;
+    }
+
+    .cayu-hero__pause {
+        display: none;
+    }
+}
+
 /* Opening hours */
 .cayu-hours {
     border-collapse: collapse;

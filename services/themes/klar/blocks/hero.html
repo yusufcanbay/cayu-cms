@@ -1,8 +1,18 @@
 {#let heading=data.heading.or('').tr(view) text=data.text.or('').tr(view) label=data.buttonLabel.or('').tr(view)}
 {#if data.image && options.imageStyle == 'cover'}
 {! the image as background: darkened, light text over it; it moves once on load (at most 5 seconds, WCAG 2.2.2) !}
-<section class="cayu-hero cayu-hero--cover cayu-hero--{options.coverSize} cayu-hero--motion-{options.motion} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
-  <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="100vw">{/if}<img class="cayu-hero__backdrop" src="{data.image.src}" srcset="{data.image.srcset}" sizes="100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}></picture>
+{! with a second or third image they change: each about 6 seconds, crossfading — endless, so with a pause control !}
+<section class="cayu-hero cayu-hero--cover cayu-hero--{options.coverSize} cayu-hero--motion-{options.motion}{#if data.image2 && data.image3} cayu-hero--slides cayu-hero--slides-3{#else if data.image2 || data.image3} cayu-hero--slides cayu-hero--slides-2{/if} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
+  <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="100vw">{/if}<img class="cayu-hero__backdrop cayu-hero__backdrop--1" src="{data.image.src}" srcset="{data.image.srcset}" sizes="100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}></picture>
+{#if data.image2}
+  <picture>{#if data.image2.webp}<source type="image/webp" srcset="{data.image2.webp}" sizes="100vw">{/if}<img class="cayu-hero__backdrop cayu-hero__backdrop--2" src="{data.image2.src}" srcset="{data.image2.srcset}" sizes="100vw" alt="{data.image2.alt}"{#if data.image2.width} width="{data.image2.width}" height="{data.image2.height}"{/if} loading="lazy"{edit.field('image2')}></picture>
+{/if}
+{#if data.image3}
+  <picture>{#if data.image3.webp}<source type="image/webp" srcset="{data.image3.webp}" sizes="100vw">{/if}<img class="cayu-hero__backdrop cayu-hero__backdrop--{#if data.image2}3{#else}2{/if}" src="{data.image3.src}" srcset="{data.image3.srcset}" sizes="100vw" alt="{data.image3.alt}"{#if data.image3.width} width="{data.image3.width}" height="{data.image3.height}"{/if} loading="lazy"{edit.field('image3')}></picture>
+{/if}
+{#if data.image2 || data.image3}
+  <label class="cayu-hero__pause"><input type="checkbox"> <span>{site:slideshowPause}</span></label>
+{/if}
   <div class="cayu-container cayu-hero__inner">
     <div class="cayu-hero__text">
 {#else}
