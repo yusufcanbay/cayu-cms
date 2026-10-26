@@ -196,34 +196,42 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
 });
 
 
-test('subPagesOpenWithTheArrowNextToTheirMainEntry', async ({ page }) => {
+test('subPagesAreTabsOfTheirSection', async ({ page }) => {
     // the demo has "Impfungen" and "Hausbesuche" below "Leistungen"
     const before = await loadDesign();
     const found = {};
     try {
         for (const theme of ['klar', 'sanft', 'solide']) {
-            for (const nav of ['top', 'side']) {
-                await saveDesign({ ...before, theme, nav });
-                await page.goto('/impfungen/');
-                const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
-                // the main entry above the current page is marked, the sub entries are closed
-                await expect(menu.getByRole('link', { name: 'Leistungen' }).first()).toHaveClass(/cayu-nav__link--section/);
-                await expect(menu.getByRole('link', { name: 'Hausbesuche' }).first()).toBeHidden();
-                await menu.getByLabel('Untermenü Leistungen').click();
-                await expect(menu.getByRole('link', { name: 'Impfungen' }).first()).toHaveAttribute('aria-current', 'page');
-                found[`${theme}/${nav}`] = await violations(page);
-                // with the keyboard: the arrow is a button that opens and closes
-                await menu.getByLabel('Untermenü Leistungen').press('Enter');
-                await expect(menu.getByRole('link', { name: 'Hausbesuche' }).first()).toBeHidden();
-                await menu.getByLabel('Untermenü Leistungen').press('Enter');
-                await menu.getByRole('link', { name: 'Hausbesuche' }).first().click();
-                await expect(page).toHaveURL(/\/hausbesuche\/$/);
-            }
+            await saveDesign({ ...before, theme, nav: 'top' });
+            await page.goto('/impfungen/');
+            // the header shows only main entries; the section's main entry is marked
+            const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+            await expect(menu.getByRole('link', { name: 'Leistungen' }).first()).toHaveClass(/cayu-nav__link--section/);
+            await expect(menu.getByRole('link', { name: 'Hausbesuche' }).first()).toBeHidden();
+            // the section's pages as tabs below the header, the current one marked
+            const tabs = page.getByRole('navigation', { name: 'Untermenü Leistungen' });
+            await expect(tabs.getByRole('link')).toHaveText(['Übersicht', 'Impfungen', 'Hausbesuche']);
+            await expect(tabs.getByRole('link', { name: 'Impfungen' })).toHaveAttribute('aria-current', 'page');
+            found[theme] = await violations(page);
+            await tabs.getByRole('link', { name: 'Übersicht' }).click();
+            await expect(page).toHaveURL(/\/leistungen\/$/);
+            await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' })
+                .getByRole('link', { name: 'Übersicht' })).toHaveAttribute('aria-current', 'page');
         }
+        // pages without sub pages have no tabs
+        await page.goto('/team/');
+        await expect(page.locator('.cayu-subnav')).toHaveCount(0);
+        // the side navigation shows the sub pages in its column instead
+        await saveDesign({ ...before, nav: 'side' });
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/impfungen/');
+        await expect(page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link', { name: 'Hausbesuche' }).first()).toBeVisible();
+        await expect(page.locator('.cayu-subnav')).toBeHidden();
+        found.side = await violations(page);
     } finally {
         await saveDesign(before);
     }
-    expect(found).toEqual({ 'klar/top': [], 'klar/side': [], 'sanft/top': [], 'sanft/side': [], 'solide/top': [], 'solide/side': [] });
+    expect(found).toEqual({ klar: [], sanft: [], solide: [], side: [] });
 });
 
 test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {
@@ -285,9 +293,9 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
             .toEqual(['Unsere Leistungen', '-Hausbesuche', '-Impfungen', `-${title}`]);
         await deletePage(saved[services + 3].pageId);
 
-        // other entries open their page in the editor — also sub entries behind the arrow
-        await menu.getByLabel('Untermenü Unsere Leistungen').click();
-        await menu.getByRole('link', { name: 'Seite „Impfungen“ öffnen' }).first().click();
+        // other entries open their page in the editor — also sub pages (tabs of the section)
+        await page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Untermenü Unsere Leistungen' })
+            .getByRole('link', { name: 'Seite „Impfungen“ öffnen' }).click();
         await expect(page.getByRole('heading', { level: 1 })).toContainText('Impfungen');
         await page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Hauptmenü' })
             .getByRole('link', { name: 'Seite „Team“ öffnen' }).first().click();

@@ -98,9 +98,11 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   `index.json`/`theme.json` nach `themes/` in core.
 - Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes Theme wird abgelehnt bzw. → `klar`).
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
-  läuft ohne JS über `<details>`, ebenso die Unterpunkte im Hauptmenü: Hauptpunkt bleibt Link, daneben ein Pfeil
-  (`<summary aria-label="Untermenü …">`), gleicher `name` → nur eins offen. Hauptpunkt über der aktuellen Seite
-  bekommt `cayu-nav__link--section`; seitliche Navigation und Handy zeigen die Unterpunkte eingerückt.
+  läuft ohne JS über `<details>`. Unterpunkte des Hauptmenüs: oben nur die Hauptpunkte; ist man in einem Bereich
+  mit Unterseiten (Hauptpunkt oder eine seiner Unterseiten), stehen dessen Seiten als Reiter unter dem Kopf
+  (`<nav class="cayu-subnav" aria-label="Untermenü …">`, erster Reiter „Übersicht“ = der Hauptpunkt, wie M3-Tabs,
+  seitlich wischbar). Hauptpunkt über der aktuellen Seite bekommt `cayu-nav__link--section`; seitliche Navigation
+  (dort keine Reiter) und Handy-Menü zeigen die Unterpunkte eingerückt.
 - Alle Themes folgen der **Logik von Material 3** (wie m3.material.io): Bereiche heben sich durch Tonflächen ab statt
   durch Linien (Karten/FAQ = `surface-container-low`, keine Rahmen); Farbe kommt in Containern — Hintergrund
   „Hauptfarbe“ = Primär-Container, „Akzent“ = Tertiär-Container, beide als abgerundete Kacheln; der aktuelle

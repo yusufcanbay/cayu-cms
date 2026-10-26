@@ -45,11 +45,11 @@ export class FrameEditor {
 
     /**
      * The preview is not for navigating — links must not leave the editor, forms not send; FAQ entries stay open.
-     * The menu button and the arrows of sub entries still open, so every menu entry can be reached.
+     * The menu button still opens, so every menu entry can be reached (sub pages also as tabs of their section).
      */
     static stayInPreview(doc) {
         doc.addEventListener('click', (e) => {
-            if (e.target.closest('a, summary:not(.cayu-nav__toggle, .cayu-nav__sub-toggle)')) {
+            if (e.target.closest('a, summary:not(.cayu-nav__toggle)')) {
                 e.preventDefault();
             }
         }, true);

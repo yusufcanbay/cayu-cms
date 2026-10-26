@@ -16,9 +16,13 @@ public interface SiteMessages {
     @Message
     String mainMenu();
 
-    /** Name of the button that opens the sub entries of a main menu entry. */
+    /** Name of the tabs with the sub pages of a main menu entry. */
     @Message
     String submenuOf(String label);
+
+    /** First tab of a section: the main entry's own page. */
+    @Message
+    String overview();
 
     @Message
     String footerMenu();

@@ -99,14 +99,16 @@ class MenuAdminResourceTest {
 
             final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/menu-impfungen/index.html"));
             final String desktop = html.substring(html.indexOf("cayu-nav__list"), html.indexOf("cayu-nav__mobile\""));
-            // the main entry above the current page is marked, its sub entries open with the arrow
+            // the main entry above the current page is marked; the section's pages are tabs below the header
             assertThat(desktop)
                     .contains("<a class=\"cayu-nav__link cayu-nav__link--section\" href=\"/menu-leistungen/\">Leistungen</a>")
-                    .contains("<summary class=\"cayu-nav__sub-toggle\" aria-label=\"Untermenü Leistungen\"></summary>")
                     .contains("<a class=\"cayu-nav__link\" href=\"/menu-impfungen/\" aria-current=\"page\">Impfungen</a>")
                     .doesNotContain("data-cayu-menu");
             assertThat(desktop.indexOf("Hausbesuche")).isLessThan(desktop.indexOf("Verband"));
-            assertThat(html).contains("<ul class=\"cayu-nav__mobile-sub\">");
+            assertThat(html).contains("<ul class=\"cayu-nav__mobile-sub\">")
+                    .contains("<nav class=\"cayu-subnav\" aria-label=\"Untermenü Leistungen\">")
+                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-leistungen/\">Übersicht</a>")
+                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-impfungen/\" aria-current=\"page\">Impfungen</a>");
 
             // without their main entry (its page deleted) the sub entries become main entries
             given().when().delete("/api/admin/pages/" + services).then().statusCode(204);

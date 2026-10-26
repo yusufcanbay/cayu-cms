@@ -33,16 +33,6 @@
     color: var(--md-sys-color-on-secondary-container);
 }
 
-/* the open sub entries stay on the dark header colour */
-.cayu-header .cayu-nav__sub-list {
-    background: var(--md-sys-color-inverse-surface);
-    border-color: var(--md-sys-color-inverse-on-surface);
-}
-
-.cayu-nav-side .cayu-header .cayu-nav__sub-list {
-    background: none;
-}
-
 /* the open menu (button) as well */
 .cayu-header .cayu-nav__mobile-list {
     background: var(--md-sys-color-inverse-surface);
@@ -101,7 +91,7 @@
 .cayu-easy-link,
 .cayu-nav__toggle,
 .cayu-nav__link,
-.cayu-nav__sub-list,
+.cayu-subnav__link,
 .cayu-faq__item,
 .cayu-card__icon {
     border-radius: var(--md-sys-shape-corner-extra-small);

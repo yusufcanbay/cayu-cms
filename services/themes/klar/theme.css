@@ -156,63 +156,12 @@ summary:focus-visible {
     font-weight: 700;
 }
 
-/* Sub entries: the arrow next to a main entry opens them — <details>, works without JavaScript; with the same name
-   only one is open at a time */
-.cayu-nav__item {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--pf-space-1);
-}
-
-.cayu-nav__sub-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--pf-space-8);
-    min-height: var(--pf-space-8);
-    border-radius: var(--md-sys-shape-corner-small);
-    color: var(--md-sys-color-on-surface);
-    cursor: pointer;
-    list-style: none;
-}
-
-.cayu-nav__sub-toggle::-webkit-details-marker {
+/* Sub entries in the header: only in the side navigation's column (else they are tabs below the header) */
+.cayu-nav__children {
     display: none;
-}
-
-/* a chevron drawn with two borders (crisp at any size, in the text colour) */
-.cayu-nav__sub-toggle::before {
-    content: "";
-    width: var(--pf-space-2);
-    height: var(--pf-space-2);
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-25%) rotate(45deg);
-}
-
-.cayu-nav__sub[open] > .cayu-nav__sub-toggle::before {
-    transform: translateY(25%) rotate(-135deg);
-}
-
-.cayu-nav__sub-toggle:hover {
-    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
-}
-
-.cayu-nav__sub-list {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 10;
-    display: grid;
-    gap: var(--pf-space-1);
-    min-width: 14rem;
     margin: 0;
-    padding: var(--pf-space-2);
+    padding: 0 0 0 var(--pf-space-4);
     list-style: none;
-    background: var(--md-sys-color-surface-container);
-    border-radius: var(--md-sys-shape-corner-large);
-    box-shadow: var(--md-sys-elevation-level2);
 }
 
 .cayu-nav__mobile-sub {
@@ -221,6 +170,46 @@ summary:focus-visible {
     margin: 0;
     padding: 0 0 0 var(--pf-space-4);
     list-style: none;
+}
+
+/* Tabs of a section with sub pages (M3 secondary tabs): below the header, the current one underlined */
+.cayu-subnav {
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-subnav__list {
+    display: flex;
+    gap: var(--pf-space-1);
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+}
+
+.cayu-subnav__link {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--pf-space-3) var(--pf-space-4);
+    border-bottom: 3px solid transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--md-sys-typescale-label-large);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cayu-subnav__link:hover {
+    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+}
+
+.cayu-subnav__link[aria-current="page"] {
+    border-bottom-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+}
+
+.cayu-subnav__link:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: -3px;
 }
 
 /* Mobile: hamburger via <details>, works without JavaScript */
@@ -380,29 +369,20 @@ summary:focus-visible {
         gap: var(--pf-space-1);
     }
 
-    /* sub entries open below their main entry, inside the column */
+    /* sub entries below their main entry, in the column — no tabs needed */
     .cayu-nav-side .cayu-nav__item {
-        flex-wrap: wrap;
-        padding-right: var(--pf-space-10);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
     }
 
-    .cayu-nav-side .cayu-nav__sub {
-        flex-basis: 100%;
+    .cayu-nav-side .cayu-nav__children {
+        display: grid;
+        gap: var(--pf-space-1);
     }
 
-    .cayu-nav-side .cayu-nav__sub-toggle {
-        position: absolute;
-        top: 0;
-        right: 0;
-    }
-
-    .cayu-nav-side .cayu-nav__sub-list {
-        position: static;
-        min-width: 0;
-        padding: 0 0 0 var(--pf-space-4);
-        background: none;
-        border: 0;
-        box-shadow: none;
+    .cayu-nav-side .cayu-subnav {
+        display: none;
     }
 
     .cayu-nav-side .cayu-main,

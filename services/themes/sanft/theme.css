@@ -15,10 +15,6 @@
     box-shadow: var(--md-sys-elevation-level1);
 }
 
-.cayu-nav__sub-list {
-    background: var(--md-sys-color-surface);
-}
-
 /* Headings: a warm serif of the device — Palatino/Iowan on Apple, Book Antiqua/Georgia on Windows */
 .cayu-header__name,
 .cayu-page-title,
