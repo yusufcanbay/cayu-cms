@@ -170,4 +170,14 @@ public interface SiteMessages {
 
     @Message
     String searchAll();
+
+    @Message
+    String formNext();
+
+    @Message
+    String formBack();
+
+    /** For the form script: %step% and %count% are filled in in the browser. */
+    @Message
+    String formProgress();
 }

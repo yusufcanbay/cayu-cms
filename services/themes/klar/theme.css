@@ -600,6 +600,48 @@ summary:focus-visible {
     outline-offset: 1px;
 }
 
+/* Steps of a form: one below the other without JavaScript, one at a time with it (forms.js) */
+.cayu-form__step {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--pf-space-4);
+}
+
+.cayu-form__step-title {
+    margin: 0;
+    font: var(--md-sys-typescale-title-large);
+}
+
+.cayu-form__note {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.cayu-form__progress {
+    margin: 0;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-form__end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pf-space-4);
+}
+
+.cayu-form__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+}
+
+/* hidden by the script (step not shown, condition not met) — the display rules above must not show it */
+.cayu-form [hidden] {
+    display: none;
+}
+
 .cayu-form__field--check {
     flex-direction: row;
     align-items: flex-start;

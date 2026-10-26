@@ -14,6 +14,7 @@ import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
@@ -85,6 +86,8 @@ public class SiteRenderer {
     private static final int LOGO_WIDTH = 480;
     /** The only script of the public site, on the search page. */
     private static final String SEARCH_SCRIPT = "search.js";
+    /** Steps and conditions of forms — only on pages with such a form. */
+    private static final String FORMS_SCRIPT = "forms.js";
     /** Text per page in the search index — enough to be found, small enough to load quickly. */
     private static final int SEARCH_TEXT_LENGTH = 3000;
     private static final String CORNERS_SOFT = """
@@ -164,6 +167,7 @@ public class SiteRenderer {
         }
         files.put("assets/theme.css", this.themeCss(theme));
         files.put("assets/" + SEARCH_SCRIPT, this.readAsset(SEARCH_SCRIPT));
+        files.put("assets/" + FORMS_SCRIPT, this.readAsset(FORMS_SCRIPT));
         files.put("assets/design.css", this.utf8(this.designCss(model.design())));
         final MediaFile logo = this.logo(model);
         if (logo != null) {
@@ -203,7 +207,7 @@ public class SiteRenderer {
         final String theme = this.themeOf(model);
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
                 this.readAsset("design-system/css/tokens.css"), this.themeCss(key),
-                this.readAsset(SEARCH_SCRIPT)));
+                this.readAsset(SEARCH_SCRIPT), this.readAsset(FORMS_SCRIPT)));
         return this.sha256(this.utf8(themeHash), this.utf8(this.designCss(model.design()))).substring(0, 12);
     }
 
@@ -285,8 +289,23 @@ public class SiteRenderer {
                 .data("languageLinks", page.languageLinks())
                 .data("easyHref", page.easyHref())
                 .data("normalHref", page.normalHref())
+                // the editor preview shows every step and field, so it needs no script
+                .data("scripts", !mode.edit().isActive() && this.needsFormScript(model, page) ? List.of(FORMS_SCRIPT) : List.of())
                 .data("blocks", blocks)
                 .render();
+    }
+
+    /** A form on the page has several steps or conditions. */
+    private boolean needsFormScript(final SiteModel model, final PageView page) {
+        for (final JsonNode block : page.blocks()) {
+            final SiteModel.FormData form = "form".equals(block.path("type").asText())
+                    ? model.forms().get(block.path("data").path("form").asText()) : null;
+            if (form != null && (FormDefinition.stepsOf(form.definition()).size() > 1
+                    || FormDefinition.fields(form.definition()).stream().anyMatch(field -> field.has("condition")))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String renderNotFound(final SiteModel model, final Template layout) {
@@ -338,8 +357,8 @@ public class SiteRenderer {
         final TemplateInstance instance = layout.instance()
                 .data("assetBase", mode.assetBase())
                 .data("assetVersion", this.assetVersion(model))
-                // only the search page has a script
-                .data("script", null)
+                // scripts only where needed: search page, forms with steps or conditions
+                .data("scripts", List.of())
                 .data("searchHref", this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
                 .data("edit", mode.edit())
                 .data("nav", model.design().nav())
@@ -554,7 +573,7 @@ public class SiteRenderer {
                     .data("languageLinks", List.of())
                     .data("easyHref", null)
                     .data("normalHref", null)
-                    .data("script", SEARCH_SCRIPT)
+                    .data("scripts", List.of(SEARCH_SCRIPT))
                     .data("blocks", List.of(new RawString(body.render())))
                     .render();
             files.put(path.substring(1) + "index.html", this.utf8(html));
@@ -656,20 +675,48 @@ public class SiteRenderer {
                 .filter(page -> page.pageId().equals(consentPage))
                 .sorted((a, b) -> Boolean.compare(!a.view().equals(view), !b.view().equals(view)))
                 .map(PageView::path).findFirst().orElse(null));
-        final ArrayNode fields = resolved.putArray("fields");
-        for (final JsonNode field : form.definition().path("fields")) {
-            final ObjectNode item = fields.addObject();
-            item.put("id", field.path("id").asText());
-            item.put("type", field.path("type").asText());
-            item.put("label", this.textIn(field.get("label"), view));
-            item.put("required", field.path("required").asBoolean(false));
-            item.set("maxLength", field.has("maxLength") ? field.get("maxLength") : null);
-            item.set("autocomplete", field.has("autocomplete") ? field.get("autocomplete") : null);
-            final ArrayNode options = item.putArray("options");
-            field.path("options").forEach(option -> options.addObject()
-                    .put("value", option.path("value").asText())
-                    .put("label", this.textIn(option.get("label"), view)));
+        final List<JsonNode> definitionSteps = FormDefinition.stepsOf(form.definition());
+        // several steps: the script of the form shows them one after another (without it: one below the other)
+        resolved.put("multiStep", definitionSteps.size() > 1);
+        boolean conditions = false;
+        final ArrayNode steps = resolved.putArray("steps");
+        for (final JsonNode definitionStep : definitionSteps) {
+            final ObjectNode step = steps.addObject();
+            step.put("id", definitionStep.path("id").asText());
+            final String title = this.textIn(definitionStep.get("title"), view);
+            step.put("title", title.isEmpty() ? null : title);
+            final ArrayNode fields = step.putArray("fields");
+            for (final JsonNode field : definitionStep.path("fields")) {
+                final ObjectNode item = fields.addObject();
+                item.put("id", field.path("id").asText());
+                item.put("type", field.path("type").asText());
+                item.put("label", this.textIn(field.get("label"), view));
+                item.put("required", field.path("required").asBoolean(false));
+                item.set("maxLength", field.has("maxLength") ? field.get("maxLength") : null);
+                item.set("autocomplete", field.has("autocomplete") ? field.get("autocomplete") : null);
+                final ArrayNode options = item.putArray("options");
+                field.path("options").forEach(option -> options.addObject()
+                        .put("value", option.path("value").asText())
+                        .put("label", this.textIn(option.get("label"), view)));
+                // shown only when an earlier answer fits: data attributes for the script, which also sets "required"
+                final JsonNode condition = field.get("condition");
+                if (condition != null) {
+                    conditions = true;
+                    final List<String> values = new ArrayList<>();
+                    condition.path("values").forEach(value -> values.add(value.asText()));
+                    if (condition.hasNonNull("value")) {
+                        values.add(condition.get("value").asText());
+                    }
+                    item.putObject("condition")
+                            .put("field", condition.path("field").asText())
+                            .put("type", condition.path("type").asText())
+                            .put("match", String.join(" ", values));
+                } else {
+                    item.putNull("condition");
+                }
+            }
         }
+        resolved.put("needsScript", definitionSteps.size() > 1 || conditions);
     }
 
     /** Width used for {@code src}: the largest version up to 1600 px (null = the original). */

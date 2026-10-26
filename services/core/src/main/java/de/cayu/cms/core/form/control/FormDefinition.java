@@ -6,37 +6,54 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
  * Checks and normalizes a form definition:
  * <pre>
- * {"fields": [{"id": "name", "type": "text", "label": {"de": "Name"}, "required": true, "maxLength": 200,
- *              "autocomplete": "name", "options": [{"value": "a", "label": {...}}]}],
+ * {"steps": [{"id": "s1", "title": {"de": "Ihre Angaben"},
+ *             "fields": [{"id": "name", "type": "text", "label": {"de": "Name"}, "required": true, "maxLength": 200,
+ *                         "autocomplete": "name", "options": [{"value": "a", "label": {...}}],
+ *                         "condition": {"field": "topic", "type": "equals", "value": "a"}}]}],
  *  "consentPageId": "…", "submitLabel": {...}, "successMessage": {...}}
  * </pre>
- * Field ids become the names of the HTML inputs, so they are restricted; texts are plain text per view.
+ * A form has one or more steps (the website shows them one after another). The older shape {@code {"fields": [...]}}
+ * is read as one step. A {@code note} is text in the form, no input. A field with a {@code condition} is only shown —
+ * and only required — while an earlier field's answer fits: {@code equals}/{@code in} (choices), {@code filled}/
+ * {@code empty} (any answer; a checkbox is filled when ticked). Field ids become the names of the HTML inputs, so
+ * they are restricted; texts are plain text per view.
  */
 public final class FormDefinition {
 
-    public static final Set<String> TYPES = Set.of("text", "email", "phone", "textarea", "select", "checkbox", "date", "number");
+    public static final Set<String> TYPES = Set.of("text", "email", "phone", "textarea", "select", "checkbox", "date", "number",
+            "note");
+    public static final Set<String> CONDITIONS = Set.of("equals", "in", "filled", "empty");
     /** Purposes from HTML autocomplete (WCAG 1.3.5) that small websites need. */
     public static final Set<String> AUTOCOMPLETE = Set.of("name", "given-name", "family-name", "email", "tel",
             "street-address", "postal-code", "address-level2", "organization", "bday");
     /** Names the endpoint uses itself — never field ids. */
     public static final Set<String> RESERVED = Set.of("website", "view", "consent");
     static final int MAX_FIELDS = 30;
+    static final int MAX_STEPS = 10;
     static final int MAX_OPTIONS = 30;
     static final int MAX_TEXT = 10000;
     private static final Pattern FIELD_ID = Pattern.compile("^[a-z][a-z0-9-]{0,30}$");
     private static final Pattern OPTION_VALUE = Pattern.compile("^[a-z0-9-]{1,40}$");
-    private static final Set<String> KEYS = Set.of("fields", "consentPageId", "submitLabel", "successMessage");
-    private static final Set<String> FIELD_KEYS = Set.of("id", "type", "label", "required", "maxLength", "autocomplete", "options");
+    private static final Pattern STEP_ID = Pattern.compile("^[a-z0-9-]{1,40}$");
+    private static final Set<String> KEYS = Set.of("steps", "fields", "consentPageId", "submitLabel", "successMessage");
+    private static final Set<String> STEP_KEYS = Set.of("id", "title", "fields");
+    private static final Set<String> FIELD_KEYS = Set.of("id", "type", "label", "required", "maxLength", "autocomplete", "options",
+            "condition");
+    private static final Set<String> CONDITION_KEYS = Set.of("field", "type", "value", "values");
 
     private FormDefinition() {
     }
@@ -46,14 +63,42 @@ public final class FormDefinition {
             throw invalid("definition");
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
-        final JsonNode fields = definition.get("fields");
-        if (fields == null || !fields.isArray() || fields.isEmpty() || fields.size() > MAX_FIELDS) {
-            throw invalid("fields");
+        final JsonNode steps = steps(definition);
+        if (steps == null || !steps.isArray() || steps.isEmpty() || steps.size() > MAX_STEPS) {
+            throw invalid("steps");
         }
-        final ArrayNode normalized = result.putArray("fields");
-        final Set<String> ids = new HashSet<>();
-        for (final JsonNode field : fields) {
-            normalized.add(field(field, views, ids));
+        final ArrayNode normalizedSteps = result.putArray("steps");
+        final Set<String> stepIds = new HashSet<>();
+        // conditions may only look back: at fields of this step above, and of the steps before
+        final Map<String, ObjectNode> earlier = new LinkedHashMap<>();
+        int count = 0;
+        for (final JsonNode step : steps) {
+            if (!step.isObject() || !onlyKeys(step, STEP_KEYS)) {
+                throw invalid("step");
+            }
+            final String stepId = step.path("id").asText("s" + (normalizedSteps.size() + 1));
+            if (!STEP_ID.matcher(stepId).matches() || !stepIds.add(stepId)) {
+                throw invalid("stepId");
+            }
+            final ObjectNode normalizedStep = normalizedSteps.addObject().put("id", stepId);
+            putTexts(normalizedStep, "title", step.get("title"), views, 120);
+            final JsonNode fields = step.get("fields");
+            if (fields == null || !fields.isArray() || fields.isEmpty()) {
+                throw invalid("fields");
+            }
+            count += fields.size();
+            if (count > MAX_FIELDS) {
+                throw invalid("fields");
+            }
+            final ArrayNode normalized = normalizedStep.putArray("fields");
+            for (final JsonNode field : fields) {
+                final ObjectNode checked = field(field, views, earlier);
+                normalized.add(checked);
+                earlier.put(checked.get("id").asText(), checked);
+            }
+        }
+        if (earlier.values().stream().allMatch(field -> "note".equals(field.get("type").asText()))) {
+            throw invalid("fields");
         }
         if (definition.hasNonNull("consentPageId")) {
             try {
@@ -67,12 +112,26 @@ public final class FormDefinition {
         return result;
     }
 
-    private static ObjectNode field(final JsonNode field, final Collection<String> views, final Set<String> ids) {
+    /** The steps, or the older shape (only fields) as one step. */
+    private static JsonNode steps(final JsonNode definition) {
+        if (definition.has("steps")) {
+            return definition.has("fields") ? null : definition.get("steps");
+        }
+        final JsonNode fields = definition.get("fields");
+        if (fields == null) {
+            return null;
+        }
+        final ArrayNode steps = JsonNodeFactory.instance.arrayNode();
+        steps.addObject().put("id", "s1").set("fields", fields);
+        return steps;
+    }
+
+    private static ObjectNode field(final JsonNode field, final Collection<String> views, final Map<String, ObjectNode> earlier) {
         if (!field.isObject() || !onlyKeys(field, FIELD_KEYS)) {
             throw invalid("field");
         }
         final String id = field.path("id").asText("");
-        if (!FIELD_ID.matcher(id).matches() || RESERVED.contains(id) || !ids.add(id)) {
+        if (!FIELD_ID.matcher(id).matches() || RESERVED.contains(id) || earlier.containsKey(id)) {
             throw invalid("fieldId");
         }
         final String type = field.path("type").asText("");
@@ -82,9 +141,16 @@ public final class FormDefinition {
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         result.put("id", id);
         result.put("type", type);
-        putTexts(result, "label", field.get("label"), views, 200);
+        putTexts(result, "label", field.get("label"), views, type.equals("note") ? 1000 : 200);
         if (!result.has("label")) {
             throw invalid("fieldLabel");
+        }
+        if (field.hasNonNull("condition")) {
+            result.set("condition", condition(field.get("condition"), earlier));
+        }
+        if (type.equals("note")) {
+            // text in the form, nothing to fill in
+            return result;
         }
         result.put("required", field.path("required").asBoolean(false));
         if (type.equals("text") || type.equals("textarea")) {
@@ -122,6 +188,106 @@ public final class FormDefinition {
             }
         }
         return result;
+    }
+
+    /** A condition on an earlier field, checked against what that field can answer. */
+    private static ObjectNode condition(final JsonNode condition, final Map<String, ObjectNode> earlier) {
+        if (!condition.isObject() || !onlyKeys(condition, CONDITION_KEYS)) {
+            throw invalid("condition");
+        }
+        final ObjectNode trigger = earlier.get(condition.path("field").asText(""));
+        final String type = condition.path("type").asText("");
+        if (trigger == null || "note".equals(trigger.get("type").asText()) || !CONDITIONS.contains(type)) {
+            throw invalid("condition");
+        }
+        final ObjectNode result = JsonNodeFactory.instance.objectNode()
+                .put("field", trigger.get("id").asText())
+                .put("type", type);
+        final boolean choice = "select".equals(trigger.get("type").asText());
+        if (type.equals("equals")) {
+            final String value = condition.path("value").asText("");
+            if (!choice || !isOption(trigger, value)) {
+                throw invalid("condition");
+            }
+            result.put("value", value);
+        } else if (type.equals("in")) {
+            final JsonNode values = condition.get("values");
+            if (!choice || values == null || !values.isArray() || values.isEmpty()) {
+                throw invalid("condition");
+            }
+            final ArrayNode normalized = result.putArray("values");
+            for (final JsonNode value : values) {
+                if (!isOption(trigger, value.asText())) {
+                    throw invalid("condition");
+                }
+                normalized.add(value.asText());
+            }
+        }
+        return result;
+    }
+
+    private static boolean isOption(final JsonNode field, final String value) {
+        for (final JsonNode option : field.path("options")) {
+            if (option.path("value").asText().equals(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The steps of a stored definition (the older shape {@code {"fields": [...]}} as one step). */
+    public static List<JsonNode> stepsOf(final JsonNode definition) {
+        final List<JsonNode> steps = new ArrayList<>();
+        final JsonNode found = steps(definition);
+        if (found != null) {
+            found.forEach(steps::add);
+        }
+        return steps;
+    }
+
+    /** All fields of all steps, in order (also of the older shape {@code {"fields": [...]}}). */
+    public static List<JsonNode> fields(final JsonNode definition) {
+        final List<JsonNode> fields = new ArrayList<>();
+        if (definition.has("steps")) {
+            definition.get("steps").forEach(step -> step.path("fields").forEach(fields::add));
+        } else {
+            definition.path("fields").forEach(fields::add);
+        }
+        return fields;
+    }
+
+    /**
+     * Ids of the fields shown for these answers: without a condition always, with one when its field is shown and
+     * its answer fits. A hidden field counts as unanswered, so what depends on it is hidden too.
+     */
+    public static Set<String> visible(final JsonNode definition, final Function<String, String> answers) {
+        final Set<String> visible = new HashSet<>();
+        for (final JsonNode field : fields(definition)) {
+            final JsonNode condition = field.get("condition");
+            if (condition == null || matches(condition, visible.contains(condition.path("field").asText())
+                    ? answers.apply(condition.path("field").asText()) : "")) {
+                visible.add(field.path("id").asText());
+            }
+        }
+        return visible;
+    }
+
+    private static boolean matches(final JsonNode condition, final String answer) {
+        final String value = answer == null ? "" : answer;
+        return switch (condition.path("type").asText()) {
+            case "equals" -> value.equals(condition.path("value").asText());
+            case "in" -> {
+                for (final JsonNode option : condition.path("values")) {
+                    if (option.asText().equals(value)) {
+                        yield true;
+                    }
+                }
+                yield false;
+            }
+            case "filled" -> !value.isEmpty();
+            case "empty" -> value.isEmpty();
+            default -> false;
+        };
     }
 
     /** Plain texts per view; empty ones are dropped. No line breaks, no control characters. */

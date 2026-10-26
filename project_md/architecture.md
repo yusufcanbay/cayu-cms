@@ -341,8 +341,18 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 ### Formulare (`form`)
 
 - Formular = Name (Betreff, eine Zeile), Empfänger (nur vom Admin, nie aus der Anfrage), Definition
-  `{"fields": [...], "consentPageId", "submitLabel", "successMessage"}`; Feldarten text, email, phone, textarea,
-  select, checkbox, date, number; Beschriftungen pro Sprache; `autocomplete` aus fester Liste (WCAG 1.3.5).
+  `{"steps": [{"id", "title", "fields": [...]}], "consentPageId", "submitLabel", "successMessage"}` (bis 10 Schritte,
+  30 Felder; die ältere Form `{"fields": [...]}` gilt als ein Schritt); Feldarten text, email, phone, textarea,
+  select, checkbox, date, number und `note` (Hinweistext, keine Eingabe); Beschriftungen pro Sprache; `autocomplete`
+  aus fester Liste (WCAG 1.3.5).
+- **Bedingungen**: `condition = {"field", "type": equals|in|filled|empty, "value"/"values"}` nur auf ein früheres
+  Feld (equals/in nur bei Auswahl). Ein Feld ist sichtbar ohne Bedingung oder wenn sein Bezugsfeld sichtbar ist und
+  die Antwort passt (ausgeblendet = unbeantwortet). Beim Absenden werden nur sichtbare Felder geprüft und gemailt —
+  egal, was der Browser schickt.
+- Website: Schritte als Gruppen mit Überschrift (h3), Bedingungen als `data-show-*`; Pflicht bei bedingten Feldern als
+  `data-required`. `assets/forms.js` nur auf Seiten mit Schritten/Bedingungen: zeigt Schritte nacheinander (Weiter/
+  Zurück, prüft den Schritt mit der Browser-Validierung, Fortschritt per `aria-live`), blendet Felder ein/aus und setzt
+  `required`/`disabled`. Ohne JavaScript: alles untereinander, der Server prüft, was gilt.
   Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view`/`consent` reserviert). Löschen nur, wenn keine Seite es nutzt.
 - Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
   (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`), Pflicht-Einwilligung mit Link zur Datenschutzseite in

@@ -84,9 +84,12 @@ public class FormSubmissionService {
                 });
     }
 
-    /** Null if the submission is fine, else why not. */
+    /**
+     * Null if the submission is fine, else why not. Fields hidden by their condition are not checked (without
+     * JavaScript the browser shows and sends them anyway) — and not mailed.
+     */
     Outcome check(final Form form, final MultivaluedMap<String, String> params) {
-        final JsonNode fields = form.getDefinition().path("fields");
+        final List<JsonNode> fields = this.inputs(form);
         final Set<String> allowed = new HashSet<>(Set.of(HONEYPOT, VIEW, CONSENT));
         fields.forEach(field -> allowed.add(field.path("id").asText()));
         for (final Map.Entry<String, List<String>> param : params.entrySet()) {
@@ -97,8 +100,10 @@ public class FormSubmissionService {
         if (!this.value(params, HONEYPOT).isEmpty()) {
             return Outcome.SPAM;
         }
+        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
         for (final JsonNode field : fields) {
-            if (!this.fieldOk(field, this.value(params, field.path("id").asText()))) {
+            final String id = field.path("id").asText();
+            if (visible.contains(id) && !this.fieldOk(field, this.value(params, id))) {
                 return Outcome.INVALID;
             }
         }
@@ -147,7 +152,11 @@ public class FormSubmissionService {
         final SiteMessages texts = SiteTexts.messages(language);
         final StringBuilder body = new StringBuilder();
         String replyTo = null;
-        for (final JsonNode field : form.getDefinition().path("fields")) {
+        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
+        for (final JsonNode field : this.inputs(form)) {
+            if (!visible.contains(field.path("id").asText())) {
+                continue;
+            }
             final String value = this.value(params, field.path("id").asText());
             final String type = field.path("type").asText();
             final String shown = switch (type) {
@@ -166,6 +175,13 @@ public class FormSubmissionService {
             mail.setReplyTo(replyTo);
         }
         return mail;
+    }
+
+    /** Fields with an answer — all of all steps, without the notes. */
+    private List<JsonNode> inputs(final Form form) {
+        return FormDefinition.fields(form.getDefinition()).stream()
+                .filter(field -> !"note".equals(field.path("type").asText()))
+                .toList();
     }
 
     private String value(final MultivaluedMap<String, String> params, final String name) {
