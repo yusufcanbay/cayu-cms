@@ -43,6 +43,18 @@ class MediaProcessorTest {
     }
 
     @Test
+    void largePhotosAreMadeSmallerOnUpload() throws IOException {
+        // a phone photo, upright and landscape: at most 2560 px on the longest side
+        final MediaProcessor.Prepared wide = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(4000, 3000)));
+        assertThat(wide.width()).isEqualTo(2560);
+        assertThat(wide.height()).isEqualTo(1920);
+        assertThat(ImageIO.read(new ByteArrayInputStream(wide.original())).getWidth()).isEqualTo(2560);
+        final MediaProcessor.Prepared tall = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(3000, 4000)));
+        assertThat(tall.width()).isEqualTo(1920);
+        assertThat(tall.height()).isEqualTo(2560);
+    }
+
+    @Test
     void largeImagesGetSmallerVersions() throws IOException {
         final MediaProcessor.Prepared prepared = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(2000, 1000)));
 

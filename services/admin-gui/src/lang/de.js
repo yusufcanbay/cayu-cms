@@ -279,7 +279,8 @@ export default {
     },
     media: {
         title:        'Medien',
-        subtitle:     'Bilder, Videos, Untertitel und PDFs Ihrer Website. Bilder werden automatisch verkleinert, Bilder und Videos von Metadaten (z. B. GPS) befreit.',
+        subtitle:     'Bilder, Videos, Untertitel und PDFs Ihrer Website. Große Bilder werden beim Hochladen auf höchstens 2560 Pixel verkleinert, für die Website entstehen zusätzlich kleinere Versionen. Bilder und Videos werden von Metadaten (z. B. GPS) befreit.',
+        variants:     'Kleinere Versionen für die Website: {{widths}} px breit',
         upload:       'Hochladen',
         uploading:    'Wird hochgeladen …',
         uploaded:     '{{count}} Datei(en) hochgeladen.',

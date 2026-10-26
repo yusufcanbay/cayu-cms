@@ -74,6 +74,7 @@ export function mediaDetailDialog(media, views) {
                     </div>
                     <p class="pf-dialog__text">
                         ${media.width ? `${media.width} × ${media.height} px · ` : ''}${Math.max(1, Math.round(media.sizeBytes / 1024))} KB
+                        ${media.variants?.length ? html`<br>${get('media.variants', { widths: media.variants.join(', ') })}` : ''}
                     </p>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-media-name">${get('media.fileName')}</label>

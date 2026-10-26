@@ -278,7 +278,8 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   und abgelehnt.
 - Bilder werden dekodiert und neu kodiert (entfernt Metadaten wie GPS und alles Versteckte), nach EXIF-Orientierung
   aufgerichtet, ohne Transparenz als JPEG (Qualität 0,85), mit Transparenz als PNG. Mehr als 40 Megapixel → vor dem
-  Dekodieren abgelehnt. Versionen 480/960/1600 px (nur kleiner als das Original). PDFs werden nie geöffnet.
+  Dekodieren abgelehnt. Gespeichert wird höchstens 2560 px an der längsten Seite (größere Fotos werden beim
+  Hochladen verkleinert, `MAX_SIDE`), dazu Versionen 480/960/1600 px (nur kleiner als das Original). PDFs werden nie geöffnet.
 - **Videos** werden nie in den Speicher geladen (Datei → Ablage). MP4/MOV: `udta`/`meta`-Boxen (Aufnahmeort, Gerät)
   werden zu gleich großen `free`-Boxen mit Nullen (`Mp4Metadata`) — nichts verschiebt sich, das Video spielt wie
   vorher; kaputte Box-Struktur → abgelehnt. MOV wird als `video/mp4` ausgeliefert. WebM bleibt unverändert. Kein

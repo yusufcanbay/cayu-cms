@@ -53,6 +53,8 @@ public final class MediaProcessor {
     /** Decoding a huge image would take a lot of memory ("pixel bomb") — refused before decoding. */
     public static final long MAX_PIXELS = 40_000_000L;
     public static final int[] WIDTHS = {480, 960, 1600};
+    /** Longest side of a stored image: larger photos (phones: 4000 px and more) are made smaller on upload. */
+    public static final int MAX_SIDE = 2560;
     /** WebP is made for every stored size up to this width — the website's {@code src} never uses a larger one. */
     public static final int WEBP_MAX_WIDTH = 1600;
     private static final float JPEG_QUALITY = 0.85f;
@@ -161,7 +163,7 @@ public final class MediaProcessor {
             return captions(upload);
         }
         try {
-            final BufferedImage image = upright(decode(upload), kind == Kind.JPEG ? exifOrientation(upload) : 1);
+            final BufferedImage image = limited(upright(decode(upload), kind == Kind.JPEG ? exifOrientation(upload) : 1));
             final boolean alpha = image.getColorModel().hasAlpha();
             final String format = alpha ? "png" : "jpg";
             final List<Variant> variants = new ArrayList<>();
@@ -324,6 +326,15 @@ public final class MediaProcessor {
     }
 
     /** Smooth downscaling in halving steps (one big step looks jagged). */
+    /** At most MAX_SIDE on the longest side — more no website needs, and the original is what larger screens get. */
+    static BufferedImage limited(final BufferedImage image) {
+        final int longest = Math.max(image.getWidth(), image.getHeight());
+        if (longest <= MAX_SIDE) {
+            return image;
+        }
+        return scale(image, Math.max(1, Math.round((float) image.getWidth() * MAX_SIDE / longest)));
+    }
+
     static BufferedImage scale(final BufferedImage image, final int targetWidth) {
         final int targetHeight = Math.max(1, Math.round((float) image.getHeight() * targetWidth / image.getWidth()));
         BufferedImage current = image;

@@ -81,6 +81,19 @@ test('imageIsDroppedIntoThePickerInTheEditor', async ({ page }) => {
     }
 });
 
+test('largePhotoIsMadeSmallerOnUpload', async ({ page }) => {
+    const name = uniqueSlug('e2e-gross');
+    await page.goto('/admin/media');
+    await page.getByLabel('Hochladen').setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: png(4000, 3000) });
+    await expect(page.getByText('1 Datei(en) hochgeladen.')).toBeVisible();
+    await page.getByRole('button', { name: new RegExp(`${name}\\.jpg`) }).click();
+    const dialog = page.getByRole('dialog', { name: 'Medium bearbeiten' });
+    await expect(dialog.getByText('2560 × 1920 px')).toBeVisible();
+    await expect(dialog.getByText('Kleinere Versionen für die Website: 480, 960, 1600 px breit')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await deleteMedia((await findMediaByName(`${name}.jpg`)).id);
+});
+
 test('fileWithWrongContentIsRefused', async ({ page }) => {
     await page.goto('/admin/media');
     await page.getByLabel('Hochladen').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload="alert(1)"/>') });

@@ -279,7 +279,8 @@ export default {
     },
     media: {
         title:        'Media',
-        subtitle:     'Images, videos, subtitles and PDFs of your website. Images are scaled down automatically, images and videos are stripped of metadata (e.g. GPS).',
+        subtitle:     'Images, videos, subtitles and PDFs of your website. Large images are made smaller on upload (2560 pixels at most), smaller versions for the website are added. Images and videos are freed of metadata (e.g. GPS).',
+        variants:     'Smaller versions for the website: {{widths}} px wide',
         upload:       'Upload',
         uploading:    'Uploading …',
         uploaded:     '{{count}} file(s) uploaded.',
