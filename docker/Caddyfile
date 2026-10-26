@@ -55,6 +55,12 @@
 
 	# Admin interface and sign-in with passkeys (served by core)
 	handle /admin* {
+		# The admin files keep their names across versions: always ask core (304 if unchanged), otherwise the
+		# browser keeps the old admin for a day after an update (core sends "immutable, max-age=86400")
+		header {
+			Cache-Control "no-cache"
+			defer
+		}
 		reverse_proxy core:8090
 	}
 

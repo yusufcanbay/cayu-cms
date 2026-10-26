@@ -34,6 +34,13 @@ test('strictSecurityHeaders', async ({ request }) => {
     expect(headers['server']).toBeUndefined();
 });
 
+test('adminIsCheckedForUpdatesOnEveryLoad', async ({ request }) => {
+    // the admin files keep their names across versions — a cached copy would hide an update for a day
+    for (const path of ['/admin/', '/admin/app.js', '/admin/css/style.css']) {
+        expect((await request.get(path)).headers()['cache-control']).toBe('no-cache');
+    }
+});
+
 test('menusAreListsWithoutBullets', async ({ page }) => {
     // guards the theme's CSS: a broken rule shows up here first (menus, languages, footer)
     await page.goto('/');
