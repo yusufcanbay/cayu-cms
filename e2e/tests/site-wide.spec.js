@@ -126,6 +126,31 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
     expect(Object.values(found).flat()).toEqual([]);
 });
 
+test('menuButtonStandsOnTheRightAndOpensOverThePage', async ({ page }) => {
+    const before = await loadDesign();
+    try {
+        await saveDesign({ ...before, nav: 'hamburger' });
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/');
+            const header = page.locator('.cayu-header');
+            const button = page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true });
+            const height = (await header.boundingBox()).height;
+            const box = await button.boundingBox();
+            // at the right end of the header's content (its container has some padding)
+            const inner = await page.locator('.cayu-header__inner').boundingBox();
+            expect(inner.x + inner.width - (box.x + box.width)).toBeLessThanOrEqual(16);
+            await button.click();
+            await expect(page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link', { name: 'Kontakt' }).last()).toBeVisible();
+            // the open menu lies over the page — the header keeps its height
+            expect((await header.boundingBox()).height).toBe(height);
+            expect(await violations(page)).toEqual([]);
+        }
+    } finally {
+        await saveDesign(before);
+    }
+});
+
 test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
     const title = `E2E Menü ${uniqueSlug('m')}`;
     const before = await loadMenu('MAIN');
@@ -203,8 +228,11 @@ test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {
 
 test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async ({ page }) => {
     const before = await loadMenu('MAIN');
+    const design = await loadDesign();
     const title = `E2E Unterseite ${uniqueSlug('u')}`;
     try {
+        // the menu as a row (the installation may use the menu button)
+        await saveDesign({ ...design, nav: 'top' });
         await page.goto('/admin/pages');
         await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
         const frame = page.frameLocator('.cayu-editor__frame');
@@ -244,6 +272,7 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
         await expect(page.getByRole('heading', { level: 1 })).toContainText('Team');
     } finally {
         await saveMenu('MAIN', before);
+        await saveDesign(design);
     }
 });
 

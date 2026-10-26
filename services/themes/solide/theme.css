@@ -43,6 +43,11 @@
     background: none;
 }
 
+/* the open menu (button) as well */
+.cayu-header .cayu-nav__mobile-list {
+    background: var(--md-sys-color-inverse-surface);
+}
+
 .cayu-header .cayu-easy-link,
 .cayu-header .cayu-nav__toggle {
     border-color: var(--md-sys-color-inverse-on-surface);
