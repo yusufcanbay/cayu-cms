@@ -113,6 +113,12 @@
     outline: 1px solid var(--md-sys-color-outline-variant);
 }
 
+/* Posts of a list are edited in the post itself: their link opens it */
+a[data-cayu-post]:hover {
+    outline: 1px solid var(--md-sys-color-outline-variant);
+    outline-offset: 2px;
+}
+
 .cayu-editable:focus {
     outline: 2px solid var(--md-sys-color-primary);
     outline-offset: 2px;

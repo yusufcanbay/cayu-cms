@@ -35,6 +35,7 @@ export class FrameEditor {
         FrameEditor.stayInPreview(doc);
 
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
+        this._preparePosts(doc);
         this._prepareDrop();
         this._createRichToolbar();
         this.markMissing(this.options.missing);
@@ -49,6 +50,18 @@ export class FrameEditor {
             }
         }, true);
         doc.addEventListener('submit', (e) => e.preventDefault(), true);
+    }
+
+    /** Posts in a list (latest posts) are not texts of this page — their link opens the post in the editor. */
+    _preparePosts(doc) {
+        doc.querySelectorAll('a[data-cayu-post]').forEach((link) => {
+            const hint = this.options.label('editor.editPost', { title: link.textContent.trim() });
+            link.title = hint;
+            link.setAttribute('aria-label', hint);
+            link.addEventListener('click', () => {
+                this.options.onAction('post', link.closest('[data-cayu-block]')?.dataset.cayuBlock, link.dataset.cayuPost);
+            });
+        });
     }
 
     _prepareBlock(element, index, count) {

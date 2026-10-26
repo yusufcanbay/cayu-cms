@@ -211,7 +211,7 @@ public class SiteModelLoader {
                 .filter(view -> view.type() == PageType.POST)
                 .sorted(newestFirst)
                 .forEach(view -> posts.computeIfAbsent(view.view(), key -> new ArrayList<>())
-                        .add(new PostLink(view.title(), view.description(), view.path(), view.postDate())));
+                        .add(new PostLink(view.pageId(), view.title(), view.description(), view.path(), view.postDate())));
         return posts;
     }
 

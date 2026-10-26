@@ -137,6 +137,19 @@ test('publishingFromTheEditorReportsTheLanguages', async ({ page: browserPage, r
     expect((await request.get(`/${slug}/`)).status()).toBe(200);
 });
 
+test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Neuigkeiten' } },
+        [{ type: 'latest-posts', id: 'news', data: { heading: { de: 'Aktuelles' } } }]);
+    // the posts are texts of the posts themselves (demo posts) — their link opens one
+    const post = frame.getByRole('link', { name: /bearbeiten$/ }).first();
+    const title = (await post.textContent()).trim();
+    await expect(post).toHaveAccessibleName(`Beitrag „${title}“ bearbeiten`);
+    await post.click();
+    await expect(browserPage).not.toHaveURL(new RegExp(page.id));
+    await expect(browserPage).toHaveURL(/\/admin\/pages\/[0-9a-f-]{36}$/);
+    await expect(browserPage.getByRole('heading', { level: 1 })).toContainText(title);
+});
+
 test('postDateIsChosenInThePageSettings', async ({ page: browserPage }) => {
     page = await createPageWith(uniqueSlug('e2e-beitrag'), { de: { title: 'Ein Beitrag' } }, [], 'POST');
     await browserPage.goto(`/admin/pages/${page.id}`);

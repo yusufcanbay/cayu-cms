@@ -29,7 +29,7 @@ public record SiteModel(
 ) {
 
     /** A published post in one view, for lists ("latest posts", blog index); per view sorted newest first. */
-    public record PostLink(String title, String description, String href, LocalDate date) {
+    public record PostLink(String pageId, String title, String description, String href, LocalDate date) {
     }
 
     /** A form for rendering: definition with texts per view. */

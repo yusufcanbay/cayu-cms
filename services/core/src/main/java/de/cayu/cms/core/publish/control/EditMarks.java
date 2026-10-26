@@ -29,6 +29,11 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-field=\"" + name + "\"") : NONE;
     }
 
+    /** A link to a post (latest posts): in the editor it opens that post, its texts are edited there. */
+    public RawString post(final String pageId) {
+        return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;
+    }
+
     /** Field of a list item, e.g. {@code items[2].title}. */
     public RawString field(final String list, final Integer index, final String name) {
         return this.field(list + "[" + index + "]." + name);

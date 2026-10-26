@@ -457,6 +457,7 @@ public class SiteRenderer {
         return model.posts().getOrDefault(view, List.of()).stream()
                 .map(post -> {
                     final Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("pageId", post.pageId());
                     entry.put("title", post.title());
                     entry.put("description", post.description());
                     entry.put("href", post.href());

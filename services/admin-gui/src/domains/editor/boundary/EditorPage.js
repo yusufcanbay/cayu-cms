@@ -1,4 +1,5 @@
 import { html } from '../../../libs/lit-html.js';
+import { Router } from '../../../libs/vaadin-router.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
@@ -226,6 +227,10 @@ class EditorPage extends BaseElement {
             this.querySelector('.cayu-editor__panel h2')?.focus();
         } else if (action === 'insert') {
             await this._insert(index + 1);
+        } else if (action === 'post') {
+            // a post in "latest posts": its texts belong to the post, so it is opened (this page saved first)
+            await this._saveNow();
+            Router.go(`/admin/pages/${path}`);
         }
     }
 

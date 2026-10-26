@@ -122,6 +122,7 @@ export default {
         },
     },
     editor: {
+        editPost:        'Edit post “{{title}}”',
         back:            'Back to pages',
         viewSwitch:      'Page language',
         missingTexts:    'missing texts',

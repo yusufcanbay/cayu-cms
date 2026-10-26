@@ -11,9 +11,9 @@
 {#if post_index < options.count}
       <li class="cayu-post">
 {#if heading}
-        <h3 class="cayu-post__title"><a href="{post.href}">{post.title}</a></h3>
+        <h3 class="cayu-post__title"><a href="{post.href}"{edit.post(post.pageId)}>{post.title}</a></h3>
 {#else}
-        <h2 class="cayu-post__title"><a href="{post.href}">{post.title}</a></h2>
+        <h2 class="cayu-post__title"><a href="{post.href}"{edit.post(post.pageId)}>{post.title}</a></h2>
 {/if}
 {#if post.date}
         <p class="cayu-post__date"><time datetime="{post.date.iso}">{post.date.label}</time></p>

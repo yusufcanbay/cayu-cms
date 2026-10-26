@@ -122,6 +122,7 @@ export default {
         },
     },
     editor: {
+        editPost:        'Beitrag „{{title}}“ bearbeiten',
         back:            'Zurück zu den Seiten',
         viewSwitch:      'Sprache der Seite',
         missingTexts:    'fehlende Texte',
