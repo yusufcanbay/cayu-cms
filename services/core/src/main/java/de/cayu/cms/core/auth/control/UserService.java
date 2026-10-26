@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.boundary.UserCreateDto;
@@ -83,13 +84,17 @@ public class UserService {
 
     @WithTransaction
     public Uni<Invited> create(final UserCreateDto dto, final UUID me) {
-        return this.createWithInvite(dto.name(), dto.role(), me);
+        final Uni<Invited> invited = this.createWithInvite(dto.name(), dto.role(), me);
+        return invited.invoke(created -> Log.infof("user %s invited (role %s)", created.user().id(), dto.role()));
     }
 
     /** New invitation for an existing person, e.g. for another device or a lost one. */
     @WithTransaction
     public Uni<String> invite(final UUID id) {
-        return this.find(id).flatMap(this.inviteService::create);
+        final Uni<AppUser> user = this.find(id);
+        return user
+                .flatMap(this.inviteService::create)
+                .invoke(token -> Log.infof("user %s: new invitation (another device)", id));
     }
 
     @WithTransaction
@@ -101,6 +106,7 @@ public class UserService {
                     user.setRole(dto.role());
                 })
                 .call(user -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, user.getName()))
+                .invoke(user -> Log.infof("user %s updated (role %s)", id, dto.role()))
                 .flatMap(user -> this.credentialRepository.findByUser(id).map(credentials -> this.toDto(user, credentials, me)));
     }
 
@@ -115,6 +121,7 @@ public class UserService {
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
                 .call(user -> this.appUserRepository.delete("id = ?1", id))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, user.getName()))
+                .invoke(user -> Log.infof("user %s deleted", id))
                 .replaceWithVoid();
     }
 

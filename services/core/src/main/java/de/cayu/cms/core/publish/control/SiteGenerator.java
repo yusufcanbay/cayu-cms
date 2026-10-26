@@ -84,9 +84,14 @@ public class SiteGenerator {
             Log.debugf("generation %d skipped, newer state %d already written", model.sequence(), this.lastWritten);
             return false;
         }
+        final long start = System.nanoTime();
         final SiteFiles files = this.siteRenderer.render(model);
+        final long rendered = System.nanoTime();
         this.siteWriter.write(files);
         this.lastWritten = model.sequence();
+        final long done = System.nanoTime();
+        Log.infof("website generated (run %d): rendered in %d ms, written in %d ms", model.sequence(),
+                (rendered - start) / 1_000_000, (done - rendered) / 1_000_000);
         return true;
     }
 }

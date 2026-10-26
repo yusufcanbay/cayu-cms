@@ -1,5 +1,6 @@
 package de.cayu.cms.core.navigation.control;
 
+import io.quarkus.logging.Log;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
@@ -95,6 +96,7 @@ public class MenuService {
                             return entities.isEmpty() ? Uni.createFrom().voidItem() : this.menuItemRepository.persist(entities);
                         }))
                 .call(() -> this.auditService.record(AuditAction.UPDATED, "Menu", menu.name()))
+                .invoke(() -> Log.infof("menu %s saved: %d entries", menu, items.size()))
                 .replaceWith(items);
     }
 

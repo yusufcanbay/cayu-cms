@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.control;
 
+import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
@@ -52,6 +53,7 @@ public class FormService {
         return this.validated(dto)
                 .flatMap(form -> this.formRepository.persist(form))
                 .call(form -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, form.getId(), form.getName()))
+                .invoke(form -> Log.infof("form %s created", form.getId()))
                 .map(this::toDto);
     }
 
@@ -65,6 +67,7 @@ public class FormService {
                 }))
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
                 .call(form -> this.formRepository.flush())
+                .invoke(form -> Log.infof("form %s updated", id))
                 .map(this::toDto);
     }
 
@@ -82,6 +85,7 @@ public class FormService {
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
                 .call(form -> this.formRepository.delete("id = ?1", id))
                 .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, form.getName()))
+                .invoke(form -> Log.infof("form %s deleted", id))
                 .replaceWithVoid();
     }
 

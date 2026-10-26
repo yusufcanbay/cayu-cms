@@ -39,6 +39,8 @@ scripts/docker.sh update              # neue Version holen + neu bauen
 scripts/docker.sh backup [14]         # Datenbank + Medien nach backups/ (die neuesten 14 behalten)
 scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung ersetzen
 scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen
+scripts/docker.sh logs                # Log von core mitlesen
+scripts/docker.sh debug on|off        # mehr Details im Log (DEBUG, z. B. Grund abgelehnter Anfragen) / wieder normal
 
 # admin-gui (Vanilla JS + Rollup) → core/src/main/resources/META-INF/resources/admin (nicht im Git)
 cd services/admin-gui && npm run build   # bzw. npm run watch, npm test (Vitest)
@@ -73,6 +75,8 @@ CaYuCms/
 - `this.` für alle Instanzmethoden/-felder
 - `final` für alle Object-Parameter
 - Immer `if () {}` mit Klammern
+- Logs: jede Aktion, die etwas ändert, mit `Log.infof` (was, welche Id); Auffälliges mit `warnf`; Details für die
+  Fehlersuche mit `debugf`. Nie Inhalte von Formularen, E-Mail-Adressen, Passwörter oder Tokens loggen.
 - Keine Aufrufe als Argumente verschachteln: Zwischenergebnis in eine benannte Variable, dann die Variable übergeben
   (`final Uni<SiteModel> loaded = this.loader.load(run); return this.onWorker(loaded, …);`); längere Lambdas → eigene
   Methode (`this::renderPreview`)

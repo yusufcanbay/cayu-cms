@@ -85,6 +85,21 @@ case "${1:-up}" in
             echo "Verwaltung nur noch aus privaten Netzen erreichbar (dieser Rechner, LAN, VPN)."
         fi
         ;;
+    debug)
+        # more detail in "scripts/docker.sh logs" for finding errors (DEBUG), or back to normal (INFO)
+        case "${2:-}" in
+            on)  level=DEBUG ;;
+            off) level=INFO ;;
+            *)   echo "usage: scripts/docker.sh debug on|off" >&2; exit 1 ;;
+        esac
+        grep -v '^CAYU_LOG_LEVEL=' docker/.env > docker/.env.new || true
+        echo "CAYU_LOG_LEVEL=$level" >> docker/.env.new
+        chmod 600 docker/.env.new
+        mv docker/.env.new docker/.env
+        # recreates core with the new setting
+        "${COMPOSE[@]}" up -d core
+        echo "Log-Stufe: $level — ansehen mit: scripts/docker.sh logs"
+        ;;
     fresh)
         "${COMPOSE[@]}" down -v
         "$0" up

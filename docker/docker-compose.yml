@@ -31,6 +31,7 @@ services:
         condition: service_healthy
     environment:
       CAYU_DB_REACTIVE_URL: vertx-reactive:postgresql://db:5432/cayu
+      CAYU_LOG_LEVEL: ${CAYU_LOG_LEVEL:-INFO}
       CAYU_DB_JDBC_URL: jdbc:postgresql://db:5432/cayu
       CAYU_DB_USER: cayu
       CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}

@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import io.quarkus.logging.Log;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
@@ -52,6 +53,9 @@ public class CayuWebAuthnUserProvider implements WebAuthnUserProvider {
                     if (credential != null) {
                         credential.setCounter(counter);
                         credential.setLastUsedAt(Instant.now());
+                        Log.infof("signed in with a passkey: user %s", credential.getUser().getId());
+                    } else {
+                        Log.warnf("sign-in with an unknown passkey");
                     }
                 })
                 .replaceWithVoid();

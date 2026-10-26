@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.entity.AppUser;
@@ -46,6 +47,8 @@ public class RecoveryService {
                     return this.appUserRepository.persist(user)
                             .flatMap(saved -> this.inviteService.create(saved).map(token -> new Recovery(saved.getName(), token, true)));
                 })
-                .call(recovery -> this.auditService.record(AuditAction.CREATED, "Recovery", recovery.name(), recovery.name()));
+                .call(recovery -> this.auditService.record(AuditAction.CREATED, "Recovery", recovery.name(), recovery.name()))
+                // security relevant: someone with access to the server created a way in
+                .invoke(recovery -> Log.warnf("recovery: invitation link created for %s admin", recovery.created() ? "a new" : "an existing"));
     }
 }

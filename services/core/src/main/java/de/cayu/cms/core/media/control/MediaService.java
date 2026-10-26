@@ -161,6 +161,7 @@ public class MediaService {
                     media.setAltTexts(altTexts);
                 })
                 .call(media -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, media.getFileName()))
+                .invoke(media -> Log.infof("medium %s updated (alt texts: %s)", id, media.getAltTexts().properties().size()))
                 .map(this::toDto);
     }
 
@@ -180,6 +181,7 @@ public class MediaService {
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
                 .call(media -> this.mediaRepository.delete("id = ?1", id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, media.getFileName()))
+                .invoke(media -> Log.infof("medium %s deleted", id))
                 .replaceWithVoid();
     }
 

@@ -1,5 +1,6 @@
 package de.cayu.cms.core.setting.control;
 
+import io.quarkus.logging.Log;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -96,7 +97,10 @@ public class SiteSettingsService {
         value.put("defaultLanguage", dto.defaultLanguage());
         value.set("languages", this.objectMapper.valueToTree(languages));
         value.set("easyLanguages", this.objectMapper.valueToTree(easy));
-        return this.save(SITE, value).map(this::toSiteDto);
+        final Uni<SiteSetting> saved = this.save(SITE, value);
+        return saved
+                .invoke(() -> Log.infof("site settings saved: languages %s, easy language %s", languages, easy))
+                .map(this::toSiteDto);
     }
 
     @WithTransaction
@@ -133,7 +137,11 @@ public class SiteSettingsService {
                             }
                         })
                         .replaceWithVoid();
-        return check.flatMap(ignored -> this.save(DESIGN, this.objectMapper.valueToTree(dto))).map(this::toDesign);
+        final JsonNode value = this.objectMapper.valueToTree(dto);
+        return check
+                .flatMap(ignored -> this.save(DESIGN, value))
+                .invoke(() -> Log.infof("design saved: theme %s, colour %s (%s), nav %s", dto.theme(), dto.color(), dto.scheme(), dto.nav()))
+                .map(this::toDesign);
     }
 
     /** Stored design; every missing or broken value falls back to its default on its own. */
@@ -212,7 +220,10 @@ public class SiteSettingsService {
         if (dto.pageId() != null) {
             value.put("pageId", dto.pageId().toString());
         }
-        return check.flatMap(ignored -> this.save(HOME_PAGE, value)).map(setting -> dto);
+        return check
+                .flatMap(ignored -> this.save(HOME_PAGE, value))
+                .invoke(() -> Log.infof("home page set: %s", dto.pageId()))
+                .map(setting -> dto);
     }
 
     public SiteLanguages toLanguages(final SiteSetting site) {

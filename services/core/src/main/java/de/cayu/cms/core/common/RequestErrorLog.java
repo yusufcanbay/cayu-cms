@@ -1,0 +1,36 @@
+package de.cayu.cms.core.common;
+
+import io.quarkus.logging.Log;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import org.jboss.resteasy.reactive.server.ServerResponseFilter;
+
+/**
+ * Every refused or failed request in the log, with its reason — so "saving does not work" can be traced:
+ * {@code PUT /api/admin/pages/… → 400 page.slugTaken {field=slug}}. Client errors at DEBUG (they are normal: wrong
+ * input, not signed in), server errors at WARN (the exception itself is logged by Quarkus). Only method, path, status
+ * and the error code — no request contents.
+ */
+public class RequestErrorLog {
+
+    @ServerResponseFilter
+    public void log(final ContainerRequestContext request, final ContainerResponseContext response) {
+        final int status = response.getStatus();
+        if (status < 400) {
+            return;
+        }
+        final String path = request.getUriInfo().getPath().replaceFirst("^/", "");
+        final String call = request.getMethod() + " /" + path;
+        final String reason = response.getEntity() instanceof ErrorDto error ? reason(error) : "";
+        if (status >= 500) {
+            Log.warnf("%s → %d %s", call, status, reason);
+        } else {
+            Log.debugf("%s → %d %s", call, status, reason);
+        }
+    }
+
+    private static String reason(final ErrorDto error) {
+        final String details = error.details() == null || error.details().isEmpty() ? "" : " " + error.details();
+        return error.code() + details;
+    }
+}

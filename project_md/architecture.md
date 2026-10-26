@@ -500,6 +500,13 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 
 ## Betrieb
 
+- **Logs** (`scripts/docker.sh logs`): Jede Änderung steht mit Id im Log (Seite, Menü, Design, Einstellungen, Medium,
+  Formular, Person, Anmeldung mit Passkey, Notfall-Link als WARN), die Website-Erzeugung mit Dauer. Abgelehnte oder
+  fehlgeschlagene Anfragen zeigt `RequestErrorLog` mit Methode, Pfad, Status und Fehlercode
+  (`POST /api/admin/pages → 409 page.slugTaken`) — Client-Fehler auf DEBUG, Server-Fehler auf WARN.
+  `scripts/docker.sh debug on|off` schaltet DEBUG ein/aus (`CAYU_LOG_LEVEL`, im Dev-Modus Standard). Nie im Log:
+  Formularinhalte, E-Mail-Adressen, Passwörter, Tokens.
+
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest
   nur), `media`, Caddy-Daten. DB und core sind nicht veröffentlicht, alles läuft über Caddy.
 - **Bauen nur mit Docker**: `docker/Dockerfile` baut admin-gui (Node) und core (Gradle/JDK) in eigenen Stufen,
