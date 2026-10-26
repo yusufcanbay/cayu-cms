@@ -18,16 +18,18 @@
   <div class="cayu-container cayu-hero__inner{#if data.image} cayu-hero__inner--image{/if}">
     <div class="cayu-hero__text">
 {/if}
+{! a hidden heading stays for screen readers and search engines (it may be the page's only h1); hidden text and
+   button are left out — in the editor they all show faded, so they can be switched on again !}
 {#if first}
-      <h1 class="cayu-hero__heading"{edit.field('heading')}>{heading}</h1>
+      <h1 class="cayu-hero__heading{#if options.hideHeading} cayu-hero__part--hidden cayu-visually-hidden{/if}"{edit.field('heading')}>{heading}</h1>
 {#else}
-      <h2 class="cayu-hero__heading"{edit.field('heading')}>{heading}</h2>
+      <h2 class="cayu-hero__heading{#if options.hideHeading} cayu-hero__part--hidden cayu-visually-hidden{/if}"{edit.field('heading')}>{heading}</h2>
 {/if}
-{#if text || edit.active}
-      <div class="cayu-hero__lead cayu-text"{edit.field('text')}>{text.raw}</div>
+{#if (text && !options.hideText) || edit.active}
+      <div class="cayu-hero__lead cayu-text{#if options.hideText} cayu-hero__part--hidden{/if}"{edit.field('text')}>{text.raw}</div>
 {/if}
-{#if (label && data.buttonLink) || edit.active}
-      <a class="cayu-button cayu-button--{#if data.image && options.imageStyle == 'cover'}primary{#else if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon">{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
+{#if (label && data.buttonLink && !options.hideButton) || edit.active}
+      <a class="{#if options.hideButton}cayu-hero__part--hidden {/if}cayu-button cayu-button--{#if data.image && options.imageStyle == 'cover'}primary{#else if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon">{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
 {/if}
     </div>
 {#if data.image && options.imageStyle != 'cover'}

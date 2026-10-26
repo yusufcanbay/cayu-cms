@@ -561,6 +561,7 @@ export default {
         'language': 'language translation',
     },
     fields: {
+        hideHeading: 'Hide heading', hideText: 'Hide text', hideButton: 'Hide button',
         slides: 'More images (changing, background only)',
         coverSize: 'Size (background image)',
         imageStyle: 'Image layout', motion: 'Motion (background image)',
@@ -577,6 +578,7 @@ export default {
         transcript: 'Written version', address: 'Address', map: 'Map picture',
     },
     fieldHints: {
+        hideHeading: 'Only visually: screen readers and search engines still read the heading (it is often the page title).',
         icon:     'Shown in a coloured circle above the title — decoration only, the title says what it is about.',
         alt: 'Empty = description from the media library.',
         decorative: 'Only tick if the image says nothing (e.g. a pattern or mood picture). Screen readers then skip it.',

@@ -561,6 +561,7 @@ export default {
         'language': 'sprache übersetzung',
     },
     fields: {
+        hideHeading: 'Überschrift ausblenden', hideText: 'Text ausblenden', hideButton: 'Button ausblenden',
         slides: 'Weitere Bilder (wechseln, nur Hintergrund)',
         coverSize: 'Größe (Hintergrundbild)',
         imageStyle: 'Bildanordnung', motion: 'Bewegung (Hintergrundbild)',
@@ -577,6 +578,7 @@ export default {
         transcript: 'Textfassung', address: 'Adresse', map: 'Kartenbild',
     },
     fieldHints: {
+        hideHeading: 'Nur optisch: Screenreader und Suchmaschinen lesen die Überschrift weiter (sie ist oft der Titel der Seite).',
         icon:     'Erscheint im Farbkreis über dem Titel — nur Schmuck, der Titel sagt, worum es geht.',
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',
         decorative: 'Nur ankreuzen, wenn das Bild nichts aussagt (z. B. Muster, Stimmungsbild). Screenreader überspringen es dann.',

@@ -181,6 +181,21 @@ a[data-cayu-post]:hover {
 
 
 
+/* Parts of the hero switched off: still shown in the editor, faded, so they can be switched on again */
+.cayu-hero__part--hidden {
+    opacity: 0.45;
+}
+
+.cayu-hero__part--hidden.cayu-visually-hidden {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 0 var(--pf-space-4) !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    white-space: normal !important;
+}
+
 /* Hero background images stand still in the editor (the first one shows) — easier to click and to edit; the others
    are chosen in the side panel's list */
 .cayu-hero__backdrop {

@@ -125,6 +125,9 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   wirkt per CSS `:has(:checked)` ohne JavaScript). Das CSS zählt die Bilder selbst (`:has(> picture:nth-of-type(n):last-of-type)`,
   Zyklus n × 6 s, Bild k startet bei (k−1) × 6 s − 1 s). „Bewegung reduzieren“: nur das erste Bild, kein Knopf. Im
   Editor stehen die Bilder still (das erste), die weiteren wählt man in der Liste rechts.
+  Optionen `hideHeading`, `hideText`, `hideButton` (z. B. Hero nur mit Bildern): die Überschrift wird nur optisch
+  ausgeblendet (`cayu-visually-hidden`, bleibt h1 für Screenreader und Suchmaschinen), Text und Button fallen weg; im
+  Editor erscheinen alle drei blass (`cayu-hero__part--hidden`), damit man sie wieder einschalten kann.
 - **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
   mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
   gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.

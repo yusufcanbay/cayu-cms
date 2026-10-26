@@ -137,6 +137,30 @@ test.describe('with reduced motion', () => {
     });
 });
 
+test('headingTextAndButtonCanBeHidden', async ({ page: browser }) => {
+    await heroPage({ imageStyle: 'cover', hideHeading: true, hideText: true, hideButton: true });
+    await publishPage(page.id);
+    await browser.goto(`/${page.translations.de.slug}/`);
+    // the heading stays for screen readers and search engines — only not visible
+    const heading = browser.getByRole('heading', { level: 1, name: 'Willkommen in Musterstadt' });
+    await expect(heading).toBeAttached();
+    expect((await heading.boundingBox()).width).toBeLessThanOrEqual(1);
+    await expect(browser.getByText('Wir sind für Sie da.')).toHaveCount(0);
+    await expect(browser.getByRole('link', { name: 'Termin' })).toHaveCount(0);
+    const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
+    expect(result.violations.map(v => v.id)).toEqual([]);
+
+    // in the editor all three show faded and can be switched on again
+    await browser.goto(`/admin/pages/${page.id}`);
+    const frame = browser.frameLocator('.cayu-editor__frame');
+    await expect(frame.locator('.cayu-hero__part--hidden')).toHaveCount(3);
+    await frame.locator('[data-cayu-block="hero"]').hover();
+    await frame.getByRole('button', { name: /^Einstellungen von / }).click();
+    await browser.getByRole('complementary').getByLabel('Text ausblenden').uncheck();
+    await expect(frame.locator('.cayu-hero__part--hidden')).toHaveCount(2);
+    await expect.poll(async () => (await loadPage(page.id)).content.blocks[0].options.hideText ?? null).toBeNull();
+});
+
 test('imageBecomesTheBackgroundInTheEditor', async ({ page: browser }) => {
     await heroPage({});
     await browser.goto(`/admin/pages/${page.id}`);

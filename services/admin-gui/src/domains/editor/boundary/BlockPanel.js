@@ -28,7 +28,7 @@ function control(ctx, path, name, field) {
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
     const hintId = `${id}-hint`;
-    const hintKey = ['alt', 'captions', 'map', 'decorative'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
+    const hintKey = ['alt', 'captions', 'map', 'decorative', 'hideHeading'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
     const hint = get(hintKey);
     const hasHint = hint !== `[${hintKey}]`;
     const set = (newValue) => {
