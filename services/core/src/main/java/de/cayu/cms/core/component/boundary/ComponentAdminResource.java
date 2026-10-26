@@ -1,5 +1,6 @@
 package de.cayu.cms.core.component.boundary;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.SiteIcons;
@@ -12,7 +13,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Component schemas for the editor (which fields, which options). Access control follows with the login (phase 3).
@@ -30,10 +30,10 @@ public class ComponentAdminResource {
         return List.copyOf(this.componentRegistry.all());
     }
 
-    /** The icons components may show: name → inner SVG (drawn by the admin in its icon choice). */
+    /** The icons components may show: {@code {"groups": {"general": [names], …}, "icons": {name: inner SVG}}}. */
     @GET
     @Path("/icons")
-    public Map<String, String> icons() {
+    public JsonNode icons() {
         return SiteIcons.all();
     }
 }

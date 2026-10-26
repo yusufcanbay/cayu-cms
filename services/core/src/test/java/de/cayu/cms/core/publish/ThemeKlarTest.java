@@ -116,7 +116,8 @@ class ThemeKlarTest {
                         "data", Map.of("items", List.of(Map.of("icon", "<svg onload=alert(1)>", "title", Map.of("de", "X"))))))))
                 .when().post(PAGES).then().statusCode(400);
         given().when().get("/api/admin/components/icons").then().statusCode(200)
-                .body("size()", org.hamcrest.Matchers.is(52)).body("phone", org.hamcrest.Matchers.startsWith("<path d="));
+                .body("icons.size()", org.hamcrest.Matchers.is(225)).body("icons.phone", org.hamcrest.Matchers.startsWith("<path d="))
+                .body("groups.general[0]", org.hamcrest.Matchers.is("phone")).body("groups.health[0]", org.hamcrest.Matchers.is("stethoscope"));
     }
 
     @Test

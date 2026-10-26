@@ -188,6 +188,16 @@ test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => 
 
     // a grid of named icons; arrow keys move, Enter chooses
     const dialog = browserPage.getByRole('dialog', { name: 'Symbol wählen' });
+    // groups with "general" and "health" first; the search filters by name
+    await expect(dialog.getByRole('heading', { level: 3 }).first()).toHaveText('Allgemein');
+    await expect(dialog.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Gesundheit');
+    await expect(dialog.getByLabel('Symbol suchen')).toBeFocused();
+    await dialog.getByLabel('Symbol suchen').fill('zahn');
+    await expect(dialog.getByRole('status')).toHaveText('2 Symbole gefunden');
+    await dialog.getByLabel('Symbol suchen').fill('stethoskop');
+    await expect(dialog.getByRole('status')).toHaveText('1 Symbol gefunden');
+    await expect(dialog.locator('.cayu-icon-grid').getByRole('button')).toHaveCount(1);
+    await dialog.getByLabel('Symbol suchen').fill('');
     await expect(dialog.getByRole('button', { name: 'Stethoskop' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Stethoskop' }).focus();
     await browserPage.keyboard.press('ArrowRight');

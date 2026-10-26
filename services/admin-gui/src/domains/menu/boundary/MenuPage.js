@@ -142,7 +142,7 @@ class MenuPage extends BaseElement {
                 </div>
                 <div class="pf-field">
                     <span class="pf-field__label" id="${id}-icon">${get('fields.icon')}</span>
-                    ${iconField({ labelId: `${id}-icon`, icons: this.state.icons, value: item.icon,
+                    ${iconField({ labelId: `${id}-icon`, set: this.state.icons, value: item.icon,
                         onChange: (name) => this._change(menu, () => { item.icon = name; }) })}
                 </div>
                 <div class="cayu-menu__labels">

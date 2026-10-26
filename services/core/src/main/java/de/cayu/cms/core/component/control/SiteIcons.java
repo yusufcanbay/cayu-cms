@@ -17,7 +17,8 @@ import java.util.Map;
  */
 public final class SiteIcons {
 
-    private static final Map<String, String> ICONS = load();
+    private static final JsonNode SET = load();
+    private static final Map<String, String> ICONS = icons(SET);
 
     private SiteIcons() {
     }
@@ -26,9 +27,9 @@ public final class SiteIcons {
         return name != null && ICONS.containsKey(name);
     }
 
-    /** Name → inner SVG (the drawing elements), for the admin's icon choice. */
-    public static Map<String, String> all() {
-        return ICONS;
+    /** The groups (general, health, …; each a list of names) and name → inner SVG, for the admin's icon choice. */
+    public static JsonNode all() {
+        return SET;
     }
 
     /** The whole SVG in the text colour, hidden from screen readers; empty for an unknown icon. */
@@ -39,17 +40,17 @@ public final class SiteIcons {
                 + " aria-hidden=\"true\" focusable=\"false\">" + inner + "</svg>";
     }
 
-    private static Map<String, String> load() {
+    private static JsonNode load() {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("site-icons/site-icons.json")) {
-            if (in == null) {
-                return Map.of();
-            }
-            final JsonNode json = new ObjectMapper().readTree(in);
-            final Map<String, String> icons = new LinkedHashMap<>();
-            json.properties().forEach(entry -> icons.put(entry.getKey(), entry.getValue().asText()));
-            return Collections.unmodifiableMap(icons);
+            return in == null ? new ObjectMapper().createObjectNode() : new ObjectMapper().readTree(in);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static Map<String, String> icons(final JsonNode set) {
+        final Map<String, String> icons = new LinkedHashMap<>();
+        set.path("icons").properties().forEach(entry -> icons.put(entry.getKey(), entry.getValue().asText()));
+        return Collections.unmodifiableMap(icons);
     }
 }

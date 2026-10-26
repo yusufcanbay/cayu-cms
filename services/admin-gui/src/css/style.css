@@ -2059,16 +2059,45 @@ cayu-sidebar {
 }
 
 .cayu-icon-dialog {
-    max-width: 40rem;
+    display: flex;
+    flex-direction: column;
+    max-width: 44rem;
+    max-height: 90vh;
+}
+
+.cayu-icon-dialog__top {
+    display: grid;
+    gap: var(--pf-space-2);
+}
+
+.cayu-icon-dialog__status {
+    margin: 0;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-icon-dialog__status:empty {
+    display: none;
+}
+
+/* the groups scroll, search and buttons stay */
+.cayu-icon-dialog__groups {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--pf-space-1);
+}
+
+.cayu-icon-group__title {
+    margin: var(--pf-space-4) 0 var(--pf-space-2);
+    font: var(--md-sys-typescale-title-small);
+    color: var(--md-sys-color-on-surface-variant);
 }
 
 .cayu-icon-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
     gap: var(--pf-space-1);
-    max-height: 60vh;
-    overflow-y: auto;
-    padding: var(--pf-space-1);
 }
 
 .cayu-icon-choice {
@@ -2097,7 +2126,6 @@ cayu-sidebar {
 }
 
 .cayu-icon-choice--none {
-    grid-column: 1 / -1;
     justify-content: flex-start;
     padding-inline: var(--pf-space-3);
     font: var(--md-sys-typescale-label-large);

@@ -35,7 +35,7 @@ export function menuEntryPanel(ctx) {
                 </div>`)}
             <div class="pf-field">
                 <span class="pf-field__label" id="cayu-menu-entry-icon">${get('fields.icon')}</span>
-                ${iconField({ labelId: 'cayu-menu-entry-icon', icons: ctx.icons, value: entry.icon,
+                ${iconField({ labelId: 'cayu-menu-entry-icon', set: ctx.icons, value: entry.icon,
                     onChange: (name) => ctx.onChange(() => { entry.icon = name; }) })}
             </div>
         </div>

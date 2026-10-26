@@ -1,6 +1,6 @@
 /*
  * Icons for the website (cards): a chosen set of Tabler Icons (MIT, https://tabler.io/icons), written as the inner
- * SVG of each icon to icons/site-icons.json — core puts them inline into the page (nothing is loaded from elsewhere),
+ * SVG of each icon (and the groups) to icons/site-icons.json — core puts them inline into the page (nothing is loaded from elsewhere),
  * the admin shows them in the icon choice. Only the drawing elements and their geometry are taken over.
  *
  *   npm pack @tabler/icons@3 && tar -xzf tabler-icons-*.tgz
@@ -10,18 +10,42 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Grouped roughly by the kind of website: health, people and places, contact, trust, nature, trades, more. */
-export const SITE_ICONS = [
-    'stethoscope', 'heartbeat', 'first-aid-kit', 'pill', 'dental', 'eye', 'brain', 'bone', 'baby-carriage',
-    'clipboard-heart', 'accessible', 'heart',
-    'user', 'users', 'home', 'building', 'briefcase',
-    'phone', 'mail', 'map-pin', 'clock', 'calendar', 'message', 'info-circle',
-    'circle-check', 'shield-check', 'star', 'award', 'sparkles',
-    'leaf', 'tree', 'sun',
-    'tool', 'hammer', 'paint', 'scissors', 'truck', 'car', 'bike',
-    'shopping-bag', 'gift', 'currency-euro', 'coffee', 'chef-hat', 'bed', 'school', 'book', 'music', 'ball-football', 'camera',
-    'paw', 'wifi',
-];
+/**
+ * Grouped for the admin's icon choice; general and health first (most websites are practices and small businesses).
+ */
+export const SITE_ICON_GROUPS = {
+    general: ['phone', 'phone-call', 'device-mobile', 'mail', 'message', 'messages', 'map-pin', 'map', 'route',
+        'clock', 'calendar', 'calendar-event', 'calendar-time', 'alarm', 'hourglass', 'info-circle', 'help-circle',
+        'at', 'world', 'language', 'link', 'circle-check', 'check', 'star', 'heart', 'thumb-up', 'plus',
+        'arrow-right', 'search', 'settings', 'bell', 'flag', 'bookmark', 'wifi', 'shield', 'rocket', 'target',
+        'infinity'],
+    health: ['stethoscope', 'heartbeat', 'heart-rate-monitor', 'activity', 'first-aid-kit', 'medical-cross',
+        'prescription', 'pill', 'vaccine', 'dental', 'eye', 'eyeglass', 'ear', 'brain', 'bone', 'lungs', 'virus',
+        'thermometer', 'bandage', 'droplet-heart', 'wheelchair', 'accessible', 'walk', 'old', 'baby-carriage',
+        'clipboard-heart', 'report-medical', 'nurse', 'emergency-bed', 'bed', 'bath', 'massage', 'yoga', 'ambulance',
+        'building-hospital', 'dna', 'microscope', 'mood-smile', 'mood-heart', 'hand-stop'],
+    people: ['user', 'users', 'users-group', 'user-check', 'user-heart', 'friends', 'man', 'woman', 'mood-kid',
+        'baby-bottle', 'heart-handshake', 'home-heart'],
+    places: ['home', 'building', 'building-store', 'building-church', 'building-bank', 'building-community',
+        'school', 'tent', 'parking', 'door', 'key', 'stairs'],
+    business: ['briefcase', 'shopping-bag', 'currency-euro', 'credit-card', 'cash', 'receipt', 'report-money', 'chart-bar',
+        'chart-line', 'presentation', 'file-text', 'file-certificate', 'signature', 'scale', 'gavel', 'shield-check',
+        'lock', 'certificate', 'award', 'trophy'],
+    trades: ['tool', 'tools', 'hammer', 'paint', 'brush', 'ruler-measure', 'bolt', 'plug', 'bulb', 'droplet',
+        'flame', 'air-conditioning', 'solar-panel', 'wall', 'crane', 'truck', 'forklift', 'package', 'box',
+        'recycle', 'trash'],
+    travel: ['car', 'truck-delivery', 'bus', 'bike', 'motorbike', 'plane', 'train', 'ship', 'gas-station',
+        'steering-wheel', 'luggage'],
+    food: ['coffee', 'cup', 'glass-full', 'beer', 'bottle', 'pizza', 'bread', 'cake', 'cookie', 'salad', 'soup',
+        'meat', 'fish', 'egg', 'apple', 'carrot', 'chef-hat', 'tools-kitchen-2', 'ice-cream'],
+    nature: ['leaf', 'plant', 'plant-2', 'flower', 'tree', 'trees', 'seedling', 'sun', 'moon', 'cloud', 'snowflake',
+        'umbrella', 'mountain', 'paw', 'dog', 'cat', 'horse', 'feather', 'butterfly'],
+    leisure: ['ball-football', 'ball-basketball', 'ball-tennis', 'ball-volleyball', 'swimming', 'run', 'barbell',
+        'music', 'microphone', 'palette', 'camera', 'movie', 'book', 'books', 'puzzle', 'device-gamepad', 'ticket',
+        'confetti', 'gift', 'balloon', 'christmas-tree'],
+    care: ['scissors', 'cut', 'spray', 'perfume', 'wash', 'shirt', 'hanger', 'ironing', 'wash-machine', 'sparkles',
+        'diamond', 'crown'],
+};
 
 const ELEMENTS = new Set(['path', 'circle', 'rect', 'line', 'polyline', 'ellipse']);
 const ATTRIBUTES = new Set(['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points']);
@@ -29,7 +53,7 @@ const SAFE = /^[0-9a-zA-Z .,\-]*$/;
 
 const nodes = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const icons = {};
-for (const name of SITE_ICONS) {
+for (const name of Object.values(SITE_ICON_GROUPS).flat()) {
     if (!nodes[name]) {
         throw new Error(`no icon "${name}"`);
     }
@@ -42,5 +66,5 @@ for (const name of SITE_ICONS) {
         .join('');
 }
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'icons', 'site-icons.json');
-writeFileSync(out, JSON.stringify(icons, null, 1) + '\n');
-console.log(`${SITE_ICONS.length} icons written to icons/site-icons.json`);
+writeFileSync(out, JSON.stringify({ groups: SITE_ICON_GROUPS, icons }, null, 1) + '\n');
+console.log(`${Object.keys(icons).length} icons in ${Object.keys(SITE_ICON_GROUPS).length} groups written to icons/site-icons.json`);

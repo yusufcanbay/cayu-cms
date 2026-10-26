@@ -61,7 +61,7 @@ function control(ctx, path, name, field) {
         return html`
             <div class="pf-field">
                 <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
-                ${iconField({ labelId: `${id}-label`, icons: ctx.icons, value, onChange: set })}
+                ${iconField({ labelId: `${id}-label`, set: ctx.icons, value, onChange: set })}
             </div>`;
     }
     if (field.kind === 'form') {

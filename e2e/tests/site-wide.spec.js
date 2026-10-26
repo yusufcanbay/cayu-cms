@@ -154,11 +154,13 @@ test('menuButtonStandsOnTheRightAndOpensOverThePage', async ({ page }) => {
 test('menuEntryGetsAnIconInTheMenuSettings', async ({ page, request }) => {
     const before = await loadMenu('MAIN');
     try {
+        // from a menu without icons (whatever was chosen meanwhile comes back afterwards)
+        await saveMenu('MAIN', before.map(entry => ({ ...entry, icon: null })));
         await page.goto('/admin/menu');
         const main = page.getByRole('region', { name: 'Hauptmenü' });
         await main.getByRole('button', { name: 'Auswählen', exact: true }).first().click();
-        await page.getByRole('dialog', { name: 'Symbol wählen' }).getByRole('button', { name: 'Haus' }).click();
-        await expect(main.getByRole('img', { name: 'Haus' })).toBeVisible();
+        await page.getByRole('dialog', { name: 'Symbol wählen' }).getByRole('button', { name: 'Haus', exact: true }).click();
+        await expect(main.getByRole('img', { name: 'Haus', exact: true })).toBeVisible();
         await main.getByRole('button', { name: 'Hauptmenü speichern' }).click();
         await expect(page.getByText('Hauptmenü ist gespeichert.')).toBeVisible();
         expect((await loadMenu('MAIN'))[0].icon).toBe('home');
