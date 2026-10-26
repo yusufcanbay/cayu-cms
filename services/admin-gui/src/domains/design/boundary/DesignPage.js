@@ -5,11 +5,14 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
+import { contrastFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid'];
 const CORNERS = ['rounded', 'soft', 'square'];
 const FONTS = ['roboto', 'system'];
+/** Start of the colour picker when there is no own colour yet: the Material 3 default. */
+const CUSTOM_START = '#6750a4';
 
 /**
  * Look of the website: theme, colour palette (all checked for contrast), navigation, corners, font, logo — with a preview
@@ -55,6 +58,33 @@ class DesignPage extends BaseElement {
         this._set({ message: null });
     }
 
+    /**
+     * An own colour: both Material 3 palettes are computed here (the same code as for the preset colours) and
+     * checked for contrast; the server checks them again when saving.
+     */
+    _chooseCustom(color) {
+        const computed = palettes(color);
+        if (Object.values(computed).some(colors => contrastFailures(colors).length)) {
+            this._set({ message: null, error: get('errors.design.lowContrast') });
+            return;
+        }
+        Object.assign(this.state.design, { color: 'custom', customColor: color, customPalettes: computed });
+        this._set({ message: null, error: null });
+    }
+
+    /** The sketches of the colour mood show the own colour's palettes — computed colours, so set as variables. */
+    afterViewUpdate() {
+        const { design } = this.state;
+        this.querySelectorAll('.cayu-scheme-sketch[data-scheme]').forEach((sketch) => {
+            const colors = design?.customPalettes?.[sketch.dataset.scheme];
+            ['primary', 'secondaryContainer', 'tertiaryContainer'].forEach((role, i) => {
+                if (colors) {
+                    sketch.style.setProperty(`--cayu-scheme-${i + 1}`, colors[role]);
+                }
+            });
+        });
+    }
+
     async _chooseLogo() {
         const id = await pickMedia({ language: this.state.site.defaultLanguage });
         if (id) {
@@ -83,6 +113,30 @@ class DesignPage extends BaseElement {
                     @change="${() => this._change(name, value)}">
                 ${render(value)}
             </label>`);
+    }
+
+    /**
+     * Last swatch: an own colour. Its dot is the browser's colour picker (a click opens it, the dot shows the colour);
+     * the radio selects it again after another colour was chosen.
+     */
+    _customSwatch() {
+        const { design } = this.state;
+        const selected = design.color === 'custom';
+        const color = design.customColor ?? CUSTOM_START;
+        return html`
+            <div class="cayu-swatch cayu-swatch--custom ${selected ? 'cayu-swatch--selected' : ''}">
+                <span class="cayu-swatch__custom">
+                    <input class="cayu-swatch__picker" type="color" .value="${color}"
+                        aria-label="${get('design.customColorPick')}" title="${get('design.customColorPick')}"
+                        @change="${(e) => this._chooseCustom(e.target.value)}">
+                    ${design.customColor ? '' : html`<span class="cayu-swatch__plus" aria-hidden="true">+</span>`}
+                </span>
+                <label class="cayu-swatch__name">
+                    <input class="pf-visually-hidden" type="radio" name="color" value="custom" .checked="${selected}"
+                        @change="${() => this._chooseCustom(color)}">
+                    ${get('colors.custom')}
+                </label>
+            </div>`;
     }
 
     view() {
@@ -123,6 +177,7 @@ class DesignPage extends BaseElement {
                                     <span class="cayu-swatch__dot cayu-swatch--${color}" aria-hidden="true"></span>
                                     <span class="cayu-swatch__name">${get(`colors.${color}`)}</span>
                                 </label>`)}
+                            ${this._customSwatch()}
                         </div>
                     </fieldset>
 
@@ -131,7 +186,8 @@ class DesignPage extends BaseElement {
                         <p class="pf-field__hint">${get('design.schemeHint')}</p>
                         <div class="cayu-choices">
                             ${this._radios('scheme', SCHEMES, design.scheme ?? 'calm', (scheme) => html`
-                                <span class="cayu-scheme-sketch cayu-scheme--${design.color}-${scheme}" aria-hidden="true">
+                                <span class="cayu-scheme-sketch cayu-scheme--${design.color}-${scheme}" aria-hidden="true"
+                                    data-scheme="${design.color === 'custom' ? scheme : ''}">
                                     <span></span><span></span><span></span>
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.schemes.${scheme}.name`)}</span>

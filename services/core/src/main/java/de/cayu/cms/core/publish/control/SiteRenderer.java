@@ -22,6 +22,7 @@ import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.control.CustomPalette;
 import io.quarkus.logging.Log;
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Location;
@@ -186,9 +187,14 @@ public class SiteRenderer {
      * the vivid variant {@code <key>-vivid.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed by users ends up here.
      */
     public String designCss(final DesignDto design) {
-        final String palette = design.color() + ("vivid".equals(design.scheme()) ? "-vivid" : "");
-        final StringBuilder css = new StringBuilder(new String(this.readAsset("design-system/css/colors/" + palette + ".css"),
-                StandardCharsets.UTF_8));
+        final StringBuilder css;
+        if (CustomPalette.KEY.equals(design.color()) && design.customPalettes() != null) {
+            // an own colour: its checked palette from the design settings
+            css = new StringBuilder(CustomPalette.css(design.customPalettes(), design.scheme()));
+        } else {
+            final String palette = design.color() + ("vivid".equals(design.scheme()) ? "-vivid" : "");
+            css = new StringBuilder(new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8));
+        }
         css.append("\n:root {\n");
         switch (design.corners()) {
             case "soft" -> css.append(CORNERS_SOFT);

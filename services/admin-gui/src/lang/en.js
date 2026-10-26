@@ -350,6 +350,7 @@ export default {
         saved:            'The settings are saved.',
     },
     design: {
+        customColorPick: 'Choose your own colour',
         scheme:     'Colour mood',
         schemeHint: 'Both follow the rules of Material 3: the colour gives matching tones for surfaces, buttons and accents.',
         schemes: {
@@ -388,7 +389,7 @@ export default {
     colors: {
         violet: 'M3 Baseline', indigo: 'Indigo', blue: 'Blue', cyan: 'Cyan', teal: 'Teal', green: 'Green', olive: 'Lime',
         yellow: 'Yellow', amber: 'Amber', orange: 'Orange', deeporange: 'Deep orange', red: 'Red', pink: 'Pink', purple: 'Purple',
-        brown: 'Brown', slate: 'Blue grey',
+        brown: 'Brown', slate: 'Blue grey', custom: 'Own',
     },
     auth: {
         title:              'Sign in',
@@ -576,6 +577,8 @@ export default {
         },
         design: {
             unknownTheme:   'This style does not exist.',
+            invalidColor:   'This colour cannot be used.',
+            lowContrast:    'With this colour the text would not be easy to read everywhere — please choose another colour.',
             unknownColor:   'This colour does not exist.',
             logoNotAnImage: 'Only an image can be a logo.',
         },

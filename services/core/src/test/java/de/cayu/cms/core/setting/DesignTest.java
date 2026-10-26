@@ -45,6 +45,39 @@ class DesignTest {
     }
 
     @Test
+    void ownColourIsCheckedAndReachesTheWebsite() throws IOException {
+        // a palette like the admin computes it (here: the checked preset "teal" in both variants)
+        final Map<String, Map<String, String>> palettes = Map.of("calm", this.palette("teal.css"), "vivid", this.palette("teal-vivid.css"));
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "custom", "scheme", "vivid", "corners", "rounded",
+                "font", "roboto", "nav", "top", "showName", true, "customColor", "#009688", "customPalettes", palettes));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200)
+                .body("color", is("custom")).body("customColor", is("#009688"));
+        assertThat(this.read("assets/design.css")).contains("Own colour").contains(palettes.get("vivid").get("primary"));
+
+        // too little contrast (white text on a light primary) or a broken colour: refused
+        final Map<String, String> unreadable = new HashMap<>(palettes.get("calm"));
+        unreadable.put("primary", "#eeeeee");
+        design.put("customPalettes", Map.of("calm", unreadable, "vivid", palettes.get("vivid")));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.lowContrast"));
+        final Map<String, String> broken = new HashMap<>(palettes.get("calm"));
+        broken.put("surface", "red; } body { display: none");
+        design.put("customPalettes", Map.of("calm", broken, "vivid", palettes.get("vivid")));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.invalidColor"));
+    }
+
+    /** Roles of a generated palette file, e.g. {"primary": "#…"}. */
+    private Map<String, String> palette(final String file) throws IOException {
+        final String css = new String(Thread.currentThread().getContextClassLoader()
+                .getResourceAsStream("site-assets/design-system/css/colors/" + file).readAllBytes(), StandardCharsets.UTF_8);
+        final Map<String, String> roles = new HashMap<>();
+        final Matcher matcher = Pattern.compile("--md-sys-color-([a-z-]+): (#[0-9a-f]{6});").matcher(css);
+        while (matcher.find()) {
+            roles.put(Pattern.compile("-([a-z])").matcher(matcher.group(1)).replaceAll(m -> m.group(1).toUpperCase()), matcher.group(2));
+        }
+        return roles;
+    }
+
+    @Test
     void missingOrBrokenValuesFallBackOneByOne() throws IOException {
         TestSettings.put("design", "{}");
         given().when().get(DESIGN).then().statusCode(200)

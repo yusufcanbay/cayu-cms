@@ -108,10 +108,18 @@ public class SiteSettingsService {
     @WithTransaction
     public Uni<DesignDto> saveDesign(final DesignDto given) {
         // without a theme or colour variant: the default ones
+        // an own colour: its palettes are checked like the preset ones (all roles, contrast of every pair)
+        final boolean custom = CustomPalette.KEY.equals(given.color());
+        if (custom && given.customColor() == null) {
+            throw ApiErrors.badRequest("design.invalidColor");
+        }
+        final JsonNode palettes = given.customColor() == null ? null
+                : custom || given.customPalettes() != null ? CustomPalette.validate(given.customPalettes()) : null;
         final DesignDto dto = new DesignDto(given.color(), given.scheme() != null ? given.scheme() : DesignDto.DEFAULT.scheme(),
                 given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
-                given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME);
-        if (!paletteExists(dto.color())) {
+                given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME,
+                palettes == null ? null : given.customColor().toLowerCase(), palettes);
+        if (!custom && !paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
         }
         if (!this.themeRegistry.exists(dto.theme())) {
@@ -136,6 +144,10 @@ public class SiteSettingsService {
             return fallback;
         }
         final String color = this.choice(value, "color", null, fallback.color());
+        final String customColor = CustomPalette.isColor(value.path("customColor").asText(null)) ? value.get("customColor").asText() : null;
+        final JsonNode customPalettes = customColor != null && CustomPalette.isValid(value.get("customPalettes"))
+                ? value.get("customPalettes") : null;
+        final boolean customUsable = CustomPalette.KEY.equals(color) && customPalettes != null;
         UUID logoId = null;
         try {
             logoId = value.hasNonNull("logoId") ? UUID.fromString(value.get("logoId").asText()) : null;
@@ -143,7 +155,7 @@ public class SiteSettingsService {
             logoId = null;
         }
         return new DesignDto(
-                paletteExists(color) ? color : fallback.color(),
+                paletteExists(color) || customUsable ? color : fallback.color(),
                 this.choice(value, "scheme", "^(calm|vivid)$", fallback.scheme()),
                 this.choice(value, "corners", "^(rounded|soft|square)$", fallback.corners()),
                 this.choice(value, "font", "^(roboto|system)$", fallback.font()),
@@ -151,7 +163,8 @@ public class SiteSettingsService {
                 logoId,
                 value.has("showName") ? value.get("showName").asBoolean(true) : fallback.showName(),
                 this.themeRegistry.exists(this.choice(value, "theme", null, fallback.theme()))
-                        ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme());
+                        ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme(),
+                customPalettes != null ? customColor : null, customPalettes);
     }
 
     private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {

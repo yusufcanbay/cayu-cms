@@ -349,6 +349,35 @@ test('colourMoodIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request
     }
 });
 
+test('ownColourIsChosenWithThePickerAndReachesTheWebsite', async ({ page, request }) => {
+    const before = await loadDesign();
+    try {
+        await saveDesign({ ...before, color: 'blue', scheme: 'calm' });
+        await page.goto('/admin/design');
+        // the last swatch: its dot is the colour picker
+        const picker = page.getByLabel('Eigene Farbe auswählen');
+        await picker.fill('#00897b');
+        await expect(page.locator('.cayu-swatch--custom')).toHaveClass(/cayu-swatch--selected/);
+        await expect(page.getByRole('radio', { name: 'Eigene' })).toBeChecked();
+        expect(await violations(page)).toEqual([]);
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+
+        const saved = await loadDesign();
+        expect(saved).toMatchObject({ color: 'custom', customColor: '#00897b' });
+        const css = await (await request.get('/assets/design.css')).text();
+        expect(css).toContain('Own colour');
+        expect(css).toContain(`--md-sys-color-primary: ${saved.customPalettes.calm.primary};`);
+
+        // back to a preset colour and again to the own one: it is still there
+        await page.locator('label', { hasText: 'Grün' }).click();
+        await page.getByRole('radio', { name: 'Eigene' }).check({ force: true });
+        await expect(picker).toHaveValue('#00897b');
+    } finally {
+        await saveDesign(before);
+    }
+});
+
 test('themeIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) => {
     const before = await loadDesign();
     try {

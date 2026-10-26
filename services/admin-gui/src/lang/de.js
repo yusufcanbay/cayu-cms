@@ -350,6 +350,7 @@ export default {
         saved:            'Die Einstellungen sind gespeichert.',
     },
     design: {
+        customColorPick: 'Eigene Farbe auswählen',
         scheme:     'Farbwirkung',
         schemeHint: 'Beide nach den Regeln von Material 3: Aus der Farbe entstehen passende Töne für Flächen, Knöpfe und Akzente.',
         schemes: {
@@ -388,7 +389,7 @@ export default {
     colors: {
         violet: 'M3-Standard', indigo: 'Indigo', blue: 'Blau', cyan: 'Türkis', teal: 'Petrol', green: 'Grün', olive: 'Limette',
         yellow: 'Gelb', amber: 'Bernstein', orange: 'Orange', deeporange: 'Rotorange', red: 'Rot', pink: 'Pink', purple: 'Lila',
-        brown: 'Braun', slate: 'Blaugrau',
+        brown: 'Braun', slate: 'Blaugrau', custom: 'Eigene',
     },
     auth: {
         title:              'Anmelden',
@@ -576,6 +577,8 @@ export default {
         },
         design: {
             unknownTheme:   'Diesen Stil gibt es nicht.',
+            invalidColor:   'Diese Farbe lässt sich nicht verwenden.',
+            lowContrast:    'Mit dieser Farbe wäre die Schrift nicht überall gut lesbar — bitte eine andere Farbe wählen.',
             unknownColor:   'Diese Farbe gibt es nicht.',
             logoNotAnImage: 'Als Logo geht nur ein Bild.',
         },

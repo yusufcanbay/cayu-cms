@@ -333,7 +333,13 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   `@material/material-color-utilities` 0.4.0 (gebündelt in `design-system/js/libs`).
   Grundfarben = die der offiziellen M3-Demo von Google (`flutter/samples` material_3_demo: M3 Baseline `#6750A4`,
   Indigo, Blue, Teal, Green, Yellow, Orange, Deep Orange, Pink — Material-Palette, Ton 500) plus Rot, Lila, Cyan,
-  Amber, Lime, Braun, Blaugrau aus derselben Palette. Der M3 Theme Builder selbst hat keine feste Liste. Die Website bekommt fertiges
+  Amber, Lime, Braun, Blaugrau aus derselben Palette. Der M3 Theme Builder selbst hat keine feste Liste.
+- **Eigene Farbe** (letztes Farbfeld „Eigene“, der Kreis ist der Farbwähler des Browsers): Der Admin rechnet beide
+  M3-Paletten sofort aus (`design-system/js/sitePalette.js` — dieselbe Logik wie das Paletten-Skript) und schickt sie
+  mit (`design.color = "custom"`, `customColor`, `customPalettes`). Der Server (`CustomPalette`) prüft sie wie beim
+  Bauen: jede Rolle eine Farbe `#rrggbb`, jedes Farbpaar der Themes WCAG AA (Rollen und Paare aus
+  `css/colors/check.json`, vom Skript geschrieben) — sonst `design.lowContrast`/`design.invalidColor`. Die eigene
+  Farbe bleibt gespeichert, wenn eine feste gewählt wird. Die Website bekommt fertiges
   CSS, kein JavaScript. Für die Farbfelder im Admin entsteht `color-swatches.css` (Klassen statt Inline-Styles).
 - Generator schreibt `assets/design.css` = Palette + Ecken (rund/leicht/eckig) + Schrift (Roboto/System);
   `<body class="cayu-nav-<variante>">` steuert die Navigation (oben, oben zentriert, seitlich links ab 64rem,

@@ -952,6 +952,54 @@ cayu-sidebar {
     background: var(--cayu-swatch-color);
 }
 
+/* Own colour: the dot is the browser's colour picker, shaped like the other dots */
+.cayu-swatch__picker {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.cayu-swatch__picker::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.cayu-swatch__picker::-webkit-color-swatch {
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+}
+
+.cayu-swatch__picker::-moz-color-swatch {
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+}
+
+/* no own colour yet: a "+" on the dot (decoration — the picker has its own name) */
+.cayu-swatch__custom {
+    position: relative;
+    display: inline-flex;
+}
+
+.cayu-swatch__plus {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--md-sys-color-on-primary);
+    font: var(--md-sys-typescale-title-large);
+    pointer-events: none;
+}
+
+.cayu-swatch--custom .cayu-swatch__name {
+    cursor: pointer;
+}
+
 .cayu-swatch__name {
     font: var(--md-sys-typescale-label-medium);
     color: var(--md-sys-color-on-surface);
