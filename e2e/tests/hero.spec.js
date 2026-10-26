@@ -1,0 +1,94 @@
+/*
+ * Hero with the image as background: darkened so light text stays readable on any photo, a short CSS animation
+ * (once, 5 seconds — WCAG 2.2.2), none with "reduce motion"; switched in the editor's side panel.
+ */
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { createPageWith, deleteMedia, deletePage, loadPage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
+import { png } from '../support/images.js';
+
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+let page;
+let photo;
+
+/** A hero with a white "photo" — the worst case for light text. */
+async function heroPage(options) {
+    photo = await uploadMedia('e2e-weiss.png', png(1600, 900, [255, 255, 255]), { de: 'Blick in die Praxis' });
+    page = await createPageWith(uniqueSlug('e2e-hero'), { de: { title: 'Hero' } }, [
+        { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen in Musterstadt' }, text: { de: 'Wir sind für Sie da.' },
+            image: photo.id, buttonLabel: { de: 'Termin' }, buttonLink: '/kontakt/' }, options },
+    ]);
+}
+
+test.afterEach(async () => {
+    await deletePage(page.id);
+    await deleteMedia(photo.id);
+});
+
+test('backgroundImageMovesOnceAndKeepsTheTextReadable', async ({ page: browser }) => {
+    await heroPage({ imageStyle: 'cover', motion: 'zoom' });
+    await publishPage(page.id);
+    await browser.goto(`/${page.translations.de.slug}/`);
+    const hero = browser.locator('.cayu-hero--cover');
+    await expect(hero.getByRole('heading', { level: 1, name: 'Willkommen in Musterstadt' })).toBeVisible();
+
+    // by default the whole width and almost the window's height
+    const box = await hero.boundingBox();
+    const viewport = browser.viewportSize();
+    expect(box.width).toBe(viewport.width);
+    expect(box.height).toBeGreaterThanOrEqual(viewport.height * 0.8);
+
+    // once, 5 seconds — no pause control needed (WCAG 2.2.2)
+    const motion = await browser.locator('.cayu-hero__backdrop').evaluate(img => {
+        const style = getComputedStyle(img);
+        return [style.animationName, style.animationDuration, style.animationIterationCount];
+    });
+    expect(motion).toEqual(['cayu-hero-zoom', '5s', '1']);
+
+    // the text on the scrim over a white image: at least 4.5:1
+    const ratio = await hero.evaluate(section => {
+        const rgb = (value) => value.match(/[\d.]+/g).map(Number);
+        const [r, g, b, a = 1] = rgb(getComputedStyle(section, '::before').backgroundColor);
+        const over = [r, g, b].map(channel => channel * a + 255 * (1 - a));
+        const text = rgb(getComputedStyle(section.querySelector('h1')).color);
+        const luminance = (c) => {
+            const [x, y, z] = c.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+        };
+        const [light, dark] = [luminance(text), luminance(over)].sort((m, n) => n - m);
+        return (light + 0.05) / (dark + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+
+    const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
+    expect(result.violations.map(v => v.id)).toEqual([]);
+});
+
+test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('backgroundImageStandsStill', async ({ page: browser }) => {
+        await heroPage({ imageStyle: 'cover', motion: 'pan' });
+        await publishPage(page.id);
+        await browser.goto(`/${page.translations.de.slug}/`);
+        const name = await browser.locator('.cayu-hero__backdrop').evaluate(img => getComputedStyle(img).animationName);
+        expect(name).toBe('none');
+    });
+});
+
+test('imageBecomesTheBackgroundInTheEditor', async ({ page: browser }) => {
+    await heroPage({});
+    await browser.goto(`/admin/pages/${page.id}`);
+    const frame = browser.frameLocator('.cayu-editor__frame');
+    await expect(frame.locator('.cayu-hero__image')).toBeVisible();
+    await frame.locator('[data-cayu-block="hero"]').hover();
+    await frame.getByRole('button', { name: /^Einstellungen von / }).click();
+    const panel = browser.getByRole('complementary');
+    await panel.getByLabel('Bildanordnung').selectOption({ label: 'Als Hintergrund' });
+    await panel.getByLabel('Bewegung (Hintergrundbild)').selectOption({ label: 'Sanftes Gleiten' });
+    await panel.getByLabel('Größe (Hintergrundbild)').selectOption({ label: 'Als Kachel' });
+    await expect(frame.locator('.cayu-hero--cover.cayu-hero--motion-pan.cayu-hero--tile')).toBeVisible();
+    await expect.poll(async () => (await loadPage(page.id)).content.blocks[0].options)
+        .toMatchObject({ imageStyle: 'cover', motion: 'pan', coverSize: 'tile' });
+});

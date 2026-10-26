@@ -561,6 +561,8 @@ export default {
         'language': 'language translation',
     },
     fields: {
+        coverSize: 'Size (background image)',
+        imageStyle: 'Image layout', motion: 'Motion (background image)',
         buttonIcon: 'Button icon',
         icon: 'Icon',
         heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)', decorative: 'Decorative image (no description)',
@@ -583,6 +585,9 @@ export default {
         captions: 'One subtitle file per language. Videos with sound need subtitles (accessibility).',
     },
     choices: {
+        coverSize:     { full: 'Full width and height', tile: 'As a tile' },
+        imageStyle:    { side: 'Beside the text', cover: 'As background' },
+        motion:        { zoom: 'Slow zoom', pan: 'Gentle pan', none: 'None' },
         level:         { 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' },
         align:         { left: 'Left', center: 'Centred' },
         background:    { surface: 'Light', accent: 'Accent', primary: 'Main colour' },

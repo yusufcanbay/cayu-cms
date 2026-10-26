@@ -1,7 +1,15 @@
 {#let heading=data.heading.or('').tr(view) text=data.text.or('').tr(view) label=data.buttonLabel.or('').tr(view)}
+{#if data.image && options.imageStyle == 'cover'}
+{! the image as background: darkened, light text over it; it moves once on load (at most 5 seconds, WCAG 2.2.2) !}
+<section class="cayu-hero cayu-hero--cover cayu-hero--{options.coverSize} cayu-hero--motion-{options.motion} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
+  <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="100vw">{/if}<img class="cayu-hero__backdrop" src="{data.image.src}" srcset="{data.image.srcset}" sizes="100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}></picture>
+  <div class="cayu-container cayu-hero__inner">
+    <div class="cayu-hero__text">
+{#else}
 <section class="cayu-hero cayu-bg-{options.background} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
   <div class="cayu-container cayu-hero__inner{#if data.image} cayu-hero__inner--image{/if}">
     <div class="cayu-hero__text">
+{/if}
 {#if first}
       <h1 class="cayu-hero__heading"{edit.field('heading')}>{heading}</h1>
 {#else}
@@ -11,10 +19,10 @@
       <div class="cayu-hero__lead cayu-text"{edit.field('text')}>{text.raw}</div>
 {/if}
 {#if (label && data.buttonLink) || edit.active}
-      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon">{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
+      <a class="cayu-button cayu-button--{#if data.image && options.imageStyle == 'cover'}primary{#else if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon">{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
 {/if}
     </div>
-{#if data.image}
+{#if data.image && options.imageStyle != 'cover'}
     <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="(min-width: 48rem) 28rem, 100vw">{/if}<img class="cayu-hero__image" src="{data.image.src}" srcset="{data.image.srcset}" sizes="(min-width: 48rem) 28rem, 100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}></picture>
 {/if}
   </div>

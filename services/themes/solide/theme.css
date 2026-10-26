@@ -91,7 +91,8 @@
 
 /* tiles with straight edges */
 .cayu-bg-accent,
-.cayu-bg-primary {
+.cayu-bg-primary,
+.cayu-hero--tile {
     border-radius: var(--md-sys-shape-corner-extra-small);
 }
 

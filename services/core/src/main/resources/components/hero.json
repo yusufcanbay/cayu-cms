@@ -13,6 +13,9 @@
   },
   "options": {
     "background": { "kind": "choice", "choices": ["primary", "surface"], "default": "primary" },
-    "align": { "kind": "choice", "choices": ["left", "center"], "default": "left" }
+    "align": { "kind": "choice", "choices": ["left", "center"], "default": "left" },
+    "imageStyle": { "kind": "choice", "choices": ["side", "cover"], "default": "side" },
+    "motion": { "kind": "choice", "choices": ["zoom", "pan", "none"], "default": "zoom" },
+    "coverSize": { "kind": "choice", "choices": ["full", "tile"], "default": "full" }
   }
 }

@@ -116,6 +116,10 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   Admin-Sprache und englischer Name), Gruppen-Überschriften und Raster benannter Knöpfe (Pfeiltasten); Liste über
   `GET /api/admin/components/icons`. Neue Symbole: Namen im Skript und in `lang/*.js` ergänzen, bestehende nie
   entfernen (gespeicherte Namen).
+- **Hero mit Hintergrundbild** (Option `imageStyle: cover`): Bild füllt den Hero, darüber eine Abdunklung aus 62 % der
+  Scrim-Farbe (schwarz) — so ist helle Schrift auch auf einem weißen Foto WCAG AA. Größe `coverSize`: `full` (ganze
+  Breite, ~85 % der Fensterhöhe, große Überschrift; Standard) oder `tile` (Kachel). Bewegung `motion`: `zoom`, `pan`,
+  `none` — reines CSS, einmal 5 Sekunden (WCAG 2.2.2, kein Pause-Knopf nötig), bei „Bewegung reduzieren“ keine.
 - **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
   mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
   gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.

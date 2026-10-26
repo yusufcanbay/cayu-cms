@@ -561,6 +561,8 @@ export default {
         'language': 'sprache übersetzung',
     },
     fields: {
+        coverSize: 'Größe (Hintergrundbild)',
+        imageStyle: 'Bildanordnung', motion: 'Bewegung (Hintergrundbild)',
         buttonIcon: 'Symbol im Knopf',
         icon: 'Symbol',
         heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)', decorative: 'Dekoratives Bild (ohne Beschreibung)',
@@ -583,6 +585,9 @@ export default {
         captions: 'Eine Untertitel-Datei pro Sprache. Videos mit Ton brauchen Untertitel (Barrierefreiheit).',
     },
     choices: {
+        coverSize:     { full: 'Ganze Breite und Höhe', tile: 'Als Kachel' },
+        imageStyle:    { side: 'Neben dem Text', cover: 'Als Hintergrund' },
+        motion:        { zoom: 'Langsamer Zoom', pan: 'Sanftes Gleiten', none: 'Keine' },
         level:         { 2: 'Ebene 2', 3: 'Ebene 3', 4: 'Ebene 4' },
         align:         { left: 'Links', center: 'Mittig' },
         background:    { surface: 'Hell', accent: 'Akzent', primary: 'Hauptfarbe' },
