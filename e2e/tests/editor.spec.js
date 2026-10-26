@@ -42,6 +42,25 @@ test('textTypedInThePageIsSavedAutomatically', async ({ page: browserPage }) => 
     expect((await loadPage(page.id)).content.blocks[0].data.heading.de).toBe('Hallo Welt und Hallo Musterstadt');
 });
 
+test('editingGoesOnAfterPublishingWithoutReload', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO]);
+    const heading = frame.getByRole('textbox', { name: 'Überschrift' });
+    await heading.click();
+    await heading.press('End');
+    await heading.pressSequentially(' eins');
+    await saved(browserPage);
+    await browserPage.getByRole('button', { name: 'Veröffentlichen' }).click();
+    await expect(browserPage.getByText(/^Veröffentlicht: /)).toBeVisible();
+
+    // publishing gave the page a new version — the next save must not see a conflict
+    await frame.getByRole('textbox', { name: 'Überschrift' }).click();
+    await frame.getByRole('textbox', { name: 'Überschrift' }).press('End');
+    await frame.getByRole('textbox', { name: 'Überschrift' }).pressSequentially(' zwei');
+    await saved(browserPage);
+    await expect(browserPage.getByText('Jemand anderes hat diese Seite gerade geändert')).toHaveCount(0);
+    expect((await loadPage(page.id)).content.blocks[0].data.heading.de).toBe('Hallo Welt eins zwei');
+});
+
 test('englishViewShowsMissingTextsUntilTheyAreFilled', async ({ page: browserPage }) => {
     await openEditor(browserPage, { de: { title: 'Editor' }, en: { title: 'Editor EN' } }, [HERO]);
     const en = browserPage.getByRole('button', { name: /^EN/ });

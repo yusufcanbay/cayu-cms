@@ -490,7 +490,13 @@ class EditorPage extends BaseElement {
         }
         try {
             const published = await publishPage(this.state.page.id);
-            Object.assign(this.state.page, { status: published.status, views: published.views, unpublishedChanges: published.unpublishedChanges });
+            // publishing changed the page on the server: its version too — the next save must send the new one
+            Object.assign(this.state.page, {
+                status: published.status,
+                views: published.views,
+                unpublishedChanges: published.unpublishedChanges,
+                version: published.version,
+            });
             const online = Object.keys(published.views).filter(v => published.views[v].published).map(v => this._viewLabel(v));
             const offline = Object.keys(published.views).filter(v => !published.views[v].published)
                 .map(v => `${this._viewLabel(v)} (${get('views.missing', { count: published.views[v].missing.length })})`);
