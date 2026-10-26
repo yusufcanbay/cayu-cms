@@ -288,6 +288,14 @@ async function violations(page) {
     return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
 }
 
+test('designPageDoesNotScrollAsAWhole', async ({ page }) => {
+    // only the settings and the preview scroll — the page itself must not, or the view slides away
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await page.goto('/admin/design');
+    await expect(page.locator('.cayu-design__frame')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800);
+});
+
 test('themeIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) => {
     const before = await loadDesign();
     try {

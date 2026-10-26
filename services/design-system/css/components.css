@@ -313,6 +313,8 @@ img, svg { display: block; max-width: 100%; }
 /* ── Checkbox ─────────────────────────────────────────────────────────────── */
 
 .pf-checkbox {
+    /* keeps the hidden input inside — otherwise it escapes scrolling areas and makes the whole page longer */
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: var(--pf-space-4);

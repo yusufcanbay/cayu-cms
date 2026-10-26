@@ -869,6 +869,8 @@ cayu-sidebar {
 }
 
 .cayu-design__form {
+    /* hidden radios and checkboxes stay inside the scrolling column (else the whole page grows and slides) */
+    position: relative;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
