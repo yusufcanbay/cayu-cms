@@ -111,7 +111,9 @@ public class UserService {
         }
         return this.find(id)
                 .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
-                .call(user -> this.appUserRepository.delete(user))
+                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
+                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
+                .call(user -> this.appUserRepository.delete("id = ?1", id))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, user.getName()))
                 .replaceWithVoid();
     }

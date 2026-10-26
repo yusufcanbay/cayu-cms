@@ -176,7 +176,9 @@ public class MediaService {
                         throw ApiErrors.conflict("media.inUse");
                     }
                 }))
-                .call(media -> this.mediaRepository.delete(media))
+                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
+                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
+                .call(media -> this.mediaRepository.delete("id = ?1", id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, media.getFileName()))
                 .replaceWithVoid();
     }

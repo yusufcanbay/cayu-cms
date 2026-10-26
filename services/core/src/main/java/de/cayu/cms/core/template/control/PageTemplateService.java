@@ -88,7 +88,9 @@ public class PageTemplateService {
     public Uni<Void> delete(final UUID id) {
         return this.pageTemplateRepository.findById(id)
                 .onItem().ifNull().failWith(NotFoundException::new)
-                .call(template -> this.pageTemplateRepository.delete(template))
+                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
+                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
+                .call(template -> this.pageTemplateRepository.delete("id = ?1", id))
                 .call(template -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, template.getName()))
                 .replaceWithVoid();
     }

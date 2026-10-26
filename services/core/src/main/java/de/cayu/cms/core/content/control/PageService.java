@@ -217,7 +217,9 @@ public class PageService {
     public Uni<Void> delete(final UUID id) {
         return this.findPage(id)
                 .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, label)))
-                .call(page -> this.pageRepository.delete(page))
+                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
+                // requests delete at the same time (HR000069); translations and revisions go by ON DELETE in the database
+                .call(page -> this.pageRepository.delete("id = ?1", id))
                 .invoke(page -> Log.infof("page %s deleted", id))
                 .replaceWithVoid();
     }

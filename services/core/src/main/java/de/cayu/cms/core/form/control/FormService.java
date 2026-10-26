@@ -78,7 +78,9 @@ public class FormService {
                         throw ApiErrors.conflict("form.inUse");
                     }
                 }))
-                .call(form -> this.formRepository.delete(form))
+                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
+                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
+                .call(form -> this.formRepository.delete("id = ?1", id))
                 .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, form.getName()))
                 .replaceWithVoid();
     }
