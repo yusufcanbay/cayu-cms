@@ -6,7 +6,7 @@ import { loadSite } from '../../pages/control/PageControl.js';
 import { loadMedia } from '../control/MediaControl.js';
 import { mediaGrid } from './MediaGrid.js';
 import { mediaDetailDialog } from './MediaDetailDialog.js';
-import { uploadButton, uploadFiles } from './UploadButton.js';
+import { dropZone, fileDrop } from './UploadButton.js';
 
 /**
  * Media library: upload (button or drag & drop), grid with "alt text missing", details per medium.
@@ -32,6 +32,12 @@ class MediaPage extends BaseElement {
         this._set({ loading: false, media, site });
     }
 
+    /** Files dragged anywhere onto the page are uploaded; the drop zone lights up meanwhile. */
+    _drop() {
+        this._fileDrop = this._fileDrop ?? fileDrop((dragging) => this._set({ dragging }), () => this._uploadHandlers());
+        return this._fileDrop;
+    }
+
     _uploadHandlers() {
         return {
             onStart: () => this._set({ busy: true, message: null, errors: [] }),
@@ -51,17 +57,17 @@ class MediaPage extends BaseElement {
     }
 
     view() {
-        const { loading, media, site, busy, message, errors } = this.state;
+        const { loading, media, site, busy, message, errors, dragging } = this.state;
+        const drop = this._drop();
         return html`
-            <div class="pf-page" @dragover="${(e) => e.preventDefault()}"
-                @drop="${(e) => { e.preventDefault(); uploadFiles([...e.dataTransfer.files], this._uploadHandlers()); }}">
+            <div class="pf-page" @dragenter="${drop.enter}" @dragover="${drop.over}" @dragleave="${drop.leave}" @drop="${drop.drop}">
                 <div class="pf-page__header">
                     <div class="pf-page__heading">
                         <h1 class="pf-page__title">${get('media.title')}</h1>
                         <p class="pf-page__subtitle">${get('media.subtitle')}</p>
                     </div>
-                    <div class="pf-page__actions">${uploadButton({ id: 'cayu-media-upload', ...this._uploadHandlers() })}</div>
                 </div>
+                ${dropZone({ id: 'cayu-media-upload', active: dragging, hint: get('media.drop.hint'), ...this._uploadHandlers() })}
                 <div aria-live="polite">
                     ${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}
                     ${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}

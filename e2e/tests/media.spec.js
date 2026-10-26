@@ -29,6 +29,58 @@ test('imageIsUploadedDescribedAndDeleted', async ({ page }) => {
     await expect(page.getByText(`„${name}.jpg“ ist gelöscht.`)).toBeVisible();
 });
 
+/** Drags a file onto the target like from the desktop: enter (the drop zone lights up), then drop. */
+async function dropFile(target, name, bytes) {
+    const transfer = await target.page().evaluateHandle(({ name, bytes }) => {
+        const data = new DataTransfer();
+        data.items.add(new File([new Uint8Array(bytes)], name, { type: 'image/png' }));
+        return data;
+    }, { name, bytes: [...bytes] });
+    await target.dispatchEvent('dragenter', { dataTransfer: transfer });
+    await target.dispatchEvent('dragover', { dataTransfer: transfer });
+    return transfer;
+}
+
+test('filesAreDroppedOntoTheVisibleDropZone', async ({ page }) => {
+    const name = uniqueSlug('e2e-gezogen');
+    await page.goto('/admin/media');
+    const zone = page.locator('.cayu-dropzone');
+    await expect(zone.getByText('Dateien hierher ziehen')).toBeVisible();
+    await expect(zone.getByLabel('Hochladen')).toBeAttached();
+
+    const transfer = await dropFile(zone, `${name}.png`, png(400, 300));
+    await expect(zone.getByText('Loslassen zum Hochladen')).toBeVisible();
+    await expect(zone).toHaveClass(/cayu-dropzone--active/);
+    await zone.dispatchEvent('drop', { dataTransfer: transfer });
+    await expect(page.getByText('1 Datei(en) hochgeladen.')).toBeVisible();
+    await expect(zone).not.toHaveClass(/cayu-dropzone--active/);
+    await deleteMedia((await findMediaByName(`${name}.jpg`)).id);
+});
+
+test('imageIsDroppedIntoThePickerInTheEditor', async ({ page }) => {
+    const name = uniqueSlug('e2e-picker');
+    const created = await createPageWith(uniqueSlug('e2e-ziehseite'), { de: { title: 'Ziehen' } },
+        [{ type: 'image', id: 'img', data: {} }]);
+    try {
+        await page.goto(`/admin/pages/${created.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+        await frame.getByRole('button', { name: 'Bild auswählen' }).click();
+        const picker = page.getByRole('dialog', { name: 'Bild auswählen' });
+        await expect(picker.getByText('Bilder (JPEG, PNG, WebP) bis 20 MB.')).toBeVisible();
+        const transfer = await dropFile(picker, `${name}.png`, png(400, 300));
+        await expect(picker.getByText('Loslassen zum Hochladen')).toBeVisible();
+        await picker.dispatchEvent('drop', { dataTransfer: transfer });
+        // one new image: that is the choice
+        await expect(frame.getByRole('button', { name: 'Bild ändern' })).toBeVisible();
+    } finally {
+        await deletePage(created.id);
+        const media = await findMediaByName(`${name}.jpg`);
+        if (media) {
+            await deleteMedia(media.id);
+        }
+    }
+});
+
 test('fileWithWrongContentIsRefused', async ({ page }) => {
     await page.goto('/admin/media');
     await page.getByLabel('Hochladen').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload="alert(1)"/>') });

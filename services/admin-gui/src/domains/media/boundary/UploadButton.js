@@ -39,3 +39,58 @@ export function uploadButton({ id, accept = ALL_ACCEPT, onStart, onDone }) {
             @change="${(e) => { const files = [...e.target.files]; e.target.value = ''; uploadFiles(files, { onStart, onDone }); }}">
     `;
 }
+
+/**
+ * A visible place to drop files, with the upload button inside (the way for keyboard and screen readers).
+ * active = files are being dragged over the area right now (see fileDrop).
+ */
+export function dropZone({ id, accept = ALL_ACCEPT, active, hint, onStart, onDone }) {
+    return html`
+        <div class="cayu-dropzone ${active ? 'cayu-dropzone--active' : ''}">
+            <span class="cayu-dropzone__icon" aria-hidden="true">${icon('upload', 32)}</span>
+            <p class="cayu-dropzone__title">${get(active ? 'media.drop.release' : 'media.drop.title')}</p>
+            <div class="cayu-dropzone__or">
+                <span>${get('media.drop.or')}</span>
+                ${uploadButton({ id, accept, onStart, onDone })}
+            </div>
+            <p class="cayu-dropzone__hint">${hint}</p>
+        </div>
+    `;
+}
+
+/**
+ * Drag and drop of files onto an area (page or dialog): setActive(true) while files are over it, upload on drop.
+ * Create once per area — it counts enter/leave of the area's children.
+ */
+export function fileDrop(setActive, handlers) {
+    let depth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+    return {
+        enter: (e) => {
+            if (hasFiles(e)) {
+                depth++;
+                setActive(true);
+            }
+        },
+        over: (e) => {
+            if (hasFiles(e)) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+            }
+        },
+        leave: (e) => {
+            if (hasFiles(e) && --depth <= 0) {
+                depth = 0;
+                setActive(false);
+            }
+        },
+        drop: (e) => {
+            if (hasFiles(e)) {
+                e.preventDefault();
+                depth = 0;
+                setActive(false);
+                uploadFiles([...e.dataTransfer.files], handlers());
+            }
+        },
+    };
+}
