@@ -4,6 +4,7 @@ import de.cayu.cms.core.common.ApiErrors;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
@@ -43,15 +44,18 @@ import java.util.regex.Pattern;
  */
 public final class MediaProcessor {
 
-    public static final long MAX_BYTES = 20L * 1024 * 1024;
+    public static final long MAX_BYTES = 50L * 1024 * 1024;
     public static final long MAX_VIDEO_BYTES = 100L * 1024 * 1024;
     public static final long MAX_CAPTIONS_BYTES = 512L * 1024;
     /** MP4 brands of videos; image brands of the same container (HEIC, AVIF) are not among them. */
     private static final Set<String> VIDEO_BRANDS = Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42",
             "avc1", "M4V ", "M4VH", "M4VP", "mmp4", "dash", "qt  ");
     private static final int HEAD_BYTES = 64;
-    /** Decoding a huge image would take a lot of memory ("pixel bomb") — refused before decoding. */
-    public static final long MAX_PIXELS = 40_000_000L;
+    /**
+     * More pixels are refused before decoding ("pixel bomb"). Up to here large photos (phones: 50–200 megapixels)
+     * are read coarser right away, so memory stays small (see decode).
+     */
+    public static final long MAX_PIXELS = 250_000_000L;
     public static final int[] WIDTHS = {480, 960, 1600};
     /** Longest side of a stored image: larger photos (phones: 4000 px and more) are made smaller on upload. */
     public static final int MAX_SIDE = 2560;
@@ -240,7 +244,15 @@ public final class MediaProcessor {
                 if (pixels > MAX_PIXELS) {
                     throw ApiErrors.badRequest("media.tooManyPixels");
                 }
-                return reader.read(0);
+                // a large photo is read with every n-th pixel: at most twice the stored size (so the scaling to it
+                // stays smooth), never the full 50–200 megapixels in memory
+                final int longest = Math.max(reader.getWidth(0), reader.getHeight(0));
+                final int step = (longest + 2 * MAX_SIDE - 1) / (2 * MAX_SIDE);
+                final ImageReadParam param = reader.getDefaultReadParam();
+                if (step > 1) {
+                    param.setSourceSubsampling(step, step, 0, 0);
+                }
+                return reader.read(0, param);
             } finally {
                 reader.dispose();
             }

@@ -289,9 +289,9 @@ export default {
             title:   'Dateien hierher ziehen',
             release: 'Loslassen zum Hochladen',
             or:      'oder',
-            hint:    'Bilder (JPEG, PNG, WebP) und PDF bis 20 MB, Videos (MP4, MOV, WebM) bis 100 MB, Untertitel (.vtt).',
+            hint:    'Bilder (JPEG, PNG, WebP) und PDF bis 50 MB, Videos (MP4, MOV, WebM) bis 100 MB, Untertitel (.vtt).',
             hints:   {
-                image:    'Bilder (JPEG, PNG, WebP) bis 20 MB.',
+                image:    'Bilder (JPEG, PNG, WebP) bis 50 MB.',
                 video:    'Videos (MP4, MOV, WebM) bis 100 MB.',
                 captions: 'Untertitel als .vtt-Datei.',
             },
@@ -306,7 +306,7 @@ export default {
         deleteTitle:  'Medium löschen?',
         deleteText:   '„{{name}}“ wird endgültig gelöscht.',
         pick:         { image: 'Bild auswählen', video: 'Video auswählen', captions: 'Untertitel auswählen' },
-        errors:       { tooLargeFile: '{{name}}: Die Datei ist zu groß (Bilder und PDF bis 20 MB, Videos bis 100 MB, Untertitel bis 512 KB).' },
+        errors:       { tooLargeFile: '{{name}}: Die Datei ist zu groß (Bilder und PDF bis 50 MB, Videos bis 100 MB, Untertitel bis 512 KB).' },
     },
     menu: {
         title:      'Menü',
@@ -596,8 +596,8 @@ export default {
         media: {
             inUse:           'Das Medium wird noch auf einer Seite verwendet. Entfernen Sie es dort zuerst.',
             unsupportedType: 'Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM) und Untertitel (.vtt).',
-            tooLarge:        'Die Datei ist zu groß (Bilder und PDF bis 20 MB, Videos bis 100 MB, Untertitel bis 512 KB).',
-            tooManyPixels:   'Das Bild hat zu viele Pixel (höchstens 40 Megapixel).',
+            tooLarge:        'Die Datei ist zu groß (Bilder und PDF bis 50 MB, Videos bis 100 MB, Untertitel bis 512 KB).',
+            tooManyPixels:   'Das Bild hat zu viele Pixel (höchstens 250 Megapixel).',
             unreadable:      'Die Datei ist beschädigt oder nicht lesbar (Untertitel müssen UTF-8 sein).',
             languageNotEnabled: 'Diese Sprache ist für die Website nicht eingeschaltet.',
         },

@@ -55,6 +55,15 @@ class MediaProcessorTest {
     }
 
     @Test
+    void veryLargePhotosAreReadCoarserAndStillSmooth() throws IOException {
+        // longer than twice the stored size: read with every second pixel, then scaled to 2560
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(6000, 1500)));
+        assertThat(prepared.width()).isEqualTo(2560);
+        assertThat(prepared.height()).isEqualTo(640);
+        assertThat(prepared.variants()).extracting(MediaProcessor.Variant::width).containsExactly(480, 960, 1600);
+    }
+
+    @Test
     void largeImagesGetSmallerVersions() throws IOException {
         final MediaProcessor.Prepared prepared = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(2000, 1000)));
 

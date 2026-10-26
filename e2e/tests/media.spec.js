@@ -66,7 +66,7 @@ test('imageIsDroppedIntoThePickerInTheEditor', async ({ page }) => {
         const frame = page.frameLocator('.cayu-editor__frame');
         await frame.getByRole('button', { name: 'Bild auswählen' }).click();
         const picker = page.getByRole('dialog', { name: 'Bild auswählen' });
-        await expect(picker.getByText('Bilder (JPEG, PNG, WebP) bis 20 MB.')).toBeVisible();
+        await expect(picker.getByText('Bilder (JPEG, PNG, WebP) bis 50 MB.')).toBeVisible();
         const transfer = await dropFile(picker, `${name}.png`, png(400, 300));
         await expect(picker.getByText('Loslassen zum Hochladen')).toBeVisible();
         await picker.dispatchEvent('drop', { dataTransfer: transfer });

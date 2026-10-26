@@ -35,7 +35,7 @@ export const MEDIA_KINDS = {
 /** Everything the media library takes. */
 export const ALL_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,video/mp4,video/webm,video/quicktime,.vtt,text/vtt';
 
-/** Same limits as the server (MediaProcessor): videos 100 MB, subtitles 512 KB, images and PDF 20 MB. */
+/** Same limits as the server (MediaProcessor): videos 100 MB, subtitles 512 KB, images and PDF 50 MB. */
 export function maxUploadBytes(file) {
     if (file.type.startsWith('video/')) {
         return 100 * 1024 * 1024;
@@ -43,7 +43,7 @@ export function maxUploadBytes(file) {
     if (file.name.toLowerCase().endsWith('.vtt')) {
         return 512 * 1024;
     }
-    return 20 * 1024 * 1024;
+    return 50 * 1024 * 1024;
 }
 
 /** Icon of a medium that has no image preview. */

@@ -272,13 +272,14 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 ### Medien (`media`)
 
-- `POST /api/admin/media` (multipart `file`). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF (bis 20 MB),
+- `POST /api/admin/media` (multipart `file`). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF (bis 50 MB),
   Video MP4/MOV und WebM (bis 100 MB), Untertitel WebVTT (bis 512 KB) — SVG und alles andere wird abgelehnt, egal wie
   die Datei heißt. HEIC/AVIF-Fotos stecken im selben Container wie MP4 und werden über die Marke (`ftyp`) erkannt
   und abgelehnt.
 - Bilder werden dekodiert und neu kodiert (entfernt Metadaten wie GPS und alles Versteckte), nach EXIF-Orientierung
-  aufgerichtet, ohne Transparenz als JPEG (Qualität 0,85), mit Transparenz als PNG. Mehr als 40 Megapixel → vor dem
-  Dekodieren abgelehnt. Gespeichert wird höchstens 2560 px an der längsten Seite (größere Fotos werden beim
+  aufgerichtet, ohne Transparenz als JPEG (Qualität 0,85), mit Transparenz als PNG. Mehr als 250 Megapixel → vor dem
+  Dekodieren abgelehnt; große Fotos werden gleich gröber gelesen (jedes n-te Pixel, höchstens 5120 px), damit
+  der Speicher klein bleibt. Gespeichert wird höchstens 2560 px an der längsten Seite (größere Fotos werden beim
   Hochladen verkleinert, `MAX_SIDE`), dazu Versionen 480/960/1600 px (nur kleiner als das Original). PDFs werden nie geöffnet.
 - **Videos** werden nie in den Speicher geladen (Datei → Ablage). MP4/MOV: `udta`/`meta`-Boxen (Aufnahmeort, Gerät)
   werden zu gleich großen `free`-Boxen mit Nullen (`Mp4Metadata`) — nichts verschiebt sich, das Video spielt wie

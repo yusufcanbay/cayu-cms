@@ -289,9 +289,9 @@ export default {
             title:   'Drag files here',
             release: 'Release to upload',
             or:      'or',
-            hint:    'Images (JPEG, PNG, WebP) and PDF up to 20 MB, videos (MP4, MOV, WebM) up to 100 MB, subtitles (.vtt).',
+            hint:    'Images (JPEG, PNG, WebP) and PDF up to 50 MB, videos (MP4, MOV, WebM) up to 100 MB, subtitles (.vtt).',
             hints:   {
-                image:    'Images (JPEG, PNG, WebP) up to 20 MB.',
+                image:    'Images (JPEG, PNG, WebP) up to 50 MB.',
                 video:    'Videos (MP4, MOV, WebM) up to 100 MB.',
                 captions: 'Subtitles as a .vtt file.',
             },
@@ -306,7 +306,7 @@ export default {
         deleteTitle:  'Delete medium?',
         deleteText:   '“{{name}}” will be deleted for good.',
         pick:         { image: 'Choose image', video: 'Choose video', captions: 'Choose subtitles' },
-        errors:       { tooLargeFile: '{{name}}: The file is too large (images and PDF up to 20 MB, videos up to 100 MB, subtitles up to 512 KB).' },
+        errors:       { tooLargeFile: '{{name}}: The file is too large (images and PDF up to 50 MB, videos up to 100 MB, subtitles up to 512 KB).' },
     },
     menu: {
         title:      'Menu',
@@ -596,8 +596,8 @@ export default {
         media: {
             inUse:           'The medium is still used on a page. Remove it there first.',
             unsupportedType: 'Allowed are images (JPEG, PNG, WebP), PDF, videos (MP4, MOV, WebM) and subtitles (.vtt).',
-            tooLarge:        'The file is too large (images and PDF up to 20 MB, videos up to 100 MB, subtitles up to 512 KB).',
-            tooManyPixels:   'The image has too many pixels (at most 40 megapixels).',
+            tooLarge:        'The file is too large (images and PDF up to 50 MB, videos up to 100 MB, subtitles up to 512 KB).',
+            tooManyPixels:   'The image has too many pixels (at most 250 megapixels).',
             unreadable:      'The file is damaged or cannot be read (subtitles must be UTF-8).',
             languageNotEnabled: 'This language is not switched on for the website.',
         },
