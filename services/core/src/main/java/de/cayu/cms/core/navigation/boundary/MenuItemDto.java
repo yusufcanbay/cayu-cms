@@ -11,12 +11,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Menu entry: label per language view and either a page or a URL (exactly one).
+ * Menu entry: label per language view and either a page or a URL (exactly one). {@code sub}: belongs under the main
+ * entry before it (main menu only, one level).
  */
 public record MenuItemDto(
         @NotEmpty @Size(max = 20)
         Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotBlank @Size(max = 100) String> labels,
         UUID pageId,
-        @Size(max = 1000) String url
+        @Size(max = 1000) String url,
+        boolean sub
 ) {
 }

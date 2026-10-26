@@ -62,6 +62,10 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
 - **Menü** (`/admin/menu`): Hauptmenü und Fußzeile, Einträge mit Seite oder Link, Beschriftung pro Sprache
   (Leichte Sprache fällt auf ihre Sprache zurück), Reihenfolge mit ↑ ↓, Speichern pro Menü.
+- **Unterpunkte** (nur Hauptmenü, eine Ebene): → macht einen Eintrag zum Unterpunkt des Hauptpunkts darüber, ← wieder
+  zum Hauptpunkt; ein Hauptpunkt wandert mit seinen Unterpunkten (`MenuModel.js`, Unit-Tests). Unterseiten entstehen
+  auch beim Anlegen einer Seite („Im Hauptmenü: als Unterpunkt von …“) und im Editor: Klick auf einen Menüpunkt der
+  Vorschau → „Unterseite zu …“ oder „Menü bearbeiten“ (nur Admins — die Menüs sind ihre Sache).
 - **Einstellungen** (`/admin/settings`): Name, Startseite, Hauptsprache, weitere Sprachen, Leichte Sprache.
 - **Editor** (`/admin/pages/:id`):
   - `GET /api/admin/pages/{id}/preview?view=` rendert den Entwurf mit dem echten Theme plus Markierungen
@@ -90,7 +94,9 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   `index.json`/`theme.json` nach `themes/` in core.
 - Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes Theme wird abgelehnt bzw. → `klar`).
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
-  läuft ohne JS über `<details>`.
+  läuft ohne JS über `<details>`, ebenso die Unterpunkte im Hauptmenü: Hauptpunkt bleibt Link, daneben ein Pfeil
+  (`<summary aria-label="Untermenü …">`), gleicher `name` → nur eins offen. Hauptpunkt über der aktuellen Seite
+  bekommt `cayu-nav__link--section`; seitliche Navigation und Handy zeigen die Unterpunkte eingerückt.
 - **Klar** (ruhig, klare Linien — alle Komponenten), **Sanft** (warm: weiche Flächen, runde Formen, Serifen-
   Überschriften aus dem System, Karten mit Schatten) und **Solide** (sachlich: dunkler Kopf und Fuß, gerade Kanten,
   Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.
@@ -109,7 +115,8 @@ PageTranslation pageId, language, slug, title, description, publishedTitle, publ
                 — eine Zeile pro Ansicht: "de", "en", "de-x-easy" (Leichte Sprache, ohne eigenen slug)
 PageRevision    id, pageId, reason(SAVED|PUBLISHED|RESTORED), translations(jsonb), content(jsonb), userId, dateCreated
 Media           id, fileName, mimeType, sizeBytes, width, height, altTexts(jsonb pro Ansicht), variants(jsonb)
-MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (genau eins, DB-Check), position
+MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (genau eins, DB-Check), position,
+                parentId (Unterpunkt; API: flache Liste mit sub=true; ON DELETE SET NULL → wird Hauptpunkt)
 SiteSetting     key, value(jsonb)        → site, homePage, später Logo, Farben, Vorlage, Impressum, Mail-Ziel
 User            id, name, email, role
 Passkey         id, userId, credentialId, publicKey, signCount

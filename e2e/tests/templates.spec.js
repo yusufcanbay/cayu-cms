@@ -20,7 +20,7 @@ async function openNewPageDialog(page, title) {
     await page.getByRole('button', { name: 'Neue Seite' }).click();
     const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
     await dialog.getByLabel('Titel').fill(title);
-    await dialog.getByText('Im Hauptmenü anzeigen').click();
+    await dialog.getByLabel('Im Hauptmenü').selectOption({ label: 'Nicht im Menü' });
     return dialog;
 }
 

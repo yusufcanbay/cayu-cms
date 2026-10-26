@@ -16,6 +16,10 @@ public interface SiteMessages {
     @Message
     String mainMenu();
 
+    /** Name of the button that opens the sub entries of a main menu entry. */
+    @Message
+    String submenuOf(String label);
+
     @Message
     String footerMenu();
 

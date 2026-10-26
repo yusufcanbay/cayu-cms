@@ -30,7 +30,7 @@ test('newPageIsCreatedPublishedAndDeleted', async ({ page, request }) => {
     // address is suggested from the title
     const slug = await dialog.getByLabel('Adresse').inputValue();
     expect(slug).toMatch(/^e2e-seite-t-[a-z0-9]+$/);
-    await dialog.getByText('Im Hauptmenü anzeigen').click();
+    await dialog.getByLabel('Im Hauptmenü').selectOption({ label: 'Nicht im Menü' });
     await dialog.getByRole('button', { name: 'Anlegen' }).click();
 
     await expect(page.getByText(`„${title}“ ist angelegt.`)).toBeVisible();
@@ -62,7 +62,7 @@ test('takenAddressIsShownAtTheField', async ({ page }) => {
         const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
         await dialog.getByLabel('Titel').fill('Doppelt');
         await dialog.getByLabel('Adresse').fill(slug);
-        await dialog.getByText('Im Hauptmenü anzeigen').click();
+        await dialog.getByLabel('Im Hauptmenü').selectOption({ label: 'Nicht im Menü' });
         await dialog.getByRole('button', { name: 'Anlegen' }).click();
 
         await expect(dialog.getByText('Diese Adresse ist schon vergeben.')).toBeVisible();

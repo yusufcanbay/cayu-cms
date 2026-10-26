@@ -261,10 +261,26 @@ def main():
             "<p>Demo-Inhalt — keine echte Praxis.</p>")}},
     ])
 
+    # sub pages of "Leistungen" in the main menu
+    vaccinations = page("impfungen", {
+        "de": {"slug": "impfungen", "title": "Impfungen"},
+        "en": {"slug": "vaccinations", "title": "Vaccinations"},
+    }, [{"type": "text", "id": "text", "data": {"text": t(
+        "<p>Wir impfen nach den Empfehlungen der Ständigen Impfkommission — bringen Sie bitte Ihren Impfpass mit.</p>",
+        "<p>We vaccinate following the national recommendations — please bring your vaccination card.</p>")}}])
+    home_visits = page("hausbesuche", {
+        "de": {"slug": "hausbesuche", "title": "Hausbesuche"},
+        "en": {"slug": "home-visits", "title": "Home visits"},
+    }, [{"type": "text", "id": "text", "data": {"text": t(
+        "<p>Wenn Sie nicht in die Praxis kommen können, besuchen wir Sie zu Hause. Rufen Sie uns bitte vormittags an.</p>",
+        "<p>If you cannot come to the practice, we visit you at home. Please call us in the morning.</p>")}}])
+
     call("PUT", "/api/admin/settings/home-page", {"pageId": home})
     call("PUT", "/api/admin/menus/MAIN", [
         {"labels": {"de": "Start", "en": "Home"}, "pageId": home},
         {"labels": {"de": "Leistungen", "en": "Services"}, "pageId": services},
+        {"labels": {"de": "Impfungen", "en": "Vaccinations"}, "pageId": vaccinations, "sub": True},
+        {"labels": {"de": "Hausbesuche", "en": "Home visits"}, "pageId": home_visits, "sub": True},
         {"labels": {"de": "Team", "en": "Team"}, "pageId": team},
         {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact},
     ])

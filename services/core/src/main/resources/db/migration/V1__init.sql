@@ -130,6 +130,8 @@ CREATE TABLE menu_item (
     page_id       UUID          REFERENCES page(id) ON DELETE CASCADE,
     url           VARCHAR(1000),
     position      INTEGER       NOT NULL DEFAULT 0,
+    -- sub entry of a main entry (one level); if that entry goes (its page deleted), this one becomes a main entry
+    parent_id     UUID          REFERENCES menu_item(id) ON DELETE SET NULL,
     date_created  TIMESTAMPTZ,
     date_modified TIMESTAMPTZ,
     version       BIGINT        NOT NULL DEFAULT 0,

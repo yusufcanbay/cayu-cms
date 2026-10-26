@@ -58,7 +58,8 @@ public class ExportService {
                              "de-x-easy" = Leichte Sprache) Adresse und Titel; content = Entwurf,
                              publishedContent = was online ist. Texte stehen in den Blöcken je Sprache:
                              {"de": "…", "en": "…"}; Bilder als Id eines Mediums.
-              menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse
+              menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse; sub = Unterpunkt des
+                             Hauptpunkts davor
               forms          Formulare mit Feldern und Empfänger-Adresse
               pageTemplates  eigene Seitenvorlagen
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
@@ -173,6 +174,7 @@ public class ExportService {
                 .put("position", item.getPosition())
                 .put("pageId", item.getPage() == null ? null : item.getPage().getId().toString())
                 .put("url", item.getUrl())
+                .put("sub", item.getParentId() != null)
                 .set("labels", item.getLabels()));
         final ArrayNode forms = root.putArray("forms");
         data.forms().forEach(form -> forms.addObject()

@@ -24,6 +24,7 @@ import java.util.Map;
 class MenuAdminResourceTest {
 
     private static final String FOOTER = "/api/admin/menus/FOOTER";
+    private static final String MAIN = "/api/admin/menus/MAIN";
 
     @Inject
     SiteConfig siteConfig;
@@ -64,6 +65,49 @@ class MenuAdminResourceTest {
                 .then().statusCode(400).body("code", is("menu.pageNotFound"));
         this.put(List.of(Map.of("labels", Map.of(), "url", "/x/"))).then().statusCode(400);
         given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/menus/SIDEBAR").then().statusCode(404);
+    }
+
+    @Test
+    void subEntriesOpenBelowTheirMainEntry() throws IOException {
+        final String services = this.publishedPage("menu-leistungen", "Leistungen");
+        final String vaccination = this.publishedPage("menu-impfungen", "Impfungen");
+        final String visits = this.publishedPage("menu-hausbesuche", "Hausbesuche");
+        try {
+            given().contentType(ContentType.JSON)
+                    .body(List.of(
+                            Map.of("labels", Map.of("de", "Leistungen"), "pageId", services),
+                            Map.of("labels", Map.of("de", "Impfungen"), "pageId", vaccination, "sub", true),
+                            Map.of("labels", Map.of("de", "Hausbesuche"), "pageId", visits, "sub", true),
+                            Map.of("labels", Map.of("de", "Verband"), "url", "https://example.org")))
+                    .when().put(MAIN).then().statusCode(200);
+            given().when().get(MAIN).then().statusCode(200)
+                    .body("sub", is(List.of(false, true, true, false)));
+
+            final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/menu-impfungen/index.html"));
+            final String desktop = html.substring(html.indexOf("cayu-nav__list"), html.indexOf("cayu-nav__mobile\""));
+            // the main entry above the current page is marked, its sub entries open with the arrow
+            assertThat(desktop)
+                    .contains("<a class=\"cayu-nav__link cayu-nav__link--section\" href=\"/menu-leistungen/\">Leistungen</a>")
+                    .contains("<summary class=\"cayu-nav__sub-toggle\" aria-label=\"Untermenü Leistungen\"></summary>")
+                    .contains("<a class=\"cayu-nav__link\" href=\"/menu-impfungen/\" aria-current=\"page\">Impfungen</a>")
+                    .doesNotContain("data-cayu-menu");
+            assertThat(desktop.indexOf("Hausbesuche")).isLessThan(desktop.indexOf("Verband"));
+            assertThat(html).contains("<ul class=\"cayu-nav__mobile-sub\">");
+
+            // without their main entry (its page deleted) the sub entries become main entries
+            given().when().delete("/api/admin/pages/" + services).then().statusCode(204);
+            given().when().get(MAIN).then().statusCode(200)
+                    .body("labels.de", is(List.of("Impfungen", "Hausbesuche", "Verband")))
+                    .body("sub", is(List.of(false, false, false)));
+
+            // a sub entry needs a main entry before it, and only the main menu has them
+            given().contentType(ContentType.JSON).body(List.of(Map.of("labels", Map.of("de", "X"), "url", "/x/", "sub", true)))
+                    .when().put(MAIN).then().statusCode(400).body("code", is("menu.subWithoutMain"));
+            this.put(List.of(Map.of("labels", Map.of("de", "A"), "url", "/a/"), Map.of("labels", Map.of("de", "B"), "url", "/b/", "sub", true)))
+                    .then().statusCode(400).body("code", is("menu.subWithoutMain"));
+        } finally {
+            given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
+        }
     }
 
     private io.restassured.response.Response put(final List<?> items) {

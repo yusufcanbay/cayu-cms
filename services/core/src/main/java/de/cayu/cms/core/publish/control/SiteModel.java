@@ -1,5 +1,7 @@
 package de.cayu.cms.core.publish.control;
 
+import io.quarkus.qute.TemplateData;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -66,6 +68,16 @@ public record SiteModel(
     public record LanguageLink(String language, String label, String href, boolean current) {
     }
 
-    public record MenuLink(String label, String href) {
+    /**
+     * Entry of a menu; {@code position} is its place in the saved menu (the editor finds it by that), {@code children}
+     * its sub entries (main menu, one level).
+     */
+    @TemplateData
+    public record MenuLink(String label, String href, int position, List<MenuLink> children) {
+
+        /** Whether one of the sub entries is this page — the main entry is then marked as the current section. */
+        public boolean leadsTo(final String path) {
+            return this.children.stream().anyMatch(child -> child.href().equals(path));
+        }
     }
 }

@@ -130,6 +130,79 @@ summary:focus-visible {
     text-underline-offset: var(--pf-space-1);
 }
 
+/* The main entry above the current page (it is in its sub entries) */
+.cayu-nav__link--section {
+    color: var(--md-sys-color-primary);
+}
+
+/* Sub entries: the arrow next to a main entry opens them — <details>, works without JavaScript; with the same name
+   only one is open at a time */
+.cayu-nav__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+}
+
+.cayu-nav__sub-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--pf-space-8);
+    min-height: var(--pf-space-8);
+    border-radius: var(--md-sys-shape-corner-small);
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cayu-nav__sub-toggle::-webkit-details-marker {
+    display: none;
+}
+
+/* a chevron drawn with two borders (crisp at any size, in the text colour) */
+.cayu-nav__sub-toggle::before {
+    content: "";
+    width: var(--pf-space-2);
+    height: var(--pf-space-2);
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-25%) rotate(45deg);
+}
+
+.cayu-nav__sub[open] > .cayu-nav__sub-toggle::before {
+    transform: translateY(25%) rotate(-135deg);
+}
+
+.cayu-nav__sub-toggle:hover {
+    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+}
+
+.cayu-nav__sub-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 10;
+    display: grid;
+    gap: var(--pf-space-1);
+    min-width: 14rem;
+    margin: 0;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    list-style: none;
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    box-shadow: var(--md-sys-elevation-level2);
+}
+
+.cayu-nav__mobile-sub {
+    display: grid;
+    gap: var(--pf-space-1);
+    margin: 0;
+    padding: 0 0 0 var(--pf-space-4);
+    list-style: none;
+}
+
 /* Mobile: hamburger via <details>, works without JavaScript */
 .cayu-nav__mobile {
     display: none;
@@ -252,6 +325,31 @@ summary:focus-visible {
     .cayu-nav-side .cayu-nav__list {
         flex-direction: column;
         gap: var(--pf-space-1);
+    }
+
+    /* sub entries open below their main entry, inside the column */
+    .cayu-nav-side .cayu-nav__item {
+        flex-wrap: wrap;
+        padding-right: var(--pf-space-10);
+    }
+
+    .cayu-nav-side .cayu-nav__sub {
+        flex-basis: 100%;
+    }
+
+    .cayu-nav-side .cayu-nav__sub-toggle {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+    .cayu-nav-side .cayu-nav__sub-list {
+        position: static;
+        min-width: 0;
+        padding: 0 0 0 var(--pf-space-4);
+        background: none;
+        border: 0;
+        box-shadow: none;
     }
 
     .cayu-nav-side .cayu-main,

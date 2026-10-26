@@ -34,6 +34,11 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;
     }
 
+    /** An entry of the main menu (its place in the saved menu): in the editor it offers to add a sub page. */
+    public RawString menu(final Integer position) {
+        return this.active ? new RawString(" data-cayu-menu=\"" + position + "\"") : NONE;
+    }
+
     /** Field of a list item, e.g. {@code items[2].title}. */
     public RawString field(final String list, final Integer index, final String name) {
         return this.field(list + "[" + index + "]." + name);

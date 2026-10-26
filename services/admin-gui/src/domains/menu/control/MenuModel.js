@@ -1,0 +1,97 @@
+/*
+ * The main menu as the server keeps it: a flat list in order, a sub entry ({ sub: true }) belongs to the main entry
+ * before it (one level). These helpers keep that shape when entries move — a main entry always moves with its sub
+ * entries. All change the list in place and return whether something happened.
+ */
+
+/** [start, end) of the group around index: the main entry and its sub entries. */
+export function groupAt(list, index) {
+    let start = index;
+    while (start > 0 && list[start].sub) {
+        start--;
+    }
+    let end = start + 1;
+    while (end < list.length && list[end].sub) {
+        end++;
+    }
+    return [start, end];
+}
+
+export function hasSubEntries(list, index) {
+    return !list[index].sub && list[index + 1]?.sub === true;
+}
+
+/** A sub entry moves among the sub entries of its main entry; a main entry moves with them past the next group. */
+export function canMove(list, index, direction) {
+    const entry = list[index];
+    if (entry.sub) {
+        return list[index + direction]?.sub === true;
+    }
+    return direction < 0 ? index > 0 : groupAt(list, index)[1] < list.length;
+}
+
+export function moveEntry(list, index, direction) {
+    if (!canMove(list, index, direction)) {
+        return false;
+    }
+    if (list[index].sub) {
+        list.splice(index + direction, 0, list.splice(index, 1)[0]);
+        return true;
+    }
+    const [start, end] = groupAt(list, index);
+    const group = list.splice(start, end - start);
+    const target = direction < 0 ? groupAt(list, start - 1)[0] : groupAt(list, start)[1];
+    list.splice(target, 0, ...group);
+    return true;
+}
+
+/** Becomes a sub entry of the main entry above — only a main entry without sub entries of its own (one level). */
+export function canIndent(list, index) {
+    return index > 0 && !list[index].sub && !hasSubEntries(list, index);
+}
+
+export function indent(list, index) {
+    if (!canIndent(list, index)) {
+        return false;
+    }
+    list[index].sub = true;
+    return true;
+}
+
+/** A sub entry becomes a main entry right after its group (so the other sub entries stay where they are). */
+export function outdent(list, index) {
+    if (!list[index]?.sub) {
+        return false;
+    }
+    const end = groupAt(list, index)[1];
+    const [entry] = list.splice(index, 1);
+    entry.sub = false;
+    list.splice(end - 1, 0, entry);
+    return true;
+}
+
+/** Removing a main entry keeps its sub entries, as main entries (like the server when the page is deleted). */
+export function removeEntry(list, index) {
+    if (!list[index].sub) {
+        for (let i = index + 1; list[i]?.sub; i++) {
+            list[i].sub = false;
+        }
+    }
+    list.splice(index, 1);
+}
+
+/** Adds an entry: as a sub entry at the end of the group of the main entry at mainIndex, or at the end of the menu. */
+export function addEntry(list, entry, mainIndex = null) {
+    if (mainIndex == null || !list[mainIndex]) {
+        list.push({ ...entry, sub: false });
+        return list.length - 1;
+    }
+    const end = groupAt(list, mainIndex)[1];
+    list.splice(end, 0, { ...entry, sub: true });
+    return end;
+}
+
+/** Index of the main entry an entry belongs to (itself for a main entry). */
+export function mainOf(list, index) {
+    return groupAt(list, index)[0];
+}

@@ -12,6 +12,7 @@ import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import com.github.f4b6a3.uuid.UuidCreator;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
@@ -23,9 +24,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
- * Menus are saved as a whole (order = list order) — simple for the editor's drag and drop.
+ * Menus are saved as a whole (order = list order) — simple for the editor's drag and drop. A sub entry belongs to the
+ * main entry before it (main menu only, one level).
  */
 @ApplicationScoped
 public class MenuService {
@@ -57,6 +60,9 @@ public class MenuService {
         if (items.size() > MAX_ITEMS) {
             throw ApiErrors.badRequest("menu.tooManyItems");
         }
+        if (!items.isEmpty() && items.getFirst().sub() || menu != Menu.MAIN && items.stream().anyMatch(MenuItemDto::sub)) {
+            throw ApiErrors.badRequest("menu.subWithoutMain");
+        }
         return this.siteSettingsService.languages()
                 .invoke(languages -> items.forEach(item -> this.check(item, languages)))
                 .flatMap(languages -> Multi.createFrom().iterable(items)
@@ -66,8 +72,16 @@ public class MenuService {
                         .flatMap(deleted -> this.menuItemRepository.flush())
                         .flatMap(ignored -> {
                             final List<MenuItem> entities = new ArrayList<>();
+                            UUID main = null;
                             for (int i = 0; i < items.size(); i++) {
                                 final MenuItem entity = new MenuItem();
+                                // ids up front: sub entries point to their main entry within this insert
+                                entity.setId(UuidCreator.getTimeOrderedEpoch());
+                                if (items.get(i).sub()) {
+                                    entity.setParentId(main);
+                                } else {
+                                    main = entity.getId();
+                                }
                                 entity.setMenu(menu);
                                 entity.setPosition(i);
                                 entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(i).labels())));
@@ -75,7 +89,8 @@ public class MenuService {
                                 entity.setUrl(items.get(i).url() != null ? items.get(i).url().strip() : null);
                                 entities.add(entity);
                             }
-                            return this.menuItemRepository.persist(entities);
+                            // an empty menu: nothing to insert (persisting an empty list fails)
+                            return entities.isEmpty() ? Uni.createFrom().voidItem() : this.menuItemRepository.persist(entities);
                         }))
                 .call(() -> this.auditService.record(AuditAction.UPDATED, "Menu", menu.name()))
                 .replaceWith(items);
@@ -115,6 +130,7 @@ public class MenuService {
     private MenuItemDto toDto(final MenuItem item) {
         final Map<String, String> labels = new LinkedHashMap<>();
         item.getLabels().properties().forEach(entry -> labels.put(entry.getKey(), entry.getValue().asText()));
-        return new MenuItemDto(labels, item.getPage() != null ? item.getPage().getId() : null, item.getUrl());
+        return new MenuItemDto(labels, item.getPage() != null ? item.getPage().getId() : null, item.getUrl(),
+                item.getParentId() != null);
     }
 }

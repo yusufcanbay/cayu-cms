@@ -141,7 +141,7 @@ test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) =
     const frame = await openEditor(browserPage, { de: { title: 'Neuigkeiten' } },
         [{ type: 'latest-posts', id: 'news', data: { heading: { de: 'Aktuelles' } } }]);
     // the posts are texts of the posts themselves (demo posts) — their link opens one
-    const post = frame.getByRole('link', { name: /bearbeiten$/ }).first();
+    const post = frame.getByRole('link', { name: /^Beitrag .* bearbeiten$/ }).first();
     const title = (await post.textContent()).trim();
     await expect(post).toHaveAccessibleName(`Beitrag „${title}“ bearbeiten`);
     await post.click();

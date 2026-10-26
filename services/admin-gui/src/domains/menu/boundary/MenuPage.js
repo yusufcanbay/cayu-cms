@@ -4,11 +4,13 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
+import { addEntry, canIndent, canMove, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
 
 const MENUS = ['MAIN', 'FOOTER'];
 
 /**
- * Main menu and footer: entries point to a page or a link, labels per language, order with ↑ ↓.
+ * Main menu and footer: entries point to a page or a link, labels per language, order with ↑ ↓. Entries of the main
+ * menu can be sub entries of the main entry above (one level; indent/outdent, a main entry moves with them).
  * Each menu is saved as a whole.
  */
 class MenuPage extends BaseElement {
@@ -63,6 +65,7 @@ class MenuPage extends BaseElement {
             labels: Object.fromEntries(Object.entries(item.labels).filter(([, label]) => label?.trim())),
             pageId: item.pageId || null,
             url: item.pageId ? null : (item.url?.trim() || null),
+            sub: menu === 'MAIN' && item.sub === true,
         }));
         try {
             await saveMenu(menu, items);
@@ -75,24 +78,43 @@ class MenuPage extends BaseElement {
         }
     }
 
-    _item(menu, item, index, count) {
+    /** Name of an entry in the admin: its label, else the page's title, else the link. */
+    _entryName(item) {
+        const defaultLanguage = this.state.site.defaultLanguage;
+        const page = this.state.pages.find(p => p.id === item.pageId);
+        return item.labels[defaultLanguage]?.trim() || (page ? pageTitle(page, defaultLanguage) : '') || item.url || '…';
+    }
+
+    _item(menu, item, index) {
         const views = siteViews(this.state.site);
         const defaultLanguage = this.state.site.defaultLanguage;
         const id = `cayu-menu-${menu}-${index}`;
         const target = item.pageId ? 'page' : item.url != null ? 'url' : 'page';
+        const list = this.state.menus[menu];
+        const number = index + 1;
+        const main = item.sub ? this._entryName(list[mainOf(list, index)]) : null;
+        const above = index > 0 ? this._entryName(list[mainOf(list, index - 1)]) : null;
         return html`
-            <li class="cayu-panel__item">
+            <li class="cayu-panel__item ${item.sub ? 'cayu-panel__item--sub' : ''}">
                 <div class="cayu-panel__item-header">
-                    <span class="cayu-panel__item-title">${get('editor.entry', { number: index + 1 })}</span>
-                    <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === 0}"
-                        aria-label="${get('editor.entryUp', { number: index + 1 })}"
-                        @click="${() => this._change(menu, list => list.splice(index - 1, 0, list.splice(index, 1)[0]))}">↑</button>
-                    <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === count - 1}"
-                        aria-label="${get('editor.entryDown', { number: index + 1 })}"
-                        @click="${() => this._change(menu, list => list.splice(index + 1, 0, list.splice(index, 1)[0]))}">↓</button>
+                    <span class="cayu-panel__item-title">${get('editor.entry', { number })}${item.sub ? html`
+                        <span class="cayu-menu__sub-of">${get('menu.subOf', { main })}</span>` : ''}</span>
+                    <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, -1)}"
+                        aria-label="${get('editor.entryUp', { number })}"
+                        @click="${() => this._change(menu, l => moveEntry(l, index, -1))}">↑</button>
+                    <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, 1)}"
+                        aria-label="${get('editor.entryDown', { number })}"
+                        @click="${() => this._change(menu, l => moveEntry(l, index, 1))}">↓</button>
+                    ${menu === 'MAIN' ? (item.sub ? html`
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small"
+                            aria-label="${get('menu.outdent', { number })}" title="${get('menu.outdent', { number })}"
+                            @click="${() => this._change(menu, l => outdent(l, index))}">←</button>` : html`
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canIndent(list, index)}"
+                            aria-label="${get('menu.indent', { number, main: above ?? '' })}" title="${get('menu.indent', { number, main: above ?? '' })}"
+                            @click="${() => this._change(menu, l => indent(l, index))}">→</button>`) : ''}
                     <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
-                        aria-label="${get('editor.entryRemove', { number: index + 1 })}"
-                        @click="${() => this._change(menu, list => list.splice(index, 1))}">✕</button>
+                        aria-label="${get('editor.entryRemove', { number })}"
+                        @click="${() => this._change(menu, l => removeEntry(l, index))}">✕</button>
                 </div>
                 <div class="cayu-menu__row">
                     <div class="pf-field">
@@ -131,7 +153,17 @@ class MenuPage extends BaseElement {
                                 @input="${(e) => this._change(menu, () => { item.labels[view] = e.target.value; })}">
                         </div>`)}
                 </div>
+                ${menu === 'MAIN' && !item.sub ? html`
+                    <button type="button" class="pf-btn pf-btn--text pf-btn--small cayu-menu__add-sub"
+                        @click="${() => this._addSub(index)}">+ ${get('menu.addSubTo', { main: this._entryName(item) })}</button>` : ''}
             </li>`;
+    }
+
+    /** A new sub entry under the main entry at index; its page is chosen next. */
+    _addSub(index) {
+        let added;
+        this._change('MAIN', list => { added = addEntry(list, { labels: {}, pageId: null, url: null }, index); });
+        this.querySelector(`#cayu-menu-MAIN-${added}-target`)?.focus();
     }
 
     _menu(menu) {
@@ -146,11 +178,11 @@ class MenuPage extends BaseElement {
                 </div>
                 ${items.length === 0 ? html`<p class="pf-field__hint">${get('menu.empty')}</p>` : ''}
                 <ol class="cayu-menu__list" role="list">
-                    ${items.map((item, index) => this._item(menu, item, index, items.length))}
+                    ${items.map((item, index) => this._item(menu, item, index))}
                 </ol>
                 <div class="pf-section__actions">
                     <button type="button" class="pf-btn pf-btn--outlined"
-                        @click="${() => this._change(menu, list => list.push({ labels: {}, pageId: null, url: null }))}">${get('editor.entryAdd')}</button>
+                        @click="${() => this._change(menu, list => addEntry(list, { labels: {}, pageId: null, url: null }))}">${get('editor.entryAdd')}</button>
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${!this.state.dirty[menu]}"
                         @click="${() => this._save(menu)}">${get('menu.save', { menu: get(`menu.${menu}`) })}</button>
                 </div>

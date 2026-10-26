@@ -1,5 +1,6 @@
 import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
+import { addEntry } from '../../menu/control/MenuModel.js';
 
 export const loadPages     = ()         => get('/api/admin/pages').then(r => r.data);
 export const createPage    = (page)     => post('/api/admin/pages', page).then(r => r.data);
@@ -11,10 +12,14 @@ export const loadHomePage  = ()         => get('/api/admin/settings/home-page').
 export const loadMenu      = (menu)     => get(`/api/admin/menus/${menu}`).then(r => r.data);
 export const saveMenu      = (menu, items) => put(`/api/admin/menus/${menu}`, items).then(r => r.data);
 
-/** Appends a page to the main menu, label = page title in the given language. */
-export async function addToMainMenu(pageId, language, label) {
+/**
+ * Adds a page to the main menu, label = page title in the given language: at the end, or as the last sub entry of
+ * the main entry at mainIndex.
+ */
+export async function addToMainMenu(pageId, language, label, mainIndex = null) {
     const items = await loadMenu('MAIN');
-    return saveMenu('MAIN', [...items, { labels: { [language]: label }, pageId }]);
+    addEntry(items, { labels: { [language]: label }, pageId, url: null }, mainIndex);
+    return saveMenu('MAIN', items);
 }
 
 export const loadPage       = (id)       => get(`/api/admin/pages/${id}`).then(r => r.data);

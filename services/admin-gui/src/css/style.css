@@ -795,6 +795,22 @@ cayu-sidebar {
     list-style: none;
 }
 
+/* Sub entries of the main menu: indented below their main entry */
+.cayu-panel__item--sub {
+    margin-left: var(--pf-space-8);
+    border-left: 3px solid var(--md-sys-color-primary);
+}
+
+.cayu-menu__sub-of {
+    display: block;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-menu__add-sub {
+    align-self: flex-start;
+}
+
 .cayu-menu__row,
 .cayu-menu__labels {
     display: grid;

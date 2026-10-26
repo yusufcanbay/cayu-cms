@@ -14,8 +14,11 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.util.UUID;
+
 /**
  * Menu entry that links either to a page or to an external URL (exactly one of both, enforced by the DB).
+ * A sub entry has the id of its main entry as parent (one level, main menu only).
  */
 @Entity
 @Table(name = "menu_item")
@@ -40,6 +43,9 @@ public class MenuItem extends UuidEntity {
     @Column(nullable = false)
     private int position;
 
+    @Column(name = "parent_id")
+    private UUID parentId;
+
     public Menu getMenu() { return this.menu; }
     public void setMenu(final Menu menu) { this.menu = menu; }
     public JsonNode getLabels() { return this.labels; }
@@ -50,4 +56,6 @@ public class MenuItem extends UuidEntity {
     public void setUrl(final String url) { this.url = url; }
     public int getPosition() { return this.position; }
     public void setPosition(final int position) { this.position = position; }
+    public UUID getParentId() { return this.parentId; }
+    public void setParentId(final UUID parentId) { this.parentId = parentId; }
 }

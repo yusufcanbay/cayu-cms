@@ -38,6 +38,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -290,10 +291,12 @@ public class SiteModelLoader {
     /**
      * Menu of one view. Label: the view's own, the easy view falls back to its language. Page links point to the
      * same view of the page (easy view falls back to the normal page); unpublished targets and unsafe URLs are left out.
+     * Sub entries go under their main entry; when that is left out in this view, they stand on their own.
      */
     private List<MenuLink> toLinks(final List<MenuItem> items, final String view, final Map<UUID, Map<String, String>> pagePaths) {
         final String language = Languages.base(view);
         final List<MenuLink> links = new ArrayList<>();
+        final Map<UUID, List<MenuLink>> childrenOf = new HashMap<>();
         for (final MenuItem item : items) {
             String label = this.text(item.getLabels(), view);
             if (label == null) {
@@ -306,15 +309,26 @@ public class SiteModelLoader {
                 final Map<String, String> targets = pagePaths.getOrDefault(item.getPage().getId(), Map.of());
                 final String href = targets.containsKey(view) ? targets.get(view) : targets.get(language);
                 if (href != null) {
-                    links.add(new MenuLink(label, href));
+                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPosition(), new ArrayList<>()));
                 }
             } else if (Urls.isSafe(item.getUrl())) {
-                links.add(new MenuLink(label, item.getUrl().strip()));
+                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), item.getPosition(), new ArrayList<>()));
             } else {
                 Log.warnf("menu item %s skipped: unsafe url", item.getId());
             }
         }
         return links;
+    }
+
+    private void addLink(final List<MenuLink> links, final Map<UUID, List<MenuLink>> childrenOf, final MenuItem item,
+                         final MenuLink link) {
+        final List<MenuLink> siblings = item.getParentId() != null ? childrenOf.get(item.getParentId()) : null;
+        if (siblings != null) {
+            siblings.add(link);
+        } else {
+            links.add(link);
+            childrenOf.put(item.getId(), link.children());
+        }
     }
 
     private String text(final SiteSetting setting, final String field) {

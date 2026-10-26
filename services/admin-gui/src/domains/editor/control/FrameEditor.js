@@ -36,6 +36,7 @@ export class FrameEditor {
 
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
         this._preparePosts(doc);
+        this._prepareMenu(doc);
         this._prepareDrop();
         this._createRichToolbar();
         this.markMissing(this.options.missing);
@@ -61,6 +62,19 @@ export class FrameEditor {
             link.addEventListener('click', () => {
                 this.options.onAction('post', link.closest('[data-cayu-block]')?.dataset.cayuBlock, link.dataset.cayuPost);
             });
+        });
+    }
+
+    /** Entries of the main menu: a click offers a sub page or the menu settings (only for admins, see options). */
+    _prepareMenu(doc) {
+        if (!this.options.menu) {
+            return;
+        }
+        doc.querySelectorAll('a[data-cayu-menu]').forEach((link) => {
+            const hint = this.options.label('editor.menuEntry.hint', { name: link.textContent.trim() });
+            link.title = hint;
+            link.setAttribute('aria-label', hint);
+            link.addEventListener('click', () => this.options.onAction('menu', null, link.dataset.cayuMenu));
         });
     }
 
