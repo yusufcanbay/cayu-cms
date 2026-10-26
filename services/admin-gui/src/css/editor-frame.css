@@ -181,6 +181,16 @@ a[data-cayu-post]:hover {
 
 
 
+/* Hero with background image: the empty space around the text lets clicks through to the image (to change it) */
+.cayu-hero--cover .cayu-hero__inner,
+.cayu-hero--cover .cayu-hero__text {
+    pointer-events: none;
+}
+
+.cayu-hero--cover .cayu-hero__text > * {
+    pointer-events: auto;
+}
+
 /* Images: click (or Enter) to choose another one; empty image fields show a placeholder */
 .cayu-edit-media {
     cursor: pointer;

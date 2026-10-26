@@ -122,7 +122,8 @@ test('editorHasNoAccessibilityViolations', async ({ page }) => {
     found.addBlockDialog = await violations(page);
     await addDialog.getByRole('button', { name: 'Abbrechen' }).click();
 
-    await frame.locator('.cayu-edit-media').first().click();
+    // at its edge: on a hero with a background image the text lies over the middle
+    await frame.locator('.cayu-edit-media').first().click({ position: { x: 8, y: 8 } });
     await expect(page.getByRole('dialog', { name: /auswählen$/ })).toBeVisible();
     found.mediaPicker = await violations(page);
 
