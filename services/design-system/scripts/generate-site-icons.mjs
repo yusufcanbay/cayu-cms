@@ -14,11 +14,12 @@ import { fileURLToPath } from 'node:url';
  * Grouped for the admin's icon choice; general and health first (most websites are practices and small businesses).
  */
 export const SITE_ICON_GROUPS = {
-    general: ['phone', 'phone-call', 'device-mobile', 'mail', 'message', 'messages', 'map-pin', 'map', 'route',
+    general: ['phone', 'phone-call', 'device-mobile', 'mail', 'mail-opened', 'address-book', 'message', 'messages', 'map-pin', 'map', 'route',
         'clock', 'calendar', 'calendar-event', 'calendar-time', 'alarm', 'hourglass', 'info-circle', 'help-circle',
         'at', 'world', 'language', 'link', 'circle-check', 'check', 'star', 'heart', 'thumb-up', 'plus',
         'arrow-right', 'search', 'settings', 'bell', 'flag', 'bookmark', 'wifi', 'shield', 'rocket', 'target',
-        'infinity'],
+        'infinity', 'list-check', 'clipboard-list', 'list-details', 'news', 'speakerphone', 'photo', 'file-download',
+        'tag', 'license', 'id-badge-2'],
     health: ['stethoscope', 'heartbeat', 'heart-rate-monitor', 'activity', 'first-aid-kit', 'medical-cross',
         'prescription', 'pill', 'vaccine', 'dental', 'eye', 'eyeglass', 'ear', 'brain', 'bone', 'lungs', 'virus',
         'thermometer', 'bandage', 'droplet-heart', 'wheelchair', 'accessible', 'walk', 'old', 'baby-carriage',

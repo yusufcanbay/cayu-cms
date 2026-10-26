@@ -108,11 +108,11 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   (Sekundär-Container) für das Nächste; große, leichte Überschriften. Auf einer Kachel nehmen gedämpfte Texte deren
   Textfarbe, Karten die hellste Fläche.
 - **Symbole** (Feldart `icon`: Karten, Knopf `icon`, Hero und Handlungsaufruf `buttonIcon`; Menüpunkte `menu_item.icon` — im Knopf vor dem Text,
-  der Text steht dort in `.cayu-button__label`, damit er im Editor bearbeitbar bleibt): 225 ausgewählte Tabler Icons in 11 Gruppen, Allgemein und Gesundheit zuerst (MIT,
+  der Text steht dort in `.cayu-button__label`, damit er im Editor bearbeitbar bleibt): 237 ausgewählte Tabler Icons in 11 Gruppen, Allgemein und Gesundheit zuerst (MIT,
   `design-system/icons/site-icons.json` = `{groups, icons}`,
   erzeugt von `scripts/generate-site-icons.mjs` — nur Zeichen-Elemente und Geometrie werden übernommen). Gespeichert
   wird nur der Name (geprüft gegen die Liste), die Website bekommt das SVG inline (`aria-hidden`, Schmuck — der Titel
-  sagt, worum es geht) im runden Sekundär-Container wie bei M3. Admin: Auswahl-Dialog mit Suche (Name in der
+  sagt, worum es geht) im runden Sekundär-Container wie bei M3. Admin: Auswahl-Dialog mit Suche (Name und Suchbegriffe wie „Kontakt“ in der
   Admin-Sprache und englischer Name), Gruppen-Überschriften und Raster benannter Knöpfe (Pfeiltasten); Liste über
   `GET /api/admin/components/icons`. Neue Symbole: Namen im Skript und in `lang/*.js` ergänzen, bestehende nie
   entfernen (gespeicherte Namen).

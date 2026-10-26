@@ -197,6 +197,12 @@ test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => 
     await dialog.getByLabel('Symbol suchen').fill('stethoskop');
     await expect(dialog.getByRole('status')).toHaveText('1 Symbol gefunden');
     await expect(dialog.locator('.cayu-icon-grid').getByRole('button')).toHaveCount(1);
+    // also by what an icon is used for: "Kontakt", "Leistungen"
+    await dialog.getByLabel('Symbol suchen').fill('kontakt');
+    await expect(dialog.getByRole('button', { name: 'Telefon', exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Adressbuch' })).toBeVisible();
+    await dialog.getByLabel('Symbol suchen').fill('leistungen');
+    await expect(dialog.getByRole('button', { name: 'Checkliste' })).toBeVisible();
     await dialog.getByLabel('Symbol suchen').fill('');
     await expect(dialog.getByRole('button', { name: 'Stethoskop' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Stethoskop' }).focus();

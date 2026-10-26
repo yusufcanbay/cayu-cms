@@ -19,7 +19,7 @@ const iconName = (name) => get(`icons.${name}`);
 
 /**
  * Chooses one of the website icons (or none). Resolves the name, '' for "no icon", or null on cancel. A search field
- * filters by name (admin language and the icon's own name), groups have headings, every icon is a button named after
+ * filters by name (admin language and the icon's own name) and by search terms (what it is used for), groups have headings, every icon is a button named after
  * what it shows; arrow keys move through the icons, Escape cancels.
  */
 export function iconDialog({ set, current }) {
@@ -40,9 +40,12 @@ export function iconDialog({ set, current }) {
                 close(null);
             }
         };
+        // by name, by what it is used for ("Kontakt" finds phone and mail) and by the icon's own (English) name
         const matches = (name) => {
             const q = query.trim().toLowerCase();
-            return !q || iconName(name).toLowerCase().includes(q) || name.replace(/-/g, ' ').includes(q);
+            const keywords = get(`iconKeywords.${name}`);
+            return !q || iconName(name).toLowerCase().includes(q) || name.replace(/-/g, ' ').includes(q)
+                || (keywords !== `[iconKeywords.${name}]` && keywords.includes(q));
         };
         // arrow keys: left/right through all shown icons, up/down by a row of the grid the focus is in
         const move = (e) => {
