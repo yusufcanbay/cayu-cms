@@ -70,35 +70,45 @@ test('backgroundImageMovesOnceAndKeepsTheTextReadable', async ({ page: browser }
     expect(result.violations.map(v => v.id)).toEqual([]);
 });
 
-test('twoOrThreeImagesChangeAndCanBePaused', async ({ page: browser }) => {
+test('moreImagesChangeAndCanBePaused', async ({ page: browser }) => {
     photo = await uploadMedia('e2e-bild1.png', png(1600, 900, [200, 60, 60]), { de: 'Empfang' });
-    const second = await uploadMedia('e2e-bild2.png', png(1600, 900, [60, 160, 60]), { de: 'Wartezimmer' });
-    const third = await uploadMedia('e2e-bild3.png', png(1600, 900, [60, 60, 200]), { de: 'Behandlungsraum' });
-    more = [second, third];
+    more = [];
+    for (const [name, colour] of [['Wartezimmer', [60, 160, 60]], ['Behandlungsraum', [60, 60, 200]], ['Labor', [160, 160, 60]]]) {
+        more.push(await uploadMedia(`e2e-${name}.png`, png(1600, 900, colour), { de: name }));
+    }
     page = await createPageWith(uniqueSlug('e2e-hero-wechsel'), { de: { title: 'Hero' } }, [
-        { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen' }, image: photo.id, image2: second.id, image3: third.id },
-            options: { imageStyle: 'cover' } }]);
+        { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen' }, image: photo.id,
+            slides: more.map(medium => ({ image: medium.id })) }, options: { imageStyle: 'cover' } }]);
     await publishPage(page.id);
     await browser.goto(`/${page.translations.de.slug}/`);
 
-    // each image about 6 seconds, crossfading into the next, endless
-    const hero = browser.locator('.cayu-hero--slides-3');
-    await expect(hero).toBeVisible();
-    const timing = await hero.locator('.cayu-hero__backdrop').evaluateAll(images => images.map(img => {
+    // four images: a cycle of 4 × 6 s, each starting 6 s after the one before (crossfading 1 s earlier)
+    const images = browser.locator('.cayu-hero--cover .cayu-hero__backdrop');
+    await expect(images).toHaveCount(4);
+    const timing = await images.evaluateAll(list => list.map(img => {
         const style = getComputedStyle(img);
         return [style.animationName, style.animationDuration, style.animationIterationCount, style.animationDelay];
     }));
     expect(timing).toEqual([
-        ['cayu-hero-slide-3', '18s', 'infinite', '-1s'],
-        ['cayu-hero-slide-3', '18s', 'infinite', '5s'],
-        ['cayu-hero-slide-3', '18s', 'infinite', '11s']]);
+        ['cayu-hero-slide-4', '24s', 'infinite', '-1s'],
+        ['cayu-hero-slide-4', '24s', 'infinite', '5s'],
+        ['cayu-hero-slide-4', '24s', 'infinite', '11s'],
+        ['cayu-hero-slide-4', '24s', 'infinite', '17s']]);
 
     // endless, so it can be paused (WCAG 2.2.2) — a checkbox, no JavaScript needed
     await browser.getByRole('checkbox', { name: 'Bildwechsel anhalten' }).check();
-    const firstImage = hero.locator('.cayu-hero__backdrop').first();
-    await expect.poll(() => firstImage.evaluate(img => getComputedStyle(img).animationPlayState)).toBe('paused');
+    await expect.poll(() => images.first().evaluate(img => getComputedStyle(img).animationPlayState)).toBe('paused');
     const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
     expect(result.violations.map(v => v.id)).toEqual([]);
+});
+
+test('aSingleImageHasNoPauseControl', async ({ page: browser }) => {
+    await heroPage({ imageStyle: 'cover' });
+    await publishPage(page.id);
+    await browser.goto(`/${page.translations.de.slug}/`);
+    await expect(browser.getByRole('checkbox', { name: 'Bildwechsel anhalten' })).toBeHidden();
+    const name = await browser.locator('.cayu-hero__backdrop').evaluate(img => getComputedStyle(img).animationName);
+    expect(name).toBe('cayu-hero-zoom');
 });
 
 test.describe('with reduced motion', () => {
@@ -117,7 +127,7 @@ test.describe('with reduced motion', () => {
         const second = await uploadMedia('e2e-bild2.png', png(1600, 900, [60, 160, 60]), { de: 'Wartezimmer' });
         more = [second];
         page = await createPageWith(uniqueSlug('e2e-hero-ruhig'), { de: { title: 'Hero' } }, [
-            { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen' }, image: photo.id, image2: second.id },
+            { type: 'hero', id: 'hero', data: { heading: { de: 'Willkommen' }, image: photo.id, slides: [{ image: second.id }] },
                 options: { imageStyle: 'cover' } }]);
         await publishPage(page.id);
         await browser.goto(`/${page.translations.de.slug}/`);

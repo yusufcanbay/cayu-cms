@@ -120,9 +120,11 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   Scrim-Farbe (schwarz) — so ist helle Schrift auch auf einem weißen Foto WCAG AA. Größe `coverSize`: `full` (ganze
   Breite, ~85 % der Fensterhöhe, große Überschrift; Standard) oder `tile` (Kachel). Bewegung `motion`: `zoom`, `pan`,
   `none` — reines CSS, einmal 5 Sekunden (WCAG 2.2.2, kein Pause-Knopf nötig), bei „Bewegung reduzieren“ keine.
-  Mit `image2`/`image3` wechseln 2–3 Bilder: je ~6 s, 1 s Überblendung, sanfter Zoom (bei `none` nur Überblendung),
-  endlos — daher ein Knopf „Bildwechsel anhalten“ (Checkbox, wirkt per CSS `:has(:checked)` ohne JavaScript).
-  „Bewegung reduzieren“: nur das erste Bild, kein Knopf.
+  Mit der Liste `slides` (bis 7 weitere, also 8 Bilder — jedes wird geladen) wechseln die Bilder: je ~6 s, 1 s
+  Überblendung, sanfter Zoom (bei `none` nur Überblendung), endlos — daher ein Knopf „Bildwechsel anhalten“ (Checkbox,
+  wirkt per CSS `:has(:checked)` ohne JavaScript). Das CSS zählt die Bilder selbst (`:has(> picture:nth-of-type(n):last-of-type)`,
+  Zyklus n × 6 s, Bild k startet bei (k−1) × 6 s − 1 s). „Bewegung reduzieren“: nur das erste Bild, kein Knopf. Im
+  Editor stehen die Bilder still (das erste), die weiteren wählt man in der Liste rechts.
 - **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
   mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
   gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.

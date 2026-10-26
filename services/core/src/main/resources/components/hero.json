@@ -5,8 +5,14 @@
     "heading": { "kind": "text", "translatable": true, "required": true, "maxLength": 120 },
     "text": { "kind": "richtext", "translatable": true, "maxLength": 1000 },
     "image": { "kind": "media" },
-    "image2": { "kind": "media" },
-    "image3": { "kind": "media" },
+    "slides": {
+      "kind": "list", "max": 7,
+      "fields": {
+        "image": { "kind": "media" },
+        "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
+        "decorative": { "kind": "boolean" }
+      }
+    },
     "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
     "decorative": { "kind": "boolean" },
     "buttonLabel": { "kind": "text", "translatable": true, "maxLength": 80 },

@@ -561,7 +561,7 @@ export default {
         'language': 'sprache übersetzung',
     },
     fields: {
-        image2: 'Bild 2 (wechselt, nur Hintergrund)', image3: 'Bild 3 (wechselt, nur Hintergrund)',
+        slides: 'Weitere Bilder (wechseln, nur Hintergrund)',
         coverSize: 'Größe (Hintergrundbild)',
         imageStyle: 'Bildanordnung', motion: 'Bewegung (Hintergrundbild)',
         buttonIcon: 'Symbol im Knopf',

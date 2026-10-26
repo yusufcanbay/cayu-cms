@@ -821,37 +821,65 @@ summary:focus-visible {
 }
 
 /*
- * Two or three background images that change: each stays about 6 seconds and crossfades into the next in 1 second
- * (a delay of i × 6 s − 1 s per image), gently zooming while it shows — endless, so there is a pause control
- * (WCAG 2.2.2), a checkbox that works without JavaScript. "Reduce motion": only the first image, no control.
+ * More background images that change (2 to 8): each stays about 6 seconds and crossfades into the next in 1 second,
+ * gently zooming while it shows — endless, so there is a pause control (WCAG 2.2.2), a checkbox that works without
+ * JavaScript. The images are counted by CSS (:has the n-th picture being the last): a cycle of n × 6 s, image k
+ * starts at (k − 1) × 6 s − 1 s. "Reduce motion": only the first image, no control.
  */
-.cayu-hero--slides .cayu-hero__backdrop {
+.cayu-hero__pause {
+    display: none;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) .cayu-hero__backdrop {
     opacity: 0;
 }
 
-.cayu-hero--slides-2 .cayu-hero__backdrop {
-    animation: cayu-hero-slide-2 12s ease-in-out infinite;
-}
-
-.cayu-hero--slides-3 .cayu-hero__backdrop {
-    animation: cayu-hero-slide-3 18s ease-in-out infinite;
-}
-
-.cayu-hero--slides .cayu-hero__backdrop--1 {
-    animation-delay: -1s;
-}
-
-.cayu-hero--slides .cayu-hero__backdrop--2 {
-    animation-delay: 5s;
-}
-
-.cayu-hero--slides .cayu-hero__backdrop--3 {
-    animation-delay: 11s;
+.cayu-hero--cover:has(> picture:nth-of-type(2)) .cayu-hero__pause {
+    display: inline-flex;
 }
 
 /* "no motion": only the crossfade */
-.cayu-hero--slides.cayu-hero--motion-none .cayu-hero__backdrop {
+.cayu-hero--motion-none .cayu-hero__backdrop {
     transform: none !important;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(1) .cayu-hero__backdrop {
+    animation-delay: -1s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(2) .cayu-hero__backdrop {
+    animation-delay: 5s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(3) .cayu-hero__backdrop {
+    animation-delay: 11s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(4) .cayu-hero__backdrop {
+    animation-delay: 17s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(5) .cayu-hero__backdrop {
+    animation-delay: 23s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(6) .cayu-hero__backdrop {
+    animation-delay: 29s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(7) .cayu-hero__backdrop {
+    animation-delay: 35s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(8) .cayu-hero__backdrop {
+    animation-delay: 41s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-2;
+    animation-duration: 12s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
 }
 
 @keyframes cayu-hero-slide-2 {
@@ -864,7 +892,7 @@ summary:focus-visible {
         opacity: 1;
     }
 
-    50% {
+    50.0% {
         opacity: 1;
     }
 
@@ -877,6 +905,13 @@ summary:focus-visible {
         opacity: 0;
         transform: scale(1);
     }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(3):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-3;
+    animation-duration: 18s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
 }
 
 @keyframes cayu-hero-slide-3 {
@@ -904,6 +939,166 @@ summary:focus-visible {
     }
 }
 
+.cayu-hero--cover:has(> picture:nth-of-type(4):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-4;
+    animation-duration: 24s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-4 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    4.17% {
+        opacity: 1;
+    }
+
+    25.0% {
+        opacity: 1;
+    }
+
+    29.17% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(5):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-5;
+    animation-duration: 30s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-5 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    3.33% {
+        opacity: 1;
+    }
+
+    20.0% {
+        opacity: 1;
+    }
+
+    23.33% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(6):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-6;
+    animation-duration: 36s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-6 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    2.78% {
+        opacity: 1;
+    }
+
+    16.67% {
+        opacity: 1;
+    }
+
+    19.44% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(7):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-7;
+    animation-duration: 42s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-7 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    2.38% {
+        opacity: 1;
+    }
+
+    14.29% {
+        opacity: 1;
+    }
+
+    16.67% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(8):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-8;
+    animation-duration: 48s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-8 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    2.08% {
+        opacity: 1;
+    }
+
+    12.5% {
+        opacity: 1;
+    }
+
+    14.58% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
 .cayu-hero:has(.cayu-hero__pause input:checked) .cayu-hero__backdrop {
     animation-play-state: paused;
 }
@@ -912,7 +1107,6 @@ summary:focus-visible {
     position: absolute;
     right: var(--pf-space-4);
     bottom: var(--pf-space-4);
-    display: inline-flex;
     align-items: center;
     gap: var(--pf-space-2);
     padding: var(--pf-space-2) var(--pf-space-3);
@@ -936,11 +1130,11 @@ summary:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .cayu-hero--slides .cayu-hero__backdrop--1 {
+    .cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:first-of-type .cayu-hero__backdrop {
         opacity: 1;
     }
 
-    .cayu-hero__pause {
+    .cayu-hero--cover:has(> picture:nth-of-type(2)) .cayu-hero__pause {
         display: none;
     }
 }

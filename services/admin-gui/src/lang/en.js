@@ -561,7 +561,7 @@ export default {
         'language': 'language translation',
     },
     fields: {
-        image2: 'Image 2 (changes, background only)', image3: 'Image 3 (changes, background only)',
+        slides: 'More images (changing, background only)',
         coverSize: 'Size (background image)',
         imageStyle: 'Image layout', motion: 'Motion (background image)',
         buttonIcon: 'Button icon',
