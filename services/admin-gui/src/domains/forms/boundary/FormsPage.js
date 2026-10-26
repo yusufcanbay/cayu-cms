@@ -5,6 +5,7 @@ import { icon } from '../../../shared/icons.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { loadSite } from '../../pages/control/PageControl.js';
 import { contactForm, createForm, loadForms } from '../control/FormControl.js';
+import { answerCount } from '../control/FormModel.js';
 
 /**
  * List of forms; a new form starts as a classic contact form.
@@ -66,7 +67,7 @@ class FormsPage extends BaseElement {
                             ${forms.map(form => html`
                                 <li class="cayu-forms__item">
                                     <a class="cayu-page-link" href="/admin/forms/${form.id}">${form.name}</a>
-                                    <span class="cayu-page-address">${get('forms.summary', { count: form.definition.fields.length, recipient: form.recipientEmail })}</span>
+                                    <span class="cayu-page-address">${get('forms.summary', { count: answerCount(form.definition), recipient: form.recipientEmail })}</span>
                                 </li>`)}
                         </ul>`}
             </div>

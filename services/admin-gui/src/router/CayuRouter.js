@@ -7,7 +7,7 @@ import '../domains/settings/boundary/SettingsPage.js';
 import '../domains/design/boundary/DesignPage.js';
 import '../domains/users/boundary/UsersPage.js';
 import '../domains/forms/boundary/FormsPage.js';
-import '../domains/forms/boundary/FormEditPage.js';
+import '../domains/forms/boundary/FormBuilderPage.js';
 import '../domains/audit/boundary/AuditPage.js';
 import { isAdmin } from '../shared/session.js';
 
@@ -26,7 +26,7 @@ export class CayuRouter extends Router {
             { path: '/admin/design',    component: 'cayu-design-page', action: admin },
             { path: '/admin/users',     component: 'cayu-users-page', action: admin },
             { path: '/admin/forms',     component: 'cayu-forms-page', action: admin },
-            { path: '/admin/forms/:id', component: 'cayu-form-edit-page', action: admin },
+            { path: '/admin/forms/:id', component: 'cayu-form-builder-page', action: admin },
             { path: '/admin/audit',     component: 'cayu-audit-page', action: admin },
             { path: '(.*)',         redirect: '/admin/pages' },
         ]);

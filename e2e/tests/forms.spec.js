@@ -53,26 +53,3 @@ test('formWorksWithoutJavaScriptAndInEnglish', async ({ browser, baseURL }) => {
     await context.close();
 });
 
-test('formIsBuiltInTheAdmin', async ({ page }) => {
-    await page.goto('/admin/forms');
-    await page.getByRole('button', { name: 'Neues Formular' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Neues Formular' });
-    await dialog.getByLabel('Empfänger (E-Mail)').fill('verein@example.org');
-    await dialog.getByRole('button', { name: 'Anlegen' }).click();
-
-    await expect(page.getByRole('heading', { level: 1, name: 'Kontakt' })).toBeVisible();
-    await page.getByLabel('Name', { exact: true }).fill(`E2E Anmeldung ${Date.now()}`);
-    await page.getByRole('button', { name: 'Feld hinzufügen' }).click();
-    const field = page.getByRole('listitem').filter({ hasText: 'Feld 4' });
-    await field.getByLabel('Art').selectOption('select');
-    await field.getByLabel('Beschriftung DE').first().fill('Mitgliedsart');
-    await field.getByLabel('Möglichkeit 1 DE').fill('Einzel');
-    await field.getByRole('button', { name: 'Möglichkeit hinzufügen' }).click();
-    await field.getByLabel('Möglichkeit 2 DE').fill('Familie');
-    await page.getByRole('button', { name: 'Speichern' }).click();
-    await expect(page.getByText('Das Formular ist gespeichert — auch auf der Website.')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Löschen' }).first().click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
-    await expect(page).toHaveURL(/\/admin\/forms$/);
-});

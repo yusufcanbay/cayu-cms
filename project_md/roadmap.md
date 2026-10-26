@@ -72,6 +72,7 @@ Stand: 2026-10-24
 - [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
 - [x] Export im Admin (ZIP: content.json in offenem Format + Medien-Originale + LIESMICH.txt)
 - [ ] Import eines CaYu-Exports (z. B. Umzug ohne Server-Zugang) — erst, wenn jemand ihn braucht
+- [x] Formular-Builder wie in Praxisflow, mit Schritten, Hinweistexten und bedingten Feldern
 - [x] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit (Platzhalter [[…]] halten Seiten offline, bis sie ausgefüllt sind)
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
@@ -80,7 +81,7 @@ Stand: 2026-10-24
 
 ## Später
 
-- Formulare: bedingte Felder, mehrere Schritte, Eingänge speichern (mit automatischem Löschen), Datei-Upload
+- Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
 
 - Revisionen, Vorschau-Links

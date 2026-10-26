@@ -353,6 +353,12 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   `data-required`. `assets/forms.js` nur auf Seiten mit Schritten/Bedingungen: zeigt Schritte nacheinander (Weiter/
   Zurück, prüft den Schritt mit der Browser-Validierung, Fortschritt per `aria-live`), blendet Felder ein/aus und setzt
   `required`/`disabled`. Ohne JavaScript: alles untereinander, der Server prüft, was gilt.
+- **Formular-Builder** im Admin (`/admin/forms/:id`), übernommen aus Praxisflow: Feld-Palette links, das Formular wie
+  auf der Website in der Mitte (Schritte als Reiter, Fortschritt), Einstellungen des Gewählten rechts (Formular,
+  Schritt oder Feld); Seitenspalten mit der Maus/Tastatur verstellbar (`ColumnWidths`, localStorage). Felder und
+  Schritte per Ziehen sortierbar, für die Tastatur über Knöpfe (WCAG 2.5.7); Felder der Vorschau sind Knöpfe; Texte je
+  Sprache (Reiter im Kopf). Weggelassen gegenüber Praxisflow: Unterschrift, Altershinweise, PDF-Hinweise, Rich-Text
+  (Quill) — Website-Formulare brauchen schlichte Beschriftungen. Logik ohne DOM in `FormModel.js` (Unit-Tests).
   Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view`/`consent` reserviert). Löschen nur, wenn keine Seite es nutzt.
 - Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
   (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`), Pflicht-Einwilligung mit Link zur Datenschutzseite in

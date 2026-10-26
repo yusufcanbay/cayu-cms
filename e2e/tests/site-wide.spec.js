@@ -193,6 +193,8 @@ async function violations(page) {
 test('themeIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) => {
     const before = await loadDesign();
     try {
+        // from a known start — the installation may use any theme
+        await saveDesign({ ...before, theme: 'klar' });
         await page.goto('/admin/design');
         await expect(page.getByRole('radio', { name: /^Klar/ })).toBeChecked();
         await page.locator('label', { hasText: 'Solide' }).click();

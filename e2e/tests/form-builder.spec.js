@@ -1,0 +1,126 @@
+/*
+ * Form builder (as in Praxisflow): fields from the palette, steps, conditions, drag and drop — and on the website the
+ * steps one after another and fields only when they apply; without JavaScript everything below each other.
+ */
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { createForm, createPageWith, deleteForm, deletePage, publishPage, uniqueSlug } from '../support/api.js';
+
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+test.use({ reducedMotion: 'reduce' });
+
+async function violations(page) {
+    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+    return result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+}
+
+test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
+    const name = `E2E Anmeldung ${uniqueSlug('f')}`;
+    await page.goto('/admin/forms');
+    await page.getByRole('button', { name: 'Neues Formular' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Neues Formular' });
+    await dialog.getByLabel('Empfänger (E-Mail)').fill('verein@example.org');
+    await dialog.getByRole('button', { name: 'Anlegen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /Kontakt/ })).toBeVisible();
+    const formId = page.url().split('/').pop();
+    const settings = page.getByRole('complementary', { name: 'Einstellungen' });
+
+    try {
+        await settings.getByLabel('Name', { exact: true }).fill(name);
+
+        // a choice from the palette, with two answers
+        await page.getByRole('group', { name: 'Feld hinzufügen' }).getByRole('button', { name: 'Auswahl' }).click();
+        await settings.getByLabel(/^Beschriftung/).fill('Mitgliedsart');
+        await settings.getByLabel('Möglichkeit 1', { exact: true }).fill('Einzel');
+        await settings.getByLabel('Möglichkeit 2', { exact: true }).fill('Familie');
+
+        // dragged to the top of the step
+        const fields = page.getByRole('list', { name: 'Felder dieses Schritts' }).getByRole('listitem');
+        await fields.nth(3).locator('.pf-preview-field__drag').dragTo(fields.nth(0));
+        await expect(fields.nth(0)).toContainText('Mitgliedsart');
+
+        // a second step, with a field only for families
+        await page.getByRole('button', { name: 'Schritt hinzufügen' }).click();
+        await settings.getByLabel(/^Überschrift des Schritts/).fill('Familienmitglieder');
+        await page.getByRole('group', { name: 'Feld hinzufügen' }).getByRole('button', { name: 'Text', exact: true }).click();
+        await settings.getByLabel(/^Beschriftung/).fill('Namen der Familienmitglieder');
+        await settings.getByLabel('Nur wenn …').check();
+        await settings.getByLabel('Feld', { exact: true }).selectOption({ label: 'Mitgliedsart' });
+        await settings.getByLabel('Antwort').selectOption({ label: 'Familie' });
+        await expect(page.getByRole('button', { name: /Nur wenn Mitgliedsart ist Familie/ })).toBeVisible();
+
+        expect(await violations(page)).toEqual([]);
+        await page.getByRole('button', { name: 'Speichern' }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Das Formular ist gespeichert' })).toBeVisible();
+
+        const saved = await (await request.get(`/api/admin/forms/${formId}`)).json();
+        expect(saved.name).toBe(name);
+        expect(saved.definition.steps.map(step => step.fields.map(field => field.type)))
+            .toEqual([['select', 'text', 'email', 'textarea'], ['text']]);
+        expect(saved.definition.steps[1].title).toEqual({ de: 'Familienmitglieder' });
+        expect(saved.definition.steps[1].fields[0].condition)
+            .toEqual({ field: saved.definition.steps[0].fields[0].id, type: 'equals', value: 'option-2' });
+    } finally {
+        await deleteForm(formId);
+    }
+});
+
+test.describe('on the website', () => {
+    let form;
+    let page;
+
+    test.beforeEach(async ({ browserName }) => {
+        form = await createForm({ name: `E2E Schritte ${browserName}`, recipientEmail: 'e2e@example.org', definition: { steps: [
+            { id: 'anliegen', title: { de: 'Ihr Anliegen' }, fields: [
+                { id: 'topic', type: 'select', label: { de: 'Worum geht es?' }, required: true, options: [
+                    { value: 'termin', label: { de: 'Termin' } }, { value: 'frage', label: { de: 'Frage' } }] },
+                { id: 'date', type: 'date', label: { de: 'Wunschtermin' }, required: true,
+                    condition: { field: 'topic', type: 'equals', value: 'termin' } }] },
+            { id: 'kontakt', title: { de: 'Ihre Kontaktdaten' }, fields: [
+                { id: 'email', type: 'email', label: { de: 'E-Mail' }, required: true, autocomplete: 'email' }] }] } });
+        page = await createPageWith(uniqueSlug(`e2e-schritte-${browserName}`), { de: { title: 'Terminanfrage' } },
+            [{ type: 'form', id: 'f1', data: { form: form.id } }]);
+        await publishPage(page.id);
+    });
+
+    test.afterEach(async () => {
+        await deletePage(page.id);
+        await deleteForm(form.id);
+    });
+
+    test('stepsComeOneAfterAnotherAndFieldsOnlyWhenTheyApply', async ({ page: browser }) => {
+        await browser.goto(`/${page.translations.de.slug}/`);
+        await expect(browser.getByText('Schritt 1 von 2')).toBeVisible();
+        await expect(browser.getByRole('heading', { name: 'Ihre Kontaktdaten' })).toBeHidden();
+        // the date only for an appointment
+        await expect(browser.getByLabel(/Wunschtermin/)).toBeHidden();
+        await browser.getByLabel(/Worum geht es/).selectOption('termin');
+        await expect(browser.getByLabel(/Wunschtermin/)).toBeVisible();
+        // a required field stops the next step
+        await browser.getByRole('button', { name: 'Weiter' }).click();
+        await expect(browser.getByText('Schritt 1 von 2')).toBeVisible();
+        await browser.getByLabel(/Wunschtermin/).fill('2026-11-03');
+        await browser.getByRole('button', { name: 'Weiter' }).click();
+        await expect(browser.getByText('Schritt 2 von 2')).toBeVisible();
+        await expect(browser.getByRole('heading', { name: 'Ihre Kontaktdaten' })).toBeFocused();
+        expect(await violations(browser)).toEqual([]);
+
+        await browser.getByLabel(/E-Mail/).fill('anna@example.org');
+        await browser.getByLabel(/Ich bin einverstanden/).check();
+        await browser.getByRole('button', { name: 'Absenden' }).click();
+        await expect(browser.getByRole('heading', { level: 1, name: 'Vielen Dank!' })).toBeVisible();
+    });
+
+    test.describe('without JavaScript', () => {
+        test.use({ javaScriptEnabled: false });
+
+        test('allStepsAndFieldsAreShownBelowEachOther', async ({ page: browser }) => {
+            await browser.goto(`/${page.translations.de.slug}/`);
+            await expect(browser.getByRole('heading', { name: 'Ihr Anliegen' })).toBeVisible();
+            await expect(browser.getByRole('heading', { name: 'Ihre Kontaktdaten' })).toBeVisible();
+            await expect(browser.getByLabel(/Wunschtermin/)).toBeVisible();
+            await expect(browser.getByRole('button', { name: 'Weiter' })).toHaveCount(0);
+        });
+    });
+});
