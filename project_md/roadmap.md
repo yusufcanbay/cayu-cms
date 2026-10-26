@@ -86,4 +86,5 @@ Stand: 2026-10-24
 
 - Revisionen, Vorschau-Links
 - Blöcke: Öffnungszeiten, Team, Termine, FAQ
+- Baustein „Terminbuchung“ für Praxen (Buchung über Praxisflow, Konzept: `../Praxisflow/project_md/konzept-terminbuchung.md`)
 - Erweiterungen in Sandbox
