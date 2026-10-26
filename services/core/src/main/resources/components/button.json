@@ -3,7 +3,8 @@
   "core": true,
   "fields": {
     "label": { "kind": "text", "translatable": true, "required": true, "maxLength": 80 },
-    "link": { "kind": "url", "required": true }
+    "link": { "kind": "url", "required": true },
+    "icon": { "kind": "icon" }
   },
   "options": {
     "style": { "kind": "choice", "choices": ["primary", "secondary"], "default": "primary" },

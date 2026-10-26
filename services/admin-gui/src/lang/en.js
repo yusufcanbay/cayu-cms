@@ -303,6 +303,7 @@ export default {
         'wifi': 'Wi-Fi',
     },
     fields: {
+        buttonIcon: 'Button icon',
         icon: 'Icon',
         heading: 'Heading', text: 'Text', level: 'Level', image: 'Image', alt: 'Image description (alt text)', decorative: 'Decorative image (no description)',
         caption: 'Caption', items: 'Entries', title: 'Title', link: 'Link', linkLabel: 'Link text',

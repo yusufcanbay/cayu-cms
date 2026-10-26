@@ -140,7 +140,7 @@ def main():
             "text": t("Persönlich, nah und mit Zeit für Sie — seit über 20 Jahren.",
                       "Personal, close by and with time for you — for more than 20 years.",
                       "Wir helfen Ihnen, wenn Sie krank sind.\nWir nehmen uns Zeit für Sie."),
-            "buttonLabel": t("Termin vereinbaren", "Make an appointment", "Termin machen"),
+            "buttonLabel": t("Termin vereinbaren", "Make an appointment", "Termin machen"), "buttonIcon": "calendar",
             "buttonLink": "tel:+49123456789"}},
         {"type": "cards", "id": "services", "data": {
             "heading": t("Unsere Leistungen", "Our services", "Das machen wir"),
@@ -165,7 +165,7 @@ def main():
         {"type": "call-to-action", "id": "cta", "data": {
             "heading": t("Fragen? Rufen Sie uns an.", "Questions? Give us a call.", "Haben Sie Fragen?"),
             "text": t("Unser Team hilft Ihnen gern weiter.", "Our team is happy to help.", "Rufen Sie uns an.\nWir helfen Ihnen gern."),
-            "buttonLabel": t("+49 1234 56789"),
+            "buttonLabel": t("+49 1234 56789"), "buttonIcon": "phone",
             "buttonLink": "tel:+49123456789"},
          "options": {"background": "primary"}},
     ])

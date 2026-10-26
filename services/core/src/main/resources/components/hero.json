@@ -8,7 +8,8 @@
     "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
     "decorative": { "kind": "boolean" },
     "buttonLabel": { "kind": "text", "translatable": true, "maxLength": 80 },
-    "buttonLink": { "kind": "url" }
+    "buttonLink": { "kind": "url" },
+    "buttonIcon": { "kind": "icon" }
   },
   "options": {
     "background": { "kind": "choice", "choices": ["primary", "surface"], "default": "primary" },

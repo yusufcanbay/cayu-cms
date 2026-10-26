@@ -5,7 +5,8 @@
     "heading": { "kind": "text", "translatable": true, "required": true, "maxLength": 200 },
     "text": { "kind": "richtext", "translatable": true, "maxLength": 1000 },
     "buttonLabel": { "kind": "text", "translatable": true, "maxLength": 80 },
-    "buttonLink": { "kind": "url" }
+    "buttonLink": { "kind": "url" },
+    "buttonIcon": { "kind": "icon" }
   },
   "options": {
     "background": { "kind": "choice", "choices": ["accent", "primary"], "default": "accent" }

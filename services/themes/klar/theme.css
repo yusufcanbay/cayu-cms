@@ -630,7 +630,9 @@ summary:focus-visible {
 
 /* Buttons */
 .cayu-button {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-2);
     font: var(--md-sys-typescale-label-large);
     padding: var(--pf-space-3) var(--pf-space-6);
     border-radius: var(--md-sys-shape-corner-full);
@@ -653,6 +655,16 @@ summary:focus-visible {
 .cayu-bg-primary .cayu-button--inverse {
     background: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-primary);
+}
+
+/* M3: an icon before the label (a little larger than the text) — decoration, the label says what the button does */
+.cayu-button__icon {
+    display: inline-flex;
+}
+
+.cayu-button__icon svg {
+    width: 1.3em;
+    height: 1.3em;
 }
 
 /* M3 state layer: a little of the text colour over the button */

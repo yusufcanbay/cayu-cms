@@ -1,5 +1,5 @@
 <div class="cayu-block">
   <div class="cayu-container cayu-align-{options.align}">
-    <a class="cayu-button cayu-button--{options.style}" href="{data.link.or('#')}"{edit.field('label')}>{data.label.or('').tr(view)}</a>
+    <a class="cayu-button cayu-button--{options.style}" href="{data.link.or('#')}">{#if data.icon}<span class="cayu-button__icon">{data.icon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('label')}>{data.label.or('').tr(view)}</span></a>
   </div>
 </div>

@@ -24,7 +24,7 @@ function samples({ image, video, captions, form }) {
         'heading': [{ data: { text: de('Zwischenüberschrift'), level: 2 } }],
         'text': [{ data: { text: de('<p>Ein Absatz mit <strong>fettem</strong> Text und einem <a href="/kontakt/">Link</a>.</p><ul><li>Eins</li><li>Zwei</li></ul>') } }],
         'button': [
-            { data: { label: de('Primärer Knopf'), link: '/kontakt/' }, options: { style: 'primary' } },
+            { data: { label: de('Primärer Knopf'), link: '/kontakt/', icon: 'mail' }, options: { style: 'primary' } },
             { data: { label: de('Sekundärer Knopf'), link: '/kontakt/' }, options: { style: 'secondary', align: 'center' } },
         ],
         'image': [{ data: { image, alt: de('Wartezimmer'), caption: de('Unser Wartezimmer') }, options: { width: 'normal' } }],
@@ -40,7 +40,7 @@ function samples({ image, video, captions, form }) {
         ],
         'call-to-action': [
             { data: { heading: de('Termin gewünscht?'), text: de('Rufen Sie uns an.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'accent' } },
-            { data: { heading: de('Auf Primärgrund'), text: de('Zweite Variante.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'primary' } },
+            { data: { heading: de('Auf Primärgrund'), text: de('Zweite Variante.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/', buttonIcon: 'phone' }, options: { background: 'primary' } },
         ],
         'contact-box': [{ data: { heading: de('Kontakt'), name: 'Hausarztpraxis Dr. Muster', street: 'Lindenstraße 12',
             postalCode: '12345', city: 'Musterstadt', phone: '+49 30 1234567', email: 'praxis@example.org', note: de('Bitte vorher anrufen.') } }],

@@ -71,7 +71,7 @@ class ThemeKlarTest {
         assertThat(html).contains("<h1 class=\"cayu-hero__heading\">Ihre Hausarztpraxis</h1>");
         assertThat(html).contains("<h2 class=\"cayu-hero__heading\">Zweiter Hero</h2>");
         assertThat(html).contains("cayu-hero cayu-bg-primary cayu-align-center");
-        assertThat(html).contains("<a class=\"cayu-button cayu-button--inverse\" href=\"tel:+49123\">Termin</a>");
+        assertThat(html).contains("<a class=\"cayu-button cayu-button--inverse\" href=\"tel:+49123\"><span class=\"cayu-button__label\">Termin</span></a>");
         assertThat(html).doesNotContain("cayu-page-title");
     }
 
@@ -175,15 +175,16 @@ class ThemeKlarTest {
                 Map.of("type", "call-to-action", "id", "a1", "data", Map.of(
                         "heading", Map.of("de", "Fragen?"),
                         "buttonLabel", Map.of("de", "Anrufen"),
-                        "buttonLink", "tel:0123"),
+                        "buttonLink", "tel:0123", "buttonIcon", "phone"),
                         "options", Map.of("background", "primary")),
                 Map.of("type", "button", "id", "a2", "data", Map.of(
                         "label", Map.of("de", "Zum Kontakt"), "link", "/kontakt/"),
                         "options", Map.of("style", "secondary"))));
 
         assertThat(html).contains("<section class=\"cayu-block cayu-cta cayu-bg-primary\" aria-label=\"Fragen?\">");
-        assertThat(html).contains("<a class=\"cayu-button cayu-button--inverse\" href=\"tel:0123\">Anrufen</a>");
-        assertThat(html).contains("<a class=\"cayu-button cayu-button--secondary\" href=\"/kontakt/\">Zum Kontakt</a>");
+        assertThat(html).contains("<a class=\"cayu-button cayu-button--inverse\" href=\"tel:0123\"><span class=\"cayu-button__icon\"><svg")
+                .contains("</svg></span><span class=\"cayu-button__label\">Anrufen</span></a>");
+        assertThat(html).contains("<a class=\"cayu-button cayu-button--secondary\" href=\"/kontakt/\"><span class=\"cayu-button__label\">Zum Kontakt</span></a>");
     }
 
     @Test

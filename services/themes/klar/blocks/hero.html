@@ -11,7 +11,7 @@
       <div class="cayu-hero__lead cayu-text"{edit.field('text')}>{text.raw}</div>
 {/if}
 {#if (label && data.buttonLink) || edit.active}
-      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}"{edit.field('buttonLabel')}>{label}</a>
+      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon">{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
 {/if}
     </div>
 {#if data.image}

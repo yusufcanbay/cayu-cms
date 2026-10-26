@@ -303,6 +303,7 @@ export default {
         'wifi': 'WLAN',
     },
     fields: {
+        buttonIcon: 'Symbol im Knopf',
         icon: 'Symbol',
         heading: 'Überschrift', text: 'Text', level: 'Ebene', image: 'Bild', alt: 'Bildbeschreibung (Alt-Text)', decorative: 'Dekoratives Bild (ohne Beschreibung)',
         caption: 'Bildunterschrift', items: 'Einträge', title: 'Titel', link: 'Link', linkLabel: 'Link-Text',
