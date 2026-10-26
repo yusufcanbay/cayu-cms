@@ -146,7 +146,7 @@ public class ComponentValidator {
                 if (text == null) {
                     yield null;
                 }
-                final String clean = RichTextSanitizer.sanitize(text.asText()).strip();
+                final String clean = RichTextSanitizer.sanitize(RichTextSanitizer.fromPlain(text.asText())).strip();
                 yield clean.isEmpty() ? null : TextNode.valueOf(clean);
             }
             case NUMBER -> {
@@ -316,7 +316,8 @@ public class ComponentValidator {
 
     private JsonNode sanitizeAll(final JsonNode value) {
         if (value.isTextual()) {
-            return TextNode.valueOf(RichTextSanitizer.sanitize(value.asText()));
+            // values saved as plain text (the field was multi-line text before) keep their paragraphs
+            return TextNode.valueOf(RichTextSanitizer.sanitize(RichTextSanitizer.fromPlain(value.asText())));
         }
         if (value.isObject()) {
             final ObjectNode result = JsonNodeFactory.instance.objectNode();

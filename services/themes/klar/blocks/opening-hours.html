@@ -15,7 +15,7 @@
       </tbody>
     </table>
 {#if note || edit.active}
-    <p class="cayu-hours__note"{edit.field('note')}>{note}</p>
+    <div class="cayu-hours__note cayu-text"{edit.field('note')}>{note.raw}</div>
 {/if}
   </div>
 </section>

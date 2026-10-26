@@ -13,6 +13,6 @@
         "to2": { "kind": "time" }
       }
     },
-    "note": { "kind": "multiline", "translatable": true, "maxLength": 500 }
+    "note": { "kind": "richtext", "translatable": true, "maxLength": 1000 }
   }
 }

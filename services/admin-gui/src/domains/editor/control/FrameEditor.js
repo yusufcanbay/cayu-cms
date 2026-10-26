@@ -300,7 +300,10 @@ export class FrameEditor {
         toolbar.hidden = true;
         // leaving the toolbar (Tab) hides it like leaving the text
         toolbar.addEventListener('focusout', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
-        this.doc.body.appendChild(toolbar);
+        this.richDock = this.doc.createElement('div');
+        this.richDock.className = 'cayu-rich-dock';
+        this.richDock.appendChild(toolbar);
+        this.doc.body.appendChild(this.richDock);
         this.richToolbar = toolbar;
         this.doc.addEventListener('selectionchange', () => {
             if (!this.richToolbar.hidden) {
@@ -309,10 +312,10 @@ export class FrameEditor {
         });
     }
 
-    /** Sits above the block being edited, at its left — placed by CSS, no computed coordinates. */
+    /** Sits above the block being edited, at its left, and stays in view — placed by CSS, no computed coordinates. */
     _showRichToolbar(element) {
         this.richTarget = element;
-        element.closest('[data-cayu-block]').appendChild(this.richToolbar);
+        element.closest('[data-cayu-block]').prepend(this.richDock);
         this.richToolbar.hidden = false;
         // new lines become paragraphs (what the server keeps), not divs
         this.doc.execCommand('defaultParagraphSeparator', false, 'p');

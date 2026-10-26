@@ -49,7 +49,7 @@ class PreviewAdminResourceTest {
         assertThat(html).contains("<div class=\"cayu-edit-block\" data-cayu-block=\"h1\" data-cayu-type=\"hero\">");
         assertThat(html).contains("<h1 class=\"cayu-hero__heading\" data-cayu-field=\"heading\">Entwurfs-Hero</h1>");
         // empty optional field is rendered so it can be filled in
-        assertThat(html).contains("<p class=\"cayu-hero__lead\" data-cayu-field=\"text\"></p>");
+        assertThat(html).contains("<div class=\"cayu-hero__lead cayu-text\" data-cayu-field=\"text\"></div>");
         assertThat(html).contains("data-cayu-field=\"items[0].title\">Karte A</h2>");
         assertThat(html).contains("href=\"/api/admin/preview/assets/theme.css?v=");
     }

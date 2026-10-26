@@ -160,10 +160,18 @@ a[data-cayu-post]:hover {
 }
 
 /* Formatting toolbar for formatted text */
+/* Holds the toolbar above the component; sticky, so with a long text the toolbar stays in view while scrolling */
+.cayu-rich-dock {
+    position: sticky;
+    top: var(--pf-space-12);
+    z-index: 30;
+    height: 0;
+}
+
 .cayu-rich-toolbar {
     position: absolute;
     /* above the component, so it never covers the text being typed */
-    bottom: calc(100% + var(--pf-space-1));
+    bottom: var(--pf-space-1);
     left: var(--pf-space-1);
     z-index: 30;
     display: flex;

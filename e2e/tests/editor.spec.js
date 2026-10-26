@@ -137,6 +137,30 @@ test('publishingFromTheEditorReportsTheLanguages', async ({ page: browserPage, r
     expect((await request.get(`/${slug}/`)).status()).toBe(200);
 });
 
+test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: browserPage }) => {
+    const long = Array.from({ length: 40 }, (_, i) => `<p>Absatz ${i + 1}</p>`).join('');
+    const frame = await openEditor(browserPage, { de: { title: 'Formatierung' } }, [HERO,
+        { type: 'faq', id: 'faq', data: { items: [{ question: { de: 'Frage?' }, answer: { de: 'Antwort' } }] } },
+        { type: 'text', id: 'long', data: { text: { de: long } } }]);
+    const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
+
+    // not only in the text component: also e.g. in the answer of a FAQ
+    await frame.getByText('Frage?').click();
+    const answer = frame.getByRole('textbox', { name: 'Antwort' });
+    await answer.click();
+    await expect(toolbar).toBeVisible();
+    await answer.press('End');
+    await answer.press('Control+b');
+    await answer.pressSequentially(' fett');
+    await saved(browserPage);
+    expect((await loadPage(page.id)).content.blocks[1].data.items[0].answer.de).toMatch(/<(b|strong)>\s?fett<\/(b|strong)>/);
+
+    // in a long text the bar stays in view while writing at its end
+    await frame.getByText('Absatz 40').click();
+    await expect(toolbar).toBeVisible();
+    await expect(toolbar).toBeInViewport();
+});
+
 test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Neuigkeiten' } },
         [{ type: 'latest-posts', id: 'news', data: { heading: { de: 'Aktuelles' } } }]);

@@ -64,7 +64,7 @@ class SiteGeneratorTest {
         assertThat(html).contains("<main id=\"main\"");
         assertThat(html).contains("<h1 class=\"cayu-page-title\">Kontakt</h1>");
         assertThat(html).contains("<h2 class=\"cayu-heading\">So erreichen Sie uns</h2>");
-        assertThat(html).contains("<div class=\"cayu-container cayu-text\">Telefon 0123</div>");
+        assertThat(html).contains("<div class=\"cayu-container cayu-text\"><p>Telefon 0123</p></div>");
         assertThat(html).contains("<link rel=\"canonical\" href=\"http://localhost:8080/gen-kontakt/\">");
         // only one language → no switcher, no hreflang
         assertThat(html).doesNotContain("cayu-languages").doesNotContain("hreflang");

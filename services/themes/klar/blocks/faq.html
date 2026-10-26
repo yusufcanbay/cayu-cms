@@ -8,7 +8,7 @@
 {#for item in data.items.orEmpty}
       <details class="cayu-faq__item"{#if edit.active} open{/if}>
         <summary class="cayu-faq__question"><span{edit.field('items', item_index, 'question')}>{item.question.or('').tr(view)}</span></summary>
-        <p class="cayu-faq__answer"{edit.field('items', item_index, 'answer')}>{item.answer.or('').tr(view)}</p>
+        <div class="cayu-faq__answer cayu-text"{edit.field('items', item_index, 'answer')}>{item.answer.or('').tr(view).raw}</div>
       </details>
 {/for}
     </div>

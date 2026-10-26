@@ -9,6 +9,6 @@
     "city": { "kind": "text", "maxLength": 100 },
     "phone": { "kind": "phone" },
     "email": { "kind": "email" },
-    "note": { "kind": "multiline", "translatable": true, "maxLength": 500 }
+    "note": { "kind": "richtext", "translatable": true, "maxLength": 1000 }
   }
 }

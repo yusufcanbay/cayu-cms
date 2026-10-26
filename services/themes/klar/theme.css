@@ -425,6 +425,12 @@ summary:focus-visible {
     padding-top: var(--pf-space-2);
 }
 
+/* formatted short texts in components (hero, cards, FAQ, team …): paragraphs and lists close together */
+:is(.cayu-hero__lead, .cayu-card__text, .cayu-hours__note, .cayu-contact__note, .cayu-cta__text, .cayu-team__text,
+    .cayu-faq__answer) > :is(p, ul, ol) {
+    margin-block: 0 var(--pf-space-2);
+}
+
 .cayu-text > :first-child {
     margin-top: 0;
 }
@@ -530,7 +536,6 @@ summary:focus-visible {
 
 .cayu-card__text {
     margin: 0;
-    white-space: pre-line;
 }
 
 .cayu-card__link {
@@ -593,7 +598,6 @@ summary:focus-visible {
 .cayu-hero__lead {
     font: var(--md-sys-typescale-title-large);
     margin: 0 0 var(--pf-space-6);
-    white-space: pre-line;
 }
 
 .cayu-hero__image {
@@ -619,7 +623,6 @@ summary:focus-visible {
 
 .cayu-hours__note {
     margin: var(--pf-space-4) 0 0;
-    white-space: pre-line;
 }
 
 /* Contact box */
@@ -635,7 +638,6 @@ summary:focus-visible {
 
 .cayu-contact__note {
     margin: var(--pf-space-4) 0 0;
-    white-space: pre-line;
 }
 
 /* Call to action */
@@ -656,7 +658,6 @@ summary:focus-visible {
 
 .cayu-cta__text {
     margin: 0;
-    white-space: pre-line;
 }
 
 /* Form */
@@ -849,7 +850,6 @@ summary:focus-visible {
 
 .cayu-team__text {
     margin: var(--pf-space-2) 0 0;
-    white-space: pre-line;
 }
 
 /* FAQ: <details> opens without JavaScript */
@@ -890,7 +890,6 @@ summary:focus-visible {
 .cayu-faq__answer {
     margin: 0;
     padding-bottom: var(--pf-space-4);
-    white-space: pre-line;
 }
 
 /* Quote / review */

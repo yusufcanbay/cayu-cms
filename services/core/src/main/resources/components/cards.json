@@ -7,7 +7,7 @@
       "kind": "list", "required": true, "max": 12,
       "fields": {
         "title": { "kind": "text", "translatable": true, "required": true, "maxLength": 120 },
-        "text": { "kind": "multiline", "translatable": true, "maxLength": 1000 },
+        "text": { "kind": "richtext", "translatable": true, "maxLength": 2000 },
         "image": { "kind": "media" },
         "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
         "decorative": { "kind": "boolean" },

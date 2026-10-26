@@ -7,7 +7,7 @@
       "kind": "list", "required": true, "max": 40,
       "fields": {
         "question": { "kind": "text", "translatable": true, "required": true, "maxLength": 300 },
-        "answer": { "kind": "multiline", "translatable": true, "required": true, "maxLength": 3000 }
+        "answer": { "kind": "richtext", "translatable": true, "required": true, "maxLength": 6000 }
       }
     }
   },

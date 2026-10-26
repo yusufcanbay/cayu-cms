@@ -22,7 +22,7 @@
         <p class="cayu-team__role"{edit.field('members', member_index, 'role')}>{role}</p>
 {/if}
 {#if text || edit.active}
-        <p class="cayu-team__text"{edit.field('members', member_index, 'text')}>{text}</p>
+        <div class="cayu-team__text cayu-text"{edit.field('members', member_index, 'text')}>{text.raw}</div>
 {/if}
 {/let}
       </li>

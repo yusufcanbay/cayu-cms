@@ -97,7 +97,7 @@ class ThemeKlarTest {
         assertThat(html).contains("<ul class=\"cayu-cards cayu-cards--3\" role=\"list\">");
         assertThat(html).contains("<h2 class=\"cayu-heading\">Leistungen</h2>");
         assertThat(html).contains("<h3 class=\"cayu-card__title\">Vorsorge</h3>");
-        assertThat(html).contains("<p class=\"cayu-card__text\">Check-up ab 35</p>");
+        assertThat(html).contains("<div class=\"cayu-card__text cayu-text\"><p>Check-up ab 35</p></div>");
         assertThat(html).contains("<a class=\"cayu-card__link\" href=\"/impfungen/\">Mehr erfahren</a>");
         // without own link text the card's title (a link always needs a text)
         assertThat(html).contains("<a class=\"cayu-card__link\" href=\"/labor/\">Labor</a>");
@@ -219,7 +219,7 @@ class ThemeKlarTest {
         assertThat(html).contains("<h3 class=\"cayu-team__name\">Dr. Anna Muster</h3>");
         assertThat(html).contains("<p class=\"cayu-team__role\">Fachärztin für Allgemeinmedizin</p>");
         assertThat(html).contains("alt=\"Dr. Anna Muster lacht\"");
-        assertThat(html).contains("<p class=\"cayu-team__text\">Seit 2010 bei uns</p>");
+        assertThat(html).contains("<div class=\"cayu-team__text cayu-text\"><p>Seit 2010 bei uns</p></div>");
         assertThat(this.count(html, "<img class=\"cayu-team__image\"")).isEqualTo(1);
     }
 
@@ -233,7 +233,7 @@ class ThemeKlarTest {
 
         assertThat(html).contains("<details class=\"cayu-faq__item\">");
         assertThat(html).contains("<summary class=\"cayu-faq__question\"><span>Brauche ich einen Termin?</span></summary>");
-        assertThat(html).contains("<p class=\"cayu-faq__answer\">Ja, bitte rufen Sie vorher an.</p>");
+        assertThat(html).contains("<div class=\"cayu-faq__answer cayu-text\"><p>Ja, bitte rufen Sie vorher an.</p></div>");
         assertThat(html).doesNotContain("<script");
     }
 

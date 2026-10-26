@@ -19,7 +19,7 @@
 {/if}
 {#let text=item.text.or('').tr(view)}
 {#if text || edit.active}
-        <p class="cayu-card__text"{edit.field('items', item_index, 'text')}>{text}</p>
+        <div class="cayu-card__text cayu-text"{edit.field('items', item_index, 'text')}>{text.raw}</div>
 {/if}
 {/let}
 {#if item.link}
