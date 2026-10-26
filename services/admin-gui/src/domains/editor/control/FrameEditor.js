@@ -261,7 +261,7 @@ export class FrameEditor {
         if (field.kind === 'richtext') {
             element.addEventListener('focus', () => this._showRichToolbar(element));
             // a click elsewhere in the same text: the toolbar comes along
-            element.addEventListener('pointerup', () => setTimeout(() => this._placeRichToolbar(true)));
+            element.addEventListener('pointerup', (e) => setTimeout(() => this._placeRichToolbar(true, e.clientX)));
             element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
             // Ctrl/⌘ + B, I, K
             element.addEventListener('keydown', (e) => {
@@ -307,10 +307,14 @@ export class FrameEditor {
         this.doc.addEventListener('selectionchange', () => {
             if (!this.richToolbar.hidden) {
                 updateToolbar(this.doc, this.richToolbar);
-                // another line while typing: follow it up or down, but do not jump sideways with every letter
-                this._placeRichToolbar(false);
             }
         });
+        // a long component scrolled: the toolbar stays at the top of the view
+        this.doc.defaultView.addEventListener('scroll', () => {
+            if (!this.richToolbar.hidden) {
+                this._placeRichToolbar(false);
+            }
+        }, { passive: true });
     }
 
     _showRichToolbar(element) {
@@ -323,30 +327,25 @@ export class FrameEditor {
     }
 
     /**
-     * Places the toolbar just above the line with the cursor (below it when there is no room above), centred on where
-     * was clicked. The coordinates are computed, so they are the one thing set as style (CSS variables).
+     * Places the toolbar above the component being edited — never over its text — horizontally where was clicked.
+     * When the top of a long component has scrolled away, it stays at the top of the view. The coordinates are
+     * computed, so they are the one thing set as style (CSS variables).
      */
-    _placeRichToolbar(again) {
+    _placeRichToolbar(again, clickX = null) {
         const target = this.richTarget;
         const win = this.doc.defaultView;
-        const selection = this.doc.getSelection();
-        let line = null;
-        if (selection.rangeCount && target.contains(selection.anchorNode)) {
-            const range = selection.getRangeAt(0);
-            line = [...range.getClientRects()].find(rect => rect.height > 0) ?? null;
-            if (!line) {
-                // an empty line has no text to measure: take the paragraph (or the field) it is in
-                const node = selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement;
-                line = (target.contains(node) ? node : target).getBoundingClientRect();
-            }
-        }
-        line = line ?? target.getBoundingClientRect();
+        const component = (target.closest('[data-cayu-block]') ?? target).getBoundingClientRect();
         const bar = this.richToolbar.getBoundingClientRect();
         const gap = 8;
-        const top = line.top - bar.height - gap >= gap ? line.top - bar.height - gap : line.bottom + gap;
         if (again || this._richLeft == null) {
-            this._richLeft = Math.max(gap, Math.min(line.left - bar.width / 2, win.innerWidth - bar.width - gap));
+            const selection = this.doc.getSelection();
+            const caret = selection.rangeCount && target.contains(selection.anchorNode)
+                ? [...selection.getRangeAt(0).getClientRects()].find(rect => rect.height > 0) : null;
+            // where was clicked; with the keyboard where the cursor is
+            const x = clickX ?? (caret ? caret.left : target.getBoundingClientRect().left + bar.width / 2);
+            this._richLeft = Math.max(gap, Math.min(x - bar.width / 2, win.innerWidth - bar.width - gap));
         }
+        const top = Math.max(component.top - bar.height - gap, gap);
         this.richToolbar.style.setProperty('--cayu-rich-left', `${this._richLeft + win.scrollX}px`);
         this.richToolbar.style.setProperty('--cayu-rich-top', `${top + win.scrollY}px`);
     }

@@ -155,27 +155,24 @@ test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: brow
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks[1].data.items[0].answer.de).toMatch(/<(b|strong)>\s?fett<\/(b|strong)>/);
 
-    // the bar appears just above where was clicked — also far down in a long text
-    const paragraph = frame.getByText('Absatz 30', { exact: true });
-    await paragraph.click({ position: { x: 30, y: 5 } });
-    await expect(toolbar).toBeInViewport();
+    // the bar stands above the component, never over its text
+    await answer.click({ position: { x: 300, y: 5 } });
     await expect(async () => {
-        const line = await paragraph.boundingBox();
+        const component = await frame.locator('[data-cayu-block="faq"]').boundingBox();
         const bar = await toolbar.boundingBox();
-        expect(bar.y + bar.height).toBeLessThanOrEqual(line.y);
-        expect(line.y - (bar.y + bar.height)).toBeLessThan(30);
+        expect(bar.y + bar.height).toBeLessThanOrEqual(component.y);
         // horizontally over the click
-        expect(bar.x).toBeLessThanOrEqual(line.x + 30);
-        expect(bar.x + bar.width).toBeGreaterThanOrEqual(line.x + 30);
+        const text = await answer.boundingBox();
+        expect(Math.abs(bar.x + bar.width / 2 - (text.x + 300))).toBeLessThan(2);
     }).toPass({ timeout: 3000 });
-    // another line further down: the bar follows
-    const next = frame.getByText('Absatz 35', { exact: true });
-    await next.click({ position: { x: 30, y: 5 } });
+
+    // far down in a long text (its top scrolled away) it stays at the top of the view
+    await frame.getByText('Absatz 30', { exact: true }).click({ position: { x: 30, y: 5 } });
+    await expect(toolbar).toBeInViewport();
+    const view = await browserPage.locator('.cayu-editor__frame').boundingBox();
     await expect(async () => {
-        const nextLine = await next.boundingBox();
-        const moved = await toolbar.boundingBox();
-        expect(moved.y + moved.height).toBeLessThanOrEqual(nextLine.y);
-        expect(nextLine.y - (moved.y + moved.height)).toBeLessThan(30);
+        const bar = await toolbar.boundingBox();
+        expect(bar.y - view.y).toBeLessThan(20);
     }).toPass({ timeout: 3000 });
 });
 
