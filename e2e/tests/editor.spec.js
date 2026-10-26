@@ -155,10 +155,28 @@ test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: brow
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks[1].data.items[0].answer.de).toMatch(/<(b|strong)>\s?fett<\/(b|strong)>/);
 
-    // in a long text the bar stays in view while writing at its end
-    await frame.getByText('Absatz 40').click();
-    await expect(toolbar).toBeVisible();
+    // the bar appears just above where was clicked — also far down in a long text
+    const paragraph = frame.getByText('Absatz 30', { exact: true });
+    await paragraph.click({ position: { x: 30, y: 5 } });
     await expect(toolbar).toBeInViewport();
+    await expect(async () => {
+        const line = await paragraph.boundingBox();
+        const bar = await toolbar.boundingBox();
+        expect(bar.y + bar.height).toBeLessThanOrEqual(line.y);
+        expect(line.y - (bar.y + bar.height)).toBeLessThan(30);
+        // horizontally over the click
+        expect(bar.x).toBeLessThanOrEqual(line.x + 30);
+        expect(bar.x + bar.width).toBeGreaterThanOrEqual(line.x + 30);
+    }).toPass({ timeout: 3000 });
+    // another line further down: the bar follows
+    const next = frame.getByText('Absatz 35', { exact: true });
+    await next.click({ position: { x: 30, y: 5 } });
+    await expect(async () => {
+        const nextLine = await next.boundingBox();
+        const moved = await toolbar.boundingBox();
+        expect(moved.y + moved.height).toBeLessThanOrEqual(nextLine.y);
+        expect(nextLine.y - (moved.y + moved.height)).toBeLessThan(30);
+    }).toPass({ timeout: 3000 });
 });
 
 test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) => {

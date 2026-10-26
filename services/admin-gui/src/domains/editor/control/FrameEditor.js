@@ -260,6 +260,8 @@ export class FrameEditor {
         });
         if (field.kind === 'richtext') {
             element.addEventListener('focus', () => this._showRichToolbar(element));
+            // a click elsewhere in the same text: the toolbar comes along
+            element.addEventListener('pointerup', () => setTimeout(() => this._placeRichToolbar(true)));
             element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
             // Ctrl/⌘ + B, I, K
             element.addEventListener('keydown', (e) => {
@@ -294,32 +296,59 @@ export class FrameEditor {
         });
     }
 
-    /** The shared toolbar of formatted text (shared/utils/richText.js), moved to the text being edited. */
+    /** The shared toolbar of formatted text (shared/utils/richText.js), shown where the text is being edited. */
     _createRichToolbar() {
         const toolbar = createRichToolbar(this.doc, this.options.label, (command) => this._format(command));
         toolbar.hidden = true;
         // leaving the toolbar (Tab) hides it like leaving the text
         toolbar.addEventListener('focusout', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
-        this.richDock = this.doc.createElement('div');
-        this.richDock.className = 'cayu-rich-dock';
-        this.richDock.appendChild(toolbar);
-        this.doc.body.appendChild(this.richDock);
+        this.doc.body.appendChild(toolbar);
         this.richToolbar = toolbar;
         this.doc.addEventListener('selectionchange', () => {
             if (!this.richToolbar.hidden) {
                 updateToolbar(this.doc, this.richToolbar);
+                // another line while typing: follow it up or down, but do not jump sideways with every letter
+                this._placeRichToolbar(false);
             }
         });
     }
 
-    /** Sits above the block being edited, at its left, and stays in view — placed by CSS, no computed coordinates. */
     _showRichToolbar(element) {
         this.richTarget = element;
-        element.closest('[data-cayu-block]').prepend(this.richDock);
         this.richToolbar.hidden = false;
         // new lines become paragraphs (what the server keeps), not divs
         this.doc.execCommand('defaultParagraphSeparator', false, 'p');
         updateToolbar(this.doc, this.richToolbar);
+        this._placeRichToolbar(true);
+    }
+
+    /**
+     * Places the toolbar just above the line with the cursor (below it when there is no room above), centred on where
+     * was clicked. The coordinates are computed, so they are the one thing set as style (CSS variables).
+     */
+    _placeRichToolbar(again) {
+        const target = this.richTarget;
+        const win = this.doc.defaultView;
+        const selection = this.doc.getSelection();
+        let line = null;
+        if (selection.rangeCount && target.contains(selection.anchorNode)) {
+            const range = selection.getRangeAt(0);
+            line = [...range.getClientRects()].find(rect => rect.height > 0) ?? null;
+            if (!line) {
+                // an empty line has no text to measure: take the paragraph (or the field) it is in
+                const node = selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement;
+                line = (target.contains(node) ? node : target).getBoundingClientRect();
+            }
+        }
+        line = line ?? target.getBoundingClientRect();
+        const bar = this.richToolbar.getBoundingClientRect();
+        const gap = 8;
+        const top = line.top - bar.height - gap >= gap ? line.top - bar.height - gap : line.bottom + gap;
+        if (again || this._richLeft == null) {
+            this._richLeft = Math.max(gap, Math.min(line.left - bar.width / 2, win.innerWidth - bar.width - gap));
+        }
+        this.richToolbar.style.setProperty('--cayu-rich-left', `${this._richLeft + win.scrollX}px`);
+        this.richToolbar.style.setProperty('--cayu-rich-top', `${top + win.scrollY}px`);
     }
 
     _hideRichToolbarUnlessFocused() {

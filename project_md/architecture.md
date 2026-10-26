@@ -397,8 +397,9 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 - Fett, Kursiv, Aufzählung, nummerierte Liste, Link einfügen/ändern, Link entfernen, Formatierung entfernen.
 - Tastatur: Strg/⌘+B, I, K; die Werkzeugleiste ist eine ARIA-Toolbar (Pfeiltasten, ein Tab-Stopp), aktive
   Formate per `aria-pressed`. Einfügen nur als reiner Text.
-- Im Seiten-Editor steht die Leiste über dem bearbeiteten Baustein und bleibt beim Scrollen langer Texte sichtbar
-  (`position: sticky`).
+- Im Seiten-Editor steht die Leiste direkt über der Zeile mit dem Cursor, über der Klickstelle (kein Platz oben:
+  darunter); beim Schreiben folgt sie der Zeile nach oben/unten, springt aber nicht seitlich. Die Koordinaten setzt
+  `FrameEditor` als CSS-Variablen — die einzige berechnete Angabe, sonst Klassen.
 - Formatierbar (`richtext`) ist jeder Fließtext: Text, Text mit Bild, Hero-Text, Karten, FAQ-Antworten, Team,
   Handlungsaufruf, Hinweise bei Kontakt und Öffnungszeiten. Einzeilige Texte (Überschriften, Namen, Beschriftungen),
   Zitate und Video-Abschriften bleiben schlichter Text. Früher als schlichter Text gespeicherte Werte werden beim
