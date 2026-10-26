@@ -386,8 +386,9 @@ export default {
         noPreview:   'Create a page to see a preview here.',
     },
     colors: {
-        blue: 'Blue', indigo: 'Indigo', violet: 'Violet', purple: 'Purple', pink: 'Pink', red: 'Red', orange: 'Orange',
-        amber: 'Amber', brown: 'Brown', olive: 'Olive', green: 'Green', teal: 'Teal', cyan: 'Cyan', slate: 'Slate',
+        violet: 'M3 Baseline', indigo: 'Indigo', blue: 'Blue', cyan: 'Cyan', teal: 'Teal', green: 'Green', olive: 'Lime',
+        yellow: 'Yellow', amber: 'Amber', orange: 'Orange', deeporange: 'Deep orange', red: 'Red', pink: 'Pink', purple: 'Purple',
+        brown: 'Brown', slate: 'Blue grey',
     },
     auth: {
         title:              'Sign in',

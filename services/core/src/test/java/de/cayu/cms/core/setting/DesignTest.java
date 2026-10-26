@@ -159,7 +159,7 @@ class DesignTest {
     @Test
     void paletteKeysAreListed() {
         given().when().get(DESIGN + "/colors").then().statusCode(200)
-                .body("size()", is(14)).body("[0]", is("blue")).body("[13]", is("slate"));
+                .body("size()", is(16)).body("[0]", is("violet")).body("[15]", is("slate"));
     }
 
     @Test

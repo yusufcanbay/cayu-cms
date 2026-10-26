@@ -110,7 +110,7 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
   mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
   gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.
-- E2E prüft jedes Theme mit jeder der 14 Farben in beiden Farbwirkungen und allen Komponenten (axe, auch Handy mit
+- E2E prüft jedes Theme mit jeder der 16 Farben in beiden Farbwirkungen und allen Komponenten (axe, auch Handy mit
   offenem Menü).
 
 ### services/design-system
@@ -325,12 +325,15 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 - Einstellung `design = {"color", "scheme", "corners", "font", "nav", "logoId", "showName", "theme"}`; jeder fehlende
   oder kaputte Wert fällt einzeln auf den Standard zurück (blau, ruhig, rund, Roboto, oben, ohne Logo, Klar).
-- **Farbpaletten** nach Material 3: `services/design-system/scripts/generate-site-colors.mjs` erzeugt aus 14
+- **Farbpaletten** nach Material 3: `services/design-system/scripts/generate-site-colors.mjs` erzeugt aus 16
   Grundfarben je zwei komplette M3-Farbschemata — „Ruhig“ = M3 Tonal Spot (`colors/<key>.css`, der M3-Standard:
   gedämpfte Hauptfarbe, Pastell-Container) und „Lebendig“ = M3 Vibrant (`colors/<key>-vivid.css`, kräftiger, gleicher
   Farbton; „Expressive“ wäre unbrauchbar, es dreht den Farbton — aus Blau würde Grün) — und **prüft alle Farbpaare,
   die die Themes verwenden, auf WCAG AA** — fällt eine durch, bricht das Skript ab. Bibliothek:
-  `@material/material-color-utilities` 0.4.0 (gebündelt in `design-system/js/libs`). Die Website bekommt fertiges
+  `@material/material-color-utilities` 0.4.0 (gebündelt in `design-system/js/libs`).
+  Grundfarben = die der offiziellen M3-Demo von Google (`flutter/samples` material_3_demo: M3 Baseline `#6750A4`,
+  Indigo, Blue, Teal, Green, Yellow, Orange, Deep Orange, Pink — Material-Palette, Ton 500) plus Rot, Lila, Cyan,
+  Amber, Lime, Braun, Blaugrau aus derselben Palette. Der M3 Theme Builder selbst hat keine feste Liste. Die Website bekommt fertiges
   CSS, kein JavaScript. Für die Farbfelder im Admin entsteht `color-swatches.css` (Klassen statt Inline-Styles).
 - Generator schreibt `assets/design.css` = Palette + Ecken (rund/leicht/eckig) + Schrift (Roboto/System);
   `<body class="cayu-nav-<variante>">` steuert die Navigation (oben, oben zentriert, seitlich links ab 64rem,

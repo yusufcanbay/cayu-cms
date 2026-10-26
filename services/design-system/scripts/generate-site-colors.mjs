@@ -15,21 +15,29 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, SchemeVibrant, MaterialDynamicColors } from '../js/libs/material-color-utilities.js';
 
+/*
+ * The seed colours of Google's official Material 3 demo (flutter/samples material_3_demo, ColorSeed): M3 Baseline,
+ * Indigo, Blue, Teal, Green, Yellow, Orange, Deep Orange, Pink — the 500 shades of the Material colour palette —
+ * plus more of that palette that small websites like (red, purple, cyan, amber, lime, brown, blue grey).
+ * The keys stay the same as before where a colour stayed (saved designs keep their colour).
+ */
 export const SITE_COLORS = [
-    { key: 'blue',     seed: '#1a73e8' },
-    { key: 'indigo',   seed: '#3f51b5' },
-    { key: 'violet',   seed: '#6750a4' },
-    { key: 'purple',   seed: '#8e24aa' },
-    { key: 'pink',     seed: '#c2185b' },
-    { key: 'red',      seed: '#b3261e' },
-    { key: 'orange',   seed: '#e8710a' },
-    { key: 'amber',    seed: '#b26a00' },
-    { key: 'brown',    seed: '#795548' },
-    { key: 'olive',    seed: '#6b7b16' },
-    { key: 'green',    seed: '#2e7d32' },
-    { key: 'teal',     seed: '#00796b' },
-    { key: 'cyan',     seed: '#0097a7' },
-    { key: 'slate',    seed: '#546e7a' },
+    { key: 'violet',     seed: '#6750a4' },   // M3 Baseline — the Material 3 default
+    { key: 'indigo',     seed: '#3f51b5' },
+    { key: 'blue',       seed: '#2196f3' },
+    { key: 'cyan',       seed: '#00bcd4' },
+    { key: 'teal',       seed: '#009688' },
+    { key: 'green',      seed: '#4caf50' },
+    { key: 'olive',      seed: '#cddc39' },   // Material lime
+    { key: 'yellow',     seed: '#ffeb3b' },
+    { key: 'amber',      seed: '#ffc107' },
+    { key: 'orange',     seed: '#ff9800' },
+    { key: 'deeporange', seed: '#ff5722' },
+    { key: 'red',        seed: '#f44336' },
+    { key: 'pink',       seed: '#e91e63' },
+    { key: 'purple',     seed: '#9c27b0' },
+    { key: 'brown',      seed: '#795548' },
+    { key: 'slate',      seed: '#607d8b' },   // Material blue grey
 ];
 
 const ROLES = [

@@ -13,7 +13,7 @@ test.describe.configure({ mode: 'serial' });
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const THEMES = ['klar', 'sanft', 'solide'];
 const SCHEMES = ['calm', 'vivid'];
-const PALETTES = ['blue', 'indigo', 'violet', 'purple', 'pink', 'red', 'orange', 'amber', 'brown', 'olive', 'green', 'teal', 'cyan', 'slate'];
+const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
 
 test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) => {
     const before = await loadMenu('FOOTER');

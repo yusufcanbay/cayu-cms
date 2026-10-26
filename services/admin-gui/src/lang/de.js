@@ -386,8 +386,9 @@ export default {
         noPreview:   'Legen Sie eine Seite an, um hier eine Vorschau zu sehen.',
     },
     colors: {
-        blue: 'Blau', indigo: 'Indigo', violet: 'Violett', purple: 'Lila', pink: 'Pink', red: 'Rot', orange: 'Orange',
-        amber: 'Bernstein', brown: 'Braun', olive: 'Oliv', green: 'Grün', teal: 'Petrol', cyan: 'Türkis', slate: 'Schiefer',
+        violet: 'M3-Standard', indigo: 'Indigo', blue: 'Blau', cyan: 'Türkis', teal: 'Petrol', green: 'Grün', olive: 'Limette',
+        yellow: 'Gelb', amber: 'Bernstein', orange: 'Orange', deeporange: 'Rotorange', red: 'Rot', pink: 'Pink', purple: 'Lila',
+        brown: 'Braun', slate: 'Blaugrau',
     },
     auth: {
         title:              'Anmelden',

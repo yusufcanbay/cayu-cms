@@ -96,6 +96,8 @@ async function dragComponent(browserPage, frame, id, targetId, part) {
 }
 
 test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
+    // all three components in view — the mouse drops only inside the preview
+    await browserPage.setViewportSize({ width: 1280, height: 1100 });
     const heading = { type: 'heading', id: 'heading', data: { text: { de: 'Zwischentitel' } } };
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO, HOURS, heading]);
     const order = async () => (await loadPage(page.id)).content.blocks.map(b => b.id);
