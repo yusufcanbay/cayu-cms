@@ -342,6 +342,12 @@ class FormBuilderPage extends BaseElement {
         return holder.textContent.trim();
     }
 
+    /** The help text below the label, as plain text like a note. */
+    _previewHint(field) {
+        const hint = field.type === 'note' ? '' : this._plain(this._anyText(field.hint));
+        return hint ? html`<span class="pf-preview-label pf-preview-hint">${hint}</span>` : '';
+    }
+
     _previewField(field, index) {
         const { selected } = this.state;
         const label = this._anyText(field.label);
@@ -357,7 +363,9 @@ class FormBuilderPage extends BaseElement {
                         <span class="pf-form-label ${this._text(field.label) ? '' : 'pf-form-label--other-language'}">
                             ${label || get(`forms.types.${field.type}`)}${field.required ? html`<span class="pf-form-required"> *</span>` : ''}
                         </span>` : ''}
+                    ${field.type !== 'checkbox' ? this._previewHint(field) : ''}
                     ${this._previewInput(field)}
+                    ${field.type === 'checkbox' ? this._previewHint(field) : ''}
                 </button>
             </li>`;
     }
@@ -490,6 +498,13 @@ class FormBuilderPage extends BaseElement {
                         : html`<input id="cayu-fb-label" class="pf-input" maxlength="200" .value="${this._text(field.label)}"
                             @input="${(e) => this._setText(field, 'label', e.target.value)}">`}
                 </div>
+                ${field.type !== 'note' ? html`
+                    <div class="pf-label">
+                        <span class="pf-label__text" id="cayu-fb-hint-text">${get('forms.builder.fieldHint')} ${this._viewTag()}</span>
+                        <cayu-rich-text labelledby="cayu-fb-hint-text" describedby="cayu-fb-hint-hint" .value="${this._text(field.hint)}"
+                            @rich-change="${(e) => this._setText(field, 'hint', e.detail.html)}"></cayu-rich-text>
+                        <span class="pf-label__hint" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
+                    </div>` : ''}
                 <div class="pf-label">
                     <label for="cayu-fb-type">${get('forms.type')}</label>
                     <select id="cayu-fb-type" class="pf-input pf-input--select" @change="${(e) => this._change(() => changeType(field, e.target.value))}">

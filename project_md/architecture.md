@@ -359,7 +359,9 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   Schritte per Ziehen sortierbar, für die Tastatur über Knöpfe (WCAG 2.5.7); Felder der Vorschau sind Knöpfe; Texte je
   Sprache (Reiter im Kopf). Weggelassen gegenüber Praxisflow: Unterschrift, Altershinweise, PDF-Hinweise, Quill.
   Hinweistexte sind formatierter Text (kleiner Text-Editor, s. u.; Server bereinigt mit `RichTextSanitizer`, bis 3000
-  Zeichen), alle anderen Beschriftungen schlichter Text. Ein Ankreuzfeld kann auf eine eigene Seite verlinken
+  Zeichen), alle anderen Beschriftungen schlichter Text — kurz, denn sie sind der Name des Feldes für Screenreader.
+  Dafür hat jedes Feld einen freiwilligen **Hilfetext** (`hint`, formatiert wie ein Hinweistext, bis 1000 Zeichen):
+  auf der Website unter der Beschriftung, das Eingabefeld zeigt per `aria-describedby` darauf. Ein Ankreuzfeld kann auf eine eigene Seite verlinken
   (`linkPageId`, `linkLabel` je Sprache, z. B. AGB) — Link hinter der Beschriftung, Ziel in der jeweiligen Sprache.
   Logik ohne DOM in `FormModel.js` (Unit-Tests).
   Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view`/`consent` reserviert). Löschen nur, wenn keine Seite es nutzt.
@@ -377,7 +379,7 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 ## Text-Editor (Formatierung)
 
-Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, Hinweistexte im Formular), Logik in
+Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, Hinweis- und Hilfetexte im Formular), Logik in
 `shared/utils/richText.js`, als Feld `<cayu-rich-text>`. Bewusst nur, was der Server erlaubt
 (`RichTextSanitizer`: p, br, strong, em, ul, ol, li, a[href]):
 

@@ -1879,3 +1879,8 @@ cayu-sidebar {
 /* a note in the preview: its paragraphs and list items on lines of their own */
 .pf-preview-field .pf-preview-label { white-space: pre-line; }
 
+.pf-preview-field .pf-preview-hint {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+

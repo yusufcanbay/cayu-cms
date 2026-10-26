@@ -164,6 +164,32 @@ class FormStepsTest {
                 .then().statusCode(400).body("details.field", is("link"));
     }
 
+    @Test
+    void fieldsHaveAFormattedHintThatDescribesTheInput() throws IOException {
+        final Map<String, Object> message = new HashMap<>(this.text("message", "Nachricht", false));
+        message.put("type", "textarea");
+        message.put("hint", Map.of("de", "<p>Bitte <strong>keine</strong> Gesundheitsdaten.</p><img src=x onerror=alert(1)>"));
+        final Map<String, Object> callback = new HashMap<>(Map.of("id", "callback", "type", "checkbox",
+                "label", Map.of("de", "Rückruf erwünscht"), "hint", Map.of("de", "<p>Werktags 8–12 Uhr</p>")));
+        final String formId = given().contentType(ContentType.JSON).body(this.body(this.oneStep(List.of(message, callback))))
+                .when().post("/api/admin/forms").then().statusCode(201)
+                .body("definition.steps[0].fields[0].hint.de", is("<p>Bitte <strong>keine</strong> Gesundheitsdaten.</p>"))
+                .extract().path("id");
+        this.publishedPage("anmeldung-hilfetext", List.of(Map.of("type", "form", "id", "f1", "data", Map.of("form", formId))));
+
+        final String page = this.read("anmeldung-hilfetext/index.html");
+        assertThat(page)
+                .containsPattern("<div class=\"cayu-form__hint\" id=\"([^\"]+)-message-hint\"><p>Bitte <strong>keine</strong> Gesundheitsdaten.</p></div>")
+                .containsPattern("<textarea id=\"[^\"]+-message\" name=\"message\" rows=\"6\" aria-describedby=\"[^\"]+-message-hint\"")
+                .containsPattern("type=\"checkbox\" value=\"on\" aria-describedby=\"[^\"]+-callback-hint\"")
+                .doesNotContain("onerror");
+
+        // too long
+        message.put("hint", Map.of("de", "<p>" + "x".repeat(1100) + "</p>"));
+        given().contentType(ContentType.JSON).body(this.body(this.oneStep(List.of(message)))).when().post("/api/admin/forms")
+                .then().statusCode(400).body("details.field", is("hint"));
+    }
+
     private void publishedPage(final String slug, final List<?> blocks) {
         final Map<String, Object> translation = new HashMap<>(Map.of("slug", slug, "title", "Formular"));
         final String id = given().contentType(ContentType.JSON)

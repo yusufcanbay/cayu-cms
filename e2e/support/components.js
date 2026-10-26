@@ -89,7 +89,8 @@ export async function createAllComponentsPage() {
     const form = await createForm({ name: `E2E ${name}`, recipientEmail: 'e2e@example.org', definition: { fields: [
         { id: 'name', type: 'text', label: de('Ihr Name'), required: true, autocomplete: 'name' },
         { id: 'email', type: 'email', label: de('E-Mail'), required: true, autocomplete: 'email' },
-        { id: 'message', type: 'textarea', label: de('Nachricht'), required: true },
+        { id: 'message', type: 'textarea', label: de('Nachricht'), required: true,
+            hint: de('<p>Bitte <strong>keine</strong> Gesundheitsdaten — mehr im <a href="/">Datenschutz</a>.</p>') },
     ] } });
     const byType = samples({ image: media[0].id, video: media[1].id, captions: media[2].id, form: form.id });
     // the hero first: it carries the page's h1

@@ -24,23 +24,31 @@
         </div>
 {#else if field.type == 'checkbox'}
         <div class="cayu-form__field cayu-form__field--check"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
-          <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
-          <label for="{form.uid}-{field.id}">{field.label}{#if field.link} <a href="{field.link.href}">{field.link.label}</a>{/if}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+          <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
+          <div class="cayu-form__check-text">
+            <label for="{form.uid}-{field.id}">{field.label}{#if field.link} <a href="{field.link.href}">{field.link.label}</a>{/if}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+{#if field.hint}
+            <div class="cayu-form__hint" id="{form.uid}-{field.id}-hint">{field.hint.raw}</div>
+{/if}
+          </div>
         </div>
 {#else}
         <div class="cayu-form__field"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
           <label for="{form.uid}-{field.id}">{field.label}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+{#if field.hint}
+          <div class="cayu-form__hint" id="{form.uid}-{field.id}-hint">{field.hint.raw}</div>
+{/if}
 {#if field.type == 'textarea'}
-          <textarea id="{form.uid}-{field.id}" name="{field.id}" rows="6"{#if field.maxLength} maxlength="{field.maxLength}"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}></textarea>
+          <textarea id="{form.uid}-{field.id}" name="{field.id}" rows="6"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if}{#if field.maxLength} maxlength="{field.maxLength}"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}></textarea>
 {#else if field.type == 'select'}
-          <select id="{form.uid}-{field.id}" name="{field.id}"{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
+          <select id="{form.uid}-{field.id}" name="{field.id}"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
             <option value=""></option>
 {#for option in field.options}
             <option value="{option.value}">{option.label}</option>
 {/for}
           </select>
 {#else}
-          <input id="{form.uid}-{field.id}" name="{field.id}" type="{#when field.type}{#is 'email'}email{#is 'phone'}tel{#is 'date'}date{#is 'number'}number{#else}text{/when}"{#if field.maxLength} maxlength="{field.maxLength}"{/if}{#if field.autocomplete} autocomplete="{field.autocomplete}"{/if}{#if field.type == 'number'} inputmode="decimal" step="any"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
+          <input id="{form.uid}-{field.id}" name="{field.id}" type="{#when field.type}{#is 'email'}email{#is 'phone'}tel{#is 'date'}date{#is 'number'}number{#else}text{/when}"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if}{#if field.maxLength} maxlength="{field.maxLength}"{/if}{#if field.autocomplete} autocomplete="{field.autocomplete}"{/if}{#if field.type == 'number'} inputmode="decimal" step="any"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
 {/if}
         </div>
 {/if}

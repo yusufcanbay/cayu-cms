@@ -23,12 +23,14 @@ import java.util.regex.Pattern;
  * <pre>
  * {"steps": [{"id": "s1", "title": {"de": "Ihre Angaben"},
  *             "fields": [{"id": "name", "type": "text", "label": {"de": "Name"}, "required": true, "maxLength": 200,
- *                         "autocomplete": "name", "options": [{"value": "a", "label": {...}}],
+ *                         "autocomplete": "name", "hint": {"de": "<p>…</p>"},
+ *                         "options": [{"value": "a", "label": {...}}],
  *                         "condition": {"field": "topic", "type": "equals", "value": "a"}}]}],
  *  "consentPageId": "…", "submitLabel": {...}, "successMessage": {...}}
  * </pre>
  * A form has one or more steps (the website shows them one after another). The older shape {@code {"fields": [...]}}
- * is read as one step. A {@code note} is formatted text in the form (sanitized like page texts), no input; a checkbox
+ * is read as one step. A {@code note} is formatted text in the form (sanitized like page texts), no input; every
+ * other field may have a formatted {@code hint} below its label (the label stays short plain text); a checkbox
  * may link a page ({@code linkPageId}, {@code linkLabel}). A field with a {@code condition} is only shown —
  * and only required — while an earlier field's answer fits: {@code equals}/{@code in} (choices), {@code filled}/
  * {@code empty} (any answer; a checkbox is filled when ticked). Field ids become the names of the HTML inputs, so
@@ -54,8 +56,9 @@ public final class FormDefinition {
     private static final Set<String> KEYS = Set.of("steps", "fields", "consentPageId", "submitLabel", "successMessage");
     private static final Set<String> STEP_KEYS = Set.of("id", "title", "fields");
     private static final Set<String> FIELD_KEYS = Set.of("id", "type", "label", "required", "maxLength", "autocomplete", "options",
-            "condition", "linkPageId", "linkLabel");
+            "condition", "linkPageId", "linkLabel", "hint");
     private static final int NOTE_LENGTH = 3000;
+    private static final int HINT_LENGTH = 1000;
     private static final Set<String> CONDITION_KEYS = Set.of("field", "type", "value", "values");
 
     private FormDefinition() {
@@ -145,7 +148,7 @@ public final class FormDefinition {
         result.put("id", id);
         result.put("type", type);
         if (type.equals("note")) {
-            putRichTexts(result, "label", field.get("label"), views);
+            putRichTexts(result, "label", field.get("label"), views, NOTE_LENGTH);
         } else {
             putTexts(result, "label", field.get("label"), views, 200);
         }
@@ -160,6 +163,7 @@ public final class FormDefinition {
             return result;
         }
         result.put("required", field.path("required").asBoolean(false));
+        putRichTexts(result, "hint", field.get("hint"), views, HINT_LENGTH);
         if (field.hasNonNull("linkPageId") || field.hasNonNull("linkLabel")) {
             // a checkbox may link a page of the website, e.g. the terms of participation
             if (!type.equals("checkbox") || !field.hasNonNull("linkPageId")) {
@@ -309,9 +313,9 @@ public final class FormDefinition {
         };
     }
 
-    /** Formatted texts per view (a note): sanitized like the texts of pages; empty ones are dropped. */
+    /** Formatted texts per view (note, hint): sanitized like the texts of pages; empty ones are dropped. */
     private static void putRichTexts(final ObjectNode target, final String name, final JsonNode texts,
-                                     final Collection<String> views) {
+                                     final Collection<String> views, final int maxLength) {
         if (texts == null || texts.isNull()) {
             return;
         }
@@ -324,7 +328,7 @@ public final class FormDefinition {
                 throw invalid(name);
             }
             final String html = RichTextSanitizer.sanitize(entry.getValue().asText()).strip();
-            if (html.length() > NOTE_LENGTH) {
+            if (html.length() > maxLength) {
                 throw invalid(name);
             }
             if (!html.replaceAll("<[^>]*>", "").isBlank()) {

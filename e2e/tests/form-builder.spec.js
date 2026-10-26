@@ -92,6 +92,11 @@ test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
         await settings.getByLabel(/^Beschriftung/).fill('Ich akzeptiere die');
         await settings.getByLabel('Seite', { exact: true }).selectOption({ label: 'Impressum' });
         await settings.getByLabel(/^Link-Text/).fill('Teilnahmebedingungen');
+        // with a help text below (formatted, the label stays short)
+        const hint = settings.getByRole('textbox', { name: /^Hilfetext/ });
+        await hint.click();
+        await hint.pressSequentially('Gilt für alle Kurse.');
+        await expect(page.getByRole('list', { name: 'Felder dieses Schritts' }).getByText('Gilt für alle Kurse.')).toBeVisible();
 
         expect(await violations(page)).toEqual([]);
         await page.getByRole('button', { name: 'Speichern' }).click();
@@ -100,6 +105,7 @@ test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
         expect(fields[1].label.de).toMatch(/^(<p>)?<(b|strong)>Wichtig<\/(b|strong)>: bitte vorher lesen\.(<\/p>)?$/);
         expect(fields[2]).toMatchObject({ type: 'checkbox', linkLabel: { de: 'Teilnahmebedingungen' } });
         expect(fields[2].linkPageId).toBeTruthy();
+        expect(fields[2].hint.de).toMatch(/^(<p>)?Gilt für alle Kurse\.(<\/p>)?$/);
     } finally {
         await deleteForm(form.id);
     }
@@ -117,7 +123,8 @@ test.describe('on the website', () => {
                 { id: 'date', type: 'date', label: { de: 'Wunschtermin' }, required: true,
                     condition: { field: 'topic', type: 'equals', value: 'termin' } }] },
             { id: 'kontakt', title: { de: 'Ihre Kontaktdaten' }, fields: [
-                { id: 'email', type: 'email', label: { de: 'E-Mail' }, required: true, autocomplete: 'email' }] }] } });
+                { id: 'email', type: 'email', label: { de: 'E-Mail' }, required: true, autocomplete: 'email',
+                    hint: { de: '<p>Nur für die <a href="/">Antwort</a>.</p>' } }] }] } });
         page = await createPageWith(uniqueSlug(`e2e-schritte-${browserName}`), { de: { title: 'Terminanfrage' } },
             [{ type: 'form', id: 'f1', data: { form: form.id } }]);
         await publishPage(page.id);
@@ -143,6 +150,9 @@ test.describe('on the website', () => {
         await browser.getByRole('button', { name: 'Weiter' }).click();
         await expect(browser.getByText('Schritt 2 von 2')).toBeVisible();
         await expect(browser.getByRole('heading', { name: 'Ihre Kontaktdaten' })).toBeFocused();
+        // the help text describes the field, its link works
+        await expect(browser.getByLabel(/E-Mail/)).toHaveAccessibleDescription('Nur für die Antwort.');
+        await expect(browser.getByRole('link', { name: 'Antwort' })).toBeVisible();
         expect(await violations(browser)).toEqual([]);
 
         await browser.getByLabel(/E-Mail/).fill('anna@example.org');

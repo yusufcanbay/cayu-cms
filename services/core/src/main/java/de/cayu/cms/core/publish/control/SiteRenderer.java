@@ -702,6 +702,9 @@ public class SiteRenderer {
                         ? RichTextSanitizer.sanitize(this.textIn(field.get("label"), view))
                         : this.textIn(field.get("label"), view));
                 item.put("required", field.path("required").asBoolean(false));
+                // formatted hint below the label (described-by the input)
+                final String hint = field.has("hint") ? RichTextSanitizer.sanitize(this.textIn(field.get("hint"), view)) : "";
+                item.put("hint", hint.isBlank() ? null : hint);
                 final String linkPage = field.path("linkPageId").asText(null);
                 final PageView linked = linkPage == null ? null : this.pageIn(model, linkPage, view);
                 if (linked != null) {
