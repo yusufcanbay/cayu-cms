@@ -31,6 +31,8 @@ public enum FieldKind {
     MEDIA,
     /** Id of a form. */
     FORM,
+    /** Name of one of the website icons ({@link SiteIcons}). */
+    ICON,
     /** Repeated group of {@code fields}, e.g. cards, opening hours, team members. */
     LIST;
 

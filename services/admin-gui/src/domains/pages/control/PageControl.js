@@ -30,6 +30,7 @@ export const loadRevisionPreview = (id, revisionId, view) =>
     get(`/api/admin/pages/${id}/revisions/${revisionId}/preview?view=${encodeURIComponent(view)}`).then(r => r.data);
 export const restoreRevision = (id, revisionId) => post(`/api/admin/pages/${id}/revisions/${revisionId}/restore`).then(r => r.data);
 export const loadComponents = ()         => get('/api/admin/components').then(r => r.data);
+export const loadIcons      = ()         => get('/api/admin/components/icons').then(r => r.data);
 export const loadForms      = ()         => get('/api/admin/forms').then(r => r.data);
 
 export const loadPageTemplates  = ()                => get('/api/admin/page-templates').then(r => r.data);

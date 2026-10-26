@@ -2052,3 +2052,68 @@ cayu-sidebar {
         transition: none;
     }
 }
+
+/* Icons of the website (cards): the choice in a grid, the chosen one in the side panel */
+.cayu-site-icon {
+    display: inline-flex;
+}
+
+.cayu-icon-dialog {
+    max-width: 40rem;
+}
+
+.cayu-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: var(--pf-space-1);
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: var(--pf-space-1);
+}
+
+.cayu-icon-choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+}
+
+.cayu-icon-choice:hover {
+    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+}
+
+.cayu-icon-choice:focus-visible {
+    outline: var(--pf-focus-ring);
+}
+
+.cayu-icon-choice[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.cayu-icon-choice--none {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-inline: var(--pf-space-3);
+    font: var(--md-sys-typescale-label-large);
+}
+
+.cayu-icon-field {
+    align-items: center;
+}
+
+.cayu-icon-field__preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}

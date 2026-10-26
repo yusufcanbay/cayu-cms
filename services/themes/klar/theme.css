@@ -595,6 +595,25 @@ summary:focus-visible {
     border-radius: var(--md-sys-shape-corner-medium);
 }
 
+/* An icon in a round tonal container, like M3 — decoration, the title says what it is about */
+.cayu-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    width: var(--pf-space-12);
+    height: var(--pf-space-12);
+    margin-bottom: var(--pf-space-2);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.cayu-card__icon svg {
+    width: var(--pf-space-6);
+    height: var(--pf-space-6);
+}
+
 .cayu-card__title {
     font: var(--md-sys-typescale-title-medium);
     margin: 0;

@@ -11,6 +11,7 @@ import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.FieldKind;
+import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
@@ -626,6 +627,16 @@ public class SiteRenderer {
             }
             if (field.kind() == FieldKind.FORM) {
                 this.resolveForm(data, name, value.asText(), view, model);
+                return;
+            }
+            if (field.kind() == FieldKind.ICON) {
+                // the icon's SVG from the fixed set (an unknown name gives nothing)
+                final String svg = SiteIcons.svg(value.asText());
+                if (svg.isEmpty()) {
+                    data.putNull(name);
+                } else {
+                    data.put(name, svg);
+                }
                 return;
             }
             if (field.kind() != FieldKind.MEDIA) {

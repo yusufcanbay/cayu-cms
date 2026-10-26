@@ -6,6 +6,7 @@
     "items": {
       "kind": "list", "required": true, "max": 12,
       "fields": {
+        "icon": { "kind": "icon" },
         "title": { "kind": "text", "translatable": true, "required": true, "maxLength": 120 },
         "text": { "kind": "richtext", "translatable": true, "maxLength": 2000 },
         "image": { "kind": "media" },

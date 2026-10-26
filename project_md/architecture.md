@@ -107,6 +107,11 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   Menüpunkt ist eine Pille im Sekundär-Container (plus fett); Knöpfe: gefüllt (Primär) für das Wichtigste, tonal
   (Sekundär-Container) für das Nächste; große, leichte Überschriften. Auf einer Kachel nehmen gedämpfte Texte deren
   Textfarbe, Karten die hellste Fläche.
+- **Symbole** (Feldart `icon`, bisher bei Karten): 52 ausgewählte Tabler Icons (MIT, `design-system/icons/site-icons.json`,
+  erzeugt von `scripts/generate-site-icons.mjs` — nur Zeichen-Elemente und Geometrie werden übernommen). Gespeichert
+  wird nur der Name (geprüft gegen die Liste), die Website bekommt das SVG inline (`aria-hidden`, Schmuck — der Titel
+  sagt, worum es geht) im runden Sekundär-Container wie bei M3. Admin: Auswahl-Dialog als Raster benannter Knöpfe
+  (Pfeiltasten), Liste über `GET /api/admin/components/icons`.
 - **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
   mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
   gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.

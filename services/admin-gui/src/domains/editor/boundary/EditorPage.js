@@ -8,7 +8,8 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
-    loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
+    loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
+import { iconDialog } from './IconDialog.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
 import { addEntry, forSaving } from '../../menu/control/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
@@ -74,11 +75,11 @@ class EditorPage extends BaseElement {
 
     async _load() {
         try {
-            const [page, site, components, forms, media] = await Promise.all([loadPage(this.pageId), loadSite(),
-                loadComponents(), loadForms(), loadMedia()]);
+            const [page, site, components, forms, media, icons] = await Promise.all([loadPage(this.pageId), loadSite(),
+                loadComponents(), loadForms(), loadMedia(), loadIcons()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const view = page.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(page.translations)[0];
-            this._set({ loading: false, page, site, schemas, view, forms, media });
+            this._set({ loading: false, page, site, schemas, view, forms, media, icons });
             await this._refreshPreview();
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -555,6 +556,13 @@ class EditorPage extends BaseElement {
                     notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
                         .filter(notice => notice.blockId === block.id).map(notice => notice.text),
                     onChooseImage: (path) => this._chooseImage(block, path),
+                    icons: this.state.icons,
+                    onChooseIcon: async (current, choose) => {
+                        const name = await iconDialog({ icons: this.state.icons, current });
+                        if (name !== null) {
+                            choose(name || null);
+                        }
+                    },
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),
                 })}`;

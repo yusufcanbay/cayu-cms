@@ -35,8 +35,8 @@ function samples({ image, video, captions, form }) {
                 options: { imagePosition: 'right', background: 'accent' } },
         ],
         'cards': [
-            { data: { heading: de('Leistungen'), items: [card('Vorsorge'), card('Impfungen'), card('Labor')] }, options: { columns: 3, background: 'surface' } },
-            { data: { heading: de('Auf Akzentgrund'), items: [card('Hausbesuche'), card('Beratung')] }, options: { columns: 2, background: 'accent' } },
+            { data: { heading: de('Leistungen'), items: [{ ...card('Vorsorge'), icon: 'stethoscope' }, card('Impfungen'), card('Labor')] }, options: { columns: 3, background: 'surface' } },
+            { data: { heading: de('Auf Akzentgrund'), items: [{ ...card('Hausbesuche'), icon: 'home' }, card('Beratung')] }, options: { columns: 2, background: 'accent' } },
         ],
         'call-to-action': [
             { data: { heading: de('Termin gewünscht?'), text: de('Rufen Sie uns an.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'accent' } },

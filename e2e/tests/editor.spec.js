@@ -178,6 +178,33 @@ test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: brow
     }).toPass({ timeout: 3000 });
 });
 
+test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => {
+    const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } };
+    const frame = await openEditor(browserPage, { de: { title: 'Symbole' } }, [cards]);
+    await frame.locator('[data-cayu-block="cards"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
+    const panel = browserPage.getByRole('complementary');
+    await panel.getByRole('button', { name: 'Auswählen', exact: true }).first().click();
+
+    // a grid of named icons; arrow keys move, Enter chooses
+    const dialog = browserPage.getByRole('dialog', { name: 'Symbol wählen' });
+    await expect(dialog.getByRole('button', { name: 'Stethoskop' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Stethoskop' }).focus();
+    await browserPage.keyboard.press('ArrowRight');
+    await expect(dialog.getByRole('button', { name: 'Herzschlag' })).toBeFocused();
+    await browserPage.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(panel.getByRole('img', { name: 'Herzschlag' })).toBeVisible();
+    await saved(browserPage);
+    expect((await loadPage(page.id)).content.blocks[0].data.items[0].icon).toBe('heartbeat');
+    await expect(frame.locator('.cayu-card__icon svg')).toBeVisible();
+
+    // and removed again
+    await panel.locator('.cayu-icon-field').getByRole('button', { name: 'Entfernen', exact: true }).click();
+    await saved(browserPage);
+    expect((await loadPage(page.id)).content.blocks[0].data.items[0].icon ?? null).toBeNull();
+});
+
 test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Neuigkeiten' } },
         [{ type: 'latest-posts', id: 'news', data: { heading: { de: 'Aktuelles' } } }]);

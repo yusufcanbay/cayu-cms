@@ -104,6 +104,22 @@ class ThemeKlarTest {
     }
 
     @Test
+    void cardsShowAnIconFromTheFixedSetOnly() throws IOException {
+        final String html = this.publishPage("klar-symbole", List.of(Map.of("type", "cards", "id", "c1", "data", Map.of(
+                "items", List.of(Map.of("icon", "stethoscope", "title", Map.of("de", "Vorsorge")))))));
+        // inline SVG (nothing loaded from elsewhere), decoration only
+        assertThat(html).contains("<span class=\"cayu-card__icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"")
+                .contains("aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 4h-1");
+
+        // a name outside the set (or anything else) is refused
+        given().contentType(ContentType.JSON).body(this.pageBody("klar-symbol-falsch", List.of(Map.of("type", "cards", "id", "c1",
+                        "data", Map.of("items", List.of(Map.of("icon", "<svg onload=alert(1)>", "title", Map.of("de", "X"))))))))
+                .when().post(PAGES).then().statusCode(400);
+        given().when().get("/api/admin/components/icons").then().statusCode(200)
+                .body("size()", org.hamcrest.Matchers.is(52)).body("phone", org.hamcrest.Matchers.startsWith("<path d="));
+    }
+
+    @Test
     void openingHoursUseTranslatedDayNamesAndTable() throws IOException {
         final List<Map<String, Object>> blocks = List.of(Map.of("type", "opening-hours", "id", "o1", "data", Map.of(
                 "heading", Map.of("de", "Sprechzeiten", "en", "Opening hours"),

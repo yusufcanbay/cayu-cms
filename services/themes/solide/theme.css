@@ -101,7 +101,8 @@
 .cayu-nav__toggle,
 .cayu-nav__link,
 .cayu-nav__sub-list,
-.cayu-faq__item {
+.cayu-faq__item,
+.cayu-card__icon {
     border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
