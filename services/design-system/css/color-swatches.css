@@ -13,3 +13,31 @@
 .cayu-swatch--teal { --cayu-swatch-color: #00796b; }
 .cayu-swatch--cyan { --cayu-swatch-color: #0097a7; }
 .cayu-swatch--slate { --cayu-swatch-color: #546e7a; }
+.cayu-scheme--blue-calm { --cayu-scheme-1: #435e91; --cayu-scheme-2: #dbe2f9; --cayu-scheme-3: #fbd7fc; }
+.cayu-scheme--blue-vivid { --cayu-scheme-1: #005bc0; --cayu-scheme-2: #dfe0ff; --cayu-scheme-3: #e7deff; }
+.cayu-scheme--indigo-calm { --cayu-scheme-1: #515b92; --cayu-scheme-2: #e0e1f9; --cayu-scheme-3: #ffd7f1; }
+.cayu-scheme--indigo-vivid { --cayu-scheme-1: #1242ff; --cayu-scheme-2: #e6deff; --cayu-scheme-3: #efdbff; }
+.cayu-scheme--violet-calm { --cayu-scheme-1: #65558f; --cayu-scheme-2: #e8def8; --cayu-scheme-3: #ffd9e3; }
+.cayu-scheme--violet-vivid { --cayu-scheme-1: #6f19ff; --cayu-scheme-2: #f3daff; --cayu-scheme-3: #ffd6fc; }
+.cayu-scheme--purple-calm { --cayu-scheme-1: #794f81; --cayu-scheme-2: #f3dbf2; --cayu-scheme-3: #ffdad6; }
+.cayu-scheme--purple-vivid { --cayu-scheme-1: #9e00c3; --cayu-scheme-2: #ffd7f3; --cayu-scheme-3: #ffd8e8; }
+.cayu-scheme--pink-calm { --cayu-scheme-1: #8d4a5a; --cayu-scheme-2: #ffd9df; --cayu-scheme-3: #ffdcbd; }
+.cayu-scheme--pink-vivid { --cayu-scheme-1: #bb0055; --cayu-scheme-2: #ffdad6; --cayu-scheme-3: #ffdbce; }
+.cayu-scheme--red-calm { --cayu-scheme-1: #904a42; --cayu-scheme-2: #ffdad5; --cayu-scheme-3: #fcdfa6; }
+.cayu-scheme--red-vivid { --cayu-scheme-1: #c0000a; --cayu-scheme-2: #ffdbcc; --cayu-scheme-3: #ffdcc1; }
+.cayu-scheme--orange-calm { --cayu-scheme-1: #8c4f26; --cayu-scheme-2: #ffdbc8; --cayu-scheme-3: #e8e5ac; }
+.cayu-scheme--orange-vivid { --cayu-scheme-1: #994700; --cayu-scheme-2: #ffdcbd; --cayu-scheme-3: #ffdeaa; }
+.cayu-scheme--amber-calm { --cayu-scheme-1: #855317; --cayu-scheme-2: #feddbe; --cayu-scheme-3: #dbe8b5; }
+.cayu-scheme--amber-vivid { --cayu-scheme-1: #8a5100; --cayu-scheme-2: #ffddb2; --cayu-scheme-3: #ffdfa0; }
+.cayu-scheme--brown-calm { --cayu-scheme-1: #8f4c33; --cayu-scheme-2: #ffdbcf; --cayu-scheme-3: #f2e2a8; }
+.cayu-scheme--brown-vivid { --cayu-scheme-1: #a83900; --cayu-scheme-2: #ffdcc4; --cayu-scheme-3: #ffddb4; }
+.cayu-scheme--olive-calm { --cayu-scheme-1: #586420; --cayu-scheme-2: #e2e5c2; --cayu-scheme-3: #bdecdf; }
+.cayu-scheme--olive-vivid { --cayu-scheme-1: #566500; --cayu-scheme-2: #d6e9ba; --cayu-scheme-3: #c2eeb9; }
+.cayu-scheme--green-calm { --cayu-scheme-1: #3c6939; --cayu-scheme-2: #d6e8ce; --cayu-scheme-3: #bcebf0; }
+.cayu-scheme--green-vivid { --cayu-scheme-1: #006e1b; --cayu-scheme-2: #c4ecd0; --cayu-scheme-3: #acf0da; }
+.cayu-scheme--teal-calm { --cayu-scheme-1: #006b5e; --cayu-scheme-2: #cde8e1; --cayu-scheme-3: #cae6ff; }
+.cayu-scheme--teal-vivid { --cayu-scheme-1: #006b5e; --cayu-scheme-2: #bcebee; --cayu-scheme-3: #aeecff; }
+.cayu-scheme--cyan-calm { --cayu-scheme-1: #006874; --cayu-scheme-2: #cde7ec; --cayu-scheme-3: #dae2ff; }
+.cayu-scheme--cyan-vivid { --cayu-scheme-1: #006874; --cayu-scheme-2: #c1e8fc; --cayu-scheme-3: #cbe6ff; }
+.cayu-scheme--slate-calm { --cayu-scheme-1: #0e6681; --cayu-scheme-2: #cfe6f2; --cayu-scheme-3: #e2dfff; }
+.cayu-scheme--slate-vivid { --cayu-scheme-1: #006782; --cayu-scheme-2: #cce5ff; --cayu-scheme-3: #d6e3ff; }

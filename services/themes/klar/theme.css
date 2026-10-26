@@ -1,6 +1,9 @@
 /*
  * Theme "Klar" — calm, clear, high contrast. Only design-system tokens, no fixed colours or font sizes.
- * Colour pairs follow M3 roles (container + on-container) so text contrast stays WCAG AA.
+ * Follows the logic of Material 3 (m3.material.io): areas are set apart by tonal surfaces instead of lines, colour
+ * comes in containers (primary container for main tiles, tertiary container as accent, secondary container for the
+ * current menu entry and tonal buttons), shapes are round, the filled primary button is the one strong colour.
+ * Colour pairs follow M3 roles (container + on-container), so text contrast stays WCAG AA (checked per palette).
  */
 
 *,
@@ -67,7 +70,6 @@ summary:focus-visible {
 
 .cayu-header {
     background: var(--md-sys-color-surface-container);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .cayu-header__inner {
@@ -113,7 +115,7 @@ summary:focus-visible {
 .cayu-nav__list {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pf-space-4);
+    gap: var(--pf-space-1);
 }
 
 .cayu-nav__link {
@@ -121,18 +123,25 @@ summary:focus-visible {
     font: var(--md-sys-typescale-label-large);
     color: var(--md-sys-color-on-surface);
     text-decoration: none;
-    padding-block: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-full);
 }
 
+.cayu-nav__link:hover {
+    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+}
+
+/* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone */
 .cayu-nav__link[aria-current="page"] {
-    color: var(--md-sys-color-primary);
-    text-decoration: underline;
-    text-underline-offset: var(--pf-space-1);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 700;
 }
 
 /* The main entry above the current page (it is in its sub entries) */
 .cayu-nav__link--section {
     color: var(--md-sys-color-primary);
+    font-weight: 700;
 }
 
 /* Sub entries: the arrow next to a main entry opens them — <details>, works without JavaScript; with the same name
@@ -187,11 +196,10 @@ summary:focus-visible {
     gap: var(--pf-space-1);
     min-width: 14rem;
     margin: 0;
-    padding: var(--pf-space-2) var(--pf-space-4);
+    padding: var(--pf-space-2);
     list-style: none;
     background: var(--md-sys-color-surface-container);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
     box-shadow: var(--md-sys-elevation-level2);
 }
 
@@ -311,8 +319,6 @@ summary:focus-visible {
         top: 0;
         height: 100vh;
         overflow-y: auto;
-        border-bottom: 0;
-        border-right: 1px solid var(--md-sys-color-outline-variant);
     }
 
     .cayu-nav-side .cayu-header__inner {
@@ -374,7 +380,7 @@ summary:focus-visible {
 }
 
 .cayu-page-title {
-    font: var(--md-sys-typescale-headline-large);
+    font: var(--md-sys-typescale-display-small);
     margin: 0 0 var(--pf-space-2);
 }
 
@@ -389,18 +395,43 @@ summary:focus-visible {
     color: var(--md-sys-color-on-surface);
 }
 
+/* Coloured backgrounds are M3 tiles: a container colour, rounded, a little apart from the edge and each other */
 .cayu-bg-accent {
-    background: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface);
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
 }
 
 .cayu-bg-primary {
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
 }
 
-.cayu-bg-primary a {
-    color: var(--md-sys-color-on-primary);
+.cayu-bg-accent,
+.cayu-bg-primary {
+    width: calc(100% - 2 * var(--pf-space-2));
+    max-width: calc(72rem + 2 * var(--pf-space-4));
+    margin: var(--pf-space-2) auto;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+}
+
+.cayu-bg-accent a:not(.cayu-button) {
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+.cayu-bg-primary a:not(.cayu-button) {
+    color: var(--md-sys-color-on-primary-container);
+}
+
+/* subdued texts (role, author, caption …) take the text colour of the tile — on-surface-variant is for surfaces */
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-image__caption,
+    .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-video__title, .cayu-form__required,
+    .cayu-form__hint, .cayu-map__credit) {
+    color: inherit;
+}
+
+/* cards on a tile: the lightest surface, so they stand out */
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-card, .cayu-post, .cayu-faq__item) {
+    background: var(--md-sys-color-surface-container-lowest);
 }
 
 .cayu-align-left {
@@ -412,8 +443,8 @@ summary:focus-visible {
 }
 
 .cayu-heading {
-    font: var(--md-sys-typescale-headline-small);
-    margin: 0 0 var(--pf-space-3);
+    font: var(--md-sys-typescale-headline-medium);
+    margin: 0 0 var(--pf-space-4);
 }
 
 /* A heading belongs to the block below it */
@@ -447,7 +478,7 @@ summary:focus-visible {
 .cayu-image img {
     display: block;
     width: 100%;
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 .cayu-image--normal {
@@ -473,7 +504,7 @@ summary:focus-visible {
 
 .cayu-text-image__image {
     width: 100%;
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 @media (min-width: 48rem) {
@@ -513,20 +544,20 @@ summary:focus-visible {
     }
 }
 
+/* M3 filled card: a tonal surface, no line, no shadow */
 .cayu-card {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-2);
-    padding: var(--pf-space-4);
-    background: var(--md-sys-color-surface-container-lowest);
+    padding: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 .cayu-card__image {
     width: 100%;
-    border-radius: var(--md-sys-shape-corner-small);
+    border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .cayu-card__title {
@@ -552,20 +583,27 @@ summary:focus-visible {
     text-decoration: none;
 }
 
+/* M3 button hierarchy: filled (primary) for the main action, tonal (secondary container) for the next one */
 .cayu-button--primary {
     background: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-primary);
 }
 
 .cayu-button--secondary {
-    border: 1px solid var(--md-sys-color-outline);
-    color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
 }
 
+/* on a coloured tile the filled primary button is the strong one */
 .cayu-button--inverse,
 .cayu-bg-primary .cayu-button--inverse {
-    background: var(--md-sys-color-on-primary);
-    color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+/* M3 state layer: a little of the text colour over the button */
+.cayu-button:hover {
+    background-image: linear-gradient(color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent) 0 0);
 }
 
 .cayu-button:focus-visible {
@@ -595,6 +633,12 @@ summary:focus-visible {
     margin: 0 0 var(--pf-space-4);
 }
 
+@media (min-width: 48rem) {
+    .cayu-hero__heading {
+        font: var(--md-sys-typescale-display-medium);
+    }
+}
+
 .cayu-hero__lead {
     font: var(--md-sys-typescale-title-large);
     margin: 0 0 var(--pf-space-6);
@@ -602,7 +646,7 @@ summary:focus-visible {
 
 .cayu-hero__image {
     width: 100%;
-    border-radius: var(--md-sys-shape-corner-large);
+    border-radius: var(--md-sys-shape-corner-extra-large);
 }
 
 /* Opening hours */
@@ -686,7 +730,7 @@ summary:focus-visible {
     width: 100%;
     padding: var(--pf-space-3);
     border: 1px solid var(--md-sys-color-outline);
-    border-radius: var(--md-sys-shape-corner-small);
+    border-radius: var(--md-sys-shape-corner-extra-small);
     background: var(--md-sys-color-surface-container-lowest);
     color: var(--md-sys-color-on-surface);
     font: var(--md-sys-typescale-body-large);
@@ -852,14 +896,18 @@ summary:focus-visible {
     margin: var(--pf-space-2) 0 0;
 }
 
-/* FAQ: <details> opens without JavaScript */
+/* FAQ: <details> opens without JavaScript; each question a tonal surface, no lines */
 .cayu-faq {
     max-width: 48rem;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
+    display: grid;
+    gap: var(--pf-space-2);
 }
 
 .cayu-faq__item {
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    padding-inline: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 .cayu-faq__question {
@@ -956,7 +1004,7 @@ summary:focus-visible {
 
 .cayu-gallery__link {
     display: block;
-    border-radius: var(--md-sys-shape-corner-small);
+    border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .cayu-gallery__image {
@@ -964,7 +1012,7 @@ summary:focus-visible {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: var(--md-sys-shape-corner-small);
+    border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .cayu-gallery__caption {
@@ -1011,11 +1059,10 @@ summary:focus-visible {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-1);
-    padding: var(--pf-space-4);
-    background: var(--md-sys-color-surface-container-lowest);
+    padding: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 .cayu-post__title {
@@ -1052,7 +1099,7 @@ summary:focus-visible {
     width: 100%;
     aspect-ratio: 16 / 9;
     background: var(--md-sys-color-surface-container-highest);
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 .cayu-video__title {
@@ -1086,7 +1133,7 @@ summary:focus-visible {
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
 .cayu-map__caption {
@@ -1125,7 +1172,6 @@ summary:focus-visible {
 .cayu-footer {
     padding-block: var(--pf-space-6);
     background: var(--md-sys-color-surface-container);
-    border-top: 1px solid var(--md-sys-color-outline-variant);
     font: var(--md-sys-typescale-body-medium);
 }
 

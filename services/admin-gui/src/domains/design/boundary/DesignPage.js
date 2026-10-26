@@ -7,6 +7,7 @@ import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign 
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
+const SCHEMES = ['calm', 'vivid'];
 const CORNERS = ['rounded', 'soft', 'square'];
 const FONTS = ['roboto', 'system'];
 
@@ -122,6 +123,19 @@ class DesignPage extends BaseElement {
                                     <span class="cayu-swatch__dot cayu-swatch--${color}" aria-hidden="true"></span>
                                     <span class="cayu-swatch__name">${get(`colors.${color}`)}</span>
                                 </label>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.scheme')}</legend>
+                        <p class="pf-field__hint">${get('design.schemeHint')}</p>
+                        <div class="cayu-choices">
+                            ${this._radios('scheme', SCHEMES, design.scheme ?? 'calm', (scheme) => html`
+                                <span class="cayu-scheme-sketch cayu-scheme--${design.color}-${scheme}" aria-hidden="true">
+                                    <span></span><span></span><span></span>
+                                </span>
+                                <span class="cayu-choice__label">${get(`design.schemes.${scheme}.name`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.schemes.${scheme}.description`)}</span>`)}
                         </div>
                     </fieldset>
 

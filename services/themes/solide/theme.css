@@ -1,6 +1,7 @@
 /*
- * Theme "Solide" — factual and modern, for trades and small companies. Builds on "klar" and says only what differs:
- * dark header and footer, straight edges and clear lines, strong headings, a bar in the main colour as accent.
+ * Theme "Solide" — factual and modern, for trades and small companies. Builds on "klar" (Material 3 logic) and says
+ * only what differs: dark header and footer (M3 inverse surface), straight edges, strong headings, a bar in the main
+ * colour as accent.
  * Only design-system tokens and M3 colour pairs (inverse surface + inverse on-surface), so text contrast stays
  * WCAG AA in every palette.
  */
@@ -21,11 +22,15 @@
     color: var(--md-sys-color-inverse-on-surface);
 }
 
-.cayu-header .cayu-nav__link[aria-current="page"],
 .cayu-header .cayu-nav__link--section,
 .cayu-header .cayu-search-link[aria-current="page"],
 .cayu-header .cayu-languages__link[aria-current="true"] {
     color: var(--md-sys-color-inverse-primary);
+}
+
+/* the current page keeps the M3 active indicator (pill) — its text in the matching container colour */
+.cayu-header .cayu-nav__link[aria-current="page"] {
+    color: var(--md-sys-color-on-secondary-container);
 }
 
 /* the open sub entries stay on the dark header colour */
@@ -79,15 +84,19 @@
     background: var(--md-sys-color-primary);
 }
 
-.cayu-bg-accent {
-    background: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
+/* tiles with straight edges */
+.cayu-bg-accent,
+.cayu-bg-primary {
+    border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
-/* Straight edges: buttons, cards, images */
+/* Straight edges: buttons, menu, cards, images */
 .cayu-button,
 .cayu-easy-link,
-.cayu-nav__toggle {
+.cayu-nav__toggle,
+.cayu-nav__link,
+.cayu-nav__sub-list,
+.cayu-faq__item {
     border-radius: var(--md-sys-shape-corner-extra-small);
 }
 

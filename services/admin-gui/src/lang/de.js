@@ -350,6 +350,12 @@ export default {
         saved:            'Die Einstellungen sind gespeichert.',
     },
     design: {
+        scheme:     'Farbwirkung',
+        schemeHint: 'Beide nach den Regeln von Material 3: Aus der Farbe entstehen passende Töne für Flächen, Knöpfe und Akzente.',
+        schemes: {
+            calm:  { name: 'Ruhig', description: 'Gedämpfte Hauptfarbe, sanfte Pastellflächen — der Standard von Material 3.' },
+            vivid: { name: 'Lebendig', description: 'Kräftigere Hauptfarbe und lebhaftere Akzente im selben Farbton.' },
+        },
         title:       'Design',
         subtitle:    'So sieht Ihre Website aus. Alle Farben sind auf gute Lesbarkeit geprüft.',
         theme:       'Stil',

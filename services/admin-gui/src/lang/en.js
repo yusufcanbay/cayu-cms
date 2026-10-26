@@ -350,6 +350,12 @@ export default {
         saved:            'The settings are saved.',
     },
     design: {
+        scheme:     'Colour mood',
+        schemeHint: 'Both follow the rules of Material 3: the colour gives matching tones for surfaces, buttons and accents.',
+        schemes: {
+            calm:  { name: 'Calm', description: 'Muted main colour, soft pastel surfaces — the Material 3 default.' },
+            vivid: { name: 'Vivid', description: 'Stronger main colour and livelier accents in the same hue.' },
+        },
         title:       'Design',
         subtitle:    'This is how your website looks. All colours are checked for good readability.',
         theme:       'Style',

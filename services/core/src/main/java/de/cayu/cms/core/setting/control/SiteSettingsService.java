@@ -107,9 +107,10 @@ public class SiteSettingsService {
     /** Palette and theme must exist; a logo must be an uploaded image. */
     @WithTransaction
     public Uni<DesignDto> saveDesign(final DesignDto given) {
-        // without a theme: the default one
-        final DesignDto dto = given.theme() != null ? given : new DesignDto(given.color(), given.corners(), given.font(),
-                given.nav(), given.logoId(), given.showName(), ThemeRegistry.DEFAULT_THEME);
+        // without a theme or colour variant: the default ones
+        final DesignDto dto = new DesignDto(given.color(), given.scheme() != null ? given.scheme() : DesignDto.DEFAULT.scheme(),
+                given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
+                given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME);
         if (!paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
         }
@@ -143,6 +144,7 @@ public class SiteSettingsService {
         }
         return new DesignDto(
                 paletteExists(color) ? color : fallback.color(),
+                this.choice(value, "scheme", "^(calm|vivid)$", fallback.scheme()),
                 this.choice(value, "corners", "^(rounded|soft|square)$", fallback.corners()),
                 this.choice(value, "font", "^(roboto|system)$", fallback.font()),
                 this.choice(value, "nav", "^(top|centered|side|hamburger)$", fallback.nav()),

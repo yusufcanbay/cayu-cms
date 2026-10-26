@@ -899,6 +899,23 @@ cayu-sidebar {
     background: var(--md-sys-color-surface);
 }
 
+/* Colour mood: three colours of the variant (main colour, secondary and tertiary container) */
+.cayu-scheme-sketch {
+    display: flex;
+    gap: var(--pf-space-1);
+}
+
+.cayu-scheme-sketch > span {
+    width: var(--pf-space-6);
+    height: var(--pf-space-6);
+    border-radius: 50%;
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-scheme-sketch > span:nth-child(1) { background: var(--cayu-scheme-1); }
+.cayu-scheme-sketch > span:nth-child(2) { background: var(--cayu-scheme-2); }
+.cayu-scheme-sketch > span:nth-child(3) { background: var(--cayu-scheme-3); }
+
 /* Colour swatches: native radios, the dot gets its colour from color-swatches.css */
 .cayu-swatches {
     display: grid;

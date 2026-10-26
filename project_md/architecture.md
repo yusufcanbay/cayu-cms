@@ -101,10 +101,17 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   läuft ohne JS über `<details>`, ebenso die Unterpunkte im Hauptmenü: Hauptpunkt bleibt Link, daneben ein Pfeil
   (`<summary aria-label="Untermenü …">`), gleicher `name` → nur eins offen. Hauptpunkt über der aktuellen Seite
   bekommt `cayu-nav__link--section`; seitliche Navigation und Handy zeigen die Unterpunkte eingerückt.
-- **Klar** (ruhig, klare Linien — alle Komponenten), **Sanft** (warm: weiche Flächen, runde Formen, Serifen-
-  Überschriften aus dem System, Karten mit Schatten) und **Solide** (sachlich: dunkler Kopf und Fuß, gerade Kanten,
-  Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.
-- E2E prüft jedes Theme mit jeder der 14 Paletten und allen Komponenten (axe, auch Handy mit offenem Menü).
+- Alle Themes folgen der **Logik von Material 3** (wie m3.material.io): Bereiche heben sich durch Tonflächen ab statt
+  durch Linien (Karten/FAQ = `surface-container-low`, keine Rahmen); Farbe kommt in Containern — Hintergrund
+  „Hauptfarbe“ = Primär-Container, „Akzent“ = Tertiär-Container, beide als abgerundete Kacheln; der aktuelle
+  Menüpunkt ist eine Pille im Sekundär-Container (plus fett); Knöpfe: gefüllt (Primär) für das Wichtigste, tonal
+  (Sekundär-Container) für das Nächste; große, leichte Überschriften. Auf einer Kachel nehmen gedämpfte Texte deren
+  Textfarbe, Karten die hellste Fläche.
+- **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
+  mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
+  gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.
+- E2E prüft jedes Theme mit jeder der 14 Farben in beiden Farbwirkungen und allen Komponenten (axe, auch Handy mit
+  offenem Menü).
 
 ### services/design-system
 
@@ -316,11 +323,14 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 
 ### Design (`setting` + Generator)
 
-- Einstellung `design = {"color", "corners", "font", "nav", "logoId", "showName"}`; jeder fehlende oder kaputte
-  Wert fällt einzeln auf den Standard zurück (blau, rund, Roboto, oben, ohne Logo).
-- **Farbpaletten**: `services/design-system/scripts/generate-site-colors.mjs` erzeugt aus 14 Grundfarben je ein
-  komplettes M3-Farbschema (`design-system/css/colors/<key>.css`, `index.json`) und **prüft alle Farbpaare,
-  die die Themes verwenden, auf WCAG AA** — fällt eine durch, bricht das Skript ab. Die Website bekommt fertiges
+- Einstellung `design = {"color", "scheme", "corners", "font", "nav", "logoId", "showName", "theme"}`; jeder fehlende
+  oder kaputte Wert fällt einzeln auf den Standard zurück (blau, ruhig, rund, Roboto, oben, ohne Logo, Klar).
+- **Farbpaletten** nach Material 3: `services/design-system/scripts/generate-site-colors.mjs` erzeugt aus 14
+  Grundfarben je zwei komplette M3-Farbschemata — „Ruhig“ = M3 Tonal Spot (`colors/<key>.css`, der M3-Standard:
+  gedämpfte Hauptfarbe, Pastell-Container) und „Lebendig“ = M3 Vibrant (`colors/<key>-vivid.css`, kräftiger, gleicher
+  Farbton; „Expressive“ wäre unbrauchbar, es dreht den Farbton — aus Blau würde Grün) — und **prüft alle Farbpaare,
+  die die Themes verwenden, auf WCAG AA** — fällt eine durch, bricht das Skript ab. Bibliothek:
+  `@material/material-color-utilities` 0.4.0 (gebündelt in `design-system/js/libs`). Die Website bekommt fertiges
   CSS, kein JavaScript. Für die Farbfelder im Admin entsteht `color-swatches.css` (Klassen statt Inline-Styles).
 - Generator schreibt `assets/design.css` = Palette + Ecken (rund/leicht/eckig) + Schrift (Roboto/System);
   `<body class="cayu-nav-<variante>">` steuert die Navigation (oben, oben zentriert, seitlich links ab 64rem,

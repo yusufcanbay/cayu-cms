@@ -12,6 +12,7 @@ test.describe.configure({ mode: 'serial' });
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const THEMES = ['klar', 'sanft', 'solide'];
+const SCHEMES = ['calm', 'vivid'];
 const PALETTES = ['blue', 'indigo', 'violet', 'purple', 'pink', 'red', 'orange', 'amber', 'brown', 'olive', 'green', 'teal', 'cyan', 'slate'];
 
 test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) => {
@@ -254,15 +255,19 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
         const found = {};
         for (const theme of THEMES) {
             const primaries = new Set();
-            for (const color of PALETTES) {
-                await saveDesign({ ...before, theme, color });
-                await page.goto(setup.path);
-                await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
-                primaries.add(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim()));
-                found[`${theme}/${color}`] = await violations(page);
+            // both colour moods: calm (M3 Tonal Spot) and vivid (M3 Vibrant)
+            for (const scheme of SCHEMES) {
+                for (const color of PALETTES) {
+                    await saveDesign({ ...before, theme, color, scheme });
+                    await page.goto(setup.path);
+                    await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
+                    primaries.add(await page.evaluate(() => ['primary', 'secondary-container', 'tertiary-container']
+                        .map(role => getComputedStyle(document.body).getPropertyValue(`--md-sys-color-${role}`).trim()).join(' ')));
+                    found[`${theme}/${scheme}/${color}`] = await violations(page);
+                }
             }
             // guard: the browser really showed each palette (not a cached stylesheet)
-            expect(primaries.size, theme).toBe(PALETTES.length);
+            expect(primaries.size, theme).toBe(PALETTES.length * SCHEMES.length);
 
             // on the phone, with the menu open (the header looks different in every theme)
             await page.setViewportSize({ width: 390, height: 844 });
@@ -273,7 +278,7 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
         }
         const expected = {};
         THEMES.forEach(theme => {
-            PALETTES.forEach(color => { expected[`${theme}/${color}`] = []; });
+            SCHEMES.forEach(scheme => PALETTES.forEach(color => { expected[`${theme}/${scheme}/${color}`] = []; }));
             expected[`${theme}/phone`] = [];
         });
         expect(found).toEqual(expected);
@@ -294,6 +299,25 @@ test('designPageDoesNotScrollAsAWhole', async ({ page }) => {
     await page.goto('/admin/design');
     await expect(page.locator('.cayu-design__frame')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800);
+});
+
+test('colourMoodIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) => {
+    const before = await loadDesign();
+    try {
+        await saveDesign({ ...before, color: 'blue', scheme: 'calm' });
+        await page.goto('/admin/design');
+        await expect(page.getByRole('radio', { name: /^Ruhig/ })).toBeChecked();
+        await page.locator('label', { hasText: 'Lebendig' }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        expect((await loadDesign()).scheme).toBe('vivid');
+        // the vivid blue of M3 Vibrant reaches the website
+        const css = await (await request.get('/assets/design.css')).text();
+        expect(css).toContain('M3 Vibrant');
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveDesign(before);
+    }
 });
 
 test('themeIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) => {
