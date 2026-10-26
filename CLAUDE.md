@@ -73,6 +73,9 @@ CaYuCms/
 - `this.` für alle Instanzmethoden/-felder
 - `final` für alle Object-Parameter
 - Immer `if () {}` mit Klammern
+- Keine Aufrufe als Argumente verschachteln: Zwischenergebnis in eine benannte Variable, dann die Variable übergeben
+  (`final Uni<SiteModel> loaded = this.loader.load(run); return this.onWorker(loaded, …);`); längere Lambdas → eigene
+  Methode (`this::renderPreview`)
 - camelCase für alle Methodennamen (auch Tests)
 - Kommentare auf Englisch, Doku auf Deutsch
 - Keine inline styles im Frontend — immer CSS-Klassen

@@ -35,24 +35,32 @@ public class SiteGenerator {
     SiteWriter siteWriter;
 
     public Uni<Void> generate() {
-        return this.onWorker(this.siteModelLoader.load(this.sequence.incrementAndGet()), model -> {
-                    this.renderAndWrite(model);
-                    return model;
-                })
+        // each run gets a number, so an older run never overwrites a newer website
+        final long run = this.sequence.incrementAndGet();
+        final Uni<SiteModel> loaded = this.siteModelLoader.load(run);
+        final Uni<Boolean> written = this.onWorker(loaded, this::renderAndWrite);
+        return written
                 .onFailure().transform(SiteGenerationException::new)
                 .replaceWithVoid();
     }
 
     /** HTML of a page draft as the editor shows it; null if the page does not exist. */
     public Uni<String> preview(final UUID pageId, final String view) {
-        return this.onWorker(this.siteModelLoader.loadPreview(pageId, view),
-                preview -> preview == null ? null : this.siteRenderer.renderPreview(preview.model(), preview.page()));
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);
+        return this.onWorker(loaded, this::renderPreview);
     }
 
     /** HTML of an earlier revision of a page, shown read-only in the editor; null if it has no such view. */
     public Uni<String> revisionPreview(final UUID pageId, final UUID revisionId, final String view) {
-        return this.onWorker(this.siteModelLoader.loadRevisionPreview(pageId, revisionId, view),
-                preview -> preview == null ? null : this.siteRenderer.renderPreview(preview.model(), preview.page()));
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadRevisionPreview(pageId, revisionId, view);
+        return this.onWorker(loaded, this::renderPreview);
+    }
+
+    private String renderPreview(final SiteModelLoader.Preview preview) {
+        if (preview == null) {
+            return null;
+        }
+        return this.siteRenderer.renderPreview(preview.model(), preview.page());
     }
 
     /**
@@ -60,17 +68,25 @@ public class SiteGenerator {
      * thread: a request's database session lives there, and Hibernate Reactive refuses to use it anywhere else.
      */
     private <T, R> Uni<R> onWorker(final Uni<T> loaded, final Function<T, R> work) {
+        final Uni<R> done = loaded
+                .emitOn(Infrastructure.getDefaultWorkerPool())
+                .map(work);
         final Context context = Vertx.currentContext();
-        final Uni<R> done = loaded.emitOn(Infrastructure.getDefaultWorkerPool()).map(work);
-        return context == null ? done : done.emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
+        if (context == null) {
+            return done;
+        }
+        return done.emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
     }
 
-    private synchronized void renderAndWrite(final SiteModel model) {
+    /** Whether the website was written (false: a newer state was already written, this one is skipped). */
+    private synchronized boolean renderAndWrite(final SiteModel model) {
         if (model.sequence() < this.lastWritten) {
             Log.debugf("generation %d skipped, newer state %d already written", model.sequence(), this.lastWritten);
-            return;
+            return false;
         }
-        this.siteWriter.write(this.siteRenderer.render(model));
+        final SiteFiles files = this.siteRenderer.render(model);
+        this.siteWriter.write(files);
         this.lastWritten = model.sequence();
+        return true;
     }
 }
