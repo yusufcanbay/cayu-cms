@@ -34,9 +34,14 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;
     }
 
-    /** An entry of the main menu (its place in the saved menu): in the editor it offers to add a sub page. */
-    public RawString menu(final Integer position) {
-        return this.active ? new RawString(" data-cayu-menu=\"" + position + "\"") : NONE;
+    /** A menu (MAIN, FOOTER): the editor edits the entry of the open page in it beside the page. */
+    public RawString menu(final String menu) {
+        return this.active ? new RawString(" data-cayu-menu=\"" + menu + "\"") : NONE;
+    }
+
+    /** A menu entry leading to a page: in the editor a click opens that page. */
+    public RawString menuLink(final String pageId) {
+        return this.active && pageId != null ? new RawString(" data-cayu-page=\"" + pageId + "\"") : NONE;
     }
 
     /** Field of a list item, e.g. {@code items[2].title}. */

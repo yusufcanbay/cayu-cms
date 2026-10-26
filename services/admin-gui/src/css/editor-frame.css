@@ -113,6 +113,12 @@
     outline: 1px solid var(--md-sys-color-outline-variant);
 }
 
+/* The menu entry of the open page: a click edits it beside the page */
+.cayu-edit-menu-entry {
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+}
+
 /* Posts of a list are edited in the post itself: their link opens it */
 a[data-cayu-post]:hover {
     outline: 1px solid var(--md-sys-color-outline-variant);

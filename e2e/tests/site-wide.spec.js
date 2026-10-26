@@ -181,6 +181,9 @@ test('subPagesOpenWithTheArrowNextToTheirMainEntry', async ({ page }) => {
 test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {
     const before = await loadMenu('MAIN');
     try {
+        // from the demo's menu (whatever else was added meanwhile)
+        const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
+        await saveMenu('MAIN', before.filter(entry => demo.includes(entry.labels.de)));
         await page.goto('/admin/menu');
         const main = page.getByRole('region', { name: 'Hauptmenü' });
         await expect(main.getByText('Unterpunkt von „Leistungen“')).toHaveCount(2);
@@ -197,32 +200,51 @@ test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {
     }
 });
 
-test('subPageIsAddedFromTheMenuInTheEditor', async ({ page }) => {
+test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async ({ page }) => {
     const before = await loadMenu('MAIN');
     const title = `E2E Unterseite ${uniqueSlug('u')}`;
     try {
         await page.goto('/admin/pages');
-        await page.getByRole('link', { name: 'Kontakt', exact: true }).click();
+        await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
         const frame = page.frameLocator('.cayu-editor__frame');
-        await frame.getByRole('link', { name: /^Menüpunkt „Leistungen“/ }).first().click();
-        const choice = page.getByRole('dialog', { name: 'Menüpunkt „Leistungen“' });
-        await choice.getByRole('button', { name: 'Unterseite zu „Leistungen“' }).click();
+        const menu = frame.getByRole('navigation', { name: 'Hauptmenü' });
 
+        // the entry of this page: its settings beside the page
+        await menu.getByRole('link', { name: 'Menüpunkt „Leistungen“ bearbeiten' }).first().click();
+        const panel = page.getByRole('complementary');
+        await expect(panel.getByRole('heading', { name: 'Menüpunkt „Leistungen“' })).toBeVisible();
+        await expect(panel.getByRole('listitem')).toHaveText([/Impfungen/, /Hausbesuche/]);
+        await panel.getByRole('button', { name: '„Hausbesuche“ nach oben' }).click();
+        await expect(panel.getByRole('listitem')).toHaveText([/Hausbesuche/, /Impfungen/]);
+        await panel.getByLabel('Beschriftung DE', { exact: true }).fill('Unsere Leistungen');
+        await panel.getByLabel('Beschriftung DE', { exact: true }).press('Tab');
+        await expect(menu.getByRole('link', { name: /Unsere Leistungen/ }).first()).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        // a new sub page: created and hung below, this page stays open
+        await panel.getByRole('button', { name: '+ Neue Unterseite von „Unsere Leistungen“' }).click();
         const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
-        await expect(dialog.getByLabel('Im Hauptmenü')).toHaveValue('1');
+        const services = (await loadMenu('MAIN')).findIndex(entry => entry.labels.de === 'Unsere Leistungen');
+        await expect(dialog.getByLabel('Im Hauptmenü')).toHaveValue(String(services));
         await dialog.getByLabel('Titel').fill(title);
         await dialog.getByRole('button', { name: 'Anlegen' }).click();
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(title);
+        await expect(panel.getByRole('listitem')).toHaveText([/Hausbesuche/, /Impfungen/, new RegExp(title)]);
+        const saved = await loadMenu('MAIN');
+        expect(saved.map(entry => `${entry.sub ? '-' : ''}${entry.labels.de}`).slice(services, services + 4))
+            .toEqual(['Unsere Leistungen', '-Hausbesuche', '-Impfungen', `-${title}`]);
+        await deletePage(saved[services + 3].pageId);
 
-        const menu = await loadMenu('MAIN');
-        expect(menu.map(entry => `${entry.sub ? '-' : ''}${entry.labels.de}`).slice(1, 5))
-            .toEqual(['Leistungen', '-Impfungen', '-Hausbesuche', `-${title}`]);
-        await deletePage(menu[4].pageId);
+        // other entries open their page in the editor — also sub entries behind the arrow
+        await menu.getByLabel('Untermenü Unsere Leistungen').click();
+        await menu.getByRole('link', { name: 'Seite „Impfungen“ öffnen' }).first().click();
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('Impfungen');
+        await page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Hauptmenü' })
+            .getByRole('link', { name: 'Seite „Team“ öffnen' }).first().click();
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('Team');
     } finally {
         await saveMenu('MAIN', before);
     }
 });
-
 
 test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }) => {
     test.setTimeout(420_000);

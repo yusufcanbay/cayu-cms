@@ -309,10 +309,10 @@ public class SiteModelLoader {
                 final Map<String, String> targets = pagePaths.getOrDefault(item.getPage().getId(), Map.of());
                 final String href = targets.containsKey(view) ? targets.get(view) : targets.get(language);
                 if (href != null) {
-                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPosition(), new ArrayList<>()));
+                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPage().getId().toString(), new ArrayList<>()));
                 }
             } else if (Urls.isSafe(item.getUrl())) {
-                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), item.getPosition(), new ArrayList<>()));
+                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), null, new ArrayList<>()));
             } else {
                 Log.warnf("menu item %s skipped: unsafe url", item.getId());
             }

@@ -4,7 +4,7 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
-import { addEntry, canIndent, canMove, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
+import { addEntry, canIndent, canMove, forSaving, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
 
 const MENUS = ['MAIN', 'FOOTER'];
 
@@ -61,12 +61,7 @@ class MenuPage extends BaseElement {
 
     async _save(menu) {
         this._set({ message: null, error: null });
-        const items = this.state.menus[menu].map(item => ({
-            labels: Object.fromEntries(Object.entries(item.labels).filter(([, label]) => label?.trim())),
-            pageId: item.pageId || null,
-            url: item.pageId ? null : (item.url?.trim() || null),
-            sub: menu === 'MAIN' && item.sub === true,
-        }));
+        const items = forSaving(menu, this.state.menus[menu]);
         try {
             await saveMenu(menu, items);
             this.state.dirty[menu] = false;

@@ -4,13 +4,14 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
-import { choiceDialog, confirmDialog } from '../../../shared/components/ConfirmDialog.js';
+import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
-    loadMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
+    loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
-import { mainOf } from '../../menu/control/MenuModel.js';
+import { addEntry, forSaving } from '../../menu/control/MenuModel.js';
+import { menuEntryPanel } from './MenuEntryPanel.js';
 import { isAdmin } from '../../../shared/session.js';
 import { FrameEditor } from '../control/FrameEditor.js';
 import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue } from '../control/EditorModel.js';
@@ -184,7 +185,8 @@ class EditorPage extends BaseElement {
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
             onMove: (blockId, insertAt) => this._onMove(blockId, insertAt),
             onLink: (current) => linkDialog(current),
-            // menu entries in the preview offer a sub page — the menus are the admins'
+            pageId: this.pageId,
+            // the entry of this page in a menu is edited beside it — the menus are the admins'
             menu: isAdmin(),
         });
         this.frameEditor.attach();
@@ -232,8 +234,10 @@ class EditorPage extends BaseElement {
             this.querySelector('.cayu-editor__panel h2')?.focus();
         } else if (action === 'insert') {
             await this._insert(index + 1);
-        } else if (action === 'menu') {
-            await this._menuEntry(Number(path));
+        } else if (action === 'open-page') {
+            await this._openPage(path);
+        } else if (action === 'menu-entry') {
+            await this._openMenuEntry(blockId);
         } else if (action === 'post') {
             // a post in "latest posts": its texts belong to the post, so it is opened (this page saved first)
             await this._saveNow();
@@ -241,37 +245,54 @@ class EditorPage extends BaseElement {
         }
     }
 
-    /** A menu entry clicked in the preview: add a sub page below its main entry, or go to the menu settings. */
-    async _menuEntry(position) {
-        const menu = await loadMenu('MAIN');
-        const entry = menu[position];
-        if (!entry) {
-            return;
-        }
-        const mainIndex = mainOf(menu, position);
-        const name = this._menuLabel(entry);
-        const main = this._menuLabel(menu[mainIndex]);
-        const choice = await choiceDialog({
-            title: get('editor.menuEntry.title', { name }),
-            text: get(entry.sub ? 'editor.menuEntry.textSub' : 'editor.menuEntry.text', { name, main }),
-            choices: [{ id: 'menu', label: get('editor.menuEntry.editMenu') },
-                { id: 'sub', label: get('editor.menuEntry.addSub', { main }) }],
-        });
-        if (choice === 'menu') {
-            await this._saveNow();
-            Router.go('/admin/menu');
-        } else if (choice === 'sub') {
-            const page = await newPageDialog({ language: this.state.site.defaultLanguage, menuParent: mainIndex });
-            if (page) {
-                await this._saveNow();
-                Router.go(`/admin/pages/${page.id}`);
-            }
+    /** Opens the page of a menu entry clicked in the preview (this page saved first). */
+    async _openPage(pageId) {
+        await this._saveNow();
+        Router.go(`/admin/pages/${pageId}`);
+    }
+
+    /** The entry of this page in a menu, edited beside the page. */
+    async _openMenuEntry(menu) {
+        const [items, pages] = await Promise.all([loadMenu(menu), loadPages()]);
+        const entry = items.find(item => item.pageId === this.pageId);
+        if (entry) {
+            this._backToCurrentWith({ panel: 'menu', selectedId: null, menuEdit: { menu, items, entry, pages } });
+            this.querySelector('.cayu-editor__panel h2')?.focus();
         }
     }
 
-    _menuLabel(entry) {
-        const { view, site } = this.state;
-        return entry.labels[view] || entry.labels[site.defaultLanguage] || Object.values(entry.labels)[0] || '…';
+    /** Applies a change to the menu and saves it at once; the preview shows the result. */
+    async _changeMenu(mutate, removed = false) {
+        const { menu, items } = this.state.menuEdit;
+        mutate(items);
+        try {
+            await saveMenu(menu, forSaving(menu, items));
+            this._set(removed ? { panel: null, menuEdit: null, error: null } : { error: null });
+            await this._refreshPreview();
+        } catch (err) {
+            this._set({ error: this._errorText(err) });
+            await this._openMenuEntry(menu);
+        }
+    }
+
+    /** An existing page as the last sub entry of this page's entry; its labels are the page's titles. */
+    _addSubEntry(pageId) {
+        const { items, entry, pages } = this.state.menuEdit;
+        const page = pages.find(p => p.id === pageId);
+        const labels = Object.fromEntries(Object.entries(page.translations)
+            .filter(([view]) => !isEasy(view)).map(([view, translation]) => [view, translation.title]));
+        return this._changeMenu(list => addEntry(list, { labels, pageId, url: null }, items.indexOf(entry)));
+    }
+
+    /** A new page below this page's entry (the dialog adds it to the menu); this page stays open. */
+    async _newSubPage() {
+        const { menu, items, entry } = this.state.menuEdit;
+        const created = await newPageDialog({ language: this.state.site.defaultLanguage, menuParent: items.indexOf(entry) });
+        if (created) {
+            this._set({ message: get('pages.new.done', { title: created.translations[this.state.site.defaultLanguage]?.title ?? '' }) });
+            await this._openMenuEntry(menu);
+            await this._refreshPreview();
+        }
     }
 
     /** A component dragged to another place in the page. */
@@ -497,6 +518,19 @@ class EditorPage extends BaseElement {
                 <h2 class="cayu-panel__title" tabindex="-1">${get('editor.versions.button')}</h2>
                 ${versionsPanel({ revisions: this.state.revisions, viewingId: this.state.viewing?.id,
                     onView: (revision) => this._viewRevision(revision) })}`;
+        }
+        if (panel === 'menu' && this.state.menuEdit) {
+            const { menu, items, entry, pages } = this.state.menuEdit;
+            const name = entry.labels[view] || entry.labels[site.defaultLanguage] || Object.values(entry.labels)[0] || '';
+            return html`
+                <h2 class="cayu-panel__title" tabindex="-1">${get('editor.menuEntry.title', { name })}</h2>
+                ${menuEntryPanel({
+                    menu, items, entry, pages, site, viewLabel: (v) => this._viewLabel(v),
+                    onChange: (mutate, removed) => this._changeMenu(mutate, removed),
+                    onAddSub: (pageId) => this._addSubEntry(pageId),
+                    onNewSubPage: () => this._newSubPage(),
+                    onWholeMenu: () => this._saveNow().then(() => Router.go('/admin/menu')),
+                })}`;
         }
         if (panel === 'page') {
             return html`

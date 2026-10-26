@@ -95,3 +95,13 @@ export function addEntry(list, entry, mainIndex = null) {
 export function mainOf(list, index) {
     return groupAt(list, index)[0];
 }
+
+/** The list as the server takes it: labels without empty ones, a page or a link, sub only in the main menu. */
+export function forSaving(menu, list) {
+    return list.map(item => ({
+        labels: Object.fromEntries(Object.entries(item.labels).filter(([, label]) => label?.trim())),
+        pageId: item.pageId || null,
+        url: item.pageId ? null : (item.url?.trim() || null),
+        sub: menu === 'MAIN' && item.sub === true,
+    }));
+}

@@ -69,11 +69,11 @@ public record SiteModel(
     }
 
     /**
-     * Entry of a menu; {@code position} is its place in the saved menu (the editor finds it by that), {@code children}
-     * its sub entries (main menu, one level).
+     * Entry of a menu; {@code pageId} the page it leads to (null for a link — the editor opens that page),
+     * {@code children} its sub entries (main menu, one level).
      */
     @TemplateData
-    public record MenuLink(String label, String href, int position, List<MenuLink> children) {
+    public record MenuLink(String label, String href, String pageId, List<MenuLink> children) {
 
         /** Whether one of the sub entries is this page — the main entry is then marked as the current section. */
         public boolean leadsTo(final String path) {

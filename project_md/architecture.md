@@ -64,8 +64,12 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   (Leichte Sprache fällt auf ihre Sprache zurück), Reihenfolge mit ↑ ↓, Speichern pro Menü.
 - **Unterpunkte** (nur Hauptmenü, eine Ebene): → macht einen Eintrag zum Unterpunkt des Hauptpunkts darüber, ← wieder
   zum Hauptpunkt; ein Hauptpunkt wandert mit seinen Unterpunkten (`MenuModel.js`, Unit-Tests). Unterseiten entstehen
-  auch beim Anlegen einer Seite („Im Hauptmenü: als Unterpunkt von …“) und im Editor: Klick auf einen Menüpunkt der
-  Vorschau → „Unterseite zu …“ oder „Menü bearbeiten“ (nur Admins — die Menüs sind ihre Sache).
+  auch beim Anlegen einer Seite („Im Hauptmenü: als Unterpunkt von …“).
+- **Menü im Editor**: Ein Menüpunkt (Haupt-, Unter-, Fußzeile) in der Vorschau öffnet seine Seite im Editor. Nur der
+  Menüpunkt der offenen Seite ist bearbeitbar (gestrichelt; nur Admins): rechts Beschriftungen, Platz, Unterpunkte
+  (sortieren, entfernen, vorhandene Seite einhängen, neue Unterseite anlegen) — jede Änderung wird sofort
+  gespeichert (`MenuEntryPanel.js`). Pfeil und Menü-Knopf gehen auch in der Vorschau auf. Links tragen dafür im
+  Editor `data-cayu-page`, die Menüs `data-cayu-menu`.
 - **Einstellungen** (`/admin/settings`): Name, Startseite, Hauptsprache, weitere Sprachen, Leichte Sprache.
 - **Editor** (`/admin/pages/:id`):
   - `GET /api/admin/pages/{id}/preview?view=` rendert den Entwurf mit dem echten Theme plus Markierungen

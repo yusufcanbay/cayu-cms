@@ -43,10 +43,13 @@ export class FrameEditor {
         this.markNotices(this.options.notices);
     }
 
-    /** The preview is not for navigating — links must not leave the editor, forms not send; FAQ entries stay open. */
+    /**
+     * The preview is not for navigating — links must not leave the editor, forms not send; FAQ entries stay open.
+     * The menu button and the arrows of sub entries still open, so every menu entry can be reached.
+     */
     static stayInPreview(doc) {
         doc.addEventListener('click', (e) => {
-            if (e.target.closest('a, summary')) {
+            if (e.target.closest('a, summary:not(.cayu-nav__toggle, .cayu-nav__sub-toggle)')) {
                 e.preventDefault();
             }
         }, true);
@@ -65,16 +68,25 @@ export class FrameEditor {
         });
     }
 
-    /** Entries of the main menu: a click offers a sub page or the menu settings (only for admins, see options). */
+    /**
+     * Menu entries in the preview: one to another page opens that page in the editor; the entry of this page opens
+     * its settings beside the page (only for admins — see options.menu).
+     */
     _prepareMenu(doc) {
-        if (!this.options.menu) {
-            return;
-        }
-        doc.querySelectorAll('a[data-cayu-menu]').forEach((link) => {
-            const hint = this.options.label('editor.menuEntry.hint', { name: link.textContent.trim() });
+        doc.querySelectorAll('[data-cayu-menu] a[data-cayu-page]').forEach((link) => {
+            const name = link.textContent.trim();
+            const own = link.dataset.cayuPage === this.options.pageId;
+            if (own && !this.options.menu) {
+                return;
+            }
+            const hint = this.options.label(own ? 'editor.menuEntry.edit' : 'editor.menuEntry.open', { name });
             link.title = hint;
             link.setAttribute('aria-label', hint);
-            link.addEventListener('click', () => this.options.onAction('menu', null, link.dataset.cayuMenu));
+            link.classList.toggle('cayu-edit-menu-entry', own);
+            link.addEventListener('click', () => {
+                const menu = link.closest('[data-cayu-menu]').dataset.cayuMenu;
+                this.options.onAction(own ? 'menu-entry' : 'open-page', menu, link.dataset.cayuPage);
+            });
         });
     }
 

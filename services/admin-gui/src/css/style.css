@@ -795,6 +795,35 @@ cayu-sidebar {
     list-style: none;
 }
 
+/* Menu entry of the open page, beside it in the editor */
+.cayu-menu-entry__subs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-menu-entry__sub {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-1) var(--pf-space-2);
+    border-left: 3px solid var(--md-sys-color-primary);
+    background: var(--md-sys-color-surface-container-low);
+}
+
+.cayu-menu-entry__sub-name {
+    flex: 1;
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.cayu-menu-entry__add {
+    display: flex;
+    gap: var(--pf-space-2);
+}
+
 /* Sub entries of the main menu: indented below their main entry */
 .cayu-panel__item--sub {
     margin-left: var(--pf-space-8);
