@@ -150,9 +150,11 @@ summary:focus-visible {
     font-weight: 700;
 }
 
-/* The main entry above the current page (it is in its sub entries) */
+/* The main entry of the current section (the page is one of its sub pages): the same indicator as on the main
+   entry's own page — which sub page it is, the tabs below the header say */
 .cayu-nav__link--section {
-    color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
     font-weight: 700;
 }
 

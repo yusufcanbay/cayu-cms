@@ -22,14 +22,14 @@
     color: var(--md-sys-color-inverse-on-surface);
 }
 
-.cayu-header .cayu-nav__link--section,
 .cayu-header .cayu-search-link[aria-current="page"],
 .cayu-header .cayu-languages__link[aria-current="true"] {
     color: var(--md-sys-color-inverse-primary);
 }
 
 /* the current page keeps the M3 active indicator (pill) — its text in the matching container colour */
-.cayu-header .cayu-nav__link[aria-current="page"] {
+.cayu-header .cayu-nav__link[aria-current="page"],
+.cayu-header .cayu-nav__link--section {
     color: var(--md-sys-color-on-secondary-container);
 }
 
