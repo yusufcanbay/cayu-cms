@@ -10,6 +10,7 @@ import { AUTOCOMPLETE, deleteForm, loadForm, saveForm } from '../control/FormCon
 import { FIELD_TYPES, changeType, conditionTargets, conditionTypesFor, findField, hasAnswer, move, newCondition, newField,
     nextId, normalize, removeField } from '../control/FormModel.js';
 import { LIMITS, clampWidth, loadWidths, saveWidths } from '../control/ColumnWidths.js';
+import '../../../shared/components/RichTextField.js';
 
 const TYPE_ICONS = { note: 'file-text', text: 'cursor-text', textarea: 'align-left', email: 'mail', phone: 'device-mobile',
     date: 'calendar', number: 'number', checkbox: 'checkbox', select: 'list' };
@@ -317,7 +318,8 @@ class FormBuilderPage extends BaseElement {
     _previewInput(field) {
         switch (field.type) {
             case 'note':
-                return html`<span class="pf-preview-label">${this._anyText(field.label)}</span>`;
+                // as plain text: the preview field is a button, lists and links do not belong inside
+                return html`<span class="pf-preview-label">${this._plain(this._anyText(field.label))}</span>`;
             case 'textarea':
                 return html`<span class="pf-form-input pf-form-textarea"></span>`;
             case 'checkbox':
@@ -331,6 +333,13 @@ class FormBuilderPage extends BaseElement {
             default:
                 return html`<span class="pf-form-input">${field.type === 'date' ? 'TT.MM.JJJJ' : ''}</span>`;
         }
+    }
+
+    /** Formatted text as plain text with its line breaks and bullets (shown with white-space: pre-line). */
+    _plain(htmlText) {
+        const holder = document.createElement('div');
+        holder.innerHTML = htmlText.replace(/<li[^>]*>/g, '• ').replace(/<\/(p|li)>|<br\s*\/?>/g, '\n');
+        return holder.textContent.trim();
     }
 
     _previewField(field, index) {
@@ -472,10 +481,12 @@ class FormBuilderPage extends BaseElement {
                     <span class="pf-field-editor__type-badge">${get(`forms.types.${field.type}`)}</span>
                 </div>
                 <div class="pf-label">
-                    <label for="cayu-fb-label">${get(field.type === 'note' ? 'forms.builder.noteText' : 'forms.label')} ${this._viewTag()}</label>
                     ${field.type === 'note'
-                        ? html`<textarea id="cayu-fb-label" class="pf-input pf-input--textarea" rows="4" maxlength="1000" .value="${this._text(field.label)}"
-                            @input="${(e) => this._setText(field, 'label', e.target.value)}"></textarea>`
+                        ? html`<span class="pf-label__text" id="cayu-fb-label-text">${get('forms.builder.noteText')} ${this._viewTag()}</span>`
+                        : html`<label for="cayu-fb-label">${get('forms.label')} ${this._viewTag()}</label>`}
+                    ${field.type === 'note'
+                        ? html`<cayu-rich-text labelledby="cayu-fb-label-text" .value="${this._text(field.label)}"
+                            @rich-change="${(e) => this._setText(field, 'label', e.detail.html)}"></cayu-rich-text>`
                         : html`<input id="cayu-fb-label" class="pf-input" maxlength="200" .value="${this._text(field.label)}"
                             @input="${(e) => this._setText(field, 'label', e.target.value)}">`}
                 </div>
@@ -508,6 +519,7 @@ class FormBuilderPage extends BaseElement {
                             @change="${(e) => this._change(() => { field.maxLength = Math.max(1, Math.min(10000, Number(e.target.value) || 1)); })}">
                     </div>` : ''}
                 ${field.type === 'select' ? this._options(field) : ''}
+                ${field.type === 'checkbox' ? this._checkboxLink(field) : ''}
                 ${this._visibility(field)}
                 <div class="pf-condition-section">
                     <div class="pf-condition-section__title">${get('forms.builder.position')}</div>
@@ -548,6 +560,32 @@ class FormBuilderPage extends BaseElement {
                     @click="${() => this._change(() => field.options.push({ value: nextId(field.options.map(o => o.value), 'option'), label: {} }))}">
                     ${icon('plus', 18)} ${get('forms.optionAdd')}
                 </button>
+            </fieldset>`;
+    }
+
+    /** A checkbox may link a page of the website — e.g. "Ich akzeptiere die Teilnahmebedingungen". */
+    _checkboxLink(field) {
+        const { pages, site } = this.state;
+        return html`
+            <fieldset class="pf-options">
+                <legend>${get('forms.builder.checkboxLink')}</legend>
+                <div class="pf-label">
+                    <label for="cayu-fb-link-page">${get('forms.builder.linkPage')}</label>
+                    <select id="cayu-fb-link-page" class="pf-input pf-input--select"
+                        @change="${(e) => this._change(() => {
+                            if (e.target.value) { field.linkPageId = e.target.value; } else { delete field.linkPageId; delete field.linkLabel; }
+                        })}">
+                        <option value="" ?selected="${!field.linkPageId}">—</option>
+                        ${pages.map(page => html`<option value="${page.id}" ?selected="${page.id === field.linkPageId}">${pageTitle(page, site.defaultLanguage)}</option>`)}
+                    </select>
+                </div>
+                ${field.linkPageId ? html`
+                    <div class="pf-label">
+                        <label for="cayu-fb-link-label">${get('forms.builder.linkLabel')} ${this._viewTag()}</label>
+                        <input id="cayu-fb-link-label" class="pf-input" maxlength="80" aria-describedby="cayu-fb-link-hint"
+                            .value="${this._text(field.linkLabel)}" @input="${(e) => this._setText(field, 'linkLabel', e.target.value)}">
+                        <span class="pf-label__hint" id="cayu-fb-link-hint">${get('forms.builder.linkLabelHint')}</span>
+                    </div>` : ''}
             </fieldset>`;
     }
 

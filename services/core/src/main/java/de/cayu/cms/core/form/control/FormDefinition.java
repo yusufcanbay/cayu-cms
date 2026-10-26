@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.component.control.RichTextSanitizer;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -27,7 +28,8 @@ import java.util.regex.Pattern;
  *  "consentPageId": "…", "submitLabel": {...}, "successMessage": {...}}
  * </pre>
  * A form has one or more steps (the website shows them one after another). The older shape {@code {"fields": [...]}}
- * is read as one step. A {@code note} is text in the form, no input. A field with a {@code condition} is only shown —
+ * is read as one step. A {@code note} is formatted text in the form (sanitized like page texts), no input; a checkbox
+ * may link a page ({@code linkPageId}, {@code linkLabel}). A field with a {@code condition} is only shown —
  * and only required — while an earlier field's answer fits: {@code equals}/{@code in} (choices), {@code filled}/
  * {@code empty} (any answer; a checkbox is filled when ticked). Field ids become the names of the HTML inputs, so
  * they are restricted; texts are plain text per view.
@@ -52,7 +54,8 @@ public final class FormDefinition {
     private static final Set<String> KEYS = Set.of("steps", "fields", "consentPageId", "submitLabel", "successMessage");
     private static final Set<String> STEP_KEYS = Set.of("id", "title", "fields");
     private static final Set<String> FIELD_KEYS = Set.of("id", "type", "label", "required", "maxLength", "autocomplete", "options",
-            "condition");
+            "condition", "linkPageId", "linkLabel");
+    private static final int NOTE_LENGTH = 3000;
     private static final Set<String> CONDITION_KEYS = Set.of("field", "type", "value", "values");
 
     private FormDefinition() {
@@ -141,7 +144,11 @@ public final class FormDefinition {
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         result.put("id", id);
         result.put("type", type);
-        putTexts(result, "label", field.get("label"), views, type.equals("note") ? 1000 : 200);
+        if (type.equals("note")) {
+            putRichTexts(result, "label", field.get("label"), views);
+        } else {
+            putTexts(result, "label", field.get("label"), views, 200);
+        }
         if (!result.has("label")) {
             throw invalid("fieldLabel");
         }
@@ -153,6 +160,18 @@ public final class FormDefinition {
             return result;
         }
         result.put("required", field.path("required").asBoolean(false));
+        if (field.hasNonNull("linkPageId") || field.hasNonNull("linkLabel")) {
+            // a checkbox may link a page of the website, e.g. the terms of participation
+            if (!type.equals("checkbox") || !field.hasNonNull("linkPageId")) {
+                throw invalid("link");
+            }
+            try {
+                result.put("linkPageId", UUID.fromString(field.get("linkPageId").asText()).toString());
+            } catch (final IllegalArgumentException e) {
+                throw invalid("link");
+            }
+            putTexts(result, "linkLabel", field.get("linkLabel"), views, 80);
+        }
         if (type.equals("text") || type.equals("textarea")) {
             final int fallback = type.equals("textarea") ? 5000 : 200;
             final int maxLength = field.path("maxLength").asInt(fallback);
@@ -288,6 +307,33 @@ public final class FormDefinition {
             case "empty" -> value.isEmpty();
             default -> false;
         };
+    }
+
+    /** Formatted texts per view (a note): sanitized like the texts of pages; empty ones are dropped. */
+    private static void putRichTexts(final ObjectNode target, final String name, final JsonNode texts,
+                                     final Collection<String> views) {
+        if (texts == null || texts.isNull()) {
+            return;
+        }
+        if (!texts.isObject()) {
+            throw invalid(name);
+        }
+        final ObjectNode result = JsonNodeFactory.instance.objectNode();
+        for (final Map.Entry<String, JsonNode> entry : texts.properties()) {
+            if (!views.contains(entry.getKey()) || !entry.getValue().isTextual()) {
+                throw invalid(name);
+            }
+            final String html = RichTextSanitizer.sanitize(entry.getValue().asText()).strip();
+            if (html.length() > NOTE_LENGTH) {
+                throw invalid(name);
+            }
+            if (!html.replaceAll("<[^>]*>", "").isBlank()) {
+                result.put(entry.getKey(), html);
+            }
+        }
+        if (!result.isEmpty()) {
+            target.set(name, result);
+        }
     }
 
     /** Plain texts per view; empty ones are dropped. No line breaks, no control characters. */

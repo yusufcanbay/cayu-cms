@@ -47,3 +47,12 @@ export function promptDialog({ title, label, hint = '', value = '', confirmLabel
         host.querySelector('input').focus();
     });
 }
+
+/** Address of a link in formatted text — empty for a new one, the current one to change it. */
+export function linkDialog(current = '') {
+    return promptDialog({
+        title: get(current ? 'richText.changeLink' : 'richText.link'), label: get('fields.link'), hint: get('fieldHints.url'),
+        value: current, confirmLabel: get(current ? 'richText.changeLinkConfirm' : 'richText.linkConfirm'),
+    });
+}
+

@@ -150,7 +150,8 @@
 /* Formatting toolbar for formatted text */
 .cayu-rich-toolbar {
     position: absolute;
-    top: var(--pf-space-1);
+    /* above the component, so it never covers the text being typed */
+    bottom: calc(100% + var(--pf-space-1));
     left: var(--pf-space-1);
     z-index: 30;
     display: flex;
@@ -166,13 +167,7 @@
     display: none;
 }
 
-.cayu-rich-toolbar__button--bold {
-    font-weight: 700;
-}
 
-.cayu-rich-toolbar__button--italic {
-    font-style: italic;
-}
 
 /* Images: click (or Enter) to choose another one; empty image fields show a placeholder */
 .cayu-edit-media {
@@ -200,3 +195,21 @@
     content: attr(data-label);
     font: var(--md-sys-typescale-label-large);
 }
+
+/* Formatting buttons: icons; pressed = active where the cursor is, disabled = not possible there (e.g. remove link) */
+.cayu-rich-toolbar__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cayu-rich-toolbar__button[aria-pressed="true"] {
+    background: var(--md-sys-color-inverse-primary);
+    color: var(--md-sys-color-inverse-surface);
+}
+
+.cayu-rich-toolbar__button:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+

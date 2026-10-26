@@ -613,9 +613,14 @@ summary:focus-visible {
     font: var(--md-sys-typescale-title-large);
 }
 
-.cayu-form__note {
-    margin: 0;
-    white-space: pre-line;
+.cayu-form__note p,
+.cayu-form__note ul,
+.cayu-form__note ol {
+    margin: 0 0 var(--pf-space-2);
+}
+
+.cayu-form__note > :last-child {
+    margin-bottom: 0;
 }
 
 .cayu-form__progress {

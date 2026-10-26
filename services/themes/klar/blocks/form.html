@@ -20,12 +20,12 @@
 {#for field in step.fields}
 {#if field.type == 'note'}
         <div class="cayu-form__field"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
-          <p class="cayu-form__note">{field.label}</p>
+          <div class="cayu-form__note">{field.label.raw}</div>
         </div>
 {#else if field.type == 'checkbox'}
         <div class="cayu-form__field cayu-form__field--check"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
           <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
-          <label for="{form.uid}-{field.id}">{field.label}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+          <label for="{form.uid}-{field.id}">{field.label}{#if field.link} <a href="{field.link.href}">{field.link.label}</a>{/if}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
         </div>
 {#else}
         <div class="cayu-form__field"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>

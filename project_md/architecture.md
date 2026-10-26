@@ -357,8 +357,11 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   auf der Website in der Mitte (Schritte als Reiter, Fortschritt), Einstellungen des Gewählten rechts (Formular,
   Schritt oder Feld); Seitenspalten mit der Maus/Tastatur verstellbar (`ColumnWidths`, localStorage). Felder und
   Schritte per Ziehen sortierbar, für die Tastatur über Knöpfe (WCAG 2.5.7); Felder der Vorschau sind Knöpfe; Texte je
-  Sprache (Reiter im Kopf). Weggelassen gegenüber Praxisflow: Unterschrift, Altershinweise, PDF-Hinweise, Rich-Text
-  (Quill) — Website-Formulare brauchen schlichte Beschriftungen. Logik ohne DOM in `FormModel.js` (Unit-Tests).
+  Sprache (Reiter im Kopf). Weggelassen gegenüber Praxisflow: Unterschrift, Altershinweise, PDF-Hinweise, Quill.
+  Hinweistexte sind formatierter Text (kleiner Text-Editor, s. u.; Server bereinigt mit `RichTextSanitizer`, bis 3000
+  Zeichen), alle anderen Beschriftungen schlichter Text. Ein Ankreuzfeld kann auf eine eigene Seite verlinken
+  (`linkPageId`, `linkLabel` je Sprache, z. B. AGB) — Link hinter der Beschriftung, Ziel in der jeweiligen Sprache.
+  Logik ohne DOM in `FormModel.js` (Unit-Tests).
   Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view`/`consent` reserviert). Löschen nur, wenn keine Seite es nutzt.
 - Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
   (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`), Pflicht-Einwilligung mit Link zur Datenschutzseite in
@@ -371,6 +374,17 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   Log nur Formular + Ergebnis, nie Inhalte. Nichts wird gespeichert.
 - Mail über SMTP (`CAYU_SMTP_*`, `CAYU_MAIL_FROM`). Der Mock (Mails nur im Log — mit Inhalt!) ist nur für dev/test und
   die lokale Docker-Umgebung (`CAYU_MAIL_MOCK=true` in `docker/.env`); in Produktion standardmäßig aus.
+
+## Text-Editor (Formatierung)
+
+Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, Hinweistexte im Formular), Logik in
+`shared/utils/richText.js`, als Feld `<cayu-rich-text>`. Bewusst nur, was der Server erlaubt
+(`RichTextSanitizer`: p, br, strong, em, ul, ol, li, a[href]):
+
+- Fett, Kursiv, Aufzählung, nummerierte Liste, Link einfügen/ändern, Link entfernen, Formatierung entfernen.
+- Tastatur: Strg/⌘+B, I, K; die Werkzeugleiste ist eine ARIA-Toolbar (Pfeiltasten, ein Tab-Stopp), aktive
+  Formate per `aria-pressed`. Einfügen nur als reiner Text.
+- Im Seiten-Editor steht die Leiste über dem bearbeiteten Baustein.
 
 ## Sicherheit
 

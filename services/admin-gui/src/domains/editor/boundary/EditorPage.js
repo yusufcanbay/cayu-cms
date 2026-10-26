@@ -4,7 +4,7 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
-import { promptDialog } from '../../../shared/components/PromptDialog.js';
+import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     savePage, savePageTemplate } from '../../pages/control/PageControl.js';
@@ -179,10 +179,7 @@ class EditorPage extends BaseElement {
             onChange: (blockId, path, value) => this._onText(blockId, path, value),
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
             onMove: (blockId, insertAt) => this._onMove(blockId, insertAt),
-            onLink: () => promptDialog({
-                title: get('editor.link'), label: get('fields.link'), hint: get('fieldHints.url'),
-                confirmLabel: get('editor.linkInsert'),
-            }),
+            onLink: (current) => linkDialog(current),
         });
         this.frameEditor.attach();
         frame.contentWindow.scrollTo(0, scrollY);

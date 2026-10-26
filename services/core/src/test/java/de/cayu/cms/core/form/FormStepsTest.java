@@ -126,13 +126,42 @@ class FormStepsTest {
         assertThat(html).contains("<script src=\"/assets/forms.js?v=")
                 .contains("data-form data-next=\"Weiter\" data-back=\"Zurück\" data-progress=\"Schritt %step% von %count%\"")
                 .contains("role=\"group\" aria-labelledby=").contains(">Ihr Anliegen</h3>").contains(">Rückruf</h3>")
-                .contains("<p class=\"cayu-form__note\">Termine bitte mindestens einen Tag vorher.</p>")
+                .contains("<div class=\"cayu-form__note\">Termine bitte mindestens einen Tag vorher.</div>")
                 .contains("data-show-if=\"topic\" data-show-type=\"equals\" data-show-values=\"termin\"")
                 // required only while shown — the script sets it, the server checks it
                 .containsPattern("name=\"date\" type=\"date\" data-required>");
         assertThat(this.read("assets/forms.js")).contains("data-show-if");
         // a form without steps and conditions needs no script
         assertThat(this.read("kontakt-einfach/index.html")).doesNotContain("<script").contains(" required>");
+    }
+
+    @Test
+    void noteIsFormattedTextAndACheckboxLinksAPage() throws IOException {
+        this.publishedPage("teilnahmebedingungen", List.of());
+        final String termsId = given().when().get("/api/admin/pages").then().extract().jsonPath()
+                .getString("find { it.translations.de?.slug == 'teilnahmebedingungen' }.id");
+        final Map<String, Object> terms = new HashMap<>(Map.of("id", "terms", "type", "checkbox", "required", true,
+                "label", Map.of("de", "Ich akzeptiere die"), "linkPageId", termsId, "linkLabel", Map.of("de", "Teilnahmebedingungen")));
+        final String formId = given().contentType(ContentType.JSON).body(this.body(this.oneStep(List.of(
+                        Map.of("id", "info", "type", "note", "label",
+                                Map.of("de", "<p>Bitte <strong>vorher</strong> lesen.</p><script>alert(1)</script><ul><li>Punkt</li></ul>")),
+                        terms))))
+                .when().post("/api/admin/forms").then().statusCode(201)
+                // sanitized when saved: the script is gone, the formatting stays
+                .body("definition.steps[0].fields[0].label.de", is("<p>Bitte <strong>vorher</strong> lesen.</p><ul><li>Punkt</li></ul>"))
+                .extract().path("id");
+        this.publishedPage("anmeldung-bedingungen", List.of(Map.of("type", "form", "id", "f1", "data", Map.of("form", formId))));
+
+        assertThat(this.read("anmeldung-bedingungen/index.html"))
+                .contains("<div class=\"cayu-form__note\"><p>Bitte <strong>vorher</strong> lesen.</p><ul><li>Punkt</li></ul></div>")
+                .contains("Ich akzeptiere die <a href=\"/teilnahmebedingungen/\">Teilnahmebedingungen</a>")
+                .doesNotContain("alert(1)");
+
+        // a link only on a checkbox
+        final Map<String, Object> text = new HashMap<>(this.text("a", "A", false));
+        text.put("linkPageId", termsId);
+        given().contentType(ContentType.JSON).body(this.body(this.oneStep(List.of(text)))).when().post("/api/admin/forms")
+                .then().statusCode(400).body("details.field", is("link"));
     }
 
     private void publishedPage(final String slug, final List<?> blocks) {

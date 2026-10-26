@@ -13,6 +13,7 @@ import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
+import de.cayu.cms.core.component.control.RichTextSanitizer;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.media.control.MediaConfig;
@@ -293,6 +294,14 @@ public class SiteRenderer {
                 .data("scripts", !mode.edit().isActive() && this.needsFormScript(model, page) ? List.of(FORMS_SCRIPT) : List.of())
                 .data("blocks", blocks)
                 .render();
+    }
+
+    /** A published page in this view, else in another one (its language may not exist there); null if not online. */
+    private PageView pageIn(final SiteModel model, final String pageId, final String view) {
+        return model.pages().stream()
+                .filter(page -> page.pageId().equals(pageId))
+                .sorted((a, b) -> Boolean.compare(!a.view().equals(view), !b.view().equals(view)))
+                .findFirst().orElse(null);
     }
 
     /** A form on the page has several steps or conditions. */
@@ -671,10 +680,8 @@ public class SiteRenderer {
         final String submit = this.textIn(form.definition().get("submitLabel"), view);
         resolved.put("submitLabel", submit.isEmpty() ? texts.formSubmit() : submit);
         final String consentPage = form.definition().path("consentPageId").asText(null);
-        resolved.put("consentHref", model.pages().stream()
-                .filter(page -> page.pageId().equals(consentPage))
-                .sorted((a, b) -> Boolean.compare(!a.view().equals(view), !b.view().equals(view)))
-                .map(PageView::path).findFirst().orElse(null));
+        final PageView consent = consentPage == null ? null : this.pageIn(model, consentPage, view);
+        resolved.put("consentHref", consent == null ? null : consent.path());
         final List<JsonNode> definitionSteps = FormDefinition.stepsOf(form.definition());
         // several steps: the script of the form shows them one after another (without it: one below the other)
         resolved.put("multiStep", definitionSteps.size() > 1);
@@ -690,8 +697,19 @@ public class SiteRenderer {
                 final ObjectNode item = fields.addObject();
                 item.put("id", field.path("id").asText());
                 item.put("type", field.path("type").asText());
-                item.put("label", this.textIn(field.get("label"), view));
+                // a note is formatted text — sanitized again before it reaches the page
+                item.put("label", "note".equals(field.path("type").asText())
+                        ? RichTextSanitizer.sanitize(this.textIn(field.get("label"), view))
+                        : this.textIn(field.get("label"), view));
                 item.put("required", field.path("required").asBoolean(false));
+                final String linkPage = field.path("linkPageId").asText(null);
+                final PageView linked = linkPage == null ? null : this.pageIn(model, linkPage, view);
+                if (linked != null) {
+                    final String linkLabel = this.textIn(field.get("linkLabel"), view);
+                    item.putObject("link").put("href", linked.path()).put("label", linkLabel.isEmpty() ? linked.title() : linkLabel);
+                } else {
+                    item.putNull("link");
+                }
                 item.set("maxLength", field.has("maxLength") ? field.get("maxLength") : null);
                 item.set("autocomplete", field.has("autocomplete") ? field.get("autocomplete") : null);
                 final ArrayNode options = item.putArray("options");

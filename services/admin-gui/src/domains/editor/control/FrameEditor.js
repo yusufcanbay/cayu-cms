@@ -1,4 +1,5 @@
 import { fieldSchema, readValue } from './EditorModel.js';
+import { createRichToolbar, pastePlain, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /*
  * Makes the preview inside the iframe editable. The iframe shows the real theme output with markers
@@ -7,7 +8,7 @@ import { fieldSchema, readValue } from './EditorModel.js';
  * script runs inside it — everything is attached from here.
  *
  * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
- * onLink() → Promise<url|null>
+ * onLink(currentAddress) → Promise<url|null>
  */
 export class FrameEditor {
 
@@ -210,11 +211,7 @@ export class FrameEditor {
             }
         });
         // Pasting keeps only plain text — no Word formatting, no foreign markup
-        element.addEventListener('paste', (e) => {
-            e.preventDefault();
-            const text = e.clipboardData.getData('text/plain');
-            this.doc.execCommand('insertText', false, field.kind === 'text' ? text.replace(/\s*\n\s*/g, ' ') : text);
-        });
+        element.addEventListener('paste', (e) => pastePlain(this.doc, e, field.kind === 'text'));
         element.addEventListener('input', () => {
             element.classList.remove('cayu-borrowed', 'cayu-missing');
             const value = field.kind === 'richtext'
@@ -225,6 +222,14 @@ export class FrameEditor {
         if (field.kind === 'richtext') {
             element.addEventListener('focus', () => this._showRichToolbar(element));
             element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
+            // Ctrl/⌘ + B, I, K
+            element.addEventListener('keydown', (e) => {
+                const command = shortcut(e);
+                if (command) {
+                    e.preventDefault();
+                    this._format(command);
+                }
+            });
         }
     }
 
@@ -250,40 +255,29 @@ export class FrameEditor {
         });
     }
 
+    /** The shared toolbar of formatted text (shared/utils/richText.js), moved to the text being edited. */
     _createRichToolbar() {
-        const { label } = this.options;
-        const toolbar = this.doc.createElement('div');
-        toolbar.className = 'cayu-rich-toolbar';
-        toolbar.setAttribute('role', 'toolbar');
-        toolbar.setAttribute('aria-label', label('editor.formatting'));
+        const toolbar = createRichToolbar(this.doc, this.options.label, (command) => this._format(command));
         toolbar.hidden = true;
-        const commands = [
-            ['bold', 'B', label('editor.bold')],
-            ['italic', 'I', label('editor.italic')],
-            ['insertUnorderedList', '•', label('editor.list')],
-            ['link', '🔗', label('editor.link')],
-        ];
-        for (const [command, symbol, title] of commands) {
-            const button = this.doc.createElement('button');
-            button.type = 'button';
-            button.className = `cayu-rich-toolbar__button cayu-rich-toolbar__button--${command}`;
-            button.textContent = symbol;
-            button.title = title;
-            button.setAttribute('aria-label', title);
-            // keep the selection in the text while clicking the button
-            button.addEventListener('mousedown', (e) => e.preventDefault());
-            button.addEventListener('click', () => this._format(command));
-            toolbar.appendChild(button);
-        }
+        // leaving the toolbar (Tab) hides it like leaving the text
+        toolbar.addEventListener('focusout', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
         this.doc.body.appendChild(toolbar);
         this.richToolbar = toolbar;
+        this.doc.addEventListener('selectionchange', () => {
+            if (!this.richToolbar.hidden) {
+                updateToolbar(this.doc, this.richToolbar);
+            }
+        });
     }
 
-    /** Sits at the top left of the block being edited — placed by CSS, no computed coordinates. */
+    /** Sits above the block being edited, at its left — placed by CSS, no computed coordinates. */
     _showRichToolbar(element) {
         this.richTarget = element;
         element.closest('[data-cayu-block]').appendChild(this.richToolbar);
         this.richToolbar.hidden = false;
+        // new lines become paragraphs (what the server keeps), not divs
+        this.doc.execCommand('defaultParagraphSeparator', false, 'p');
+        updateToolbar(this.doc, this.richToolbar);
     }
 
     _hideRichToolbarUnlessFocused() {
@@ -294,26 +288,10 @@ export class FrameEditor {
     }
 
     async _format(command) {
-        const target = this.richTarget;
-        if (!target) {
-            return;
+        if (this.richTarget) {
+            await runCommand(this.doc, this.richTarget, command, (current) => this.options.onLink(current));
+            updateToolbar(this.doc, this.richToolbar);
         }
-        if (command === 'link') {
-            const selection = this.frame.contentWindow.getSelection();
-            const range = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
-            const url = await this.options.onLink();
-            target.focus();
-            if (range) {
-                selection.removeAllRanges();
-                selection.addRange(range);
-            }
-            if (url) {
-                this.doc.execCommand('createLink', false, url);
-            }
-        } else {
-            this.doc.execCommand(command);
-        }
-        target.dispatchEvent(new Event('input'));
     }
 
     /** Red marks for required texts that are still empty in this view; marks the block if the field is not shown. */

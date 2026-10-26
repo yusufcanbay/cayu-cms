@@ -66,6 +66,45 @@ test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
     }
 });
 
+test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
+    const form = await createForm({ name: `E2E Hinweis ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
+        definition: { steps: [{ id: 's1', fields: [{ id: 'name', type: 'text', label: { de: 'Name' }, required: true }] }] } });
+    try {
+        await page.goto(`/admin/forms/${form.id}`);
+        const settings = page.getByRole('complementary', { name: 'Einstellungen' });
+        const palette = page.getByRole('group', { name: 'Feld hinzufügen' });
+
+        // a note: the same small editor as in the page editor
+        await palette.getByRole('button', { name: 'Hinweistext' }).click();
+        const note = settings.getByRole('textbox', { name: /^Text/ });
+        await note.click();
+        await note.press('ControlOrMeta+a');
+        await note.press('Delete');
+        await note.press('Control+b');
+        await note.pressSequentially('Wichtig');
+        await note.press('Control+b');
+        await note.pressSequentially(': bitte vorher lesen.');
+        await expect(settings.getByRole('toolbar', { name: 'Formatierung' }).getByRole('button', { name: /^Fett/ }))
+            .toHaveAttribute('aria-pressed', 'false');
+
+        // a checkbox with a link to a page
+        await palette.getByRole('button', { name: 'Ankreuzfeld' }).click();
+        await settings.getByLabel(/^Beschriftung/).fill('Ich akzeptiere die');
+        await settings.getByLabel('Seite', { exact: true }).selectOption({ label: 'Impressum' });
+        await settings.getByLabel(/^Link-Text/).fill('Teilnahmebedingungen');
+
+        expect(await violations(page)).toEqual([]);
+        await page.getByRole('button', { name: 'Speichern' }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Das Formular ist gespeichert' })).toBeVisible();
+        const fields = (await (await request.get(`/api/admin/forms/${form.id}`)).json()).definition.steps[0].fields;
+        expect(fields[1].label.de).toMatch(/^(<p>)?<(b|strong)>Wichtig<\/(b|strong)>: bitte vorher lesen\.(<\/p>)?$/);
+        expect(fields[2]).toMatchObject({ type: 'checkbox', linkLabel: { de: 'Teilnahmebedingungen' } });
+        expect(fields[2].linkPageId).toBeTruthy();
+    } finally {
+        await deleteForm(form.id);
+    }
+});
+
 test.describe('on the website', () => {
     let form;
     let page;
