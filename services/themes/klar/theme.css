@@ -127,6 +127,18 @@ summary:focus-visible {
     border-radius: var(--md-sys-shape-corner-full);
 }
 
+/* an icon before the label (decoration — the label says where it leads) */
+.cayu-nav__icon {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-right: var(--pf-space-2);
+}
+
+.cayu-nav__icon svg {
+    width: 1.3em;
+    height: 1.3em;
+}
+
 .cayu-nav__link:hover {
     background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
 }

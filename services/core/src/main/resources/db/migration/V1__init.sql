@@ -129,6 +129,8 @@ CREATE TABLE menu_item (
     labels        JSONB         NOT NULL,
     page_id       UUID          REFERENCES page(id) ON DELETE CASCADE,
     url           VARCHAR(1000),
+    -- optional icon before the label (name from the website icon set)
+    icon          VARCHAR(40),
     position      INTEGER       NOT NULL DEFAULT 0,
     -- sub entry of a main entry (one level); if that entry goes (its page deleted), this one becomes a main entry
     parent_id     UUID          REFERENCES menu_item(id) ON DELETE SET NULL,

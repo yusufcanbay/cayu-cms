@@ -2,13 +2,14 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { canIndent, canMove, indent, mainOf, moveEntry, outdent, removeEntry } from '../../menu/control/MenuModel.js';
+import { iconField } from '../../../shared/components/IconDialog.js';
 
 /*
  * The menu entry of the open page, edited beside it: labels per language, place in the menu and — for a main entry
  * of the main menu — its sub entries (sort, remove, add an existing page, create a new sub page). Every change is
  * saved at once; the whole menu stays under "Menü".
  *
- * ctx: { menu ('MAIN'|'FOOTER'), items (flat list, see MenuModel), entry (the open page's entry), pages, site,
+ * ctx: { menu ('MAIN'|'FOOTER'), items (flat list, see MenuModel), entry (the open page's entry), pages, site, icons,
  *        viewLabel(view), onChange(mutate(list), removed), onAddSub(pageId), onNewSubPage(), onWholeMenu() }
  */
 export function menuEntryPanel(ctx) {
@@ -32,6 +33,11 @@ export function menuEntryPanel(ctx) {
                     <input class="pf-input" id="cayu-menu-entry-${view}" maxlength="100" .value="${entry.labels[view] ?? ''}"
                         @change="${(e) => ctx.onChange(() => { entry.labels[view] = e.target.value.trim(); })}">
                 </div>`)}
+            <div class="pf-field">
+                <span class="pf-field__label" id="cayu-menu-entry-icon">${get('fields.icon')}</span>
+                ${iconField({ labelId: 'cayu-menu-entry-icon', icons: ctx.icons, value: entry.icon,
+                    onChange: (name) => ctx.onChange(() => { entry.icon = name; }) })}
+            </div>
         </div>
         <div class="cayu-panel__section">
             <h3 class="cayu-panel__subtitle">${get('editor.menuEntry.place')}</h3>

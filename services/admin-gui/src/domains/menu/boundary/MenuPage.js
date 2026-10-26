@@ -3,7 +3,8 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
-import { loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
+import { loadIcons, loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
+import { iconField } from '../../../shared/components/IconDialog.js';
 import { addEntry, canIndent, canMove, forSaving, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
 
 const MENUS = ['MAIN', 'FOOTER'];
@@ -30,8 +31,9 @@ class MenuPage extends BaseElement {
     }
 
     async _load() {
-        const [site, pages, main, footer] = await Promise.all([loadSite(), loadPages(), loadMenu('MAIN'), loadMenu('FOOTER')]);
-        this._set({ loading: false, site, pages, menus: { MAIN: main, FOOTER: footer }, dirty: {} });
+        const [site, pages, main, footer, icons] = await Promise.all([loadSite(), loadPages(), loadMenu('MAIN'), loadMenu('FOOTER'),
+            loadIcons()]);
+        this._set({ loading: false, site, pages, menus: { MAIN: main, FOOTER: footer }, dirty: {}, icons });
     }
 
     _change(menu, mutate) {
@@ -137,6 +139,11 @@ class MenuPage extends BaseElement {
                             <input class="pf-input" id="${id}-url" inputmode="url" aria-describedby="${id}-url-hint" .value="${item.url ?? ''}"
                                 @input="${(e) => this._change(menu, () => { item.url = e.target.value; })}">
                         </div>`}
+                </div>
+                <div class="pf-field">
+                    <span class="pf-field__label" id="${id}-icon">${get('fields.icon')}</span>
+                    ${iconField({ labelId: `${id}-icon`, icons: this.state.icons, value: item.icon,
+                        onChange: (name) => this._change(menu, () => { item.icon = name; }) })}
                 </div>
                 <div class="cayu-menu__labels">
                     ${views.map(view => html`

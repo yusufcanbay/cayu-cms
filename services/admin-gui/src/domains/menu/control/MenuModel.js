@@ -103,5 +103,6 @@ export function forSaving(menu, list) {
         pageId: item.pageId || null,
         url: item.pageId ? null : (item.url?.trim() || null),
         sub: menu === 'MAIN' && item.sub === true,
+        icon: item.icon || null,
     }));
 }

@@ -1,6 +1,6 @@
-import { html, render } from '../../../libs/lit-html.js';
-import { get } from '../../../App.js';
-import '../../../shared/components/RichTextField.js';
+import { html, render } from '../../libs/lit-html.js';
+import { get } from '../../App.js';
+import './RichTextField.js';
 
 /** One website icon as SVG (inner drawing from the server's fixed set), in the text colour. */
 export function siteIcon(inner) {
@@ -65,4 +65,26 @@ export function iconDialog({ icons, current }) {
         `, host);
         (host.querySelector('.cayu-icon-choice[aria-pressed="true"]') ?? host.querySelector('.cayu-icon-choice')).focus();
     });
+}
+
+/**
+ * A field "icon": the chosen icon (if any), "Choose"/"Change" (opens the dialog) and "Remove". labelId names the
+ * field for the buttons; onChange(name or null).
+ */
+export function iconField({ labelId, icons, value, onChange }) {
+    const inner = value ? icons?.[value] : null;
+    const choose = async () => {
+        const name = await iconDialog({ icons, current: value });
+        if (name !== null) {
+            onChange(name || null);
+        }
+    };
+    return html`
+        <div class="cayu-panel__actions cayu-icon-field">
+            ${inner ? html`<span class="cayu-icon-field__preview" role="img" aria-label="${get(`icons.${value}`)}">${siteIcon(inner)}</span>` : ''}
+            <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${labelId}"
+                @click="${choose}">${get(value ? 'editor.change' : 'editor.choose')}</button>
+            ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${labelId}"
+                @click="${() => onChange(null)}">${get('editor.remove')}</button>` : ''}
+        </div>`;
 }

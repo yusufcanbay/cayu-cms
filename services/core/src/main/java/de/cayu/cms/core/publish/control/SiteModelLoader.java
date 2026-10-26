@@ -15,6 +15,7 @@ import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.entity.Media;
+import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
@@ -309,15 +310,21 @@ public class SiteModelLoader {
                 final Map<String, String> targets = pagePaths.getOrDefault(item.getPage().getId(), Map.of());
                 final String href = targets.containsKey(view) ? targets.get(view) : targets.get(language);
                 if (href != null) {
-                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPage().getId().toString(), new ArrayList<>()));
+                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPage().getId().toString(), this.icon(item), new ArrayList<>()));
                 }
             } else if (Urls.isSafe(item.getUrl())) {
-                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), null, new ArrayList<>()));
+                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), null, this.icon(item), new ArrayList<>()));
             } else {
                 Log.warnf("menu item %s skipped: unsafe url", item.getId());
             }
         }
         return links;
+    }
+
+    /** SVG of the entry's icon, null without one (or with a name no longer in the set). */
+    private String icon(final MenuItem item) {
+        final String svg = SiteIcons.svg(item.getIcon());
+        return svg.isEmpty() ? null : svg;
     }
 
     private void addLink(final List<MenuLink> links, final Map<UUID, List<MenuLink>> childrenOf, final MenuItem item,

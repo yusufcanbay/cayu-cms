@@ -9,7 +9,6 @@ import { linkDialog, promptDialog } from '../../../shared/components/PromptDialo
 import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
-import { iconDialog } from './IconDialog.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
 import { addEntry, forSaving } from '../../menu/control/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
@@ -526,7 +525,7 @@ class EditorPage extends BaseElement {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get('editor.menuEntry.title', { name })}</h2>
                 ${menuEntryPanel({
-                    menu, items, entry, pages, site, viewLabel: (v) => this._viewLabel(v),
+                    menu, items, entry, pages, site, icons: this.state.icons, viewLabel: (v) => this._viewLabel(v),
                     onChange: (mutate, removed) => this._changeMenu(mutate, removed),
                     onAddSub: (pageId) => this._addSubEntry(pageId),
                     onNewSubPage: () => this._newSubPage(),
@@ -557,12 +556,6 @@ class EditorPage extends BaseElement {
                         .filter(notice => notice.blockId === block.id).map(notice => notice.text),
                     onChooseImage: (path) => this._chooseImage(block, path),
                     icons: this.state.icons,
-                    onChooseIcon: async (current, choose) => {
-                        const name = await iconDialog({ icons: this.state.icons, current });
-                        if (name !== null) {
-                            choose(name || null);
-                        }
-                    },
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),
                 })}`;

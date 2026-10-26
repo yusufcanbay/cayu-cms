@@ -1,14 +1,14 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { readValue, writeValue } from '../control/EditorModel.js';
-import { siteIcon } from './IconDialog.js';
+import { iconField } from '../../../shared/components/IconDialog.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
  * choices, list entries, design options, "show in". Generated from the component schema.
  *
  * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, media (library, for
- *        names), icons (name → SVG), onChange(), onChooseImage(path), onChooseIcon(current, choose(name)) }
+ *        names), icons (name → SVG), onChange(), onChooseImage(path) }
  */
 
 const INPUT_TYPES = { url: 'text', email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
@@ -58,17 +58,10 @@ function control(ctx, path, name, field) {
             </div>`;
     }
     if (field.kind === 'icon') {
-        const inner = value ? ctx.icons?.[value] : null;
         return html`
             <div class="pf-field">
                 <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
-                <div class="cayu-panel__actions cayu-icon-field">
-                    ${inner ? html`<span class="cayu-icon-field__preview" role="img" aria-label="${get(`icons.${value}`)}">${siteIcon(inner)}</span>` : ''}
-                    <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label"
-                        @click="${() => ctx.onChooseIcon(value, set)}">${get(value ? 'editor.change' : 'editor.choose')}</button>
-                    ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${id}-label"
-                        @click="${() => set(null)}">${get('editor.remove')}</button>` : ''}
-                </div>
+                ${iconField({ labelId: `${id}-label`, icons: ctx.icons, value, onChange: set })}
             </div>`;
     }
     if (field.kind === 'form') {

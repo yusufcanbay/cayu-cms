@@ -40,6 +40,9 @@ public class MenuItem extends UuidEntity {
     @Column(length = 1000)
     private String url;
 
+    @Column(length = 40)
+    private String icon;
+
     @Column(nullable = false)
     private int position;
 
@@ -54,6 +57,8 @@ public class MenuItem extends UuidEntity {
     public void setPage(final Page page) { this.page = page; }
     public String getUrl() { return this.url; }
     public void setUrl(final String url) { this.url = url; }
+    public String getIcon() { return this.icon; }
+    public void setIcon(final String icon) { this.icon = icon; }
     public int getPosition() { return this.position; }
     public void setPosition(final int position) { this.position = position; }
     public UUID getParentId() { return this.parentId; }

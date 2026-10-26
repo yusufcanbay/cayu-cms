@@ -54,6 +54,20 @@ class MenuAdminResourceTest {
     }
 
     @Test
+    void entriesMayHaveAnIconFromTheFixedSet() throws IOException {
+        final String pageId = this.publishedPage("menu-telefon", "Telefon");
+        this.put(List.of(Map.of("labels", Map.of("de", "Anrufen"), "pageId", pageId, "icon", "phone"))).then().statusCode(200);
+        given().when().get(FOOTER).then().body("[0].icon", is("phone"));
+        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/menu-telefon/index.html"));
+        assertThat(html).contains("<span class=\"cayu-nav__icon\"><svg").contains("</svg></span>Anrufen</a>");
+
+        this.put(List.of(Map.of("labels", Map.of("de", "X"), "url", "/x/", "icon", "<svg onload=alert(1)>")))
+                .then().statusCode(400);
+        this.put(List.of(Map.of("labels", Map.of("de", "X"), "url", "/x/", "icon", "rakete")))
+                .then().statusCode(400).body("code", is("menu.unknownIcon"));
+    }
+
+    @Test
     void invalidItemsAreRejected() {
         this.put(List.of(Map.of("labels", Map.of("de", "Beides"), "url", "https://example.org",
                 "pageId", "0192f3c4-0000-7000-8000-000000000000"))).then().statusCode(400).body("code", is("menu.pageOrUrl"));

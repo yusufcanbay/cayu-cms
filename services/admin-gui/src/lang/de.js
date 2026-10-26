@@ -653,6 +653,7 @@ export default {
             languageNotEnabled: 'Eine Beschriftung ist in einer Sprache, die nicht eingeschaltet ist.',
             pageNotFound:       'Eine gewählte Seite gibt es nicht mehr.',
             subWithoutMain:     'Ein Unterpunkt braucht einen Hauptpunkt davor (nur im Hauptmenü).',
+            unknownIcon:        'Dieses Symbol gibt es nicht.',
             tooManyItems:       'Höchstens 30 Einträge pro Menü.',
         },
         versionConflict: 'Jemand anderes hat diese Seite gerade geändert. Bitte neu laden.',

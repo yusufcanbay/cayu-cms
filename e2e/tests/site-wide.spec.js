@@ -151,6 +151,26 @@ test('menuButtonStandsOnTheRightAndOpensOverThePage', async ({ page }) => {
     }
 });
 
+test('menuEntryGetsAnIconInTheMenuSettings', async ({ page, request }) => {
+    const before = await loadMenu('MAIN');
+    try {
+        await page.goto('/admin/menu');
+        const main = page.getByRole('region', { name: 'Hauptmenü' });
+        await main.getByRole('button', { name: 'Auswählen', exact: true }).first().click();
+        await page.getByRole('dialog', { name: 'Symbol wählen' }).getByRole('button', { name: 'Haus' }).click();
+        await expect(main.getByRole('img', { name: 'Haus' })).toBeVisible();
+        await main.getByRole('button', { name: 'Hauptmenü speichern' }).click();
+        await expect(page.getByText('Hauptmenü ist gespeichert.')).toBeVisible();
+        expect((await loadMenu('MAIN'))[0].icon).toBe('home');
+        // on the website the icon stands before the label, hidden from screen readers
+        const home = await (await request.get('/')).text();
+        expect(home).toMatch(/<span class="cayu-nav__icon"><svg [^>]*aria-hidden="true"/);
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveMenu('MAIN', before);
+    }
+});
+
 test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
     const title = `E2E Menü ${uniqueSlug('m')}`;
     const before = await loadMenu('MAIN');

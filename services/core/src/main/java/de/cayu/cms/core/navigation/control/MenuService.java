@@ -5,6 +5,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
@@ -87,6 +88,7 @@ public class MenuService {
                                 entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(i).labels())));
                                 entity.setPage(pages.get(i).orElse(null));
                                 entity.setUrl(items.get(i).url() != null ? items.get(i).url().strip() : null);
+                                entity.setIcon(items.get(i).icon());
                                 entities.add(entity);
                             }
                             // an empty menu: nothing to insert (persisting an empty list fails)
@@ -105,6 +107,9 @@ public class MenuService {
         }
         if (!languages.views().containsAll(item.labels().keySet())) {
             throw ApiErrors.badRequest("menu.languageNotEnabled");
+        }
+        if (item.icon() != null && !SiteIcons.exists(item.icon())) {
+            throw ApiErrors.badRequest("menu.unknownIcon");
         }
     }
 
@@ -131,6 +136,6 @@ public class MenuService {
         final Map<String, String> labels = new LinkedHashMap<>();
         item.getLabels().properties().forEach(entry -> labels.put(entry.getKey(), entry.getValue().asText()));
         return new MenuItemDto(labels, item.getPage() != null ? item.getPage().getId() : null, item.getUrl(),
-                item.getParentId() != null);
+                item.getParentId() != null, item.getIcon());
     }
 }

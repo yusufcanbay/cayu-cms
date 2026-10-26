@@ -175,6 +175,7 @@ public class ExportService {
                 .put("pageId", item.getPage() == null ? null : item.getPage().getId().toString())
                 .put("url", item.getUrl())
                 .put("sub", item.getParentId() != null)
+                .put("icon", item.getIcon())
                 .set("labels", item.getLabels()));
         final ArrayNode forms = root.putArray("forms");
         data.forms().forEach(form -> forms.addObject()

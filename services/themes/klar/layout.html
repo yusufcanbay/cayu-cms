@@ -40,13 +40,13 @@
       <ul class="cayu-nav__list">
 {#for link in mainMenu}
         <li class="cayu-nav__item">
-          <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{link.label}</a>
+          <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a>
 {#if link.children}
           <details class="cayu-nav__sub" name="cayu-nav-sub">
             <summary class="cayu-nav__sub-toggle" aria-label="{site:submenuOf(link.label)}"></summary>
             <ul class="cayu-nav__sub-list">
 {#for child in link.children}
-              <li><a class="cayu-nav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{child.label}</a></li>
+              <li><a class="cayu-nav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
 {/for}
             </ul>
           </details>
@@ -58,11 +58,11 @@
         <summary class="cayu-nav__toggle">{site:menu}</summary>
         <ul class="cayu-nav__mobile-list">
 {#for link in mainMenu}
-          <li><a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{link.label}</a>
+          <li><a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a>
 {#if link.children}
             <ul class="cayu-nav__mobile-sub">
 {#for child in link.children}
-              <li><a class="cayu-nav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{child.label}</a></li>
+              <li><a class="cayu-nav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
 {/for}
             </ul>
 {/if}
@@ -123,7 +123,7 @@
     <nav aria-label="{site:footerMenu}"{edit.menu('FOOTER')}>
       <ul class="cayu-footer__list">
 {#for link in footerMenu}
-        <li><a class="cayu-footer__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{link.label}</a></li>
+        <li><a class="cayu-footer__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a></li>
 {/for}
       </ul>
     </nav>

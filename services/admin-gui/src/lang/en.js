@@ -653,6 +653,7 @@ export default {
             languageNotEnabled: 'A label is in a language that is not switched on.',
             pageNotFound:       'A chosen page no longer exists.',
             subWithoutMain:     'A sub entry needs a main entry before it (main menu only).',
+            unknownIcon:        'This icon does not exist.',
             tooManyItems:       'At most 30 entries per menu.',
         },
         versionConflict: 'Someone else just changed this page. Please reload.',

@@ -107,7 +107,7 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   Menüpunkt ist eine Pille im Sekundär-Container (plus fett); Knöpfe: gefüllt (Primär) für das Wichtigste, tonal
   (Sekundär-Container) für das Nächste; große, leichte Überschriften. Auf einer Kachel nehmen gedämpfte Texte deren
   Textfarbe, Karten die hellste Fläche.
-- **Symbole** (Feldart `icon`: Karten, Knopf `icon`, Hero und Handlungsaufruf `buttonIcon` — im Knopf vor dem Text,
+- **Symbole** (Feldart `icon`: Karten, Knopf `icon`, Hero und Handlungsaufruf `buttonIcon`; Menüpunkte `menu_item.icon` — im Knopf vor dem Text,
   der Text steht dort in `.cayu-button__label`, damit er im Editor bearbeitbar bleibt): 52 ausgewählte Tabler Icons (MIT, `design-system/icons/site-icons.json`,
   erzeugt von `scripts/generate-site-icons.mjs` — nur Zeichen-Elemente und Geometrie werden übernommen). Gespeichert
   wird nur der Name (geprüft gegen die Liste), die Website bekommt das SVG inline (`aria-hidden`, Schmuck — der Titel
@@ -132,7 +132,7 @@ PageTranslation pageId, language, slug, title, description, publishedTitle, publ
                 — eine Zeile pro Ansicht: "de", "en", "de-x-easy" (Leichte Sprache, ohne eigenen slug)
 PageRevision    id, pageId, reason(SAVED|PUBLISHED|RESTORED), translations(jsonb), content(jsonb), userId, dateCreated
 Media           id, fileName, mimeType, sizeBytes, width, height, altTexts(jsonb pro Ansicht), variants(jsonb)
-MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (genau eins, DB-Check), position,
+MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (genau eins, DB-Check), icon, position,
                 parentId (Unterpunkt; API: flache Liste mit sub=true; ON DELETE SET NULL → wird Hauptpunkt)
 SiteSetting     key, value(jsonb)        → site, homePage, später Logo, Farben, Vorlage, Impressum, Mail-Ziel
 User            id, name, email, role
