@@ -310,6 +310,32 @@ img, svg { display: block; max-width: 100%; }
     box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
 }
 
+/* ── Slider (native range input in the primary colour, value shown beside it) ─── */
+.pf-slider {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+}
+
+.pf-slider__input {
+    flex: 1;
+    min-height: 48px;
+    margin: 0;
+    accent-color: var(--md-sys-color-primary);
+    cursor: pointer;
+}
+
+.pf-slider__input:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+.pf-slider__value {
+    min-width: 4ch;
+    font: var(--md-sys-typescale-label-large);
+    text-align: end;
+}
+
 /* ── Checkbox ─────────────────────────────────────────────────────────────── */
 
 .pf-checkbox {

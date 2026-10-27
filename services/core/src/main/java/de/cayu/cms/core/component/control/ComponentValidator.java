@@ -151,9 +151,12 @@ public class ComponentValidator {
                 yield clean.isEmpty() ? null : TextNode.valueOf(clean);
             }
             case NUMBER -> {
+                final boolean offStep = field.step() != null
+                        && (value.asDouble() - (field.min() != null ? field.min() : 0)) % field.step() != 0;
                 if (!value.isNumber()
                         || (field.min() != null && value.asDouble() < field.min())
-                        || (field.max() != null && value.asDouble() > field.max())) {
+                        || (field.max() != null && value.asDouble() > field.max())
+                        || offStep) {
                     throw this.invalid(blockId, path);
                 }
                 yield value;

@@ -278,3 +278,54 @@ a[data-cayu-post]:hover {
     cursor: default;
 }
 
+
+/* Handle to drag an image wider or narrower (ResizeHandle.js): on the image's inner edge, value shown while dragging */
+.cayu-edit-resize {
+    position: absolute;
+    left: var(--cayu-resize-x);
+    top: var(--cayu-resize-y);
+    z-index: 15;
+    width: 12px;
+    height: 56px;
+    border: 2px solid var(--md-sys-color-on-primary);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-primary);
+    box-shadow: var(--md-sys-elevation-level2);
+    transform: translate(-50%, -50%);
+    cursor: ew-resize;
+    touch-action: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.cayu-edit-block:hover > .cayu-edit-resize,
+.cayu-edit-resize:focus-visible,
+.cayu-edit-resize--dragging {
+    opacity: 1;
+}
+
+.cayu-edit-resize:focus-visible {
+    outline: 3px solid var(--md-sys-color-inverse-primary);
+    outline-offset: 2px;
+}
+
+.cayu-edit-resize:is(:focus-visible, .cayu-edit-resize--dragging)::after {
+    content: attr(data-value);
+    position: absolute;
+    bottom: calc(100% + var(--pf-space-2));
+    left: 50%;
+    padding: var(--pf-space-1) var(--pf-space-2);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    font: var(--md-sys-typescale-label-medium);
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+/* on a phone-wide preview the image takes the full width — nothing to drag */
+@media (max-width: 47.99rem) {
+    .cayu-edit-resize {
+        display: none;
+    }
+}

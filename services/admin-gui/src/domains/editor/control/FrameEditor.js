@@ -1,5 +1,6 @@
 import { fieldSchema, readValue } from './EditorModel.js';
 import { icon } from '../../../shared/icons.js';
+import { attachResize } from './ResizeHandle.js';
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /*
@@ -9,7 +10,7 @@ import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateT
  * script runs inside it — everything is attached from here.
  *
  * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
- * onLink(currentAddress) → Promise<url|null>
+ * onOption(blockId, name, value), onLink(currentAddress) → Promise<url|null>
  */
 export class FrameEditor {
 
@@ -139,6 +140,31 @@ export class FrameEditor {
         }
         const block = this.options.blocks.find(b => b.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
+        element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
+    }
+
+    /** An element whose width is a number option gets a handle to drag it (ResizeHandle.js). */
+    _prepareResize(element, target, block, schema) {
+        const name = target.dataset.cayuResize;
+        const field = schema.options?.[name];
+        if (!field?.step) {
+            return;
+        }
+        const { label } = this.options;
+        attachResize(this.doc, element, target, {
+            value: block.options?.[name] ?? field.default,
+            min: field.min,
+            max: field.max,
+            step: field.step,
+            label: label(`fields.${name}`),
+            valueText: (value) => label(`fieldUnits.${name}`, { value }),
+            onCommit: (value) => this.options.onOption(block.id, name, value),
+        });
+    }
+
+    /** Back on the resize handle of a block after the preview was renewed (keyboard users keep their place). */
+    focusResize(blockId) {
+        this.doc?.querySelector(`[data-cayu-block="${blockId}"] .cayu-edit-resize`)?.focus();
     }
 
     /**

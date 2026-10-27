@@ -574,11 +574,12 @@ export default {
         from: 'Von', to: 'Bis', from2: 'Von (2. Zeit)', to2: 'Bis (2. Zeit)', note: 'Hinweis', name: 'Name',
         street: 'Straße', postalCode: 'PLZ', city: 'Ort', phone: 'Telefon', email: 'E-Mail',
         align: 'Ausrichtung', background: 'Hintergrund', columns: 'Spalten', width: 'Breite',
-        imagePosition: 'Bild', arrangement: 'Anordnung', imageSize: 'Bildgröße', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
+        imagePosition: 'Bild', arrangement: 'Anordnung', imageWidth: 'Bildbreite', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
         question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand', count: 'Anzahl', video: 'Video', poster: 'Vorschaubild', captions: 'Untertitel (.vtt)',
         transcript: 'Textfassung', address: 'Adresse', map: 'Kartenbild',
     },
     fieldHints: {
+        imageWidth: 'Sie können das Bild auch im Editor an seinem Rand breiter oder schmaler ziehen. Auf dem Handy ist es immer so breit wie der Bildschirm.',
         hideHeading: 'Nur optisch: Screenreader und Suchmaschinen lesen die Überschrift weiter (sie ist oft der Titel der Seite).',
         icon:     'Erscheint im Farbkreis über dem Titel — nur Schmuck, der Titel sagt, worum es geht.',
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',
@@ -587,6 +588,9 @@ export default {
         phone: 'z. B. +49 1234 56789',
         map: 'Lädt einmal ein Kartenbild von OpenStreetMap. Besucher der Website laden nichts von fremden Servern.',
         captions: 'Eine Untertitel-Datei pro Sprache. Videos mit Ton brauchen Untertitel (Barrierefreiheit).',
+    },
+    fieldUnits: {
+        imageWidth: '{{value}} %',
     },
     choices: {
         coverSize:     { full: 'Ganze Breite und Höhe', tile: 'Als Kachel' },
@@ -599,7 +603,6 @@ export default {
         width:         { normal: 'Normal', wide: 'Breit', full: 'Ganze Breite' },
         imagePosition: { left: 'Links', right: 'Rechts' },
         arrangement:   { side: 'Nebeneinander', wrap: 'Text umfließt Bild' },
-        imageSize:     { half: 'Mittel (½)', third: 'Klein (⅓)' },
         style:         { primary: 'Hauptbutton', secondary: 'Zweitbutton', line: 'Linie', space: 'Nur Abstand' },
         spacing:       { small: 'Klein', medium: 'Mittel', large: 'Groß' },
         rating:        { 1: '1 Stern', 2: '2 Sterne', 3: '3 Sterne', 4: '4 Sterne', 5: '5 Sterne' },

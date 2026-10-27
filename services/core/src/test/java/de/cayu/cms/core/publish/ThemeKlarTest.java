@@ -310,6 +310,9 @@ class ThemeKlarTest {
         assertThat(this.count(html, "<h3>Lebenslauf</h3>")).isEqualTo(1);
         // short texts (cards) keep no headings
         assertThat(html).contains("<p>Lebenslauf</p>");
+        // the image width is a class (one per step), no inline style
+        assertThat(html).contains("cayu-text-image cayu-text-image--side cayu-text-image--image-right cayu-text-image--w50");
+        assertThat(html).doesNotContain("data-cayu-resize");
     }
 
     @Test

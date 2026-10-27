@@ -559,6 +559,51 @@ img.cayu-text-image__image {
     display: block;
 }
 
+/* image width (option imageWidth, 20–70 % in steps of 5) — one class per step, no inline styles */
+.cayu-text-image--w20 {
+    --cayu-image-share: 20%;
+}
+
+.cayu-text-image--w25 {
+    --cayu-image-share: 25%;
+}
+
+.cayu-text-image--w30 {
+    --cayu-image-share: 30%;
+}
+
+.cayu-text-image--w35 {
+    --cayu-image-share: 35%;
+}
+
+.cayu-text-image--w40 {
+    --cayu-image-share: 40%;
+}
+
+.cayu-text-image--w45 {
+    --cayu-image-share: 45%;
+}
+
+.cayu-text-image--w50 {
+    --cayu-image-share: 50%;
+}
+
+.cayu-text-image--w55 {
+    --cayu-image-share: 55%;
+}
+
+.cayu-text-image--w60 {
+    --cayu-image-share: 60%;
+}
+
+.cayu-text-image--w65 {
+    --cayu-image-share: 65%;
+}
+
+.cayu-text-image--w70 {
+    --cayu-image-share: 70%;
+}
+
 .cayu-text-image--side {
     display: grid;
     grid-template-areas: "heading" "text" "image";
@@ -581,21 +626,14 @@ img.cayu-text-image__image {
 @media (min-width: 48rem) {
     /* the empty rows above and below take what a taller image leaves — that centres heading and text */
     .cayu-text-image--side {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr var(--cayu-image-share, 50%);
         grid-template-rows: 1fr auto auto 1fr;
         grid-template-areas: ". image" "heading image" "text image" ". image";
     }
 
     .cayu-text-image--side.cayu-text-image--image-left {
+        grid-template-columns: var(--cayu-image-share, 50%) 1fr;
         grid-template-areas: "image ." "image heading" "image text" "image .";
-    }
-
-    .cayu-text-image--side.cayu-text-image--third {
-        grid-template-columns: 2fr 1fr;
-    }
-
-    .cayu-text-image--side.cayu-text-image--image-left.cayu-text-image--third {
-        grid-template-columns: 1fr 2fr;
     }
 
     /* next to a long text the image stays at its top and in view while scrolling, instead of floating in the middle */
@@ -608,7 +646,7 @@ img.cayu-text-image__image {
 
     .cayu-text-image--wrap .cayu-text-image__image {
         float: right;
-        width: calc(50% - var(--pf-space-3));
+        width: var(--cayu-image-share, 50%);
         margin: var(--pf-space-1) 0 var(--pf-space-4) var(--pf-space-6);
     }
 
@@ -616,10 +654,6 @@ img.cayu-text-image__image {
     .cayu-text-image--wrap.cayu-text-image--image-left .cayu-text-image__image {
         float: left;
         margin: var(--pf-space-1) calc(var(--pf-space-6) + 1.5em) var(--pf-space-4) 0;
-    }
-
-    .cayu-text-image--wrap.cayu-text-image--third .cayu-text-image__image {
-        width: calc(100% / 3);
     }
 }
 

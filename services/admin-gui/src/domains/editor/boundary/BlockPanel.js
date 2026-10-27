@@ -28,7 +28,8 @@ function control(ctx, path, name, field) {
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
     const hintId = `${id}-hint`;
-    const hintKey = ['alt', 'captions', 'map', 'decorative', 'hideHeading'].includes(name) ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
+    const hintKey = ['alt', 'captions', 'map', 'decorative', 'hideHeading', 'imageWidth'].includes(name)
+        ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
     const hint = get(hintKey);
     const hasHint = hint !== `[${hintKey}]`;
     const set = (newValue) => {
@@ -101,6 +102,9 @@ function control(ctx, path, name, field) {
                 </select>
             </div>`;
     }
+    if (field.kind === 'number' && field.step) {
+        return slider(id, hintId, hasHint ? hint : null, name, field, value ?? field.default ?? field.min, set);
+    }
     const type = INPUT_TYPES[field.kind] ?? 'text';
     return html`
         <div class="pf-field">
@@ -113,6 +117,32 @@ function control(ctx, path, name, field) {
                 aria-describedby="${hasHint ? hintId : ''}"
                 .value="${value ?? ''}"
                 @change="${(e) => set(field.kind === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)}">
+        </div>`;
+}
+
+/** A number in steps (e.g. the image width): a slider, the value beside it; saved when let go. */
+function slider(id, hintId, hint, name, field, current, set) {
+    const unitKey = `fieldUnits.${name}`;
+    const withUnit = (value) => {
+        const text = get(unitKey, { value });
+        return text === `[${unitKey}]` ? String(value) : text;
+    };
+    const show = (e) => {
+        const shown = withUnit(e.target.value);
+        // the output's value (not its text): lit renders that property, so both stay in step
+        e.target.nextElementSibling.value = shown;
+        e.target.setAttribute('aria-valuetext', shown);
+    };
+    return html`
+        <div class="pf-field">
+            <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
+            ${hint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+            <div class="pf-slider">
+                <input class="pf-slider__input" id="${id}" type="range" min="${field.min}" max="${field.max}" step="${field.step}"
+                    .value="${String(current)}" aria-valuetext="${withUnit(current)}" aria-describedby="${hint ? hintId : ''}"
+                    @input="${show}" @change="${(e) => set(Number(e.target.value))}">
+                <output class="pf-slider__value" for="${id}" .value="${withUnit(current)}"></output>
+            </div>
         </div>`;
 }
 

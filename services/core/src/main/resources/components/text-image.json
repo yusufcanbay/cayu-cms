@@ -11,7 +11,7 @@
   "options": {
     "arrangement": { "kind": "choice", "choices": ["side", "wrap"], "default": "side" },
     "imagePosition": { "kind": "choice", "choices": ["left", "right"], "default": "right" },
-    "imageSize": { "kind": "choice", "choices": ["half", "third"], "default": "half" },
+    "imageWidth": { "kind": "number", "min": 20, "max": 70, "step": 5, "default": 50 },
     "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
   }
 }

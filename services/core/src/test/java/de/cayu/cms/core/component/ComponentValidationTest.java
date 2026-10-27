@@ -65,6 +65,17 @@ class ComponentValidationTest {
     }
 
     @Test
+    void imageWidthOnlyInItsSteps() {
+        final Map<String, Object> text = Map.of("text", Map.of("de", "<p>Text</p>"));
+        this.create("cv-breite-ok", Map.of("type", "text-image", "id", "b1", "data", text, "options", Map.of("imageWidth", 35)))
+                .then().statusCode(201);
+        this.create("cv-breite-schritt", Map.of("type", "text-image", "id", "b1", "data", text, "options", Map.of("imageWidth", 37)))
+                .then().statusCode(400).body("code", is("block.invalidValue")).body("details.field", is("imageWidth"));
+        this.create("cv-breite-gross", Map.of("type", "text-image", "id", "b1", "data", text, "options", Map.of("imageWidth", 75)))
+                .then().statusCode(400).body("code", is("block.invalidValue"));
+    }
+
+    @Test
     void textInLanguageThatIsNotEnabledIsRejected() {
         this.create("cv-sprache", this.heading(Map.of("fr", "Bonjour"), 2))
                 .then().statusCode(400).body("code", is("block.languageNotEnabled")).body("details.language", is("fr"));

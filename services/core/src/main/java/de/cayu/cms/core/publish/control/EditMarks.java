@@ -29,6 +29,15 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-field=\"" + name + "\"") : NONE;
     }
 
+    /**
+     * An element whose width is a number option (e.g. {@code imageWidth}): in the editor it gets a handle to drag it
+     * wider or narrower. The block's element showing the width carries a class ending in {@code --w<value>}, so the
+     * editor can show the new width while dragging.
+     */
+    public RawString resize(final String option) {
+        return this.active ? new RawString(" data-cayu-resize=\"" + option + "\"") : NONE;
+    }
+
     /** A link to a post (latest posts): in the editor it opens that post, its texts are edited there. */
     public RawString post(final String pageId) {
         return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;

@@ -15,6 +15,7 @@ import java.util.Map;
  * @param maxLength    texts: maximum characters
  * @param min          number: smallest value; list: fewest items (checked on publish)
  * @param max          number: largest value; list: most items
+ * @param step         number: only min, min + step, … are allowed (the side panel shows a slider)
  * @param choices      choice: allowed values
  * @param fields       list: fields of one item
  * @param defaultValue used for rendering when the field is empty (design options)
@@ -32,6 +33,7 @@ public record FieldSchema(
         Integer maxLength,
         Integer min,
         Integer max,
+        Integer step,
         List<JsonNode> choices,
         Map<String, FieldSchema> fields,
         @com.fasterxml.jackson.annotation.JsonProperty("default") JsonNode defaultValue,

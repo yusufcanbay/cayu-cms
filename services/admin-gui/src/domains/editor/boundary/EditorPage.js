@@ -184,6 +184,7 @@ class EditorPage extends BaseElement {
             onChange: (blockId, path, value) => this._onText(blockId, path, value),
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
             onMove: (blockId, insertAt) => this._onMove(blockId, insertAt),
+            onOption: (blockId, name, value) => this._onOption(blockId, name, value),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
             // the entry of this page in a menu is edited beside it — the menus are the admins'
@@ -292,6 +293,18 @@ class EditorPage extends BaseElement {
             this._set({ message: get('pages.new.done', { title: created.translations[this.state.site.defaultLanguage]?.title ?? '' }) });
             await this._openMenuEntry(menu);
             await this._refreshPreview();
+        }
+    }
+
+    /** An option changed in the page itself, e.g. the image width dragged with its handle. */
+    async _onOption(blockId, name, value) {
+        const block = this.state.page.content.blocks.find(b => b.id === blockId);
+        block.options = { ...(block.options ?? {}), [name]: value };
+        const onHandle = this.frameEditor?.doc?.activeElement?.classList.contains('cayu-edit-resize');
+        await this._saveAndRefresh();
+        this.triggerViewUpdate();
+        if (onHandle) {
+            this.frameEditor?.focusResize(blockId);
         }
     }
 

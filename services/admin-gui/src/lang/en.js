@@ -574,11 +574,12 @@ export default {
         from: 'From', to: 'To', from2: 'From (2nd time)', to2: 'To (2nd time)', note: 'Note', name: 'Name',
         street: 'Street', postalCode: 'Postcode', city: 'City', phone: 'Phone', email: 'Email',
         align: 'Alignment', background: 'Background', columns: 'Columns', width: 'Width',
-        imagePosition: 'Image', arrangement: 'Arrangement', imageSize: 'Image size', style: 'Style', form: 'Form', members: 'People', role: 'Role',
+        imagePosition: 'Image', arrangement: 'Arrangement', imageWidth: 'Image width', style: 'Style', form: 'Form', members: 'People', role: 'Role',
         question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing', count: 'Number', video: 'Video', poster: 'Preview image', captions: 'Subtitles (.vtt)',
         transcript: 'Written version', address: 'Address', map: 'Map picture',
     },
     fieldHints: {
+        imageWidth: 'You can also drag the image wider or narrower at its edge in the editor. On phones it always takes the full width.',
         hideHeading: 'Only visually: screen readers and search engines still read the heading (it is often the page title).',
         icon:     'Shown in a coloured circle above the title — decoration only, the title says what it is about.',
         alt: 'Empty = description from the media library.',
@@ -587,6 +588,9 @@ export default {
         phone: 'e.g. +49 1234 56789',
         map: 'Loads a map picture from OpenStreetMap once. Visitors of the website load nothing from other servers.',
         captions: 'One subtitle file per language. Videos with sound need subtitles (accessibility).',
+    },
+    fieldUnits: {
+        imageWidth: '{{value}} %',
     },
     choices: {
         coverSize:     { full: 'Full width and height', tile: 'As a tile' },
@@ -599,7 +603,6 @@ export default {
         width:         { normal: 'Normal', wide: 'Wide', full: 'Full width' },
         imagePosition: { left: 'Left', right: 'Right' },
         arrangement:   { side: 'Side by side', wrap: 'Text flows around the image' },
-        imageSize:     { half: 'Medium (½)', third: 'Small (⅓)' },
         style:         { primary: 'Main button', secondary: 'Secondary button', line: 'Line', space: 'Space only' },
         spacing:       { small: 'Small', medium: 'Medium', large: 'Large' },
         rating:        { 1: '1 star', 2: '2 stars', 3: '3 stars', 4: '4 stars', 5: '5 stars' },

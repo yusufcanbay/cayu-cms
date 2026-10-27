@@ -3,7 +3,7 @@
  * or the text flows around the image.
  */
 import { test, expect } from '@playwright/test';
-import { createPageWith, deleteMedia, deletePage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteMedia, deletePage, loadPage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 
 let page;
@@ -49,7 +49,7 @@ test('textFlowsAroundTheImageAndOnBelowIt', async ({ page: browserPage }) => {
     await browserPage.setViewportSize({ width: 1280, height: 900 });
     await browserPage.goto(`/${page.translations.de.slug}/`);
 
-    for (const [side, share] of [['right', 0.5], ['left', 1 / 3]]) {
+    for (const [side, share] of [['right', 0.5], ['left', 0.35]]) {
         const block = browserPage.locator(`.cayu-text-image--wrap.cayu-text-image--image-${side}`);
         const box = await block.boundingBox();
         const image = await block.locator('.cayu-text-image__image').boundingBox();
@@ -69,7 +69,46 @@ test('textFlowsAroundTheImageAndOnBelowIt', async ({ page: browserPage }) => {
 
 async function createWrapPage(list) {
     await deletePage(page.id);
-    page = await createPageWith(uniqueSlug('e2e-umfliessen'), { de: { title: 'Umfließen' } }, [['right', 'half'], ['left', 'third']]
-        .map(([side, size]) => ({ type: 'text-image', id: side, data: { heading: { de: 'Lebenslauf' }, text: { de: `<ul>${list}</ul>` },
-            image: medium.id }, options: { arrangement: 'wrap', imagePosition: side, imageSize: size } })));
+    page = await createPageWith(uniqueSlug('e2e-umfliessen'), { de: { title: 'Umfließen' } }, [['right', 50], ['left', 35]]
+        .map(([side, width]) => ({ type: 'text-image', id: side, data: { heading: { de: 'Lebenslauf' }, text: { de: `<ul>${list}</ul>` },
+            image: medium.id }, options: { arrangement: 'wrap', imagePosition: side, imageWidth: width } })));
 }
+
+test('imageWidthIsDraggedWithTheMouseSetWithKeysAndInThePanel', async ({ page: browserPage }) => {
+    await browserPage.setViewportSize({ width: 1600, height: 1000 });
+    await browserPage.goto(`/admin/pages/${page.id}`);
+    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    const block = frame.locator('[data-cayu-block="right"]');
+    const width = async () => (await loadPage(page.id)).content.blocks[0].options.imageWidth;
+    await block.hover();
+    const handle = block.getByRole('slider', { name: 'Bildbreite' });
+    await expect(handle).toHaveAttribute('aria-valuenow', '50');
+
+    // the image is on the right: dragging its inner edge to the left makes it wider, in steps of 5
+    const box = await handle.boundingBox();
+    await browserPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await browserPage.mouse.down();
+    await browserPage.mouse.move(box.x - 120, box.y + box.height / 2, { steps: 10 });
+    await browserPage.mouse.up();
+    await expect.poll(width).toBeGreaterThan(50);
+    const dragged = await width();
+    expect(dragged % 5).toBe(0);
+    await expect(frame.locator(`.cayu-text-image--w${dragged}`)).toHaveCount(1);
+
+    // keyboard: arrow keys, saved once, the handle keeps the focus
+    await block.hover();
+    await block.getByRole('slider', { name: 'Bildbreite' }).focus();
+    await browserPage.keyboard.press('ArrowLeft');
+    await browserPage.keyboard.press('ArrowLeft');
+    await expect.poll(width).toBe(dragged - 10);
+    await expect(frame.getByRole('slider', { name: 'Bildbreite' }).first()).toBeFocused();
+
+    // the slider in the side panel
+    await block.hover();
+    await block.getByRole('button', { name: /Einstellungen/ }).click();
+    const slider = browserPage.getByRole('slider', { name: 'Bildbreite' });
+    await expect(slider).toHaveValue(String(dragged - 10));
+    await slider.fill('25');
+    await expect.poll(width).toBe(25);
+    await expect(frame.locator('.cayu-text-image--w25')).toHaveCount(1);
+});
