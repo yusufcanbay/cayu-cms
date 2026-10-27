@@ -1,4 +1,5 @@
 import { fieldSchema, readValue } from './EditorModel.js';
+import { icon } from '../../../shared/icons.js';
 import { createRichToolbar, pastePlain, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /*
@@ -110,17 +111,17 @@ export class FrameEditor {
         nameTag.textContent = name;
         toolbar.appendChild(nameTag);
         const actions = [
-            ['up', '↑', index > 0],
-            ['down', '↓', index < count - 1],
-            ['settings', '⚙', Boolean(schema)],
-            ['insert', '+', true],
-            ['delete', '🗑', true],
+            ['up', 'arrow-up', index > 0],
+            ['down', 'arrow-down', index < count - 1],
+            ['settings', 'settings', Boolean(schema)],
+            ['insert', 'plus', true],
+            ['delete', 'trash', true],
         ];
-        for (const [action, symbol, enabled] of actions) {
+        for (const [action, iconName, enabled] of actions) {
             const button = this.doc.createElement('button');
             button.type = 'button';
             button.className = `cayu-edit-toolbar__button cayu-edit-toolbar__button--${action}`;
-            button.textContent = symbol;
+            button.appendChild(this._icon(iconName));
             button.disabled = !enabled;
             button.setAttribute('aria-label', label(`editor.action.${action}`, { name }));
             button.title = label(`editor.action.${action}`, { name });
@@ -140,11 +141,20 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
     }
 
+    /**
+     * An SVG icon of the admin for the iframe — the same drawing in every browser, unlike symbols of a font
+     * (🗑 looked different depending on the system).
+     */
+    _icon(name) {
+        const drawn = icon(name, 18);
+        return this.doc.importNode(drawn, true);
+    }
+
     /** Handle to drag the component; for the mouse only — keyboard and screen readers use ↑ ↓. */
     _createGrip(element, blockId) {
         const grip = this.doc.createElement('span');
         grip.className = 'cayu-edit-toolbar__grip';
-        grip.textContent = '⠿';
+        grip.appendChild(this._icon('grip-vertical'));
         grip.draggable = true;
         grip.title = this.options.label('editor.dragHandle');
         grip.setAttribute('aria-hidden', 'true');

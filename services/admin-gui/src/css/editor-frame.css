@@ -58,6 +58,9 @@
 
 .cayu-edit-toolbar__button,
 .cayu-rich-toolbar__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 32px;
     height: 32px;
     border: 0;
@@ -85,7 +88,12 @@
 }
 
 /* Dragging a component: grip in the toolbar, line where it will be dropped */
+.cayu-edit-toolbar .ti-wrap {
+    display: flex;
+}
+
 .cayu-edit-toolbar__grip {
+    display: flex;
     padding-inline: var(--pf-space-1);
     font: var(--md-sys-typescale-label-large);
     cursor: grab;

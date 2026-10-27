@@ -96,7 +96,10 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     expect((await loadPage(page.id)).content.blocks.map(b => b.type)).toEqual(['hero', 'opening-hours', 'heading']);
 
     await frame.locator(`[data-cayu-block="${newId}"]`).hover();
-    await frame.getByRole('button', { name: 'Überschrift löschen' }).click();
+    // a drawn bin, the same in every browser — not a symbol of a font
+    const remove = frame.getByRole('button', { name: 'Überschrift löschen' });
+    await expect(remove.locator('svg.ti-trash')).toBeVisible();
+    await remove.click();
     await browserPage.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks.map(b => b.type)).toEqual(['hero', 'opening-hours']);
