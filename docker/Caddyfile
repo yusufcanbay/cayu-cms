@@ -23,6 +23,12 @@
 	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header /assets/* Cache-Control "public, max-age=604800"
 	header /media/* Cache-Control "public, max-age=604800"
+	# Pages: always ask (a 304 if unchanged) — without it browsers guess how long to keep a page, and visitors see the
+	# old page after a change (new opening hours, new design) for minutes or hours
+	@pages {
+		not path /assets/* /media/* /admin /admin/* /api/* /q/*
+	}
+	header @pages Cache-Control "no-cache"
 
 	# Admin only from the allowed networks (default: this machine, LAN, VPN) — on top of the passkey login.
 	# scripts/docker.sh admin-access on|off switches CAYU_ADMIN_FROM.

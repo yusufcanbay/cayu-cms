@@ -31,6 +31,7 @@ fi
 case "${1:-up}" in
     up)
         # admin-gui and core are built inside Docker (docker/Dockerfile)
+        before=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         "${COMPOSE[@]}" up -d --build
         # Caddy keeps its config until restarted (admin API is off) — pick up Caddyfile changes
         "${COMPOSE[@]}" restart caddy >/dev/null
@@ -38,7 +39,13 @@ case "${1:-up}" in
         docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
         # wait until core has really started (or failed) — a container that restarts over and over looks "up" too
         started=""
+        # nothing changed for core (same container, still running): it needs no new start
+        after=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
+        if [ -n "$before" ] && [ "$before" = "$after" ] && [ "$(docker inspect -f '{{.State.Running}}' "$after" 2>/dev/null)" = true ]; then
+            started=yes
+        fi
         for _ in $(seq 1 45); do
+            [ -n "$started" ] && break
             log=$("${COMPOSE[@]}" logs --since 2m core 2>&1 || true)
             if echo "$log" | grep -q "started in"; then
                 started=yes
