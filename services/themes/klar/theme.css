@@ -148,8 +148,9 @@ summary:focus-visible {
     background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
 }
 
-/* A main entry with sub pages: a short bar below its label — "there is more here" (its page shows them as tabs).
-   In the text colour, so it stands out on every background and on the pill. */
+/* A main entry with sub pages: a thin line below its label, as long as the label — "there is more here" (its page
+   shows them as tabs). Inside the padding of the link, in the text colour: it stands out on every background and on
+   the pill. */
 .cayu-nav__list .cayu-nav__link--parent {
     position: relative;
 }
@@ -157,13 +158,12 @@ summary:focus-visible {
 .cayu-nav__list .cayu-nav__link--parent::after {
     content: "";
     position: absolute;
-    left: 50%;
-    bottom: 3px;
-    width: var(--pf-space-4);
+    left: var(--pf-space-4);
+    right: var(--pf-space-4);
+    bottom: 4px;
     height: 2px;
     border-radius: var(--md-sys-shape-corner-full);
     background: currentColor;
-    transform: translateX(-50%);
 }
 
 /* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone */
@@ -523,12 +523,6 @@ button.cayu-languages__toggle {
         display: flex;
         flex-direction: column;
         align-items: stretch;
-    }
-
-    /* the bar of a main entry with sub pages: below the start of its label (the entry is as wide as the column) */
-    .cayu-nav-side .cayu-nav__list .cayu-nav__link--parent::after {
-        left: var(--pf-space-4);
-        transform: none;
     }
 
     .cayu-nav-side .cayu-main,

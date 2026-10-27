@@ -52,7 +52,7 @@ public interface SiteMessages {
     @Message
     String menu();
 
-    /** Read out after a main menu entry that has sub pages (the eye sees a short bar below it). */
+    /** Read out after a main menu entry that has sub pages (the eye sees a thin line below its label). */
     @Message
     String hasSubPages();
 
