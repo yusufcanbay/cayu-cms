@@ -24,7 +24,9 @@ import java.util.regex.Pattern;
 public final class CustomPalette {
 
     public static final String KEY = "custom";
-    public static final List<String> VARIANTS = List.of("calm", "vivid");
+    public static final List<String> VARIANTS = List.of("calm", "vivid", "brand");
+    /** Own colours saved before "brand" existed have only these two — still fine, "brand" then shows "calm". */
+    private static final List<String> REQUIRED = List.of("calm", "vivid");
     private static final String HIGH = "High";
     private static final Pattern HEX = Pattern.compile("^#[0-9a-fA-F]{6}$");
     private static final Check CHECK = load();
@@ -49,7 +51,11 @@ public final class CustomPalette {
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         for (final String variant : VARIANTS) {
-            final ObjectNode checked = checked(palettes.get(variant), false);
+            final JsonNode colors = palettes.get(variant);
+            if (!REQUIRED.contains(variant) && (colors == null || colors.isNull())) {
+                continue;
+            }
+            final ObjectNode checked = checked(colors, false);
             result.set(variant, checked);
             final JsonNode high = palettes.get(variant + HIGH);
             if (high != null && !high.isNull()) {
@@ -95,7 +101,7 @@ public final class CustomPalette {
      */
     public static String css(final JsonNode palettes, final String variant) {
         final ObjectNode checked = validate(palettes);
-        final String key = VARIANTS.contains(variant) ? variant : VARIANTS.getFirst();
+        final String key = checked.has(variant) ? variant : VARIANTS.getFirst();
         final StringBuilder css = new StringBuilder("/* Own colour of the website, Material 3, WCAG AA checked. */\n:root {\n");
         appendRoles(css, checked.get(key), "    ");
         css.append("}\n");

@@ -3,7 +3,7 @@ import { HIGH_MINIMUM, PAIRS, contrast, paletteFailures, palettes } from '../../
 
 describe('sitePalette', () => {
     it('computesEveryVariantAlsoInHighContrast', () => {
-        expect(Object.keys(palettes('#ddad22')).sort()).toEqual(['calm', 'calmHigh', 'vivid', 'vividHigh']);
+        expect(Object.keys(palettes('#ddad22')).sort()).toEqual(['brand', 'brandHigh', 'calm', 'calmHigh', 'vivid', 'vividHigh']);
     });
 
     it('highContrastReachesSevenToOneForEveryPair', () => {

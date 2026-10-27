@@ -164,7 +164,7 @@ public class SiteSettingsService {
         }
         return new DesignDto(
                 paletteExists(color) || customUsable ? color : fallback.color(),
-                this.choice(value, "scheme", "^(calm|vivid)$", fallback.scheme()),
+                this.choice(value, "scheme", "^(calm|vivid|brand)$", fallback.scheme()),
                 this.choice(value, "corners", "^(rounded|soft|square)$", fallback.corners()),
                 this.choice(value, "font", "^(roboto|system)$", fallback.font()),
                 this.choice(value, "nav", "^(top|centered|side|hamburger)$", fallback.nav()),

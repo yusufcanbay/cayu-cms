@@ -687,6 +687,7 @@ export default {
         schemes: {
             calm:  { name: 'Calm', description: 'Muted main colour, soft pastel surfaces — the Material 3 default.' },
             vivid: { name: 'Vivid', description: 'Stronger main colour and livelier accents in the same hue.' },
+            brand: { name: 'True to brand', description: 'Your colour exactly as you choose it — on tiles and in the hero, e.g. the colour of your logo.' },
         },
         title:       'Design',
         subtitle:    'This is how your website looks. All colours are checked for good readability.',

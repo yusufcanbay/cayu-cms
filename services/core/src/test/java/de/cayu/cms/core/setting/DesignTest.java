@@ -91,6 +91,31 @@ class DesignTest {
     }
 
     @Test
+    void brandMoodShowsTheColourItselfOnTiles() throws IOException {
+        this.save(Map.of("color", "green", "scheme", "brand", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(200).body("scheme", is("brand"));
+        // M3 Fidelity: the primary container is the chosen colour (#4caf50) itself
+        assertThat(this.read("assets/design.css")).contains("palette \"green\", brand (M3 Fidelity)")
+                .contains("--md-sys-color-primary-container: #4caf50;");
+    }
+
+    @Test
+    void ownColourSavedBeforeTheBrandMoodShowsCalmThere() throws IOException {
+        final Map<String, String> calm = this.palette("teal.css");
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "custom", "scheme", "brand", "corners", "rounded",
+                "font", "roboto", "nav", "top", "showName", true, "customColor", "#009688",
+                "customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"))));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200);
+        assertThat(this.read("assets/design.css")).contains("--md-sys-color-primary: " + calm.get("primary") + ";");
+
+        // with its brand palette it shows that one
+        final Map<String, String> brand = this.palette("teal-brand.css");
+        design.put("customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"), "brand", brand));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200);
+        assertThat(this.read("assets/design.css")).contains("--md-sys-color-primary-container: " + brand.get("primaryContainer") + ";");
+    }
+
+    @Test
     void presetPalettesComeWithHighContrast() throws IOException {
         this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
                 .then().statusCode(200);

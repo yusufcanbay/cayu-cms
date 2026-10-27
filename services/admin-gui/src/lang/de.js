@@ -687,6 +687,7 @@ export default {
         schemes: {
             calm:  { name: 'Ruhig', description: 'Gedämpfte Hauptfarbe, sanfte Pastellflächen — der Standard von Material 3.' },
             vivid: { name: 'Lebendig', description: 'Kräftigere Hauptfarbe und lebhaftere Akzente im selben Farbton.' },
+            brand: { name: 'Markentreu', description: 'Ihre Farbe genau so, wie Sie sie wählen — auf Kacheln und im Hero, z. B. die Farbe Ihres Logos.' },
         },
         title:       'Design',
         subtitle:    'So sieht Ihre Website aus. Alle Farben sind auf gute Lesbarkeit geprüft.',

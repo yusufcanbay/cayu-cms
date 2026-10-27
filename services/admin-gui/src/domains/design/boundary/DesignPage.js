@@ -5,10 +5,10 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
-import { paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
+import { markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
-const SCHEMES = ['calm', 'vivid'];
+const SCHEMES = ['calm', 'vivid', 'brand'];
 const CORNERS = ['rounded', 'soft', 'square'];
 const FONTS = ['roboto', 'system'];
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
@@ -79,17 +79,17 @@ class DesignPage extends BaseElement {
     afterViewUpdate() {
         const { design } = this.state;
         const shown = this.querySelector('.cayu-swatch__shown');
-        const current = design?.customPalettes?.[design.scheme ?? 'calm'];
+        const variant = design?.scheme ?? 'calm';
+        const current = design?.customPalettes?.[variant];
         if (shown && current) {
-            shown.style.setProperty('--cayu-swatch-color', current.primary);
+            shown.style.setProperty('--cayu-swatch-color', markColor(variant, current));
         }
         this.querySelectorAll('.cayu-scheme-sketch[data-scheme]').forEach((sketch) => {
             const colors = design?.customPalettes?.[sketch.dataset.scheme];
-            ['primary', 'secondaryContainer', 'tertiaryContainer'].forEach((role, i) => {
-                if (colors) {
-                    sketch.style.setProperty(`--cayu-scheme-${i + 1}`, colors[role]);
-                }
-            });
+            if (colors) {
+                const shades = [markColor(sketch.dataset.scheme, colors), colors.secondaryContainer, colors.tertiaryContainer];
+                shades.forEach((shade, i) => sketch.style.setProperty(`--cayu-scheme-${i + 1}`, shade));
+            }
         });
     }
 

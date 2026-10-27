@@ -185,7 +185,7 @@ public class SiteRenderer {
 
     /**
      * Colours and shapes chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css},
-     * the vivid variant {@code <key>-vivid.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed by users ends up here.
+     * the other variants {@code <key>-vivid.css}, {@code <key>-brand.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed by users ends up here.
      */
     public String designCss(final DesignDto design) {
         final StringBuilder css;
@@ -193,7 +193,8 @@ public class SiteRenderer {
             // an own colour: its checked palette from the design settings
             css = new StringBuilder(CustomPalette.css(design.customPalettes(), design.scheme()));
         } else {
-            final String palette = design.color() + ("vivid".equals(design.scheme()) ? "-vivid" : "");
+            final String suffix = "calm".equals(design.scheme()) || design.scheme() == null ? "" : "-" + design.scheme();
+            final String palette = design.color() + suffix;
             css = new StringBuilder(new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8));
         }
         css.append("\n:root {\n");

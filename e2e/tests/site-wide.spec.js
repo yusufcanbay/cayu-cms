@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'serial' });
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const THEMES = ['klar', 'sanft', 'solide'];
-const SCHEMES = ['calm', 'vivid'];
+const SCHEMES = ['calm', 'vivid', 'brand'];
 const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
 
 test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) => {
@@ -307,14 +307,14 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
 });
 
 test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(600_000);
     const before = await loadDesign();
     const setup = await createAllComponentsPage();
     try {
         const found = {};
         for (const theme of THEMES) {
             const primaries = new Set();
-            // both colour moods: calm (M3 Tonal Spot) and vivid (M3 Vibrant)
+            // every colour mood: calm (M3 Tonal Spot), vivid (M3 Vibrant), brand (M3 Fidelity)
             for (const scheme of SCHEMES) {
                 for (const color of PALETTES) {
                     await saveDesign({ ...before, theme, color, scheme });

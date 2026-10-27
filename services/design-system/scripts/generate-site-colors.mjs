@@ -1,8 +1,9 @@
 /*
  * Colour palettes for websites: Material 3 light schemes per preset seed colour (logic in js/sitePalette.js),
- * written as CSS — the generated website needs no JavaScript for colours. Two variants per colour:
+ * written as CSS — the generated website needs no JavaScript for colours. Three variants per colour:
  *   css/colors/<key>.css        "calm"  = M3 Tonal Spot
  *   css/colors/<key>-vivid.css  "vivid" = M3 Vibrant
+ *   css/colors/<key>-brand.css  "brand" = M3 Fidelity (the colour itself on tiles, e.g. of a logo)
  * each with the same palette in high contrast (M3 contrast level 1, every pair 7:1) for prefers-contrast: more.
  * Every palette is checked for WCAG AA contrast of the colour pairs the themes use; a failing palette stops the
  * script (and must not be offered). Also writes css/color-swatches.css: one class per colour and variant for the
@@ -14,7 +15,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HIGH_CONTRAST_LEVEL, HIGH_MINIMUM, PAIRS, ROLES, VARIANTS, contrastFailures, cssName, scheme } from '../js/sitePalette.js';
+import { HIGH_CONTRAST_LEVEL, HIGH_MINIMUM, PAIRS, ROLES, VARIANTS, contrastFailures, cssName, markColor, scheme } from '../js/sitePalette.js';
 
 /*
  * The seed colours of Google's official Material 3 demo (flutter/samples material_3_demo, ColorSeed): M3 Baseline,
@@ -49,15 +50,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const sketches = [];
     const dots = [];
     for (const { key, seed } of SITE_COLORS) {
-        for (const { key: variant, suffix, name, Scheme } of VARIANTS) {
-            const colors = scheme(seed, Scheme);
+        for (const { key: variant, suffix, name, Scheme, accentFrom } of VARIANTS) {
+            const colors = scheme(seed, Scheme, 0, accentFrom);
             // the admin's colour dot shows the website's real primary colour, each variant with three of its colours
-            dots.push(`.cayu-swatch--${key}-${variant} { --cayu-swatch-color: ${colors.primary}; }`);
-            sketches.push(`.cayu-scheme--${key}-${variant} { --cayu-scheme-1: ${colors.primary}; `
+            dots.push(`.cayu-swatch--${key}-${variant} { --cayu-swatch-color: ${markColor(variant, colors)}; }`);
+            sketches.push(`.cayu-scheme--${key}-${variant} { --cayu-scheme-1: ${markColor(variant, colors)}; `
                 + `--cayu-scheme-2: ${colors.secondaryContainer}; --cayu-scheme-3: ${colors.tertiaryContainer}; }`);
             failures.push(...contrastFailures(colors).map(failure => `${key}${suffix}: ${failure}`));
             // the same palette in high contrast, for visitors who ask for it in their system
-            const high = scheme(seed, Scheme, HIGH_CONTRAST_LEVEL);
+            const high = scheme(seed, Scheme, HIGH_CONTRAST_LEVEL, accentFrom);
             failures.push(...contrastFailures(high, true).map(failure => `${key}${suffix} (high contrast): ${failure}`));
             const lines = ROLES.map(role => `    ${cssName(role)}: ${colors[role]};`).join('\n');
             const highLines = ROLES.map(role => `        ${cssName(role)}: ${high[role]};`).join('\n');

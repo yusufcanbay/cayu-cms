@@ -1,4 +1,4 @@
-import { argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, SchemeVibrant, MaterialDynamicColors } from './libs/material-color-utilities.js';
+import { argbFromHex, hexFromArgb, Hct, SchemeFidelity, SchemeTonalSpot, SchemeVibrant, MaterialDynamicColors } from './libs/material-color-utilities.js';
 
 /*
  * Website palettes after Material 3 — shared by the palette script (preset colours, at build time) and the admin
@@ -49,7 +49,19 @@ export const PAIRS = [
 export const VARIANTS = [
     { key: 'calm', suffix: '', name: 'calm (M3 Tonal Spot)', Scheme: SchemeTonalSpot },
     { key: 'vivid', suffix: '-vivid', name: 'vivid (M3 Vibrant)', Scheme: SchemeVibrant },
+    // the chosen colour itself on tiles and the hero (primary container = the seed), e.g. the colour of a logo; its
+    // accent is a soft version of the same colour (Tonal Spot's primary) — Fidelity's own tertiary is the complement,
+    // which turns accent tiles of a yellow into a glaring cyan
+    { key: 'brand', suffix: '-brand', name: 'brand (M3 Fidelity)', Scheme: SchemeFidelity, accentFrom: SchemeTonalSpot },
 ];
+
+const ACCENT_ROLES = { tertiary: 'primary', onTertiary: 'onPrimary', tertiaryContainer: 'primaryContainer',
+    onTertiaryContainer: 'onPrimaryContainer' };
+
+/** The colour that marks a variant in the admin's colour dots: "brand" shows the chosen colour itself (its tiles). */
+export function markColor(variant, colors) {
+    return variant === 'brand' ? colors.primaryContainer : colors.primary;
+}
 
 function luminance(hex) {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -71,17 +83,29 @@ export const cssName = role => '--md-sys-color-' + role.replace(/[A-Z]/g, c => '
 export const HIGH_CONTRAST_LEVEL = 1;
 export const HIGH_MINIMUM = 7;
 
-/** All roles of one variant for a seed colour: { primary: '#…', … }; contrastLevel 0 = standard, 1 = high. */
-export function scheme(seed, Scheme = SchemeTonalSpot, contrastLevel = 0) {
+/**
+ * All roles of one variant for a seed colour: { primary: '#…', … }; contrastLevel 0 = standard, 1 = high. With
+ * accentFrom the accent (tertiary) roles are the primary ones of that scheme.
+ */
+export function scheme(seed, Scheme = SchemeTonalSpot, contrastLevel = 0, accentFrom = null) {
+    const roles = schemeRoles(seed, Scheme, contrastLevel);
+    if (accentFrom) {
+        const accent = schemeRoles(seed, accentFrom, contrastLevel);
+        Object.entries(ACCENT_ROLES).forEach(([role, from]) => { roles[role] = accent[from]; });
+    }
+    return roles;
+}
+
+function schemeRoles(seed, Scheme, contrastLevel) {
     const s = new Scheme(Hct.fromInt(argbFromHex(seed)), false, contrastLevel);
     return Object.fromEntries(ROLES.map(role => [role, hexFromArgb(MaterialDynamicColors[role].getArgb(s))]));
 }
 
-/** Both variants for a seed, each also in high contrast: { calm, vivid, calmHigh, vividHigh }. */
+/** Every variant for a seed, each also in high contrast: { calm, calmHigh, vivid, vividHigh, brand, brandHigh }. */
 export function palettes(seed) {
-    return Object.fromEntries(VARIANTS.flatMap(({ key, Scheme }) => [
-        [key, scheme(seed, Scheme)],
-        [`${key}High`, scheme(seed, Scheme, HIGH_CONTRAST_LEVEL)],
+    return Object.fromEntries(VARIANTS.flatMap(({ key, Scheme, accentFrom }) => [
+        [key, scheme(seed, Scheme, 0, accentFrom)],
+        [`${key}High`, scheme(seed, Scheme, HIGH_CONTRAST_LEVEL, accentFrom)],
     ]));
 }
 
