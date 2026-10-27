@@ -15,6 +15,8 @@
 
 .cayu-header a,
 .cayu-header summary,
+.cayu-header .cayu-nav__toggle,
+.cayu-header .cayu-languages__toggle,
 .cayu-header .cayu-nav__link,
 .cayu-header .cayu-languages__link,
 .cayu-header .cayu-search-link,

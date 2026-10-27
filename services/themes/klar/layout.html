@@ -52,9 +52,9 @@
         </li>
 {/for}
       </ul>
-      <details class="cayu-nav__mobile">
-        <summary class="cayu-nav__toggle">{site:menu}</summary>
-        <ul class="cayu-nav__mobile-list">
+{! menu button on phones: where the browser can (popover + anchor positioning) a popover that also closes on a click
+   beside it and Esc; otherwise <details> — both without JavaScript, CSS (@supports) shows one of them !}
+{#fragment id=mobile_items rendered=false}
 {#for link in mainMenu}
           <li><a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a>
 {#if link.children}
@@ -66,8 +66,19 @@
 {/if}
           </li>
 {/for}
+{/fragment}
+      <div class="cayu-nav__mobile">
+        <details class="cayu-menu-fallback">
+          <summary class="cayu-nav__toggle">{site:menu}</summary>
+          <ul class="cayu-nav__mobile-list">
+{#include $mobile_items /}
+          </ul>
+        </details>
+        <button class="cayu-nav__toggle cayu-menu-popover" type="button" popovertarget="cayu-nav-popover">{site:menu}</button>
+        <ul class="cayu-nav__mobile-list cayu-menu-popover" id="cayu-nav-popover" popover>
+{#include $mobile_items /}
         </ul>
-      </details>
+      </div>
     </nav>
 {/if}
 {#if languageLinks || easyHref || normalHref || searchHref}
@@ -82,16 +93,24 @@
       <a class="cayu-easy-link" href="{normalHref}">{site:normalLanguage}</a>
 {/if}
 {#if languageLinks}
-{! the languages as a menu below a button — <details>, works without JavaScript !}
-      <nav class="cayu-languages" aria-label="{site:languageMenu}">
-        <details class="cayu-languages__menu">
-          <summary class="cayu-languages__toggle"><svg class="cayu-languages__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg><span class="cayu-visually-hidden">{site:languageMenu}: </span>{#for link in languageLinks}{#if link.current}<span lang="{link.language}">{link.label}</span>{/if}{/for}<svg class="cayu-languages__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary>
-          <ul class="cayu-languages__list">
+{! the languages as a menu below a button — popover or <details> like the menu button, without JavaScript !}
+{#fragment id=language_toggle rendered=false}<svg class="cayu-languages__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg><span class="cayu-visually-hidden">{site:languageMenu}: </span>{#for link in languageLinks}{#if link.current}<span lang="{link.language}">{link.label}</span>{/if}{/for}<svg class="cayu-languages__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>{/fragment}
+{#fragment id=language_items rendered=false}
 {#for link in languageLinks}
             <li><a class="cayu-languages__link" href="{link.href}" lang="{link.language}" hreflang="{link.language}"{#if link.current} aria-current="true"{/if}>{link.label}</a></li>
 {/for}
+{/fragment}
+      <nav class="cayu-languages" aria-label="{site:languageMenu}">
+        <details class="cayu-languages__menu cayu-menu-fallback">
+          <summary class="cayu-languages__toggle">{#include $language_toggle /}</summary>
+          <ul class="cayu-languages__list">
+{#include $language_items /}
           </ul>
         </details>
+        <button class="cayu-languages__toggle cayu-menu-popover" type="button" popovertarget="cayu-languages-popover">{#include $language_toggle /}</button>
+        <ul class="cayu-languages__list cayu-menu-popover" id="cayu-languages-popover" popover>
+{#include $language_items /}
+        </ul>
       </nav>
 {/if}
     </div>

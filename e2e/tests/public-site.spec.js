@@ -61,7 +61,7 @@ test('unknownAddressShowsOwnNotFoundPage', async ({ page }) => {
 test('languageSwitchAndEasyLanguageLeadToTheSamePage', async ({ page }) => {
     await page.goto('/');
     const languages = page.getByRole('navigation', { name: 'Sprache' });
-    await languages.getByText('Sprache: Deutsch').click();
+    await languages.getByText('Sprache: Deutsch').filter({ visible: true }).click();
     await languages.getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -82,7 +82,7 @@ test('languagesAreAMenuThatOpensWithoutJavaScript', async ({ browser, baseURL })
         const english = languages.getByRole('link', { name: 'English' });
         // closed at first: one button with the current language instead of a row of links
         await expect(english).toBeHidden();
-        const toggle = languages.locator('summary');
+        const toggle = languages.locator('summary, button').filter({ visible: true });
         await expect(toggle).toHaveText('Sprache: Deutsch');
         // keyboard: Tab to it, Enter opens; the current language is marked
         await toggle.focus();
@@ -95,7 +95,7 @@ test('languagesAreAMenuThatOpensWithoutJavaScript', async ({ browser, baseURL })
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
         await english.click();
         await expect(page).toHaveURL(/\/en\/$/);
-        await expect(page.getByRole('navigation', { name: 'Language' }).locator('summary')).toHaveText('Language: English');
+        await expect(page.getByRole('navigation', { name: 'Language' }).locator('summary, button').filter({ visible: true })).toHaveText('Language: English');
         await context.close();
     }
 });
@@ -105,11 +105,65 @@ test('openLanguageMenuIsAccessible', async ({ page }) => {
     for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(viewport);
         await page.goto('/');
-        await page.getByRole('navigation', { name: 'Sprache' }).locator('summary').click();
+        await page.getByRole('navigation', { name: 'Sprache' }).locator('summary, button').filter({ visible: true }).click();
         await expect(page.getByRole('navigation', { name: 'Sprache' }).getByRole('link', { name: 'English' })).toBeVisible();
         const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
         expect(results.violations.map(v => v.id)).toEqual([]);
     }
+});
+
+test('menusCloseOnAClickBesideAndEscWhereTheBrowserCan', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const popover = await page.evaluate(() => CSS.supports('selector(:popover-open)') && CSS.supports('anchor-name: --a'));
+    const languages = page.getByRole('navigation', { name: 'Sprache' });
+    const toggle = languages.locator('summary, button').filter({ visible: true });
+    // exactly one of the two ways is shown: popover where the browser can, otherwise <details>
+    await expect(toggle).toHaveCount(1);
+    expect(await toggle.evaluate(element => element.tagName)).toBe(popover ? 'BUTTON' : 'SUMMARY');
+    test.skip(!popover, 'this browser keeps the <details> menu');
+
+    const english = languages.getByRole('link', { name: 'English' });
+    // a click beside it closes the menu
+    await toggle.click();
+    await expect(english).toBeVisible();
+    await page.locator('main').click({ position: { x: 10, y: 300 } });
+    await expect(english).toBeHidden();
+    // Esc closes it and gives the focus back to the button
+    await toggle.click();
+    await expect(english).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(english).toBeHidden();
+    await expect(toggle).toBeFocused();
+    // right below its button, right edges aligned
+    await toggle.click();
+    const button = await toggle.boundingBox();
+    const list = await languages.getByRole('list').boundingBox();
+    expect(list.y).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(Math.abs(list.x + list.width - (button.x + button.width))).toBeLessThanOrEqual(2);
+    // only one menu at a time: opening the menu button closes the languages
+    const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+    await menu.getByText('Menü', { exact: true }).filter({ visible: true }).click();
+    await expect(menu.getByRole('link', { name: 'Kontakt' })).toBeVisible();
+    await expect(english).toBeHidden();
+});
+
+test('olderBrowsersKeepTheDetailsMenus', async ({ browser, baseURL }) => {
+    // what a browser without popover or anchor positioning shows (the @supports block does not apply there) — the
+    // extra style needs the strict Content-Security-Policy switched off, only in this test
+    const context = await browser.newContext({ bypassCSP: true, viewport: { width: 390, height: 844 }, baseURL });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.addStyleTag({ content: '.cayu-header .cayu-menu-popover { display: none !important; } '
+        + '.cayu-header .cayu-menu-fallback { display: block !important; }' });
+    const languages = page.getByRole('navigation', { name: 'Sprache' });
+    await languages.locator('summary').click();
+    await expect(languages.getByRole('link', { name: 'English' })).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+    await menu.locator('summary').click();
+    await menu.getByRole('link', { name: 'Kontakt' }).click();
+    await expect(page).toHaveURL(/\/kontakt\/$/);
+    await context.close();
 });
 
 test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
@@ -119,7 +173,7 @@ test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
     const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
     await expect(menu.getByRole('link', { name: 'Kontakt' })).toBeHidden();
 
-    await menu.getByText('Menü', { exact: true }).click();
+    await menu.getByText('Menü', { exact: true }).filter({ visible: true }).click();
     await menu.getByRole('link', { name: 'Kontakt' }).click();
     await expect(page).toHaveURL(/\/kontakt\/$/);
     await context.close();

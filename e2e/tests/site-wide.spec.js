@@ -115,7 +115,7 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
                 // the menu can always be reached: as a list or behind the menu button
                 const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
                 if (!(await menu.getByRole('link', { name: 'Kontakt' }).first().isVisible())) {
-                    await menu.getByText('Menü', { exact: true }).click();
+                    await menu.getByText('Menü', { exact: true }).filter({ visible: true }).click();
                 }
                 await expect(menu.getByRole('link', { name: 'Kontakt' }).first()).toBeVisible();
             }
@@ -134,7 +134,7 @@ test('menuButtonStandsOnTheRightAndOpensOverThePage', async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await page.goto('/');
             const header = page.locator('.cayu-header');
-            const button = page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true });
+            const button = page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).filter({ visible: true });
             const height = (await header.boundingBox()).height;
             const box = await button.boundingBox();
             // at the right end of the header's content (its container has some padding)
@@ -331,7 +331,7 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
             // on the phone, with the menu open (the header looks different in every theme)
             await page.setViewportSize({ width: 390, height: 844 });
             await page.goto(setup.path);
-            await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).click();
+            await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).filter({ visible: true }).click();
             found[`${theme}/phone`] = await violations(page);
             await page.setViewportSize({ width: 1280, height: 720 });
         }

@@ -25,7 +25,7 @@ test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).click();
+    await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).filter({ visible: true }).click();
     found.mobileMenuOpen = await violations(page);
 
     expect(found).toEqual({

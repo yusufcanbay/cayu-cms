@@ -377,6 +377,70 @@ summary:focus-visible {
     font-weight: 700;
 }
 
+/*
+ * Menus below a button (menu button, languages) come twice in layout.html: as a popover — closes on a click beside it
+ * and Esc, placed at its button with anchor positioning — and as <details> for browsers that cannot do both.
+ * Only one is shown (display: none also hides the other from screen readers); no JavaScript either way.
+ */
+.cayu-header .cayu-menu-popover {
+    display: none;
+}
+
+button.cayu-nav__toggle,
+button.cayu-languages__toggle {
+    background: transparent;
+    color: inherit;
+}
+
+.cayu-menu-fallback {
+    position: relative;
+}
+
+@supports selector(:popover-open) and (anchor-name: --cayu-anchor) {
+    .cayu-header .cayu-menu-fallback {
+        display: none;
+    }
+
+    .cayu-header button.cayu-menu-popover {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .cayu-header ul.cayu-menu-popover:popover-open {
+        display: grid;
+    }
+
+    /* the open menu right below its button, right edges aligned — it scrolls along with the button */
+    .cayu-header ul.cayu-menu-popover {
+        position: fixed;
+        inset: auto;
+        top: calc(anchor(bottom) + var(--pf-space-2));
+        right: anchor(right);
+        margin: 0;
+        border: 0;
+    }
+
+    .cayu-nav__toggle.cayu-menu-popover {
+        anchor-name: --cayu-nav-toggle;
+    }
+
+    .cayu-nav__mobile-list.cayu-menu-popover {
+        position-anchor: --cayu-nav-toggle;
+    }
+
+    .cayu-languages__toggle.cayu-menu-popover {
+        anchor-name: --cayu-languages-toggle;
+    }
+
+    .cayu-languages__list.cayu-menu-popover {
+        position-anchor: --cayu-languages-toggle;
+    }
+
+    .cayu-languages:has(.cayu-languages__list:popover-open) .cayu-languages__chevron {
+        transform: rotate(180deg);
+    }
+}
+
 /* ── Navigation variants (design settings) ─────────────────────────────────── */
 
 /* Centred: name/logo in the middle, menu below */

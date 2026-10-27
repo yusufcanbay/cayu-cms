@@ -123,8 +123,10 @@ class SiteGeneratorTest {
         assertThat(german).contains("<link rel=\"alternate\" hreflang=\"en\" href=\"http://localhost:8080/en/gen-services/\">");
         assertThat(german).contains("<link rel=\"alternate\" hreflang=\"x-default\" href=\"http://localhost:8080/gen-leistungen/\">");
         assertThat(english).contains("<nav class=\"cayu-languages\" aria-label=\"Language\">");
-        // a menu below a button with the current language (works without JavaScript)
-        assertThat(german).contains("<details class=\"cayu-languages__menu\">")
+        // a menu below a button with the current language, as popover and as <details> (CSS shows one; no JavaScript)
+        assertThat(german).contains("<details class=\"cayu-languages__menu cayu-menu-fallback\">")
+                .contains("popovertarget=\"cayu-languages-popover\"")
+                .contains("<ul class=\"cayu-languages__list cayu-menu-popover\" id=\"cayu-languages-popover\" popover>")
                 .contains("<span class=\"cayu-visually-hidden\">Sprache: </span><span lang=\"de\">Deutsch</span>");
         assertThat(english).contains("<span class=\"cayu-visually-hidden\">Language: </span><span lang=\"en\">English</span>");
     }
