@@ -495,6 +495,47 @@ test('darkAccentTilesKeepTheirCardsReadable', async ({ page }) => {
     }
 });
 
+test('quoteStarsStandOutOnEveryBackground', async ({ page }) => {
+    // stars are graphics: at least 3:1 against what they stand on — on the page and on every tile, also when a dark
+    // accent tile has light text
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        const found = {};
+        const designs = {
+            standard: { color: 'blue', scheme: 'calm', accentColor: null },
+            darkAccent: { color: 'custom', customColor: '#78dd58', scheme: 'brand', accentColor: '#009688',
+                customPalettes: palettes('#78dd58', '#009688') },
+        };
+        for (const theme of THEMES) {
+            for (const [name, design] of Object.entries(designs)) {
+                await saveDesign({ ...before, theme, background: 'tinted', ...design });
+                await page.goto(setup.path);
+                const ratios = await page.locator('.cayu-quote__star').evaluateAll(stars => stars.map((star) => {
+                    const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+                    const luminance = ([r, g, b]) => [r, g, b].map(c => c / 255)
+                        .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+                        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+                    let element = star;
+                    let background = 'rgba(0, 0, 0, 0)';
+                    while (element && /rgba\(.*, 0\)$|transparent/.test(background)) {
+                        background = getComputedStyle(element).backgroundColor;
+                        element = element.parentElement;
+                    }
+                    const [a, b] = [luminance(rgb(getComputedStyle(star).stroke)), luminance(rgb(background))].sort((x, y) => y - x);
+                    return (a + 0.05) / (b + 0.05);
+                }));
+                expect(ratios.length).toBeGreaterThan(0);
+                found[`${theme}/${name}`] = ratios.filter(ratio => ratio < 3).map(ratio => ratio.toFixed(2));
+            }
+        }
+        expect(Object.values(found).flat()).toEqual([]);
+    } finally {
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
+    }
+});
+
 test('everyThemeIsAccessibleOnEveryBackground', async ({ page }) => {
     test.setTimeout(240_000);
     const before = await loadDesign();

@@ -620,8 +620,9 @@ button.cayu-languages__toggle {
     color: var(--md-sys-color-on-primary-container);
 }
 
-/* subdued texts (role, author, caption …) take the text colour of the tile — on-surface-variant is for surfaces */
-:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-image__caption,
+/* subdued texts (role, author, caption …) and the stars of a quote take the text colour of the tile — on-surface-variant
+   and primary are for surfaces */
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-quote__rating, .cayu-image__caption,
     .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-video__title, .cayu-form__required,
     .cayu-form__hint, .cayu-map__credit) {
     color: inherit;
@@ -1703,8 +1704,25 @@ img.cayu-text-image__image {
 .cayu-quote__rating {
     margin: 0 0 var(--pf-space-2);
     color: var(--md-sys-color-primary);
-    font: var(--md-sys-typescale-title-large);
-    letter-spacing: 0.1em;
+}
+
+.cayu-quote__stars {
+    display: inline-flex;
+    gap: var(--pf-space-1);
+}
+
+.cayu-quote__star {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+/* the stars not given: only their outline */
+.cayu-quote__star--empty {
+    fill: none;
 }
 
 .cayu-quote__text {

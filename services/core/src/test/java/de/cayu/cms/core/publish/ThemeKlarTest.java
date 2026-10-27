@@ -266,7 +266,10 @@ class ThemeKlarTest {
         this.publish(id);
 
         final String german = this.read("klar-zitat/index.html");
-        assertThat(german).contains("<span aria-hidden=\"true\">★★★★☆</span><span class=\"cayu-visually-hidden\">4 von 5 Sternen</span>");
+        // drawn stars: four filled, one only outlined — read out as text
+        assertThat(this.count(german, "<svg class=\"cayu-quote__star\"")).isEqualTo(4);
+        assertThat(this.count(german, "<svg class=\"cayu-quote__star cayu-quote__star--empty\"")).isEqualTo(1);
+        assertThat(german).contains("<span class=\"cayu-visually-hidden\">4 von 5 Sternen</span>").doesNotContain("★");
         assertThat(german).contains("<p>Sehr freundlich und kompetent.</p>");
         assertThat(german).contains("<figcaption class=\"cayu-quote__author\">Maria K., Patientin</figcaption>");
         assertThat(this.read("en/klar-quote/index.html")).contains("4 out of 5 stars");
