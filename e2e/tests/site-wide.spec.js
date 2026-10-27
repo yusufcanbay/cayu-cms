@@ -243,12 +243,19 @@ test('subPagesAreTabsOfTheirSection', async ({ page }) => {
         // pages without sub pages have no tabs
         await page.goto('/team/');
         await expect(page.locator('.cayu-subnav')).toHaveCount(0);
-        // the side navigation shows the sub pages in its column instead
+        // the side navigation too: only main entries in its column, the sub pages as tabs above the content
         await saveDesign({ ...before, nav: 'side' });
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto('/impfungen/');
-        await expect(page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link', { name: 'Hausbesuche' }).first()).toBeVisible();
-        await expect(page.locator('.cayu-subnav')).toBeHidden();
+        const column = page.getByRole('navigation', { name: 'Hauptmenü' });
+        await expect(column.getByRole('link', { name: 'Hausbesuche' })).toHaveCount(0);
+        await expect(column.getByRole('link', { name: 'Leistungen (mit Unterseiten)' }).first()).toBeVisible();
+        const sideTabs = page.getByRole('navigation', { name: 'Untermenü Leistungen' });
+        await expect(sideTabs.getByRole('link')).toHaveText(['Übersicht', 'Impfungen', 'Hausbesuche']);
+        // the tabs stand next to the column, above the content
+        const columnBox = await page.locator('.cayu-header').boundingBox();
+        const tabsBox = await page.locator('.cayu-subnav').boundingBox();
+        expect(tabsBox.x).toBeGreaterThanOrEqual(columnBox.x + columnBox.width - 1);
         found.side = await violations(page);
     } finally {
         await saveDesign(before);

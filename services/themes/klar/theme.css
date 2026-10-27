@@ -518,20 +518,17 @@ button.cayu-languages__toggle {
         gap: var(--pf-space-1);
     }
 
-    /* sub entries below their main entry, in the column — no tabs needed */
+    /* only the main entries in the column, like the top menu: sub pages are tabs above the content */
     .cayu-nav-side .cayu-nav__item {
         display: flex;
         flex-direction: column;
         align-items: stretch;
     }
 
-    .cayu-nav-side .cayu-nav__children {
-        display: grid;
-        gap: var(--pf-space-1);
-    }
-
-    .cayu-nav-side .cayu-subnav {
-        display: none;
+    /* the bar of a main entry with sub pages: below the start of its label (the entry is as wide as the column) */
+    .cayu-nav-side .cayu-nav__list .cayu-nav__link--parent::after {
+        left: var(--pf-space-4);
+        transform: none;
     }
 
     .cayu-nav-side .cayu-main,
