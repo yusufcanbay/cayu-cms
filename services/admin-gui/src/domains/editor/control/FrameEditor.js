@@ -354,11 +354,16 @@ export class FrameEditor {
             }
         });
         // a long component scrolled: the toolbar stays at the top of the view
-        this.doc.defaultView.addEventListener('scroll', () => {
+        const follow = () => {
             if (!this.richToolbar.hidden) {
                 this._placeRichToolbar(false);
             }
-        }, { passive: true });
+        };
+        this.doc.defaultView.addEventListener('scroll', follow, { passive: true });
+        // the page moved under the toolbar (a font or an image loaded late, a text grew): it moves along
+        const observer = new this.doc.defaultView.ResizeObserver(follow);
+        observer.observe(this.doc.body);
+        this.doc.fonts?.addEventListener('loadingdone', follow);
     }
 
     _showRichToolbar(element, field) {

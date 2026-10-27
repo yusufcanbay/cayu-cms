@@ -179,16 +179,32 @@ test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: brow
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks[1].data.items[0].answer.de).toMatch(/<(b|strong)>\s?fett<\/(b|strong)>/);
 
-    // the bar stands above the component, never over its text
+    // the bar stands above the component, never over its text — from a known place: the FAQ in the middle of the view
+    // (where the browser scrolled while typing varies; with the component's top out of view the bar rightly stays at
+    // the top of the view instead), and the browser not holding the view in place by itself (scroll anchoring)
+    await frame.locator('[data-cayu-block="faq"]').evaluate((element) => {
+        element.ownerDocument.documentElement.style.overflowAnchor = 'none';
+        element.scrollIntoView({ block: 'center' });
+    });
     await answer.click({ position: { x: 300, y: 5 } });
-    await expect(async () => {
+    const aboveTheComponent = async () => {
         const component = await frame.locator('[data-cayu-block="faq"]').boundingBox();
         const bar = await toolbar.boundingBox();
         expect(bar.y + bar.height).toBeLessThanOrEqual(component.y);
         // horizontally over the click
         const text = await answer.boundingBox();
         expect(Math.abs(bar.x + bar.width / 2 - (text.x + 300))).toBeLessThan(2);
-    }).toPass({ timeout: 3000 });
+    };
+    await expect(aboveTheComponent).toPass({ timeout: 3000 });
+
+    // the page moves up under the open bar (like a font that loads late — it happened after a restart): the bar
+    // moves along instead of covering the component
+    const hero = frame.locator('[data-cayu-block="hero"]');
+    await hero.evaluate((element) => { element.style.paddingBottom = '150px'; });
+    await answer.click({ position: { x: 300, y: 5 } });
+    await expect(aboveTheComponent).toPass({ timeout: 3000 });
+    await hero.evaluate((element) => { element.style.paddingBottom = ''; });
+    await expect(aboveTheComponent).toPass({ timeout: 3000 });
 
     // far down in a long text (its top scrolled away) it stays at the top of the view
     await frame.getByText('Absatz 30', { exact: true }).click({ position: { x: 30, y: 5 } });
