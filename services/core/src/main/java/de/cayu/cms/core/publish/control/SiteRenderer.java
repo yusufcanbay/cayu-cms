@@ -111,12 +111,21 @@ public class SiteRenderer {
             """;
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
-    private static final List<String> DESIGN_SYSTEM_ASSETS = List.of(
-            "design-system/css/tokens.css",
-            "design-system/fonts/roboto-latin-wght-normal.woff2",
-            "design-system/fonts/roboto-latin-ext-wght-normal.woff2",
-            "design-system/fonts/roboto-cyrillic-wght-normal.woff2",
-            "design-system/fonts/OFL.txt");
+    private static final List<String> DESIGN_SYSTEM_ASSETS = designSystemAssets();
+    private static final String SANS_FALLBACK = ", system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif";
+    private static final String SERIF_FALLBACK = ", Georgia, 'Times New Roman', serif";
+    /**
+     * Fonts of the design settings (files and faces in design-system): the plain typeface for text, the brand one for
+     * headings where two fonts make a pair. Roboto is the default of tokens.css.
+     */
+    private static final Map<String, String> FONTS = Map.of(
+            "system", plain("system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif"),
+            "atkinson", plain("'Atkinson Hyperlegible Next'" + SANS_FALLBACK),
+            "nunito", plain("'Nunito'" + SANS_FALLBACK),
+            "inter", plain("'Inter'" + SANS_FALLBACK),
+            "source", plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Source Serif 4'" + SERIF_FALLBACK),
+            "elegant", plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Playfair Display'" + SERIF_FALLBACK),
+            "barlow", plain("'Barlow'" + SANS_FALLBACK));
 
     @Inject
     Engine engine;
@@ -183,6 +192,33 @@ public class SiteRenderer {
         return new SiteFiles(files, media);
     }
 
+    private static String plain(final String typefaces) {
+        return "    --md-ref-typeface-plain: " + typefaces + ";\n";
+    }
+
+    private static String brand(final String typefaces) {
+        return "    --md-ref-typeface-brand: " + typefaces + ";\n";
+    }
+
+    /** tokens.css with the font files it names and their licences — a visitor's browser loads only the font in use. */
+    private static List<String> designSystemAssets() {
+        final List<String> assets = new ArrayList<>(List.of("design-system/css/tokens.css", "design-system/fonts/OFL.txt",
+                "design-system/fonts/roboto-latin-wght-normal.woff2", "design-system/fonts/roboto-latin-ext-wght-normal.woff2",
+                "design-system/fonts/roboto-cyrillic-wght-normal.woff2"));
+        for (final String family : List.of("atkinson-hyperlegible-next", "inter", "nunito", "playfair-display", "source-sans-3",
+                "source-serif-4")) {
+            assets.add("design-system/fonts/" + family + "-latin-wght-normal.woff2");
+            assets.add("design-system/fonts/" + family + "-latin-ext-wght-normal.woff2");
+            assets.add("design-system/fonts/OFL-" + family + ".txt");
+        }
+        for (final String weight : List.of("400", "500", "700")) {
+            assets.add("design-system/fonts/barlow-latin-" + weight + "-normal.woff2");
+            assets.add("design-system/fonts/barlow-latin-ext-" + weight + "-normal.woff2");
+        }
+        assets.add("design-system/fonts/OFL-barlow.txt");
+        return List.copyOf(assets);
+    }
+
     /**
      * Colours and shapes chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css},
      * the other variants {@code <key>-vivid.css}, {@code <key>-brand.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed by users ends up here.
@@ -203,8 +239,9 @@ public class SiteRenderer {
             case "square" -> css.append(CORNERS_SQUARE);
             default -> { }
         }
-        if ("system".equals(design.font())) {
-            css.append("    --md-ref-typeface-plain: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;\n");
+        final String font = FONTS.get(design.font());
+        if (font != null) {
+            css.append(font);
         }
         return css.append("}\n").toString();
     }

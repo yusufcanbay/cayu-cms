@@ -18,7 +18,7 @@ public record DesignDto(
         @NotNull @Pattern(regexp = "^[a-z]{2,20}$") String color,
         @Pattern(regexp = "^(calm|vivid|brand)$") String scheme,
         @NotNull @Pattern(regexp = "^(rounded|soft|square)$") String corners,
-        @NotNull @Pattern(regexp = "^(roboto|system)$") String font,
+        @NotNull @Pattern(regexp = "^(roboto|system|atkinson|nunito|inter|source|elegant|barlow)$") String font,
         @NotNull @Pattern(regexp = "^(top|centered|side|hamburger)$") String nav,
         UUID logoId,
         boolean showName,

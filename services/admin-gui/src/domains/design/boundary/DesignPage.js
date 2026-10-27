@@ -10,7 +10,7 @@ import { markColor, paletteFailures, palettes } from '../../../../../design-syst
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
 const CORNERS = ['rounded', 'soft', 'square'];
-const FONTS = ['roboto', 'system'];
+const FONTS = ['roboto', 'atkinson', 'inter', 'nunito', 'barlow', 'source', 'elegant', 'system'];
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
 const CUSTOM_START = '#6750a4';
 

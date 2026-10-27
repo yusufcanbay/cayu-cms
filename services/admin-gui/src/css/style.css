@@ -1140,8 +1140,15 @@ cayu-sidebar {
     font: var(--md-sys-typescale-headline-medium);
 }
 
-.cayu-font-sketch--roboto { font-family: var(--md-ref-typeface-plain); }
+/* the sample in the font itself (faces in design-system tokens.css); a pair shows its heading font */
+.cayu-font-sketch--roboto { font-family: 'Roboto', sans-serif; }
 .cayu-font-sketch--system { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.cayu-font-sketch--atkinson { font-family: 'Atkinson Hyperlegible Next', sans-serif; }
+.cayu-font-sketch--nunito { font-family: 'Nunito', sans-serif; }
+.cayu-font-sketch--inter { font-family: 'Inter', sans-serif; }
+.cayu-font-sketch--source { font-family: 'Source Serif 4', serif; }
+.cayu-font-sketch--elegant { font-family: 'Playfair Display', serif; }
+.cayu-font-sketch--barlow { font-family: 'Barlow', sans-serif; }
 
 /* ── Sign-in, invitation, people ──────────────────────────────────────────── */
 

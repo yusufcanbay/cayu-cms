@@ -377,6 +377,43 @@ test('visitorsWhoAskForMoreContrastGetSevenToOne', async ({ page, request }) => 
     }
 });
 
+test('everyFontIsChosenInTheDesignAndReallyLoadsOnTheWebsite', async ({ page }) => {
+    const before = await loadDesign();
+    // option → [font of the text, font of the headings]
+    const fonts = {
+        atkinson: ['Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Next'], inter: ['Inter', 'Inter'], nunito: ['Nunito', 'Nunito'],
+        barlow: ['Barlow', 'Barlow'], source: ['Source Sans 3', 'Source Serif 4'], elegant: ['Source Sans 3', 'Playfair Display'],
+    };
+    try {
+        // chosen in the design page like an admin does
+        await saveDesign({ ...before, font: 'roboto' });
+        await page.goto('/admin/design');
+        await page.locator('label', { hasText: 'Playfair + Source Sans' }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        expect((await loadDesign()).font).toBe('elegant');
+
+        for (const [option, [text, heading]] of Object.entries(fonts)) {
+            await saveDesign({ ...before, font: option });
+            await page.goto('/kontakt/');
+            const used = await page.evaluate(async () => {
+                await document.fonts.ready;
+                return {
+                    body: getComputedStyle(document.body).fontFamily,
+                    heading: getComputedStyle(document.querySelector('h1')).fontFamily,
+                    loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family.replace(/"/g, '')),
+                };
+            });
+            expect(used.body, option).toContain(text);
+            expect(used.heading, option).toContain(heading);
+            // the files are really there: the browser has loaded both faces
+            expect(used.loaded, option).toEqual(expect.arrayContaining([text, heading]));
+        }
+    } finally {
+        await saveDesign(before);
+    }
+});
+
 /** The primary colour of a palette stylesheet, e.g. '#415f91'. */
 function primaryOf(css) {
     return css.match(/--md-sys-color-primary: (#[0-9a-f]{6});/)[1];

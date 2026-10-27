@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -113,6 +114,22 @@ class DesignTest {
         design.put("customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"), "brand", brand));
         given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200);
         assertThat(this.read("assets/design.css")).contains("--md-sys-color-primary-container: " + brand.get("primaryContainer") + ";");
+    }
+
+    @Test
+    void fontPairsGiveHeadingsTheirOwnFontAndTheFilesComeAlong() throws IOException {
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "source", "nav", "top", "showName", true))
+                .then().statusCode(200).body("font", is("source"));
+        assertThat(this.read("assets/design.css")).contains("--md-ref-typeface-plain: 'Source Sans 3'")
+                .contains("--md-ref-typeface-brand: 'Source Serif 4'");
+        // every font file and licence is on the website — the browser loads only the one in use
+        assertThat(this.read("assets/design-system/css/tokens.css")).contains("font-family: 'Source Serif 4';");
+        for (final String file : List.of("source-serif-4-latin-wght-normal.woff2", "source-sans-3-latin-ext-wght-normal.woff2",
+                "barlow-latin-700-normal.woff2", "OFL-inter.txt")) {
+            assertThat(Files.exists(this.siteConfig.dir().resolve("current/assets/design-system/fonts/" + file))).as(file).isTrue();
+        }
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "comic", "nav", "top", "showName", true))
+                .then().statusCode(400);
     }
 
     @Test
