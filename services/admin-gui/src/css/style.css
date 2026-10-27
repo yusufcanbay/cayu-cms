@@ -985,6 +985,13 @@ cayu-sidebar {
     display: inline-flex;
 }
 
+/* own colour chosen: the website's real primary colour lies on the picker, clicks go through to it */
+.cayu-swatch__shown {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
 .cayu-swatch__plus {
     position: absolute;
     inset: 0;

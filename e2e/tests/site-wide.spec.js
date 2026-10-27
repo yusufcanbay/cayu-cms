@@ -347,6 +347,17 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
     }
 });
 
+/** The primary colour of a palette stylesheet, e.g. '#415f91'. */
+function primaryOf(css) {
+    return css.match(/--md-sys-color-primary: (#[0-9a-f]{6});/)[1];
+}
+
+/** '#415f91' as the browser reports it: 'rgb(65, 95, 145)'. */
+function rgb(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
 async function violations(page) {
     const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
     return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
@@ -366,13 +377,18 @@ test('colourMoodIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request
         await saveDesign({ ...before, color: 'blue', scheme: 'calm' });
         await page.goto('/admin/design');
         await expect(page.getByRole('radio', { name: /^Ruhig/ })).toBeChecked();
+        // the colour dot shows the primary colour the website really gets, not the seed
+        const blueDot = page.locator('.cayu-swatch__dot[class*="cayu-swatch--blue-"]');
+        const calmCss = await (await request.get('/assets/design.css')).text();
+        await expect(blueDot).toHaveCSS('background-color', rgb(primaryOf(calmCss)));
         await page.locator('label', { hasText: 'Lebendig' }).click();
         await page.getByRole('button', { name: 'Übernehmen' }).click();
         await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
         expect((await loadDesign()).scheme).toBe('vivid');
-        // the vivid blue of M3 Vibrant reaches the website
+        // the vivid blue of M3 Vibrant reaches the website — and the dot
         const css = await (await request.get('/assets/design.css')).text();
         expect(css).toContain('M3 Vibrant');
+        await expect(blueDot).toHaveCSS('background-color', rgb(primaryOf(css)));
         expect(await violations(page)).toEqual([]);
     } finally {
         await saveDesign(before);
@@ -398,6 +414,8 @@ test('ownColourIsChosenWithThePickerAndReachesTheWebsite', async ({ page, reques
         const css = await (await request.get('/assets/design.css')).text();
         expect(css).toContain('Own colour');
         expect(css).toContain(`--md-sys-color-primary: ${saved.customPalettes.calm.primary};`);
+        // on the picker lies the primary colour the website really gets
+        await expect(page.locator('.cayu-swatch__shown')).toHaveCSS('background-color', rgb(saved.customPalettes.calm.primary));
 
         // back to a preset colour and again to the own one: it is still there
         await page.locator('label', { hasText: 'Grün' }).click();

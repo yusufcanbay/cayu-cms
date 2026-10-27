@@ -72,9 +72,17 @@ class DesignPage extends BaseElement {
         this._set({ message: null, error: null });
     }
 
-    /** The sketches of the colour mood show the own colour's palettes — computed colours, so set as variables. */
+    /**
+     * The own colour's dot and the sketches of the colour mood show its palettes — computed colours, so set as
+     * variables.
+     */
     afterViewUpdate() {
         const { design } = this.state;
+        const shown = this.querySelector('.cayu-swatch__shown');
+        const current = design?.customPalettes?.[design.scheme ?? 'calm'];
+        if (shown && current) {
+            shown.style.setProperty('--cayu-swatch-color', current.primary);
+        }
         this.querySelectorAll('.cayu-scheme-sketch[data-scheme]').forEach((sketch) => {
             const colors = design?.customPalettes?.[sketch.dataset.scheme];
             ['primary', 'secondaryContainer', 'tertiaryContainer'].forEach((role, i) => {
@@ -116,8 +124,8 @@ class DesignPage extends BaseElement {
     }
 
     /**
-     * Last swatch: an own colour. Its dot is the browser's colour picker (a click opens it, the dot shows the colour);
-     * the radio selects it again after another colour was chosen.
+     * Last swatch: an own colour. Its dot is the browser's colour picker (a click opens it); on top of it lies the primary
+     * colour the website really gets. The radio selects it again after another colour was chosen.
      */
     _customSwatch() {
         const { design } = this.state;
@@ -129,7 +137,9 @@ class DesignPage extends BaseElement {
                     <input class="cayu-swatch__picker" type="color" .value="${color}"
                         aria-label="${get('design.customColorPick')}" title="${get('design.customColorPick')}"
                         @change="${(e) => this._chooseCustom(e.target.value)}">
-                    ${design.customColor ? '' : html`<span class="cayu-swatch__plus" aria-hidden="true">+</span>`}
+                    ${design.customColor
+                        ? html`<span class="cayu-swatch__dot cayu-swatch__shown" aria-hidden="true"></span>`
+                        : html`<span class="cayu-swatch__plus" aria-hidden="true">+</span>`}
                 </span>
                 <label class="cayu-swatch__name">
                     <input class="pf-visually-hidden" type="radio" name="color" value="custom" .checked="${selected}"
@@ -174,7 +184,7 @@ class DesignPage extends BaseElement {
                                 <label class="cayu-swatch ${color === design.color ? 'cayu-swatch--selected' : ''}" title="${get(`colors.${color}`)}">
                                     <input class="pf-visually-hidden" type="radio" name="color" .value="${color}" .checked="${color === design.color}"
                                         @change="${() => this._change('color', color)}">
-                                    <span class="cayu-swatch__dot cayu-swatch--${color}" aria-hidden="true"></span>
+                                    <span class="cayu-swatch__dot cayu-swatch--${color}-${design.scheme ?? 'calm'}" aria-hidden="true"></span>
                                     <span class="cayu-swatch__name">${get(`colors.${color}`)}</span>
                                 </label>`)}
                             ${this._customSwatch()}
