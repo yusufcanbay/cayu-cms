@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        pageField: { description: 'Short text — also shown in the list of posts' },
         posts: {
             latestHint: 'The {{count}} newest published posts appear automatically (number under “Design”).',
             new:        'New post',
@@ -231,8 +232,6 @@ export default {
         entryAdd:        'Add entry',
         pageFor:         'Page ({{view}})',
         pageTitle:       'Title',
-        description:     'Description',
-        descriptionHint: 'Shown by search engines below the title (about 150 characters), for posts also in the post list.',
         postDate:        'Date of the post',
         postDateHint:    'Set when first published. Change it e.g. for older posts.',
         slugHint:        'Changes the address right away, also on the website.',

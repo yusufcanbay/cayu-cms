@@ -38,6 +38,11 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-resize=\"" + option + "\"") : NONE;
     }
 
+    /** A text of the page itself, typed where it shows (e.g. the short text below a post's title). */
+    public RawString pageField(final String name) {
+        return this.active ? new RawString(" data-cayu-page-field=\"" + name + "\"") : NONE;
+    }
+
     /** A link to a post (latest posts): in the editor it opens that post, its texts are edited there. */
     public RawString post(final String pageId) {
         return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;

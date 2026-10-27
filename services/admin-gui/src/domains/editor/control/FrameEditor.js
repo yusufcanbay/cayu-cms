@@ -10,7 +10,7 @@ import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateT
  * script runs inside it — everything is attached from here.
  *
  * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
- * onOption(blockId, name, value), onLink(currentAddress) → Promise<url|null>
+ * onOption(blockId, name, value), onPageField(name, value), onLink(currentAddress) → Promise<url|null>
  */
 export class FrameEditor {
 
@@ -38,6 +38,7 @@ export class FrameEditor {
 
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
         this._preparePosts(doc);
+        this._preparePageFields(doc);
         this._prepareMenu(doc);
         this._prepareDrop();
         this._createRichToolbar();
@@ -66,6 +67,34 @@ export class FrameEditor {
             link.setAttribute('aria-label', hint);
             link.addEventListener('click', () => {
                 this.options.onAction('post', link.closest('[data-cayu-block]')?.dataset.cayuBlock, link.dataset.cayuPost);
+            });
+        });
+    }
+
+    /**
+     * Texts of the page itself, typed where they show — e.g. the short text below a post's title (it also appears in
+     * the list of posts). One line of plain text.
+     */
+    _preparePageFields(doc) {
+        const { label } = this.options;
+        doc.querySelectorAll('[data-cayu-page-field]').forEach((element) => {
+            const name = element.dataset.cayuPageField;
+            const fieldLabel = label(`editor.pageField.${name}`);
+            element.setAttribute('contenteditable', 'plaintext-only');
+            element.setAttribute('role', 'textbox');
+            element.setAttribute('aria-label', fieldLabel);
+            element.setAttribute('spellcheck', 'true');
+            element.dataset.placeholder = fieldLabel;
+            element.classList.add('cayu-editable');
+            element.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                }
+            });
+            element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+            element.addEventListener('input', () => {
+                const value = element.innerText.replace(/\s+/g, ' ').trim();
+                this.options.onPageField(name, value);
             });
         });
     }

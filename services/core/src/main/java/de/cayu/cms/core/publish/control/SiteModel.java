@@ -53,9 +53,11 @@ public record SiteModel(
     /**
      * One published page in one view. {@code blocks} are already filtered for the view ("show").
      * {@code easyHref}/{@code normalHref}: link to the easy-language / normal version of this page, if any.
+     * {@code lead}: the short text of a post, typed below its title (null for pages); {@code description}: the lead,
+     * else the beginning of the text (search engines, search, list of posts).
      */
     public record PageView(String pageId, PageType type, String view, String htmlLang, String path, String title,
-                           String description, JsonNode blocks, Instant publishedAt, LocalDate postDate,
+                           String lead, String description, JsonNode blocks, Instant publishedAt, LocalDate postDate,
                            List<Alternate> alternates,
                            List<LanguageLink> languageLinks, String easyHref, String normalHref) {
     }

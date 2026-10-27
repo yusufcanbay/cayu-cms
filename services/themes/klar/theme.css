@@ -577,6 +577,13 @@ button.cayu-languages__toggle {
     padding-top: var(--pf-space-8);
 }
 
+/* the short text of a post below its title: a little larger, it introduces the post */
+.cayu-post-lead {
+    margin: var(--pf-space-4) 0 0;
+    max-width: 48rem;
+    font: var(--md-sys-typescale-title-large);
+}
+
 .cayu-page-title {
     font: var(--md-sys-typescale-display-small);
     margin: 0 0 var(--pf-space-2);

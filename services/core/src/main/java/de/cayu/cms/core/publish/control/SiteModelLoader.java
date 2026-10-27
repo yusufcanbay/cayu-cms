@@ -140,9 +140,10 @@ public class SiteModelLoader {
         final boolean isHome = page.getId().toString().equals(this.text(home, "pageId"));
         final String path = isHome || base == null || base.getSlug() == null
                 ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
+        final JsonNode blocks = this.blocksFor(content.path("blocks"), Languages.isEasy(view));
+        final String lead = this.lead(page.getType(), translation.getDescription());
         return new PageView(page.getId().toString(), page.getType(), view, Languages.base(view), path,
-                translation.getTitle(), translation.getDescription(),
-                this.blocksFor(content.path("blocks"), Languages.isEasy(view)), page.getPublishedAt(),
+                translation.getTitle(), lead, this.description(lead, blocks, view), blocks, page.getPublishedAt(),
                 page.getPostDate(), List.of(), List.of(), null, null);
     }
 
@@ -271,10 +272,21 @@ public class SiteModelLoader {
         final String easyHref = easy ? null : published.get(Languages.easy(language));
         final String normalHref = easy ? published.get(language) : null;
 
+        final JsonNode blocks = this.blocksFor(page.getPublishedContent().path("blocks"), easy);
+        final String lead = this.lead(page.getType(), translation.getPublishedDescription());
         return new PageView(page.getId().toString(), page.getType(), view, language, path,
-                translation.getPublishedTitle(), translation.getPublishedDescription(),
-                this.blocksFor(page.getPublishedContent().path("blocks"), easy), page.getPublishedAt(),
+                translation.getPublishedTitle(), lead, this.description(lead, blocks, view), blocks, page.getPublishedAt(),
                 page.getPostDate(), alternates, languageLinks.size() > 1 ? languageLinks : List.of(), easyHref, normalHref);
+    }
+
+    /** The short text of a post (typed below its title); pages have none — theirs was a hidden field, no longer used. */
+    private String lead(final PageType type, final String text) {
+        return type == PageType.POST && text != null && !text.isBlank() ? text.strip() : null;
+    }
+
+    /** The lead, else the beginning of the page's text — nothing to fill in for search engines and lists. */
+    private String description(final String lead, final JsonNode blocks, final String view) {
+        return lead != null ? lead : TextSummary.of(blocks, view);
     }
 
     /** Blocks with {@code show = normal} only in the normal view, {@code show = easy} only in the easy view. */

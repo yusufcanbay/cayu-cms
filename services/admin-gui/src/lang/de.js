@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        pageField: { description: 'Kurztext — erscheint auch in der Beitragsliste' },
         posts: {
             latestHint: 'Es erscheinen automatisch die {{count}} neuesten veröffentlichten Beiträge (Anzahl unter „Design“).',
             new:        'Neuer Beitrag',
@@ -231,8 +232,6 @@ export default {
         entryAdd:        'Eintrag hinzufügen',
         pageFor:         'Seite ({{view}})',
         pageTitle:       'Titel',
-        description:     'Beschreibung',
-        descriptionHint: 'Erscheint bei Suchmaschinen unter dem Titel (etwa 150 Zeichen), bei Beiträgen auch in der Beitragsliste.',
         postDate:        'Datum des Beitrags',
         postDateHint:    'Wird beim ersten Veröffentlichen gesetzt. Ändern z. B. für ältere Beiträge.',
         slugHint:        'Ändert die Adresse sofort, auch auf der Website.',

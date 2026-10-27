@@ -93,6 +93,42 @@ class PostsTest {
     }
 
     @Test
+    void shortTextStandsBelowThePostTitleAndInTheListOtherwiseTheBeginningOfTheText() throws IOException {
+        // with a short text: below the title of the post and in the list
+        final String withLead = this.create("POST", Map.of("de", this.translation("pt-kurz", "Mit Kurztext", "Vom 4. bis 15. August zu.")),
+                List.of(Map.of("type", "text", "id", "t1", "data", Map.of("text", Map.of("de", "<p>In dringenden Fällen …</p>")))));
+        this.update(withLead, Map.of("de", this.translation("pt-kurz", "Mit Kurztext", "Vom 4. bis 15. August zu.")), "2092-01-02");
+        this.publish(withLead);
+        // without one: the list shows the beginning of the text, cut at a word
+        final String long_ = "<p>Ab <strong>sofort</strong> impfen wir gegen Grippe &amp; Corona. " + "Bitte bringen Sie den Impfpass mit. ".repeat(8) + "</p>";
+        final String withoutLead = this.create("POST", Map.of("de", this.translation("pt-ohne", "Ohne Kurztext", null)),
+                List.of(Map.of("type", "text", "id", "t1", "data", Map.of("text", Map.of("de", long_)))));
+        this.update(withoutLead, Map.of("de", this.translation("pt-ohne", "Ohne Kurztext", null)), "2092-01-01");
+        this.publish(withoutLead);
+
+        final String post = this.read("blog/pt-kurz/index.html");
+        assertThat(post).contains("<p class=\"cayu-post-lead\">Vom 4. bis 15. August zu.</p>")
+                .contains("<meta name=\"description\" content=\"Vom 4. bis 15. August zu.\">");
+        assertThat(this.read("blog/pt-ohne/index.html")).doesNotContain("cayu-post-lead")
+                .contains("<meta name=\"description\" content=\"Ab sofort impfen wir gegen Grippe &amp; Corona.");
+
+        final String list = this.read("blog/index.html");
+        assertThat(list).contains("<p class=\"cayu-post__text\">Vom 4. bis 15. August zu.</p>");
+        final String teaser = list.substring(list.indexOf("Ab sofort impfen"));
+        assertThat(teaser.substring(0, teaser.indexOf("</p>"))).endsWith(" …").hasSizeLessThan(175);
+    }
+
+    @Test
+    void pagesDescribeThemselvesWithTheBeginningOfTheirText() throws IOException {
+        // a description typed into the old hidden field is no longer used for pages
+        final String id = this.create("PAGE", Map.of("de", this.translation("pt-seite-text", "Seite", "Alte versteckte Beschreibung")),
+                List.of(Map.of("type", "text", "id", "t1", "data", Map.of("text", Map.of("de", "<p>Wir sind für Sie da.</p>")))));
+        this.publish(id);
+        assertThat(this.read("pt-seite-text/index.html")).contains("<meta name=\"description\" content=\"Wir sind für Sie da.\">")
+                .doesNotContain("Alte versteckte Beschreibung").doesNotContain("cayu-post-lead");
+    }
+
+    @Test
     void blogIndexListsEveryPostOfItsLanguage() throws IOException {
         this.post("pt-index-de", Map.of(
                 "de", this.translation("pt-index-de", "Sommerpause", null),

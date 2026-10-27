@@ -147,6 +147,10 @@
 {#if postDate}
     <p class="cayu-page-date"><time datetime="{postDate.iso}">{postDate.label}</time></p>
 {/if}
+{! the short text of a post: below its title, typed right here in the editor — the list of posts shows it too !}
+{#if lead || (isPost && edit.active)}
+    <p class="cayu-post-lead"{edit.pageField('description')}>{lead}</p>
+{/if}
   </div>
 {/if}
 {#for block in blocks}

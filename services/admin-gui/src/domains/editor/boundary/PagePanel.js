@@ -3,7 +3,7 @@ import { get } from '../../../App.js';
 import { baseLanguage, isEasy, siteViews } from '../../../shared/utils/views.js';
 
 /*
- * Page settings of the current view (title, description for search engines, address; posts: their date) and which
+ * Page settings of the current view (title, address; posts: their date — their short text is typed below the title) and which
  * language views the page has.
  *
  * ctx: { page, site, view, viewLabel(view), onChange(), onAddView(view), onRemoveView(view), onSaveTemplate() }
@@ -26,14 +26,6 @@ export function pagePanel(ctx) {
                 <label class="pf-field__label" for="cayu-page-title">${get('editor.pageTitle')}</label>
                 <input class="pf-input" id="cayu-page-title" required maxlength="255" .value="${translation.title}"
                     @change="${(e) => set('title', e.target.value.trim() || translation.title)}">
-            </div>
-            <div class="pf-field">
-                <label class="pf-field__label" for="cayu-page-description">${get('editor.description')}</label>
-                <span class="pf-field__hint" id="cayu-page-description-hint">${get('editor.descriptionHint')}</span>
-                <textarea class="pf-input pf-input--textarea" id="cayu-page-description" maxlength="500" rows="3"
-                    aria-describedby="cayu-page-description-hint"
-                    .value="${translation.description ?? ''}"
-                    @change="${(e) => set('description', e.target.value.trim())}"></textarea>
             </div>
             ${isEasy(view) ? '' : html`
                 <div class="pf-field">

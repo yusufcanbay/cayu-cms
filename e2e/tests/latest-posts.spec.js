@@ -89,3 +89,28 @@ test('newPostIsWrittenRightFromTheComponent', async ({ page: browserPage }) => {
     expect(post.type).toBe('POST');
     posts.push(post);
 });
+
+test('shortTextIsTypedBelowThePostTitleAndShowsInTheList', async ({ page: browserPage, request }) => {
+    // the first post of this test, opened in the editor
+    await browserPage.goto(`/admin/pages/${posts[0].id}`);
+    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    const lead = frame.getByRole('textbox', { name: 'Kurztext — erscheint auch in der Beitragsliste' });
+    await expect(lead).toBeVisible();
+    await lead.click();
+    await lead.pressSequentially('Vom 4. bis 15. August geschlossen.');
+    await expect.poll(async () => (await loadPage(posts[0].id)).translations.de.description)
+        .toBe('Vom 4. bis 15. August geschlossen.');
+
+    // no hidden field for it in the page settings any more
+    await browserPage.getByRole('button', { name: 'Seite' }).click();
+    await expect(browserPage.getByRole('complementary').getByLabel('Beschreibung')).toHaveCount(0);
+
+    // online: below the title and in the list
+    await publishPage(posts[0].id);
+    const post = await loadPage(posts[0].id);
+    const html = await (await request.get(`/blog/${post.translations.de.slug}/`)).text();
+    expect(html).toContain('<p class="cayu-post-lead">Vom 4. bis 15. August geschlossen.</p>');
+    await publishPage(page.id);
+    const list = await (await request.get(`/${(await loadPage(page.id)).translations.de.slug}/`)).text();
+    expect(list).toContain('Vom 4. bis 15. August geschlossen.');
+});

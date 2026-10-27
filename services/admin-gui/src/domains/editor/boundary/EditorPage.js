@@ -186,6 +186,7 @@ class EditorPage extends BaseElement {
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
             onMove: (blockId, insertAt) => this._onMove(blockId, insertAt),
             onOption: (blockId, name, value) => this._onOption(blockId, name, value),
+            onPageField: (name, value) => this._onPageField(name, value),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
             // the entry of this page in a menu is edited beside it — the menus are the admins'
@@ -200,6 +201,15 @@ class EditorPage extends BaseElement {
         const { page, schemas, view } = this.state;
         return page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view, this.state.media)
             .map(key => ({ blockId: block.id, text: get(`editor.notice.${key}`, { view: this._viewLabel(view) }) })));
+    }
+
+    /** A text of the page itself typed in the page (the short text of a post): saved like any text. */
+    _onPageField(name, value) {
+        const translation = this.state.page.translations[this.state.view];
+        if (translation) {
+            translation[name] = value || null;
+            this._changed();
+        }
     }
 
     _onText(blockId, path, value) {
