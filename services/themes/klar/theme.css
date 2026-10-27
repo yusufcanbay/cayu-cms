@@ -535,32 +535,91 @@ summary:focus-visible {
     padding-top: var(--pf-space-2);
 }
 
-/* Text + image */
-.cayu-text-image {
-    display: grid;
-    gap: var(--pf-space-6);
-    align-items: center;
+/*
+ * Text + image. Heading, image and text are siblings; the arrangement places them:
+ *   side — two columns, image beside heading and text (centred next to a short text, at the top of a long one)
+ *   wrap — the image floats in a corner, the text flows beside and below it
+ * On phones both show heading, then text and image one below the other.
+ */
+.cayu-text-image__heading {
+    grid-area: heading;
+}
+
+.cayu-text-image__body {
+    grid-area: text;
 }
 
 .cayu-text-image__image {
+    grid-area: image;
     width: 100%;
     border-radius: var(--md-sys-shape-corner-large);
 }
 
+img.cayu-text-image__image {
+    display: block;
+}
+
+.cayu-text-image--side {
+    display: grid;
+    grid-template-areas: "heading" "text" "image";
+    column-gap: var(--pf-space-6);
+}
+
+.cayu-text-image--side .cayu-text-image__image {
+    margin-top: var(--pf-space-6);
+}
+
+/* wrap: the floating image stays inside the block */
+.cayu-text-image--wrap {
+    display: flow-root;
+}
+
+.cayu-text-image--wrap .cayu-text-image__image {
+    margin-bottom: var(--pf-space-4);
+}
+
 @media (min-width: 48rem) {
-    .cayu-text-image {
+    /* the empty rows above and below take what a taller image leaves — that centres heading and text */
+    .cayu-text-image--side {
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr auto auto 1fr;
+        grid-template-areas: ". image" "heading image" "text image" ". image";
+    }
+
+    .cayu-text-image--side.cayu-text-image--image-left {
+        grid-template-areas: "image ." "image heading" "image text" "image .";
+    }
+
+    .cayu-text-image--side.cayu-text-image--third {
+        grid-template-columns: 2fr 1fr;
+    }
+
+    .cayu-text-image--side.cayu-text-image--image-left.cayu-text-image--third {
+        grid-template-columns: 1fr 2fr;
     }
 
     /* next to a long text the image stays at its top and in view while scrolling, instead of floating in the middle */
-    .cayu-text-image__image {
+    .cayu-text-image--side .cayu-text-image__image {
         align-self: start;
         position: sticky;
         top: var(--pf-space-6);
+        margin-top: 0;
     }
 
-    .cayu-text-image--image-left .cayu-text-image__image {
-        order: -1;
+    .cayu-text-image--wrap .cayu-text-image__image {
+        float: right;
+        width: calc(50% - var(--pf-space-3));
+        margin: var(--pf-space-1) 0 var(--pf-space-4) var(--pf-space-6);
+    }
+
+    /* list bullets stand left of the text — beside a left image they need the extra room */
+    .cayu-text-image--wrap.cayu-text-image--image-left .cayu-text-image__image {
+        float: left;
+        margin: var(--pf-space-1) calc(var(--pf-space-6) + 1.5em) var(--pf-space-4) 0;
+    }
+
+    .cayu-text-image--wrap.cayu-text-image--third .cayu-text-image__image {
+        width: calc(100% / 3);
     }
 }
 

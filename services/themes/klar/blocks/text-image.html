@@ -1,17 +1,15 @@
 {#let heading=data.heading.or('').tr(view)}
 <section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
-  <div class="cayu-container cayu-text-image cayu-text-image--image-{options.imagePosition}">
-    <div class="cayu-text-image__text">
+  <div class="cayu-container cayu-text-image cayu-text-image--{options.arrangement} cayu-text-image--image-{options.imagePosition} cayu-text-image--{options.imageSize}">
 {#if heading || edit.active}
-      <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+    <h2 class="cayu-heading cayu-text-image__heading"{edit.field('heading')}>{heading}</h2>
 {/if}
-      <div class="cayu-text"{edit.field('text')}>{data.text.or('').tr(view).subheadings(heading).raw}</div>
-    </div>
 {#if data.image}
     <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="(min-width: 48rem) 36rem, 100vw">{/if}<img class="cayu-text-image__image" src="{data.image.src}" srcset="{data.image.srcset}" sizes="(min-width: 48rem) 36rem, 100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy"{edit.field('image')}></picture>
 {#else if edit.active}
-    <div class="cayu-edit-image-placeholder"{edit.field('image')}></div>
+    <div class="cayu-edit-image-placeholder cayu-text-image__image"{edit.field('image')}></div>
 {/if}
+    <div class="cayu-text cayu-text-image__body"{edit.field('text')}>{data.text.or('').tr(view).subheadings(heading).raw}</div>
   </div>
 </section>
 {/let}

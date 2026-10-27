@@ -9,7 +9,9 @@
     "decorative": { "kind": "boolean" }
   },
   "options": {
+    "arrangement": { "kind": "choice", "choices": ["side", "wrap"], "default": "side" },
     "imagePosition": { "kind": "choice", "choices": ["left", "right"], "default": "right" },
+    "imageSize": { "kind": "choice", "choices": ["half", "third"], "default": "half" },
     "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
   }
 }
