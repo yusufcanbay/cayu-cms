@@ -23,6 +23,7 @@ import { pagePanel } from './PagePanel.js';
 import { versionsPanel } from './VersionsPanel.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
+import { loadDesign, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 
 const AUTOSAVE_DELAY = 800;
@@ -190,6 +191,7 @@ class EditorPage extends BaseElement {
             onOption: (blockId, name, value) => this._onOption(blockId, name, value),
             onPageField: (name, value) => this._onPageField(name, value),
             onPageDate: (iso) => this._onPageDate(iso),
+            onSiteName: (name) => this._onSiteName(name),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
             // the entry of this page in a menu is edited beside it — the menus are the admins'
@@ -223,6 +225,34 @@ class EditorPage extends BaseElement {
         }
     }
 
+    /** The name of the website typed in the header: saved a moment after typing stops (it applies to every page). */
+    _onSiteName(name) {
+        clearTimeout(this._siteTimer);
+        this._siteTimer = setTimeout(async () => {
+            try {
+                const saved = await saveSite({ ...this.state.site, name });
+                this._set({ site: saved, error: null });
+            } catch (err) {
+                this._set({ error: this._errorText(err) });
+            }
+        }, 600);
+    }
+
+    /** The logo clicked in the header (or "+ Logo"): another image from the media, for the whole website. */
+    async _chooseLogo() {
+        const mediaId = await pickMedia({ language: this.state.site.defaultLanguage, kind: 'image' });
+        if (!mediaId) {
+            return;
+        }
+        try {
+            const design = await loadDesign();
+            await saveDesign({ ...design, logoId: mediaId });
+            await this._refreshPreview();
+        } catch (err) {
+            this._set({ error: this._errorText(err) });
+        }
+    }
+
     /** The date of a post chosen below its title: saved, and shown written out. */
     async _onPageDate(iso) {
         this.state.page.postDate = iso;
@@ -241,7 +271,9 @@ class EditorPage extends BaseElement {
         const blocks = this.state.page.content.blocks;
         const index = blocks.findIndex(b => b.id === blockId);
         const block = blocks[index];
-        if (action === 'media') {
+        if (action === 'logo') {
+            await this._chooseLogo();
+        } else if (action === 'media') {
             await this._chooseImage(block, path);
         } else if (action === 'icon') {
             await this._chooseIcon(block, path);

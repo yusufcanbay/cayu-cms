@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page' },
         item: {
             edit:   'Edit {{name}}',
             add:    { days: 'Add a day' },

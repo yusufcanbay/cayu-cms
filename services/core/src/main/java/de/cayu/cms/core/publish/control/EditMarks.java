@@ -51,6 +51,11 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-item-add=\"" + list + "\"") : NONE;
     }
 
+    /** Something of the whole website in the header ({@code name}, {@code logo}): in the editor changed right there. */
+    public RawString site(final String what) {
+        return this.active ? new RawString(" data-cayu-site=\"" + what + "\"") : NONE;
+    }
+
     /** Stars of a rating (a choice 1–5): in the editor a click on a star sets it. */
     public RawString rating(final String name) {
         return this.active ? new RawString(" data-cayu-rating=\"" + name + "\"") : NONE;

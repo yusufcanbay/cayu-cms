@@ -6,7 +6,8 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite, uniqueSlug } from '../support/api.js';
+import { deleteMedia, deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
+import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -533,6 +534,39 @@ test('quoteStarsStandOutOnEveryBackground', async ({ page }) => {
     } finally {
         await saveDesign(before);
         await removeAllComponentsPage(setup);
+    }
+});
+
+test('siteNameAndLogoAreChangedInTheHeaderOfAnyPage', async ({ page, request }) => {
+    // they apply to every page — settings of the website, kept and put back here
+    const site = await loadSite();
+    const design = await loadDesign();
+    const name = uniqueSlug('e2e-logo');
+    const logo = await uploadMedia(`${name}.png`, png(400, 120, [30, 90, 160]), { de: 'Logo' });
+    try {
+        await saveDesign({ ...design, logoId: null, showName: true });
+        const team = await findPageBySlug('team');
+        await page.goto(`/admin/pages/${team.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+
+        const siteName = frame.getByRole('textbox', { name: 'Name der Website — gilt für alle Seiten' });
+        await siteName.click();
+        await siteName.press('ControlOrMeta+a');
+        await siteName.pressSequentially('Praxis am Park');
+        await expect.poll(async () => (await loadSite()).name).toBe('Praxis am Park');
+
+        // no logo yet: "+ Logo" right there; the image chosen applies to the whole website
+        await frame.getByRole('button', { name: 'Logo hinzufügen — gilt für alle Seiten' }).click();
+        await page.getByRole('dialog', { name: 'Bild auswählen' }).getByRole('button', { name: new RegExp(name) }).click();
+        await expect.poll(async () => (await loadDesign()).logoId).toBe(logo.id);
+        await expect(frame.getByRole('button', { name: 'Logo ändern — gilt für alle Seiten' })).toBeVisible();
+        const html = await (await request.get('/kontakt/')).text();
+        expect(html).toContain('class="cayu-header__logo"');
+        expect(html).toContain('<span class="cayu-header__name">Praxis am Park</span>');
+    } finally {
+        await saveSite(site);
+        await saveDesign(design);
+        await deleteMedia(logo.id);
     }
 });
 

@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten' },
         item: {
             edit:   '{{name}} bearbeiten',
             add:    { days: 'Tag hinzufügen' },

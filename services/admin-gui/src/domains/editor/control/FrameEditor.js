@@ -10,7 +10,8 @@ import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateT
  * script runs inside it — everything is attached from here.
  *
  * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
- * onOption(blockId, name, value), onPageField(name, value), onPageDate(iso), onLink(currentAddress) → Promise<url|null>
+ * onOption(blockId, name, value), onPageField(name, value), onPageDate(iso), onSiteName(name),
+ * onLink(currentAddress) → Promise<url|null>
  */
 export class FrameEditor {
 
@@ -40,6 +41,7 @@ export class FrameEditor {
         this._preparePosts(doc);
         this._preparePageFields(doc);
         this._preparePageDate(doc);
+        this._prepareSite(doc);
         this._prepareMenu(doc);
         this._prepareDrop();
         this._createRichToolbar();
@@ -138,6 +140,65 @@ export class FrameEditor {
             element.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     open(e);
+                }
+            });
+        });
+    }
+
+    /**
+     * Name and logo of the website in the header: the name typed right there, a click on the logo (or "+ Logo")
+     * chooses another — for admins (the settings of the website are theirs); for others the header stays as it is.
+     */
+    _prepareSite(doc) {
+        const { label } = this.options;
+        doc.querySelectorAll('[data-cayu-site]').forEach((element) => {
+            const what = element.dataset.cayuSite;
+            if (!this.options.menu) {
+                if (!element.matches('img, .cayu-header__name')) {
+                    element.remove();
+                }
+                return;
+            }
+            if (what === 'name') {
+                element.setAttribute('contenteditable', 'plaintext-only');
+                element.setAttribute('role', 'textbox');
+                element.setAttribute('aria-label', label('editor.site.name'));
+                element.title = label('editor.site.name');
+                element.dataset.placeholder = label('editor.site.name');
+                element.classList.add('cayu-editable');
+                element.addEventListener('click', (e) => e.preventDefault());
+                element.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                    }
+                });
+                element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+                element.addEventListener('input', () => {
+                    const value = element.innerText.replace(/\s+/g, ' ').trim();
+                    if (value) {
+                        this.options.onSiteName(value);
+                    }
+                });
+                return;
+            }
+            const text = label(element.matches('img') ? 'editor.site.changeLogo' : 'editor.site.addLogo');
+            element.setAttribute('role', 'button');
+            element.setAttribute('tabindex', '0');
+            element.setAttribute('aria-label', text);
+            element.title = text;
+            element.classList.add('cayu-edit-logo');
+            if (!element.matches('img')) {
+                element.textContent = `+ ${label('editor.site.logo')}`;
+            }
+            const choose = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.options.onAction('logo');
+            };
+            element.addEventListener('click', choose);
+            element.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    choose(e);
                 }
             });
         });

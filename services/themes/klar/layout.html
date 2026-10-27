@@ -28,11 +28,14 @@
 <header class="cayu-header">
   <div class="cayu-container cayu-header__inner">
     <a class="cayu-header__brand" href="{homeHref}">
+{! name and logo: in the editor typed / chosen right here (by admins — they apply to every page) !}
 {#if logo}
-      <img class="cayu-header__logo" src="{logo.src}" alt="{#if showName}{#else}{siteName}{/if}" width="{logo.width}" height="{logo.height}">
+      <img class="cayu-header__logo" src="{logo.src}" alt="{#if showName}{#else}{siteName}{/if}" width="{logo.width}" height="{logo.height}"{edit.site('logo')}>
+{#else if edit.active}
+      <span{edit.site('logo')}></span>
 {/if}
 {#if showName}
-      <span class="cayu-header__name">{siteName}</span>
+      <span class="cayu-header__name"{edit.site('name')}>{siteName}</span>
 {/if}
     </a>
 {#if mainMenu}

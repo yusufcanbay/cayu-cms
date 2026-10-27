@@ -427,3 +427,25 @@ a[data-cayu-post]:hover {
     font: var(--md-sys-typescale-label-large);
     cursor: pointer;
 }
+
+/* the logo in the header: click to choose another; without one a small "+ Logo" */
+.cayu-edit-logo {
+    cursor: pointer;
+}
+
+span.cayu-edit-logo {
+    padding: var(--pf-space-1) var(--pf-space-2);
+    border: 1px dashed var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    font: var(--md-sys-typescale-label-medium);
+}
+
+.cayu-edit-logo:hover {
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+}
+
+.cayu-edit-logo:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
