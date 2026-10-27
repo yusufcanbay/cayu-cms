@@ -546,6 +546,13 @@ summary:focus-visible {
         grid-template-columns: 1fr 1fr;
     }
 
+    /* next to a long text the image stays at its top and in view while scrolling, instead of floating in the middle */
+    .cayu-text-image__image {
+        align-self: start;
+        position: sticky;
+        top: var(--pf-space-6);
+    }
+
     .cayu-text-image--image-left .cayu-text-image__image {
         order: -1;
     }
