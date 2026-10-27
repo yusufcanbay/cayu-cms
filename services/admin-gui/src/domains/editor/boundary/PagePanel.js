@@ -3,7 +3,7 @@ import { get } from '../../../App.js';
 import { baseLanguage, isEasy, siteViews } from '../../../shared/utils/views.js';
 
 /*
- * Page settings of the current view (title, address; posts: their date — their short text is typed below the title) and which
+ * Page settings of the current view (title, address — a post's date and short text are set below its title) and which
  * language views the page has.
  *
  * ctx: { page, site, view, viewLabel(view), onChange(), onAddView(view), onRemoveView(view), onSaveTemplate() }
@@ -35,14 +35,6 @@ export function pagePanel(ctx) {
                         aria-describedby="cayu-page-slug-hint"
                         @change="${(e) => set('slug', e.target.value.trim())}">
                 </div>`}
-            ${page.type === 'POST' ? html`
-                <div class="pf-field">
-                    <label class="pf-field__label" for="cayu-page-post-date">${get('editor.postDate')}</label>
-                    <span class="pf-field__hint" id="cayu-page-post-date-hint">${get('editor.postDateHint')}</span>
-                    <input class="pf-input" id="cayu-page-post-date" type="date" .value="${page.postDate ?? ''}"
-                        aria-describedby="cayu-page-post-date-hint"
-                        @change="${(e) => { if (e.target.value) { page.postDate = e.target.value; ctx.onChange(); } }}">
-                </div>` : ''}
         </div>
         <div class="cayu-panel__section">
             <h3 class="cayu-panel__subtitle">${get('editor.languages')}</h3>

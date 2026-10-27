@@ -126,7 +126,9 @@ export default {
         },
     },
     editor: {
-        pageField: { description: 'Short text — also shown in the list of posts' },
+        changeDate: 'Change the date (now {{date}})',
+        rating: '{{count}} of 5 stars',
+        pageField: { postDate: 'Date — set when first published', title: 'Title of the page', description: 'Short text — also shown in the list of posts' },
         posts: {
             latestHint: 'The {{count}} newest published posts appear automatically (number under “Design”).',
             new:        'New post',
@@ -232,8 +234,6 @@ export default {
         entryAdd:        'Add entry',
         pageFor:         'Page ({{view}})',
         pageTitle:       'Title',
-        postDate:        'Date of the post',
-        postDateHint:    'Set when first published. Change it e.g. for older posts.',
         slugHint:        'Changes the address right away, also on the website.',
         languages:       'Languages of this page',
         addView:         'Add {{view}}',

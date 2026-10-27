@@ -37,6 +37,15 @@ test('strictSecurityHeaders', async ({ request }) => {
     expect(headers['server']).toBeUndefined();
 });
 
+test('pagesAreCheckedForChangesOnEveryVisitAssetsKeptForAWeek', async ({ request }) => {
+    // a changed page (opening hours, design) must show at once, not after the browser's own guess
+    for (const path of ['/', '/kontakt/', '/blog/', '/search/']) {
+        expect((await request.get(path)).headers()['cache-control'], path).toBe('no-cache');
+    }
+    // stylesheets come under a new address (?v=) when they change — they may stay a week
+    expect((await request.get('/assets/theme.css')).headers()['cache-control']).toBe('public, max-age=604800');
+});
+
 test('adminIsCheckedForUpdatesOnEveryLoad', async ({ request }) => {
     // the admin files keep their names across versions — a cached copy would hide an update for a day
     for (const path of ['/admin/', '/admin/app.js', '/admin/css/style.css']) {

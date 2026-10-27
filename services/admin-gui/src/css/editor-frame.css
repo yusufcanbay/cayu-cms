@@ -329,3 +329,32 @@ a[data-cayu-post]:hover {
         display: none;
     }
 }
+
+/* stars of a quote in the editor: each one can be clicked */
+.cayu-edit-rating {
+    cursor: pointer;
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-edit-rating:hover {
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+}
+
+.cayu-edit-rating:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* the date of a post: a button for the calendar; the date input itself stays out of sight */
+.cayu-edit-date {
+    cursor: pointer;
+}
+
+.cayu-edit-date__picker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}

@@ -272,15 +272,60 @@ test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) =
     await expect(browserPage.getByRole('heading', { level: 1 })).toContainText(title);
 });
 
-test('postDateIsChosenInThePageSettings', async ({ page: browserPage }) => {
+test('postDateIsChosenRightBelowTheTitle', async ({ page: browserPage }) => {
     page = await createPageWith(uniqueSlug('e2e-beitrag'), { de: { title: 'Ein Beitrag' } }, [], 'POST');
     await browserPage.goto(`/admin/pages/${page.id}`);
+    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    // a draft has no date yet: the place says when it gets one, and can be clicked
+    const date = frame.getByRole('button', { name: 'Datum — wird beim Veröffentlichen gesetzt' });
+    await expect(date).toBeVisible();
+    // no date field hidden in the page settings any more
     await browserPage.getByRole('button', { name: 'Seite', exact: true }).click();
+    await expect(browserPage.getByRole('complementary').getByLabel(/Datum/)).toHaveCount(0);
 
-    await browserPage.getByLabel('Datum des Beitrags').fill('2025-03-14');
-    await browserPage.getByLabel('Datum des Beitrags').blur();
-    await saved(browserPage);
-    expect((await loadPage(page.id)).postDate).toBe('2025-03-14');
+    // the calendar opens at the date; the chosen day is saved and shown written out
+    await date.click();
+    await frame.locator('.cayu-edit-date__picker').fill('2025-03-14');
+    await expect.poll(async () => (await loadPage(page.id)).postDate).toBe('2025-03-14');
+    await expect(frame.getByRole('button', { name: 'Datum ändern (jetzt 14. März 2025)' })).toBeVisible();
+});
+
+test('titleIsTypedInTheHeadingOfThePage', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Alter Titel' } }, [{ type: 'text', id: 'txt', data: { text: { de: '<p>Text</p>' } } }]);
+    const title = frame.getByRole('textbox', { name: 'Titel der Seite' });
+    await title.click();
+    await title.press('ControlOrMeta+a');
+    await title.pressSequentially('Neuer Titel');
+    await expect.poll(async () => (await loadPage(page.id)).translations.de.title).toBe('Neuer Titel');
+    // the bar of the editor follows
+    await expect(browserPage.getByRole('heading', { level: 1 })).toHaveText('Neuer Titel');
+    // emptied: not saved — a page keeps its title
+    await title.press('ControlOrMeta+a');
+    await title.press('Delete');
+    await browserPage.waitForTimeout(1500);
+    expect((await loadPage(page.id)).translations.de.title).toBe('Neuer Titel');
+});
+
+test('starsOfAQuoteAreSetByClickingThem', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Zitat' } },
+        [{ type: 'quote', id: 'q', data: { text: { de: 'Sehr freundlich.' } } }]);
+    const rating = async () => (await loadPage(page.id)).content.blocks[0].data.rating ?? null;
+    const stars = frame.getByRole('slider', { name: 'Sterne' });
+    // without a rating: five empty stars to click (on the website none)
+    await expect(stars).toHaveAttribute('aria-valuenow', '0');
+    await stars.locator('svg').nth(2).click();
+    await expect.poll(rating).toBe(3);
+    await expect(stars).toHaveAttribute('aria-valuetext', '3 von 5 Sternen');
+    // keyboard
+    await stars.press('ArrowRight');
+    await expect.poll(rating).toBe(4);
+    // the fourth again: no rating
+    await stars.locator('svg').nth(3).click();
+    await expect.poll(rating).toBeNull();
+    // set here, not a second time in the side panel
+    await frame.locator('[data-cayu-block="q"]').hover();
+    await frame.getByRole('button', { name: /Einstellungen/ }).click();
+    await expect(browserPage.getByRole('complementary').getByLabel('Sterne')).toHaveCount(0);
 });
 
 test('editorNotesImagesWithoutAltTextAndHeadingJumps', async ({ page: browserPage }) => {

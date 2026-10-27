@@ -38,6 +38,16 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-resize=\"" + option + "\"") : NONE;
     }
 
+    /** Stars of a rating (a choice 1–5): in the editor a click on a star sets it. */
+    public RawString rating(final String name) {
+        return this.active ? new RawString(" data-cayu-rating=\"" + name + "\"") : NONE;
+    }
+
+    /** The date of a post ({@code 2026-10-24} or empty): in the editor a click opens the calendar. */
+    public RawString pageDate(final String iso) {
+        return this.active ? new RawString(" data-cayu-page-date=\"" + (iso == null ? "" : iso) + "\"") : NONE;
+    }
+
     /** A text of the page itself, typed where it shows (e.g. the short text below a post's title). */
     public RawString pageField(final String name) {
         return this.active ? new RawString(" data-cayu-page-field=\"" + name + "\"") : NONE;

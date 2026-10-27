@@ -143,9 +143,14 @@
 {#else}
 {#if !heroFirst}
   <div class="cayu-container cayu-page-head">
-    <h1 class="cayu-page-title">{title}</h1>
+    <h1 class="cayu-page-title"{edit.pageField('title')}>{title}</h1>
+{#if postDate || (isPost && edit.active)}
+{! the date of a post: in the editor a click opens the calendar (a draft gets it when first published) !}
 {#if postDate}
-    <p class="cayu-page-date"><time datetime="{postDate.iso}">{postDate.label}</time></p>
+    <p class="cayu-page-date"{edit.pageDate(postDate.iso)}><time datetime="{postDate.iso}">{postDate.label}</time></p>
+{#else}
+    <p class="cayu-page-date"{edit.pageDate('')}></p>
+{/if}
 {/if}
 {! the short text of a post: below its title, typed right here in the editor — the list of posts shows it too !}
 {#if lead || (isPost && edit.active)}

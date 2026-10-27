@@ -187,6 +187,7 @@ class EditorPage extends BaseElement {
             onMove: (blockId, insertAt) => this._onMove(blockId, insertAt),
             onOption: (blockId, name, value) => this._onOption(blockId, name, value),
             onPageField: (name, value) => this._onPageField(name, value),
+            onPageDate: (iso) => this._onPageDate(iso),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
             // the entry of this page in a menu is edited beside it — the menus are the admins'
@@ -203,13 +204,27 @@ class EditorPage extends BaseElement {
             .map(key => ({ blockId: block.id, text: get(`editor.notice.${key}`, { view: this._viewLabel(view) }) })));
     }
 
-    /** A text of the page itself typed in the page (the short text of a post): saved like any text. */
+    /**
+     * A text of the page itself typed in the page (its title, the short text of a post): saved like any text. A page
+     * keeps a title — an emptied one is not saved (the field shows it is missing).
+     */
     _onPageField(name, value) {
         const translation = this.state.page.translations[this.state.view];
-        if (translation) {
-            translation[name] = value || null;
-            this._changed();
+        if (!translation || (name === 'title' && !value)) {
+            return;
         }
+        translation[name] = value || null;
+        this._changed();
+        if (name === 'title') {
+            // the title in the editor's bar too
+            this.triggerViewUpdate();
+        }
+    }
+
+    /** The date of a post chosen below its title: saved, and shown written out. */
+    async _onPageDate(iso) {
+        this.state.page.postDate = iso;
+        await this._saveAndRefresh();
     }
 
     _onText(blockId, path, value) {
@@ -594,8 +609,8 @@ class EditorPage extends BaseElement {
         const block = page.content.blocks.find(b => b.id === selectedId);
         if (panel === 'block' && block && schemas[block.type]) {
             const doc = this.frameEditor?.doc;
-            const inlinePaths = new Set([...(doc?.querySelectorAll(`[data-cayu-block="${block.id}"] [data-cayu-field]`) ?? [])]
-                .map(element => element.dataset.cayuField));
+            const inlinePaths = new Set([...(doc?.querySelectorAll(`[data-cayu-block="${block.id}"] :is([data-cayu-field], [data-cayu-rating])`)
+                ?? [])].map(element => element.dataset.cayuField ?? element.dataset.cayuRating));
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
                 ${blockPanel({

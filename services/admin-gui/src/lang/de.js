@@ -126,7 +126,9 @@ export default {
         },
     },
     editor: {
-        pageField: { description: 'Kurztext — erscheint auch in der Beitragsliste' },
+        changeDate: 'Datum ändern (jetzt {{date}})',
+        rating: '{{count}} von 5 Sternen',
+        pageField: { postDate: 'Datum — wird beim Veröffentlichen gesetzt', title: 'Titel der Seite', description: 'Kurztext — erscheint auch in der Beitragsliste' },
         posts: {
             latestHint: 'Es erscheinen automatisch die {{count}} neuesten veröffentlichten Beiträge (Anzahl unter „Design“).',
             new:        'Neuer Beitrag',
@@ -232,8 +234,6 @@ export default {
         entryAdd:        'Eintrag hinzufügen',
         pageFor:         'Seite ({{view}})',
         pageTitle:       'Titel',
-        postDate:        'Datum des Beitrags',
-        postDateHint:    'Wird beim ersten Veröffentlichen gesetzt. Ändern z. B. für ältere Beiträge.',
         slugHint:        'Ändert die Adresse sofort, auch auf der Website.',
         languages:       'Sprachen dieser Seite',
         addView:         '{{view}} hinzufügen',

@@ -10,7 +10,7 @@ import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateT
  * script runs inside it — everything is attached from here.
  *
  * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
- * onOption(blockId, name, value), onPageField(name, value), onLink(currentAddress) → Promise<url|null>
+ * onOption(blockId, name, value), onPageField(name, value), onPageDate(iso), onLink(currentAddress) → Promise<url|null>
  */
 export class FrameEditor {
 
@@ -39,6 +39,7 @@ export class FrameEditor {
         doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
         this._preparePosts(doc);
         this._preparePageFields(doc);
+        this._preparePageDate(doc);
         this._prepareMenu(doc);
         this._prepareDrop();
         this._createRichToolbar();
@@ -95,6 +96,49 @@ export class FrameEditor {
             element.addEventListener('input', () => {
                 const value = element.innerText.replace(/\s+/g, ' ').trim();
                 this.options.onPageField(name, value);
+            });
+        });
+    }
+
+    /**
+     * The date of a post below its title: a click (or Enter) opens the browser's calendar right there; the chosen date
+     * is saved. A draft without a date says when it gets one.
+     */
+    _preparePageDate(doc) {
+        const { label } = this.options;
+        doc.querySelectorAll('[data-cayu-page-date]').forEach((element) => {
+            const current = element.dataset.cayuPageDate;
+            const text = element.textContent.trim();
+            element.setAttribute('role', 'button');
+            element.setAttribute('tabindex', '0');
+            element.setAttribute('aria-label', current ? label('editor.changeDate', { date: text }) : label('editor.pageField.postDate'));
+            element.dataset.placeholder = label('editor.pageField.postDate');
+            element.classList.add('cayu-editable', 'cayu-edit-date');
+            const picker = doc.createElement('input');
+            picker.type = 'date';
+            picker.className = 'cayu-edit-date__picker';
+            picker.value = current;
+            picker.tabIndex = -1;
+            picker.setAttribute('aria-hidden', 'true');
+            element.after(picker);
+            picker.addEventListener('change', () => {
+                if (picker.value) {
+                    this.options.onPageDate(picker.value);
+                }
+            });
+            const open = (e) => {
+                e.preventDefault();
+                try {
+                    picker.showPicker();
+                } catch {
+                    picker.focus();
+                }
+            };
+            element.addEventListener('click', open);
+            element.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    open(e);
+                }
             });
         });
     }
@@ -170,6 +214,49 @@ export class FrameEditor {
         const block = this.options.blocks.find(b => b.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
+        element.querySelectorAll('[data-cayu-rating]').forEach(stars => this._prepareRating(stars, block));
+    }
+
+    /**
+     * Stars of a rating: a click on a star sets that many, on the current one again clears the rating. For the keyboard
+     * a slider (arrow keys, Home/End, Delete clears).
+     */
+    _prepareRating(stars, block) {
+        const name = stars.dataset.cayuRating;
+        const { label } = this.options;
+        const icons = [...stars.querySelectorAll('svg')];
+        let value = Number(block.data?.[name] ?? 0);
+        stars.removeAttribute('aria-hidden');
+        stars.setAttribute('role', 'slider');
+        stars.setAttribute('tabindex', '0');
+        stars.setAttribute('aria-label', label(`fields.${name}`));
+        stars.setAttribute('aria-valuemin', '0');
+        stars.setAttribute('aria-valuemax', String(icons.length));
+        stars.classList.add('cayu-edit-rating');
+        const show = (next) => {
+            value = Math.max(0, Math.min(icons.length, next));
+            icons.forEach((icon, index) => icon.classList.toggle('cayu-quote__star--empty', index >= value));
+            stars.setAttribute('aria-valuenow', String(value));
+            stars.setAttribute('aria-valuetext', label('editor.rating', { count: value }));
+            this.options.onChange(block.id, name, value || null);
+        };
+        stars.setAttribute('aria-valuenow', String(value));
+        stars.setAttribute('aria-valuetext', label('editor.rating', { count: value }));
+        stars.addEventListener('click', (e) => {
+            const icon = e.target.closest('svg');
+            if (icon) {
+                const chosen = icons.indexOf(icon) + 1;
+                show(chosen === value ? 0 : chosen);
+            }
+        });
+        stars.addEventListener('keydown', (e) => {
+            const next = { ArrowRight: value + 1, ArrowUp: value + 1, ArrowLeft: value - 1, ArrowDown: value - 1,
+                Home: 1, End: icons.length, Delete: 0, Backspace: 0 }[e.key];
+            if (next !== undefined) {
+                e.preventDefault();
+                show(next);
+            }
+        });
     }
 
     /** An element whose width is a number option gets a handle to drag it (ResizeHandle.js). */
