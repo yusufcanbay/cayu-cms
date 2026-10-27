@@ -65,10 +65,50 @@ class DesignTest {
         given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.invalidColor"));
     }
 
-    /** Roles of a generated palette file, e.g. {"primary": "#…"}. */
+    @Test
+    void ownColourBringsItsHighContrastPaletteForVisitorsWhoAskForIt() throws IOException {
+        final Map<String, String> calm = this.palette("teal.css");
+        final Map<String, String> calmHigh = this.palette("teal.css", true);
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "custom", "scheme", "calm", "corners", "rounded",
+                "font", "roboto", "nav", "top", "showName", true, "customColor", "#009688",
+                "customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"), "calmHigh", calmHigh,
+                        "vividHigh", this.palette("teal-vivid.css", true))));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200);
+        final String css = this.read("assets/design.css");
+        final int media = css.indexOf("@media (prefers-contrast: more)");
+        assertThat(media).isPositive();
+        assertThat(css.substring(0, media)).contains("--md-sys-color-primary: " + calm.get("primary") + ";");
+        assertThat(css.substring(media)).contains("--md-sys-color-primary: " + calmHigh.get("primary") + ";");
+
+        // high contrast needs 7:1 for every pair — the standard palette (4.5:1) is not enough there
+        design.put("customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"), "calmHigh", calm));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.lowContrast"));
+
+        // saved before high contrast existed: still fine, only without the high contrast block
+        design.put("customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css")));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200);
+        assertThat(this.read("assets/design.css")).doesNotContain("prefers-contrast");
+    }
+
+    @Test
+    void presetPalettesComeWithHighContrast() throws IOException {
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(200);
+        assertThat(this.read("assets/design.css")).contains("@media (prefers-contrast: more)")
+                .contains("--md-sys-color-primary: " + this.palette("teal.css", true).get("primary") + ";");
+    }
+
+    /** Roles of a generated palette file, e.g. {"primary": "#…"} — the standard part, not the high contrast one. */
     private Map<String, String> palette(final String file) throws IOException {
-        final String css = new String(Thread.currentThread().getContextClassLoader()
+        return this.palette(file, false);
+    }
+
+    /** Roles of a generated palette file; high = its block for prefers-contrast: more. */
+    private Map<String, String> palette(final String file, final boolean high) throws IOException {
+        final String whole = new String(Thread.currentThread().getContextClassLoader()
                 .getResourceAsStream("site-assets/design-system/css/colors/" + file).readAllBytes(), StandardCharsets.UTF_8);
+        final int split = whole.indexOf("@media (prefers-contrast: more)");
+        final String css = high ? whole.substring(split) : whole.substring(0, split);
         final Map<String, String> roles = new HashMap<>();
         final Matcher matcher = Pattern.compile("--md-sys-color-([a-z-]+): (#[0-9a-f]{6});").matcher(css);
         while (matcher.find()) {

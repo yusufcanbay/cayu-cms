@@ -5,7 +5,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
-import { contrastFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
+import { paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid'];
@@ -59,12 +59,12 @@ class DesignPage extends BaseElement {
     }
 
     /**
-     * An own colour: both Material 3 palettes are computed here (the same code as for the preset colours) and
-     * checked for contrast; the server checks them again when saving.
+     * An own colour: both Material 3 palettes (each also in high contrast) are computed here — the same code as for
+     * the preset colours — and checked for contrast; the server checks them again when saving.
      */
     _chooseCustom(color) {
         const computed = palettes(color);
-        if (Object.values(computed).some(colors => contrastFailures(colors).length)) {
+        if (paletteFailures(computed).length) {
             this._set({ message: null, error: get('errors.design.lowContrast') });
             return;
         }

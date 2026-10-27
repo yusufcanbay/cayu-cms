@@ -17,19 +17,22 @@ import java.util.regex.Pattern;
  * An own colour of the website: the admin computes both Material 3 palettes from it (design-system/js/sitePalette.js,
  * the same code as for the preset colours) and sends them along. Here they are checked like the preset palettes at
  * build time — every role a colour, every pair the themes use with enough contrast (WCAG AA, roles and pairs from
- * {@code css/colors/check.json}). So whatever is sent, the website stays readable.
+ * {@code css/colors/check.json}). So whatever is sent, the website stays readable. The high contrast variants
+ * ({@code calmHigh}, {@code vividHigh}, for visitors who ask for it in their system) need 7:1 for every pair; own colours
+ * saved before they existed have none and simply keep the standard contrast.
  */
 public final class CustomPalette {
 
     public static final String KEY = "custom";
     public static final List<String> VARIANTS = List.of("calm", "vivid");
+    private static final String HIGH = "High";
     private static final Pattern HEX = Pattern.compile("^#[0-9a-fA-F]{6}$");
     private static final Check CHECK = load();
 
     private record Pair(String foreground, String background, double minimum) {
     }
 
-    private record Check(List<String> roles, List<Pair> pairs) {
+    private record Check(List<String> roles, List<Pair> pairs, double highMinimum) {
     }
 
     private CustomPalette() {
@@ -46,22 +49,34 @@ public final class CustomPalette {
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         for (final String variant : VARIANTS) {
-            final JsonNode colors = palettes.get(variant);
-            final ObjectNode normalized = result.putObject(variant);
-            for (final String role : CHECK.roles()) {
-                final String value = colors == null ? null : colors.path(role).asText(null);
-                if (!isColor(value)) {
-                    throw ApiErrors.badRequest("design.invalidColor");
-                }
-                normalized.put(role, value.toLowerCase());
-            }
-            for (final Pair pair : CHECK.pairs()) {
-                if (contrast(normalized.get(pair.foreground()).asText(), normalized.get(pair.background()).asText()) < pair.minimum()) {
-                    throw ApiErrors.badRequest("design.lowContrast");
-                }
+            final ObjectNode checked = checked(palettes.get(variant), false);
+            result.set(variant, checked);
+            final JsonNode high = palettes.get(variant + HIGH);
+            if (high != null && !high.isNull()) {
+                final ObjectNode checkedHigh = checked(high, true);
+                result.set(variant + HIGH, checkedHigh);
             }
         }
         return result;
+    }
+
+    /** One palette: every role a colour, every pair with enough contrast (high contrast: CHECK.highMinimum()). */
+    private static ObjectNode checked(final JsonNode colors, final boolean high) {
+        final ObjectNode normalized = JsonNodeFactory.instance.objectNode();
+        for (final String role : CHECK.roles()) {
+            final String value = colors == null ? null : colors.path(role).asText(null);
+            if (!isColor(value)) {
+                throw ApiErrors.badRequest("design.invalidColor");
+            }
+            normalized.put(role, value.toLowerCase());
+        }
+        for (final Pair pair : CHECK.pairs()) {
+            final double minimum = high ? CHECK.highMinimum() : pair.minimum();
+            if (contrast(normalized.get(pair.foreground()).asText(), normalized.get(pair.background()).asText()) < minimum) {
+                throw ApiErrors.badRequest("design.lowContrast");
+            }
+        }
+        return normalized;
     }
 
     /** Whether stored palettes are still fine (else the design falls back to a preset colour). */
@@ -74,15 +89,30 @@ public final class CustomPalette {
         }
     }
 
-    /** {@code :root { --md-sys-color-…: #…; }} of one variant — only checked hex values end up here. */
+    /**
+     * {@code :root { --md-sys-color-…: #…; }} of one variant, plus its high contrast palette for
+     * {@code prefers-contrast: more} when there is one — only checked hex values end up here.
+     */
     public static String css(final JsonNode palettes, final String variant) {
-        final JsonNode colors = validate(palettes).get(VARIANTS.contains(variant) ? variant : VARIANTS.getFirst());
+        final ObjectNode checked = validate(palettes);
+        final String key = VARIANTS.contains(variant) ? variant : VARIANTS.getFirst();
         final StringBuilder css = new StringBuilder("/* Own colour of the website, Material 3, WCAG AA checked. */\n:root {\n");
+        appendRoles(css, checked.get(key), "    ");
+        css.append("}\n");
+        final JsonNode high = checked.get(key + HIGH);
+        if (high != null) {
+            css.append("\n@media (prefers-contrast: more) {\n    :root {\n");
+            appendRoles(css, high, "        ");
+            css.append("    }\n}\n");
+        }
+        return css.toString();
+    }
+
+    private static void appendRoles(final StringBuilder css, final JsonNode colors, final String indent) {
         for (final String role : CHECK.roles()) {
-            css.append("    --md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
+            css.append(indent).append("--md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
                     .append(colors.get(role).asText()).append(";\n");
         }
-        return css.append("}\n").toString();
     }
 
     static double contrast(final String a, final String b) {
@@ -111,7 +141,7 @@ public final class CustomPalette {
             json.get("roles").forEach(role -> roles.add(role.asText()));
             final List<Pair> pairs = new ArrayList<>();
             json.get("pairs").forEach(pair -> pairs.add(new Pair(pair.get(0).asText(), pair.get(1).asText(), pair.get(2).asDouble())));
-            return new Check(List.copyOf(roles), List.copyOf(pairs));
+            return new Check(List.copyOf(roles), List.copyOf(pairs), json.get("highMinimum").asDouble());
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }

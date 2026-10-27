@@ -42,6 +42,8 @@ export const PAIRS = [
     ['inverseOnSurface', 'inverseSurface', 4.5],         // dark header and footer (Solide)
     ['inversePrimary', 'inverseSurface', 4.5],           // current menu entry in a dark header (Solide)
     ['outline', 'surface', 3],                           // borders of controls (non-text contrast)
+    ['outline', 'surfaceContainer', 3],                  // buttons in the header (menu, easy language, languages)
+    ['outline', 'surfaceContainerLowest', 3],            // form fields: border against their own fill
 ];
 
 export const VARIANTS = [
@@ -62,19 +64,38 @@ export function contrast(a, b) {
 
 export const cssName = role => '--md-sys-color-' + role.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 
-/** All roles of one variant for a seed colour: { primary: '#…', … }. */
-export function scheme(seed, Scheme = SchemeTonalSpot) {
-    const s = new Scheme(Hct.fromInt(argbFromHex(seed)), false, 0);
+/**
+ * High contrast for visitors who ask for it in their system (prefers-contrast: more): the same scheme with the
+ * Material 3 contrast level 1 — every pair then needs 7:1 (WCAG AAA).
+ */
+export const HIGH_CONTRAST_LEVEL = 1;
+export const HIGH_MINIMUM = 7;
+
+/** All roles of one variant for a seed colour: { primary: '#…', … }; contrastLevel 0 = standard, 1 = high. */
+export function scheme(seed, Scheme = SchemeTonalSpot, contrastLevel = 0) {
+    const s = new Scheme(Hct.fromInt(argbFromHex(seed)), false, contrastLevel);
     return Object.fromEntries(ROLES.map(role => [role, hexFromArgb(MaterialDynamicColors[role].getArgb(s))]));
 }
 
-/** Both variants for a seed: { calm: {…}, vivid: {…} }. */
+/** Both variants for a seed, each also in high contrast: { calm, vivid, calmHigh, vividHigh }. */
 export function palettes(seed) {
-    return Object.fromEntries(VARIANTS.map(({ key, Scheme }) => [key, scheme(seed, Scheme)]));
+    return Object.fromEntries(VARIANTS.flatMap(({ key, Scheme }) => [
+        [key, scheme(seed, Scheme)],
+        [`${key}High`, scheme(seed, Scheme, HIGH_CONTRAST_LEVEL)],
+    ]));
 }
 
-/** Pairs with too little contrast, e.g. ['onPrimary on primary = 3.90 (needs 4.5)'] — empty when all pass. */
-export function contrastFailures(colors) {
-    return PAIRS.filter(([fg, bg, min]) => contrast(colors[fg], colors[bg]) < min)
-        .map(([fg, bg, min]) => `${fg} on ${bg} = ${contrast(colors[fg], colors[bg]).toFixed(2)} (needs ${min})`);
+/**
+ * Pairs with too little contrast, e.g. ['onPrimary on primary = 3.90 (needs 4.5)'] — empty when all pass. A high
+ * contrast palette needs HIGH_MINIMUM for every pair.
+ */
+export function contrastFailures(colors, high = false) {
+    const needed = (min) => (high ? HIGH_MINIMUM : min);
+    return PAIRS.filter(([fg, bg, min]) => contrast(colors[fg], colors[bg]) < needed(min))
+        .map(([fg, bg, min]) => `${fg} on ${bg} = ${contrast(colors[fg], colors[bg]).toFixed(2)} (needs ${needed(min)})`);
+}
+
+/** Failures of all palettes of a seed (see palettes) — the high ones checked with HIGH_MINIMUM. */
+export function paletteFailures(computed) {
+    return Object.entries(computed).flatMap(([key, colors]) => contrastFailures(colors, key.endsWith('High')));
 }

@@ -347,6 +347,36 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
     }
 });
 
+test('visitorsWhoAskForMoreContrastGetSevenToOne', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        // the system setting "increase contrast" of the visitor
+        await page.emulateMedia({ contrast: 'more' });
+        const found = {};
+        for (const theme of THEMES) {
+            for (const [color, scheme] of [['blue', 'calm'], ['yellow', 'vivid']]) {
+                await saveDesign({ ...before, theme, color, scheme });
+                await page.goto(setup.path);
+                await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
+                // the high contrast palette is in use, not the standard one
+                const css = await (await request.get('/assets/design.css')).text();
+                const high = css.slice(css.indexOf('@media (prefers-contrast: more)')).match(/--md-sys-color-primary: (#[0-9a-f]{6});/)[1];
+                const shown = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim());
+                expect(shown, `${theme}/${color}`).toBe(high);
+                // WCAG AAA text contrast (7:1) — axe rule color-contrast-enhanced
+                const result = await new AxeBuilder({ page }).withRules(['color-contrast-enhanced']).analyze();
+                found[`${theme}/${scheme}/${color}`] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+            }
+        }
+        expect(Object.values(found).flat()).toEqual([]);
+    } finally {
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
+    }
+});
+
 /** The primary colour of a palette stylesheet, e.g. '#415f91'. */
 function primaryOf(css) {
     return css.match(/--md-sys-color-primary: (#[0-9a-f]{6});/)[1];
