@@ -7,8 +7,11 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
 import { deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite, uniqueSlug } from '../support/api.js';
+import { palettes } from '../../services/design-system/js/sitePalette.js';
 
 test.describe.configure({ mode: 'serial' });
+
+// The run starts from a known design and puts the one in use back afterwards (support/design-state.js).
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const THEMES = ['klar', 'sanft', 'solide'];
@@ -195,6 +198,25 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
     }
 });
 
+
+test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
+    const before = await loadDesign();
+    try {
+        for (const theme of ['klar', 'sanft', 'solide']) {
+            await saveDesign({ ...before, theme, nav: 'top' });
+            await page.goto('/');
+            const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+            // screen readers hear it, the eye sees a short bar below the label — only where there are sub pages
+            await expect(menu.getByRole('link', { name: 'Leistungen (mit Unterseiten)', exact: true }).first()).toBeVisible();
+            const bar = (name) => menu.getByRole('link', { name, exact: false }).first()
+                .evaluate(link => getComputedStyle(link, '::after').content);
+            expect(await bar('Leistungen'), theme).not.toBe('none');
+            expect(await bar('Team'), theme).toBe('none');
+        }
+    } finally {
+        await saveDesign(before);
+    }
+});
 
 test('subPagesAreTabsOfTheirSection', async ({ page }) => {
     // the demo has "Impfungen" and "Hausbesuche" below "Leistungen"
@@ -441,6 +463,28 @@ test('accentColourAndBackgroundAreChosenInTheDesignAndReachTheWebsite', async ({
         expect((await loadDesign()).accentColor ?? null).toBeNull();
     } finally {
         await saveDesign(before);
+    }
+});
+
+test('darkAccentTilesKeepTheirCardsReadable', async ({ page }) => {
+    // a bright own colour "true to brand" with a dark accent (petrol): accent tiles get light text — cards on them
+    // must keep their own colours (once their links were white on white)
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        const found = {};
+        for (const theme of THEMES) {
+            for (const background of ['tinted', 'white']) {
+                await saveDesign({ ...before, theme, background, color: 'custom', customColor: '#78dd58', scheme: 'brand',
+                    accentColor: '#009688', customPalettes: palettes('#78dd58', '#009688') });
+                await page.goto(setup.path);
+                found[`${theme}/${background}`] = await violations(page);
+            }
+        }
+        expect(Object.values(found).flat()).toEqual([]);
+    } finally {
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
     }
 });
 

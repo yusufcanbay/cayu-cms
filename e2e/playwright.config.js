@@ -8,6 +8,9 @@ import { adminToken } from './support/token.js';
  */
 export default defineConfig({
     testDir: './tests',
+    // a known design while testing, the one in use put back afterwards (support/design-state.js)
+    globalSetup: './global-setup.js',
+    globalTeardown: './global-teardown.js',
     timeout: 60_000,
     expect: { timeout: 10_000 },
     workers: 2,

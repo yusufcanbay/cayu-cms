@@ -60,6 +60,7 @@ export const PAIRS = [
     ['onSurfaceVariant', 'surfaceContainerLow', 4.5],    // dates, roles on cards
     ['primary', 'surfaceContainerLow', 4.5],             // links on cards
     ['primary', 'surfaceContainerLowest', 4.5],          // links on cards inside tiles
+    ['onSurface', 'surfaceContainerLowest', 4.5],        // text on cards inside tiles
     ['onSurface', 'surfaceContainer', 4.5],              // footer, open sub menu
     ['primary', 'surfaceContainer', 4.5],                // current entry in the open sub menu
     ['onSurfaceVariant', 'surfaceContainer', 4.5],       // footer links

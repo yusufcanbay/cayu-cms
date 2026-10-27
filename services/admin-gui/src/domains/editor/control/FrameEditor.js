@@ -76,7 +76,7 @@ export class FrameEditor {
      */
     _prepareMenu(doc) {
         doc.querySelectorAll('[data-cayu-menu] a[data-cayu-page]').forEach((link) => {
-            const name = link.textContent.trim();
+            const name = visibleName(link);
             const own = link.dataset.cayuPage === this.options.pageId;
             if (own && !this.options.menu) {
                 return;
@@ -484,4 +484,11 @@ export class FrameEditor {
     scrollTo(blockId) {
         this.doc?.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`)?.scrollIntoView({ block: 'center' });
     }
+}
+
+/** The name as shown — without text only for screen readers (e.g. "with sub pages" after a main menu entry). */
+function visibleName(link) {
+    const copy = link.cloneNode(true);
+    copy.querySelectorAll('.cayu-visually-hidden').forEach(hidden => hidden.remove());
+    return copy.textContent.trim();
 }

@@ -101,7 +101,8 @@ class MenuAdminResourceTest {
             final String desktop = html.substring(html.indexOf("cayu-nav__list"), html.indexOf("cayu-nav__mobile\""));
             // the main entry above the current page is marked; the section's pages are tabs below the header
             assertThat(desktop)
-                    .contains("<a class=\"cayu-nav__link cayu-nav__link--section\" href=\"/menu-leistungen/\">Leistungen</a>")
+                    .contains("<a class=\"cayu-nav__link cayu-nav__link--section cayu-nav__link--parent\" href=\"/menu-leistungen/\">"
+                            + "Leistungen<span class=\"cayu-visually-hidden\"> (mit Unterseiten)</span></a>")
                     .contains("<a class=\"cayu-nav__link\" href=\"/menu-impfungen/\" aria-current=\"page\">Impfungen</a>")
                     .doesNotContain("data-cayu-menu");
             assertThat(desktop.indexOf("Hausbesuche")).isLessThan(desktop.indexOf("Verband"));

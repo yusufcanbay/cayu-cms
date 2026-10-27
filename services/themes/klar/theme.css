@@ -148,6 +148,24 @@ summary:focus-visible {
     background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
 }
 
+/* A main entry with sub pages: a short bar below its label — "there is more here" (its page shows them as tabs).
+   In the text colour, so it stands out on every background and on the pill. */
+.cayu-nav__list .cayu-nav__link--parent {
+    position: relative;
+}
+
+.cayu-nav__list .cayu-nav__link--parent::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: var(--pf-space-4);
+    height: 2px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: currentColor;
+    transform: translateX(-50%);
+}
+
 /* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone */
 .cayu-nav__link[aria-current="page"] {
     background: var(--md-sys-color-secondary-container);
@@ -587,9 +605,15 @@ button.cayu-languages__toggle {
     color: inherit;
 }
 
-/* cards on a tile: the lightest surface, so they stand out */
+/* cards on a tile: the lightest surface, so they stand out — with the colours of a surface again, not those of the
+   tile (a dark tile has light text, which would vanish on the white card) */
 :is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-card, .cayu-post, .cayu-faq__item) {
     background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+}
+
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-card, .cayu-post, .cayu-faq__item) a:not(.cayu-button) {
+    color: var(--md-sys-color-primary);
 }
 
 .cayu-align-left {

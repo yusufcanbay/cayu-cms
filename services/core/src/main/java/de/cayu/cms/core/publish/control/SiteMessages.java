@@ -52,6 +52,10 @@ public interface SiteMessages {
     @Message
     String menu();
 
+    /** Read out after a main menu entry that has sub pages (the eye sees a short bar below it). */
+    @Message
+    String hasSubPages();
+
     /** Pause control of a hero whose background images change (WCAG 2.2.2). */
     @Message
     String slideshowPause();
