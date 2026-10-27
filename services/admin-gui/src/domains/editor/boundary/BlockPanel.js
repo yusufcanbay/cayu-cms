@@ -215,7 +215,8 @@ function panelFields(ctx, fields, prefix) {
     return Object.entries(fields)
         .filter(([name, field]) => field.kind !== 'list' && !field.internal)
         // what is typed or clicked in the page itself (texts, the stars of a rating) is not repeated here
-        .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice'].includes(field.kind) || !ctx.inlinePaths.has(prefix + name))
+        .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice', 'phone', 'email'].includes(field.kind)
+            || !ctx.inlinePaths.has(prefix + name))
         .filter(([, field]) => field.kind !== 'richtext');
 }
 

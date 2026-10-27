@@ -378,7 +378,7 @@ export class FrameEditor {
             this._prepareIcon(element, block, path);
             return;
         }
-        if (!field || !['text', 'multiline', 'richtext'].includes(field.kind)) {
+        if (!field || !['text', 'multiline', 'richtext', 'phone', 'email'].includes(field.kind)) {
             return;
         }
         const { view, label } = this.options;
@@ -400,8 +400,9 @@ export class FrameEditor {
             element.title = label('editor.borrowedText');
         }
 
+        const singleLine = ['text', 'phone', 'email'].includes(field.kind);
         element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && field.kind === 'text') {
+            if (e.key === 'Enter' && singleLine) {
                 e.preventDefault();
             }
         });
@@ -412,15 +413,22 @@ export class FrameEditor {
                 const headingTag = field.headings ? this._subheadingTag(element) : null;
                 pasteRich(this.doc, e, { headingTag });
             } else {
-                pastePlain(this.doc, e, field.kind === 'text');
+                pastePlain(this.doc, e, singleLine);
             }
         });
         element.addEventListener('input', () => {
             element.classList.remove('cayu-borrowed', 'cayu-missing');
             const value = field.kind === 'richtext'
                 ? element.innerHTML
-                : field.kind === 'text' ? element.innerText.replace(/\n/g, ' ') : element.innerText;
-            this.options.onChange(block.id, path, value);
+                : singleLine ? element.innerText.replace(/\n/g, ' ').trim() : element.innerText;
+            // a phone number or an e-mail address is only saved once it is one — until then the field says so
+            const valid = isValid(field.kind, value);
+            element.classList.toggle('cayu-invalid', !valid);
+            element.setAttribute('aria-invalid', String(!valid));
+            element.title = valid ? '' : label(`editor.invalid.${field.kind}`);
+            if (valid) {
+                this.options.onChange(block.id, path, value);
+            }
         });
         if (field.kind === 'richtext') {
             element.addEventListener('focus', () => this._showRichToolbar(element, field));
@@ -637,4 +645,14 @@ function visibleName(link) {
     const copy = link.cloneNode(true);
     copy.querySelectorAll('.cayu-visually-hidden').forEach(hidden => hidden.remove());
     return copy.textContent.trim();
+}
+
+// the same rules as the server (ComponentValidator) — an empty field is allowed (the value is removed)
+const PATTERNS = {
+    phone: /^\+?[0-9 ()/-]{3,30}$/,
+    email: /^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$/,
+};
+
+function isValid(kind, value) {
+    return !PATTERNS[kind] || value === '' || PATTERNS[kind].test(value);
 }

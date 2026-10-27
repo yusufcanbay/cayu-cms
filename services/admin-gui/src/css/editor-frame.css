@@ -374,3 +374,9 @@ a[data-cayu-post]:hover {
     outline: 3px solid var(--md-sys-color-primary);
     outline-offset: 2px;
 }
+
+/* a phone number or e-mail address that is none yet: marked, and not saved until it is one */
+.cayu-invalid {
+    outline: 2px solid var(--md-sys-color-error);
+    outline-offset: 2px;
+}

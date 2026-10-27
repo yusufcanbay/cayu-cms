@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        invalid: { phone: 'Not a valid phone number — saved once it is one', email: 'Not a valid e-mail address — saved once it is one' },
         changeIcon: 'Change the icon',
         changeDate: 'Change the date (now {{date}})',
         rating: '{{count}} of 5 stars',

@@ -12,11 +12,12 @@
 {#if data.postalCode || data.city || edit.active}
       <span><span{edit.field('postalCode')}>{data.postalCode.or('')}</span> <span{edit.field('city')}>{data.city.or('')}</span></span>
 {/if}
-{#if data.phone}
-      <span>{site:phone}: <a href="{data.phone.telHref}">{data.phone}</a></span>
+{! phone and e-mail: typed right here in the editor (checked as you type) !}
+{#if data.phone || edit.active}
+      <span>{site:phone}: <a href="{data.phone.or('').telHref}"><span{edit.field('phone')}>{data.phone.or('')}</span></a></span>
 {/if}
-{#if data.email}
-      <span>{site:email}: <a href="mailto:{data.email}">{data.email}</a></span>
+{#if data.email || edit.active}
+      <span>{site:email}: <a href="mailto:{data.email.or('')}"><span{edit.field('email')}>{data.email.or('')}</span></a></span>
 {/if}
     </address>
 {#if note || edit.active}
