@@ -32,6 +32,11 @@ picture {
     display: contents;
 }
 
+/* without a box of its own the picture's <source> would become a grid cell and push the image into the next row */
+picture > source {
+    display: none;
+}
+
 .cayu-container {
     width: 100%;
     max-width: 72rem;
