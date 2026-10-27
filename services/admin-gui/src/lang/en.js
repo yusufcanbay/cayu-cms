@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        changeIcon: 'Change the icon',
         changeDate: 'Change the date (now {{date}})',
         rating: '{{count}} of 5 stars',
         pageField: { postDate: 'Date — set when first published', title: 'Title of the page', description: 'Short text — also shown in the list of posts' },

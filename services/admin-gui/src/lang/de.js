@@ -126,6 +126,7 @@ export default {
         },
     },
     editor: {
+        changeIcon: 'Symbol ändern',
         changeDate: 'Datum ändern (jetzt {{date}})',
         rating: '{{count}} von 5 Sternen',
         pageField: { postDate: 'Datum — wird beim Veröffentlichen gesetzt', title: 'Titel der Seite', description: 'Kurztext — erscheint auch in der Beitragsliste' },

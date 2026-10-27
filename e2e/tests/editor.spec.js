@@ -216,6 +216,29 @@ test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: brow
     }).toPass({ timeout: 3000 });
 });
 
+test('iconIsChangedByClickingItInThePage', async ({ page: browserPage }) => {
+    const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' }, icon: 'stethoscope' }] } };
+    const button = { type: 'button', id: 'button', data: { label: { de: 'Anrufen' }, link: 'tel:1', icon: 'phone' } };
+    const frame = await openEditor(browserPage, { de: { title: 'Symbole im Bild' } }, [cards, button]);
+    const blocks = async () => (await loadPage(page.id)).content.blocks;
+
+    // the icon of the card itself opens the choice — no side panel needed
+    await frame.locator('.cayu-card__icon').click();
+    const dialog = browserPage.getByRole('dialog', { name: 'Symbol wählen' });
+    await dialog.getByLabel('Symbol suchen').fill('herz');
+    await dialog.getByRole('button', { name: 'Herzschlag' }).click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(async () => (await blocks())[0].data.items[0].icon).toBe('heartbeat');
+
+    // the same for a button, and with the keyboard
+    const icon = frame.getByRole('button', { name: 'Symbol ändern' }).last();
+    await icon.focus();
+    await icon.press('Enter');
+    await dialog.getByLabel('Symbol suchen').fill('kalender');
+    await dialog.getByRole('button', { name: 'Kalender', exact: true }).click();
+    await expect.poll(async () => (await blocks())[1].data.icon).toBe('calendar');
+});
+
 test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => {
     const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } };
     const frame = await openEditor(browserPage, { de: { title: 'Symbole' } }, [cards]);

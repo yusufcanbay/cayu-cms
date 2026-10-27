@@ -374,6 +374,10 @@ export class FrameEditor {
             element.addEventListener('click', () => this.options.onAction('settings', block.id));
             return;
         }
+        if (field?.kind === 'icon') {
+            this._prepareIcon(element, block, path);
+            return;
+        }
         if (!field || !['text', 'multiline', 'richtext'].includes(field.kind)) {
             return;
         }
@@ -432,6 +436,27 @@ export class FrameEditor {
                 }
             });
         }
+    }
+
+    /** An icon shown in the page (button, card): a click opens the choice of icons right away. */
+    _prepareIcon(element, block, path) {
+        const text = this.options.label('editor.changeIcon');
+        element.setAttribute('role', 'button');
+        element.setAttribute('tabindex', '0');
+        element.setAttribute('aria-label', text);
+        element.title = text;
+        element.classList.add('cayu-edit-icon');
+        const choose = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('icon', block.id, path);
+        };
+        element.addEventListener('click', choose);
+        element.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                choose(e);
+            }
+        });
     }
 
     /** Images (or the placeholder of an image or video) open the chooser — by click, Enter or Space. */

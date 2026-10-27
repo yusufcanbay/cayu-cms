@@ -358,3 +358,19 @@ a[data-cayu-post]:hover {
     opacity: 0;
     pointer-events: none;
 }
+
+/* an icon in the page: click to choose another */
+.cayu-edit-icon {
+    cursor: pointer;
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-edit-icon:hover {
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+}
+
+.cayu-edit-icon:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}

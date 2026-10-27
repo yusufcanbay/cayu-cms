@@ -14,8 +14,9 @@ import { addEntry, forSaving } from '../../menu/control/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
 import { isAdmin } from '../../../shared/session.js';
 import { FrameEditor } from '../control/FrameEditor.js';
-import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, writeValue } from '../control/EditorModel.js';
+import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, readValue, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
+import { iconDialog } from '../../../shared/components/IconDialog.js';
 import { blockPanel } from './BlockPanel.js';
 import { pagePanel } from './PagePanel.js';
 import { versionsPanel } from './VersionsPanel.js';
@@ -241,6 +242,8 @@ class EditorPage extends BaseElement {
         const block = blocks[index];
         if (action === 'media') {
             await this._chooseImage(block, path);
+        } else if (action === 'icon') {
+            await this._chooseIcon(block, path);
         } else if (action === 'up' || action === 'down') {
             if (moveBlock(blocks, index, action === 'up' ? -1 : 1)) {
                 await this._saveAndRefresh();
@@ -358,6 +361,18 @@ class EditorPage extends BaseElement {
         if (moveBlockTo(blocks, blocks.findIndex(b => b.id === blockId), insertAt)) {
             await this._saveAndRefresh();
             this.frameEditor?.scrollTo(blockId);
+        }
+    }
+
+    /** An icon clicked in the page: the choice of icons, the chosen one (or none) saved at once. */
+    async _chooseIcon(block, path) {
+        const schema = this.state.schemas[block.type];
+        const current = readValue(block, schema, path, this.state.view);
+        const name = await iconDialog({ set: this.state.icons, current });
+        if (name !== null) {
+            writeValue(block, schema, path, this.state.view, name || null);
+            await this._saveAndRefresh();
+            this.triggerViewUpdate();
         }
     }
 

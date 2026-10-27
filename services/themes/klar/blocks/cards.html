@@ -13,7 +13,7 @@
         <div class="cayu-edit-image-placeholder"{edit.field('items', item_index, 'image')}></div>
 {/if}
 {#if item.icon}
-        <span class="cayu-card__icon">{item.icon.raw}</span>
+        <span class="cayu-card__icon"{edit.field('items', item_index, 'icon')}>{item.icon.raw}</span>
 {/if}
 {#if heading}
         <h3 class="cayu-card__title"{edit.field('items', item_index, 'title')}>{item.title.or('').tr(view)}</h3>

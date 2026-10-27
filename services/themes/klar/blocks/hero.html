@@ -29,7 +29,7 @@
       <div class="cayu-hero__lead cayu-text{#if options.hideText} cayu-hero__part--hidden{/if}"{edit.field('text')}>{text.raw}</div>
 {/if}
 {#if (label && data.buttonLink && !options.hideButton) || edit.active}
-      <a class="{#if options.hideButton}cayu-hero__part--hidden {/if}cayu-button cayu-button--{#if data.image && options.imageStyle == 'cover'}primary{#else if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon">{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
+      <a class="{#if options.hideButton}cayu-hero__part--hidden {/if}cayu-button cayu-button--{#if data.image && options.imageStyle == 'cover'}primary{#else if options.background == 'primary'}inverse{#else}primary{/if}" href="{data.buttonLink.or('#')}">{#if data.buttonIcon}<span class="cayu-button__icon"{edit.field('buttonIcon')}>{data.buttonIcon.raw}</span>{/if}<span class="cayu-button__label"{edit.field('buttonLabel')}>{label}</span></a>
 {/if}
     </div>
 {#if data.image && options.imageStyle != 'cover'}
