@@ -406,3 +406,19 @@ test('subheadingButtonOnlyInLongTexts', async ({ page: browserPage }) => {
     await expect(toolbar.getByRole('button', { name: /^Fett/ })).toBeVisible();
     await expect(toolbar.getByRole('button', { name: 'Zwischenüberschrift' })).toBeHidden();
 });
+
+test('rejectedSaveShowsWhatWentWrong', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Abgelehnt' } },
+        [{ type: 'text', id: 'txt', data: { text: { de: '<p>Hallo</p>' } } }]);
+    // the server refuses the page, e.g. a component still carries a setting that was removed
+    await browserPage.route(`**/api/admin/pages/${page.id}`, (route) => (route.request().method() === 'PUT'
+        ? route.fulfill({ status: 400, contentType: 'application/json',
+            body: JSON.stringify({ code: 'block.unknownField', details: { blockId: 'txt', field: 'imageSize' } }) })
+        : route.continue()));
+    const text = frame.getByRole('textbox', { name: 'Text' });
+    await text.click();
+    await text.press('End');
+    await text.pressSequentially(' Welt');
+    await expect(browserPage.getByRole('alert')).toContainText('Eine Komponente enthält eine Einstellung, die es nicht mehr gibt.');
+    await expect(browserPage.getByRole('alert')).not.toContainText('Das hat nicht geklappt');
+});

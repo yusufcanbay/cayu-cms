@@ -904,6 +904,7 @@ export default {
             lastAdmin: 'There must always be at least one admin.',
         },
         form: {
+            invalid: 'The form is not complete. Please check the fields.',
             inUse: 'The form is still used on a page.',
         },
         design: {
@@ -930,12 +931,21 @@ export default {
         },
         versionConflict: 'Someone else just changed this page. Please reload.',
         page: {
+            slugMissing: 'Please enter an address for the page.',
+            easySlugNotAllowed: 'The Easy Language page has the same address as the normal page — it needs no address of its own.',
+            easyWithoutLanguage: 'Easy Language only works when the page also exists in the normal language.',
+            languageNotEnabled: 'This language is not switched on for the website.',
+            content: {
+                invalid: 'The page content is invalid. Please reload the page.',
+                duplicateBlockId: 'Two components have the same id. Please reload the page.',
+            },
             slugTaken:    'This address is already taken.',
             slugReserved: 'This address is reserved for the website.',
             templateNotFound: 'This template no longer exists.',
             incomplete:   'The page cannot be published yet: no language has all required texts.',
         },
         media: {
+            noFile: 'Please choose a file.',
             inUse:           'The medium is still used on a page. Remove it there first.',
             unsupportedType: 'Allowed are images (JPEG, PNG, WebP), PDF, videos (MP4, MOV, WebM) and subtitles (.vtt).',
             tooLarge:        'The file is too large (images and PDF up to 50 MB, videos up to 100 MB, subtitles up to 512 KB).',

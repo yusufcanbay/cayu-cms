@@ -904,6 +904,7 @@ export default {
             lastAdmin: 'Es muss immer mindestens eine Admin-Person geben.',
         },
         form: {
+            invalid: 'Das Formular ist nicht vollständig. Bitte prüfen Sie die Felder.',
             inUse: 'Das Formular wird noch auf einer Seite verwendet.',
         },
         design: {
@@ -930,12 +931,21 @@ export default {
         },
         versionConflict: 'Jemand anderes hat diese Seite gerade geändert. Bitte neu laden.',
         page: {
+            slugMissing: 'Bitte geben Sie eine Adresse für die Seite an.',
+            easySlugNotAllowed: 'Die Seite in Leichter Sprache hat dieselbe Adresse wie die normale Seite — eine eigene ist nicht nötig.',
+            easyWithoutLanguage: 'Leichte Sprache geht nur, wenn die Seite auch in der normalen Sprache da ist.',
+            languageNotEnabled: 'Diese Sprache ist für die Website nicht eingeschaltet.',
+            content: {
+                invalid: 'Der Inhalt der Seite ist ungültig. Bitte laden Sie die Seite neu.',
+                duplicateBlockId: 'Zwei Komponenten haben dieselbe Kennung. Bitte laden Sie die Seite neu.',
+            },
             slugTaken:    'Diese Adresse ist schon vergeben.',
             slugReserved: 'Diese Adresse ist für die Website reserviert.',
             templateNotFound: 'Diese Vorlage gibt es nicht mehr.',
             incomplete:   'Die Seite kann noch nicht veröffentlicht werden: In keiner Sprache sind alle Pflichttexte ausgefüllt.',
         },
         media: {
+            noFile: 'Bitte wählen Sie eine Datei aus.',
             inUse:           'Das Medium wird noch auf einer Seite verwendet. Entfernen Sie es dort zuerst.',
             unsupportedType: 'Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM) und Untertitel (.vtt).',
             tooLarge:        'Die Datei ist zu groß (Bilder und PDF bis 50 MB, Videos bis 100 MB, Untertitel bis 512 KB).',
