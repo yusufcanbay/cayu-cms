@@ -82,12 +82,16 @@
       <a class="cayu-easy-link" href="{normalHref}">{site:normalLanguage}</a>
 {/if}
 {#if languageLinks}
+{! the languages as a menu below a button — <details>, works without JavaScript !}
       <nav class="cayu-languages" aria-label="{site:languageMenu}">
-        <ul class="cayu-languages__list">
+        <details class="cayu-languages__menu">
+          <summary class="cayu-languages__toggle"><svg class="cayu-languages__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg><span class="cayu-visually-hidden">{site:languageMenu}: </span>{#for link in languageLinks}{#if link.current}<span lang="{link.language}">{link.label}</span>{/if}{/for}<svg class="cayu-languages__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary>
+          <ul class="cayu-languages__list">
 {#for link in languageLinks}
-          <li><a class="cayu-languages__link" href="{link.href}" lang="{link.language}" hreflang="{link.language}"{#if link.current} aria-current="true"{/if}>{link.label}</a></li>
+            <li><a class="cayu-languages__link" href="{link.href}" lang="{link.language}" hreflang="{link.language}"{#if link.current} aria-current="true"{/if}>{link.label}</a></li>
 {/for}
-        </ul>
+          </ul>
+        </details>
       </nav>
 {/if}
     </div>

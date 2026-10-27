@@ -22,24 +22,26 @@
     color: var(--md-sys-color-inverse-on-surface);
 }
 
-.cayu-header .cayu-search-link[aria-current="page"],
-.cayu-header .cayu-languages__link[aria-current="true"] {
+.cayu-header .cayu-search-link[aria-current="page"] {
     color: var(--md-sys-color-inverse-primary);
 }
 
 /* the current page keeps the M3 active indicator (pill) — its text in the matching container colour */
 .cayu-header .cayu-nav__link[aria-current="page"],
-.cayu-header .cayu-nav__link--section {
+.cayu-header .cayu-nav__link--section,
+.cayu-header .cayu-languages__link[aria-current="true"] {
     color: var(--md-sys-color-on-secondary-container);
 }
 
 /* the open menu (button) as well */
-.cayu-header .cayu-nav__mobile-list {
+.cayu-header .cayu-nav__mobile-list,
+.cayu-header .cayu-languages__list {
     background: var(--md-sys-color-inverse-surface);
 }
 
 .cayu-header .cayu-easy-link,
-.cayu-header .cayu-nav__toggle {
+.cayu-header .cayu-nav__toggle,
+.cayu-header .cayu-languages__toggle {
     border-color: var(--md-sys-color-inverse-on-surface);
 }
 
@@ -90,6 +92,8 @@
 .cayu-button,
 .cayu-easy-link,
 .cayu-nav__toggle,
+.cayu-languages__toggle,
+.cayu-languages__link,
 .cayu-nav__link,
 .cayu-subnav__link,
 .cayu-faq__item,

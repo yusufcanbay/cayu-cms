@@ -2,6 +2,9 @@
  * The generated website: only own resources, no JavaScript, strict headers, languages and easy language.
  */
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/', '/datenschutz/', '/blog/', '/blog/grippeimpfung/'];
 
@@ -57,7 +60,9 @@ test('unknownAddressShowsOwnNotFoundPage', async ({ page }) => {
 
 test('languageSwitchAndEasyLanguageLeadToTheSamePage', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Sprache' }).getByRole('link', { name: 'English' }).click();
+    const languages = page.getByRole('navigation', { name: 'Sprache' });
+    await languages.getByText('Sprache: Deutsch').click();
+    await languages.getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
@@ -66,6 +71,45 @@ test('languageSwitchAndEasyLanguageLeadToTheSamePage', async ({ page }) => {
     await expect(page).toHaveURL(/\/leichte-sprache\/$/);
     await page.getByRole('link', { name: 'Normale Sprache' }).click();
     await expect(page).toHaveURL(/\/$/);
+});
+
+test('languagesAreAMenuThatOpensWithoutJavaScript', async ({ browser, baseURL }) => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+        const context = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
+        const page = await context.newPage();
+        await page.goto('/');
+        const languages = page.getByRole('navigation', { name: 'Sprache' });
+        const english = languages.getByRole('link', { name: 'English' });
+        // closed at first: one button with the current language instead of a row of links
+        await expect(english).toBeHidden();
+        const toggle = languages.locator('summary');
+        await expect(toggle).toHaveText('Sprache: Deutsch');
+        // keyboard: Tab to it, Enter opens; the current language is marked
+        await toggle.focus();
+        await page.keyboard.press('Enter');
+        await expect(english).toBeVisible();
+        await expect(languages.getByRole('link', { name: 'Deutsch' })).toHaveAttribute('aria-current', 'true');
+        // the open menu lies over the page inside the window
+        const box = await languages.getByRole('list').boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        await english.click();
+        await expect(page).toHaveURL(/\/en\/$/);
+        await expect(page.getByRole('navigation', { name: 'Language' }).locator('summary')).toHaveText('Language: English');
+        await context.close();
+    }
+});
+
+test('openLanguageMenuIsAccessible', async ({ page }) => {
+    // axe runs as a script — checked here with JavaScript, the menu opened like a visitor does
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        await page.goto('/');
+        await page.getByRole('navigation', { name: 'Sprache' }).locator('summary').click();
+        await expect(page.getByRole('navigation', { name: 'Sprache' }).getByRole('link', { name: 'English' })).toBeVisible();
+        const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+        expect(results.violations.map(v => v.id)).toEqual([]);
+    }
 });
 
 test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
