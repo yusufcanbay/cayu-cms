@@ -953,6 +953,10 @@ export default {
         },
         block: {
             invalidValue: 'Ein Wert ist ungültig. Bitte prüfen Sie die Einstellungen der Komponente.',
+            unknownField: 'Eine Komponente enthält eine Einstellung, die es nicht mehr gibt. Bitte laden Sie die Seite neu (Strg/⌘ + Umschalt + R).',
+            unknownType: 'Diese Art von Komponente gibt es nicht (mehr). Bitte laden Sie die Seite neu.',
+            languageNotEnabled: 'Ein Text ist in einer Sprache, die für die Website nicht eingeschaltet ist.',
+            tooManyItems: 'Zu viele Einträge in einer Komponente.',
         },
         site: {
             generationFailed: 'Gespeichert — aber die Website konnte nicht neu erzeugt werden.',

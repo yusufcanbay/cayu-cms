@@ -953,6 +953,10 @@ export default {
         },
         block: {
             invalidValue: 'A value is invalid. Please check the component settings.',
+            unknownField: 'A component contains a setting that no longer exists. Please reload the page (Ctrl/⌘ + Shift + R).',
+            unknownType: 'This kind of component does not exist (any more). Please reload the page.',
+            languageNotEnabled: 'A text is in a language that is not switched on for the website.',
+            tooManyItems: 'Too many entries in a component.',
         },
         site: {
             generationFailed: 'Saved — but the website could not be rebuilt.',
