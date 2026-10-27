@@ -17,6 +17,7 @@ class NewPageDialog extends BaseElement {
         super();
         this.language = 'de';
         this.menuParent = null;
+        this.presetType = null;
         this.state = { type: 'PAGE', title: '', slug: '', slugEdited: false, menu: 'main', mainMenu: [], saving: false, error: null,
             slugError: null, templates: [], template: '' };
     }
@@ -31,6 +32,9 @@ class NewPageDialog extends BaseElement {
         document.addEventListener('keydown', this._onKey);
         if (this.menuParent != null) {
             this.state.menu = String(this.menuParent);
+        }
+        if (this.presetType) {
+            this.state.type = this.presetType;
         }
         if (!isAdmin()) {
             // the menus are the admins' (the server refuses editors)
@@ -205,8 +209,8 @@ class NewPageDialog extends BaseElement {
 
 customElements.define('cayu-new-page-dialog', NewPageDialog);
 
-/** Opens the dialog on its own (e.g. from the editor); resolves with the created page, or null. */
-export function newPageDialog({ language, menuParent = null }) {
+/** Opens the dialog on its own (e.g. from the editor), type preset (e.g. POST); resolves with the created page, or null. */
+export function newPageDialog({ language, menuParent = null, type = null }) {
     return new Promise((resolve) => {
         const host = document.createElement('div');
         document.body.appendChild(host);
@@ -215,7 +219,7 @@ export function newPageDialog({ language, menuParent = null }) {
             host.remove();
             resolve(page);
         };
-        render(html`<cayu-new-page-dialog .language="${language}" .menuParent="${menuParent}"
+        render(html`<cayu-new-page-dialog .language="${language}" .menuParent="${menuParent}" .presetType="${type}"
             @cancel="${() => close(null)}" @page-created="${(e) => close(e.detail)}"></cayu-new-page-dialog>`, host);
     });
 }

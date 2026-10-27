@@ -2,7 +2,9 @@
   "type": "latest-posts",
   "core": false,
   "fields": {
-    "heading": { "kind": "text", "translatable": true, "maxLength": 200 }
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "selection": { "kind": "choice", "choices": ["latest", "chosen"], "default": "latest" },
+    "posts": { "kind": "posts" }
   },
   "options": {
     "count": { "kind": "choice", "choices": [3, 6, 9], "default": 3 },

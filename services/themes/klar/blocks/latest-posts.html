@@ -8,7 +8,7 @@
 {#if posts}
     <ul class="cayu-posts" role="list">
 {#for post in posts}
-{#if post_index < options.count}
+{#if data.selection.or('') == 'chosen' || post_index < options.count}
       <li class="cayu-post">
 {#if heading}
         <h3 class="cayu-post__title"><a href="{post.href}"{edit.post(post.pageId)}>{post.title}</a></h3>

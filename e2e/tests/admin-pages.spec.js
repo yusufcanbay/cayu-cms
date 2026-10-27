@@ -17,7 +17,8 @@ test('pageListShowsDemoPagesWithLanguagesAndHomePage', async ({ page }) => {
     const home = page.getByRole('row', { name: /Willkommen/ });
     await expect(home.getByText('Startseite', { exact: true })).toBeVisible();
     await expect(home.getByRole('listitem').filter({ hasText: 'DE Leicht' })).toBeVisible();
-    await expect(home.getByText('Veröffentlicht', { exact: true })).toBeVisible();
+    // online — with or without changes not yet published (the start page may just have been edited)
+    await expect(home.getByText(/^(Veröffentlicht|Geänderter Entwurf)$/)).toBeVisible();
 });
 
 test('newPageIsCreatedPublishedAndDeleted', async ({ page, request }) => {

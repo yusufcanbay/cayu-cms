@@ -66,6 +66,33 @@ class PostsTest {
     }
 
     @Test
+    void chosenPostsAreShownInTheirOrderAndOnlyWhenOnline() throws IOException {
+        final String older = this.post("pt-wahl-alt", Map.of("de", this.translation("pt-wahl-alt", "Wahl alt", null)), "2091-01-01");
+        final String newer = this.post("pt-wahl-neu", Map.of("de", this.translation("pt-wahl-neu", "Wahl neu", null)), "2091-01-02");
+        this.post("pt-wahl-nicht", Map.of("de", this.translation("pt-wahl-nicht", "Nicht gewählt", null)), "2091-01-03");
+        final String draft = this.create("POST", Map.of("de", this.translation("pt-wahl-entwurf", "Wahl Entwurf", null)), List.of());
+
+        // the older one first — the order chosen, not the date
+        final String id = this.create("PAGE", Map.of("de", this.translation("pt-wahl", "Auswahl", null)), List.of(
+                Map.of("type", "latest-posts", "id", "l1", "data", Map.of("selection", "chosen", "posts", List.of(older, draft, newer)))));
+        this.publish(id);
+        final String html = this.read("pt-wahl/index.html");
+
+        assertThat(html).contains("Wahl alt").contains("Wahl neu").doesNotContain("Nicht gewählt");
+        assertThat(html.indexOf("Wahl alt")).isLessThan(html.indexOf("Wahl neu"));
+        // a draft appears once it is online
+        assertThat(html).doesNotContain("Wahl Entwurf");
+
+        // only ids, each once
+        for (final Object posts : List.of(List.of("kein-uuid"), List.of(older, older), "nicht-als-liste")) {
+            given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations",
+                            Map.of("de", this.translation("pt-wahl-falsch", "Falsch", null)), "content", Map.of("blocks", List.of(
+                                    Map.of("type", "latest-posts", "id", "l1", "data", Map.of("selection", "chosen", "posts", posts))))))
+                    .when().post(PAGES).then().statusCode(400).body("code", org.hamcrest.Matchers.is("block.invalidValue"));
+        }
+    }
+
+    @Test
     void blogIndexListsEveryPostOfItsLanguage() throws IOException {
         this.post("pt-index-de", Map.of(
                 "de", this.translation("pt-index-de", "Sommerpause", null),
@@ -128,11 +155,12 @@ class PostsTest {
         assertThat(this.read("pt-seite/index.html")).doesNotContain("cayu-page-date");
     }
 
-    /** Creates a post, gives it its date and publishes it. */
-    private void post(final String slug, final Map<String, Object> translations, final String date) {
+    /** Creates a post, gives it its date and publishes it; its id. */
+    private String post(final String slug, final Map<String, Object> translations, final String date) {
         final String id = this.create("POST", translations, List.of());
         this.update(id, translations, date);
         this.publish(id);
+        return id;
     }
 
     private String create(final String type, final Map<String, Object> translations, final List<?> blocks) {

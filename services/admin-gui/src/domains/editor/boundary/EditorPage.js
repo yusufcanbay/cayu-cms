@@ -74,11 +74,12 @@ class EditorPage extends BaseElement {
 
     async _load() {
         try {
-            const [page, site, components, forms, media, icons] = await Promise.all([loadPage(this.pageId), loadSite(),
-                loadComponents(), loadForms(), loadMedia(), loadIcons()]);
+            const [page, site, components, forms, media, icons, pages] = await Promise.all([loadPage(this.pageId), loadSite(),
+                loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const view = page.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(page.translations)[0];
-            this._set({ loading: false, page, site, schemas, view, forms, media, icons });
+            const posts = postsOf(pages);
+            this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts });
             await this._refreshPreview();
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -294,6 +295,24 @@ class EditorPage extends BaseElement {
             await this._openMenuEntry(menu);
             await this._refreshPreview();
         }
+    }
+
+    /**
+     * "+ New post" in the latest-posts component: the post is created (a draft), joins the chosen posts when they are
+     * chosen by hand, and opens in the editor — the back arrow leads here again.
+     */
+    async _newPost(block) {
+        const created = await newPageDialog({ language: this.state.site.defaultLanguage, type: 'POST' });
+        if (!created) {
+            return;
+        }
+        block.data = block.data ?? {};
+        if (block.data.selection === 'chosen') {
+            block.data.posts = [...(block.data.posts ?? []), created.id];
+        }
+        this._dirty = true;
+        await this._saveNow();
+        Router.go(`/admin/pages/${created.id}`);
     }
 
     /** An option changed in the page itself, e.g. the image width dragged with its handle. */
@@ -575,6 +594,9 @@ class EditorPage extends BaseElement {
                         .filter(notice => notice.blockId === block.id).map(notice => notice.text),
                     onChooseImage: (path) => this._chooseImage(block, path),
                     icons: this.state.icons,
+                    posts: this.state.posts,
+                    language: site.defaultLanguage,
+                    onNewPost: () => this._newPost(block),
                     easyEnabled: (site.easyLanguages ?? []).length > 0,
                     onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),
                 })}`;
@@ -652,3 +674,9 @@ class EditorPage extends BaseElement {
 }
 
 customElements.define('cayu-editor-page', EditorPage);
+
+/** The posts among all pages, newest first (by post date, else last change) — to choose from in latest posts. */
+function postsOf(pages) {
+    const date = (post) => post.postDate ?? post.dateModified ?? '';
+    return pages.filter(page => page.type === 'POST').sort((a, b) => date(b).localeCompare(date(a)));
+}

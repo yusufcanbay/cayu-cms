@@ -784,6 +784,30 @@ cayu-sidebar {
     gap: var(--pf-space-2);
 }
 
+/* posts chosen by hand in latest posts: title, then up / down / remove */
+.cayu-panel__chosen {
+    display: grid;
+    gap: var(--pf-space-1);
+    margin: 0 0 var(--pf-space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-panel__chosen-item {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-1) var(--pf-space-1) var(--pf-space-1) var(--pf-space-3);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container);
+}
+
+.cayu-panel__chosen-title {
+    flex: 1;
+    min-width: 0;
+    font: var(--md-sys-typescale-body-medium);
+}
+
 /* ── Menu + settings ──────────────────────────────────────────────────────── */
 
 .cayu-menu__list {

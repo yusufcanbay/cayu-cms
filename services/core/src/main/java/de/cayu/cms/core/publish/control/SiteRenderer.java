@@ -492,11 +492,27 @@ public class SiteRenderer {
                 .data("view", view)
                 .data("lang", htmlLang)
                 .data("first", first)
-                .data("posts", this.postsData(model, view, htmlLang))
+                .data("posts", this.postsFor(model, view, htmlLang, data))
                 .data("blogHref", this.paths(model).blog(view))
                 .data("index", index);
         instance.setLocale(Locale.forLanguageTag(htmlLang));
         return instance;
+    }
+
+    /**
+     * The posts a block shows: those chosen by hand, in their order and only those online in this view
+     * ({@code selection = "chosen"}), otherwise all of the view, newest first (the template takes as many as it shows).
+     */
+    private List<Map<String, Object>> postsFor(final SiteModel model, final String view, final String htmlLang,
+                                               final Map<String, Object> data) {
+        final List<Map<String, Object>> all = this.postsData(model, view, htmlLang);
+        if (data == null || !"chosen".equals(data.get("selection"))) {
+            return all;
+        }
+        final List<?> chosen = data.get("posts") instanceof final List<?> ids ? ids : List.of();
+        final Map<Object, Map<String, Object>> byId = new HashMap<>();
+        all.forEach(post -> byId.put(String.valueOf(post.get("pageId")), post));
+        return chosen.stream().map(id -> byId.get(String.valueOf(id))).filter(java.util.Objects::nonNull).toList();
     }
 
     /** Posts of a view for templates: title, link, short description, date (ISO and written out in the language). */

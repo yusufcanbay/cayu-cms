@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,6 +41,7 @@ public class ComponentValidator {
     private static final int DEFAULT_RICHTEXT_LENGTH = 20000;
     private static final int DEFAULT_LIST_SIZE = 50;
     private static final int URL_LENGTH = 1000;
+    private static final int MAX_POSTS = 24;
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$");
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()/-]{3,30}$");
     private static final Pattern TIME = Pattern.compile("^([01][0-9]|2[0-3]):[0-5][0-9]$");
@@ -181,7 +183,24 @@ public class ComponentValidator {
             case DATE -> this.matching(blockId, path, value, 10, this::isDate);
             case MEDIA, FORM -> this.matching(blockId, path, value, 36, this::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
+            case POSTS -> this.postIds(blockId, path, value);
         };
+    }
+
+    /** Ids of chosen posts, each once, at most MAX_POSTS — which of them are online is decided when rendering. */
+    private JsonNode postIds(final String blockId, final String path, final JsonNode value) {
+        if (!value.isArray() || value.size() > MAX_POSTS) {
+            throw this.invalid(blockId, path);
+        }
+        final ArrayNode ids = JsonNodeFactory.instance.arrayNode();
+        final Set<String> seen = new HashSet<>();
+        for (final JsonNode id : value) {
+            if (!id.isTextual() || !this.isUuid(id.asText()) || !seen.add(id.asText())) {
+                throw this.invalid(blockId, path);
+            }
+            ids.add(id.asText());
+        }
+        return ids.isEmpty() ? null : ids;
     }
 
     private JsonNode text(final String blockId, final String path, final JsonNode value, final int maxLength,

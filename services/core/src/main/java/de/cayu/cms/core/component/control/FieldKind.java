@@ -34,7 +34,9 @@ public enum FieldKind {
     /** Name of one of the website icons ({@link SiteIcons}). */
     ICON,
     /** Repeated group of {@code fields}, e.g. cards, opening hours, team members. */
-    LIST;
+    LIST,
+    /** Posts chosen by hand, in their order: ids of pages of the type POST (latest posts). */
+    POSTS;
 
     @JsonCreator
     public static FieldKind of(final String value) {

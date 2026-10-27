@@ -2,13 +2,15 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { readValue, writeValue } from '../control/EditorModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
+import { icon } from '../../../shared/icons.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
  * choices, list entries, design options, "show in". Generated from the component schema.
  *
  * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, media (library, for
- *        names), icons (name → SVG), onChange(), onChooseImage(path) }
+ *        names), icons (name → SVG), posts (all posts, for choosing), language (of titles), onChange(), onChooseImage(path),
+ *        onNewPost() }
  */
 
 const INPUT_TYPES = { url: 'text', email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
@@ -64,6 +66,9 @@ function control(ctx, path, name, field) {
                 <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
                 ${iconField({ labelId: `${id}-label`, set: ctx.icons, value, onChange: set })}
             </div>`;
+    }
+    if (field.kind === 'posts') {
+        return postsControl(ctx, id, name, value ?? [], set);
     }
     if (field.kind === 'form') {
         return html`
@@ -146,6 +151,65 @@ function slider(id, hintId, hint, name, field, current, set) {
         </div>`;
 }
 
+/**
+ * Posts of the latest-posts component: automatically the newest (a note how many), or chosen by hand — in their order,
+ * added from the list of all posts, moved and removed. A new post can be written right from here.
+ */
+function postsControl(ctx, id, name, chosen, set) {
+    const { block, schema, view } = ctx;
+    const selection = readValue(block, schema, 'selection', view) ?? 'latest';
+    const posts = ctx.posts ?? [];
+    const title = (post) => post.translations[ctx.language]?.title ?? Object.values(post.translations)[0]?.title ?? '';
+    const newPost = html`
+        <button type="button" class="pf-btn pf-btn--tonal" @click="${() => ctx.onNewPost()}">${icon('plus')} ${get('editor.posts.new')}</button>`;
+    if (selection !== 'chosen') {
+        const count = block.options?.count ?? 3;
+        return html`
+            <div class="pf-field">
+                <span class="pf-field__hint">${get('editor.posts.latestHint', { count })}</span>
+                <div class="cayu-panel__actions">${newPost}</div>
+            </div>`;
+    }
+    const move = (from, to) => {
+        const next = [...chosen];
+        next.splice(to, 0, next.splice(from, 1)[0]);
+        set(next);
+    };
+    const remaining = posts.filter(post => !chosen.includes(post.id));
+    const entries = chosen.map(postId => posts.find(post => post.id === postId)).filter(Boolean);
+    return html`
+        <fieldset class="cayu-panel__list">
+            <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
+            ${entries.length ? html`
+                <ol class="cayu-panel__chosen">
+                    ${entries.map((post, index) => html`
+                        <li class="cayu-panel__chosen-item">
+                            <span class="cayu-panel__chosen-title">${title(post)}
+                                ${post.status !== 'PUBLISHED' ? html`<span class="pf-badge">${get('editor.posts.draft')}</span>` : ''}
+                            </span>
+                            <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === 0}"
+                                aria-label="${get('editor.posts.up', { title: title(post) })}"
+                                @click="${() => move(index, index - 1)}">${icon('arrow-up', 18)}</button>
+                            <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === entries.length - 1}"
+                                aria-label="${get('editor.posts.down', { title: title(post) })}"
+                                @click="${() => move(index, index + 1)}">${icon('arrow-down', 18)}</button>
+                            <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
+                                aria-label="${get('editor.posts.remove', { title: title(post) })}"
+                                @click="${() => set(chosen.filter(other => other !== post.id))}">${icon('x', 18)}</button>
+                        </li>`)}
+                </ol>` : html`<p class="pf-field__hint">${get('editor.posts.none')}</p>`}
+            ${remaining.length ? html`
+                <label class="pf-field__label" for="${id}-add">${get('editor.posts.add')}</label>
+                <select class="pf-input pf-input--select" id="${id}-add"
+                    @change="${(e) => { if (e.target.value) { set([...chosen, e.target.value]); } }}">
+                    <option value="" selected>${get('editor.posts.choose')}</option>
+                    ${remaining.map(post => html`<option value="${post.id}">${title(post)}${post.status !== 'PUBLISHED'
+                        ? ` (${get('editor.posts.draft')})` : ''}</option>`)}
+                </select>` : ''}
+            <div class="cayu-panel__actions">${newPost}</div>
+        </fieldset>`;
+}
+
 /** Fields of one level that belong in the panel (not typed in the page). */
 function panelFields(ctx, fields, prefix) {
     return Object.entries(fields)
@@ -194,7 +258,9 @@ export function blockPanel(ctx) {
     const { block, schema, easyEnabled } = ctx;
     const show = block.show ?? 'all';
     const lists = Object.entries(schema.fields ?? {}).filter(([, field]) => field.kind === 'list');
-    const options = Object.entries(schema.options ?? {});
+    // posts chosen by hand: all of them appear — their number does not apply
+    const options = Object.entries(schema.options ?? {})
+        .filter(([name]) => !(name === 'count' && block.data?.selection === 'chosen'));
     return html`
         ${(ctx.notices ?? []).map(text => html`<div class="pf-banner pf-banner--warning">${text}</div>`)}
         <div class="cayu-panel__section">
