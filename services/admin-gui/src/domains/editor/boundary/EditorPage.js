@@ -277,6 +277,8 @@ class EditorPage extends BaseElement {
             await this._chooseImage(block, path);
         } else if (action === 'icon') {
             await this._chooseIcon(block, path);
+        } else if (action.startsWith('entry-')) {
+            await this._changeEntry(block, action, path);
         } else if (action === 'item') {
             const [, list, position] = path.match(/^(\w+)\[(\d+)\]$/);
             await this._editItem(block, list, Number(position), false);
@@ -680,7 +682,8 @@ class EditorPage extends BaseElement {
         const inside = (selector) => [...(doc?.querySelectorAll(`[data-cayu-block="${block.id}"] ${selector}`) ?? [])];
         const inlinePaths = new Set(inside(':is([data-cayu-field], [data-cayu-rating])')
             .map(element => element.dataset.cayuField ?? element.dataset.cayuRating));
-        const itemLists = new Set(inside('[data-cayu-item-add]').map(element => element.dataset.cayuItemAdd));
+        const itemLists = new Set(inside(':is([data-cayu-item-add], [data-cayu-entry-add])')
+            .map(element => element.dataset.cayuItemAdd ?? element.dataset.cayuEntryAdd));
         return {
             block, schema: schemas[block.type], view, inlinePaths, itemLists, forms: this.state.forms, media: this.state.media,
             notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
@@ -693,6 +696,36 @@ class EditorPage extends BaseElement {
             easyEnabled: (site.easyLanguages ?? []).length > 0,
             onChange,
         };
+    }
+
+    /**
+     * An entry whose texts are typed in the page (a question of the FAQ): added empty — the cursor goes into it —,
+     * moved, or removed (after asking, when it has texts).
+     */
+    async _changeEntry(block, action, path) {
+        block.data = block.data ?? {};
+        if (action === 'entry-add') {
+            block.data[path] = [...(block.data[path] ?? []), {}];
+            await this._saveAndRefresh();
+            this.frameEditor?.focusEntry(block.id, `${path}[${block.data[path].length - 1}]`);
+            return;
+        }
+        const [, list, position] = path.match(/^(\w+)\[(\d+)\]$/);
+        const entries = block.data[list];
+        const index = Number(position);
+        if (action === 'entry-remove') {
+            const empty = Object.values(entries[index] ?? {}).every(value => value == null || value === ''
+                || (typeof value === 'object' && Object.values(value).every(text => !text)));
+            if (!empty && !await confirmDialog({ title: get('editor.inlineEntry.removeTitle'), text: get('editor.inlineEntry.removeText'),
+                confirmLabel: get('editor.inlineEntry.removeConfirm') })) {
+                return;
+            }
+            entries.splice(index, 1);
+        } else {
+            const to = action === 'entry-up' ? index - 1 : index + 1;
+            entries.splice(to, 0, entries.splice(index, 1)[0]);
+        }
+        await this._saveAndRefresh();
     }
 
     /**

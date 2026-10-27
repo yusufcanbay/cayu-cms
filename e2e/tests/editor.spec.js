@@ -254,6 +254,37 @@ test('phoneAndEmailAreTypedInTheContactBoxAndChecked', async ({ page: browserPag
     expect(html).toContain('<a href="mailto:praxis@example.org"><span>praxis@example.org</span></a>');
 });
 
+test('questionsAreAddedMovedAndRemovedRightInTheFaq', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Fragen' } }, [{ type: 'faq', id: 'faq', data: { items: [
+        { question: { de: 'Gibt es Parkplätze?' }, answer: { de: '<p>Ja.</p>' } }] } }]);
+    const items = async () => (await loadPage(page.id)).content.blocks[0].data.items ?? [];
+
+    // a new question below the list: the cursor is in it at once — question and answer typed right there
+    await frame.getByRole('button', { name: 'Frage hinzufügen' }).click();
+    const question = frame.getByRole('textbox', { name: 'Frage' }).nth(1);
+    await expect(question).toBeFocused();
+    await browserPage.keyboard.type('Brauche ich einen Termin?');
+    await frame.getByRole('textbox', { name: 'Antwort' }).nth(1).click();
+    await browserPage.keyboard.type('Ja, bitte vorher anrufen.');
+    await expect.poll(async () => (await items()).map(item => item.question?.de)).toEqual(['Gibt es Parkplätze?', 'Brauche ich einen Termin?']);
+
+    // moved up
+    await frame.locator('[data-cayu-entry="items[1]"]').hover();
+    await frame.getByRole('button', { name: 'Frage 2 nach oben' }).click();
+    await expect.poll(async () => (await items()).map(item => item.question?.de)).toEqual(['Brauche ich einen Termin?', 'Gibt es Parkplätze?']);
+
+    // removed — it has texts, so after asking
+    await frame.locator('[data-cayu-entry="items[1]"]').hover();
+    await frame.getByRole('button', { name: 'Frage 2 entfernen' }).click();
+    await browserPage.getByRole('alertdialog').getByRole('button', { name: 'Entfernen' }).click();
+    await expect.poll(async () => (await items()).map(item => item.question?.de)).toEqual(['Brauche ich einen Termin?']);
+
+    // the questions are not repeated as a list in the side panel
+    await frame.locator('[data-cayu-block="faq"]').hover();
+    await frame.getByRole('button', { name: /Einstellungen/ }).click();
+    await expect(browserPage.getByRole('complementary').getByRole('button', { name: /Eintrag hinzufügen/ })).toHaveCount(0);
+});
+
 test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Zeiten' } }, [{ type: 'opening-hours', id: 'h', data: { days: [
         { day: 'mon', from: '08:00', to: '12:00' }, { day: 'tue', from: '08:00', to: '12:00' }] } }]);

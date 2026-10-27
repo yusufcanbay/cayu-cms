@@ -449,3 +449,52 @@ span.cayu-edit-logo {
     outline: 3px solid var(--md-sys-color-primary);
     outline-offset: 2px;
 }
+
+/* an entry typed in the page (a question of the FAQ): move and remove buttons on its top edge, clear of its own
+   controls (the open/close sign of a question) */
+.cayu-edit-entry {
+    position: relative;
+}
+
+.cayu-edit-entry__tools {
+    position: absolute;
+    top: calc(-1 * var(--pf-space-3));
+    right: var(--pf-space-8);
+    z-index: 5;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.cayu-edit-entry:hover > .cayu-edit-entry__tools,
+.cayu-edit-entry:focus-within > .cayu-edit-entry__tools {
+    opacity: 1;
+}
+
+.cayu-edit-entry__button {
+    display: inline-flex;
+    padding: var(--pf-space-1);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.cayu-edit-entry__button:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.cayu-edit-entry__button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.cayu-edit-entry__button:focus-visible {
+    outline: 2px solid var(--md-sys-color-inverse-primary);
+}

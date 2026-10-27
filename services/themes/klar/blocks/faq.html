@@ -6,12 +6,16 @@
 {/if}
     <div class="cayu-faq">
 {#for item in data.items.orEmpty}
-      <details class="cayu-faq__item"{#if edit.active} open{/if}>
+      <details class="cayu-faq__item"{#if edit.active} open{/if}{edit.entry('items', item_index)}>
         <summary class="cayu-faq__question"><span{edit.field('items', item_index, 'question')}>{item.question.or('').tr(view)}</span></summary>
         <div class="cayu-faq__answer cayu-text"{edit.field('items', item_index, 'answer')}>{item.answer.or('').tr(view).raw}</div>
       </details>
 {/for}
     </div>
+{! in the editor: a new question below the list, typed right in it !}
+{#if edit.active}
+    <p{edit.entryAdd('items')}></p>
+{/if}
   </div>
 </section>
 {/let}

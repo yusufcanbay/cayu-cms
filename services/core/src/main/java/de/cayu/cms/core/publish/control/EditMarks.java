@@ -46,6 +46,19 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-item=\"" + list + "[" + index + "]\"") : NONE;
     }
 
+    /**
+     * An entry of a list whose texts are typed in the page (e.g. a question of the FAQ): in the editor it gets buttons
+     * to move it up, down and remove it.
+     */
+    public RawString entry(final String list, final Integer index) {
+        return this.active ? new RawString(" data-cayu-entry=\"" + list + "[" + index + "]\"") : NONE;
+    }
+
+    /** The place for "add an entry" below such a list: the new entry appears empty, ready to type in. */
+    public RawString entryAdd(final String list) {
+        return this.active ? new RawString(" data-cayu-entry-add=\"" + list + "\"") : NONE;
+    }
+
     /** The place for "add an entry" below a list shown in the page (only in the editor). */
     public RawString itemAdd(final String list) {
         return this.active ? new RawString(" data-cayu-item-add=\"" + list + "\"") : NONE;

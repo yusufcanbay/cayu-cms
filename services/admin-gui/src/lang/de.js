@@ -126,6 +126,15 @@ export default {
         },
     },
     editor: {
+        inlineEntry: {
+            up:            'Frage {{number}} nach oben',
+            down:          'Frage {{number}} nach unten',
+            remove:        'Frage {{number}} entfernen',
+            add:           { items: 'Frage hinzufügen' },
+            removeTitle:   'Frage entfernen?',
+            removeText:    'Frage und Antwort werden in allen Sprachen entfernt.',
+            removeConfirm: 'Entfernen',
+        },
         site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten' },
         item: {
             edit:   '{{name}} bearbeiten',

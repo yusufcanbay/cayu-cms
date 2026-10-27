@@ -126,6 +126,15 @@ export default {
         },
     },
     editor: {
+        inlineEntry: {
+            up:            'Move question {{number}} up',
+            down:          'Move question {{number}} down',
+            remove:        'Remove question {{number}}',
+            add:           { items: 'Add a question' },
+            removeTitle:   'Remove the question?',
+            removeText:    'The question and its answer are removed in every language.',
+            removeConfirm: 'Remove',
+        },
         site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page' },
         item: {
             edit:   'Edit {{name}}',

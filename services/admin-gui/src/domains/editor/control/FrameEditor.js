@@ -278,6 +278,56 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-rating]').forEach(stars => this._prepareRating(stars, block));
         element.querySelectorAll('[data-cayu-item]').forEach(item => this._prepareItem(item, block));
         element.querySelectorAll('[data-cayu-item-add]').forEach(place => this._prepareItemAdd(place, block));
+        const entries = [...element.querySelectorAll('[data-cayu-entry]')];
+        entries.forEach((entry, index) => this._prepareEntry(entry, block, index, entries.length));
+        element.querySelectorAll('[data-cayu-entry-add]').forEach(place => this._prepareEntryAdd(place, block));
+    }
+
+    /** An entry whose texts are typed in the page (a question of the FAQ): small buttons to move it and remove it. */
+    _prepareEntry(entry, block, index, count) {
+        const path = entry.dataset.cayuEntry;
+        const { label } = this.options;
+        entry.classList.add('cayu-edit-entry');
+        const tools = this.doc.createElement('span');
+        tools.className = 'cayu-edit-entry__tools';
+        for (const [action, iconName, enabled] of [['entry-up', 'arrow-up', index > 0], ['entry-down', 'arrow-down', index < count - 1],
+            ['entry-remove', 'x', true]]) {
+            const button = this.doc.createElement('button');
+            button.type = 'button';
+            button.className = 'cayu-edit-entry__button';
+            button.disabled = !enabled;
+            button.setAttribute('aria-label', label(`editor.inlineEntry.${action.replace('entry-', '')}`, { number: index + 1 }));
+            button.title = button.getAttribute('aria-label');
+            button.appendChild(this.doc.importNode(icon(iconName, 16), true));
+            button.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.options.onAction(action, block.id, path);
+            });
+            tools.appendChild(button);
+        }
+        entry.prepend(tools);
+    }
+
+    /** Below such a list: a button that adds an empty entry — its first text gets the cursor. */
+    _prepareEntryAdd(place, block) {
+        const list = place.dataset.cayuEntryAdd;
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-add';
+        button.appendChild(this.doc.importNode(icon('plus', 18), true));
+        button.append(this.options.label(`editor.inlineEntry.add.${list}`));
+        place.appendChild(button);
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('entry-add', block.id, list);
+        });
+    }
+
+    /** The cursor into the first text of an entry (e.g. the new question). */
+    focusEntry(blockId, path) {
+        this.doc?.querySelector(`[data-cayu-block="${blockId}"] [data-cayu-entry="${path}"] [contenteditable]`)?.focus();
     }
 
     /**
