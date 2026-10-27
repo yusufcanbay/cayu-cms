@@ -68,7 +68,8 @@ class SearchTest {
 
         // every page links to the search, but only the search page loads the script
         final String normal = this.read("suche-impfung/index.html");
-        assertThat(normal).contains("<a class=\"cayu-search-link\" href=\"/search/\">Suche</a>").doesNotContain("<script");
+        assertThat(normal).contains("<a class=\"cayu-search-link\" href=\"/search/\"><svg class=\"cayu-search-link__icon\"")
+                .contains("</svg>Suche</a>").doesNotContain("<script");
     }
 
     @Test

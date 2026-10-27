@@ -85,7 +85,7 @@
 {#if languageLinks || easyHref || normalHref || searchHref}
     <div class="cayu-header__tools">
 {#if searchHref}
-      <a class="cayu-search-link" href="{searchHref}"{#if searchHref == currentPath} aria-current="page"{/if}>{site:search}</a>
+      <a class="cayu-search-link" href="{searchHref}"{#if searchHref == currentPath} aria-current="page"{/if}><svg class="cayu-search-link__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>{site:search}</a>
 {/if}
 {#if easyHref}
       <a class="cayu-easy-link" href="{easyHref}">{site:easyLanguage}</a>

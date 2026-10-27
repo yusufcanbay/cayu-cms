@@ -166,6 +166,24 @@ test('olderBrowsersKeepTheDetailsMenus', async ({ browser, baseURL }) => {
     await context.close();
 });
 
+test('searchIsAButtonLikeTheOthersInTheHeader', async ({ page }) => {
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        const search = page.getByRole('link', { name: 'Suche', exact: true });
+        await expect(search.locator('svg')).toHaveCount(1);
+        // a control in the header, not a link in a text: no underline, a border like "Leichte Sprache"
+        expect(await search.evaluate(link => getComputedStyle(link).textDecorationLine)).toBe('none');
+        const easy = page.getByRole('link', { name: 'Leichte Sprache' });
+        expect(await search.evaluate(link => getComputedStyle(link).borderTopStyle)).toBe('solid');
+        // on a phone the three buttons fit in one row
+        const [a, b] = [await search.boundingBox(), await easy.boundingBox()];
+        expect(Math.abs(a.y - b.y), String(width)).toBeLessThan(2);
+        const languages = page.getByRole('navigation', { name: 'Sprache' }).locator('summary, button').filter({ visible: true });
+        expect(Math.abs((await languages.boundingBox()).y - a.y), String(width)).toBeLessThan(2);
+    }
+});
+
 test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL });
     const page = await context.newPage();
