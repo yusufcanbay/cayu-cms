@@ -38,6 +38,19 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-resize=\"" + option + "\"") : NONE;
     }
 
+    /**
+     * An entry of a list shown in the page (e.g. a row of the opening hours): in the editor a click opens its fields in
+     * a small dialog.
+     */
+    public RawString item(final String list, final Integer index) {
+        return this.active ? new RawString(" data-cayu-item=\"" + list + "[" + index + "]\"") : NONE;
+    }
+
+    /** The place for "add an entry" below a list shown in the page (only in the editor). */
+    public RawString itemAdd(final String list) {
+        return this.active ? new RawString(" data-cayu-item-add=\"" + list + "\"") : NONE;
+    }
+
     /** Stars of a rating (a choice 1–5): in the editor a click on a star sets it. */
     public RawString rating(final String name) {
         return this.active ? new RawString(" data-cayu-rating=\"" + name + "\"") : NONE;

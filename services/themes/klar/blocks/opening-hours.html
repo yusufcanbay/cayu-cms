@@ -7,13 +7,17 @@
     <table class="cayu-hours">
       <tbody>
 {#for entry in data.days.orEmpty}
-        <tr>
+        <tr{edit.item('days', entry_index)}>
           <th scope="row">{#when entry.day}{#is 'mon'}{site:mon}{#is 'tue'}{site:tue}{#is 'wed'}{site:wed}{#is 'thu'}{site:thu}{#is 'fri'}{site:fri}{#is 'sat'}{site:sat}{#is 'sun'}{site:sun}{/when}</th>
           <td><time>{entry.from}</time>–<time>{entry.to}</time>{#if entry.from2 && entry.to2}, <time>{entry.from2}</time>–<time>{entry.to2}</time>{/if}</td>
         </tr>
 {/for}
       </tbody>
     </table>
+{! in the editor: a click on a row edits it, below the table a day is added !}
+{#if edit.active}
+    <p{edit.itemAdd('days')}></p>
+{/if}
 {#if note || edit.active}
     <div class="cayu-hours__note cayu-text"{edit.field('note')}>{note.raw}</div>
 {/if}

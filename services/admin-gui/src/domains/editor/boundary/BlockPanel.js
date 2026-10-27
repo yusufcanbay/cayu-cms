@@ -256,10 +256,19 @@ function list(ctx, name, field) {
         </fieldset>`;
 }
 
+/** The fields of one list entry (e.g. a row of the opening hours), for the dialog that opens from the page. */
+export function itemFields(ctx, name, index) {
+    const field = ctx.schema.fields[name];
+    return panelFields(ctx, field.fields, `${name}[${index}].`).map(([child, childField]) =>
+        control(ctx, `${name}[${index}].${child}`, child, childField));
+}
+
 export function blockPanel(ctx) {
     const { block, schema, easyEnabled } = ctx;
     const show = block.show ?? 'all';
-    const lists = Object.entries(schema.fields ?? {}).filter(([, field]) => field.kind === 'list');
+    // lists whose entries are edited by clicking them in the page are not repeated here
+    const lists = Object.entries(schema.fields ?? {})
+        .filter(([name, field]) => field.kind === 'list' && !(ctx.itemLists ?? new Set()).has(name));
     // posts chosen by hand: all of them appear — their number does not apply
     const options = Object.entries(schema.options ?? {})
         .filter(([name]) => !(name === 'count' && block.data?.selection === 'chosen'));

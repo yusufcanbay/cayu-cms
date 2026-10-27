@@ -215,6 +215,47 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
         element.querySelectorAll('[data-cayu-rating]').forEach(stars => this._prepareRating(stars, block));
+        element.querySelectorAll('[data-cayu-item]').forEach(item => this._prepareItem(item, block));
+        element.querySelectorAll('[data-cayu-item-add]').forEach(place => this._prepareItemAdd(place, block));
+    }
+
+    /**
+     * An entry of a list shown in the page (a row of the opening hours): a click on it — or on its pencil, for the
+     * keyboard — opens its fields in a dialog.
+     */
+    _prepareItem(item, block) {
+        const path = item.dataset.cayuItem;
+        const name = item.textContent.replace(/\s+/g, ' ').trim();
+        const text = this.options.label('editor.item.edit', { name });
+        item.classList.add('cayu-edit-item');
+        item.title = text;
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-item__button';
+        button.setAttribute('aria-label', text);
+        button.appendChild(this.doc.importNode(icon('pencil', 18), true));
+        (item.lastElementChild ?? item).appendChild(button);
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('item', block.id, path);
+        });
+    }
+
+    /** Below a list shown in the page: a button that adds an entry and opens it. */
+    _prepareItemAdd(place, block) {
+        const list = place.dataset.cayuItemAdd;
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-add';
+        button.appendChild(this.doc.importNode(icon('plus', 18), true));
+        button.append(this.options.label(`editor.item.add.${list}`));
+        place.appendChild(button);
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('item-add', block.id, list);
+        });
     }
 
     /**

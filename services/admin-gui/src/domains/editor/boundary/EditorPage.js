@@ -17,7 +17,8 @@ import { FrameEditor } from '../control/FrameEditor.js';
 import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, readValue, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';
-import { blockPanel } from './BlockPanel.js';
+import { blockPanel, itemFields } from './BlockPanel.js';
+import { itemDialog } from './ItemDialog.js';
 import { pagePanel } from './PagePanel.js';
 import { versionsPanel } from './VersionsPanel.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
@@ -244,6 +245,13 @@ class EditorPage extends BaseElement {
             await this._chooseImage(block, path);
         } else if (action === 'icon') {
             await this._chooseIcon(block, path);
+        } else if (action === 'item') {
+            const [, list, position] = path.match(/^(\w+)\[(\d+)\]$/);
+            await this._editItem(block, list, Number(position), false);
+        } else if (action === 'item-add') {
+            block.data = block.data ?? {};
+            block.data[path] = [...(block.data[path] ?? []), {}];
+            await this._editItem(block, path, block.data[path].length - 1, true);
         } else if (action === 'up' || action === 'down') {
             if (moveBlock(blocks, index, action === 'up' ? -1 : 1)) {
                 await this._saveAndRefresh();
@@ -623,25 +631,60 @@ class EditorPage extends BaseElement {
         }
         const block = page.content.blocks.find(b => b.id === selectedId);
         if (panel === 'block' && block && schemas[block.type]) {
-            const doc = this.frameEditor?.doc;
-            const inlinePaths = new Set([...(doc?.querySelectorAll(`[data-cayu-block="${block.id}"] :is([data-cayu-field], [data-cayu-rating])`)
-                ?? [])].map(element => element.dataset.cayuField ?? element.dataset.cayuRating));
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
-                ${blockPanel({
-                    block, schema: schemas[block.type], view, inlinePaths, forms: this.state.forms, media: this.state.media,
-                    notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
-                        .filter(notice => notice.blockId === block.id).map(notice => notice.text),
-                    onChooseImage: (path) => this._chooseImage(block, path),
-                    icons: this.state.icons,
-                    posts: this.state.posts,
-                    language: site.defaultLanguage,
-                    onNewPost: () => this._newPost(block),
-                    easyEnabled: (site.easyLanguages ?? []).length > 0,
-                    onChange: () => this._saveAndRefresh().then(() => this.triggerViewUpdate()),
-                })}`;
+                ${blockPanel(this._blockContext(block, () => this._saveAndRefresh().then(() => this.triggerViewUpdate())))}`;
         }
         return '';
+    }
+
+    /**
+     * What the controls of a block need (side panel, dialog of a list entry): its schema and view, what is edited in the
+     * page itself (texts, stars, list entries), the media, forms, icons and posts to choose from.
+     */
+    _blockContext(block, onChange) {
+        const { schemas, view, site } = this.state;
+        const doc = this.frameEditor?.doc;
+        const inside = (selector) => [...(doc?.querySelectorAll(`[data-cayu-block="${block.id}"] ${selector}`) ?? [])];
+        const inlinePaths = new Set(inside(':is([data-cayu-field], [data-cayu-rating])')
+            .map(element => element.dataset.cayuField ?? element.dataset.cayuRating));
+        const itemLists = new Set(inside('[data-cayu-item-add]').map(element => element.dataset.cayuItemAdd));
+        return {
+            block, schema: schemas[block.type], view, inlinePaths, itemLists, forms: this.state.forms, media: this.state.media,
+            notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
+                .filter(notice => notice.blockId === block.id).map(notice => notice.text),
+            onChooseImage: (path) => this._chooseImage(block, path),
+            icons: this.state.icons,
+            posts: this.state.posts,
+            language: site.defaultLanguage,
+            onNewPost: () => this._newPost(block),
+            easyEnabled: (site.easyLanguages ?? []).length > 0,
+            onChange,
+        };
+    }
+
+    /**
+     * A list entry clicked in the page (or just added): its fields in a dialog, saved when it closes; "Remove" — or
+     * leaving a new one empty — removes it.
+     */
+    async _editItem(block, list, index, added) {
+        let rerender = () => {};
+        const context = this._blockContext(block, () => { this._dirty = true; rerender(); });
+        const result = await itemDialog({
+            title: get(`editor.item.title.${list}`),
+            renderFields: (draw) => {
+                rerender = draw;
+                return itemFields(context, list, index);
+            },
+        });
+        const entries = block.data[list];
+        const empty = Object.values(entries[index] ?? {}).every(value => value == null || value === '');
+        if (result === 'removed' || (added && empty)) {
+            entries.splice(index, 1);
+        }
+        this._dirty = true;
+        await this._saveAndRefresh();
+        this.triggerViewUpdate();
     }
 
     view() {

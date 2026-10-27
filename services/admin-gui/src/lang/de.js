@@ -126,6 +126,13 @@ export default {
         },
     },
     editor: {
+        item: {
+            edit:   '{{name}} bearbeiten',
+            add:    { days: 'Tag hinzufügen' },
+            title:  { days: 'Öffnungszeit' },
+            remove: 'Zeile löschen',
+            done:   'Fertig',
+        },
         invalid: { phone: 'Keine gültige Telefonnummer — wird erst gespeichert, wenn sie stimmt', email: 'Keine gültige E-Mail-Adresse — wird erst gespeichert, wenn sie stimmt' },
         changeIcon: 'Symbol ändern',
         changeDate: 'Datum ändern (jetzt {{date}})',

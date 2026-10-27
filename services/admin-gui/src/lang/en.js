@@ -126,6 +126,13 @@ export default {
         },
     },
     editor: {
+        item: {
+            edit:   'Edit {{name}}',
+            add:    { days: 'Add a day' },
+            title:  { days: 'Opening time' },
+            remove: 'Delete row',
+            done:   'Done',
+        },
         invalid: { phone: 'Not a valid phone number — saved once it is one', email: 'Not a valid e-mail address — saved once it is one' },
         changeIcon: 'Change the icon',
         changeDate: 'Change the date (now {{date}})',

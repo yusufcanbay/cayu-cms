@@ -3,7 +3,7 @@
  * side panel, publishing — each test on its own page.
  */
 import { test, expect } from '@playwright/test';
-import { createPageWith, deleteMedia, deletePage, loadPage, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteMedia, deletePage, loadPage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 
 const HERO = { type: 'hero', id: 'hero', data: { heading: { de: 'Hallo Welt' } } };
@@ -134,22 +134,24 @@ test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
     await expect(frame.locator('[data-cayu-block]').first()).toHaveAttribute('data-cayu-block', 'heading');
 });
 
-test('sidePanelChangesTimesAndAddsEntries', async ({ page: browserPage }) => {
-    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HOURS]);
+test('sidePanelChangesListEntriesAndAddsThem', async ({ page: browserPage }) => {
+    // lists without their own way in the page (cards: their link) keep their entries in the side panel
+    const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } };
+    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [cards]);
 
-    await frame.locator('[data-cayu-block="hours"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Öffnungszeiten' }).click();
+    await frame.locator('[data-cayu-block="cards"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
-    await expect(panel.getByRole('heading', { name: 'Öffnungszeiten' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Karten' })).toBeVisible();
 
-    await panel.getByLabel('Bis', { exact: true }).fill('13:30');
-    await panel.getByLabel('Bis', { exact: true }).blur();
+    await panel.getByLabel('Link', { exact: true }).fill('/kontakt/');
+    await panel.getByLabel('Link', { exact: true }).blur();
     await saved(browserPage);
-    await expect(frame.locator('.cayu-hours')).toContainText('08:00–13:30');
+    expect((await loadPage(page.id)).content.blocks[0].data.items[0].link).toBe('/kontakt/');
 
     await panel.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks[0].data.days).toHaveLength(2);
+    expect((await loadPage(page.id)).content.blocks[0].data.items).toHaveLength(2);
 });
 
 test('publishingFromTheEditorReportsTheLanguages', async ({ page: browserPage, request }) => {
@@ -252,6 +254,51 @@ test('phoneAndEmailAreTypedInTheContactBoxAndChecked', async ({ page: browserPag
     expect(html).toContain('<a href="mailto:praxis@example.org"><span>praxis@example.org</span></a>');
 });
 
+test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Zeiten' } }, [{ type: 'opening-hours', id: 'h', data: { days: [
+        { day: 'mon', from: '08:00', to: '12:00' }, { day: 'tue', from: '08:00', to: '12:00' }] } }]);
+    const days = async () => (await loadPage(page.id)).content.blocks[0].data.days;
+    const dialog = browserPage.getByRole('dialog', { name: 'Öffnungszeit' });
+
+    // a click on the row of Monday: its times in a small dialog
+    await frame.locator('[data-cayu-item="days[0]"]').click();
+    await expect(dialog.getByLabel('Tag', { exact: true })).toHaveValue('0');
+    await dialog.getByLabel('Bis', { exact: true }).fill('13:00');
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect.poll(async () => (await days())[0].to).toBe('13:00');
+    await expect(frame.locator('[data-cayu-item="days[0]"]')).toContainText('13:00');
+
+    // the keyboard: the pencil of the row
+    await frame.getByRole('button', { name: /^Dienstag 08:00–12:00 bearbeiten$/ }).focus();
+    await browserPage.keyboard.press('Enter');
+    await dialog.getByLabel('Von (2. Zeit)').fill('15:00');
+    await dialog.getByLabel('Bis (2. Zeit)').fill('18:00');
+    await browserPage.keyboard.press('Escape');
+    await expect.poll(async () => (await days())[1]).toMatchObject({ from2: '15:00', to2: '18:00' });
+
+    // a new day below the table
+    await frame.getByRole('button', { name: 'Tag hinzufügen' }).click();
+    await dialog.getByLabel('Tag', { exact: true }).selectOption({ label: 'Samstag' });
+    await dialog.getByLabel('Von', { exact: true }).fill('09:00');
+    await dialog.getByLabel('Bis', { exact: true }).fill('12:00');
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect.poll(async () => (await days()).map(day => day.day)).toEqual(['mon', 'tue', 'sat']);
+    // added and closed without anything: nothing added
+    await frame.getByRole('button', { name: 'Tag hinzufügen' }).click();
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect.poll(async () => (await days()).length).toBe(3);
+
+    // and a row removed
+    await frame.locator('[data-cayu-item="days[1]"]').click();
+    await dialog.getByRole('button', { name: 'Zeile löschen' }).click();
+    await expect.poll(async () => (await days()).map(day => day.day)).toEqual(['mon', 'sat']);
+
+    // the days are not repeated as a list in the side panel
+    await frame.locator('[data-cayu-block="h"]').hover();
+    await frame.getByRole('button', { name: /Einstellungen/ }).click();
+    await expect(browserPage.getByRole('complementary').getByRole('button', { name: /Eintrag hinzufügen/ })).toHaveCount(0);
+});
+
 test('iconIsChangedByClickingItInThePage', async ({ page: browserPage }) => {
     const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' }, icon: 'stethoscope' }] } };
     const button = { type: 'button', id: 'button', data: { label: { de: 'Anrufen' }, link: 'tel:1', icon: 'phone' } };
@@ -319,16 +366,22 @@ test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => 
 });
 
 test('postInLatestPostsOpensThePostInTheEditor', async ({ page: browserPage }) => {
-    const frame = await openEditor(browserPage, { de: { title: 'Neuigkeiten' } },
-        [{ type: 'latest-posts', id: 'news', data: { heading: { de: 'Aktuelles' } } }]);
-    // the posts are texts of the posts themselves (demo posts) — their link opens one
-    const post = frame.getByRole('link', { name: /^Beitrag .* bearbeiten$/ }).first();
-    const title = (await post.textContent()).trim();
-    await expect(post).toHaveAccessibleName(`Beitrag „${title}“ bearbeiten`);
-    await post.click();
-    await expect(browserPage).not.toHaveURL(new RegExp(page.id));
-    await expect(browserPage).toHaveURL(/\/admin\/pages\/[0-9a-f-]{36}$/);
-    await expect(browserPage.getByRole('heading', { level: 1 })).toContainText(title);
+    // an own post, chosen by hand — other tests make and delete posts at the same time
+    const slug = uniqueSlug('e2e-oeffnen');
+    const title = `E2E Öffnen ${slug}`;
+    const own = await createPageWith(slug, { de: { slug, title } }, [], 'POST');
+    await publishPage(own.id);
+    try {
+        const frame = await openEditor(browserPage, { de: { title: 'Neuigkeiten' } }, [{ type: 'latest-posts', id: 'news',
+            data: { heading: { de: 'Aktuelles' }, selection: 'chosen', posts: [own.id] } }]);
+        // the posts are texts of the posts themselves — their link opens one
+        const post = frame.getByRole('link', { name: `Beitrag „${title}“ bearbeiten` });
+        await post.click();
+        await expect(browserPage).toHaveURL(new RegExp(`/admin/pages/${own.id}$`));
+        await expect(browserPage.getByRole('heading', { level: 1 })).toContainText(title);
+    } finally {
+        await deletePage(own.id);
+    }
 });
 
 test('postDateIsChosenRightBelowTheTitle', async ({ page: browserPage }) => {

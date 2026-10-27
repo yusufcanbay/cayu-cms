@@ -380,3 +380,50 @@ a[data-cayu-post]:hover {
     outline: 2px solid var(--md-sys-color-error);
     outline-offset: 2px;
 }
+
+/* a list entry shown in the page (a row of the opening hours): click to edit; its pencil for the keyboard */
+.cayu-edit-item {
+    cursor: pointer;
+}
+
+.cayu-edit-item:hover {
+    outline: 1px dashed var(--md-sys-color-outline);
+    outline-offset: -1px;
+}
+
+.cayu-edit-item__button {
+    display: inline-flex;
+    margin-inline-start: var(--pf-space-2);
+    padding: var(--pf-space-1);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: inherit;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.cayu-edit-item__button:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.cayu-edit-item__button:focus-visible,
+.cayu-edit-add:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* "+ add" below a list in the page */
+.cayu-edit-add {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    margin-top: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border: 1px dashed var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: inherit;
+    font: var(--md-sys-typescale-label-large);
+    cursor: pointer;
+}
