@@ -28,6 +28,7 @@ export default {
     },
     richText: {
         toolbar:      'Formatting',
+        heading:      'Subheading',
         bold:         'Bold',
         italic:       'Italic',
         bulletList:   'Bulleted list',

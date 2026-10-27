@@ -8,25 +8,36 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Allowlist for formatted text: paragraphs, line breaks, bold, italic, lists and links (http(s), mailto, tel).
- * No headings (they are components, so the outline stays correct), no images, no styles, no scripts.
+ * Allowlist for formatted text: paragraphs, line breaks, bold, italic, lists and links (http(s), mailto, tel); in
+ * long texts also subheadings, always kept as {@code <h3>} (the website sets their level from the block, so the
+ * outline stays correct). No images, no styles, no scripts.
  */
 public final class RichTextSanitizer {
 
     private static final PolicyFactory POLICY = new HtmlPolicyBuilder()
-            .allowElements("p", "br", "strong", "em", "b", "i", "ul", "ol", "li", "a")
+            .allowElements("p", "br", "strong", "em", "b", "i", "ul", "ol", "li", "a", "h1", "h2", "h3", "h4", "h5", "h6")
             .allowUrlProtocols("http", "https", "mailto", "tel")
             .allowAttributes("href").onElements("a")
             .requireRelsOnLinks("noopener")
             .toFactory();
     /** A tag this text may contain — "a < b" or "<anrufen>" in plain text is no HTML. */
-    private static final Pattern TAG = Pattern.compile("</?(p|br|strong|em|b|i|ul|ol|li|a)\\b[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TAG = Pattern.compile("</?(p|br|strong|em|b|i|ul|ol|li|a|h[1-6])\\b[^>]*>", Pattern.CASE_INSENSITIVE);
+    /** A heading tag as the policy writes it — without attributes. */
+    private static final Pattern HEADING = Pattern.compile("<(/?)h[1-6]>");
 
     private RichTextSanitizer() {
     }
 
+    /** Formatted text without subheadings: a heading becomes a paragraph. */
     public static String sanitize(final String html) {
-        return POLICY.sanitize(html);
+        return sanitize(html, false);
+    }
+
+    /** Formatted text; with {@code headings} every heading level becomes {@code <h3>}, without a paragraph. */
+    public static String sanitize(final String html, final boolean headings) {
+        final String clean = POLICY.sanitize(html);
+        final String tag = headings ? "h3" : "p";
+        return HEADING.matcher(clean).replaceAll("<$1" + tag + ">");
     }
 
     /**

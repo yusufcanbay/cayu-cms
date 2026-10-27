@@ -3,7 +3,7 @@
   "core": true,
   "fields": {
     "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
-    "text": { "kind": "richtext", "translatable": true, "required": true },
+    "text": { "kind": "richtext", "translatable": true, "required": true, "headings": true },
     "image": { "kind": "media", "required": true },
     "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
     "decorative": { "kind": "boolean" }

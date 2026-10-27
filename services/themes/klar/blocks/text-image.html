@@ -5,7 +5,7 @@
 {#if heading || edit.active}
       <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
 {/if}
-      <div class="cayu-text"{edit.field('text')}>{data.text.or('').tr(view).raw}</div>
+      <div class="cayu-text"{edit.field('text')}>{data.text.or('').tr(view).subheadings(heading).raw}</div>
     </div>
 {#if data.image}
     <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="(min-width: 48rem) 36rem, 100vw">{/if}<img class="cayu-text-image__image" src="{data.image.src}" srcset="{data.image.srcset}" sizes="(min-width: 48rem) 36rem, 100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if} loading="lazy"{edit.field('image')}></picture>

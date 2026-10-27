@@ -2,6 +2,6 @@
   "type": "text",
   "core": true,
   "fields": {
-    "text": { "kind": "richtext", "translatable": true, "required": true }
+    "text": { "kind": "richtext", "translatable": true, "required": true, "headings": true }
   }
 }

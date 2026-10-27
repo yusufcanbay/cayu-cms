@@ -146,7 +146,8 @@ public class ComponentValidator {
                 if (text == null) {
                     yield null;
                 }
-                final String clean = RichTextSanitizer.sanitize(RichTextSanitizer.fromPlain(text.asText())).strip();
+                final String plain = RichTextSanitizer.fromPlain(text.asText());
+                final String clean = RichTextSanitizer.sanitize(plain, field.headings()).strip();
                 yield clean.isEmpty() ? null : TextNode.valueOf(clean);
             }
             case NUMBER -> {
@@ -305,7 +306,7 @@ public class ComponentValidator {
                 // every schema field exists (as null), so templates can test it without "not found" errors
                 result.putNull(name);
             } else if (value != null && field.kind() == FieldKind.RICHTEXT) {
-                result.set(name, this.sanitizeAll(value));
+                result.set(name, this.sanitizeAll(value, field.headings()));
             } else if (value != null && field.kind() == FieldKind.LIST && value.isArray()) {
                 final ArrayNode items = JsonNodeFactory.instance.arrayNode();
                 value.forEach(item -> items.add(this.prepare(field.fields(), item)));
@@ -315,14 +316,15 @@ public class ComponentValidator {
         return result;
     }
 
-    private JsonNode sanitizeAll(final JsonNode value) {
+    private JsonNode sanitizeAll(final JsonNode value, final boolean headings) {
         if (value.isTextual()) {
             // values saved as plain text (the field was multi-line text before) keep their paragraphs
-            return TextNode.valueOf(RichTextSanitizer.sanitize(RichTextSanitizer.fromPlain(value.asText())));
+            final String plain = RichTextSanitizer.fromPlain(value.asText());
+            return TextNode.valueOf(RichTextSanitizer.sanitize(plain, headings));
         }
         if (value.isObject()) {
             final ObjectNode result = JsonNodeFactory.instance.objectNode();
-            value.properties().forEach(entry -> result.set(entry.getKey(), this.sanitizeAll(entry.getValue())));
+            value.properties().forEach(entry -> result.set(entry.getKey(), this.sanitizeAll(entry.getValue(), headings)));
             return result;
         }
         return JsonNodeFactory.instance.nullNode();

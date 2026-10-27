@@ -71,6 +71,11 @@
     cursor: pointer;
 }
 
+/* a button the current text does not offer (subheading in a short text) */
+.cayu-rich-toolbar__button[hidden] {
+    display: none;
+}
+
 .cayu-edit-toolbar__button:hover:not(:disabled),
 .cayu-rich-toolbar__button:hover {
     background: color-mix(in srgb, currentColor 16%, transparent);

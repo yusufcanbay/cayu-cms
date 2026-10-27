@@ -496,6 +496,12 @@ summary:focus-visible {
     margin-block: 0 var(--pf-space-2);
 }
 
+/* subheadings inside a long text (h2 below the page title, h3 below the block's heading) */
+.cayu-text > :is(h2, h3) {
+    margin: var(--pf-space-6) 0 var(--pf-space-2);
+    font: var(--md-sys-typescale-title-large);
+}
+
 .cayu-text > :first-child {
     margin-top: 0;
 }

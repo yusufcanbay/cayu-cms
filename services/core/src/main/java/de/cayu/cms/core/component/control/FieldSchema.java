@@ -20,6 +20,8 @@ import java.util.Map;
  * @param defaultValue used for rendering when the field is empty (design options)
  * @param accept       media: images (default), videos, subtitles or a map picture
  * @param internal     set by the editor itself (e.g. coordinates of a map), not shown as a field in the side panel
+ * @param headings     formatted text: may contain subheadings (long texts like a CV); the website gives them the level
+ *                     below the block's heading
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -34,7 +36,8 @@ public record FieldSchema(
         Map<String, FieldSchema> fields,
         @com.fasterxml.jackson.annotation.JsonProperty("default") JsonNode defaultValue,
         MediaKind accept,
-        boolean internal
+        boolean internal,
+        boolean headings
 ) {
 
     /** Media kind of a media field (images unless the schema says otherwise). */

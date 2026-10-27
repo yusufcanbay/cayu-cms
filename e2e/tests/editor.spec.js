@@ -346,3 +346,63 @@ test('formattedTextIsEditedWithTheToolbarAndShortcuts', async ({ page: browserPa
     await toolbar.getByRole('button', { name: 'Nummerierte Liste' }).click();
     await expect.poll(saved).toContain('<ol>');
 });
+
+test('pastedCvKeepsItsStructureAndSubheadingsAreSetWithTheToolbar', async ({ page: browserPage, request }) => {
+    const medium = await uploadMedia('e2e-portraet.png', png(900, 900, [120, 140, 160]), { de: 'Porträt' });
+    try {
+        const frame = await openEditor(browserPage, { de: { title: 'Lebenslauf' } }, [{ type: 'text-image', id: 'ti', data: {
+            heading: { de: 'Dr. Ben Beispiel' }, text: { de: '<p>Alt</p>' }, image: medium.id } }]);
+        const text = frame.getByRole('textbox', { name: 'Text' });
+        const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
+        const saved = async () => (await loadPage(page.id)).content.blocks[0].data.text.de;
+
+        // pasted from a website: heading and list stay, indenting, fonts and the image go
+        await text.click();
+        await text.press('ControlOrMeta+a');
+        await text.evaluate((element, html) => {
+            const data = new DataTransfer();
+            data.setData('text/html', html);
+            data.setData('text/plain', 'Lebenslauf');
+            // set on the event itself: Firefox leaves the clipboard of a made-up paste event empty
+            const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+            Object.defineProperty(paste, 'clipboardData', { value: data });
+            element.dispatchEvent(paste);
+        }, '<h2 style="font-family:Georgia">Lebenslauf</h2><ul><li>&nbsp; &nbsp; 2014: Approbation</li>'
+            + '<li><b>2015</b>: Promotion</li></ul><img src="x.png"><p>Fachgebiet</p>');
+        await expect.poll(saved).toBe('<h3>Lebenslauf</h3><ul><li>2014: Approbation</li><li><strong>2015</strong>: Promotion</li></ul>'
+            + '<p>Fachgebiet</p>');
+
+        // the last paragraph becomes a subheading with the toolbar — and back
+        await text.press('ControlOrMeta+End');
+        const button = toolbar.getByRole('button', { name: 'Zwischenüberschrift' });
+        await button.click();
+        await expect(button).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(saved).toContain('<h3>Fachgebiet</h3>');
+        await button.click();
+        await expect.poll(saved).toContain('<p>Fachgebiet</p>');
+        await button.click();
+        await expect.poll(saved).toContain('<h3>Fachgebiet</h3>');
+
+        // on the website one level below the block's heading
+        await browserPage.getByRole('button', { name: 'Veröffentlichen' }).click();
+        await expect(browserPage.getByText(/^Veröffentlicht: DE/)).toBeVisible();
+        const slug = (await loadPage(page.id)).translations.de.slug;
+        const html = await (await request.get(`/${slug}/`)).text();
+        expect(html).toContain('<h3>Lebenslauf</h3>');
+        expect(html).toContain('<h3>Fachgebiet</h3>');
+    } finally {
+        // the page uses the image — remove it first, or the image stays in the library
+        await deletePage(page.id);
+        page = null;
+        await deleteMedia(medium.id);
+    }
+});
+
+test('subheadingButtonOnlyInLongTexts', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Kurz' } }, [{ type: 'cards', id: 'cards', data: {
+        items: [{ title: { de: 'Karte' }, text: { de: '<p>Kurz</p>' } }] } }]);
+    await frame.getByRole('textbox', { name: 'Text' }).click();
+    const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
+    await expect(toolbar.getByRole('button', { name: /^Fett/ })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Zwischenüberschrift' })).toBeHidden();
+});

@@ -28,6 +28,7 @@ export default {
     },
     richText: {
         toolbar:      'Formatierung',
+        heading:      'Zwischenüberschrift',
         bold:         'Fett',
         italic:       'Kursiv',
         bulletList:   'Aufzählung',

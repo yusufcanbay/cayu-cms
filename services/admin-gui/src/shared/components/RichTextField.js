@@ -1,5 +1,5 @@
 import { get } from '../../App.js';
-import { createRichToolbar, pastePlain, runCommand, shortcut, updateToolbar } from '../utils/richText.js';
+import { createRichToolbar, pasteRich, runCommand, shortcut, updateToolbar } from '../utils/richText.js';
 import { linkDialog } from './PromptDialog.js';
 
 /**
@@ -32,7 +32,7 @@ class RichTextField extends HTMLElement {
             document.execCommand('defaultParagraphSeparator', false, 'p');
             updateToolbar(document, this._toolbar);
         });
-        this._area.addEventListener('paste', (e) => pastePlain(document, e));
+        this._area.addEventListener('paste', (e) => pasteRich(document, e));
         this._area.addEventListener('keydown', (e) => {
             const command = shortcut(e);
             if (command) {

@@ -27,6 +27,19 @@ public class SiteTemplateExtensions {
         return value instanceof String ? value : "";
     }
 
+    /**
+     * Subheadings of a formatted text (saved as {@code <h3>}) on the level below the block's heading: {@code h3}
+     * under a heading, otherwise {@code h2} right below the page title — so the outline has no gaps, e.g.
+     * {@code {data.text.or('').tr(view).subheadings(heading).raw}}.
+     */
+    static String subheadings(final Object html, final String blockHeading) {
+        final String text = html instanceof final String string ? string : "";
+        if (blockHeading != null && !blockHeading.isBlank()) {
+            return text;
+        }
+        return text.replace("<h3>", "<h2>").replace("</h3>", "</h2>");
+    }
+
     /** Link target for a phone number: {@code "+49 (0)123 / 45-67"} → {@code "tel:+4901234567"}. */
     static String telHref(final String phone) {
         return "tel:" + phone.replaceAll("[^0-9+]", "");

@@ -1,6 +1,6 @@
 import { fieldSchema, readValue } from './EditorModel.js';
 import { icon } from '../../../shared/icons.js';
-import { createRichToolbar, pastePlain, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
+import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /*
  * Makes the preview inside the iframe editable. The iframe shows the real theme output with markers
@@ -259,8 +259,16 @@ export class FrameEditor {
                 e.preventDefault();
             }
         });
-        // Pasting keeps only plain text — no Word formatting, no foreign markup
-        element.addEventListener('paste', (e) => pastePlain(this.doc, e, field.kind === 'text'));
+        // Pasting keeps paragraphs, lists, bold, links (and subheadings where allowed) — no Word formatting, no
+        // foreign markup; plain texts get plain text
+        element.addEventListener('paste', (e) => {
+            if (field.kind === 'richtext') {
+                const headingTag = field.headings ? this._subheadingTag(element) : null;
+                pasteRich(this.doc, e, { headingTag });
+            } else {
+                pastePlain(this.doc, e, field.kind === 'text');
+            }
+        });
         element.addEventListener('input', () => {
             element.classList.remove('cayu-borrowed', 'cayu-missing');
             const value = field.kind === 'richtext'
@@ -269,7 +277,7 @@ export class FrameEditor {
             this.options.onChange(block.id, path, value);
         });
         if (field.kind === 'richtext') {
-            element.addEventListener('focus', () => this._showRichToolbar(element));
+            element.addEventListener('focus', () => this._showRichToolbar(element, field));
             // a click elsewhere in the same text: the toolbar comes along
             element.addEventListener('pointerup', (e) => setTimeout(() => this._placeRichToolbar(true, e.clientX)));
             element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
@@ -308,7 +316,7 @@ export class FrameEditor {
 
     /** The shared toolbar of formatted text (shared/utils/richText.js), shown where the text is being edited. */
     _createRichToolbar() {
-        const toolbar = createRichToolbar(this.doc, this.options.label, (command) => this._format(command));
+        const toolbar = createRichToolbar(this.doc, this.options.label, (command) => this._format(command), { headings: true });
         toolbar.hidden = true;
         // leaving the toolbar (Tab) hides it like leaving the text
         toolbar.addEventListener('focusout', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
@@ -327,9 +335,11 @@ export class FrameEditor {
         }, { passive: true });
     }
 
-    _showRichToolbar(element) {
+    _showRichToolbar(element, field) {
         this.richTarget = element;
         this.richToolbar.hidden = false;
+        // subheadings only in long texts (text, text and image)
+        this.richToolbar.querySelector('[data-command="heading"]').hidden = !field.headings;
         // new lines become paragraphs (what the server keeps), not divs
         this.doc.execCommand('defaultParagraphSeparator', false, 'p');
         updateToolbar(this.doc, this.richToolbar);
@@ -367,9 +377,20 @@ export class FrameEditor {
         }
     }
 
+    /**
+     * The level a subheading shows on the website (see SiteTemplateExtensions.subheadings): below the block's own
+     * heading h3, otherwise h2 right below the page title.
+     */
+    _subheadingTag(element) {
+        const block = element.closest('[data-cayu-block]') ?? element;
+        const blockHeading = [...block.querySelectorAll('h2')].some(heading => !element.contains(heading) && heading.textContent.trim());
+        return blockHeading ? 'h3' : 'h2';
+    }
+
     async _format(command) {
         if (this.richTarget) {
-            await runCommand(this.doc, this.richTarget, command, (current) => this.options.onLink(current));
+            const headingTag = this._subheadingTag(this.richTarget);
+            await runCommand(this.doc, this.richTarget, command, (current) => this.options.onLink(current), headingTag);
             updateToolbar(this.doc, this.richToolbar);
         }
     }
