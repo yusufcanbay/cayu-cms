@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f3f3f3;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e2e2e2;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #dff4ff;
+    --md-sys-color-surface-dim: #bfd5e1;
+    --md-sys-color-surface-bright: #dff4ff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #d8eefa;
+    --md-sys-color-surface-container: #d3e9f5;
+    --md-sys-color-surface-container-high: #cde3ef;
+    --md-sys-color-surface-container-highest: #c7dde9;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #003040;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #65d3ff;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b8b8b8;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f0f0f0;
+        --md-sys-color-surface-container: #e2e2e2;
+        --md-sys-color-surface-container-high: #d4d4d4;
+        --md-sys-color-surface-container-highest: #c6c6c6;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #dff4ff;
+        --md-sys-color-surface-dim: #9eb4bf;
+        --md-sys-color-surface-bright: #dff4ff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #d5ebf7;
+        --md-sys-color-surface-container: #c7dde9;
+        --md-sys-color-surface-container-high: #b9cfdb;
+        --md-sys-color-surface-container-highest: #acc1cd;
     }
 }

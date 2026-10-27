@@ -5,10 +5,11 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
-import { markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
+import { SITE_COLORS, markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
+const BACKGROUNDS = ['tinted', 'white', 'colored'];
 const CORNERS = ['rounded', 'soft', 'square'];
 const FONTS = ['roboto', 'atkinson', 'inter', 'nunito', 'barlow', 'source', 'elegant', 'system'];
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
@@ -54,22 +55,49 @@ class DesignPage extends BaseElement {
     }
 
     _change(key, value) {
+        const before = this.state.design[key];
         this.state.design[key] = value;
+        // another main colour with an accent colour: its palettes are computed anew
+        if (key === 'color' && this.state.design.accentColor && !this._compute()) {
+            this.state.design[key] = before;
+        }
         this._set({ message: null });
     }
 
     /**
-     * An own colour: both Material 3 palettes (each also in high contrast) are computed here — the same code as for
-     * the preset colours — and checked for contrast; the server checks them again when saving.
+     * Palettes computed here — the same code as for the preset colours, every variant also in high contrast and with
+     * the surfaces of every background — for an own colour or an accent colour; checked for contrast here and again
+     * by the server. False (and a message) when a pair is too weak.
      */
-    _chooseCustom(color) {
-        const computed = palettes(color);
+    _compute(changes = {}) {
+        const design = { ...this.state.design, ...changes };
+        const seed = design.color === 'custom' ? design.customColor : SITE_COLORS.find(color => color.key === design.color)?.seed;
+        if (!seed || (design.color !== 'custom' && !design.accentColor)) {
+            Object.assign(this.state.design, changes);
+            return true;
+        }
+        const computed = palettes(seed, design.accentColor ?? null);
         if (paletteFailures(computed).length) {
             this._set({ message: null, error: get('errors.design.lowContrast') });
-            return;
+            return false;
         }
-        Object.assign(this.state.design, { color: 'custom', customColor: color, customPalettes: computed });
-        this._set({ message: null, error: null });
+        Object.assign(this.state.design, changes, { customPalettes: computed });
+        this._set({ error: null });
+        return true;
+    }
+
+    /** An own colour: chosen with the picker, its palettes computed and checked. */
+    _chooseCustom(color) {
+        if (this._compute({ color: 'custom', customColor: color })) {
+            this._set({ message: null });
+        }
+    }
+
+    /** A second colour for the accent tiles (null = automatic, from the main colour). */
+    _chooseAccent(color) {
+        if (this._compute({ accentColor: color })) {
+            this._set({ message: null });
+        }
     }
 
     /**
@@ -149,6 +177,23 @@ class DesignPage extends BaseElement {
             </div>`;
     }
 
+    /** Last accent swatch: an own accent colour with the browser's colour picker, like the own main colour. */
+    _customAccentSwatch() {
+        const { design } = this.state;
+        const own = design.accentColor && !SITE_COLORS.some(({ seed }) => seed === design.accentColor);
+        const color = own ? design.accentColor : CUSTOM_START;
+        return html`
+            <div class="cayu-swatch cayu-swatch--custom ${own ? 'cayu-swatch--selected' : ''}">
+                <span class="cayu-swatch__custom">
+                    <input class="cayu-swatch__picker" type="color" .value="${color}"
+                        aria-label="${get('design.accentPick')}" title="${get('design.accentPick')}"
+                        @change="${(e) => this._chooseAccent(e.target.value)}">
+                    ${own ? '' : html`<span class="cayu-swatch__plus" aria-hidden="true">+</span>`}
+                </span>
+                <span class="cayu-swatch__name">${get('colors.custom')}</span>
+            </div>`;
+    }
+
     view() {
         const { loading, design, colors, themes, previewPage, saving, message, error } = this.state;
         if (loading) {
@@ -197,11 +242,41 @@ class DesignPage extends BaseElement {
                         <div class="cayu-choices">
                             ${this._radios('scheme', SCHEMES, design.scheme ?? 'calm', (scheme) => html`
                                 <span class="cayu-scheme-sketch cayu-scheme--${design.color}-${scheme}" aria-hidden="true"
-                                    data-scheme="${design.color === 'custom' ? scheme : ''}">
+                                    data-scheme="${design.color === 'custom' || design.accentColor ? scheme : ''}">
                                     <span></span><span></span><span></span>
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.schemes.${scheme}.name`)}</span>
                                 <span class="cayu-choice__hint">${get(`design.schemes.${scheme}.description`)}</span>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.accent')}</legend>
+                        <p class="pf-field__hint">${get('design.accentHint')}</p>
+                        <div class="cayu-swatches">
+                            <label class="cayu-swatch ${design.accentColor ? '' : 'cayu-swatch--selected'}">
+                                <input class="pf-visually-hidden" type="radio" name="accent" value="" .checked="${!design.accentColor}"
+                                    @change="${() => this._chooseAccent(null)}">
+                                <span class="cayu-swatch__dot cayu-swatch__dot--auto" aria-hidden="true"></span>
+                                <span class="cayu-swatch__name">${get('design.accentAuto')}</span>
+                            </label>
+                            ${SITE_COLORS.map(({ key, seed }) => html`
+                                <label class="cayu-swatch ${design.accentColor === seed ? 'cayu-swatch--selected' : ''}" title="${get(`colors.${key}`)}">
+                                    <input class="pf-visually-hidden" type="radio" name="accent" .value="${seed}" .checked="${design.accentColor === seed}"
+                                        @change="${() => this._chooseAccent(seed)}">
+                                    <span class="cayu-swatch__dot cayu-swatch--${key}-brand" aria-hidden="true"></span>
+                                    <span class="cayu-swatch__name">${get(`colors.${key}`)}</span>
+                                </label>`)}
+                            ${this._customAccentSwatch()}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.background')}</legend>
+                        <div class="cayu-choices">
+                            ${this._radios('background', BACKGROUNDS, design.background ?? 'tinted', (background) => html`
+                                <span class="cayu-choice__label">${get(`design.backgrounds.${background}.name`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.backgrounds.${background}.description`)}</span>`)}
                         </div>
                     </fieldset>
 

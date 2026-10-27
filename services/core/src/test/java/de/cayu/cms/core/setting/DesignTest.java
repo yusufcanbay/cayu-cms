@@ -133,6 +133,43 @@ class DesignTest {
     }
 
     @Test
+    void backgroundIsAClassOfThePagesWithItsSurfacesInThePalette() throws IOException {
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "background", "white"))
+                .then().statusCode(200).body("background", is("white"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-white\">");
+        assertThat(this.read("assets/design.css")).contains(".cayu-surface-white {\n    --md-sys-color-surface: #ffffff;")
+                .contains(".cayu-surface-colored {");
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "background", "dark"))
+                .then().statusCode(400);
+    }
+
+    @Test
+    void accentColourComesWithThePalettesTheAdminComputed() throws IOException {
+        // like the admin computes them for green with an orange accent (here: the checked teal palettes stand in)
+        final Map<String, String> calm = this.palette("teal.css");
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "green", "scheme", "calm", "corners", "rounded",
+                "font", "roboto", "nav", "top", "showName", true, "accentColor", "#FF9800",
+                "customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"))));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200)
+                .body("accentColor", is("#ff9800")).body("color", is("green"));
+        assertThat(this.read("assets/design.css")).contains("Own colour").contains("--md-sys-color-tertiary-container: "
+                + calm.get("tertiaryContainer") + ";");
+
+        // an accent colour without its palettes: refused
+        design.remove("customPalettes");
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.invalidColor"));
+
+        // the surfaces of a background are checked together with their palette
+        final Map<String, String> dark = new HashMap<>();
+        for (final String role : List.of("surface", "surfaceDim", "surfaceBright", "surfaceContainerLowest", "surfaceContainerLow",
+                "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest")) {
+            dark.put(role, "#333333");
+        }
+        design.put("customPalettes", Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"), "calm-white", dark));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.lowContrast"));
+    }
+
+    @Test
     void presetPalettesComeWithHighContrast() throws IOException {
         this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
                 .then().statusCode(200);
@@ -145,12 +182,15 @@ class DesignTest {
         return this.palette(file, false);
     }
 
-    /** Roles of a generated palette file; high = its block for prefers-contrast: more. */
+    /** Roles of a generated palette file (its :root block); high = the one for prefers-contrast: more. */
     private Map<String, String> palette(final String file, final boolean high) throws IOException {
         final String whole = new String(Thread.currentThread().getContextClassLoader()
                 .getResourceAsStream("site-assets/design-system/css/colors/" + file).readAllBytes(), StandardCharsets.UTF_8);
+        // only the :root block — the file also has the surfaces of the other backgrounds
         final int split = whole.indexOf("@media (prefers-contrast: more)");
-        final String css = high ? whole.substring(split) : whole.substring(0, split);
+        final String part = high ? whole.substring(split) : whole.substring(0, split);
+        final int root = part.indexOf(":root {");
+        final String css = part.substring(root, part.indexOf('}', root));
         final Map<String, String> roles = new HashMap<>();
         final Matcher matcher = Pattern.compile("--md-sys-color-([a-z-]+): (#[0-9a-f]{6});").matcher(css);
         while (matcher.find()) {
@@ -182,7 +222,7 @@ class DesignTest {
                 .contains("--md-sys-shape-corner-full: 0;")
                 .contains("--md-ref-typeface-plain: system-ui");
         final String html = this.read("404.html");
-        assertThat(html).contains("<body class=\"cayu-body cayu-nav-side\">");
+        assertThat(html).contains("<body class=\"cayu-body cayu-nav-side cayu-surface-tinted\">");
         assertThat(html).contains("href=\"/assets/design.css?v=");
     }
 

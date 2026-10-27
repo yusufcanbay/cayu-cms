@@ -113,16 +113,21 @@ public class SiteSettingsService {
     public Uni<DesignDto> saveDesign(final DesignDto given) {
         // without a theme or colour variant: the default ones
         // an own colour: its palettes are checked like the preset ones (all roles, contrast of every pair)
+        // an accent colour needs the palettes the admin computed with it, like an own colour
         final boolean custom = CustomPalette.KEY.equals(given.color());
         if (custom && given.customColor() == null) {
             throw ApiErrors.badRequest("design.invalidColor");
         }
-        final JsonNode palettes = given.customColor() == null ? null
-                : custom || given.customPalettes() != null ? CustomPalette.validate(given.customPalettes()) : null;
+        final JsonNode palettes = given.customPalettes() != null ? CustomPalette.validate(given.customPalettes()) : null;
+        if ((custom || given.accentColor() != null) && palettes == null) {
+            throw ApiErrors.badRequest("design.invalidColor");
+        }
+        final String customColor = given.customColor() == null ? null : given.customColor().toLowerCase();
+        final String accentColor = given.accentColor() == null ? null : given.accentColor().toLowerCase();
         final DesignDto dto = new DesignDto(given.color(), given.scheme() != null ? given.scheme() : DesignDto.DEFAULT.scheme(),
                 given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
-                given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME,
-                palettes == null ? null : given.customColor().toLowerCase(), palettes);
+                given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME, customColor, palettes,
+                given.background() != null ? given.background() : DesignDto.DEFAULT.background(), accentColor);
         if (!custom && !paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
         }
@@ -153,9 +158,10 @@ public class SiteSettingsService {
         }
         final String color = this.choice(value, "color", null, fallback.color());
         final String customColor = CustomPalette.isColor(value.path("customColor").asText(null)) ? value.get("customColor").asText() : null;
-        final JsonNode customPalettes = customColor != null && CustomPalette.isValid(value.get("customPalettes"))
-                ? value.get("customPalettes") : null;
-        final boolean customUsable = CustomPalette.KEY.equals(color) && customPalettes != null;
+        final JsonNode customPalettes = CustomPalette.isValid(value.get("customPalettes")) ? value.get("customPalettes") : null;
+        final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
+        final String accentColor = customPalettes != null && CustomPalette.isColor(value.path("accentColor").asText(null))
+                ? value.get("accentColor").asText() : null;
         UUID logoId = null;
         try {
             logoId = value.hasNonNull("logoId") ? UUID.fromString(value.get("logoId").asText()) : null;
@@ -172,7 +178,8 @@ public class SiteSettingsService {
                 value.has("showName") ? value.get("showName").asBoolean(true) : fallback.showName(),
                 this.themeRegistry.exists(this.choice(value, "theme", null, fallback.theme()))
                         ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme(),
-                customPalettes != null ? customColor : null, customPalettes);
+                customColor, customPalettes,
+                this.choice(value, "background", "^(tinted|white|colored)$", fallback.background()), accentColor);
     }
 
     private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {

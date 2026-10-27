@@ -78,11 +78,11 @@ test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
         await page.goto('/admin/design');
         await expect(page.locator('.cayu-design__frame')).toBeVisible();
         // the radios are visually hidden — people click the labels
-        await page.locator('label', { hasText: 'Petrol' }).click();
+        await colourGroup(page, 'Farbe').locator('label', { hasText: 'Petrol' }).click();
         await page.locator('label', { hasText: 'Seitlich links' }).click();
         await page.locator('label', { hasText: 'Eckig' }).click();
         await page.locator('label', { hasText: 'Systemschrift' }).click();
-        await expect(page.getByRole('radio', { name: 'Petrol' })).toBeChecked();
+        await expect(colourGroup(page, 'Farbe').getByRole('radio', { name: 'Petrol' })).toBeChecked();
         await page.getByRole('button', { name: 'Übernehmen' }).click();
         await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
 
@@ -414,6 +414,64 @@ test('everyFontIsChosenInTheDesignAndReallyLoadsOnTheWebsite', async ({ page }) 
     }
 });
 
+test('accentColourAndBackgroundAreChosenInTheDesignAndReachTheWebsite', async ({ page }) => {
+    const before = await loadDesign();
+    try {
+        await saveDesign({ ...before, color: 'blue', scheme: 'brand', background: 'tinted', accentColor: null });
+        await page.goto('/admin/design');
+        await colourGroup(page, 'Akzentfarbe').locator('label').filter({ has: page.getByText('Orange', { exact: true }) }).click();
+        await page.locator('label', { hasText: 'Farbig getönt' }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        const saved = await loadDesign();
+        expect(saved).toMatchObject({ color: 'blue', accentColor: '#ff9800', background: 'colored' });
+
+        await page.goto('/kontakt/');
+        await expect(page.locator('body')).toHaveClass(/cayu-surface-colored/);
+        const shown = await page.evaluate(() => ['tertiary-container', 'surface']
+            .map(role => getComputedStyle(document.body).getPropertyValue(`--md-sys-color-${role}`).trim()));
+        // "brand": the accent tiles in the accent colour itself, the page in the coloured surface
+        expect(shown).toEqual(['#ff9800', saved.customPalettes['brand-colored'].surface]);
+
+        // back to automatic: the preset palette again
+        await page.goto('/admin/design');
+        await colourGroup(page, 'Akzentfarbe').locator('label', { hasText: 'Automatisch' }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        expect((await loadDesign()).accentColor ?? null).toBeNull();
+    } finally {
+        await saveDesign(before);
+    }
+});
+
+test('everyThemeIsAccessibleOnEveryBackground', async ({ page }) => {
+    test.setTimeout(240_000);
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        const found = {};
+        for (const theme of THEMES) {
+            for (const background of ['white', 'colored']) {
+                for (const [color, scheme] of [['blue', 'calm'], ['yellow', 'brand'], ['green', 'vivid']]) {
+                    await saveDesign({ ...before, theme, color, scheme, background });
+                    await page.goto(setup.path);
+                    await expect(page.locator('body')).toHaveClass(new RegExp(`cayu-surface-${background}`));
+                    found[`${theme}/${background}/${color}`] = await violations(page);
+                }
+            }
+        }
+        expect(Object.values(found).flat()).toEqual([]);
+    } finally {
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
+    }
+});
+
+/** A group of the design page by its exact legend ("Farbe" and "Akzentfarbe" both have the same colours). */
+function colourGroup(page, legend) {
+    return page.locator('fieldset').filter({ has: page.locator('legend', { hasText: new RegExp(`^${legend}$`) }) });
+}
+
 /** The primary colour of a palette stylesheet, e.g. '#415f91'. */
 function primaryOf(css) {
     return css.match(/--md-sys-color-primary: (#[0-9a-f]{6});/)[1];
@@ -445,7 +503,7 @@ test('colourMoodIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request
         await page.goto('/admin/design');
         await expect(page.getByRole('radio', { name: /^Ruhig/ })).toBeChecked();
         // the colour dot shows the primary colour the website really gets, not the seed
-        const blueDot = page.locator('.cayu-swatch__dot[class*="cayu-swatch--blue-"]');
+        const blueDot = colourGroup(page, 'Farbe').locator('.cayu-swatch__dot[class*="cayu-swatch--blue-"]');
         const calmCss = await (await request.get('/assets/design.css')).text();
         await expect(blueDot).toHaveCSS('background-color', rgb(primaryOf(calmCss)));
         await page.locator('label', { hasText: 'Lebendig' }).click();
@@ -470,7 +528,7 @@ test('ownColourIsChosenWithThePickerAndReachesTheWebsite', async ({ page, reques
         // the last swatch: its dot is the colour picker
         const picker = page.getByLabel('Eigene Farbe auswählen');
         await picker.fill('#00897b');
-        await expect(page.locator('.cayu-swatch--custom')).toHaveClass(/cayu-swatch--selected/);
+        await expect(colourGroup(page, 'Farbe').locator('.cayu-swatch--custom')).toHaveClass(/cayu-swatch--selected/);
         await expect(page.getByRole('radio', { name: 'Eigene' })).toBeChecked();
         expect(await violations(page)).toEqual([]);
         await page.getByRole('button', { name: 'Übernehmen' }).click();
@@ -485,7 +543,7 @@ test('ownColourIsChosenWithThePickerAndReachesTheWebsite', async ({ page, reques
         await expect(page.locator('.cayu-swatch__shown')).toHaveCSS('background-color', rgb(saved.customPalettes.calm.primary));
 
         // back to a preset colour and again to the own one: it is still there
-        await page.locator('label', { hasText: 'Grün' }).click();
+        await colourGroup(page, 'Farbe').locator('label', { hasText: 'Grün' }).click();
         await page.getByRole('radio', { name: 'Eigene' }).check({ force: true });
         await expect(picker).toHaveValue('#00897b');
     } finally {

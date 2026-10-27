@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f3f3f3;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e2e2e2;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #ffeee1;
+    --md-sys-color-surface-dim: #edccae;
+    --md-sys-color-surface-bright: #ffeee1;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #ffe7d3;
+    --md-sys-color-surface-container: #ffe0c6;
+    --md-sys-color-surface-container-high: #fcdabc;
+    --md-sys-color-surface-container-highest: #f5d4b6;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #442500;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #ffb870;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b9b9b9;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f1f1f1;
+        --md-sys-color-surface-container: #e2e2e2;
+        --md-sys-color-surface-container-high: #d4d4d4;
+        --md-sys-color-surface-container-highest: #c6c6c6;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #ffeee1;
+        --md-sys-color-surface-dim: #caab8f;
+        --md-sys-color-surface-bright: #ffeee1;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #ffe4cd;
+        --md-sys-color-surface-container: #f5d4b6;
+        --md-sys-color-surface-container-high: #e7c6a9;
+        --md-sys-color-surface-container-highest: #d8b89c;
     }
 }

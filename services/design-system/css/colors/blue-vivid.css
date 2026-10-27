@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f4f4f4;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e3e3e3;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #eaf1ff;
+    --md-sys-color-surface-dim: #c5d2e6;
+    --md-sys-color-surface-bright: #eaf1ff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #e0ecff;
+    --md-sys-color-surface-container: #d9e6fa;
+    --md-sys-color-surface-container-high: #d4e0f4;
+    --md-sys-color-surface-container-highest: #cedbef;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #002e51;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #9ecaff;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b9b9b9;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f1f1f1;
+        --md-sys-color-surface-container: #e3e3e3;
+        --md-sys-color-surface-container-high: #d5d5d5;
+        --md-sys-color-surface-container-highest: #c7c7c7;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #eaf1ff;
+        --md-sys-color-surface-dim: #a5b2c5;
+        --md-sys-color-surface-bright: #eaf1ff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #dce9fd;
+        --md-sys-color-surface-container: #cedbef;
+        --md-sys-color-surface-container-high: #c0cde1;
+        --md-sys-color-surface-container-highest: #b3bfd3;
     }
 }

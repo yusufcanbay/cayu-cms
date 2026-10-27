@@ -22,6 +22,31 @@ export const ROLES = [
     'scrim', 'shadow',
 ];
 
+/*
+ * The seed colours of Google's official Material 3 demo (flutter/samples material_3_demo, ColorSeed): M3 Baseline,
+ * Indigo, Blue, Teal, Green, Yellow, Orange, Deep Orange, Pink — the 500 shades of the Material colour palette —
+ * plus more of that palette that small websites like (red, purple, cyan, amber, lime, brown, blue grey).
+ * The keys stay the same as before where a colour stayed (saved designs keep their colour).
+ */
+export const SITE_COLORS = [
+    { key: 'violet',     seed: '#6750a4' },   // M3 Baseline — the Material 3 default
+    { key: 'indigo',     seed: '#3f51b5' },
+    { key: 'blue',       seed: '#2196f3' },
+    { key: 'cyan',       seed: '#00bcd4' },
+    { key: 'teal',       seed: '#009688' },
+    { key: 'green',      seed: '#4caf50' },
+    { key: 'olive',      seed: '#cddc39' },   // Material lime
+    { key: 'yellow',     seed: '#ffeb3b' },
+    { key: 'amber',      seed: '#ffc107' },
+    { key: 'orange',     seed: '#ff9800' },
+    { key: 'deeporange', seed: '#ff5722' },
+    { key: 'red',        seed: '#f44336' },
+    { key: 'pink',       seed: '#e91e63' },
+    { key: 'purple',     seed: '#9c27b0' },
+    { key: 'brown',      seed: '#795548' },
+    { key: 'slate',      seed: '#607d8b' },   // Material blue grey
+];
+
 /** Pairs the themes put on top of each other: [foreground, background, minimum ratio]. */
 export const PAIRS = [
     ['onPrimary', 'primary', 4.5],                       // filled buttons, skip link
@@ -58,6 +83,18 @@ export const VARIANTS = [
 const ACCENT_ROLES = { tertiary: 'primary', onTertiary: 'onPrimary', tertiaryContainer: 'primaryContainer',
     onTertiaryContainer: 'onPrimaryContainer' };
 
+/**
+ * Background of the pages (design setting): "tinted" = M3 as computed (surfaces with a hint of the colour), "white" =
+ * the same tones without colour (the page itself pure white), "colored" = more of the colour in every surface. Only
+ * the surface roles change; their tones stay, so text keeps its contrast (checked anyway).
+ */
+export const BACKGROUNDS = ['tinted', 'white', 'colored'];
+export const SURFACE_ROLES = ['surface', 'surfaceDim', 'surfaceBright', 'surfaceContainerLowest', 'surfaceContainerLow',
+    'surfaceContainer', 'surfaceContainerHigh', 'surfaceContainerHighest'];
+const COLORED_CHROMA = 16;
+// "colored" surfaces are a little darker: near white there is hardly room for colour (tone 98 stays almost white)
+const COLORED_TONE_SHIFT = 3;
+
 /** The colour that marks a variant in the admin's colour dots: "brand" shows the chosen colour itself (its tiles). */
 export function markColor(variant, colors) {
     return variant === 'brand' ? colors.primaryContainer : colors.primary;
@@ -84,16 +121,36 @@ export const HIGH_CONTRAST_LEVEL = 1;
 export const HIGH_MINIMUM = 7;
 
 /**
- * All roles of one variant for a seed colour: { primary: '#…', … }; contrastLevel 0 = standard, 1 = high. With
- * accentFrom the accent (tertiary) roles are the primary ones of that scheme.
+ * All roles of one variant for a seed colour: { primary: '#…', … }; contrastLevel 0 = standard, 1 = high. The accent
+ * (tertiary) roles: with an own accent colour its primary roles in the same scheme (so "brand" shows it exactly),
+ * otherwise with accentFrom the primary ones of that scheme.
  */
-export function scheme(seed, Scheme = SchemeTonalSpot, contrastLevel = 0, accentFrom = null) {
+export function scheme(seed, Scheme = SchemeTonalSpot, contrastLevel = 0, accentFrom = null, accentSeed = null) {
     const roles = schemeRoles(seed, Scheme, contrastLevel);
-    if (accentFrom) {
-        const accent = schemeRoles(seed, accentFrom, contrastLevel);
+    const accent = accentSeed ? schemeRoles(accentSeed, Scheme, contrastLevel)
+        : accentFrom ? schemeRoles(seed, accentFrom, contrastLevel) : null;
+    if (accent) {
         Object.entries(ACCENT_ROLES).forEach(([role, from]) => { roles[role] = accent[from]; });
     }
     return roles;
+}
+
+/** The surface roles of a palette for a background (null for "tinted" — the palette as it is). */
+export function withBackground(colors, seed, background) {
+    if (background === 'tinted') {
+        return null;
+    }
+    const hue = Hct.fromInt(argbFromHex(seed)).hue;
+    const chroma = background === 'white' ? 0 : COLORED_CHROMA;
+    return Object.fromEntries(SURFACE_ROLES.map((role) => {
+        const computed = Hct.fromInt(argbFromHex(colors[role])).tone;
+        // the lowest container stays white (form fields, cards on tiles); "white" makes the page itself pure white
+        const tone = role === 'surfaceContainerLowest' ? 100
+            : background === 'white' ? (role === 'surface' || role === 'surfaceBright' ? 100 : computed)
+                : computed - COLORED_TONE_SHIFT;
+        const shade = Hct.from(hue, chroma, tone);
+        return [role, hexFromArgb(shade.toInt())];
+    }));
 }
 
 function schemeRoles(seed, Scheme, contrastLevel) {
@@ -101,12 +158,22 @@ function schemeRoles(seed, Scheme, contrastLevel) {
     return Object.fromEntries(ROLES.map(role => [role, hexFromArgb(MaterialDynamicColors[role].getArgb(s))]));
 }
 
-/** Every variant for a seed, each also in high contrast: { calm, calmHigh, vivid, vividHigh, brand, brandHigh }. */
-export function palettes(seed) {
-    return Object.fromEntries(VARIANTS.flatMap(({ key, Scheme, accentFrom }) => [
-        [key, scheme(seed, Scheme, 0, accentFrom)],
-        [`${key}High`, scheme(seed, Scheme, HIGH_CONTRAST_LEVEL, accentFrom)],
-    ]));
+/**
+ * Every variant for a seed, each also in high contrast — { calm, calmHigh, vivid, vividHigh, brand, brandHigh } — and
+ * for each the surfaces of the other backgrounds: { 'calm-white': {surface roles}, 'calm-colored': …, … }. With an
+ * accent colour the accent roles come from it.
+ */
+export function palettes(seed, accent = null) {
+    const result = {};
+    for (const { key, Scheme, accentFrom } of VARIANTS) {
+        for (const [name, level] of [[key, 0], [`${key}High`, HIGH_CONTRAST_LEVEL]]) {
+            const colors = scheme(seed, Scheme, level, accentFrom, accent);
+            result[name] = colors;
+            BACKGROUNDS.filter(background => background !== 'tinted')
+                .forEach((background) => { result[`${name}-${background}`] = withBackground(colors, seed, background); });
+        }
+    }
+    return result;
 }
 
 /**
@@ -119,7 +186,14 @@ export function contrastFailures(colors, high = false) {
         .map(([fg, bg, min]) => `${fg} on ${bg} = ${contrast(colors[fg], colors[bg]).toFixed(2)} (needs ${needed(min)})`);
 }
 
-/** Failures of all palettes of a seed (see palettes) — the high ones checked with HIGH_MINIMUM. */
+/**
+ * Failures of all palettes of a seed (see palettes) — the high ones checked with HIGH_MINIMUM, the surfaces of a
+ * background together with the palette they belong to.
+ */
 export function paletteFailures(computed) {
-    return Object.entries(computed).flatMap(([key, colors]) => contrastFailures(colors, key.endsWith('High')));
+    return Object.entries(computed).flatMap(([key, colors]) => {
+        const [base, background] = key.split('-');
+        const merged = background ? { ...computed[base], ...colors } : colors;
+        return contrastFailures(merged, base.endsWith('High')).map(failure => `${key}: ${failure}`);
+    });
 }

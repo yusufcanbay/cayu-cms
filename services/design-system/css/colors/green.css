@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f4f4f4;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e3e3e3;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #e4f6dd;
+    --md-sys-color-surface-dim: #c4d7be;
+    --md-sys-color-surface-bright: #e4f6dd;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #def0d7;
+    --md-sys-color-surface-container: #d8ebd1;
+    --md-sys-color-surface-container-high: #d2e5cc;
+    --md-sys-color-surface-container-highest: #cde0c6;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #04340b;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #a1d39a;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b9b9b9;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f1f1f1;
+        --md-sys-color-surface-container: #e3e3e3;
+        --md-sys-color-surface-container-high: #d5d5d5;
+        --md-sys-color-surface-container-highest: #c7c7c7;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #e4f6dd;
+        --md-sys-color-surface-dim: #a4b69e;
+        --md-sys-color-surface-bright: #e4f6dd;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #dbeed4;
+        --md-sys-color-surface-container: #cde0c6;
+        --md-sys-color-surface-container-high: #bfd2b9;
+        --md-sys-color-surface-container-highest: #b2c4ac;
     }
 }

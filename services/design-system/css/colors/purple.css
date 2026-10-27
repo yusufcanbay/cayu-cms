@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f3f3f3;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e2e2e2;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #ffebfb;
+    --md-sys-color-surface-dim: #e3cae0;
+    --md-sys-color-surface-bright: #ffebfb;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #fde3fa;
+    --md-sys-color-surface-container: #f7def4;
+    --md-sys-color-surface-container-high: #f1d8ee;
+    --md-sys-color-surface-container-highest: #ebd2e8;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #441c49;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #ebb5ed;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b9b9b9;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f1f1f1;
+        --md-sys-color-surface-container: #e2e2e2;
+        --md-sys-color-surface-container-high: #d4d4d4;
+        --md-sys-color-surface-container-highest: #c7c7c7;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #ffebfb;
+        --md-sys-color-surface-dim: #c1aabf;
+        --md-sys-color-surface-bright: #ffebfb;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #fae1f7;
+        --md-sys-color-surface-container: #ebd2e8;
+        --md-sys-color-surface-container-high: #ddc4da;
+        --md-sys-color-surface-container-highest: #cfb7cd;
     }
 }

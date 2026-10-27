@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f3f3f3;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e2e2e2;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #f9f2cb;
+    --md-sys-color-surface-dim: #dad3ad;
+    --md-sys-color-surface-bright: #f9f2cb;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f3ecc5;
+    --md-sys-color-surface-container: #eee6c0;
+    --md-sys-color-surface-container-high: #e8e0bb;
+    --md-sys-color-surface-container-highest: #e2dbb5;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #322d00;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #d4c871;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b9b9b9;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f0f0f0;
+        --md-sys-color-surface-container: #e2e2e2;
+        --md-sys-color-surface-container-high: #d4d4d4;
+        --md-sys-color-surface-container-highest: #c6c6c6;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #f9f2cb;
+        --md-sys-color-surface-dim: #b8b28e;
+        --md-sys-color-surface-bright: #f9f2cb;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f0e9c2;
+        --md-sys-color-surface-container: #e2dbb5;
+        --md-sys-color-surface-container-high: #d4cda8;
+        --md-sys-color-surface-container-highest: #c5bf9b;
     }
 }

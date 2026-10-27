@@ -952,6 +952,12 @@ cayu-sidebar {
     background: var(--cayu-swatch-color);
 }
 
+/* accent "automatic": no colour of its own — an empty dashed dot */
+.cayu-swatch__dot--auto {
+    border: 2px dashed var(--md-sys-color-outline);
+    background: var(--md-sys-color-surface-container-high);
+}
+
 /* Own colour: the dot is the browser's colour picker, shaped like the other dots */
 .cayu-swatch__picker {
     width: 40px;

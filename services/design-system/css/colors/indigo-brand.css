@@ -36,6 +36,28 @@
     --md-sys-color-shadow: #000000;
 }
 
+.cayu-surface-white {
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-surface-dim: #dadada;
+    --md-sys-color-surface-bright: #ffffff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f3f3f3;
+    --md-sys-color-surface-container: #eeeeee;
+    --md-sys-color-surface-container-high: #e8e8e8;
+    --md-sys-color-surface-container-highest: #e2e2e2;
+}
+
+.cayu-surface-colored {
+    --md-sys-color-surface: #f0efff;
+    --md-sys-color-surface-dim: #cfd0e8;
+    --md-sys-color-surface-bright: #f0efff;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #e9e9ff;
+    --md-sys-color-surface-container: #e3e4fd;
+    --md-sys-color-surface-container-high: #dddef7;
+    --md-sys-color-surface-container-highest: #d7d8f0;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --md-sys-color-primary: #001b86;
@@ -72,5 +94,27 @@
         --md-sys-color-inverse-primary: #bac3ff;
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;
+    }
+
+    .cayu-surface-white {
+        --md-sys-color-surface: #ffffff;
+        --md-sys-color-surface-dim: #b9b9b9;
+        --md-sys-color-surface-bright: #ffffff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #f0f0f0;
+        --md-sys-color-surface-container: #e2e2e2;
+        --md-sys-color-surface-container-high: #d4d4d4;
+        --md-sys-color-surface-container-highest: #c6c6c6;
+    }
+
+    .cayu-surface-colored {
+        --md-sys-color-surface: #f0efff;
+        --md-sys-color-surface-dim: #aeafc7;
+        --md-sys-color-surface-bright: #f0efff;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #e5e6ff;
+        --md-sys-color-surface-container: #d7d8f0;
+        --md-sys-color-surface-container-high: #c9cae2;
+        --md-sys-color-surface-container-highest: #bbbcd4;
     }
 }

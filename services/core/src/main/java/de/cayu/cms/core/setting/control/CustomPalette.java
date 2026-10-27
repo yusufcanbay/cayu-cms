@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  * build time — every role a colour, every pair the themes use with enough contrast (WCAG AA, roles and pairs from
  * {@code css/colors/check.json}). So whatever is sent, the website stays readable. The high contrast variants
  * ({@code calmHigh}, {@code vividHigh}, for visitors who ask for it in their system) need 7:1 for every pair; own colours
- * saved before they existed have none and simply keep the standard contrast.
+ * saved before they existed have none and simply keep the standard contrast. Each may come with the surfaces of the
+ * backgrounds "white" and "colored" ({@code "calm-white"}, …), checked together with their palette.
  */
 public final class CustomPalette {
 
@@ -34,7 +35,8 @@ public final class CustomPalette {
     private record Pair(String foreground, String background, double minimum) {
     }
 
-    private record Check(List<String> roles, List<Pair> pairs, double highMinimum) {
+    private record Check(List<String> roles, List<Pair> pairs, double highMinimum, List<String> surfaceRoles,
+                         List<String> backgrounds) {
     }
 
     private CustomPalette() {
@@ -57,13 +59,41 @@ public final class CustomPalette {
             }
             final ObjectNode checked = checked(colors, false);
             result.set(variant, checked);
+            withBackgrounds(palettes, variant, checked, false, result);
             final JsonNode high = palettes.get(variant + HIGH);
             if (high != null && !high.isNull()) {
                 final ObjectNode checkedHigh = checked(high, true);
                 result.set(variant + HIGH, checkedHigh);
+                withBackgrounds(palettes, variant + HIGH, checkedHigh, true, result);
             }
         }
         return result;
+    }
+
+    /**
+     * The surfaces of the other backgrounds ({@code "calm-white": {surface roles}}), each checked together with the
+     * palette it belongs to; missing ones (colours saved before) simply keep the tinted surfaces.
+     */
+    private static void withBackgrounds(final JsonNode palettes, final String key, final ObjectNode palette, final boolean high,
+                                        final ObjectNode result) {
+        for (final String background : CHECK.backgrounds()) {
+            final JsonNode surfaces = palettes.get(key + "-" + background);
+            if (surfaces == null || surfaces.isNull()) {
+                continue;
+            }
+            final ObjectNode normalized = JsonNodeFactory.instance.objectNode();
+            final ObjectNode merged = palette.deepCopy();
+            for (final String role : CHECK.surfaceRoles()) {
+                final String value = surfaces.path(role).asText(null);
+                if (!isColor(value)) {
+                    throw ApiErrors.badRequest("design.invalidColor");
+                }
+                normalized.put(role, value.toLowerCase());
+                merged.put(role, value.toLowerCase());
+            }
+            checkPairs(merged, high);
+            result.set(key + "-" + background, normalized);
+        }
     }
 
     /** One palette: every role a colour, every pair with enough contrast (high contrast: CHECK.highMinimum()). */
@@ -76,13 +106,17 @@ public final class CustomPalette {
             }
             normalized.put(role, value.toLowerCase());
         }
+        checkPairs(normalized, high);
+        return normalized;
+    }
+
+    private static void checkPairs(final ObjectNode colors, final boolean high) {
         for (final Pair pair : CHECK.pairs()) {
             final double minimum = high ? CHECK.highMinimum() : pair.minimum();
-            if (contrast(normalized.get(pair.foreground()).asText(), normalized.get(pair.background()).asText()) < minimum) {
+            if (contrast(colors.get(pair.foreground()).asText(), colors.get(pair.background()).asText()) < minimum) {
                 throw ApiErrors.badRequest("design.lowContrast");
             }
         }
-        return normalized;
     }
 
     /** Whether stored palettes are still fine (else the design falls back to a preset colour). */
@@ -102,23 +136,37 @@ public final class CustomPalette {
     public static String css(final JsonNode palettes, final String variant) {
         final ObjectNode checked = validate(palettes);
         final String key = checked.has(variant) ? variant : VARIANTS.getFirst();
-        final StringBuilder css = new StringBuilder("/* Own colour of the website, Material 3, WCAG AA checked. */\n:root {\n");
-        appendRoles(css, checked.get(key), "    ");
-        css.append("}\n");
+        final StringBuilder css = new StringBuilder("/* Own colour of the website, Material 3, WCAG AA checked. */\n");
+        appendBlock(css, ":root", checked.get(key), CHECK.roles(), "");
+        appendBackgrounds(css, checked, key, "");
         final JsonNode high = checked.get(key + HIGH);
         if (high != null) {
-            css.append("\n@media (prefers-contrast: more) {\n    :root {\n");
-            appendRoles(css, high, "        ");
-            css.append("    }\n}\n");
+            css.append("\n@media (prefers-contrast: more) {\n");
+            appendBlock(css, ":root", high, CHECK.roles(), "    ");
+            appendBackgrounds(css, checked, key + HIGH, "    ");
+            css.append("}\n");
         }
         return css.toString();
     }
 
-    private static void appendRoles(final StringBuilder css, final JsonNode colors, final String indent) {
-        for (final String role : CHECK.roles()) {
-            css.append(indent).append("--md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
+    /** The surfaces of the other backgrounds as classes of {@code <body>}, like the preset palettes. */
+    private static void appendBackgrounds(final StringBuilder css, final ObjectNode checked, final String key, final String indent) {
+        for (final String background : CHECK.backgrounds()) {
+            final JsonNode surfaces = checked.get(key + "-" + background);
+            if (surfaces != null) {
+                appendBlock(css, ".cayu-surface-" + background, surfaces, CHECK.surfaceRoles(), indent);
+            }
+        }
+    }
+
+    private static void appendBlock(final StringBuilder css, final String selector, final JsonNode colors, final List<String> roles,
+                                    final String indent) {
+        css.append(indent).append(selector).append(" {\n");
+        for (final String role : roles) {
+            css.append(indent).append("    --md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
                     .append(colors.get(role).asText()).append(";\n");
         }
+        css.append(indent).append("}\n");
     }
 
     static double contrast(final String a, final String b) {
@@ -147,7 +195,12 @@ public final class CustomPalette {
             json.get("roles").forEach(role -> roles.add(role.asText()));
             final List<Pair> pairs = new ArrayList<>();
             json.get("pairs").forEach(pair -> pairs.add(new Pair(pair.get(0).asText(), pair.get(1).asText(), pair.get(2).asDouble())));
-            return new Check(List.copyOf(roles), List.copyOf(pairs), json.get("highMinimum").asDouble());
+            final List<String> surfaceRoles = new ArrayList<>();
+            json.get("surfaceRoles").forEach(role -> surfaceRoles.add(role.asText()));
+            final List<String> backgrounds = new ArrayList<>();
+            json.get("backgrounds").forEach(background -> backgrounds.add(background.asText()));
+            return new Check(List.copyOf(roles), List.copyOf(pairs), json.get("highMinimum").asDouble(), List.copyOf(surfaceRoles),
+                    List.copyOf(backgrounds));
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -4,7 +4,8 @@
  *   css/colors/<key>.css        "calm"  = M3 Tonal Spot
  *   css/colors/<key>-vivid.css  "vivid" = M3 Vibrant
  *   css/colors/<key>-brand.css  "brand" = M3 Fidelity (the colour itself on tiles, e.g. of a logo)
- * each with the same palette in high contrast (M3 contrast level 1, every pair 7:1) for prefers-contrast: more.
+ * each with the same palette in high contrast (M3 contrast level 1, every pair 7:1) for prefers-contrast: more, and
+ * the surfaces of the backgrounds "white" and "colored" (classes of <body>; "tinted" is the palette as it is).
  * Every palette is checked for WCAG AA contrast of the colour pairs the themes use; a failing palette stops the
  * script (and must not be offered). Also writes css/color-swatches.css: one class per colour and variant for the
  * admin colour picker (no inline styles; the dot shows the primary colour the website really gets), css/colors/index.json (the keys, read by core for the admin) and
@@ -15,32 +16,25 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HIGH_CONTRAST_LEVEL, HIGH_MINIMUM, PAIRS, ROLES, VARIANTS, contrastFailures, cssName, markColor, scheme } from '../js/sitePalette.js';
+import { BACKGROUNDS, HIGH_MINIMUM, PAIRS, ROLES, SITE_COLORS, SURFACE_ROLES, VARIANTS, cssName, markColor, paletteFailures,
+    palettes } from '../js/sitePalette.js';
 
-/*
- * The seed colours of Google's official Material 3 demo (flutter/samples material_3_demo, ColorSeed): M3 Baseline,
- * Indigo, Blue, Teal, Green, Yellow, Orange, Deep Orange, Pink — the 500 shades of the Material colour palette —
- * plus more of that palette that small websites like (red, purple, cyan, amber, lime, brown, blue grey).
- * The keys stay the same as before where a colour stayed (saved designs keep their colour).
+export { SITE_COLORS };
+
+/**
+ * The CSS of one variant: its roles on :root, the high contrast ones for prefers-contrast: more, and the surfaces of
+ * the other backgrounds as classes of <body> (cayu-surface-white, cayu-surface-colored) — the design picks one.
  */
-export const SITE_COLORS = [
-    { key: 'violet',     seed: '#6750a4' },   // M3 Baseline — the Material 3 default
-    { key: 'indigo',     seed: '#3f51b5' },
-    { key: 'blue',       seed: '#2196f3' },
-    { key: 'cyan',       seed: '#00bcd4' },
-    { key: 'teal',       seed: '#009688' },
-    { key: 'green',      seed: '#4caf50' },
-    { key: 'olive',      seed: '#cddc39' },   // Material lime
-    { key: 'yellow',     seed: '#ffeb3b' },
-    { key: 'amber',      seed: '#ffc107' },
-    { key: 'orange',     seed: '#ff9800' },
-    { key: 'deeporange', seed: '#ff5722' },
-    { key: 'red',        seed: '#f44336' },
-    { key: 'pink',       seed: '#e91e63' },
-    { key: 'purple',     seed: '#9c27b0' },
-    { key: 'brown',      seed: '#795548' },
-    { key: 'slate',      seed: '#607d8b' },   // Material blue grey
-];
+function paletteCss(all, variant) {
+    const block = (selector, colors, roles, indent) => `${indent}${selector} {\n`
+        + roles.map(role => `${indent}    ${cssName(role)}: ${colors[role]};`).join('\n') + `\n${indent}}\n`;
+    const backgrounds = BACKGROUNDS.filter(background => background !== 'tinted');
+    const standard = [block(':root', all[variant], ROLES, ''),
+        ...backgrounds.map(background => block(`.cayu-surface-${background}`, all[`${variant}-${background}`], SURFACE_ROLES, ''))];
+    const high = [block(':root', all[`${variant}High`], ROLES, '    '),
+        ...backgrounds.map(background => block(`.cayu-surface-${background}`, all[`${variant}High-${background}`], SURFACE_ROLES, '    '))];
+    return `${standard.join('\n')}\n@media (prefers-contrast: more) {\n${high.join('\n')}}\n`;
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -50,26 +44,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const sketches = [];
     const dots = [];
     for (const { key, seed } of SITE_COLORS) {
-        for (const { key: variant, suffix, name, Scheme, accentFrom } of VARIANTS) {
-            const colors = scheme(seed, Scheme, 0, accentFrom);
+        const all = palettes(seed);
+        failures.push(...paletteFailures(all).map(failure => `${key}: ${failure}`));
+        for (const { key: variant, suffix, name } of VARIANTS) {
+            const colors = all[variant];
             // the admin's colour dot shows the website's real primary colour, each variant with three of its colours
             dots.push(`.cayu-swatch--${key}-${variant} { --cayu-swatch-color: ${markColor(variant, colors)}; }`);
             sketches.push(`.cayu-scheme--${key}-${variant} { --cayu-scheme-1: ${markColor(variant, colors)}; `
                 + `--cayu-scheme-2: ${colors.secondaryContainer}; --cayu-scheme-3: ${colors.tertiaryContainer}; }`);
-            failures.push(...contrastFailures(colors).map(failure => `${key}${suffix}: ${failure}`));
-            // the same palette in high contrast, for visitors who ask for it in their system
-            const high = scheme(seed, Scheme, HIGH_CONTRAST_LEVEL, accentFrom);
-            failures.push(...contrastFailures(high, true).map(failure => `${key}${suffix} (high contrast): ${failure}`));
-            const lines = ROLES.map(role => `    ${cssName(role)}: ${colors[role]};`).join('\n');
-            const highLines = ROLES.map(role => `        ${cssName(role)}: ${high[role]};`).join('\n');
             writeFileSync(join(out, `${key}${suffix}.css`),
                 `/* Generated by scripts/generate-site-colors.mjs — palette "${key}", ${name}, seed ${seed}, WCAG AA checked`
-                + ` (high contrast: every pair ${HIGH_MINIMUM}:1). Do not edit. */\n:root {\n${lines}\n}\n\n`
-                + `@media (prefers-contrast: more) {\n    :root {\n${highLines}\n    }\n}\n`);
+                + ` (high contrast: every pair ${HIGH_MINIMUM}:1). Do not edit. */\n${paletteCss(all, variant)}`);
         }
     }
     writeFileSync(join(out, 'index.json'), JSON.stringify(SITE_COLORS.map(({ key }) => key)) + '\n');
-    writeFileSync(join(out, 'check.json'), JSON.stringify({ roles: ROLES, pairs: PAIRS, highMinimum: HIGH_MINIMUM }) + '\n');
+    writeFileSync(join(out, 'check.json'), JSON.stringify({ roles: ROLES, pairs: PAIRS, highMinimum: HIGH_MINIMUM,
+        surfaceRoles: SURFACE_ROLES, backgrounds: BACKGROUNDS.filter(background => background !== 'tinted') }) + '\n');
     const swatches = [...dots, ...sketches].join('\n');
     writeFileSync(join(here, '..', 'css', 'color-swatches.css'),
         `/* Generated by scripts/generate-site-colors.mjs — colour picker swatches of the admin. Do not edit. */\n${swatches}\n`);

@@ -12,7 +12,9 @@ import java.util.UUID;
  * {@code <key>-vivid.css}) or {@code brand} (Fidelity — the colour itself on tiles, {@code <key>-brand.css}), {@code theme} = one of the themes that come with CaYu (missing: the default one).
  * An own colour: {@code color = "custom"}, {@code customColor} = the chosen colour, {@code customPalettes} = both
  * variants computed from it by the admin ({@code {"calm": {"primary": "#…", …}, "vivid": {…}}}, checked by
- * CustomPalette). They stay stored when another colour is chosen, so the own colour is still there.
+ * CustomPalette). They stay stored when another colour is chosen, so the own colour is still there. With an
+ * {@code accentColor} (a second colour for the accent tiles) the admin computes the palettes of a preset colour the same
+ * way. {@code background} = the pages: {@code tinted} (M3 as computed, default), {@code white} or {@code colored}.
  */
 public record DesignDto(
         @NotNull @Pattern(regexp = "^[a-z]{2,20}$") String color,
@@ -24,9 +26,16 @@ public record DesignDto(
         boolean showName,
         @Pattern(regexp = "^[a-z0-9-]{1,50}$") String theme,
         @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String customColor,
-        JsonNode customPalettes
+        JsonNode customPalettes,
+        @Pattern(regexp = "^(tinted|white|colored)$") String background,
+        @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String accentColor
 ) {
 
     public static final DesignDto DEFAULT = new DesignDto("blue", "calm", "rounded", "roboto", "top", null, true, "klar",
-            null, null);
+            null, null, "tinted", null);
+
+    /** Palettes computed by the admin are in use: an own colour, or a second colour for the accent. */
+    public boolean usesComputedPalettes() {
+        return this.customPalettes != null && ("custom".equals(this.color) || this.accentColor != null);
+    }
 }

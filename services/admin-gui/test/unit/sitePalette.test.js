@@ -1,9 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { HIGH_MINIMUM, PAIRS, contrast, paletteFailures, palettes } from '../../../design-system/js/sitePalette.js';
+import { HIGH_MINIMUM, PAIRS, SURFACE_ROLES, contrast, paletteFailures, palettes } from '../../../design-system/js/sitePalette.js';
 
 describe('sitePalette', () => {
-    it('computesEveryVariantAlsoInHighContrast', () => {
-        expect(Object.keys(palettes('#ddad22')).sort()).toEqual(['brand', 'brandHigh', 'calm', 'calmHigh', 'vivid', 'vividHigh']);
+    it('computesEveryVariantAlsoInHighContrastAndForEveryBackground', () => {
+        const keys = Object.keys(palettes('#ddad22'));
+        expect(keys.filter(key => !key.includes('-')).sort()).toEqual(['brand', 'brandHigh', 'calm', 'calmHigh', 'vivid', 'vividHigh']);
+        expect(keys).toContain('calm-white');
+        expect(keys).toContain('brandHigh-colored');
+    });
+
+    it('whiteBackgroundHasNoColourAndColoredMore', () => {
+        const computed = palettes('#4caf50');
+        expect(Object.keys(computed['calm-white'])).toEqual(SURFACE_ROLES);
+        expect(computed['calm-white'].surface).toBe('#ffffff');
+        // grey: red, green and blue the same
+        const [r, g, b] = [1, 3, 5].map(i => computed['calm-white'].surfaceContainer.slice(i, i + 2));
+        expect(new Set([r, g, b]).size).toBe(1);
+        expect(computed['calm-colored'].surface).not.toBe(computed.calm.surface);
+    });
+
+    it('accentColourGivesTheAccentTiles', () => {
+        const withAccent = palettes('#2196f3', '#ff9800');
+        const without = palettes('#2196f3');
+        expect(withAccent.calm.tertiaryContainer).not.toBe(without.calm.tertiaryContainer);
+        expect(withAccent.calm.primary).toBe(without.calm.primary);
+        // "brand" shows the accent colour itself
+        expect(withAccent.brand.tertiaryContainer).toBe('#ff9800');
+        expect(paletteFailures(withAccent)).toEqual([]);
     });
 
     it('highContrastReachesSevenToOneForEveryPair', () => {

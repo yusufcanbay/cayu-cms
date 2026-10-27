@@ -225,8 +225,8 @@ public class SiteRenderer {
      */
     public String designCss(final DesignDto design) {
         final StringBuilder css;
-        if (CustomPalette.KEY.equals(design.color()) && design.customPalettes() != null) {
-            // an own colour: its checked palette from the design settings
+        if (design.usesComputedPalettes()) {
+            // an own colour or an accent colour: the checked palettes the admin computed
             css = new StringBuilder(CustomPalette.css(design.customPalettes(), design.scheme()));
         } else {
             final String suffix = "calm".equals(design.scheme()) || design.scheme() == null ? "" : "-" + design.scheme();
@@ -417,6 +417,7 @@ public class SiteRenderer {
                 .data("searchHref", this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
                 .data("edit", mode.edit())
                 .data("nav", model.design().nav())
+                .data("surface", model.design().background() != null ? model.design().background() : "tinted")
                 .data("showName", model.design().showName() || logo == null)
                 .data("logo", logo == null ? null : Map.of(
                         "src", this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
