@@ -1000,6 +1000,7 @@ export default {
             unreachable: 'Der Mailserver ist nicht erreichbar. Bitte prüfen Sie Name und Port.',
             tls:         'Die verschlüsselte Verbindung klappt nicht. Bitte prüfen Sie Verschlüsselung und Port (STARTTLS meist 587, SSL/TLS meist 465).',
             rejected:    'Der Mailserver nimmt die Mail nicht an — meist darf die Absender-Adresse über dieses Postfach nicht senden.',
+            closed:      'Der Mailserver hat die Verbindung beendet — meist lehnt er Benutzername oder Passwort ab. Bitte prüfen Sie beides.',
             failed:      'Die Mail ließ sich nicht verschicken. Im Protokoll des Servers steht mehr dazu.',
             noKey:       'Das Passwort kann nicht verschlüsselt werden: CAYU_SESSION_KEY fehlt in der Installation.',
         },

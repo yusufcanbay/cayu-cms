@@ -19,6 +19,8 @@ class MailFailureTest {
         assertThat(MailSender.failureOf(new UnknownHostException("smtp.example.invalid"))).isEqualTo(Failure.UNREACHABLE);
         assertThat(MailSender.failureOf(new SSLHandshakeException("PKIX path building failed"))).isEqualTo(Failure.TLS);
         assertThat(MailSender.failureOf(new IllegalStateException("553 5.7.1 Sender address rejected"))).isEqualTo(Failure.REJECTED);
+        // Mailtrap hangs up on a wrong password instead of answering 535
+        assertThat(MailSender.failureOf(new IllegalStateException("socket was closed unexpected."))).isEqualTo(Failure.CLOSED);
         assertThat(MailSender.failureOf(new IllegalStateException("something else"))).isEqualTo(Failure.FAILED);
     }
 }

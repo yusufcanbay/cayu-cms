@@ -1000,6 +1000,7 @@ export default {
             unreachable: 'The mail server cannot be reached. Please check its name and port.',
             tls:         'The encrypted connection does not work. Please check encryption and port (STARTTLS usually 587, SSL/TLS usually 465).',
             rejected:    'The mail server does not take the mail — usually the sender address may not send over this mailbox.',
+            closed:      'The mail server ended the connection — usually it refuses the user name or password. Please check both.',
             failed:      'The mail could not be sent. The server log says more.',
             noKey:       'The password cannot be encrypted: CAYU_SESSION_KEY is missing in the installation.',
         },

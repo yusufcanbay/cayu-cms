@@ -47,6 +47,8 @@ public class MailSender {
         UNREACHABLE("mail.unreachable"),
         TLS("mail.tls"),
         REJECTED("mail.rejected"),
+        /** The server hung up — some (e.g. Mailtrap) do so instead of answering "wrong password". */
+        CLOSED("mail.closed"),
         FAILED("mail.failed");
 
         private final String code;
@@ -95,6 +97,9 @@ public class MailSender {
             }
             if (text.contains("550") || text.contains("553") || text.contains("554") || text.contains("sender")) {
                 return Failure.REJECTED;
+            }
+            if (text.contains("socket was closed") || text.contains("connection closed") || text.contains("connection reset")) {
+                return Failure.CLOSED;
             }
         }
         return Failure.FAILED;
