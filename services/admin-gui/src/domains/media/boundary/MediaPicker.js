@@ -3,6 +3,7 @@ import { get } from '../../../App.js';
 import { MEDIA_KINDS, loadMedia } from '../control/MediaControl.js';
 import { mediaGrid } from './MediaGrid.js';
 import { dropZone, fileDrop } from './UploadButton.js';
+import { focusInAdmin } from '../../../shared/utils/focus.js';
 
 /**
  * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
@@ -68,7 +69,7 @@ export function pickMedia({ language, kind = 'image' }) {
         `, host);
         document.addEventListener('keydown', onKey);
         draw();
-        host.querySelector('.pf-btn--text').focus();
+        focusInAdmin(host.querySelector('.pf-btn--text'));
         load();
     });
 }

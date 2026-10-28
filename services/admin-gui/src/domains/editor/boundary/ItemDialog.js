@@ -1,5 +1,6 @@
 import { html, render } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
+import { focusInAdmin } from '../../../shared/utils/focus.js';
 
 /**
  * A small dialog with the fields of one list entry clicked in the page (e.g. a row of the opening hours). Changes
@@ -38,6 +39,6 @@ export function itemDialog({ title, renderFields }) {
                 </form>
             </div>`, host);
         draw();
-        host.querySelector('input, select')?.focus();
+        focusInAdmin(host.querySelector('input, select'));
     });
 }

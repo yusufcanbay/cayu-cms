@@ -1,6 +1,7 @@
 import { html, render } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
 import './RichTextField.js';
+import { focusInAdmin } from '../utils/focus.js';
 
 /*
  * The website icons (cards, buttons, menu): the set comes from the server as { groups: { general: [names], … },
@@ -104,9 +105,9 @@ export function iconDialog({ set, current }) {
         const chosen = host.querySelector('.cayu-icon-grid .cayu-icon-choice[aria-pressed="true"]');
         if (chosen) {
             chosen.scrollIntoView({ block: 'center' });
-            chosen.focus();
+            focusInAdmin(chosen);
         } else {
-            host.querySelector('#cayu-icon-search').focus();
+            focusInAdmin(host.querySelector('#cayu-icon-search'));
         }
     });
 }

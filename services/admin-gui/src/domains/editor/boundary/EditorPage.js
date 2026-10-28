@@ -25,6 +25,7 @@ import { formatDateTime } from '../../../shared/utils/dates.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { loadDesign, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
+import { focusInAdmin } from '../../../shared/utils/focus.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -303,7 +304,7 @@ class EditorPage extends BaseElement {
             }
         } else if (action === 'settings') {
             this._set({ panel: 'block', selectedId: blockId });
-            this.querySelector('.cayu-editor__panel h2')?.focus();
+            focusInAdmin(this.querySelector('.cayu-editor__panel h2'));
         } else if (action === 'insert') {
             await this._insert(index + 1);
         } else if (action === 'open-page') {
@@ -329,7 +330,7 @@ class EditorPage extends BaseElement {
         const entry = items.find(item => item.pageId === this.pageId);
         if (entry) {
             this._backToCurrentWith({ panel: 'menu', selectedId: null, menuEdit: { menu, items, entry, pages } });
-            this.querySelector('.cayu-editor__panel h2')?.focus();
+            focusInAdmin(this.querySelector('.cayu-editor__panel h2'));
         }
     }
 

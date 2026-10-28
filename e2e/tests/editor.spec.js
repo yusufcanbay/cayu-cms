@@ -96,6 +96,37 @@ test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browser
     await expect(dialog).toBeHidden();
 });
 
+test('dialogsOpenedInThePageTakeTheFocusSoTheKeyboardWorksInThem', async ({ page: browserPage }) => {
+    // Firefox keeps the focus in the editor frame unless the window takes it back — then Escape and Tab go nowhere
+    const frame = await openEditor(browserPage, { de: { title: 'Fokus' } }, [
+        { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' }, icon: 'stethoscope' }] } },
+        HOURS,
+        { type: 'image', id: 'image', data: {} },
+        { type: 'faq', id: 'faq', data: { items: [{ question: { de: 'Parkplätze?' }, answer: { de: '<p>Ja.</p>' } }] } }]);
+    const focusIsIn = (locator) => locator.evaluate(element => element.contains(document.activeElement));
+    const opened = [
+        [() => frame.locator('.cayu-card__icon').click(), browserPage.getByRole('dialog', { name: 'Symbol wählen' })],
+        [() => frame.locator('[data-cayu-item="days[0]"]').click(), browserPage.getByRole('dialog', { name: 'Öffnungszeit' })],
+        [() => frame.locator('[data-cayu-block="image"]').getByRole('button', { name: 'Bild auswählen' }).click(), browserPage.getByRole('dialog', { name: 'Bild auswählen' })],
+        [async () => {
+            await frame.locator('[data-cayu-entry="items[0]"]').hover();
+            await frame.getByRole('button', { name: 'Frage 1 entfernen' }).click();
+        }, browserPage.getByRole('alertdialog')],
+    ];
+    for (const [open, dialog] of opened) {
+        await open();
+        await expect(dialog).toBeVisible();
+        await expect.poll(() => focusIsIn(dialog)).toBe(true);
+        await browserPage.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+    }
+
+    // the settings of a component beside the page: the focus goes to their heading
+    await frame.locator('[data-cayu-block="cards"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
+    await expect(browserPage.locator('.cayu-editor__panel h2')).toBeFocused();
+});
+
 test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO, HOURS]);
 

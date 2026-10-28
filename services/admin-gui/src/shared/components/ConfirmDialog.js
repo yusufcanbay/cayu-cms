@@ -1,5 +1,6 @@
 import { html, render } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
+import { focusInAdmin } from '../utils/focus.js';
 
 /**
  * Modal yes/no question. Resolves true on confirm. Escape and the scrim cancel; focus goes to the cancel
@@ -36,6 +37,6 @@ export function confirmDialog({ title, text, confirmLabel, danger = false }) {
                 </div>
             </div>
         `, host);
-        host.querySelector('[data-cancel]').focus();
+        focusInAdmin(host.querySelector('[data-cancel]'));
     });
 }

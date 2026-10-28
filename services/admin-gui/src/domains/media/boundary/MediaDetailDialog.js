@@ -4,6 +4,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
 import { deleteMedia, isImage, isVideo, mediaUrl, updateMedia } from '../control/MediaControl.js';
+import { focusInAdmin } from '../../../shared/utils/focus.js';
 
 function viewLabel(view) {
     const language = baseLanguage(view).toUpperCase();
@@ -100,6 +101,6 @@ export function mediaDetailDialog(media, views) {
         `, host);
         document.addEventListener('keydown', onKey);
         draw();
-        host.querySelector('#cayu-media-name').focus();
+        focusInAdmin(host.querySelector('#cayu-media-name'));
     });
 }

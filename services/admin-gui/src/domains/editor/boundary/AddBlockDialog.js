@@ -2,6 +2,7 @@ import { html, render } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { componentSketch } from './ComponentSketch.js';
 import { groupedSchemas } from '../control/ComponentGroups.js';
+import { focusInAdmin } from '../../../shared/utils/focus.js';
 
 /**
  * Choice of a component to insert — by group, every choice with a sketch of how it looks. Resolves the component type,
@@ -53,8 +54,6 @@ export function addBlockDialog(schemas) {
                 </div>
             </div>
         `, host);
-        // opened from the editor frame: Firefox keeps the focus in the frame unless the window takes it back first
-        window.focus();
-        host.querySelector('.cayu-add-block__choice')?.focus();
+        focusInAdmin(host.querySelector('.cayu-add-block__choice'));
     });
 }

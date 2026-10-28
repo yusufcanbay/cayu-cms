@@ -1,5 +1,6 @@
 import { html, render } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
+import { focusInAdmin } from '../utils/focus.js';
 
 /**
  * Modal with one text input. Resolves the trimmed value, or null when cancelled.
@@ -44,7 +45,7 @@ export function promptDialog({ title, label, hint = '', value = '', confirmLabel
                 </form>
             </div>
         `, host);
-        host.querySelector('input').focus();
+        focusInAdmin(host.querySelector('input'));
     });
 }
 
