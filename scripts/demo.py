@@ -76,6 +76,16 @@ def page(slug, translations, blocks, kind="PAGE", post_date=None):
     return saved["id"]
 
 
+def link_to(slug, title):
+    """A link to a page of the demo: "page:<id>" — the website puts in the page's address in each language, and it
+    follows a new address. A page not there yet is created empty first; page() fills it later."""
+    existing = [p for p in call("GET", "/api/admin/pages?type=PAGE") if p["translations"].get("de", {}).get("slug") == slug]
+    if not existing:
+        existing = [call("POST", "/api/admin/pages", {"type": "PAGE", "translations": {"de": {"slug": slug, "title": title}},
+                                                      "content": {"blocks": []}})]
+    return "page:" + existing[0]["id"]
+
+
 MEDIA_DIR = os.path.join(os.path.dirname(__file__), "demo-media")
 MAP_ADDRESS = "Pariser Platz, 10117 Berlin"
 
@@ -222,7 +232,7 @@ def main():
                  "text": t("Check-up ab 35, Krebsvorsorge und Hautkrebs-Screening.",
                            "Check-up from 35, cancer screening and skin cancer screening.",
                            "Wir schauen, ob Sie gesund sind."),
-                 "link": "/leistungen/", "linkLabel": t("Mehr zur Vorsorge", "More about check-ups", "Mehr lesen")},
+                 "link": link_to("leistungen", "Leistungen"), "linkLabel": t("Mehr zur Vorsorge", "More about check-ups", "Mehr lesen")},
                 {"icon": "first-aid-kit", "title": t("Impfungen", "Vaccinations", "Impfen"),
                  "text": t("Alle Standardimpfungen sowie Reiseimpfungen.",
                            "All standard and travel vaccinations.",
@@ -255,7 +265,7 @@ def main():
             "<ul><li>Check-up ab 35</li><li>Krebsvorsorge</li><li>Hautkrebs-Screening</li></ul>",
             "<ul><li>Check-up from 35</li><li>Cancer screening</li><li>Skin cancer screening</li></ul>")}},
         {"type": "button", "id": "to-contact", "data": {"label": t("Termin vereinbaren", "Make an appointment"),
-                                                         "link": "/kontakt/"}},
+                                                         "link": link_to("kontakt", "Kontakt")}},
         {"type": "divider", "id": "line"},
         {"type": "faq", "id": "faq", "data": {
             "heading": t("Häufige Fragen", "Frequently asked questions"),
