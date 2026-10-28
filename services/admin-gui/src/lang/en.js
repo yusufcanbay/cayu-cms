@@ -154,6 +154,8 @@ export default {
                 add: 'Add a card', removeTitle: 'Remove the card?', removeText: 'Title, text, image and link of the card are removed in every language.' },
             team: { up: 'Move person {{number}} earlier', down: 'Move person {{number}} later', remove: 'Remove person {{number}}',
                 add: 'Add a person', removeTitle: 'Remove the person?', removeText: 'Name, photo and texts of the person are removed in every language.' },
+            gallery: { up: 'Move picture {{number}} earlier', down: 'Move picture {{number}} later', remove: 'Remove picture {{number}}',
+                add: 'Add a picture', removeTitle: 'Remove the picture?', removeText: 'The picture is taken out of the gallery — it stays in the media library.' },
             removeConfirm: 'Remove',
         },
         site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page' },

@@ -234,23 +234,64 @@ test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
 });
 
 test('sidePanelChangesListEntriesAndAddsThem', async ({ page: browserPage }) => {
-    // lists without their own way in the page (the pictures of a gallery) keep their entries in the side panel
-    const gallery = { type: 'gallery', id: 'gallery', data: { images: [{}] } };
-    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [gallery]);
+    // lists without their own way in the page (the changing pictures behind a hero) keep their entries in the side panel
+    const hero = { type: 'hero', id: 'hero', data: { heading: { de: 'Hallo' }, slides: [{}] } };
+    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [hero]);
 
-    await frame.locator('[data-cayu-block="gallery"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Galerie' }).click();
+    await frame.locator('[data-cayu-block="hero"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Hero' }).click();
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
-    await expect(panel.getByRole('heading', { name: 'Galerie' })).toBeVisible();
+    const slides = panel.locator('fieldset.cayu-panel__list');
+    await expect(slides).toHaveCount(1);
 
-    await panel.getByRole('textbox', { name: /^Bildbeschreibung/ }).fill('Wartezimmer');
-    await panel.getByRole('textbox', { name: /^Bildbeschreibung/ }).blur();
+    await slides.getByRole('textbox', { name: /^Bildbeschreibung/ }).fill('Wartezimmer');
+    await slides.getByRole('textbox', { name: /^Bildbeschreibung/ }).blur();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks[0].data.images[0].alt).toEqual({ de: 'Wartezimmer' });
+    expect((await loadPage(page.id)).content.blocks[0].data.slides[0].alt).toEqual({ de: 'Wartezimmer' });
 
-    await panel.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
+    await slides.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks[0].data.images).toHaveLength(2);
+    expect((await loadPage(page.id)).content.blocks[0].data.slides).toHaveLength(2);
+});
+
+test('galleryPicturesAreAddedMovedAndRemovedRightInThePage', async ({ page: browserPage }) => {
+    const secondName = uniqueSlug('e2e-galerie-2');
+    const first = await uploadMedia(`${uniqueSlug('e2e-galerie-1')}.png`, png(600, 400, [200, 80, 80]), { de: 'Rot' });
+    const second = await uploadMedia(`${secondName}.png`, png(600, 400, [80, 80, 200]), { de: 'Blau' });
+    try {
+        const frame = await openEditor(browserPage, { de: { title: 'Galerie' } }, [
+            { type: 'gallery', id: 'gallery', data: { images: [{ image: first.id }] } }]);
+        const images = async () => (await loadPage(page.id)).content.blocks[0].data.images.map(item => item.image);
+        const gallery = frame.locator('[data-cayu-block="gallery"]');
+
+        // a new picture is chosen right away — then its caption can be typed
+        await gallery.getByRole('button', { name: 'Bild hinzufügen' }).click();
+        const picker = browserPage.getByRole('dialog', { name: 'Bild auswählen' });
+        await picker.getByRole('button', { name: new RegExp(secondName) }).click();
+        await expect.poll(images).toEqual([first.id, second.id]);
+        await expect(gallery.getByRole('textbox', { name: 'Bildunterschrift' }).nth(1)).toBeFocused();
+
+        // cancelled: no empty picture
+        await gallery.getByRole('button', { name: 'Bild hinzufügen' }).click();
+        await browserPage.keyboard.press('Escape');
+        await expect(picker).toBeHidden();
+        expect(await images()).toEqual([first.id, second.id]);
+
+        await gallery.locator('[data-cayu-entry="images[1]"]').hover();
+        await gallery.getByRole('button', { name: 'Bild 2 nach vorn' }).click();
+        await expect.poll(images).toEqual([second.id, first.id]);
+
+        await gallery.locator('[data-cayu-entry="images[1]"]').hover();
+        await gallery.getByRole('button', { name: 'Bild 2 entfernen' }).click();
+        await expect(browserPage.getByRole('alertdialog', { name: 'Bild entfernen?' })).toBeVisible();
+        await browserPage.getByRole('alertdialog').getByRole('button', { name: 'Entfernen' }).click();
+        await expect.poll(images).toEqual([second.id]);
+    } finally {
+        await deletePage(page.id);
+        page = null;
+        await deleteMedia(first.id);
+        await deleteMedia(second.id);
+    }
 });
 
 test('peopleAndCardsAreAddedMovedAndRemovedRightInThePage', async ({ page: browserPage }) => {

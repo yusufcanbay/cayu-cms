@@ -4,7 +4,7 @@ import { attachResize } from './ResizeHandle.js';
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /** Components whose entries stand side by side: their arrows point left and right. */
-const SIDE_BY_SIDE = new Set(['cards', 'team']);
+const SIDE_BY_SIDE = new Set(['cards', 'team', 'gallery']);
 
 /*
  * Makes the preview inside the iframe editable. The iframe shows the real theme output with markers
@@ -294,7 +294,7 @@ export class FrameEditor {
         entry.classList.add('cayu-edit-entry');
         const tools = this.doc.createElement('span');
         tools.className = 'cayu-edit-entry__tools';
-        // side by side (cards, team): earlier is to the left, later to the right
+        // side by side (cards, team, gallery): earlier is to the left, later to the right
         const sideBySide = SIDE_BY_SIDE.has(block.type);
         for (const [action, iconName, enabled] of [['entry-up', sideBySide ? 'arrow-left' : 'arrow-up', index > 0],
             ['entry-down', sideBySide ? 'arrow-right' : 'arrow-down', index < count - 1], ['entry-remove', 'x', true]]) {

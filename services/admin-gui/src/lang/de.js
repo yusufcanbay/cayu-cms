@@ -154,6 +154,8 @@ export default {
                 add: 'Kachel hinzufügen', removeTitle: 'Kachel entfernen?', removeText: 'Titel, Text, Bild und Link der Kachel werden in allen Sprachen entfernt.' },
             team: { up: 'Person {{number}} nach vorn', down: 'Person {{number}} nach hinten', remove: 'Person {{number}} entfernen',
                 add: 'Person hinzufügen', removeTitle: 'Person entfernen?', removeText: 'Name, Foto und Texte der Person werden in allen Sprachen entfernt.' },
+            gallery: { up: 'Bild {{number}} nach vorn', down: 'Bild {{number}} nach hinten', remove: 'Bild {{number}} entfernen',
+                add: 'Bild hinzufügen', removeTitle: 'Bild entfernen?', removeText: 'Das Bild wird aus der Galerie genommen — in der Medienverwaltung bleibt es.' },
             removeConfirm: 'Entfernen',
         },
         site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten' },

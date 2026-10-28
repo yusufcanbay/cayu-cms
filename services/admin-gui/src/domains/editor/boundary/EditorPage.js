@@ -739,7 +739,12 @@ class EditorPage extends BaseElement {
     async _changeEntry(block, action, path) {
         block.data = block.data ?? {};
         if (action === 'entry-add') {
-            block.data[path] = [...(block.data[path] ?? []), {}];
+            // an entry that is nothing without its picture (gallery): the picture is chosen first
+            const entry = await this._newEntry(block, path);
+            if (!entry) {
+                return;
+            }
+            block.data[path] = [...(block.data[path] ?? []), entry];
             await this._saveAndRefresh();
             this.frameEditor?.focusEntry(block.id, `${path}[${block.data[path].length - 1}]`);
             return;
@@ -761,6 +766,23 @@ class EditorPage extends BaseElement {
             entries.splice(to, 0, entries.splice(index, 1)[0]);
         }
         await this._saveAndRefresh();
+    }
+
+    /** A new entry of a list: empty — or, when it needs a picture, with the one chosen (null when cancelled). */
+    async _newEntry(block, list) {
+        const fields = this.state.schemas[block.type].fields[list].fields ?? {};
+        const picture = Object.entries(fields).find(([, field]) => field.kind === 'media' && field.required);
+        if (!picture) {
+            return {};
+        }
+        const [name, field] = picture;
+        const mediaId = await pickMedia({ language: this.state.site.defaultLanguage, kind: field.accept ?? 'image' });
+        if (!mediaId) {
+            return null;
+        }
+        // names of newly uploaded media for the side panel
+        this.state.media = await loadMedia();
+        return { [name]: mediaId };
     }
 
     /**

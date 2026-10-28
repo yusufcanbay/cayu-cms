@@ -7,7 +7,7 @@
     <ul class="cayu-gallery cayu-gallery--{options.columns}" role="list">
 {#for item in data.images.orEmpty}
 {#let caption=item.caption.or('').tr(view)}
-      <li class="cayu-gallery__item">
+      <li class="cayu-gallery__item"{edit.entry('images', item_index)}>
         <figure class="cayu-gallery__figure">
 {#if item.image}
           <a class="cayu-gallery__link" href="{item.image.src}"{#if !item.image.alt} aria-label="{site:openImage}"{/if}><picture>{#if item.image.webp}<source type="image/webp" srcset="{item.image.webp}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw">{/if}<img class="cayu-gallery__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('images', item_index, 'image')}></picture></a>
@@ -22,6 +22,10 @@
 {/let}
 {/for}
     </ul>
+{! in the editor: another picture, chosen right away !}
+{#if edit.active}
+    <p{edit.entryAdd('images')}></p>
+{/if}
   </div>
 </section>
 {/let}
