@@ -6,9 +6,11 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { languageName, pageTitle } from '../../../shared/utils/views.js';
 import { loadPages } from '../../pages/control/PageControl.js';
 import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '../control/SettingsControl.js';
+import './MailSettings.js';
 
 /**
- * Website settings: name, languages (default, further ones, easy language) and home page.
+ * Website settings: name, languages (default, further ones, easy language) and home page — and, apart from them, the
+ * mail server of the forms and the export.
  */
 class SettingsPage extends BaseElement {
     constructor() {
@@ -79,7 +81,7 @@ class SettingsPage extends BaseElement {
             return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
         }
         return html`
-            <form class="pf-page pf-page--narrow" @submit="${(e) => this._save(e)}">
+            <div class="pf-page pf-page--narrow">
                 <div class="pf-page__header">
                     <div class="pf-page__heading">
                         <h1 class="pf-page__title">${get('settings.title')}</h1>
@@ -88,6 +90,7 @@ class SettingsPage extends BaseElement {
                 </div>
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                <form class="cayu-settings__form" @submit="${(e) => this._save(e)}">
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-site">
                     <h2 class="pf-section__title" id="cayu-settings-site">${get('settings.website')}</h2>
@@ -145,8 +148,11 @@ class SettingsPage extends BaseElement {
                 <div class="pf-page__footer-actions">
                     <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('common.save')}</button>
                 </div>
+                </form>
 
-                <!-- not part of the settings above: a plain download, nothing is saved -->
+                <!-- own forms, apart from the settings above: the mail server (saved on its own), the export (a download) -->
+                <cayu-mail-settings></cayu-mail-settings>
+
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">
                     <h2 class="pf-section__title" id="cayu-settings-export">${get('settings.export.title')}</h2>
                     <p class="pf-section__subtitle" id="cayu-settings-export-hint">${get('settings.export.hint')}</p>
@@ -156,7 +162,7 @@ class SettingsPage extends BaseElement {
                         </a>
                     </div>
                 </section>
-            </form>
+            </div>
         `;
     }
 }

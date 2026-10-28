@@ -58,6 +58,7 @@ Stand: 2026-10-24
 - [x] Spam-Schutz ohne Captcha-Dienst: Honeypot, Origin-Prüfung, Rate-Limit pro IP und Formular (ohne Zeitprüfung, s. §10)
 - [x] Docker Compose: Caddy + core + PostgreSQL, Sicherheits-Header, Admin nur aus privaten Netzen (lokal getestet)
 - [x] Ein-Befehl-Installation für Server (`scripts/install.sh`: HTTPS über Let's Encrypt, SMTP, Schlüssel, Admin-Zugriff schaltbar)
+- [x] Mailserver der Formulare in der Verwaltung einstellbar (Passwort versiegelt, Test-Mail vor dem Speichern, ohne Neustart)
 - [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain)
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen

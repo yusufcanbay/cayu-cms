@@ -8,6 +8,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
+import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.entity.Media;
@@ -149,7 +150,10 @@ public class ExportService {
         root.put("version", FORMAT_VERSION);
         root.put("exportedAt", Instant.now().toString());
         final ObjectNode settings = root.putObject("settings");
-        data.settings().forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
+        // the mail server stays out: its access belongs to this installation, not to the content
+        data.settings().stream()
+                .filter(setting -> !MailSettingsService.KEY.equals(setting.getKey()))
+                .forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
         final ArrayNode pages = root.putArray("pages");
         for (final Page page : data.pages()) {
             final ObjectNode node = pages.addObject();

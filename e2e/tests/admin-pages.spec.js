@@ -90,7 +90,7 @@ test('adminLanguageCanBeSwitchedToEnglish', async ({ page }) => {
 test('successMessageIsClosedOrGoesAfterAWhileButNotWhileItIsRead', async ({ page }) => {
     await page.clock.install();
     await page.goto('/admin/settings');
-    const save = page.getByRole('button', { name: 'Speichern' });
+    const save = page.locator('form.cayu-settings__form').getByRole('button', { name: 'Speichern' });
     const message = page.getByRole('status').filter({ hasText: 'Die Einstellungen sind gespeichert.' });
 
     // closed by hand

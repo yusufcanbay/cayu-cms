@@ -60,6 +60,9 @@ export const createUser = (name, role) => call('POST', '/api/admin/users', { nam
 
 export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);
 
+/** Back to the mail server of the installation (the settings test changes it). */
+export const resetMailServer = () => call('DELETE', '/api/admin/settings/mail');
+
 export const createForm = (form) => call('POST', '/api/admin/forms', form);
 
 export const deleteForm = (id) => call('DELETE', `/api/admin/forms/${id}`);

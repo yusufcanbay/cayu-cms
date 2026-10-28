@@ -41,6 +41,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `design` | Logo, Farben, Schrift, gewählte Vorlage → erzeugt `tokens.css` der Website |
 | `publish` | Generator: rendert alle Seiten mit Qute nach `site/`, Sitemap, robots.txt |
 | `form` | Formulare (Admin), öffentlicher Endpunkt `POST /api/form/{id}` → Mail, alle Prüfungen aus concept.md §10 |
+| `mail` | Mailserver der Formulare: in der Verwaltung einstellbar (`/api/admin/settings/mail`, nur Admins), sonst der der Installation (`CAYU_SMTP_*`) |
 | `auth` | Login mit Passkeys (WebAuthn), Einladungen, Rollen ADMIN/EDITOR, Admin-Token für Skripte |
 | `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
 | `backup` | Export/Import als Archiv |
@@ -151,7 +152,7 @@ PageRevision    id, pageId, reason(SAVED|PUBLISHED|RESTORED), translations(jsonb
 Media           id, fileName, mimeType, sizeBytes, width, height, altTexts(jsonb pro Ansicht), variants(jsonb)
 MenuItem        id, menu(MAIN|FOOTER), labels(jsonb pro Ansicht), pageId|url (genau eins, DB-Check), icon, position,
                 parentId (Unterpunkt; API: flache Liste mit sub=true; ON DELETE SET NULL → wird Hauptpunkt)
-SiteSetting     key, value(jsonb)        → site, homePage, später Logo, Farben, Vorlage, Impressum, Mail-Ziel
+SiteSetting     key, value(jsonb)        → site, homePage, design, mail (Mailserver, Passwort versiegelt), …
 User            id, name, email, role
 Passkey         id, userId, credentialId, publicKey, signCount
 AuditEvent      id, action, entityType, entityId, label, userId, occurredAt — nur Ereignisse, keine Inhalte; label = Name zur Zeit
@@ -562,3 +563,18 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 | admin-gui (dev) | 3090 |
 
 Bewusst andere Ports als Praxisflow (8080/8081/3000/3001), damit beide parallel laufen.
+
+## E-Mail-Versand (Mailserver der Formulare)
+
+- Eingestellt in der Verwaltung unter **Einstellungen → E-Mail-Versand** (nur Admins): Server, Verschlüsselung
+  (nur STARTTLS oder SSL/TLS — nie unverschlüsselt), Port, Benutzer, Passwort, Absender. Gilt sofort, ohne Neustart:
+  jede Mail baut ihren Vert.x-`MailClient` aus der Einstellung (`MailSender`); Zertifikat muss zum Servernamen passen.
+- Ohne eigene Einstellung gilt der Mailserver der Installation (`CAYU_SMTP_*` aus `install.sh`, Quarkus-Mailer) —
+  „Einstellung der Installation verwenden“ führt dorthin zurück.
+- Das Passwort wird mit AES-GCM versiegelt gespeichert (`SecretBox`), Schlüssel abgeleitet aus `CAYU_SESSION_KEY`;
+  die Verwaltung bekommt es nie zurück („gespeichert — leer lassen, um es zu behalten“). Ein neuer Schlüssel macht es
+  unlesbar → es wird neu eingegeben. Ohne Schlüssel (Produktion) wird kein Passwort gespeichert (`mail.noKey`).
+- **Test-Mail** mit den eingegebenen Werten, schon vor dem Speichern; Fehler als verständliche Meldung
+  (Anmeldung abgelehnt, nicht erreichbar, Verschlüsselung, Absender abgelehnt), Details nur im Log.
+- **Testbetrieb** (`CAYU_MAIL_MOCK=true`, lokal): Mails — auch Test-Mails — nur ins Log, egal was eingestellt ist.
+- Der Export (ZIP) enthält die Mail-Einstellung nicht: Zugänge gehören zur Installation, nicht zu den Inhalten.

@@ -91,7 +91,8 @@ fi
 # 3) Mail server for the forms
 say ""
 say "Formulare schicken Mails über einen Mailserver (SMTP), z. B. den deines E-Mail-Anbieters."
-say "Leer lassen = später eintragen (bis dahin melden Formulare „hat nicht geklappt“)."
+say "Leer lassen = später eintragen — auch jederzeit in der Verwaltung unter Einstellungen → E-Mail-Versand"
+say "(bis dahin melden Formulare „hat nicht geklappt“)."
 ask CAYU_SMTP_HOST "SMTP-Server (z. B. smtp.example.de)" ""
 if [ -z "$CAYU_SMTP_HOST" ] || [ "$CAYU_SMTP_HOST" = "-" ]; then
     CAYU_SMTP_HOST="localhost"

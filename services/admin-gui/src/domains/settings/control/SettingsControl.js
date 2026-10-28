@@ -1,4 +1,4 @@
-import { get, put } from '../../../shared/services/Action.js';
+import { get, post, put, remove } from '../../../shared/services/Action.js';
 
 export const loadSite          = ()      => get('/api/admin/settings/site').then(r => r.data);
 export const saveSite          = (site)  => put('/api/admin/settings/site', site).then(r => r.data);
@@ -9,3 +9,7 @@ export const loadDesign        = ()       => get('/api/admin/settings/design').t
 export const saveDesign        = (design) => put('/api/admin/settings/design', design).then(r => r.data);
 export const loadColors        = ()       => get('/api/admin/settings/design/colors').then(r => r.data);
 export const loadThemes        = ()       => get('/api/admin/settings/design/themes').then(r => r.data);
+export const loadMail          = ()       => get('/api/admin/settings/mail').then(r => r.data);
+export const saveMail          = (mail)   => put('/api/admin/settings/mail', mail).then(r => r.data);
+export const resetMail         = ()       => remove('/api/admin/settings/mail').then(r => r.data);
+export const testMail          = (test)   => post('/api/admin/settings/mail/test', test).then(r => r.data);

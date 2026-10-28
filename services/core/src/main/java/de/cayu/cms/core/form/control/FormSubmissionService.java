@@ -1,6 +1,7 @@
 package de.cayu.cms.core.form.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
@@ -9,7 +10,6 @@ import de.cayu.cms.core.setting.control.SiteLanguages;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.quarkus.mailer.Mail;
-import io.quarkus.mailer.reactive.ReactiveMailer;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -52,7 +52,7 @@ public class FormSubmissionService {
     RateLimiter rateLimiter;
 
     @Inject
-    ReactiveMailer mailer;
+    MailSender mailSender;
 
     @Inject
     SiteConfig siteConfig;
@@ -74,7 +74,7 @@ public class FormSubmissionService {
                     if (checked != null) {
                         return this.done(formId, checked);
                     }
-                    return this.mailer.send(this.mail(form, params, languages.defaultLanguage(), siteName))
+                    return this.mailSender.send(this.mail(form, params, languages.defaultLanguage(), siteName))
                             .map(ignored -> Outcome.SENT)
                             .onFailure().recoverWithItem(e -> {
                                 Log.errorf("form %s: mail could not be sent: %s", formId, e.getMessage());

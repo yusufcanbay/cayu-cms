@@ -166,6 +166,12 @@ public interface SiteMessages {
     String mailFooter(String site);
 
     @Message
+    String mailTestSubject(String site);
+
+    @Message
+    String mailTestText(String site);
+
+    @Message
     String search();
 
     @Message

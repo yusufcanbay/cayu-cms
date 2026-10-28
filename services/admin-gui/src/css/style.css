@@ -2322,3 +2322,26 @@ cayu-sidebar {
     margin-inline: auto;
     box-shadow: var(--md-sys-elevation-level3);
 }
+
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+
+/* the settings of the website as one form, the mail server and the export below on their own */
+.cayu-settings__form,
+.cayu-mail-settings__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-6);
+}
+
+.cayu-mail-settings__form {
+    gap: var(--pf-space-4);
+}
+
+/* the test mail: below the saved settings, set apart */
+.cayu-mail-settings__test {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+    padding-top: var(--pf-space-4);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+}

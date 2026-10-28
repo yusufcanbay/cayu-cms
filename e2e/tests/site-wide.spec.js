@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { deleteMedia, deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
+import { deleteMedia, deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 
@@ -61,7 +61,7 @@ test('websiteNameAndLanguagesAreChanged', async ({ page, request }) => {
         await page.getByLabel('Name der Website').fill('Praxis am Markt');
         await page.getByRole('checkbox', { name: 'Français' }).check();
         await page.getByRole('checkbox', { name: 'Leichte Sprache (Deutsch)' }).uncheck();
-        await page.getByRole('button', { name: 'Speichern' }).click();
+        await page.locator('form.cayu-settings__form').getByRole('button', { name: 'Speichern' }).click();
         await expect(page.getByText('Die Einstellungen sind gespeichert.')).toBeVisible();
 
         const site = await loadSite();
@@ -363,6 +363,39 @@ test('labelOfThePagesMenuEntryIsTypedRightInTheMenu', async ({ page }) => {
     } finally {
         await saveMenu('MAIN', before);
         await saveDesign(design);
+    }
+});
+
+test('mailServerIsTestedBeforeSavingAndResetInTheSettings', async ({ page }) => {
+    // the local Docker runs in test mode: nothing goes out. Ends with the mail server of the installation again.
+    try {
+        await page.goto('/admin/settings');
+        const section = page.getByRole('region', { name: 'E-Mail-Versand' });
+        await expect(section.getByText(/^Testbetrieb: Mails werden nur ins Protokoll/)).toBeVisible();
+        await section.getByLabel('Mailserver (SMTP)').fill('smtp.example.org');
+        // SSL/TLS: the usual port comes along
+        await section.getByLabel('Verschlüsselung').selectOption('tls');
+        await expect(section.getByLabel('Port', { exact: true })).toHaveValue('465');
+        await section.getByLabel('Benutzername').fill('praxis@example.org');
+        await section.getByLabel('Passwort', { exact: true }).fill('Geheim-123!');
+        await section.getByLabel('Absender-Adresse').fill('website@example.org');
+
+        // a test mail with what is typed — before saving
+        await section.getByLabel('Test-Mail an').fill('praxis@example.org');
+        await section.getByRole('button', { name: 'Test-Mail senden' }).click();
+        await expect(section.getByText('Testbetrieb: Die Test-Mail an praxis@example.org steht nur im Protokoll des Servers.')).toBeVisible();
+
+        await section.getByRole('button', { name: 'Speichern' }).click();
+        await expect(section.getByText('Der Mailserver ist gespeichert — Formulare nutzen ihn ab sofort.')).toBeVisible();
+        // the password is never shown again
+        await expect(section.getByLabel('Passwort', { exact: true })).toHaveValue('');
+        await expect(section.getByText('Gespeichert (verschlüsselt). Leer lassen, um es zu behalten.')).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        await section.getByRole('button', { name: 'Einstellung der Installation verwenden' }).click();
+        await expect(section.getByText('Es gilt wieder der Mailserver der Installation.')).toBeVisible();
+    } finally {
+        await resetMailServer();
     }
 });
 
