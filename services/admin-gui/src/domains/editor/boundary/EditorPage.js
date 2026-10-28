@@ -323,6 +323,10 @@ class EditorPage extends BaseElement {
             await this._openPage(path);
         } else if (action === 'menu-entry') {
             await this._openMenuEntry(blockId);
+        } else if (action === 'edit-form') {
+            // this page saved first; the form builder leads back here
+            await this._saveNow();
+            Router.go(`/admin/forms/${path}?page=${this.pageId}`);
         } else if (action === 'menu-entry-quiet') {
             await this._openMenuEntry(blockId, false);
         } else if (action === 'post') {

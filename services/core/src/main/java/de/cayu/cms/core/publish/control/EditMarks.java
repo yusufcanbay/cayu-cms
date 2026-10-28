@@ -102,6 +102,11 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;
     }
 
+    /** The place below a form shown in the page: in the editor a button opens that form in the form builder. */
+    public RawString formEdit(final String formId) {
+        return this.active ? new RawString(" data-cayu-form-edit=\"" + formId + "\"") : NONE;
+    }
+
     /** A menu (MAIN, FOOTER): the editor edits the entry of the open page in it beside the page. */
     public RawString menu(final String menu) {
         return this.active ? new RawString(" data-cayu-menu=\"" + menu + "\"") : NONE;

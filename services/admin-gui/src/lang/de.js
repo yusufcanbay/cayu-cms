@@ -108,6 +108,7 @@ export default {
         delete: {
             title:   'Seite löschen?',
             text:    '„{{title}}“ wird mit allen Sprachen und Versionen gelöscht und von der Website genommen.',
+            linked:  'Achtung: Von {{pages}} führen Knöpfe oder Links hierher — sie funktionieren danach nicht mehr.',
             confirm: 'Löschen',
             done:    '„{{title}}“ ist gelöscht.',
         },
@@ -261,6 +262,7 @@ export default {
         deleteTitle:     'Komponente löschen?',
         deleteText:      '„{{name}}“ wird mit den Texten in allen Sprachen von dieser Seite entfernt.',
         chooseForm:      'Formular auswählen',
+        editForm:        'Formular bearbeiten',
         noForms:         'Noch keine Formulare — legen Sie unter „Formulare“ eines an.',
         changeImage:     'Bild ändern',
         chooseMedia:     { image: 'Bild auswählen', video: 'Video auswählen', captions: 'Untertitel auswählen', map: 'Landkarte aus Adresse erstellen' },
@@ -860,6 +862,7 @@ export default {
         empty:          'Noch keine Formulare.',
         summary:        '{{count}} Felder · an {{recipient}}',
         back:           'Zurück zu den Formularen',
+        backToPage:     'Zurück zur Seite',
         defaultName:    'Kontakt',
         defaultFields:  { name: 'Ihr Name', email: 'E-Mail', message: 'Nachricht' },
         general:        'Allgemein',

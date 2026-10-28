@@ -36,6 +36,9 @@ class FormBuilderPage extends BaseElement {
 
     onBeforeEnter(location) {
         this.formId = location.params.id;
+        // opened from a page in the editor ("Edit form"): the way back leads there
+        const from = new URLSearchParams(location.search ?? window.location.search).get('page');
+        this.backToPage = from && /^[0-9a-f-]{36}$/.test(from) ? from : null;
     }
 
     connectedCallback() {
@@ -698,7 +701,9 @@ class FormBuilderPage extends BaseElement {
             <div class="pf-builder">
                 <div class="pf-builder__header">
                     <div class="pf-builder__title">
-                        <a class="pf-icon-btn" href="/admin/forms" aria-label="${get('forms.back')}" title="${get('forms.back')}">${icon('arrow-left', 24)}</a>
+                        <a class="pf-icon-btn" href="${this.backToPage ? `/admin/pages/${this.backToPage}` : '/admin/forms'}"
+                            aria-label="${get(this.backToPage ? 'forms.backToPage' : 'forms.back')}"
+                            title="${get(this.backToPage ? 'forms.backToPage' : 'forms.back')}">${icon('arrow-left', 24)}</a>
                         ${editingName
                             ? html`<input class="pf-builder__name-input" aria-label="${get('forms.name')}" maxlength="100" .value="${form.name}"
                                 @blur="${(e) => this._commitName(e.target.value)}"

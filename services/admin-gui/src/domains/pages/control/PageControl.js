@@ -7,6 +7,7 @@ export const createPage    = (page)     => post('/api/admin/pages', page).then(r
 export const publishPage   = (id)       => post(`/api/admin/pages/${id}/publish`).then(r => r.data);
 export const unpublishPage = (id)       => post(`/api/admin/pages/${id}/unpublish`).then(r => r.data);
 export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`);
+export const loadLinkedFrom = (id)      => get(`/api/admin/pages/${id}/linked-from`).then(r => r.data);
 export const loadSite      = ()         => get('/api/admin/settings/site').then(r => r.data);
 export const loadHomePage  = ()         => get('/api/admin/settings/home-page').then(r => r.data);
 export const loadMenu      = (menu)     => get(`/api/admin/menus/${menu}`).then(r => r.data);

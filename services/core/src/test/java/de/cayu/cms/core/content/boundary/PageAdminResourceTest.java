@@ -61,6 +61,20 @@ class PageAdminResourceTest {
     }
 
     @Test
+    void pagesLinkingToAPageAreFoundBeforeItIsDeleted() {
+        final String target = this.createdId("verweis-ziel", "Ziel");
+        final String linking = this.createWithContent("verweis-quelle", Map.of("blocks", List.of(Map.of("type", "button", "id", "b1",
+                "data", Map.of("label", Map.of("de", "Hin"), "link", "page:" + target)))))
+                .then().statusCode(201).extract().path("id");
+        this.createWithContent("verweis-andere", Map.of("blocks", List.of(Map.of("type", "button", "id", "b1",
+                "data", Map.of("label", Map.of("de", "Anrufen"), "link", "tel:0301234")))))
+                .then().statusCode(201);
+
+        given().when().get(PAGES + "/" + target + "/linked-from").then().statusCode(200).body("", contains(linking));
+        given().when().get(PAGES + "/" + linking + "/linked-from").then().statusCode(200).body("size()", is(0));
+    }
+
+    @Test
     void createWithLanguagesAndEasyLanguage() {
         this.create(Map.of(
                         "de", this.translation("leistungen", "Leistungen"),

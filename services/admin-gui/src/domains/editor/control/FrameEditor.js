@@ -331,6 +331,7 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
         element.querySelectorAll('[data-cayu-rating]').forEach(stars => this._prepareRating(stars, block));
         element.querySelectorAll('[data-cayu-link]').forEach(link => this._prepareLink(link, block));
+        element.querySelectorAll('[data-cayu-form-edit]').forEach(place => this._prepareFormEdit(place, block));
         element.querySelectorAll('[data-cayu-item]').forEach(item => this._prepareItem(item, block));
         element.querySelectorAll('[data-cayu-item-add]').forEach(place => this._prepareItemAdd(place, block));
         const entries = [...element.querySelectorAll('[data-cayu-entry]')];
@@ -707,6 +708,28 @@ export class FrameEditor {
             e.preventDefault();
             e.stopPropagation();
             this.options.onAction('link', block.id, path);
+        });
+    }
+
+    /**
+     * Below a form shown in the page: "Edit form" opens it in the form builder — for admins, whose forms are theirs;
+     * others see the form as it is.
+     */
+    _prepareFormEdit(place, block) {
+        if (!this.options.menu) {
+            place.remove();
+            return;
+        }
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-add';
+        button.appendChild(this.doc.importNode(icon('pencil', 18), true));
+        button.append(this.options.label('editor.editForm'));
+        place.appendChild(button);
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('edit-form', block.id, place.dataset.cayuFormEdit);
         });
     }
 

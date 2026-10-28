@@ -66,6 +66,13 @@ public class PageAdminResource {
                 .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }
 
+    /** Ids of the pages that link to this one — shown before deleting it. */
+    @GET
+    @Path("/{id}/linked-from")
+    public Uni<List<UUID>> getLinkedFrom(@PathParam("id") final UUID id) {
+        return this.pageService.findLinkingTo(id);
+    }
+
     @DELETE
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {

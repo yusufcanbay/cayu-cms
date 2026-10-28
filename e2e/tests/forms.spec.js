@@ -53,3 +53,20 @@ test('formWorksWithoutJavaScriptAndInEnglish', async ({ browser, baseURL }) => {
     await context.close();
 });
 
+
+test('formIsOpenedFromThePageAndLeadsBackThere', async ({ page }) => {
+    const created = await pageWithForm('e2e-form-bearbeiten');
+    try {
+        await page.goto(`/admin/pages/${created.page.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+        await frame.getByRole('button', { name: 'Formular bearbeiten' }).click();
+        await expect(page).toHaveURL(new RegExp(`/admin/forms/${created.form.id}\\?page=${created.page.id}$`));
+
+        // the way back leads to the page, not to the list of forms
+        await page.getByRole('link', { name: 'Zurück zur Seite' }).click();
+        await expect(page).toHaveURL(new RegExp(`/admin/pages/${created.page.id}$`));
+        await expect(page.frameLocator('.cayu-editor__frame').getByRole('button', { name: 'Formular bearbeiten' })).toBeVisible();
+    } finally {
+        await removePageWithForm(created);
+    }
+});

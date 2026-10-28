@@ -2,7 +2,7 @@
  * Page list of the admin: create, publish, take off, delete — and what the website shows afterwards.
  */
 import { test, expect } from '@playwright/test';
-import { createPage, deletePage, uniqueSlug } from '../support/api.js';
+import { createPage, createPageWith, deletePage, uniqueSlug } from '../support/api.js';
 
 test('typedAdminAddressKeepsThePort', async ({ page, baseURL }) => {
     await page.goto('/admin');
@@ -132,4 +132,27 @@ test('openAdminOffersToReloadWhenCaYuWasUpdated', async ({ page }) => {
     await reloaded;
     await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
     await expect(notice.getByRole('button', { name: 'Neu laden' })).toHaveCount(0);
+});
+
+test('deletingAPageSaysWhichPagesStillLinkToIt', async ({ page }) => {
+    const slug = uniqueSlug('e2e-verlinkt');
+    const target = await createPageWith(slug, { de: { title: `E2E Ziel ${slug}` } }, []);
+    const linking = await createPageWith(uniqueSlug('e2e-verlinkend'), { de: { title: `E2E Verweis ${slug}` } }, [
+        { type: 'button', id: 'b1', data: { label: { de: 'Hin' }, link: `page:${target.id}` } }]);
+    try {
+        await page.goto('/admin/pages');
+        await page.getByRole('button', { name: `„E2E Ziel ${slug}“ löschen` }).click();
+        const dialog = page.getByRole('alertdialog', { name: 'Seite löschen?' });
+        await expect(dialog).toContainText(`Achtung: Von „E2E Verweis ${slug}“ führen Knöpfe oder Links hierher`);
+        await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+
+        // a page nothing links to: the usual question only
+        await page.getByRole('button', { name: `„E2E Verweis ${slug}“ löschen` }).click();
+        await expect(dialog).toBeVisible();
+        await expect(dialog).not.toContainText('Achtung');
+        await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    } finally {
+        await deletePage(linking.id);
+        await deletePage(target.id);
+    }
 });

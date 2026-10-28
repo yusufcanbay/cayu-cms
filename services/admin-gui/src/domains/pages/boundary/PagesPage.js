@@ -6,7 +6,7 @@ import { isAdmin } from '../../../shared/session.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../../shared/utils/views.js';
-import { deletePage, loadHomePage, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
+import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
 import './NewPageDialog.js';
 import './WordPressImportDialog.js';
 
@@ -52,9 +52,16 @@ class PagesPage extends BaseElement {
     }
 
     async _delete(page) {
+        // buttons and links on other pages that lead here fall away — say which pages, so they can be changed first
+        const linkedFrom = await loadLinkedFrom(page.id).catch(() => []);
+        const linking = linkedFrom
+            .map(id => this.state.pages.find(candidate => candidate.id === id))
+            .filter(Boolean)
+            .map(candidate => `„${this._title(candidate)}“`);
+        const text = get('pages.delete.text', { title: this._title(page) });
         const confirmed = await confirmDialog({
             title: get('pages.delete.title'),
-            text: get('pages.delete.text', { title: this._title(page) }),
+            text: linking.length ? `${text} ${get('pages.delete.linked', { pages: linking.join(', ') })}` : text,
             confirmLabel: get('pages.delete.confirm'),
             danger: true,
         });

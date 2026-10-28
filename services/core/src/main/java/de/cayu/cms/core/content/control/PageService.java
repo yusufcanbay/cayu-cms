@@ -9,6 +9,7 @@ import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.MissingText;
 import de.cayu.cms.core.content.boundary.MissingTextDto;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
@@ -100,6 +101,25 @@ public class PageService {
         return this.pageRepository.findAllSorted(type)
                 .flatMap(pages -> this.mediaRepository.altTexts()
                         .map(altTexts -> pages.stream().map(page -> this.toSummaryDto(page, altTexts)).toList()));
+    }
+
+    /**
+     * Pages whose draft or published content links to this one ({@code page:<id>} in a button, card, …) — asked before
+     * it is deleted, because those links would fall away.
+     */
+    @WithTransaction
+    public Uni<List<UUID>> findLinkingTo(final UUID id) {
+        final String link = Urls.PAGE_PREFIX + id;
+        return this.pageRepository.findAllSorted(null)
+                .map(pages -> pages.stream()
+                        .filter(page -> !page.getId().equals(id))
+                        .filter(page -> contains(page.getContent(), link) || contains(page.getPublishedContent(), link))
+                        .map(Page::getId)
+                        .toList());
+    }
+
+    private static boolean contains(final JsonNode content, final String link) {
+        return content != null && content.toString().contains("\"" + link + "\"");
     }
 
     @WithTransaction

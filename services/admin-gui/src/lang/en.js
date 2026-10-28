@@ -108,6 +108,7 @@ export default {
         delete: {
             title:   'Delete page?',
             text:    '“{{title}}” will be deleted with all languages and versions and taken off the website.',
+            linked:  'Note: buttons or links on {{pages}} lead here — they will no longer work.',
             confirm: 'Delete',
             done:    '“{{title}}” is deleted.',
         },
@@ -261,6 +262,7 @@ export default {
         deleteTitle:     'Delete component?',
         deleteText:      '“{{name}}” is removed from this page with its texts in all languages.',
         chooseForm:      'Choose form',
+        editForm:        'Edit the form',
         noForms:         'No forms yet — create one under “Forms”.',
         changeImage:     'Change image',
         chooseMedia:     { image: 'Choose image', video: 'Choose video', captions: 'Choose subtitles', map: 'Create map from address' },
@@ -860,6 +862,7 @@ export default {
         empty:          'No forms yet.',
         summary:        '{{count}} fields · to {{recipient}}',
         back:           'Back to forms',
+        backToPage:     'Back to the page',
         defaultName:    'Contact',
         defaultFields:  { name: 'Your name', email: 'Email', message: 'Message' },
         general:        'General',

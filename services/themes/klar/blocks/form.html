@@ -63,6 +63,9 @@
         <button type="submit" class="cayu-button cayu-button--primary">{form.submitLabel}</button>
       </div>
     </form>
+{#if edit.active}
+    <p{edit.formEdit(form.id)}></p>
+{/if}
 {#else}
     <div class="cayu-edit-image-placeholder"{edit.field('form')}></div>
 {/if}

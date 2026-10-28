@@ -782,6 +782,7 @@ public class SiteRenderer {
         }
         final SiteMessages texts = SiteTexts.messages(Languages.base(view));
         final ObjectNode resolved = data.putObject(name);
+        resolved.put("id", form.id());
         resolved.put("action", "/api/form/" + form.id());
         resolved.put("uid", "f" + form.id().substring(form.id().length() - 8));
         final String submit = this.textIn(form.definition().get("submitLabel"), view);
