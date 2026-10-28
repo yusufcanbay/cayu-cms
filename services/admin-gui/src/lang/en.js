@@ -190,6 +190,7 @@ export default {
         viewSwitch:      'Page language',
         missingTexts:    'missing texts',
         addComponent:    'Insert component',
+        componentGroups: { text: 'Text', media: 'Images and media', highlight: 'Highlight', people: 'People and posts', contact: 'Contact and directions', more: 'More' },
         pageSettings:    'Page',
         panel:           'Settings',
         closePanel:      'Close settings',
@@ -746,7 +747,7 @@ export default {
         cornerOptions: { rounded: 'Round', soft: 'Slightly rounded', square: 'Square' },
         portraits:   'Photos of people',
         portraitOptions: {
-            theme:   { name: 'As in the theme', description: 'The shape that belongs to the chosen theme.' },
+            theme:   { name: 'As in the style', description: 'The shape that belongs to the chosen style.' },
             round:   { name: 'Round', description: 'As a circle, like a portrait.' },
             rounded: { name: 'Rounded', description: 'Square with rounded corners.' },
             square:  { name: 'Square', description: 'Square without rounding.' },

@@ -190,6 +190,7 @@ export default {
         viewSwitch:      'Sprache der Seite',
         missingTexts:    'fehlende Texte',
         addComponent:    'Komponente einfügen',
+        componentGroups: { text: 'Text', media: 'Bilder und Medien', highlight: 'Hervorheben', people: 'Personen und Beiträge', contact: 'Kontakt und Anfahrt', more: 'Weitere' },
         pageSettings:    'Seite',
         panel:           'Einstellungen',
         closePanel:      'Einstellungen schließen',
@@ -746,7 +747,7 @@ export default {
         cornerOptions: { rounded: 'Rund', soft: 'Leicht gerundet', square: 'Eckig' },
         portraits:   'Personenbilder',
         portraitOptions: {
-            theme:   { name: 'Wie im Theme', description: 'Die Form, die zum gewählten Theme gehört.' },
+            theme:   { name: 'Wie im Stil', description: 'Die Form, die zum gewählten Stil gehört.' },
             round:   { name: 'Rund', description: 'Als Kreis, wie ein Porträt.' },
             rounded: { name: 'Abgerundet', description: 'Quadratisch mit runden Ecken.' },
             square:  { name: 'Eckig', description: 'Quadratisch ohne Rundung.' },

@@ -639,13 +639,32 @@ cayu-sidebar {
 }
 
 /* Component chooser */
+/* title and "cancel" stay, the groups scroll between them */
 .cayu-add-block {
-    max-width: 720px;
+    max-width: 880px;
+    overflow: hidden;
+}
+
+.cayu-add-block__groups {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-5);
+    padding: var(--pf-space-1);
+    margin: calc(-1 * var(--pf-space-1));
+}
+
+.cayu-add-block__group-title {
+    font: var(--md-sys-typescale-title-small);
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 0 0 var(--pf-space-2);
 }
 
 .cayu-add-block__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    /* four in a row on a computer, two on a phone */
+    grid-template-columns: repeat(auto-fill, minmax(min(176px, 40%), 1fr));
     gap: var(--pf-space-2);
     margin: 0;
     padding: 0;
@@ -683,6 +702,49 @@ cayu-sidebar {
 .cayu-add-block__hint {
     font: var(--md-sys-typescale-body-small);
     color: var(--md-sys-color-on-surface-variant);
+}
+
+/* sketch of the component (ComponentSketch.js) — shapes in the colours of the admin */
+.cayu-sketch {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 120 / 72;
+    margin-bottom: var(--pf-space-1);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container);
+}
+
+.cayu-sketch__strong { fill: var(--md-sys-color-primary); }
+.cayu-sketch__soft { fill: var(--md-sys-color-secondary-container); }
+.cayu-sketch__line { fill: var(--md-sys-color-outline-variant); }
+.cayu-sketch__on { fill: var(--md-sys-color-on-primary); }
+
+.cayu-sketch__frame {
+    fill: var(--md-sys-color-surface-container-lowest);
+    stroke: var(--md-sys-color-outline);
+    stroke-width: 1;
+}
+
+.cayu-sketch__chevron,
+.cayu-sketch__road {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cayu-sketch__chevron {
+    stroke: var(--md-sys-color-primary);
+    stroke-width: 1.5;
+}
+
+.cayu-sketch__road {
+    stroke: var(--md-sys-color-surface-container-lowest);
+    stroke-width: 4;
+}
+
+.cayu-add-block__choice:hover .cayu-sketch {
+    background: var(--md-sys-color-surface-container-high);
 }
 
 /* ── Media ────────────────────────────────────────────────────────────────── */

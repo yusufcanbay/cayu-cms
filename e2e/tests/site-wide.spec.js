@@ -498,6 +498,13 @@ test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ pag
         await saveDesign({ ...before, theme: 'klar', portraits: 'theme' });
         await page.goto('/team/');
         await expect(page.locator('body')).not.toHaveClass(/cayu-portraits-/);
+
+        // in the editor a member without a photo shows an empty image of the same shape (demo: the first member)
+        const team = await findPageBySlug('team');
+        await page.goto(`/admin/pages/${team.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+        const radius = await frame.locator('img.cayu-team__image').first().evaluate(image => getComputedStyle(image).borderRadius);
+        await expect(frame.locator('.cayu-edit-image-placeholder.cayu-team__image').first()).toHaveCSS('border-radius', radius);
     } finally {
         await saveDesign(before);
     }
