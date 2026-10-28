@@ -47,8 +47,8 @@ import java.util.function.Function;
 
 /**
  * Applies a whole website to start from — only to an empty one (no pages yet), so nothing gets overwritten. What was
- * typed before (name, address, phone, mail) goes into the {@code [[…]]} at once; the rest stays to be filled in, and a
- * page with an open {@code [[…]]} stays offline until it is (like the legal templates). In one transaction: all or
+ * typed before (name, address, phone, mail) goes into the {@code [[…]]} at once; the rest stays to be filled in. Nothing
+ * goes online yet — first the legal notice and the privacy policy (see {@link SiteLaunch}). In one transaction: all or
  * nothing.
  */
 @ApplicationScoped
@@ -86,6 +86,9 @@ public class SiteTemplateService {
     @Inject
     ObjectMapper objectMapper;
 
+    @Inject
+    SiteLaunch siteLaunch;
+
     /** What came of it: the pages, and those that stay offline until their {@code [[…]]} are filled in. */
     public record Applied(int pages, List<String> toFillIn) {
     }
@@ -120,9 +123,18 @@ public class SiteTemplateService {
                 .invoke(created -> ids.put("$form:" + form.path("key").asText(), created.id().toString())));
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
+        // nothing goes online yet: first the legal notice and the privacy policy (SiteLaunch)
+        final List<UUID> legal = new ArrayList<>();
         final Uni<Void> created = this.inOrder(template.path("pages"), page -> this.page(page, ids, language)
-                .invoke(saved -> pages.put(page.path("key").asText(), saved.id()))
-                .flatMap(saved -> this.publishedIfComplete(saved, language, page.path("title").asText(), toFillIn)));
+                .invoke(saved -> {
+                    pages.put(page.path("key").asText(), saved.id());
+                    if (page.path("legal").asBoolean(false)) {
+                        legal.add(saved.id());
+                    }
+                    if (!this.complete(saved, language)) {
+                        toFillIn.add(page.path("title").asText());
+                    }
+                }));
         return media
                 .chain(() -> forms)
                 .chain(() -> created)
@@ -132,17 +144,13 @@ public class SiteTemplateService {
                 .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path("home").asText()))))
                 .chain(() -> this.siteSettingsService.saveSite(new SiteSettingsDto(basics.name().strip(), language, site.languages(), site.easyLanguages())))
                 .chain(() -> this.siteSettingsService.saveDesign(this.design(template.path("design"))))
+                .chain(() -> this.siteLaunch.waitFor(legal))
                 .map(ignored -> new Applied(pages.size(), toFillIn));
     }
 
-    /** Online at once when nothing is missing; otherwise it waits until its [[…]] are filled in. */
-    private Uni<Void> publishedIfComplete(final PageDto saved, final String language, final String title, final List<String> toFillIn) {
+    private boolean complete(final PageDto saved, final String language) {
         final ViewStateDto view = saved.views() == null ? null : saved.views().get(language);
-        if (view == null || !view.missing().isEmpty()) {
-            toFillIn.add(title);
-            return Uni.createFrom().voidItem();
-        }
-        return this.pageService.publish(saved.id()).replaceWithVoid();
+        return view != null && view.missing().isEmpty();
     }
 
     /** A page of the template — its own blocks, or one of the page templates (legal notice, privacy …). */

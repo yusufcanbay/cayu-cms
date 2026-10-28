@@ -10,6 +10,7 @@ import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishP
 import './NewPageDialog.js';
 import './WordPressImportDialog.js';
 import './SiteTemplates.js';
+import './SiteLaunch.js';
 
 /**
  * Page list: all pages and posts with their language views, status and actions.
@@ -71,10 +72,15 @@ class PagesPage extends BaseElement {
         }
     }
 
-    /** A website from a template: say what is still to be filled in (those pages wait offline). */
-    _applied(applied) {
-        const rest = applied.toFillIn ?? [];
-        this._set({ message: rest.length ? get('siteTemplates.doneToFill', { pages: rest.join(', ') }) : get('siteTemplates.done') });
+    /** A website from a template: not online yet — the launch box says what is missing. */
+    _applied() {
+        this._set({ message: get('siteTemplates.done') });
+        this.querySelector('cayu-site-launch')?.refresh();
+        this._load();
+    }
+
+    _launched(result) {
+        this._set({ message: get('siteLaunch.launched', { count: result.published }) });
         this._load();
     }
 
@@ -189,6 +195,8 @@ class PagesPage extends BaseElement {
                 </div>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
 
+                ${isAdmin() ? html`
+                    <cayu-site-launch @launched="${(e) => this._launched(e.detail)}"></cayu-site-launch>` : ''}
                 ${!loading && pages.length === 0 && isAdmin() ? html`
                     <cayu-site-templates @applied="${(e) => this._applied(e.detail)}"></cayu-site-templates>` : ''}
 

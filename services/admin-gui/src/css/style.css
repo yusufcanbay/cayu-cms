@@ -2465,3 +2465,38 @@ cayu-sidebar {
     grid-template-columns: minmax(6rem, 1fr) 3fr;
     gap: var(--pf-space-3);
 }
+
+/* a website from a template, not online yet (SiteLaunch.js): the legal pages, done or still to fill in */
+.cayu-site-launch {
+    border-inline-start: 4px solid var(--pf-sys-color-warning);
+}
+
+.cayu-site-launch__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-site-launch__item {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    font: var(--md-sys-typescale-body-large);
+    color: var(--pf-sys-color-on-warning-container);
+}
+
+.cayu-site-launch__item--done {
+    color: var(--pf-sys-color-on-success-container);
+}
+
+.cayu-site-launch__item a {
+    font-weight: 600;
+    color: inherit;
+}
+
+.cayu-site-launch__state {
+    color: var(--md-sys-color-on-surface-variant);
+}

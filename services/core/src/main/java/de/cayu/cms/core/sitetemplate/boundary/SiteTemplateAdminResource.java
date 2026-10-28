@@ -2,6 +2,7 @@ package de.cayu.cms.core.sitetemplate.boundary;
 
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
 import io.smallrye.mutiny.Uni;
@@ -38,6 +39,9 @@ public class SiteTemplateAdminResource {
     @Inject
     SiteGenerator siteGenerator;
 
+    @Inject
+    SiteLaunch siteLaunch;
+
     /** The templates (key, its photo) and whether one can still be applied (no page yet). */
     @GET
     public Uni<Map<String, Object>> list() {
@@ -61,5 +65,20 @@ public class SiteTemplateAdminResource {
     @Path("/{key}/apply")
     public Uni<SiteTemplateService.Applied> apply(@PathParam("key") final String key, @NotNull @Valid final SiteBasicsDto basics) {
         return this.siteTemplateService.apply(key, basics).call(this.siteGenerator::generate);
+    }
+
+    /** A website from a template that is not online yet: its legal pages and whether they are filled in. */
+    @GET
+    @Path("/launch")
+    public Uni<SiteLaunch.Status> launchStatus() {
+        return this.siteLaunch.status();
+    }
+
+    /** Puts the website online — every complete page — once legal notice and privacy policy are filled in. */
+    @POST
+    @Path("/launch")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, Integer>> launch() {
+        return this.siteLaunch.launch().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
     }
 }

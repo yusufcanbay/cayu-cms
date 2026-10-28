@@ -52,9 +52,10 @@ def imprint(professional):
             block["data"]["text"] = de(t)
     return blocks
 
+# "legal": the website goes online only once these are filled in (legal notice and privacy policy are a must)
 LEGAL = lambda prof: [
-    {"key": "impressum", "slug": "impressum", "title": "Impressum", "blocks": imprint(prof)},
-    {"key": "datenschutz", "slug": "datenschutz", "title": "Datenschutz", "template": "privacy"},
+    {"key": "impressum", "slug": "impressum", "title": "Impressum", "legal": True, "blocks": imprint(prof)},
+    {"key": "datenschutz", "slug": "datenschutz", "title": "Datenschutz", "legal": True, "template": "privacy"},
     {"key": "barrierefreiheit", "slug": "barrierefreiheit", "title": "Barrierefreiheit", "template": "accessibility"}]
 FOOTER = [{"page": "impressum", "label": "Impressum"}, {"page": "datenschutz", "label": "Datenschutz"},
           {"page": "barrierefreiheit", "label": "Barrierefreiheit"}]

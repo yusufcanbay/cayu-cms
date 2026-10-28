@@ -43,6 +43,15 @@ export default {
         choose:   'Ziel wählen',
         change:   'Ziel ändern',
     },
+    siteLaunch: {
+        title:     'Ihre Website ist noch nicht online',
+        hint:      'Eine Website braucht ein Impressum und eine Datenschutzerklärung, bevor sie online geht. Füllen Sie beide aus (alle Stellen mit [[…]]) — dann stellen Sie die Website mit einem Klick online.',
+        done:      'ausgefüllt',
+        toFill:    'noch auszufüllen',
+        launch:    'Website online stellen',
+        launching: 'Wird online gestellt …',
+        launched:  'Ihre Website ist online — {{count}} Seiten. Seiten mit offenen [[…]] folgen, sobald Sie sie ausfüllen und veröffentlichen.',
+    },
     siteTemplates: {
         title:       'Womit möchten Sie anfangen?',
         subtitle:    'Eine fertige Website für Ihre Branche — Seiten, Menü, Kontaktformular, Impressum und Datenschutz. Sie ersetzen nur noch die Beispiele durch Ihre Angaben.',
@@ -55,8 +64,7 @@ export default {
         hints:       { name: 'Steht oben auf jeder Seite, z. B. „Praxis Dr. Sonne“.', email: 'An diese Adresse schickt das Kontaktformular die Anfragen.' },
         build:       'Website anlegen',
         building:    'Wird angelegt …',
-        done:        'Ihre Website ist angelegt und online.',
-        doneToFill:  'Ihre Website ist angelegt. Noch auszufüllen (bis dahin offline): {{pages}}.',
+        done:        'Ihre Website ist angelegt. Bevor sie online geht: Impressum und Datenschutz ausfüllen — siehe oben.',
         invalid:     'Bitte prüfen Sie Ihre Angaben (Name und E-Mail-Adresse sind nötig).',
         items: {
             praxis: { name: 'Arzt- und Therapiepraxis', description: 'Leistungen, Team, Sprechzeiten, Terminanfrage — für Hausarzt, Fachärztin, Physio- oder Psychotherapie.' },
@@ -1060,7 +1068,11 @@ export default {
         },
     },
     errors: {
-        siteTemplate: { notEmpty: 'Die Website hat schon Seiten — eine Vorlage geht nur bei einer leeren Website.' },
+        siteTemplate: {
+            notEmpty: 'Die Website hat schon Seiten — eine Vorlage geht nur bei einer leeren Website.',
+            launchFirst: 'Erst Impressum und Datenschutz ausfüllen und die Website online stellen (Seite „Seiten“) — dann lassen sich einzelne Seiten veröffentlichen.',
+            legalMissing: 'Impressum und Datenschutz sind noch nicht ausgefüllt.',
+        },
         mail: {
             authFailed:  'Der Mailserver lehnt Benutzername oder Passwort ab. Bitte prüfen Sie beides — bei manchen Anbietern braucht es ein eigenes App-Passwort.',
             unreachable: 'Der Mailserver ist nicht erreichbar. Bitte prüfen Sie Name und Port.',

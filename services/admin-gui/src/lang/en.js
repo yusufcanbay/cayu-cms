@@ -43,6 +43,15 @@ export default {
         choose:   'Choose target',
         change:   'Change target',
     },
+    siteLaunch: {
+        title:     'Your website is not online yet',
+        hint:      'A website needs a legal notice and a privacy policy before it goes online. Fill in both (every place with [[…]]) — then put the website online with one click.',
+        done:      'filled in',
+        toFill:    'still to fill in',
+        launch:    'Put the website online',
+        launching: 'Going online …',
+        launched:  'Your website is online — {{count}} pages. Pages with open [[…]] follow once you fill them in and publish them.',
+    },
     siteTemplates: {
         title:       'Where would you like to start?',
         subtitle:    'A ready website for your trade — pages, menu, contact form, legal notice and privacy policy. You only replace the examples with your details.',
@@ -55,8 +64,7 @@ export default {
         hints:       { name: 'Shown at the top of every page, e.g. “Dr Sun’s practice”.', email: 'The contact form sends requests to this address.' },
         build:       'Create the website',
         building:    'Creating …',
-        done:        'Your website is created and online.',
-        doneToFill:  'Your website is created. Still to fill in (offline until then): {{pages}}.',
+        done:        'Your website is created. Before it goes online: fill in the legal notice and the privacy policy — see above.',
         invalid:     'Please check your details (name and e-mail address are needed).',
         items: {
             praxis: { name: 'Medical or therapy practice', description: 'Services, team, opening hours, appointment request — for GPs, specialists, physio- or psychotherapy.' },
@@ -1060,7 +1068,11 @@ export default {
         },
     },
     errors: {
-        siteTemplate: { notEmpty: 'The website already has pages — a template only works on an empty website.' },
+        siteTemplate: {
+            notEmpty: 'The website already has pages — a template only works on an empty website.',
+            launchFirst: 'First fill in the legal notice and privacy policy and put the website online (page “Pages”) — then single pages can be published.',
+            legalMissing: 'Legal notice and privacy policy are not filled in yet.',
+        },
         mail: {
             authFailed:  'The mail server refuses the user name or password. Please check both — some providers need a separate app password.',
             unreachable: 'The mail server cannot be reached. Please check its name and port.',

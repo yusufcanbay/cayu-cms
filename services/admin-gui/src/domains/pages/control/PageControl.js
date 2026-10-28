@@ -51,3 +51,5 @@ export function importWordPress(file) {
 /** Whole websites to start from — while the website is empty. */
 export const loadSiteTemplates  = ()            => get('/api/admin/site-templates').then(r => r.data);
 export const applySiteTemplate  = (key, basics) => post(`/api/admin/site-templates/${key}/apply`, basics).then(r => r.data);
+export const loadLaunch         = ()            => get('/api/admin/site-templates/launch').then(r => r.data);
+export const launchSite         = ()            => post('/api/admin/site-templates/launch').then(r => r.data);

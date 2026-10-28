@@ -625,6 +625,7 @@
       "key": "impressum",
       "slug": "impressum",
       "title": "Impressum",
+      "legal": true,
       "blocks": [
         {
           "type": "text",
@@ -755,6 +756,7 @@
       "key": "datenschutz",
       "slug": "datenschutz",
       "title": "Datenschutz",
+      "legal": true,
       "template": "privacy"
     },
     {

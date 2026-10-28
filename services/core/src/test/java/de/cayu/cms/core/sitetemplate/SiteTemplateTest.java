@@ -13,6 +13,7 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +61,7 @@ class SiteTemplateTest {
                     .when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200).extract().path("toFillIn");
             // what was typed is enough for the start page; the legal notice always needs more
             assertThat(toFillIn).as(key).doesNotContain("Willkommen").contains("Impressum");
+            this.launched();
             final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
             assertThat(home).as(key).contains("Muster " + key).contains("Musterstadt").doesNotContain("[[");
             // a link of the start page never leads nowhere: the pages it links to are online at once
@@ -70,6 +72,21 @@ class SiteTemplateTest {
             }
         }
         this.emptied();
+    }
+
+    /** Legal notice and privacy policy filled in (every [[…]] replaced), then the website put online. */
+    private void launched() {
+        final List<String> legal = given().when().get("/api/admin/site-templates/launch").then().statusCode(200).extract().path("legal.id");
+        for (final String id : legal) {
+            final String json = given().when().get("/api/admin/pages/" + id).then().statusCode(200).extract().asString();
+            final JsonPath page = new JsonPath(json);
+            final Object filled = new JsonPath(json.replaceAll("\\[\\[[^\\]]*]]", "ausgefüllt")).get("content");
+            given().contentType(ContentType.JSON)
+                    .body(Map.of("translations", page.get("translations"), "content", filled, "version", page.getInt("version")))
+                    .when().put("/api/admin/pages/" + id).then().statusCode(200);
+        }
+        given().when().get("/api/admin/site-templates/launch").then().body("ready", is(true));
+        given().when().post("/api/admin/site-templates/launch").then().statusCode(200);
     }
 
     /** No page and no form left — as if the website were new (the photos stay in the media). */
@@ -95,6 +112,15 @@ class SiteTemplateTest {
                 .body("pages", is(7)).extract().path("toFillIn");
         // the team names are still to be typed — the start page and the contact are complete
         assertThat(toFillIn).contains("Team").doesNotContain("Willkommen", "Kontakt");
+
+        // nothing online before legal notice and privacy policy: not a single page, not the whole website
+        given().when().get("/api/admin/site-templates/launch").then().statusCode(200)
+                .body("pending", is(true)).body("ready", is(false)).body("legal.title", is(List.of("Impressum", "Datenschutz")));
+        final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+        given().when().post("/api/admin/pages/" + homeId + "/publish").then().statusCode(409).body("code", is("siteTemplate.launchFirst"));
+        given().when().post("/api/admin/site-templates/launch").then().statusCode(409).body("code", is("siteTemplate.legalMissing"));
+        this.launched();
+        given().when().get("/api/admin/site-templates/launch").then().body("pending", is(false));
 
         given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Dr. Sonne"));
         given().when().get("/api/admin/settings/design").then().body("font", is("atkinson"));
