@@ -84,7 +84,7 @@ test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
         // the radios are visually hidden — people click the labels
         await colourGroup(page, 'Farbe').locator('label', { hasText: 'Petrol' }).click();
         await page.locator('label', { hasText: 'Seitlich links' }).click();
-        await page.locator('label', { hasText: 'Eckig' }).click();
+        await colourGroup(page, 'Ecken').locator('label', { hasText: 'Eckig' }).click();
         await page.locator('label', { hasText: 'Systemschrift' }).click();
         await expect(colourGroup(page, 'Farbe').getByRole('radio', { name: 'Petrol' })).toBeChecked();
         await page.getByRole('button', { name: 'Übernehmen' }).click();
@@ -469,6 +469,35 @@ test('accentColourAndBackgroundAreChosenInTheDesignAndReachTheWebsite', async ({
         await page.getByRole('button', { name: 'Übernehmen' }).click();
         await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
         expect((await loadDesign()).accentColor ?? null).toBeNull();
+    } finally {
+        await saveDesign(before);
+    }
+});
+
+test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ page }) => {
+    const before = await loadDesign();
+    try {
+        // "Solide" draws them with small corners — a circle chosen here wins
+        await saveDesign({ ...before, theme: 'solide', portraits: 'theme' });
+        await page.goto('/admin/design');
+        await colourGroup(page, 'Personenbilder').locator('label').filter({ has: page.getByText('Rund', { exact: true }) }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        expect((await loadDesign()).portraits).toBe('round');
+
+        await page.goto('/team/');
+        const photo = page.locator('.cayu-team__image').first();
+        await expect(page.locator('body')).toHaveClass(/cayu-portraits-round/);
+        await expect(photo).toHaveCSS('border-radius', '50%');
+
+        await saveDesign({ ...before, theme: 'klar', portraits: 'square' });
+        await page.goto('/team/');
+        await expect(photo).toHaveCSS('border-radius', '0px');
+
+        // as in the theme: no class, the theme's own shape
+        await saveDesign({ ...before, theme: 'klar', portraits: 'theme' });
+        await page.goto('/team/');
+        await expect(page.locator('body')).not.toHaveClass(/cayu-portraits-/);
     } finally {
         await saveDesign(before);
     }

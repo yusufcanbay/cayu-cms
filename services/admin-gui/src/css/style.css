@@ -1166,6 +1166,18 @@ cayu-sidebar {
 .cayu-corner-sketch--soft { border-radius: 4px; }
 .cayu-corner-sketch--square { border-radius: 0; }
 
+.cayu-portrait-sketch {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary-container);
+}
+
+.cayu-portrait-sketch--theme { border-style: dashed; border-radius: 8px; }
+.cayu-portrait-sketch--round { border-radius: 50%; }
+.cayu-portrait-sketch--rounded { border-radius: 8px; }
+.cayu-portrait-sketch--square { border-radius: 0; }
+
 .cayu-font-sketch {
     font: var(--md-sys-typescale-headline-medium);
 }

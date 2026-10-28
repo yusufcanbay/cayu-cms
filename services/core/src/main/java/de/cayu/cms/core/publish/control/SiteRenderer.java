@@ -422,6 +422,7 @@ public class SiteRenderer {
                 .data("edit", mode.edit())
                 .data("nav", model.design().nav())
                 .data("surface", model.design().background() != null ? model.design().background() : "tinted")
+                .data("portraits", model.design().portraits() != null ? model.design().portraits() : "theme")
                 .data("showName", model.design().showName() || logo == null)
                 .data("logo", logo == null ? null : Map.of(
                         "src", this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),

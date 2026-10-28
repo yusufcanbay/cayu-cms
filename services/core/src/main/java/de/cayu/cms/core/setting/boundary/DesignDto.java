@@ -15,6 +15,8 @@ import java.util.UUID;
  * CustomPalette). They stay stored when another colour is chosen, so the own colour is still there. With an
  * {@code accentColor} (a second colour for the accent tiles) the admin computes the palettes of a preset colour the same
  * way. {@code background} = the pages: {@code tinted} (M3 as computed, default), {@code white} or {@code colored}.
+ * {@code portraits} = shape of the photos of people (team): {@code theme} (as the theme draws them, default),
+ * {@code round}, {@code rounded} or {@code square}.
  */
 public record DesignDto(
         @NotNull @Pattern(regexp = "^[a-z]{2,20}$") String color,
@@ -28,11 +30,12 @@ public record DesignDto(
         @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String customColor,
         JsonNode customPalettes,
         @Pattern(regexp = "^(tinted|white|colored)$") String background,
-        @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String accentColor
+        @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String accentColor,
+        @Pattern(regexp = "^(theme|round|rounded|square)$") String portraits
 ) {
 
     public static final DesignDto DEFAULT = new DesignDto("blue", "calm", "rounded", "roboto", "top", null, true, "klar",
-            null, null, "tinted", null);
+            null, null, "tinted", null, "theme");
 
     /** Palettes computed by the admin are in use: an own colour, or a second colour for the accent. */
     public boolean usesComputedPalettes() {

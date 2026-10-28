@@ -1643,6 +1643,11 @@ img.cayu-text-image__image {
     margin-bottom: var(--pf-space-3);
 }
 
+/* shape chosen under Design ("Personenbilder") — wins over the shape of every theme */
+.cayu-portraits-round .cayu-team__image { border-radius: 50%; }
+.cayu-portraits-rounded .cayu-team__image { border-radius: var(--md-sys-shape-corner-extra-large); }
+.cayu-portraits-square .cayu-team__image { border-radius: 0; }
+
 .cayu-team__name {
     font: var(--md-sys-typescale-title-medium);
     margin: 0;

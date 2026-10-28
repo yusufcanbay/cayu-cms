@@ -133,6 +133,20 @@ class DesignTest {
     }
 
     @Test
+    void portraitShapeIsAClassOfThePagesOnlyWhenChosen() throws IOException {
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "portraits", "square"))
+                .then().statusCode(200).body("portraits", is("square"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-tinted cayu-portraits-square\">");
+        assertThat(this.read("assets/theme.css")).contains(".cayu-portraits-square .cayu-team__image { border-radius: 0; }");
+        // without a choice: the shape of the theme, no class
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(200).body("portraits", is("theme"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-tinted\">");
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "portraits", "oval"))
+                .then().statusCode(400);
+    }
+
+    @Test
     void backgroundIsAClassOfThePagesWithItsSurfacesInThePalette() throws IOException {
         this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "background", "white"))
                 .then().statusCode(200).body("background", is("white"));

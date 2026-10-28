@@ -129,7 +129,8 @@ public class SiteSettingsService {
         final DesignDto dto = new DesignDto(given.color(), given.scheme() != null ? given.scheme() : DesignDto.DEFAULT.scheme(),
                 given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
                 given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME, customColor, palettes,
-                given.background() != null ? given.background() : DesignDto.DEFAULT.background(), accentColor);
+                given.background() != null ? given.background() : DesignDto.DEFAULT.background(), accentColor,
+                given.portraits() != null ? given.portraits() : DesignDto.DEFAULT.portraits());
         if (!custom && !paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
         }
@@ -181,7 +182,8 @@ public class SiteSettingsService {
                 this.themeRegistry.exists(this.choice(value, "theme", null, fallback.theme()))
                         ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme(),
                 customColor, customPalettes,
-                this.choice(value, "background", "^(tinted|white|colored)$", fallback.background()), accentColor);
+                this.choice(value, "background", "^(tinted|white|colored)$", fallback.background()), accentColor,
+                this.choice(value, "portraits", "^(theme|round|rounded|square)$", fallback.portraits()));
     }
 
     private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {

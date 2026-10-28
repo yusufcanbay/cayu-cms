@@ -11,12 +11,13 @@ const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
 const BACKGROUNDS = ['tinted', 'white', 'colored'];
 const CORNERS = ['rounded', 'soft', 'square'];
+const PORTRAITS = ['theme', 'round', 'rounded', 'square'];
 const FONTS = ['roboto', 'atkinson', 'inter', 'nunito', 'barlow', 'source', 'elegant', 'system'];
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
 const CUSTOM_START = '#6750a4';
 
 /**
- * Look of the website: theme, colour palette (all checked for contrast), navigation, corners, font, logo — with a preview
+ * Look of the website: theme, colour palette (all checked for contrast), navigation, corners, photos of people, font, logo — with a preview
  * of the home page. Native radio buttons, so arrow keys and screen readers work without extra code.
  */
 class DesignPage extends BaseElement {
@@ -298,6 +299,16 @@ class DesignPage extends BaseElement {
                             ${this._radios('corners', CORNERS, design.corners, (corners) => html`
                                 <span class="cayu-corner-sketch cayu-corner-sketch--${corners}" aria-hidden="true"></span>
                                 <span class="cayu-choice__label">${get(`design.cornerOptions.${corners}`)}</span>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.portraits')}</legend>
+                        <div class="cayu-choices">
+                            ${this._radios('portraits', PORTRAITS, design.portraits ?? 'theme', (portraits) => html`
+                                <span class="cayu-portrait-sketch cayu-portrait-sketch--${portraits}" aria-hidden="true"></span>
+                                <span class="cayu-choice__label">${get(`design.portraitOptions.${portraits}.name`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.portraitOptions.${portraits}.description`)}</span>`)}
                         </div>
                     </fieldset>
 

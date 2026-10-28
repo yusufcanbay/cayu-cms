@@ -744,6 +744,13 @@ export default {
         navHint:     { top: 'Logo left, menu right', centered: 'Logo centred, menu below', side: 'Menu as a column (large screens)', hamburger: 'Menu behind a button, also on computers' },
         corners:     'Corners',
         cornerOptions: { rounded: 'Round', soft: 'Slightly rounded', square: 'Square' },
+        portraits:   'Photos of people',
+        portraitOptions: {
+            theme:   { name: 'As in the theme', description: 'The shape that belongs to the chosen theme.' },
+            round:   { name: 'Round', description: 'As a circle, like a portrait.' },
+            rounded: { name: 'Rounded', description: 'Square with rounded corners.' },
+            square:  { name: 'Square', description: 'Square without rounding.' },
+        },
         font:        'Font',
         fontOptions: { roboto: 'Roboto', system: 'System font', atkinson: 'Atkinson Hyperlegible', inter: 'Inter', nunito: 'Nunito',
             barlow: 'Barlow', source: 'Source Serif + Sans', elegant: 'Playfair + Source Sans' },
