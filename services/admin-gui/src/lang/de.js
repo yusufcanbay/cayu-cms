@@ -60,6 +60,10 @@ export default {
         invalid:     'Bitte prüfen Sie Ihre Angaben (Name und E-Mail-Adresse sind nötig).',
         items: {
             praxis: { name: 'Arzt- und Therapiepraxis', description: 'Leistungen, Team, Sprechzeiten, Terminanfrage — für Hausarzt, Fachärztin, Physio- oder Psychotherapie.' },
+            tierarzt: { name: 'Tierarztpraxis', description: 'Leistungen, Team, Notdienst und Terminanfrage — für Hund, Katze und Kleintier.' },
+            handwerk: { name: 'Handwerksbetrieb', description: 'Leistungen, Ablauf, Referenzen und Angebotsanfrage — für Elektro, Maler, Schreiner, Sanitär …' },
+            verein:   { name: 'Verein', description: 'Angebote, Vorstand und Mitgliedsantrag — für Sport-, Kultur- und Fördervereine.' },
+            cafe:     { name: 'Café oder Laden', description: 'Öffnungszeiten, Speisekarte und Reservierung — für Café, Bäckerei oder Hofladen.' },
         },
     },
     richText: {

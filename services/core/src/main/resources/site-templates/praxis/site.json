@@ -20,6 +20,11 @@
       "alt": "Eine Ärztin bespricht mit einem Patienten die Untersuchungsergebnisse"
     },
     {
+      "key": "pressure",
+      "file": "blutdruck.jpg",
+      "alt": "Eine Fachkraft misst einer Patientin den Blutdruck"
+    },
+    {
       "key": "care",
       "file": "zuwendung.jpg",
       "alt": "Ein Pfleger hält einer älteren Patientin lächelnd die Hand"
@@ -37,8 +42,8 @@
   ],
   "forms": [
     {
-      "key": "contact",
-      "name": "Kontakt",
+      "key": "request",
+      "name": "Anfrage",
       "consentPage": "datenschutz",
       "definition": {
         "fields": [
@@ -53,13 +58,13 @@
             "autocomplete": "name"
           },
           {
-            "id": "email",
-            "type": "email",
+            "id": "birthday",
+            "type": "date",
             "label": {
-              "de": "E-Mail"
+              "de": "Geburtsdatum"
             },
             "required": true,
-            "autocomplete": "email"
+            "autocomplete": "bday"
           },
           {
             "id": "phone",
@@ -67,7 +72,17 @@
             "label": {
               "de": "Telefon (für Rückruf)"
             },
+            "required": true,
             "autocomplete": "tel"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": false,
+            "autocomplete": "email"
           },
           {
             "id": "subject",
@@ -86,7 +101,13 @@
               {
                 "value": "rezept",
                 "label": {
-                  "de": "Rezept oder Überweisung"
+                  "de": "Folgerezept"
+                }
+              },
+              {
+                "value": "ueberweisung",
+                "label": {
+                  "de": "Überweisung"
                 }
               },
               {
@@ -103,8 +124,11 @@
             "label": {
               "de": "Nachricht"
             },
-            "required": true,
-            "maxLength": 3000
+            "required": false,
+            "maxLength": 2000,
+            "hint": {
+              "de": "<p>Bitte schreiben Sie hier <strong>keine Beschwerden oder Diagnosen</strong> — darüber sprechen wir persönlich. Bei Rezepten: Name des Medikaments genügt.</p>"
+            }
           }
         ],
         "successMessage": {
@@ -119,17 +143,17 @@
       "key": "start",
       "slug": "start",
       "title": "Willkommen",
-      "description": "[[Name]] in [[Ort]] — Termine, Sprechzeiten und Leistungen.",
+      "description": "[[Name]] in [[Ort]] — Sprechzeiten, Leistungen und Terminanfrage.",
       "blocks": [
         {
           "type": "hero",
-          "id": "hero",
+          "id": "b2",
           "data": {
             "heading": {
-              "de": "Ihre Praxis in [[Ort]]"
+              "de": "[[Name]]"
             },
             "text": {
-              "de": "<p>Persönlich, nah und mit Zeit für Sie.</p>"
+              "de": "<p>Ihre Praxis in [[Ort]] — persönlich, nah und mit Zeit für Sie.</p>"
             },
             "image": "$media:hero",
             "buttonLabel": {
@@ -143,46 +167,8 @@
           }
         },
         {
-          "type": "cards",
-          "id": "services",
-          "data": {
-            "heading": {
-              "de": "Unsere Leistungen"
-            },
-            "items": [
-              {
-                "icon": "clipboard-heart",
-                "title": {
-                  "de": "Vorsorge"
-                },
-                "text": {
-                  "de": "<p>Gesundheits-Check, Krebsvorsorge und Impfberatung — damit Sie gesund bleiben.</p>"
-                }
-              },
-              {
-                "icon": "stethoscope",
-                "title": {
-                  "de": "Behandlung"
-                },
-                "text": {
-                  "de": "<p>Bei akuten Beschwerden und chronischen Erkrankungen begleiten wir Sie.</p>"
-                }
-              },
-              {
-                "icon": "home-heart",
-                "title": {
-                  "de": "Hausbesuche"
-                },
-                "text": {
-                  "de": "<p>Wenn Sie nicht in die Praxis kommen können, kommen wir zu Ihnen.</p>"
-                }
-              }
-            ]
-          }
-        },
-        {
           "type": "opening-hours",
-          "id": "hours",
+          "id": "b1",
           "data": {
             "heading": {
               "de": "Sprechzeiten"
@@ -203,16 +189,16 @@
                 "to2": "18:00"
               },
               {
-                "day": "wed",
-                "from": "08:00",
-                "to": "12:00"
-              },
-              {
                 "day": "thu",
                 "from": "08:00",
                 "to": "12:00",
                 "from2": "15:00",
                 "to2": "18:00"
+              },
+              {
+                "day": "wed",
+                "from": "08:00",
+                "to": "12:00"
               },
               {
                 "day": "fri",
@@ -221,13 +207,72 @@
               }
             ],
             "note": {
-              "de": "<p>Termine nach Vereinbarung. Außerhalb der Sprechzeiten erreichen Sie den ärztlichen Bereitschaftsdienst unter 116 117, im Notfall die 112.</p>"
+              "de": "<p>Termine nach Vereinbarung. Telefonisch erreichen Sie uns zu den Sprechzeiten.</p>"
             }
           }
         },
         {
+          "type": "cards",
+          "id": "b3",
+          "data": {
+            "heading": {
+              "de": "Wie können wir helfen?"
+            },
+            "items": [
+              {
+                "icon": "stethoscope",
+                "title": {
+                  "de": "Leistungen"
+                },
+                "text": {
+                  "de": "<p>Vorsorge, Behandlung und Beratung — alles im Überblick.</p>"
+                },
+                "link": "/leistungen/",
+                "linkLabel": {
+                  "de": "Zu den Leistungen"
+                }
+              },
+              {
+                "icon": "prescription",
+                "title": {
+                  "de": "Rezept und Überweisung"
+                },
+                "text": {
+                  "de": "<p>Folgerezepte und Überweisungen bestellen Sie bequem online oder telefonisch.</p>"
+                },
+                "link": "/kontakt/",
+                "linkLabel": {
+                  "de": "Jetzt anfragen"
+                }
+              },
+              {
+                "icon": "ambulance",
+                "title": {
+                  "de": "Notfall"
+                },
+                "text": {
+                  "de": "<p>Bei Lebensgefahr: <strong>112</strong>. Außerhalb der Sprechzeiten: ärztlicher Bereitschaftsdienst <strong>116 117</strong>.</p>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b4",
+          "data": {
+            "heading": {
+              "de": "Willkommen in unserer Praxis"
+            },
+            "text": {
+              "de": "<p>Wir nehmen uns Zeit für Sie und Ihre Familie — von der Vorsorge bis zur Begleitung bei chronischen Erkrankungen. Unser Team freut sich auf Sie.</p>"
+            },
+            "image": "$media:advice"
+          }
+        },
+        {
           "type": "contact-box",
-          "id": "contact",
+          "id": "b5",
           "data": {
             "heading": {
               "de": "So erreichen Sie uns"
@@ -239,16 +284,156 @@
             "phone": "[[Telefon]]",
             "email": "[[E-Mail]]"
           }
+        }
+      ]
+    },
+    {
+      "key": "leistungen",
+      "slug": "leistungen",
+      "title": "Leistungen",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b6",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind Ihre erste Anlaufstelle bei allen Fragen rund um Ihre Gesundheit. Hier finden Sie unsere Leistungen im Überblick.</p>"
+            }
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b7",
+          "data": {
+            "items": [
+              {
+                "icon": "clipboard-heart",
+                "title": {
+                  "de": "Vorsorge"
+                },
+                "text": {
+                  "de": "<p>Gesundheits-Check, Krebsfrüherkennung und Hautkrebs-Screening.</p>"
+                }
+              },
+              {
+                "icon": "vaccine",
+                "title": {
+                  "de": "Impfungen"
+                },
+                "text": {
+                  "de": "<p>Standard- und Reiseimpfungen nach den Empfehlungen der STIKO.</p>"
+                }
+              },
+              {
+                "icon": "heart-rate-monitor",
+                "title": {
+                  "de": "Chronische Erkrankungen"
+                },
+                "text": {
+                  "de": "<p>Begleitung bei Diabetes, Bluthochdruck und Herzerkrankungen.</p>"
+                }
+              },
+              {
+                "icon": "microscope",
+                "title": {
+                  "de": "Labor und EKG"
+                },
+                "text": {
+                  "de": "<p>Blutuntersuchungen, EKG und weitere Diagnostik in der Praxis.</p>"
+                }
+              },
+              {
+                "icon": "home-heart",
+                "title": {
+                  "de": "Hausbesuche"
+                },
+                "text": {
+                  "de": "<p>Wenn Sie nicht in die Praxis kommen können, kommen wir zu Ihnen.</p>"
+                }
+              },
+              {
+                "icon": "messages",
+                "title": {
+                  "de": "Beratung"
+                },
+                "text": {
+                  "de": "<p>Zeit für Ihre Fragen — zu Befunden, Medikamenten und Ihrer Gesundheit.</p>"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 3
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b8",
+          "data": {
+            "heading": {
+              "de": "Vorsorge und Früherkennung"
+            },
+            "text": {
+              "de": "<p>Regelmäßige Vorsorge hilft, Krankheiten früh zu erkennen. Wir beraten Sie, welche Untersuchungen für Sie sinnvoll sind und welche Ihre Krankenkasse übernimmt.</p>"
+            },
+            "image": "$media:pressure"
+          },
+          "options": {
+            "imagePosition": "left"
+          }
+        },
+        {
+          "type": "faq",
+          "id": "b9",
+          "data": {
+            "heading": {
+              "de": "Häufige Fragen"
+            },
+            "items": [
+              {
+                "question": {
+                  "de": "Brauche ich einen Termin?"
+                },
+                "answer": {
+                  "de": "<p>Ja, bitte vereinbaren Sie einen Termin telefonisch oder über das Anfrageformular. Bei akuten Beschwerden rufen Sie uns bitte an.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Was soll ich mitbringen?"
+                },
+                "answer": {
+                  "de": "<p>Ihre Versichertenkarte, Ihren Medikamentenplan und — falls vorhanden — Befunde oder Arztbriefe.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Wie bekomme ich ein Folgerezept?"
+                },
+                "answer": {
+                  "de": "<p>Über das Anfrageformular oder telefonisch. Das E-Rezept können wir ausstellen, wenn Ihre Versichertenkarte in diesem Quartal bei uns eingelesen wurde.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Nehmen Sie neue Patientinnen und Patienten auf?"
+                },
+                "answer": {
+                  "de": "<p>Bitte rufen Sie uns an — wir sagen Ihnen gern, ob wir derzeit neue Patientinnen und Patienten aufnehmen.</p>"
+                }
+              }
+            ]
+          }
         },
         {
           "type": "call-to-action",
-          "id": "cta",
+          "id": "b10",
           "data": {
             "heading": {
-              "de": "Fragen? Rufen Sie uns an."
+              "de": "Fragen zu einer Leistung?"
             },
             "text": {
-              "de": "<p>Unser Team hilft Ihnen gern weiter.</p>"
+              "de": "<p>Rufen Sie uns an — wir beraten Sie gern.</p>"
             },
             "buttonLabel": {
               "de": "Jetzt anrufen"
@@ -263,93 +448,13 @@
       ]
     },
     {
-      "key": "leistungen",
-      "slug": "leistungen",
-      "title": "Leistungen",
-      "blocks": [
-        {
-          "type": "text",
-          "id": "intro",
-          "data": {
-            "text": {
-              "de": "<p>Wir sind Ihre erste Anlaufstelle bei allen Fragen rund um Ihre Gesundheit. Hier finden Sie einen Überblick über unsere Leistungen.</p>"
-            }
-          }
-        },
-        {
-          "type": "text-image",
-          "id": "prevention",
-          "data": {
-            "heading": {
-              "de": "Vorsorge und Früherkennung"
-            },
-            "text": {
-              "de": "<ul><li>Gesundheits-Check ab 35</li><li>Krebsvorsorge</li><li>Hautkrebs-Screening</li><li>Impfungen und Impfberatung</li></ul>"
-            },
-            "image": "$media:advice"
-          }
-        },
-        {
-          "type": "text-image",
-          "id": "care",
-          "data": {
-            "heading": {
-              "de": "Betreuung chronisch Kranker"
-            },
-            "text": {
-              "de": "<p>Bei Diabetes, Bluthochdruck oder Herzerkrankungen begleiten wir Sie langfristig — auch im Rahmen von Behandlungsprogrammen der Krankenkassen.</p>"
-            },
-            "image": "$media:care"
-          },
-          "options": {
-            "imagePosition": "left"
-          }
-        },
-        {
-          "type": "faq",
-          "id": "faq",
-          "data": {
-            "heading": {
-              "de": "Häufige Fragen"
-            },
-            "items": [
-              {
-                "question": {
-                  "de": "Brauche ich einen Termin?"
-                },
-                "answer": {
-                  "de": "<p>Ja, bitte vereinbaren Sie einen Termin telefonisch oder über das Kontaktformular. Bei akuten Beschwerden kommen Sie gern in die Sprechstunde.</p>"
-                }
-              },
-              {
-                "question": {
-                  "de": "Was soll ich mitbringen?"
-                },
-                "answer": {
-                  "de": "<p>Ihre Versichertenkarte, Medikamentenplan und — falls vorhanden — Befunde oder Arztbriefe.</p>"
-                }
-              },
-              {
-                "question": {
-                  "de": "Bekomme ich ein Rezept ohne Besuch?"
-                },
-                "answer": {
-                  "de": "<p>Folgerezepte für Dauermedikamente können Sie telefonisch oder über das Kontaktformular bestellen.</p>"
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
       "key": "team",
       "slug": "team",
       "title": "Team",
       "blocks": [
         {
           "type": "team",
-          "id": "team",
+          "id": "b11",
           "data": {
             "heading": {
               "de": "Unser Praxisteam"
@@ -358,14 +463,14 @@
               {
                 "name": "[[Name, Titel]]",
                 "role": {
-                  "de": "Fachärztin/Facharzt für [[Fachgebiet]]"
+                  "de": "[[Fachärztin/Facharzt für …]]"
                 },
                 "image": "$media:doctor"
               },
               {
                 "name": "[[Name]]",
                 "role": {
-                  "de": "Medizinische Fachangestellte"
+                  "de": "Medizinische Fachangestellte, Anmeldung"
                 },
                 "image": "$media:assistant"
               }
@@ -373,12 +478,16 @@
           }
         },
         {
-          "type": "text",
-          "id": "text",
+          "type": "text-image",
+          "id": "b12",
           "data": {
+            "heading": {
+              "de": "Unsere Praxis"
+            },
             "text": {
-              "de": "<p>Wir nehmen uns Zeit für Sie — freundlich, kompetent und vertraulich.</p>"
-            }
+              "de": "<p>Die Praxis liegt im [[Stockwerk]] und ist [[stufenlos / mit Aufzug]] erreichbar.</p>"
+            },
+            "image": "$media:care"
           }
         }
       ]
@@ -390,7 +499,7 @@
       "blocks": [
         {
           "type": "contact-box",
-          "id": "contact",
+          "id": "b13",
           "data": {
             "heading": {
               "de": "So erreichen Sie uns"
@@ -405,7 +514,7 @@
         },
         {
           "type": "opening-hours",
-          "id": "hours",
+          "id": "b1",
           "data": {
             "heading": {
               "de": "Sprechzeiten"
@@ -426,16 +535,16 @@
                 "to2": "18:00"
               },
               {
-                "day": "wed",
-                "from": "08:00",
-                "to": "12:00"
-              },
-              {
                 "day": "thu",
                 "from": "08:00",
                 "to": "12:00",
                 "from2": "15:00",
                 "to2": "18:00"
+              },
+              {
+                "day": "wed",
+                "from": "08:00",
+                "to": "12:00"
               },
               {
                 "day": "fri",
@@ -444,18 +553,33 @@
               }
             ],
             "note": {
-              "de": "<p>Termine nach Vereinbarung. Außerhalb der Sprechzeiten erreichen Sie den ärztlichen Bereitschaftsdienst unter 116 117, im Notfall die 112.</p>"
+              "de": "<p>Termine nach Vereinbarung. Telefonisch erreichen Sie uns zu den Sprechzeiten.</p>"
             }
           }
         },
         {
-          "type": "form",
-          "id": "form",
+          "type": "call-to-action",
+          "id": "b14",
           "data": {
             "heading": {
-              "de": "Schreiben Sie uns"
+              "de": "Im Notfall"
             },
-            "form": "$form:contact"
+            "text": {
+              "de": "<p>Bei Lebensgefahr wählen Sie bitte sofort <strong>112</strong>. Außerhalb unserer Sprechzeiten erreichen Sie den ärztlichen Bereitschaftsdienst unter <strong>116 117</strong>.</p>"
+            }
+          },
+          "options": {
+            "background": "accent"
+          }
+        },
+        {
+          "type": "form",
+          "id": "b15",
+          "data": {
+            "heading": {
+              "de": "Termin, Rezept oder Frage"
+            },
+            "form": "$form:request"
           }
         }
       ]
@@ -464,7 +588,131 @@
       "key": "impressum",
       "slug": "impressum",
       "title": "Impressum",
-      "template": "imprint"
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Vorlage: Bitte füllen Sie alle markierten Stellen aus und lassen Sie den Text prüfen – diese Vorlage ist keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "contact",
+          "data": {
+            "text": {
+              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Registergericht und Registernummer, Umsatzsteuer-Identifikationsnummer nach § 27a UStG – oder Überschrift und Text dieses Abschnitts löschen, wenn nichts davon zutrifft]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Berufsrechtliche Angaben"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>Gesetzliche Berufsbezeichnung: [[Ärztin/Arzt bzw. Psychotherapeutin/Psychotherapeut]], verliehen in Deutschland<br>Zuständige Kammer: [[Landesärztekammer bzw. Psychotherapeutenkammer]]<br>Zuständige Aufsichtsbehörde: [[Kassenärztliche Vereinigung bzw. Gesundheitsamt]]<br>Berufsrechtliche Regelungen: Berufsordnung der [[Kammer]], Heilberufe-Kammergesetz [[Land]] — einsehbar unter [[Website der Kammer]]</p><p>[[Physiotherapie hat keine Kammer — dann diesen Abschnitt löschen.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
     },
     {
       "key": "datenschutz",

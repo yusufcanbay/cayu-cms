@@ -1,0 +1,679 @@
+{
+  "photo": "hero-kuchen.jpg",
+  "design": {
+    "color": "brown",
+    "scheme": "brand",
+    "theme": "sanft",
+    "font": "elegant",
+    "corners": "rounded",
+    "nav": "centered"
+  },
+  "media": [
+    {
+      "key": "hero",
+      "file": "hero-kuchen.jpg",
+      "alt": "Tasse Milchkaffee neben einem Stück Schokoladenkuchen"
+    },
+    {
+      "key": "raspberry",
+      "file": "himbeerkuchen.jpg",
+      "alt": "Ein Stück Himbeerkuchen auf einem Teller"
+    },
+    {
+      "key": "cookies",
+      "file": "kekse.jpg",
+      "alt": "Gestapelte Schokoladenkekse"
+    },
+    {
+      "key": "coffee",
+      "file": "kaffee.jpg",
+      "alt": "Ein Becher Kaffee auf einem Holztisch"
+    }
+  ],
+  "forms": [
+    {
+      "key": "order",
+      "name": "Reservierung und Bestellung",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "kind",
+            "type": "select",
+            "label": {
+              "de": "Was möchten Sie?"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "tisch",
+                "label": {
+                  "de": "Einen Tisch reservieren"
+                }
+              },
+              {
+                "value": "torte",
+                "label": {
+                  "de": "Eine Torte bestellen"
+                }
+              }
+            ]
+          },
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "phone",
+            "type": "phone",
+            "label": {
+              "de": "Telefon"
+            },
+            "required": true,
+            "autocomplete": "tel"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": false,
+            "autocomplete": "email"
+          },
+          {
+            "id": "date",
+            "type": "date",
+            "label": {
+              "de": "Datum"
+            },
+            "required": true
+          },
+          {
+            "id": "time",
+            "type": "text",
+            "label": {
+              "de": "Uhrzeit"
+            },
+            "required": false,
+            "maxLength": 20
+          },
+          {
+            "id": "persons",
+            "type": "number",
+            "label": {
+              "de": "Personen bzw. Stücke"
+            },
+            "required": true
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Wünsche (Sorte, Beschriftung, Kinderstuhl …)"
+            },
+            "required": false,
+            "maxLength": 2000
+          },
+          {
+            "id": "note",
+            "type": "note",
+            "label": {
+              "de": "<p>Ihre Reservierung bzw. Bestellung gilt erst, wenn wir sie bestätigt haben.</p>"
+            },
+            "required": false
+          }
+        ],
+        "successMessage": {
+          "de": "Danke! Wir bestätigen Ihnen die Reservierung bzw. Bestellung so schnell wie möglich."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "description": "[[Name]] in [[Ort]] — hausgemachter Kuchen, Frühstück und guter Kaffee.",
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "b76",
+          "data": {
+            "heading": {
+              "de": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>Frisch gebacken, mit Liebe gemacht — hausgemachte Kuchen, Frühstück und guter Kaffee in [[Ort]].</p>"
+            },
+            "image": "$media:hero",
+            "buttonLabel": {
+              "de": "Tisch reservieren"
+            },
+            "buttonLink": "/kontakt/",
+            "buttonIcon": "calendar"
+          },
+          "options": {
+            "imageStyle": "cover"
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "b75",
+          "data": {
+            "heading": {
+              "de": "Öffnungszeiten"
+            },
+            "days": [
+              {
+                "day": "tue",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "wed",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "thu",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "fri",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "sat",
+                "from": "09:00",
+                "to": "18:00"
+              },
+              {
+                "day": "sun",
+                "from": "09:00",
+                "to": "18:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Montag Ruhetag. Frühstück servieren wir bis 12 Uhr.</p>"
+            }
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b77",
+          "data": {
+            "items": [
+              {
+                "icon": "egg",
+                "title": {
+                  "de": "Frühstück"
+                },
+                "text": {
+                  "de": "<p>Mit frischen Brötchen und Zutaten aus der Region.</p>"
+                }
+              },
+              {
+                "icon": "cake",
+                "title": {
+                  "de": "Kuchen und Torten"
+                },
+                "text": {
+                  "de": "<p>Jeden Tag frisch aus unserer Backstube.</p>"
+                }
+              },
+              {
+                "icon": "coffee",
+                "title": {
+                  "de": "Kaffee"
+                },
+                "text": {
+                  "de": "<p>Aus einer kleinen Rösterei — auch zum Mitnehmen.</p>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b78",
+          "data": {
+            "heading": {
+              "de": "Bei uns wird selbst gebacken"
+            },
+            "text": {
+              "de": "<p>Unsere Kuchen backen wir jeden Morgen frisch — nach Familienrezepten und mit Zutaten aus der Region.</p>"
+            },
+            "image": "$media:raspberry"
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "b79",
+          "data": {
+            "images": [
+              {
+                "image": "$media:cookies"
+              },
+              {
+                "image": "$media:coffee"
+              },
+              {
+                "image": "$media:raspberry"
+              }
+            ]
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "b80",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speisekarte",
+      "slug": "speisekarte",
+      "title": "Speisekarte",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b81",
+          "data": {
+            "text": {
+              "de": "<p>Alle Preise in Euro inkl. gesetzlicher Mehrwertsteuer.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b82",
+          "data": {
+            "text": {
+              "de": "Frühstück"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b83",
+          "data": {
+            "text": {
+              "de": "<p><strong>[[Name des Frühstücks]]</strong> — [[Beschreibung]] · [[Preis]] €</p><p><strong>[[Name des Frühstücks]]</strong> — [[Beschreibung]] · [[Preis]] €</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b84",
+          "data": {
+            "text": {
+              "de": "Kuchen und Torten"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b85",
+          "data": {
+            "text": {
+              "de": "<p><strong>[[Kuchen]]</strong> · [[Preis]] €</p><p><strong>[[Torte]]</strong> · [[Preis]] €</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b86",
+          "data": {
+            "text": {
+              "de": "Getränke"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b87",
+          "data": {
+            "text": {
+              "de": "<p><strong>Kaffee</strong> · [[Preis]] €<br><strong>Cappuccino</strong> · [[Preis]] €<br><strong>Tee</strong> · [[Preis]] €</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b88",
+          "data": {
+            "text": {
+              "de": "Allergene"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b89",
+          "data": {
+            "text": {
+              "de": "<p>Informationen zu Allergenen und Zusatzstoffen erhalten Sie bei unserem Personal. Eine schriftliche Übersicht liegt im Café aus.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ueber-uns",
+      "slug": "ueber-uns",
+      "title": "Über uns",
+      "blocks": [
+        {
+          "type": "text-image",
+          "id": "b90",
+          "data": {
+            "heading": {
+              "de": "Unsere Geschichte"
+            },
+            "text": {
+              "de": "<p>[[Seit wann gibt es Ihr Café, wer steht dahinter, was ist Ihnen wichtig?]]</p>"
+            },
+            "image": "$media:coffee"
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "b91",
+          "data": {
+            "heading": {
+              "de": "Eindrücke"
+            },
+            "images": [
+              {
+                "image": "$media:hero"
+              },
+              {
+                "image": "$media:raspberry"
+              },
+              {
+                "image": "$media:cookies"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt & Anfahrt",
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "b92",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "b75",
+          "data": {
+            "heading": {
+              "de": "Öffnungszeiten"
+            },
+            "days": [
+              {
+                "day": "tue",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "wed",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "thu",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "fri",
+                "from": "08:00",
+                "to": "18:00"
+              },
+              {
+                "day": "sat",
+                "from": "09:00",
+                "to": "18:00"
+              },
+              {
+                "day": "sun",
+                "from": "09:00",
+                "to": "18:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Montag Ruhetag. Frühstück servieren wir bis 12 Uhr.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "b93",
+          "data": {
+            "heading": {
+              "de": "Tisch reservieren oder Torte bestellen"
+            },
+            "form": "$form:order"
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Vorlage: Bitte füllen Sie alle markierten Stellen aus und lassen Sie den Text prüfen – diese Vorlage ist keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "contact",
+          "data": {
+            "text": {
+              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Registergericht und Registernummer, Umsatzsteuer-Identifikationsnummer nach § 27a UStG – oder Überschrift und Text dieses Abschnitts löschen, wenn nichts davon zutrifft]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Berufsrechtliche Angaben"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>[[Handelsregister und Registernummer — falls eingetragen; sonst diesen Abschnitt löschen.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "template": "privacy"
+    },
+    {
+      "key": "barrierefreiheit",
+      "slug": "barrierefreiheit",
+      "title": "Barrierefreiheit",
+      "template": "accessibility"
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": "Start"
+      },
+      {
+        "page": "speisekarte",
+        "label": "Speisekarte"
+      },
+      {
+        "page": "ueber-uns",
+        "label": "Über uns"
+      },
+      {
+        "page": "kontakt",
+        "label": "Kontakt & Anfahrt"
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": "Impressum"
+      },
+      {
+        "page": "datenschutz",
+        "label": "Datenschutz"
+      },
+      {
+        "page": "barrierefreiheit",
+        "label": "Barrierefreiheit"
+      }
+    ]
+  }
+}

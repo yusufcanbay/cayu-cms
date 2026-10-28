@@ -1,0 +1,805 @@
+{
+  "photo": "hero-werkbank.jpg",
+  "design": {
+    "color": "orange",
+    "scheme": "brand",
+    "theme": "solide",
+    "font": "barlow",
+    "corners": "soft",
+    "nav": "top"
+  },
+  "media": [
+    {
+      "key": "hero",
+      "file": "hero-werkbank.jpg",
+      "alt": "Werkbank aus Holz mit Zirkel und Werkzeug"
+    },
+    {
+      "key": "pliers",
+      "file": "zangen.jpg",
+      "alt": "Viele Zangen liegen nebeneinander"
+    },
+    {
+      "key": "drills",
+      "file": "bohrer.jpg",
+      "alt": "Steinbohrer in verschiedenen Größen"
+    },
+    {
+      "key": "site",
+      "file": "baustelle.jpg",
+      "alt": "Baustelle mit Kränen im Abendlicht"
+    }
+  ],
+  "forms": [
+    {
+      "key": "offer",
+      "name": "Angebotsanfrage",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "phone",
+            "type": "phone",
+            "label": {
+              "de": "Telefon"
+            },
+            "required": true,
+            "autocomplete": "tel"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": true,
+            "autocomplete": "email"
+          },
+          {
+            "id": "place",
+            "type": "text",
+            "label": {
+              "de": "PLZ und Ort des Objekts"
+            },
+            "required": true,
+            "maxLength": 200
+          },
+          {
+            "id": "service",
+            "type": "select",
+            "label": {
+              "de": "Leistung"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "neubau",
+                "label": {
+                  "de": "Neubau oder Sanierung"
+                }
+              },
+              {
+                "value": "reparatur",
+                "label": {
+                  "de": "Reparatur oder Wartung"
+                }
+              },
+              {
+                "value": "beratung",
+                "label": {
+                  "de": "Beratung"
+                }
+              },
+              {
+                "value": "sonstiges",
+                "label": {
+                  "de": "Etwas anderes"
+                }
+              }
+            ]
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Beschreibung des Vorhabens"
+            },
+            "required": true,
+            "maxLength": 3000
+          },
+          {
+            "id": "when",
+            "type": "text",
+            "label": {
+              "de": "Gewünschter Zeitraum"
+            },
+            "required": false,
+            "maxLength": 200
+          },
+          {
+            "id": "callback",
+            "type": "checkbox",
+            "label": {
+              "de": "Bitte rufen Sie mich zurück"
+            },
+            "required": false
+          }
+        ],
+        "successMessage": {
+          "de": "Danke für Ihre Anfrage! Wir melden uns innerhalb von zwei Werktagen."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "description": "[[Name]] in [[Ort]] — Ihr Meisterbetrieb.",
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "b36",
+          "data": {
+            "heading": {
+              "de": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>Ihr Meisterbetrieb in [[Ort]] — zuverlässig, sauber, termingerecht.</p>"
+            },
+            "image": "$media:hero",
+            "buttonLabel": {
+              "de": "Angebot anfragen"
+            },
+            "buttonLink": "/kontakt/",
+            "buttonIcon": "file-text"
+          },
+          "options": {
+            "imageStyle": "cover"
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b37",
+          "data": {
+            "items": [
+              {
+                "icon": "award",
+                "title": {
+                  "de": "Meisterbetrieb"
+                },
+                "text": {
+                  "de": "<p>Qualität aus Meisterhand.</p>"
+                }
+              },
+              {
+                "icon": "users",
+                "title": {
+                  "de": "Eigene Fachkräfte"
+                },
+                "text": {
+                  "de": "<p>Ein fester Ansprechpartner für Ihr Projekt.</p>"
+                }
+              },
+              {
+                "icon": "school",
+                "title": {
+                  "de": "Ausbildungsbetrieb"
+                },
+                "text": {
+                  "de": "<p>Wir bilden den Nachwuchs aus.</p>"
+                }
+              },
+              {
+                "icon": "map-pin",
+                "title": {
+                  "de": "Aus der Region"
+                },
+                "text": {
+                  "de": "<p>Für Sie in [[Ort]] und Umgebung.</p>"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 4
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b38",
+          "data": {
+            "heading": {
+              "de": "Unsere Leistungen"
+            },
+            "items": [
+              {
+                "icon": "tools",
+                "title": {
+                  "de": "Neubau und Sanierung"
+                },
+                "text": {
+                  "de": "<p>Von der Planung bis zur Fertigstellung.</p>"
+                },
+                "link": "/leistungen/",
+                "linkLabel": {
+                  "de": "Mehr erfahren"
+                }
+              },
+              {
+                "icon": "hammer",
+                "title": {
+                  "de": "Reparatur und Wartung"
+                },
+                "text": {
+                  "de": "<p>Schnell und zuverlässig, auch kurzfristig.</p>"
+                },
+                "link": "/leistungen/",
+                "linkLabel": {
+                  "de": "Mehr erfahren"
+                }
+              },
+              {
+                "icon": "messages",
+                "title": {
+                  "de": "Beratung"
+                },
+                "text": {
+                  "de": "<p>Ehrlich und verständlich — auch zu Förderungen.</p>"
+                },
+                "link": "/leistungen/",
+                "linkLabel": {
+                  "de": "Mehr erfahren"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b39",
+          "data": {
+            "heading": {
+              "de": "So läuft es ab"
+            },
+            "items": [
+              {
+                "icon": "phone",
+                "title": {
+                  "de": "1. Anfrage"
+                },
+                "text": {
+                  "de": "<p>Sie melden sich per Formular oder Telefon.</p>"
+                }
+              },
+              {
+                "icon": "map-pin",
+                "title": {
+                  "de": "2. Termin vor Ort"
+                },
+                "text": {
+                  "de": "<p>Wir kommen kostenlos vorbei und sehen uns alles an.</p>"
+                }
+              },
+              {
+                "icon": "file-text",
+                "title": {
+                  "de": "3. Angebot"
+                },
+                "text": {
+                  "de": "<p>Sie erhalten ein schriftliches Festpreis-Angebot.</p>"
+                }
+              },
+              {
+                "icon": "circle-check",
+                "title": {
+                  "de": "4. Ausführung"
+                },
+                "text": {
+                  "de": "<p>Wir arbeiten sauber und übergeben besenrein.</p>"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 4,
+            "background": "accent"
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "b40",
+          "data": {
+            "heading": {
+              "de": "Sie planen ein Projekt?"
+            },
+            "text": {
+              "de": "<p>Wir beraten Sie gern — unverbindlich und kostenlos.</p>"
+            },
+            "buttonLabel": {
+              "de": "Jetzt anrufen"
+            },
+            "buttonLink": "tel:[[Telefon]]",
+            "buttonIcon": "phone"
+          },
+          "options": {
+            "background": "primary"
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "b41",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        }
+      ]
+    },
+    {
+      "key": "leistungen",
+      "slug": "leistungen",
+      "title": "Leistungen",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b42",
+          "data": {
+            "text": {
+              "de": "<p>Alles aus einer Hand — von der Beratung bis zur sauberen Übergabe. Hier ein Überblick über unsere Leistungen.</p>"
+            }
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b43",
+          "data": {
+            "heading": {
+              "de": "Neubau und Sanierung"
+            },
+            "text": {
+              "de": "<p>Wir planen mit Ihnen, stimmen uns mit den anderen Gewerken ab und halten Termine und Kosten im Blick.</p>"
+            },
+            "image": "$media:site"
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b44",
+          "data": {
+            "heading": {
+              "de": "Reparatur und Wartung"
+            },
+            "text": {
+              "de": "<p>Wenn etwas nicht funktioniert, sind wir schnell bei Ihnen — und sorgen mit regelmäßiger Wartung dafür, dass es so bleibt.</p>"
+            },
+            "image": "$media:pliers"
+          },
+          "options": {
+            "imagePosition": "left"
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b45",
+          "data": {
+            "heading": {
+              "de": "Beratung"
+            },
+            "text": {
+              "de": "<p>Ehrlich und verständlich: Was ist sinnvoll, was kostet es, welche Förderungen gibt es? Wir nehmen uns Zeit für Ihre Fragen.</p>"
+            },
+            "image": "$media:drills"
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "b46",
+          "data": {
+            "heading": {
+              "de": "Passt etwas für Sie?"
+            },
+            "text": {
+              "de": "<p>Fragen Sie unverbindlich an.</p>"
+            },
+            "buttonLabel": {
+              "de": "Angebot anfragen"
+            },
+            "buttonLink": "/kontakt/",
+            "buttonIcon": "file-text"
+          },
+          "options": {
+            "background": "primary"
+          }
+        }
+      ]
+    },
+    {
+      "key": "referenzen",
+      "slug": "referenzen",
+      "title": "Referenzen",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b47",
+          "data": {
+            "text": {
+              "de": "<p>Ein Auszug aus unseren Projekten. [[Ersetzen Sie die Bilder durch Fotos Ihrer eigenen Arbeiten.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "b48",
+          "data": {
+            "images": [
+              {
+                "image": "$media:pliers",
+                "caption": {
+                  "de": "[[Ort — Leistung]]"
+                }
+              },
+              {
+                "image": "$media:drills",
+                "caption": {
+                  "de": "[[Ort — Leistung]]"
+                }
+              },
+              {
+                "image": "$media:site",
+                "caption": {
+                  "de": "[[Ort — Leistung]]"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "quote",
+          "id": "b49",
+          "data": {
+            "text": {
+              "de": "[[Ein Satz einer zufriedenen Kundin oder eines Kunden — nur echt und mit Einverständnis.]]"
+            },
+            "author": {
+              "de": "[[Name, Ort]]"
+            },
+            "rating": 5
+          }
+        }
+      ]
+    },
+    {
+      "key": "ueber-uns",
+      "slug": "ueber-uns",
+      "title": "Über uns",
+      "blocks": [
+        {
+          "type": "text-image",
+          "id": "b50",
+          "data": {
+            "heading": {
+              "de": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>[[Familienbetrieb seit … · Inhaberin/Inhaber, Meistertitel · Zahl der Mitarbeitenden]]</p>"
+            },
+            "image": "$media:hero"
+          }
+        },
+        {
+          "type": "team",
+          "id": "b51",
+          "data": {
+            "heading": {
+              "de": "Ihre Ansprechpartner"
+            },
+            "members": [
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "[[Meisterin/Meister, Inhaber]]"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "[[Büro und Termine]]"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b52",
+          "data": {
+            "text": {
+              "de": "Ausbildung und Jobs"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b53",
+          "data": {
+            "text": {
+              "de": "<p>Wir bilden aus! [[Ausbildungsberuf]] — bewerben Sie sich gern per E-Mail an [[E-Mail]].</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "b54",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "b35",
+          "data": {
+            "heading": {
+              "de": "Bürozeiten"
+            },
+            "days": [
+              {
+                "day": "mon",
+                "from": "07:30",
+                "to": "16:30"
+              },
+              {
+                "day": "tue",
+                "from": "07:30",
+                "to": "16:30"
+              },
+              {
+                "day": "wed",
+                "from": "07:30",
+                "to": "16:30"
+              },
+              {
+                "day": "thu",
+                "from": "07:30",
+                "to": "16:30"
+              },
+              {
+                "day": "fri",
+                "from": "07:30",
+                "to": "13:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Termine vor Ort nach Vereinbarung.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "b55",
+          "data": {
+            "heading": {
+              "de": "Angebot anfragen"
+            },
+            "form": "$form:offer"
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Vorlage: Bitte füllen Sie alle markierten Stellen aus und lassen Sie den Text prüfen – diese Vorlage ist keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "contact",
+          "data": {
+            "text": {
+              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Registergericht und Registernummer, Umsatzsteuer-Identifikationsnummer nach § 27a UStG – oder Überschrift und Text dieses Abschnitts löschen, wenn nichts davon zutrifft]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Berufsrechtliche Angaben"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>Berufsbezeichnung: [[z. B. Elektrotechnikermeister]], verliehen in Deutschland<br>Eingetragen in die Handwerksrolle der [[Handwerkskammer]]<br>Berufsrechtliche Regelung: Handwerksordnung (HwO) — einsehbar unter www.gesetze-im-internet.de/hwo<br>[[Berufshaftpflichtversicherung: Versicherer, Anschrift, Geltungsbereich — falls vorhanden]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "template": "privacy"
+    },
+    {
+      "key": "barrierefreiheit",
+      "slug": "barrierefreiheit",
+      "title": "Barrierefreiheit",
+      "template": "accessibility"
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": "Start"
+      },
+      {
+        "page": "leistungen",
+        "label": "Leistungen"
+      },
+      {
+        "page": "referenzen",
+        "label": "Referenzen"
+      },
+      {
+        "page": "ueber-uns",
+        "label": "Über uns"
+      },
+      {
+        "page": "kontakt",
+        "label": "Kontakt"
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": "Impressum"
+      },
+      {
+        "page": "datenschutz",
+        "label": "Datenschutz"
+      },
+      {
+        "page": "barrierefreiheit",
+        "label": "Barrierefreiheit"
+      }
+    ]
+  }
+}

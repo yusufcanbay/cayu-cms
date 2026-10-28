@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A whole website from a template — only while it is empty. Own profile: the app starts anew, so the database is
@@ -46,8 +48,42 @@ class SiteTemplateTest {
     SiteConfig siteConfig;
 
     @Test
+    void everyTemplateMakesAWebsiteWhoseStartPageIsOnlineAtOnce() throws IOException {
+        TestSettings.siteWithLanguages();
+        final List<String> keys = given().when().get("/api/admin/site-templates").then().statusCode(200).extract().path("templates.key");
+        assertThat(keys).containsExactly("praxis", "tierarzt", "handwerk", "verein", "cafe");
+        for (final String key : keys) {
+            this.emptied();
+            final Map<String, String> basics = Map.of("name", "Muster " + key, "street", "Hauptstraße 1", "postalCode", "12345",
+                    "city", "Musterstadt", "phone", "030 123456", "email", "info@example.org");
+            final List<String> toFillIn = given().contentType(ContentType.JSON).body(basics)
+                    .when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200).extract().path("toFillIn");
+            // what was typed is enough for the start page; the legal notice always needs more
+            assertThat(toFillIn).as(key).doesNotContain("Willkommen").contains("Impressum");
+            final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
+            assertThat(home).as(key).contains("Muster " + key).contains("Musterstadt").doesNotContain("[[");
+            // a link of the start page never leads nowhere: the pages it links to are online at once
+            final Matcher links = Pattern.compile("href=\"(/[a-z0-9-]+/)\"").matcher(home);
+            while (links.find()) {
+                assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current" + links.group(1) + "index.html"))
+                        .as(key + " links " + links.group(1)).exists();
+            }
+        }
+        this.emptied();
+    }
+
+    /** No page and no form left — as if the website were new (the photos stay in the media). */
+    private void emptied() {
+        final List<String> pages = given().when().get("/api/admin/pages").then().extract().path("id");
+        pages.forEach(id -> given().when().delete("/api/admin/pages/" + id).then().statusCode(204));
+        final List<String> forms = given().when().get("/api/admin/forms").then().extract().path("id");
+        forms.forEach(id -> given().when().delete("/api/admin/forms/" + id).then().statusCode(204));
+    }
+
+    @Test
     void practiceTemplateBecomesAWebsiteWithWhatWasTypedFilledIn() throws IOException {
         TestSettings.siteWithLanguages();
+        this.emptied();
         given().when().get("/api/admin/site-templates").then().statusCode(200)
                 .body("available", is(true)).body("templates.key", hasItem("praxis"));
         given().when().get("/api/admin/site-templates/praxis/photo").then().statusCode(200).contentType("image/jpeg");
@@ -67,8 +103,9 @@ class SiteTemplateTest {
                 .body("[0].definition.consentPageId", not(is((Object) null)));
 
         final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
-        assertThat(home).contains("Ihre Praxis in Musterstadt").contains("Praxis Dr. Sonne").doesNotContain("[[")
-                .contains("href=\"tel:030 123456\"");
+        assertThat(home).contains("Ihre Praxis in Musterstadt").contains("Praxis Dr. Sonne").doesNotContain("[[");
+        final String services = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leistungen/index.html"));
+        assertThat(services).as("the phone typed before is the call button's target").contains("href=\"tel:030 123456\"");
 
         // not twice: the website is no longer empty
         given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply")

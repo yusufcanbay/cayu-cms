@@ -1,0 +1,807 @@
+{
+  "photo": "hero-tor.jpg",
+  "design": {
+    "color": "green",
+    "scheme": "vivid",
+    "theme": "klar",
+    "font": "inter",
+    "corners": "rounded",
+    "nav": "top"
+  },
+  "media": [
+    {
+      "key": "hero",
+      "file": "hero-tor.jpg",
+      "alt": "Fußballtor auf einem Sportplatz im Sonnenaufgang"
+    },
+    {
+      "key": "keeper",
+      "file": "torwart.jpg",
+      "alt": "Torwart unscharf hinter dem Netz eines Fußballtors"
+    },
+    {
+      "key": "track",
+      "file": "laufbahn.jpg",
+      "alt": "Laufbahn eines Sportplatzes im Morgennebel"
+    },
+    {
+      "key": "concert",
+      "file": "konzert.jpg",
+      "alt": "Musiker mit Gitarre auf einer beleuchteten Bühne"
+    }
+  ],
+  "forms": [
+    {
+      "key": "join",
+      "name": "Mitgliedsantrag",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "intro",
+            "type": "note",
+            "label": {
+              "de": "<p>Mit diesem Formular schicken Sie Ihren Antrag vorab. <strong>Das SEPA-Lastschriftmandat</strong> bringen Sie bitte unterschrieben mit oder schicken es uns — wir melden uns dazu.</p>"
+            },
+            "required": false
+          },
+          {
+            "id": "firstname",
+            "type": "text",
+            "label": {
+              "de": "Vorname"
+            },
+            "required": true,
+            "maxLength": 100,
+            "autocomplete": "given-name"
+          },
+          {
+            "id": "lastname",
+            "type": "text",
+            "label": {
+              "de": "Nachname"
+            },
+            "required": true,
+            "maxLength": 100,
+            "autocomplete": "family-name"
+          },
+          {
+            "id": "birthday",
+            "type": "date",
+            "label": {
+              "de": "Geburtsdatum"
+            },
+            "required": true,
+            "autocomplete": "bday"
+          },
+          {
+            "id": "street",
+            "type": "text",
+            "label": {
+              "de": "Straße und Hausnummer"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "street-address"
+          },
+          {
+            "id": "city",
+            "type": "text",
+            "label": {
+              "de": "PLZ und Ort"
+            },
+            "required": true,
+            "maxLength": 200
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": true,
+            "autocomplete": "email"
+          },
+          {
+            "id": "phone",
+            "type": "phone",
+            "label": {
+              "de": "Telefon"
+            },
+            "required": false,
+            "autocomplete": "tel"
+          },
+          {
+            "id": "offer",
+            "type": "select",
+            "label": {
+              "de": "Abteilung / Angebot"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "sport",
+                "label": {
+                  "de": "Sport"
+                }
+              },
+              {
+                "value": "kultur",
+                "label": {
+                  "de": "Kultur"
+                }
+              },
+              {
+                "value": "foerdernd",
+                "label": {
+                  "de": "Fördernde Mitgliedschaft"
+                }
+              }
+            ]
+          },
+          {
+            "id": "kind",
+            "type": "select",
+            "label": {
+              "de": "Mitgliedsart"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "kind",
+                "label": {
+                  "de": "Kind / Jugendliche"
+                }
+              },
+              {
+                "value": "erwachsen",
+                "label": {
+                  "de": "Erwachsene"
+                }
+              },
+              {
+                "value": "familie",
+                "label": {
+                  "de": "Familie"
+                }
+              }
+            ]
+          },
+          {
+            "id": "guardian",
+            "type": "text",
+            "label": {
+              "de": "Bei Minderjährigen: Name der erziehungsberechtigten Person"
+            },
+            "required": false,
+            "maxLength": 200
+          },
+          {
+            "id": "photos",
+            "type": "checkbox",
+            "label": {
+              "de": "Fotos von mir dürfen auf der Website erscheinen"
+            },
+            "required": false
+          },
+          {
+            "id": "statute",
+            "type": "checkbox",
+            "label": {
+              "de": "Ich habe die Satzung gelesen"
+            },
+            "required": true
+          }
+        ],
+        "successMessage": {
+          "de": "Danke! Wir melden uns mit allem Weiteren zur Mitgliedschaft."
+        }
+      }
+    },
+    {
+      "key": "contact",
+      "name": "Kontakt",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": true,
+            "autocomplete": "email"
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Nachricht"
+            },
+            "required": true,
+            "maxLength": 3000
+          }
+        ],
+        "successMessage": {
+          "de": "Danke für Ihre Nachricht! Wir melden uns bald."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "description": "[[Name]] in [[Ort]] — Angebote, Termine und Mitgliedschaft.",
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "b57",
+          "data": {
+            "heading": {
+              "de": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>Gemeinschaft, Sport und Freude in [[Ort]] — bei uns ist jede und jeder willkommen.</p>"
+            },
+            "image": "$media:hero",
+            "buttonLabel": {
+              "de": "Mitglied werden"
+            },
+            "buttonLink": "/mitglied-werden/",
+            "buttonIcon": "users"
+          },
+          "options": {
+            "imageStyle": "cover"
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b58",
+          "data": {
+            "heading": {
+              "de": "Unsere Angebote"
+            },
+            "items": [
+              {
+                "icon": "ball-football",
+                "title": {
+                  "de": "Sport"
+                },
+                "text": {
+                  "de": "<p>Training für Kinder, Jugendliche und Erwachsene.</p>"
+                },
+                "link": "/angebote/",
+                "linkLabel": {
+                  "de": "Zu den Angeboten"
+                }
+              },
+              {
+                "icon": "music",
+                "title": {
+                  "de": "Kultur"
+                },
+                "text": {
+                  "de": "<p>Konzerte, Feste und gemeinsame Abende.</p>"
+                },
+                "link": "/angebote/",
+                "linkLabel": {
+                  "de": "Zu den Angeboten"
+                }
+              },
+              {
+                "icon": "heart-handshake",
+                "title": {
+                  "de": "Ehrenamt"
+                },
+                "text": {
+                  "de": "<p>Mitmachen, mitgestalten, mithelfen.</p>"
+                },
+                "link": "/kontakt/",
+                "linkLabel": {
+                  "de": "Ansprechen"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b59",
+          "data": {
+            "heading": {
+              "de": "Über uns"
+            },
+            "text": {
+              "de": "<p>Wir sind ein Verein von Menschen aus [[Ort]], die gemeinsam etwas bewegen. Komm vorbei und lerne uns kennen!</p>"
+            },
+            "image": "$media:keeper"
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "b60",
+          "data": {
+            "heading": {
+              "de": "Mach mit!"
+            },
+            "text": {
+              "de": "<p>Ein Probetraining ist kostenlos — melde dich einfach bei uns.</p>"
+            },
+            "buttonLabel": {
+              "de": "Kontakt aufnehmen"
+            },
+            "buttonLink": "/kontakt/",
+            "buttonIcon": "mail"
+          },
+          "options": {
+            "background": "primary"
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "b61",
+          "data": {
+            "heading": {
+              "de": "Geschäftsstelle"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        }
+      ]
+    },
+    {
+      "key": "angebote",
+      "slug": "angebote",
+      "title": "Angebote",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b62",
+          "data": {
+            "text": {
+              "de": "<p>Hier finden Sie unsere Angebote mit Trainingszeiten und Ansprechpersonen.</p>"
+            }
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b63",
+          "data": {
+            "heading": {
+              "de": "Sport"
+            },
+            "text": {
+              "de": "<p>Training für Kinder, Jugendliche und Erwachsene — in der Gruppe macht Bewegung mehr Spaß. Ein Probetraining ist kostenlos.</p><p>Trainingszeiten und Ansprechpersonen erfahren Sie in der Geschäftsstelle.</p>"
+            },
+            "image": "$media:track"
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b64",
+          "data": {
+            "heading": {
+              "de": "Kultur und Geselligkeit"
+            },
+            "text": {
+              "de": "<p>Konzerte, Feste und gemeinsame Abende — für Mitglieder und alle, die neugierig sind.</p><p>Die nächsten Termine finden Sie unter Aktuelles oder erfahren Sie in der Geschäftsstelle.</p>"
+            },
+            "image": "$media:concert"
+          },
+          "options": {
+            "imagePosition": "left"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ueber-uns",
+      "slug": "ueber-uns",
+      "title": "Über uns",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b65",
+          "data": {
+            "text": {
+              "de": "<p>[[Geschichte und Zweck des Vereins: gegründet …, Zahl der Mitglieder, wofür Sie sich einsetzen.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "team",
+          "id": "b66",
+          "data": {
+            "heading": {
+              "de": "Vorstand"
+            },
+            "members": [
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "1. Vorsitzende/r"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "2. Vorsitzende/r"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "Kasse"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "Schriftführung"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 4
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "b67",
+          "data": {
+            "heading": {
+              "de": "Eindrücke"
+            },
+            "images": [
+              {
+                "image": "$media:hero"
+              },
+              {
+                "image": "$media:track"
+              },
+              {
+                "image": "$media:concert"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "mitglied-werden",
+      "slug": "mitglied-werden",
+      "title": "Mitglied werden",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b68",
+          "data": {
+            "text": {
+              "de": "<p>Werden Sie Teil unserer Gemeinschaft! Als Mitglied nehmen Sie an allen Angeboten teil und unterstützen den Verein.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b69",
+          "data": {
+            "text": {
+              "de": "Beiträge"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b70",
+          "data": {
+            "text": {
+              "de": "<p>Es gibt günstige Beiträge für Kinder und Jugendliche, Erwachsene und Familien. Die aktuellen Beträge nennt Ihnen die Geschäftsstelle gern; der Beitrag wird jährlich per Lastschrift eingezogen.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "b71",
+          "data": {
+            "heading": {
+              "de": "Mitgliedsantrag"
+            },
+            "form": "$form:join"
+          }
+        },
+        {
+          "type": "faq",
+          "id": "b72",
+          "data": {
+            "heading": {
+              "de": "Häufige Fragen"
+            },
+            "items": [
+              {
+                "question": {
+                  "de": "Kann ich erst einmal schnuppern?"
+                },
+                "answer": {
+                  "de": "<p>Ja, ein Probetraining ist kostenlos.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Wie kündige ich?"
+                },
+                "answer": {
+                  "de": "<p>Schriftlich an die Geschäftsstelle — die Frist steht in unserer Satzung.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Kann ich den Verein auch ohne Mitgliedschaft unterstützen?"
+                },
+                "answer": {
+                  "de": "<p>Ja — über eine Spende oder als Helferin oder Helfer bei Festen. Sprechen Sie uns gern an.</p>"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "b73",
+          "data": {
+            "heading": {
+              "de": "Geschäftsstelle"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "b56",
+          "data": {
+            "heading": {
+              "de": "Geschäftsstelle"
+            },
+            "days": [
+              {
+                "day": "tue",
+                "from": "17:00",
+                "to": "19:00"
+              },
+              {
+                "day": "thu",
+                "from": "17:00",
+                "to": "19:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Außerhalb dieser Zeiten erreichen Sie uns per E-Mail.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "b74",
+          "data": {
+            "heading": {
+              "de": "Schreiben Sie uns"
+            },
+            "form": "$form:contact"
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Vorlage: Bitte füllen Sie alle markierten Stellen aus und lassen Sie den Text prüfen – diese Vorlage ist keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "contact",
+          "data": {
+            "text": {
+              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Registergericht und Registernummer, Umsatzsteuer-Identifikationsnummer nach § 27a UStG – oder Überschrift und Text dieses Abschnitts löschen, wenn nichts davon zutrifft]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Berufsrechtliche Angaben"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>Vertretungsberechtigter Vorstand nach § 26 BGB: [[Namen]]<br>Registergericht: [[Amtsgericht …]]<br>Registernummer: [[VR …]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "template": "privacy"
+    },
+    {
+      "key": "barrierefreiheit",
+      "slug": "barrierefreiheit",
+      "title": "Barrierefreiheit",
+      "template": "accessibility"
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": "Start"
+      },
+      {
+        "page": "angebote",
+        "label": "Angebote"
+      },
+      {
+        "page": "ueber-uns",
+        "label": "Über uns"
+      },
+      {
+        "page": "mitglied-werden",
+        "label": "Mitglied werden"
+      },
+      {
+        "page": "kontakt",
+        "label": "Kontakt"
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": "Impressum"
+      },
+      {
+        "page": "datenschutz",
+        "label": "Datenschutz"
+      },
+      {
+        "page": "barrierefreiheit",
+        "label": "Barrierefreiheit"
+      }
+    ]
+  }
+}

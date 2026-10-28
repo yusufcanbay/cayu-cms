@@ -1,0 +1,828 @@
+{
+  "photo": "hero-welpe.jpg",
+  "design": {
+    "color": "teal",
+    "scheme": "calm",
+    "theme": "sanft",
+    "font": "nunito",
+    "corners": "rounded",
+    "nav": "top"
+  },
+  "media": [
+    {
+      "key": "hero",
+      "file": "hero-welpe.jpg",
+      "alt": "Ein junger Cocker Spaniel liegt im Gras"
+    },
+    {
+      "key": "exam",
+      "file": "behandlung.jpg",
+      "alt": "Ein kleiner Hund sitzt auf dem Behandlungstisch einer Tierarztpraxis"
+    },
+    {
+      "key": "cats",
+      "file": "katzen.jpg",
+      "alt": "Eine Katze kuschelt mit ihren Kätzchen"
+    },
+    {
+      "key": "rabbit",
+      "file": "kaninchen.jpg",
+      "alt": "Ein Kaninchen sitzt auf Pflastersteinen"
+    }
+  ],
+  "forms": [
+    {
+      "key": "request",
+      "name": "Terminanfrage",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "note",
+            "type": "note",
+            "label": {
+              "de": "<p><strong>Kein Notfall-Kanal:</strong> Im Notfall rufen Sie uns bitte an.</p>"
+            },
+            "required": false
+          },
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "phone",
+            "type": "phone",
+            "label": {
+              "de": "Telefon"
+            },
+            "required": true,
+            "autocomplete": "tel"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": false,
+            "autocomplete": "email"
+          },
+          {
+            "id": "species",
+            "type": "select",
+            "label": {
+              "de": "Tierart"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "hund",
+                "label": {
+                  "de": "Hund"
+                }
+              },
+              {
+                "value": "katze",
+                "label": {
+                  "de": "Katze"
+                }
+              },
+              {
+                "value": "kleintier",
+                "label": {
+                  "de": "Kaninchen, Meerschweinchen o. ä."
+                }
+              },
+              {
+                "value": "vogel",
+                "label": {
+                  "de": "Vogel"
+                }
+              },
+              {
+                "value": "anderes",
+                "label": {
+                  "de": "Anderes Tier"
+                }
+              }
+            ]
+          },
+          {
+            "id": "pet",
+            "type": "text",
+            "label": {
+              "de": "Name des Tieres"
+            },
+            "required": false,
+            "maxLength": 100
+          },
+          {
+            "id": "subject",
+            "type": "select",
+            "label": {
+              "de": "Anliegen"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "impfung",
+                "label": {
+                  "de": "Impfung"
+                }
+              },
+              {
+                "value": "kontrolle",
+                "label": {
+                  "de": "Kontrolle"
+                }
+              },
+              {
+                "value": "kastration",
+                "label": {
+                  "de": "Kastration"
+                }
+              },
+              {
+                "value": "beschwerden",
+                "label": {
+                  "de": "Beschwerden"
+                }
+              },
+              {
+                "value": "sonstiges",
+                "label": {
+                  "de": "Sonstiges"
+                }
+              }
+            ]
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Nachricht / Wunschtermin"
+            },
+            "required": false,
+            "maxLength": 2000
+          }
+        ],
+        "successMessage": {
+          "de": "Danke! Wir melden uns telefonisch für einen Termin."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "description": "[[Name]] in [[Ort]] — für Hund, Katze und Kleintier.",
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "b17",
+          "data": {
+            "heading": {
+              "de": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>Ihre Tierarztpraxis in [[Ort]] — für Hund, Katze und Kleintier.</p>"
+            },
+            "image": "$media:hero",
+            "buttonLabel": {
+              "de": "Termin vereinbaren"
+            },
+            "buttonLink": "tel:[[Telefon]]",
+            "buttonIcon": "phone"
+          },
+          "options": {
+            "imageStyle": "cover"
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "b16",
+          "data": {
+            "heading": {
+              "de": "Sprechzeiten"
+            },
+            "days": [
+              {
+                "day": "mon",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "tue",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "thu",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "fri",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "wed",
+                "from": "09:00",
+                "to": "12:00"
+              },
+              {
+                "day": "sat",
+                "from": "09:00",
+                "to": "12:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Bitte vereinbaren Sie telefonisch einen Termin — so vermeiden wir lange Wartezeiten für Sie und Ihr Tier.</p>"
+            }
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "b18",
+          "data": {
+            "heading": {
+              "de": "Notfall?"
+            },
+            "text": {
+              "de": "<p>Außerhalb der Sprechzeiten hilft Ihnen der tierärztliche Notdienst weiter.</p>"
+            },
+            "buttonLabel": {
+              "de": "Zum Notdienst"
+            },
+            "buttonLink": "/notdienst/",
+            "buttonIcon": "ambulance"
+          },
+          "options": {
+            "background": "primary"
+          }
+        },
+        {
+          "type": "cards",
+          "id": "b19",
+          "data": {
+            "heading": {
+              "de": "Unsere Leistungen"
+            },
+            "items": [
+              {
+                "icon": "stethoscope",
+                "title": {
+                  "de": "Untersuchung und Impfung"
+                },
+                "text": {
+                  "de": "<p>Gesundheits-Check, Impfungen und Entwurmung.</p>"
+                }
+              },
+              {
+                "icon": "heart-rate-monitor",
+                "title": {
+                  "de": "Ultraschall und Röntgen"
+                },
+                "text": {
+                  "de": "<p>Moderne Diagnostik direkt in der Praxis.</p>"
+                }
+              },
+              {
+                "icon": "microscope",
+                "title": {
+                  "de": "Labor"
+                },
+                "text": {
+                  "de": "<p>Blut- und Urinuntersuchungen mit schnellen Ergebnissen.</p>"
+                }
+              },
+              {
+                "icon": "dental",
+                "title": {
+                  "de": "Zahnbehandlung"
+                },
+                "text": {
+                  "de": "<p>Zahnsteinentfernung und Zahnsanierung.</p>"
+                }
+              },
+              {
+                "icon": "first-aid-kit",
+                "title": {
+                  "de": "Chirurgie"
+                },
+                "text": {
+                  "de": "<p>Kastrationen und Operationen in Narkose.</p>"
+                }
+              },
+              {
+                "icon": "paw",
+                "title": {
+                  "de": "Beratung"
+                },
+                "text": {
+                  "de": "<p>Zu Ernährung, Verhalten und Vorsorge.</p>"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 3
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b20",
+          "data": {
+            "heading": {
+              "de": "Gut aufgehoben"
+            },
+            "text": {
+              "de": "<p>Wir nehmen uns Zeit für Ihr Tier und für Ihre Fragen. Bitte bringen Sie Katzen und Kleintiere in einer Transportbox und Hunde an der Leine.</p>"
+            },
+            "image": "$media:exam"
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "b21",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        }
+      ]
+    },
+    {
+      "key": "leistungen",
+      "slug": "leistungen",
+      "title": "Leistungen",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "b22",
+          "data": {
+            "text": {
+              "de": "<p>Wir behandeln Hunde, Katzen und Kleintiere wie Kaninchen und Meerschweinchen. Bitte bringen Sie den Impfausweis bzw. EU-Heimtierausweis Ihres Tieres mit.</p>"
+            }
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b23",
+          "data": {
+            "heading": {
+              "de": "Vorsorge und Impfungen"
+            },
+            "text": {
+              "de": "<p>Regelmäßige Untersuchungen, Impfungen und Parasitenschutz halten Ihr Tier gesund. Wir erinnern Sie gern an den nächsten Termin.</p>"
+            },
+            "image": "$media:cats"
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "b24",
+          "data": {
+            "heading": {
+              "de": "Kleintiere"
+            },
+            "text": {
+              "de": "<p>Auch Kaninchen, Meerschweinchen und andere Kleintiere sind bei uns in guten Händen — mit Beratung zu Haltung und Ernährung.</p>"
+            },
+            "image": "$media:rabbit"
+          },
+          "options": {
+            "imagePosition": "left"
+          }
+        },
+        {
+          "type": "heading",
+          "id": "b25",
+          "data": {
+            "text": {
+              "de": "Kosten"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "b26",
+          "data": {
+            "text": {
+              "de": "<p>Wir rechnen nach der Gebührenordnung für Tierärzte (GOT) ab. Im Notdienst fallen eine gesetzliche Notdienstgebühr und mindestens der zweifache Gebührensatz an.</p>"
+            }
+          }
+        },
+        {
+          "type": "faq",
+          "id": "b27",
+          "data": {
+            "heading": {
+              "de": "Häufige Fragen"
+            },
+            "items": [
+              {
+                "question": {
+                  "de": "Brauche ich einen Termin?"
+                },
+                "answer": {
+                  "de": "<p>Ja, bitte rufen Sie vorher an. In dringenden Fällen finden wir kurzfristig eine Lösung.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Machen Sie Hausbesuche?"
+                },
+                "answer": {
+                  "de": "<p>Bitte sprechen Sie uns an — in vielen Fällen ist ein Hausbesuch nach Absprache möglich.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Kann ich mit Karte zahlen?"
+                },
+                "answer": {
+                  "de": "<p>Sie können bar oder mit Karte bezahlen.</p>"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "team",
+      "slug": "team",
+      "title": "Team",
+      "blocks": [
+        {
+          "type": "team",
+          "id": "b28",
+          "data": {
+            "heading": {
+              "de": "Unser Team"
+            },
+            "members": [
+              {
+                "name": "[[Name, Titel]]",
+                "role": {
+                  "de": "Tierärztin/Tierarzt"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "Tiermedizinische Fachangestellte"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "id": "b29",
+          "data": {
+            "text": {
+              "de": "<p>[[Ein paar Sätze über Ihre Praxis: seit wann, Schwerpunkte, Ausstattung.]]</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "notdienst",
+      "slug": "notdienst",
+      "title": "Notdienst",
+      "blocks": [
+        {
+          "type": "call-to-action",
+          "id": "b30",
+          "data": {
+            "heading": {
+              "de": "Tierärztlicher Notdienst"
+            },
+            "text": {
+              "de": "<p>Außerhalb der Sprechzeiten rufen Sie uns bitte an — die Ansage nennt Ihnen den diensthabenden Notdienst. Bitte rufen Sie immer vorher an, bevor Sie kommen.</p>"
+            },
+            "buttonLabel": {
+              "de": "Jetzt anrufen"
+            },
+            "buttonLink": "tel:[[Telefon]]",
+            "buttonIcon": "phone"
+          },
+          "options": {
+            "background": "primary"
+          }
+        },
+        {
+          "type": "text",
+          "id": "b31",
+          "data": {
+            "text": {
+              "de": "<p>Am Wochenende und an Feiertagen übernimmt reihum eine Praxis der Region den Notdienst. Den Notdienst in Ihrer Nähe finden Sie auch über Ihre Landestierärztekammer.</p><p>Im Notdienst fallen eine gesetzliche Notdienstgebühr und mindestens der zweifache Gebührensatz nach GOT an.</p>"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "id": "b32",
+          "data": {
+            "text": {
+              "de": "<p><strong>Bei Vergiftungsverdacht</strong> bringen Sie bitte die Verpackung oder einen Rest des Stoffes mit.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "b33",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "b16",
+          "data": {
+            "heading": {
+              "de": "Sprechzeiten"
+            },
+            "days": [
+              {
+                "day": "mon",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "tue",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "thu",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "fri",
+                "from": "09:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:30"
+              },
+              {
+                "day": "wed",
+                "from": "09:00",
+                "to": "12:00"
+              },
+              {
+                "day": "sat",
+                "from": "09:00",
+                "to": "12:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Bitte vereinbaren Sie telefonisch einen Termin — so vermeiden wir lange Wartezeiten für Sie und Ihr Tier.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "b34",
+          "data": {
+            "heading": {
+              "de": "Terminanfrage"
+            },
+            "form": "$form:request"
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Vorlage: Bitte füllen Sie alle markierten Stellen aus und lassen Sie den Text prüfen – diese Vorlage ist keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "contact",
+          "data": {
+            "text": {
+              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Registergericht und Registernummer, Umsatzsteuer-Identifikationsnummer nach § 27a UStG – oder Überschrift und Text dieses Abschnitts löschen, wenn nichts davon zutrifft]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Berufsrechtliche Angaben"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>Gesetzliche Berufsbezeichnung: Tierärztin/Tierarzt, verliehen in Deutschland<br>Zuständige Kammer: [[Landestierärztekammer]]<br>Zuständige Aufsichtsbehörde: [[Landestierärztekammer bzw. Veterinäramt]]<br>Berufsrechtliche Regelungen: Berufsordnung der [[Landestierärztekammer]], Heilberufe-Kammergesetz [[Land]] — einsehbar unter [[Website der Kammer]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "template": "privacy"
+    },
+    {
+      "key": "barrierefreiheit",
+      "slug": "barrierefreiheit",
+      "title": "Barrierefreiheit",
+      "template": "accessibility"
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": "Start"
+      },
+      {
+        "page": "leistungen",
+        "label": "Leistungen"
+      },
+      {
+        "page": "team",
+        "label": "Team"
+      },
+      {
+        "page": "notdienst",
+        "label": "Notdienst"
+      },
+      {
+        "page": "kontakt",
+        "label": "Kontakt"
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": "Impressum"
+      },
+      {
+        "page": "datenschutz",
+        "label": "Datenschutz"
+      },
+      {
+        "page": "barrierefreiheit",
+        "label": "Barrierefreiheit"
+      }
+    ]
+  }
+}
