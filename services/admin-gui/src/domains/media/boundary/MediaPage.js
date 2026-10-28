@@ -70,7 +70,7 @@ class MediaPage extends BaseElement {
                 ${dropZone({ id: 'cayu-media-upload', active: dragging, hint: get('media.drop.hint'), ...this._uploadHandlers() })}
                 <div aria-live="polite">
                     ${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}
-                    ${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}
+                    <cayu-notice .message="${message}"></cayu-notice>
                 </div>
                 ${errors.length ? html`<div class="pf-banner pf-banner--error" role="alert">${errors.map(e => html`<div>${e}</div>`)}</div>` : ''}
                 ${loading ? html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`

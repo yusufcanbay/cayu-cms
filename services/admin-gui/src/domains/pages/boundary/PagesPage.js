@@ -170,7 +170,7 @@ class PagesPage extends BaseElement {
                 </div>
 
                 <div aria-live="polite">
-                    ${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}
+                    <cayu-notice .message="${message}"></cayu-notice>
                 </div>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
 

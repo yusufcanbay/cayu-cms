@@ -207,7 +207,7 @@ class DesignPage extends BaseElement {
                         <h1 class="pf-page__title">${get('design.title')}</h1>
                         <p class="pf-page__subtitle">${get('design.subtitle')}</p>
                     </div>
-                    <div aria-live="polite">${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}</div>
+                    <cayu-notice .message="${message}"></cayu-notice>
                     ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
 
                     <fieldset class="cayu-design__group">

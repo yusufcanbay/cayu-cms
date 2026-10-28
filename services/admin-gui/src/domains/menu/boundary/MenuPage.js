@@ -204,7 +204,7 @@ class MenuPage extends BaseElement {
                         <p class="pf-page__subtitle">${get('menu.subtitle')}</p>
                     </div>
                 </div>
-                <div aria-live="polite">${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}</div>
+                <cayu-notice .message="${message}"></cayu-notice>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                 ${MENUS.map(menu => this._menu(menu))}
             </div>

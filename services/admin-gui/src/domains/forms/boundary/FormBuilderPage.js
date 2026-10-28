@@ -46,6 +46,13 @@ class FormBuilderPage extends BaseElement {
             }
         };
         window.addEventListener('beforeunload', this._onBeforeUnload);
+        // CaYu was updated: what is not saved yet is saved before the admin reloads
+        this._onBeforeReload = (e) => {
+            if (this.state.dirty) {
+                e.detail.wait(this._save());
+            }
+        };
+        window.addEventListener('cayu-before-reload', this._onBeforeReload);
         Promise.all([loadForm(this.formId), loadSite(), loadPages()])
             .then(([form, site, pages]) => {
                 form.definition = normalize(form.definition);
@@ -58,6 +65,7 @@ class FormBuilderPage extends BaseElement {
 
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._onBeforeUnload);
+        window.removeEventListener('cayu-before-reload', this._onBeforeReload);
         super.disconnectedCallback();
     }
 

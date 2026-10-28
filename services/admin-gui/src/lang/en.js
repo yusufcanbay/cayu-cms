@@ -70,6 +70,9 @@ export default {
         older:    'Load older entries',
     },
     common: {
+        closeMessage: 'Close message',
+        updated: 'CaYu was updated. Reload the admin so everything works as it should — your changes are kept.',
+        reload:  'Reload',
         save:    'Save',
         adminLanguage: 'Admin language',
         cancel:  'Cancel',

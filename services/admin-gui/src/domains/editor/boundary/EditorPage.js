@@ -61,11 +61,19 @@ class EditorPage extends BaseElement {
             }
         };
         window.addEventListener('beforeunload', this._onBeforeUnload);
+        // CaYu was updated: what is not saved yet is saved before the admin reloads
+        this._onBeforeReload = (e) => {
+            if (this._dirty) {
+                e.detail.wait(this._saveNow());
+            }
+        };
+        window.addEventListener('cayu-before-reload', this._onBeforeReload);
         this._load();
     }
 
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._onBeforeUnload);
+        window.removeEventListener('cayu-before-reload', this._onBeforeReload);
         if (this._dirty) {
             this._saveNow();
         }
@@ -818,7 +826,7 @@ class EditorPage extends BaseElement {
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}"
                         @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
                 </header>
-                <div aria-live="polite">${message ? html`<div class="pf-banner pf-banner--success">${message}</div>` : ''}</div>
+                <cayu-notice .message="${message}"></cayu-notice>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                 ${viewing ? html`
                     <div class="pf-banner pf-banner--info pf-banner--action">

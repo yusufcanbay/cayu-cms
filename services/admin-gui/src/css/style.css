@@ -2284,3 +2284,41 @@ cayu-sidebar {
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
 }
+
+/* ── Messages ─────────────────────────────────────────────────────────────── */
+
+/* ✕ of a success message (Notice.js) */
+.cayu-notice__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: calc(-1 * var(--pf-space-2)) 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.cayu-notice__close:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.cayu-notice__close:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+/* CaYu was updated (UpdateNotice.js): floats at the bottom, also over the editor, which has no top bar */
+.cayu-update-notice {
+    position: fixed;
+    inset-inline: var(--pf-space-4);
+    bottom: var(--pf-space-4);
+    z-index: 1000;
+    max-width: 640px;
+    margin-inline: auto;
+    box-shadow: var(--md-sys-elevation-level3);
+}

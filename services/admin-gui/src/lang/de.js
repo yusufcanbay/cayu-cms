@@ -70,6 +70,9 @@ export default {
         older:    'Ältere Einträge laden',
     },
     common: {
+        closeMessage: 'Meldung schließen',
+        updated: 'CaYu wurde aktualisiert. Laden Sie die Verwaltung neu, damit alles richtig funktioniert — Ihre Änderungen bleiben erhalten.',
+        reload:  'Neu laden',
         save:    'Speichern',
         adminLanguage: 'Sprache der Verwaltung',
         cancel:  'Abbrechen',

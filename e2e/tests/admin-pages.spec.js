@@ -86,3 +86,50 @@ test('adminLanguageCanBeSwitchedToEnglish', async ({ page }) => {
     await page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
 });
+
+test('successMessageIsClosedOrGoesAfterAWhileButNotWhileItIsRead', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/admin/settings');
+    const save = page.getByRole('button', { name: 'Speichern' });
+    const message = page.getByRole('status').filter({ hasText: 'Die Einstellungen sind gespeichert.' });
+
+    // closed by hand
+    await save.click();
+    await expect(message).toBeVisible();
+    await message.getByRole('button', { name: 'Meldung schließen' }).click();
+    await expect(message).toHaveCount(0);
+
+    // gone by itself after five seconds — but not while the pointer rests on it
+    await save.click();
+    await expect(message).toBeVisible();
+    await message.hover();
+    await page.clock.fastForward(8000);
+    await expect(message).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.clock.fastForward(6000);
+    await expect(message).toHaveCount(0);
+});
+
+test('openAdminOffersToReloadWhenCaYuWasUpdated', async ({ page }) => {
+    // the server answers for the admin's script as if a new version had come after the page was opened
+    let version = 'v1';
+    await page.route('**/admin/app.js', (route) => route.request().method() === 'HEAD'
+        ? route.fulfill({ status: 200, headers: { 'last-modified': version } })
+        : route.continue());
+    await page.goto('/admin/pages');
+    const notice = page.locator('cayu-update-notice');
+    await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(notice.getByRole('button', { name: 'Neu laden' })).toHaveCount(0);
+
+    version = 'v2';
+    // looked at again (back from another tab)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(notice).toContainText('CaYu wurde aktualisiert.');
+    await page.unroute('**/admin/app.js');
+    const reloaded = page.waitForEvent('load');
+    await notice.getByRole('button', { name: 'Neu laden' }).click();
+    await reloaded;
+    await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
+    await expect(notice.getByRole('button', { name: 'Neu laden' })).toHaveCount(0);
+});
