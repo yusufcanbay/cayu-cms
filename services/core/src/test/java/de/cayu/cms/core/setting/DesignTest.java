@@ -170,6 +170,18 @@ class DesignTest {
     }
 
     @Test
+    void designWithoutOwnColourIsSavedAsTheAdminSendsIt() {
+        // a fresh installation: the admin sends every field, also "customPalettes": null — not a broken palette
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "blue", "scheme", "calm", "corners", "rounded",
+                "font", "roboto", "nav", "top", "showName", true, "background", "tinted"));
+        design.put("customColor", null);
+        design.put("customPalettes", null);
+        design.put("accentColor", null);
+        design.put("logoId", null);
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200).body("color", is("blue"));
+    }
+
+    @Test
     void presetPalettesComeWithHighContrast() throws IOException {
         this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
                 .then().statusCode(200);

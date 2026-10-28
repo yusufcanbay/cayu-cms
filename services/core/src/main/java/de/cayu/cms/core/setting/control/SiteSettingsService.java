@@ -118,7 +118,9 @@ public class SiteSettingsService {
         if (custom && given.customColor() == null) {
             throw ApiErrors.badRequest("design.invalidColor");
         }
-        final JsonNode palettes = given.customPalettes() != null ? CustomPalette.validate(given.customPalettes()) : null;
+        // "customPalettes": null comes as a JSON null — no palettes, like a missing field
+        final boolean hasPalettes = given.customPalettes() != null && !given.customPalettes().isNull();
+        final JsonNode palettes = hasPalettes ? CustomPalette.validate(given.customPalettes()) : null;
         if ((custom || given.accentColor() != null) && palettes == null) {
             throw ApiErrors.badRequest("design.invalidColor");
         }
