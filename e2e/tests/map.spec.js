@@ -32,7 +32,7 @@ test('mapOnTheWebsiteLoadsNothingFromOtherServers', async ({ page: browserPage }
     browserPage.on('request', (request) => requests.push(new URL(request.url()).host));
     await browserPage.goto(`/${page.translations.de.slug}/`);
 
-    await expect(browserPage.getByRole('img', { name: `Karte: Lage von ${ADDRESS}` })).toBeVisible();
+    await expect(browserPage.getByRole('img', { name: `Landkarte: Lage von ${ADDRESS}` })).toBeVisible();
     await expect(browserPage.getByRole('link', { name: 'Route planen' }))
         .toHaveAttribute('href', 'https://www.openstreetmap.org/directions?route=%3B52.52%2C13.405');
     await expect(browserPage.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toBeVisible();
@@ -47,11 +47,11 @@ test('editorAsksForTheAddressBeforeMakingAMap', async ({ page: browserPage }) =>
     await browserPage.goto(`/admin/pages/${page.id}`);
     const frame = browserPage.frameLocator('.cayu-editor__frame');
 
-    await frame.getByRole('button', { name: 'Karte aus Adresse erstellen' }).click();
+    await frame.getByRole('button', { name: 'Landkarte aus Adresse erstellen' }).click();
     await expect(browserPage.getByRole('alert')).toContainText('Bitte tragen Sie zuerst die Adresse ein.');
 
     await frame.locator('[data-cayu-block="map"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Karte' }).click();
+    await frame.getByRole('button', { name: 'Einstellungen von Landkarte' }).click();
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
     await expect(panel.getByText('Lädt einmal ein Kartenbild von OpenStreetMap')).toBeVisible();
     // coordinates are kept by the editor, not typed

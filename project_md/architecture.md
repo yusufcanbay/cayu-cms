@@ -104,12 +104,12 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   seitlich wischbar). Hauptpunkt über der aktuellen Seite bekommt `cayu-nav__link--section`; seitliche Navigation
   (dort keine Reiter) und Handy-Menü zeigen die Unterpunkte eingerückt.
 - Alle Themes folgen der **Logik von Material 3** (wie m3.material.io): Bereiche heben sich durch Tonflächen ab statt
-  durch Linien (Karten/FAQ = `surface-container-low`, keine Rahmen); Farbe kommt in Containern — Hintergrund
+  durch Linien (Kacheln/FAQ = `surface-container-low`, keine Rahmen); Farbe kommt in Containern — Hintergrund
   „Hauptfarbe“ = Primär-Container, „Akzent“ = Tertiär-Container, beide als abgerundete Kacheln; der aktuelle
   Menüpunkt ist eine Pille im Sekundär-Container (plus fett); Knöpfe: gefüllt (Primär) für das Wichtigste, tonal
   (Sekundär-Container) für das Nächste; große, leichte Überschriften. Auf einer Kachel nehmen gedämpfte Texte deren
-  Textfarbe, Karten die hellste Fläche.
-- **Symbole** (Feldart `icon`: Karten, Knopf `icon`, Hero und Handlungsaufruf `buttonIcon`; Menüpunkte `menu_item.icon` — im Knopf vor dem Text,
+  Textfarbe, Kacheln die hellste Fläche.
+- **Symbole** (Feldart `icon`: Kacheln, Knopf `icon`, Hero und Handlungsaufruf `buttonIcon`; Menüpunkte `menu_item.icon` — im Knopf vor dem Text,
   der Text steht dort in `.cayu-button__label`, damit er im Editor bearbeitbar bleibt): 237 ausgewählte Tabler Icons in 11 Gruppen, Allgemein und Gesundheit zuerst (MIT,
   `design-system/icons/site-icons.json` = `{groups, icons}`,
   erzeugt von `scripts/generate-site-icons.mjs` — nur Zeichen-Elemente und Geometrie werden übernommen). Gespeichert
@@ -130,7 +130,7 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   Optionen `hideHeading`, `hideText`, `hideButton` (z. B. Hero nur mit Bildern): die Überschrift wird nur optisch
   ausgeblendet (`cayu-visually-hidden`, bleibt h1 für Screenreader und Suchmaschinen), Text und Button fallen weg; im
   Editor erscheinen alle drei blass (`cayu-hero__part--hidden`), damit man sie wieder einschalten kann.
-- **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Karten
+- **Klar** (ruhig, tonal), **Sanft** (warm: getönte Seite, Serifen-Überschriften aus dem System, angehobene Kacheln
   mit Schatten, Akzent im Sekundär-Container) und **Solide** (sachlich: dunkler Kopf und Fuß = M3 Inverse Surface,
   gerade Kanten, Balken in der Hauptfarbe); Sanft und Solide bauen auf Klar auf und bestehen nur aus CSS.
 - E2E prüft jedes Theme mit jeder der 16 Farben in beiden Farbwirkungen und allen Komponenten (axe, auch Handy mit
@@ -266,10 +266,10 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   `gallery` (jedes Bild verlinkt seine große Version — kein Skript; ohne Alt-Text bekommt der Link einen festen
   Namen), `divider` (Linie oder nur Abstand), `latest-posts` (3/6/9 neueste Beiträge der Ansicht + Link „Alle
   Beiträge“; öffentlich unsichtbar, solange es keine gibt), `video`, `map` (siehe unten). Damit ist Welle 2 komplett.
-- **Karte** (`map`): Im Editor erzeugt „Karte aus Adresse erstellen“ (`POST /api/admin/maps`) einmal ein Bild — der
+- **Landkarte** (`map`): Im Editor erzeugt „Landkarte aus Adresse erstellen“ (`POST /api/admin/maps`) einmal ein Bild — der
   einzige Kontakt zu einem fremden Server (`OsmClient`), nur auf Knopfdruck: Adresssuche über Nominatim (höchstens
   1/s), dann 12–20 Kacheln von `tile.openstreetmap.org` (Zoom 16) nacheinander, zusammengesetzt zu 960 × 540 px mit
-  Markierung (`MapImage`), gespeichert als normales Medium (Versionen, Alt-Text „Karte: Lage von …“). Eigener
+  Markierung (`MapImage`), gespeichert als normales Medium (Versionen, Alt-Text „Landkarte: Lage von …“). Eigener
   User-Agent mit der Website-Adresse. Website: Bild, Adresse, Link „Route planen“ (OSM-Routenplaner mit den
   Koordinaten), Pflicht-Quellenangabe „© OpenStreetMap-Mitwirkende“ — Besucher laden nichts von OSM. Koordinaten
   liegen im Block (`lat`/`lon`, Felder mit `internal`: im Seitenpanel nicht sichtbar). Fehler: `400 map.notFound`,
@@ -444,7 +444,7 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 - Im Seiten-Editor steht die Leiste über der bearbeiteten Komponente (nie über ihrem Text), seitlich an der
   Klickstelle (Tastatur: am Cursor); ist der Anfang einer langen Komponente weggescrollt, bleibt sie oben im Bild.
   Die Koordinaten setzt `FrameEditor` als CSS-Variablen — die einzige berechnete Angabe, sonst Klassen.
-- Formatierbar (`richtext`) ist jeder Fließtext: Text, Text mit Bild, Hero-Text, Karten, FAQ-Antworten, Team,
+- Formatierbar (`richtext`) ist jeder Fließtext: Text, Text mit Bild, Hero-Text, Kacheln, FAQ-Antworten, Team,
   Handlungsaufruf, Hinweise bei Kontakt und Öffnungszeiten. Einzeilige Texte (Überschriften, Namen, Beschriftungen),
   Zitate und Video-Abschriften bleiben schlichter Text. Früher als schlichter Text gespeicherte Werte werden beim
   Ausgeben zu Absätzen (`RichTextSanitizer.fromPlain`: Leerzeile = Absatz, Zeilenumbruch = `<br>`).

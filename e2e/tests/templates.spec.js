@@ -30,7 +30,7 @@ test('newPageStartsWithTheBlocksOfABuiltInTemplate', async ({ page }) => {
     const slug = await dialog.getByLabel('Adresse').inputValue();
 
     await dialog.getByLabel('Vorlage').selectOption({ label: 'Kontakt & Anfahrt' });
-    await expect(dialog.getByText('Kontakt-Box, Öffnungszeiten und Karte — mit Beispieltexten.')).toBeVisible();
+    await expect(dialog.getByText('Kontakt-Box, Öffnungszeiten und Landkarte — mit Beispieltexten.')).toBeVisible();
     const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
     expect(result.violations.map(v => v.id)).toEqual([]);
     await dialog.getByRole('button', { name: 'Anlegen' }).click();

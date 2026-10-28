@@ -122,12 +122,12 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 
 | Welle | Komponenten |
 |---|---|
-| 1 | Kern: Überschrift, Text, Bild, Text+Bild, Karten, Button, Formular — dazu Hero, Öffnungszeiten, Kontakt-Box, Kontakt-Aufruf |
-| 2 | Team, FAQ (`<details>`, ohne JS), Galerie, Zitat/Bewertung, Trennlinie/Abstand, Neueste Beiträge, Karte (Anfahrt), Video |
+| 1 | Kern: Überschrift, Text, Bild, Text+Bild, Kacheln, Button, Formular — dazu Hero, Öffnungszeiten, Kontakt-Box, Kontakt-Aufruf |
+| 2 | Team, FAQ (`<details>`, ohne JS), Galerie, Zitat/Bewertung, Trennlinie/Abstand, Neueste Beiträge, Landkarte (Anfahrt), Video |
 
 - **Video**: nur selbst hochgeladen (kein YouTube), mit Untertitel-Datei (`.vtt`) für Barrierefreiheit;
   Medien-Upload erlaubt dafür Videos mit Größenlimit.
-- **Karte**: keine eingebettete Fremdkarte. Der Server erzeugt beim Speichern einmal ein Kartenbild aus
+- **Landkarte**: keine eingebettete Fremdkarte. Der Server erzeugt beim Speichern einmal ein Kartenbild aus
   OpenStreetMap (mit Quellenangabe) + Link „Route planen“ — Besucher laden nichts von fremden Servern. Entschieden 2026-10-24: Dieser
   einmalige Abruf durch den Server ist in Ordnung.
 - **Galerie**: Vergrößern per kleinem Skript, funktioniert auch ohne (Link aufs Bild).
@@ -152,7 +152,7 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - Rahmen in `site_setting` (z. B. `layout = {"nav": "top", "footer": "simple"}`),
   Seite = Liste von Komponenten in `content`.
 - **Themes**: Es gibt Kern-Komponenten, die jedes Theme unterstützen muss (z. B. Überschrift, Text, Bild,
-  Text+Bild, Karten, Button, Formular). Ein Theme darf zusätzlich eigene Komponenten mitbringen. Beim
+  Text+Bild, Kacheln, Button, Formular). Ein Theme darf zusätzlich eigene Komponenten mitbringen. Beim
   Theme-Wechsel bleibt der Inhalt unbekannter Komponenten gespeichert, sie werden aber nicht angezeigt;
   der Editor warnt („3 Seiten nutzen Komponenten, die das neue Theme nicht kennt“).
 - **Seitenvorlagen** (mitgeliefert und eigene) = gespeicherte Liste von Komponenten mit Beispielinhalt.

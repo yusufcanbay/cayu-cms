@@ -118,7 +118,7 @@ def demo_map(address):
     try:
         made = call("POST", "/api/admin/maps", {"address": address, "language": "de"})
     except SystemExit as error:
-        print(f"Karte übersprungen ({error})")
+        print(f"Landkarte übersprungen ({error})")
         return None
     return {"map": made["mediaId"], "lat": made["lat"], "lon": made["lon"], "mapAddress": address}
 

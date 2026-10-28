@@ -47,7 +47,7 @@ class MapAdminResourceTest {
                 .body("mimeType", is("image/jpeg"))
                 .body("width", is(960)).body("height", is(540))
                 .body("fileName", startsWith("karte-hauptstrasse-1-12345-musterstadt"))
-                .body("altTexts.de", is("Karte: Lage von " + ADDRESS));
+                .body("altTexts.de", is("Landkarte: Lage von " + ADDRESS));
         assertThat(FakeOsmClient.TILES.get() - tilesBefore).isBetween(12, 20);
     }
 
@@ -74,7 +74,7 @@ class MapAdminResourceTest {
 
         final String html = Files.readString(this.siteConfig.dir().toAbsolutePath()
                 .resolve("current/karte-test/index.html"), StandardCharsets.UTF_8);
-        assertThat(html).contains("alt=\"Karte: Lage von " + ADDRESS + "\"");
+        assertThat(html).contains("alt=\"Landkarte: Lage von " + ADDRESS + "\"");
         assertThat(html).contains("src=\"/media/" + map.getString("mediaId") + "/karte-hauptstrasse-1-12345-musterstadt.jpg\"");
         assertThat(html).contains("<a class=\"cayu-map__route\" href=\"https://www.openstreetmap.org/directions?route=%3B52.52%2C13.405\">Route planen</a>");
         assertThat(html).contains("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap-Mitwirkende</a>");

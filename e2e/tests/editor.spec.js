@@ -123,7 +123,7 @@ test('dialogsOpenedInThePageTakeTheFocusSoTheKeyboardWorksInThem', async ({ page
 
     // the settings of a component beside the page: the focus goes to their heading
     await frame.locator('[data-cayu-block="cards"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
+    await frame.getByRole('button', { name: 'Einstellungen von Kacheln' }).click();
     await expect(browserPage.locator('.cayu-editor__panel h2')).toBeFocused();
 });
 
@@ -254,7 +254,7 @@ test('sidePanelChangesListEntriesAndAddsThem', async ({ page: browserPage }) => 
 });
 
 test('peopleAndCardsAreAddedMovedAndRemovedRightInThePage', async ({ page: browserPage }) => {
-    const frame = await openEditor(browserPage, { de: { title: 'Team und Karten' } }, [
+    const frame = await openEditor(browserPage, { de: { title: 'Team und Kacheln' } }, [
         { type: 'team', id: 'team', data: { members: [{ name: 'Anna' }] } },
         { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } }]);
     const blocks = async () => (await loadPage(page.id)).content.blocks;
@@ -280,16 +280,16 @@ test('peopleAndCardsAreAddedMovedAndRemovedRightInThePage', async ({ page: brows
 
     // the same for cards: a new one gets its title typed in the page
     const cards = frame.locator('[data-cayu-block="cards"]');
-    await cards.getByRole('button', { name: 'Karte hinzufügen' }).click();
+    await cards.getByRole('button', { name: 'Kachel hinzufügen' }).click();
     await expect(cards.getByRole('textbox', { name: 'Titel' }).nth(1)).toBeFocused();
     await browserPage.keyboard.type('Impfungen');
     await expect.poll(async () => (await blocks())[1].data.items.map(item => item.title?.de)).toEqual(['Vorsorge', 'Impfungen']);
 
     // the side panel repeats none of it — no photo, no link: nothing of the entries left to show there
     await cards.hover({ position: { x: 5, y: 5 } });
-    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
+    await frame.getByRole('button', { name: 'Einstellungen von Kacheln' }).click();
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
-    await expect(panel.getByRole('heading', { name: 'Karten' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Kacheln' })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Eintrag hinzufügen' })).toHaveCount(0);
     await expect(panel.getByRole('textbox', { name: /^Bildbeschreibung/ })).toHaveCount(0);
 });
