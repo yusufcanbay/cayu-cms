@@ -24,6 +24,7 @@ import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -141,7 +142,7 @@ public class FormSubmissionService {
         final ObjectNode root = this.objectMapper.createObjectNode()
                 .put("version", 1)
                 .put("id", delivery.toString())
-                .put("sentAt", Instant.now().toString())
+                .put("sentAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString())
                 .put("language", view == null || view.isEmpty() ? language : view);
         root.putObject("form").put("id", form.getId().toString()).put("name", form.getName());
         final ArrayNode fields = root.putArray("fields");

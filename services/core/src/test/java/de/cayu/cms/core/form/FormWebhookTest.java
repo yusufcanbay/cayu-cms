@@ -107,6 +107,7 @@ class FormWebhookTest {
         assertThat(json.path("id").asText()).isEqualTo(sent.headers().get("delivery"));
         assertThat(json.path("form").path("name").asText()).isEqualTo("Kontakt");
         assertThat(json.path("language").asText()).isEqualTo("de");
+        assertThat(json.path("sentAt").asText()).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z");
         assertThat(json.path("fields").get(0).path("label").asText()).isEqualTo("Ihr Name");
         assertThat(json.path("fields").get(0).path("value").asText()).isEqualTo("Anna Beispiel");
         assertThat(json.path("fields").get(1).path("text").asText()).isEqualTo("Termin");
