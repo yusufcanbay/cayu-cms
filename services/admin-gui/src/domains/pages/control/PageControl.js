@@ -47,3 +47,7 @@ export function importWordPress(file) {
     form.append('file', file, file.name);
     return axios.post('/api/admin/import/wordpress', form).then(r => r.data);
 }
+
+/** Whole websites to start from — while the website is empty. */
+export const loadSiteTemplates  = ()            => get('/api/admin/site-templates').then(r => r.data);
+export const applySiteTemplate  = (key, basics) => post(`/api/admin/site-templates/${key}/apply`, basics).then(r => r.data);

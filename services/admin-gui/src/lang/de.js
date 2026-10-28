@@ -43,6 +43,25 @@ export default {
         choose:   'Ziel wählen',
         change:   'Ziel ändern',
     },
+    siteTemplates: {
+        title:       'Womit möchten Sie anfangen?',
+        subtitle:    'Eine fertige Website für Ihre Branche — Seiten, Menü, Kontaktformular, Impressum und Datenschutz. Sie ersetzen nur noch die Beispiele durch Ihre Angaben.',
+        choose:      'Diese Vorlage nehmen',
+        chooseNamed: 'Vorlage „{{name}}“ nehmen',
+        empty:       'Lieber leer anfangen',
+        basicsTitle: '{{name}}: Ihre Angaben',
+        basicsHint:  'Diese Angaben setzen wir gleich überall ein. Alles andere füllen Sie danach in den Seiten aus — Stellen mit [[…]] sind noch offen; solche Seiten gehen erst online, wenn sie ausgefüllt sind.',
+        fields:      { name: 'Name Ihres Betriebs', street: 'Straße und Hausnummer', postalCode: 'PLZ', city: 'Ort', phone: 'Telefon', email: 'E-Mail-Adresse' },
+        hints:       { name: 'Steht oben auf jeder Seite, z. B. „Praxis Dr. Sonne“.', email: 'An diese Adresse schickt das Kontaktformular die Anfragen.' },
+        build:       'Website anlegen',
+        building:    'Wird angelegt …',
+        done:        'Ihre Website ist angelegt und online.',
+        doneToFill:  'Ihre Website ist angelegt. Noch auszufüllen (bis dahin offline): {{pages}}.',
+        invalid:     'Bitte prüfen Sie Ihre Angaben (Name und E-Mail-Adresse sind nötig).',
+        items: {
+            praxis: { name: 'Arzt- und Therapiepraxis', description: 'Leistungen, Team, Sprechzeiten, Terminanfrage — für Hausarzt, Fachärztin, Physio- oder Psychotherapie.' },
+        },
+    },
     richText: {
         toolbar:      'Formatierung',
         heading:      'Zwischenüberschrift',
@@ -1037,6 +1056,7 @@ export default {
         },
     },
     errors: {
+        siteTemplate: { notEmpty: 'Die Website hat schon Seiten — eine Vorlage geht nur bei einer leeren Website.' },
         mail: {
             authFailed:  'Der Mailserver lehnt Benutzername oder Passwort ab. Bitte prüfen Sie beides — bei manchen Anbietern braucht es ein eigenes App-Passwort.',
             unreachable: 'Der Mailserver ist nicht erreichbar. Bitte prüfen Sie Name und Port.',

@@ -43,6 +43,25 @@ export default {
         choose:   'Choose target',
         change:   'Change target',
     },
+    siteTemplates: {
+        title:       'Where would you like to start?',
+        subtitle:    'A ready website for your trade — pages, menu, contact form, legal notice and privacy policy. You only replace the examples with your details.',
+        choose:      'Use this template',
+        chooseNamed: 'Use the template “{{name}}”',
+        empty:       'Rather start empty',
+        basicsTitle: '{{name}}: your details',
+        basicsHint:  'We put these details in everywhere at once. You fill in the rest in the pages afterwards — places with [[…]] are still open; such pages only go online once they are filled in.',
+        fields:      { name: 'Name of your business', street: 'Street and number', postalCode: 'Postcode', city: 'Town', phone: 'Phone', email: 'E-mail address' },
+        hints:       { name: 'Shown at the top of every page, e.g. “Dr Sun’s practice”.', email: 'The contact form sends requests to this address.' },
+        build:       'Create the website',
+        building:    'Creating …',
+        done:        'Your website is created and online.',
+        doneToFill:  'Your website is created. Still to fill in (offline until then): {{pages}}.',
+        invalid:     'Please check your details (name and e-mail address are needed).',
+        items: {
+            praxis: { name: 'Medical or therapy practice', description: 'Services, team, opening hours, appointment request — for GPs, specialists, physio- or psychotherapy.' },
+        },
+    },
     richText: {
         toolbar:      'Formatting',
         heading:      'Subheading',
@@ -1037,6 +1056,7 @@ export default {
         },
     },
     errors: {
+        siteTemplate: { notEmpty: 'The website already has pages — a template only works on an empty website.' },
         mail: {
             authFailed:  'The mail server refuses the user name or password. Please check both — some providers need a separate app password.',
             unreachable: 'The mail server cannot be reached. Please check its name and port.',

@@ -9,6 +9,7 @@ import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../..
 import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
 import './NewPageDialog.js';
 import './WordPressImportDialog.js';
+import './SiteTemplates.js';
 
 /**
  * Page list: all pages and posts with their language views, status and actions.
@@ -68,6 +69,13 @@ class PagesPage extends BaseElement {
         if (confirmed) {
             await this._run(deletePage, 'pages.delete.done', page);
         }
+    }
+
+    /** A website from a template: say what is still to be filled in (those pages wait offline). */
+    _applied(applied) {
+        const rest = applied.toFillIn ?? [];
+        this._set({ message: rest.length ? get('siteTemplates.doneToFill', { pages: rest.join(', ') }) : get('siteTemplates.done') });
+        this._load();
     }
 
     _title(page) {
@@ -180,6 +188,9 @@ class PagesPage extends BaseElement {
                     <cayu-notice .message="${message}"></cayu-notice>
                 </div>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+
+                ${!loading && pages.length === 0 && isAdmin() ? html`
+                    <cayu-site-templates @applied="${(e) => this._applied(e.detail)}"></cayu-site-templates>` : ''}
 
                 <section class="pf-card pf-table-card" aria-labelledby="cayu-pages-caption">
                     <div class="pf-table-wrap">

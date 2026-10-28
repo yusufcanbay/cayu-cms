@@ -2406,3 +2406,62 @@ cayu-sidebar {
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-corner-medium);
 }
+
+/* ── Website templates (SiteTemplates.js) ───────────────────────────────────── */
+
+.cayu-site-templates__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: var(--pf-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-site-templates__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    padding-bottom: var(--pf-space-3);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    overflow: hidden;
+}
+
+.cayu-site-templates__item > :not(img) {
+    margin-inline: var(--pf-space-3);
+}
+
+.cayu-site-templates__photo {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+}
+
+.cayu-site-templates__name {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+}
+
+.cayu-site-templates__text {
+    flex: 1;
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 0;
+}
+
+.cayu-site-templates__item .pf-btn {
+    align-self: flex-start;
+}
+
+.cayu-site-templates__basics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+}
+
+.cayu-site-templates__row {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) 3fr;
+    gap: var(--pf-space-3);
+}
