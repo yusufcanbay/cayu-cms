@@ -292,6 +292,44 @@ function list(ctx, name, field) {
 }
 
 /** The fields of one list entry (e.g. a row of the opening hours), for the dialog that opens from the page. */
+/** Fields that only mean something with another one: the alt text with a photo, the link text with a link. */
+const BELONGS_TO = { alt: 'image', decorative: 'image', linkLabel: 'link' };
+
+/**
+ * A list whose entries are added, moved and typed in the page (cards, team, questions): here only what the page does not
+ * show of each entry (the alt text of a photo, "decorative") — entries without such fields are left out.
+ */
+function entryExtras(ctx, name, field) {
+    const items = ctx.block.data?.[name] ?? [];
+    const entries = items
+        .map((item, index) => ({ item, index, fields: panelFields(ctx, field.fields, `${name}[${index}].`)
+            .filter(([child]) => !ctx.inlinePaths.has(`${name}[${index}].${child}`))
+            .filter(([child]) => !BELONGS_TO[child] || item[BELONGS_TO[child]]) }))
+        .filter(entry => entry.fields.length > 0);
+    if (entries.length === 0) {
+        return '';
+    }
+    return html`
+        <fieldset class="cayu-panel__list">
+            <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
+            ${entries.map(({ item, index, fields }) => html`
+                <div class="cayu-panel__item">
+                    <div class="cayu-panel__item-header">
+                        <span class="cayu-panel__item-title">${entryTitle(ctx, item, index)}</span>
+                    </div>
+                    ${fields.map(([child, childField]) => control(ctx, `${name}[${index}].${child}`, child, childField))}
+                </div>`)}
+        </fieldset>`;
+}
+
+/** "Eintrag 2 – Clara Klein": the number and, to find it in the page, its title or name. */
+function entryTitle(ctx, item, index) {
+    const number = get('editor.entry', { number: index + 1 });
+    const first = item.title ?? item.name ?? item.question;
+    const text = typeof first === 'object' && first !== null ? first[ctx.view] ?? Object.values(first)[0] : first;
+    return text ? `${number} – ${text}` : number;
+}
+
 export function itemFields(ctx, name, index) {
     const field = ctx.schema.fields[name];
     return panelFields(ctx, field.fields, `${name}[${index}].`).map(([child, childField]) =>
@@ -304,6 +342,8 @@ export function blockPanel(ctx) {
     // lists whose entries are edited by clicking them in the page are not repeated here
     const lists = Object.entries(schema.fields ?? {})
         .filter(([name, field]) => field.kind === 'list' && !(ctx.itemLists ?? new Set()).has(name));
+    const entryLists = Object.entries(schema.fields ?? {})
+        .filter(([name, field]) => field.kind === 'list' && (ctx.entryLists ?? new Set()).has(name));
     // posts chosen by hand: all of them appear — their number does not apply
     const options = Object.entries(schema.options ?? {})
         .filter(([name]) => !(name === 'count' && block.data?.selection === 'chosen'));
@@ -312,6 +352,7 @@ export function blockPanel(ctx) {
         <div class="cayu-panel__section">
             ${panelFields(ctx, schema.fields ?? {}, '').map(([name, field]) => control(ctx, name, name, field))}
             ${lists.map(([name, field]) => list(ctx, name, field))}
+            ${entryLists.map(([name, field]) => entryExtras(ctx, name, field))}
         </div>
         ${options.length ? html`
             <div class="cayu-panel__section">

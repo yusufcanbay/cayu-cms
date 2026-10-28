@@ -109,7 +109,7 @@ test('dialogsOpenedInThePageTakeTheFocusSoTheKeyboardWorksInThem', async ({ page
         [() => frame.locator('[data-cayu-item="days[0]"]').click(), browserPage.getByRole('dialog', { name: 'Öffnungszeit' })],
         [() => frame.locator('[data-cayu-block="image"]').getByRole('button', { name: 'Bild auswählen' }).click(), browserPage.getByRole('dialog', { name: 'Bild auswählen' })],
         [async () => {
-            await frame.locator('[data-cayu-entry="items[0]"]').hover();
+            await frame.locator('[data-cayu-block="faq"] [data-cayu-entry="items[0]"]').hover();
             await frame.getByRole('button', { name: 'Frage 1 entfernen' }).click();
         }, browserPage.getByRole('alertdialog')],
     ];
@@ -234,25 +234,64 @@ test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
 });
 
 test('sidePanelChangesListEntriesAndAddsThem', async ({ page: browserPage }) => {
-    // lists without their own way in the page keep their entries in the side panel — with what is not shown in the
-    // page (the link text of a card without a link yet); the link itself is chosen beside the card, not typed here
-    const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } };
-    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [cards]);
+    // lists without their own way in the page (the pictures of a gallery) keep their entries in the side panel
+    const gallery = { type: 'gallery', id: 'gallery', data: { images: [{}] } };
+    const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [gallery]);
 
-    await frame.locator('[data-cayu-block="cards"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
+    await frame.locator('[data-cayu-block="gallery"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Galerie' }).click();
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
-    await expect(panel.getByRole('heading', { name: 'Karten' })).toBeVisible();
-    await expect(panel.getByRole('textbox', { name: 'Link', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('heading', { name: 'Galerie' })).toBeVisible();
 
-    await panel.getByRole('textbox', { name: /^Link-Text/ }).fill('Mehr zur Vorsorge');
-    await panel.getByRole('textbox', { name: /^Link-Text/ }).blur();
+    await panel.getByRole('textbox', { name: /^Bildbeschreibung/ }).fill('Wartezimmer');
+    await panel.getByRole('textbox', { name: /^Bildbeschreibung/ }).blur();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks[0].data.items[0].linkLabel).toEqual({ de: 'Mehr zur Vorsorge' });
+    expect((await loadPage(page.id)).content.blocks[0].data.images[0].alt).toEqual({ de: 'Wartezimmer' });
 
     await panel.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks[0].data.items).toHaveLength(2);
+    expect((await loadPage(page.id)).content.blocks[0].data.images).toHaveLength(2);
+});
+
+test('peopleAndCardsAreAddedMovedAndRemovedRightInThePage', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Team und Karten' } }, [
+        { type: 'team', id: 'team', data: { members: [{ name: 'Anna' }] } },
+        { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } }]);
+    const blocks = async () => (await loadPage(page.id)).content.blocks;
+    const team = frame.locator('[data-cayu-block="team"]');
+
+    // a new person: the cursor is in the name at once
+    await team.getByRole('button', { name: 'Person hinzufügen' }).click();
+    await expect(team.getByRole('textbox', { name: 'Name' }).nth(1)).toBeFocused();
+    await browserPage.keyboard.type('Ben');
+    await expect.poll(async () => (await blocks())[0].data.members.map(member => member.name)).toEqual(['Anna', 'Ben']);
+
+    // side by side: earlier is to the left
+    await team.locator('[data-cayu-entry="members[1]"]').hover();
+    await team.getByRole('button', { name: 'Person 2 nach vorn' }).click();
+    await expect.poll(async () => (await blocks())[0].data.members.map(member => member.name)).toEqual(['Ben', 'Anna']);
+
+    // removed after asking — it has a name
+    await team.locator('[data-cayu-entry="members[1]"]').hover();
+    await team.getByRole('button', { name: 'Person 2 entfernen' }).click();
+    await expect(browserPage.getByRole('alertdialog', { name: 'Person entfernen?' })).toBeVisible();
+    await browserPage.getByRole('alertdialog').getByRole('button', { name: 'Entfernen' }).click();
+    await expect.poll(async () => (await blocks())[0].data.members.map(member => member.name)).toEqual(['Ben']);
+
+    // the same for cards: a new one gets its title typed in the page
+    const cards = frame.locator('[data-cayu-block="cards"]');
+    await cards.getByRole('button', { name: 'Karte hinzufügen' }).click();
+    await expect(cards.getByRole('textbox', { name: 'Titel' }).nth(1)).toBeFocused();
+    await browserPage.keyboard.type('Impfungen');
+    await expect.poll(async () => (await blocks())[1].data.items.map(item => item.title?.de)).toEqual(['Vorsorge', 'Impfungen']);
+
+    // the side panel repeats none of it — no photo, no link: nothing of the entries left to show there
+    await cards.hover({ position: { x: 5, y: 5 } });
+    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
+    const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
+    await expect(panel.getByRole('heading', { name: 'Karten' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Eintrag hinzufügen' })).toHaveCount(0);
+    await expect(panel.getByRole('textbox', { name: /^Bildbeschreibung/ })).toHaveCount(0);
 });
 
 test('publishingFromTheEditorReportsTheLanguages', async ({ page: browserPage, request }) => {
@@ -457,10 +496,9 @@ test('iconIsChangedByClickingItInThePage', async ({ page: browserPage }) => {
 test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => {
     const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } };
     const frame = await openEditor(browserPage, { de: { title: 'Symbole' } }, [cards]);
-    await frame.locator('[data-cayu-block="cards"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
-    const panel = browserPage.getByRole('complementary');
-    await panel.getByRole('button', { name: 'Auswählen', exact: true }).first().click();
+    // no icon yet: a "+" in its place in the card
+    await frame.locator('[data-cayu-entry="items[0]"]').hover();
+    await frame.getByRole('button', { name: 'Symbol hinzufügen' }).click();
 
     // a grid of named icons; arrow keys move, Enter chooses
     const dialog = browserPage.getByRole('dialog', { name: 'Symbol wählen' });
@@ -486,13 +524,13 @@ test('cardGetsAnIconChosenInADialog', async ({ page: browserPage, request }) => 
     await expect(dialog.getByRole('button', { name: 'Herzschlag' })).toBeFocused();
     await browserPage.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
-    await expect(panel.getByRole('img', { name: 'Herzschlag' })).toBeVisible();
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks[0].data.items[0].icon).toBe('heartbeat');
-    await expect(frame.locator('.cayu-card__icon svg')).toBeVisible();
+    await expect(frame.getByRole('button', { name: 'Symbol ändern' })).toBeVisible();
 
-    // and removed again
-    await panel.locator('.cayu-icon-field').getByRole('button', { name: 'Entfernen', exact: true }).click();
+    // and removed again — "no icon" in the same dialog
+    await frame.getByRole('button', { name: 'Symbol ändern' }).click();
+    await dialog.getByRole('button', { name: 'Kein Symbol' }).click();
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks[0].data.items[0].icon ?? null).toBeNull();
 });

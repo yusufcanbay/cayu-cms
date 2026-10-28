@@ -714,8 +714,9 @@ class EditorPage extends BaseElement {
             .flatMap(element => [element.dataset.cayuField, element.dataset.cayuRating, element.dataset.cayuLink].filter(Boolean)));
         const itemLists = new Set(inside(':is([data-cayu-item-add], [data-cayu-entry-add])')
             .map(element => element.dataset.cayuItemAdd ?? element.dataset.cayuEntryAdd));
+        const entryLists = new Set(inside('[data-cayu-entry-add]').map(element => element.dataset.cayuEntryAdd));
         return {
-            block, schema: schemas[block.type], view, inlinePaths, itemLists, forms: this.state.forms, media: this.state.media,
+            block, schema: schemas[block.type], view, inlinePaths, itemLists, entryLists, forms: this.state.forms, media: this.state.media,
             notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
                 .filter(notice => notice.blockId === block.id).map(notice => notice.text),
             onChooseImage: (path) => this._chooseImage(block, path),
@@ -749,7 +750,8 @@ class EditorPage extends BaseElement {
         if (action === 'entry-remove') {
             const empty = Object.values(entries[index] ?? {}).every(value => value == null || value === ''
                 || (typeof value === 'object' && Object.values(value).every(text => !text)));
-            if (!empty && !await confirmDialog({ title: get('editor.inlineEntry.removeTitle'), text: get('editor.inlineEntry.removeText'),
+            if (!empty && !await confirmDialog({ title: get(`editor.inlineEntry.${block.type}.removeTitle`),
+                text: get(`editor.inlineEntry.${block.type}.removeText`),
                 confirmLabel: get('editor.inlineEntry.removeConfirm') })) {
                 return;
             }

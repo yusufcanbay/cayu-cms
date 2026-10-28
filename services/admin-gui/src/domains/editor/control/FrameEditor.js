@@ -3,6 +3,9 @@ import { icon } from '../../../shared/icons.js';
 import { attachResize } from './ResizeHandle.js';
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
+/** Components whose entries stand side by side: their arrows point left and right. */
+const SIDE_BY_SIDE = new Set(['cards', 'team']);
+
 /*
  * Makes the preview inside the iframe editable. The iframe shows the real theme output with markers
  * (data-cayu-block, data-cayu-field); this class adds contenteditable, a toolbar per component, a small
@@ -291,13 +294,15 @@ export class FrameEditor {
         entry.classList.add('cayu-edit-entry');
         const tools = this.doc.createElement('span');
         tools.className = 'cayu-edit-entry__tools';
-        for (const [action, iconName, enabled] of [['entry-up', 'arrow-up', index > 0], ['entry-down', 'arrow-down', index < count - 1],
-            ['entry-remove', 'x', true]]) {
+        // side by side (cards, team): earlier is to the left, later to the right
+        const sideBySide = SIDE_BY_SIDE.has(block.type);
+        for (const [action, iconName, enabled] of [['entry-up', sideBySide ? 'arrow-left' : 'arrow-up', index > 0],
+            ['entry-down', sideBySide ? 'arrow-right' : 'arrow-down', index < count - 1], ['entry-remove', 'x', true]]) {
             const button = this.doc.createElement('button');
             button.type = 'button';
             button.className = 'cayu-edit-entry__button';
             button.disabled = !enabled;
-            button.setAttribute('aria-label', label(`editor.inlineEntry.${action.replace('entry-', '')}`, { number: index + 1 }));
+            button.setAttribute('aria-label', label(`editor.inlineEntry.${block.type}.${action.replace('entry-', '')}`, { number: index + 1 }));
             button.title = button.getAttribute('aria-label');
             button.appendChild(this.doc.importNode(icon(iconName, 16), true));
             button.addEventListener('click', (e) => {
@@ -317,7 +322,7 @@ export class FrameEditor {
         button.type = 'button';
         button.className = 'cayu-edit-add';
         button.appendChild(this.doc.importNode(icon('plus', 18), true));
-        button.append(this.options.label(`editor.inlineEntry.add.${list}`));
+        button.append(this.options.label(`editor.inlineEntry.${block.type}.add`));
         place.appendChild(button);
         button.addEventListener('click', (e) => {
             e.preventDefault();
@@ -601,7 +606,13 @@ export class FrameEditor {
 
     /** An icon shown in the page (button, card): a click opens the choice of icons right away. */
     _prepareIcon(element, block, path) {
-        const text = this.options.label('editor.changeIcon');
+        // no icon yet (only in the editor): a "+" in its place, shown when the entry is pointed at or in focus
+        const empty = !element.querySelector('svg');
+        const text = this.options.label(empty ? 'editor.addIcon' : 'editor.changeIcon');
+        if (empty) {
+            element.classList.add('cayu-edit-icon--empty');
+            element.appendChild(this.doc.importNode(icon('plus', 20), true));
+        }
         element.setAttribute('role', 'button');
         element.setAttribute('tabindex', '0');
         element.setAttribute('aria-label', text);

@@ -374,6 +374,19 @@ a[data-cayu-post]:hover {
     outline-offset: 2px;
 }
 
+/* a card without an icon: a dashed "+" in its place, only while the card is pointed at or in focus */
+.cayu-edit-icon--empty {
+    outline: 1px dashed currentColor;
+    outline-offset: -1px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.cayu-edit-entry:hover .cayu-edit-icon--empty,
+.cayu-edit-icon--empty:focus-visible {
+    opacity: 1;
+}
+
 .cayu-edit-icon:focus-visible {
     outline: 3px solid var(--md-sys-color-primary);
     outline-offset: 2px;

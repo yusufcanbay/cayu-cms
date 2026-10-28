@@ -146,13 +146,14 @@ export default {
         },
     },
     editor: {
+        // entries typed in the page, per component (cards and team stand side by side: earlier / later)
         inlineEntry: {
-            up:            'Frage {{number}} nach oben',
-            down:          'Frage {{number}} nach unten',
-            remove:        'Frage {{number}} entfernen',
-            add:           { items: 'Frage hinzufügen' },
-            removeTitle:   'Frage entfernen?',
-            removeText:    'Frage und Antwort werden in allen Sprachen entfernt.',
+            faq: { up: 'Frage {{number}} nach oben', down: 'Frage {{number}} nach unten', remove: 'Frage {{number}} entfernen',
+                add: 'Frage hinzufügen', removeTitle: 'Frage entfernen?', removeText: 'Frage und Antwort werden in allen Sprachen entfernt.' },
+            cards: { up: 'Karte {{number}} nach vorn', down: 'Karte {{number}} nach hinten', remove: 'Karte {{number}} entfernen',
+                add: 'Karte hinzufügen', removeTitle: 'Karte entfernen?', removeText: 'Titel, Text, Bild und Link der Karte werden in allen Sprachen entfernt.' },
+            team: { up: 'Person {{number}} nach vorn', down: 'Person {{number}} nach hinten', remove: 'Person {{number}} entfernen',
+                add: 'Person hinzufügen', removeTitle: 'Person entfernen?', removeText: 'Name, Foto und Texte der Person werden in allen Sprachen entfernt.' },
             removeConfirm: 'Entfernen',
         },
         site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten' },
@@ -165,6 +166,7 @@ export default {
         },
         invalid: { phone: 'Keine gültige Telefonnummer — wird erst gespeichert, wenn sie stimmt', email: 'Keine gültige E-Mail-Adresse — wird erst gespeichert, wenn sie stimmt' },
         changeIcon: 'Symbol ändern',
+        addIcon:    'Symbol hinzufügen',
         changeLink: 'Ziel des Links ändern',
         addLink:    'Link hinzufügen',
         changeDate: 'Datum ändern (jetzt {{date}})',

@@ -146,13 +146,14 @@ export default {
         },
     },
     editor: {
+        // entries typed in the page, per component (cards and team stand side by side: earlier / later)
         inlineEntry: {
-            up:            'Move question {{number}} up',
-            down:          'Move question {{number}} down',
-            remove:        'Remove question {{number}}',
-            add:           { items: 'Add a question' },
-            removeTitle:   'Remove the question?',
-            removeText:    'The question and its answer are removed in every language.',
+            faq: { up: 'Move question {{number}} up', down: 'Move question {{number}} down', remove: 'Remove question {{number}}',
+                add: 'Add a question', removeTitle: 'Remove the question?', removeText: 'The question and its answer are removed in every language.' },
+            cards: { up: 'Move card {{number}} earlier', down: 'Move card {{number}} later', remove: 'Remove card {{number}}',
+                add: 'Add a card', removeTitle: 'Remove the card?', removeText: 'Title, text, image and link of the card are removed in every language.' },
+            team: { up: 'Move person {{number}} earlier', down: 'Move person {{number}} later', remove: 'Remove person {{number}}',
+                add: 'Add a person', removeTitle: 'Remove the person?', removeText: 'Name, photo and texts of the person are removed in every language.' },
             removeConfirm: 'Remove',
         },
         site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page' },
@@ -165,6 +166,7 @@ export default {
         },
         invalid: { phone: 'Not a valid phone number — saved once it is one', email: 'Not a valid e-mail address — saved once it is one' },
         changeIcon: 'Change the icon',
+        addIcon:    'Add an icon',
         changeLink: 'Change where the link leads',
         addLink:    'Add a link',
         changeDate: 'Change the date (now {{date}})',

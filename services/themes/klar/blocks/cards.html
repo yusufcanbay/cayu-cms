@@ -6,7 +6,7 @@
 {/if}
     <ul class="cayu-cards cayu-cards--{options.columns}" role="list">
 {#for item in data.items.orEmpty}
-      <li class="cayu-card">
+      <li class="cayu-card"{edit.entry('items', item_index)}>
 {#if item.image}
         <picture>{#if item.image.webp}<source type="image/webp" srcset="{item.image.webp}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw">{/if}<img class="cayu-card__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('items', item_index, 'image')}></picture>
 {#else if edit.active}
@@ -14,6 +14,8 @@
 {/if}
 {#if item.icon}
         <span class="cayu-card__icon"{edit.field('items', item_index, 'icon')}>{item.icon.raw}</span>
+{#else if edit.active}
+        <span class="cayu-card__icon"{edit.field('items', item_index, 'icon')}></span>
 {/if}
 {#if heading}
         <h3 class="cayu-card__title"{edit.field('items', item_index, 'title')}>{item.title.or('').tr(view)}</h3>
@@ -35,6 +37,10 @@
       </li>
 {/for}
     </ul>
+{! in the editor: a new card below the others, its title typed right in it !}
+{#if edit.active}
+    <p{edit.entryAdd('items')}></p>
+{/if}
   </div>
 </section>
 {/let}

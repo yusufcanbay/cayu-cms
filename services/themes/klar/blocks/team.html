@@ -6,7 +6,7 @@
 {/if}
     <ul class="cayu-team cayu-team--{options.columns}" role="list">
 {#for member in data.members.orEmpty}
-      <li class="cayu-team__member">
+      <li class="cayu-team__member"{edit.entry('members', member_index)}>
 {#if member.image}
         <picture>{#if member.image.webp}<source type="image/webp" srcset="{member.image.webp}" sizes="12rem">{/if}<img class="cayu-team__image" src="{member.image.src}" srcset="{member.image.srcset}" sizes="12rem" alt="{member.image.alt}"{#if member.image.width} width="{member.image.width}" height="{member.image.height}"{/if} loading="lazy"{edit.field('members', member_index, 'image')}></picture>
 {#else if edit.active}
@@ -28,6 +28,10 @@
       </li>
 {/for}
     </ul>
+{! in the editor: a new person below the others, the name typed right in it !}
+{#if edit.active}
+    <p{edit.entryAdd('members')}></p>
+{/if}
   </div>
 </section>
 {/let}
