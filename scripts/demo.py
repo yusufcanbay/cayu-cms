@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Fills a running CaYu CMS with demo content (a small family practice) — only through the admin API.
+"""Fills a running CaYu CMS with demo content (a small family practice) — only through the admin API. Every component is
+used once at least; photos and video come from scripts/demo-media (CC0, see its README).
 
 Usage: python3 scripts/demo.py [base url, default http://localhost:8480]
 Runs again safely: existing demo pages are reused.
 """
 import json
+import mimetypes
 import os
+import uuid
 import sys
 import time
 import urllib.error
@@ -73,6 +76,53 @@ def page(slug, translations, blocks, kind="PAGE", post_date=None):
     return saved["id"]
 
 
+MEDIA_DIR = os.path.join(os.path.dirname(__file__), "demo-media")
+MAP_ADDRESS = "Pariser Platz, 10117 Berlin"
+
+
+def upload(file_name, alt=None):
+    """A file of scripts/demo-media in the media library (once — run again, it is found by its name); its id."""
+    stem, extension = os.path.splitext(file_name)
+    # the server keeps one dot only: "rundgang.de.vtt" becomes "rundgang-de.vtt"
+    names = {file_name, stem.replace(".", "-") + extension}
+    existing = [m for m in call("GET", "/api/admin/media") if m["fileName"] in names]
+    if existing:
+        return existing[0]["id"]
+    boundary = uuid.uuid4().hex
+    with open(os.path.join(MEDIA_DIR, file_name), "rb") as f:
+        content = f.read()
+    kind = "text/vtt" if file_name.endswith(".vtt") else mimetypes.guess_type(file_name)[0]
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{file_name}\"\r\n"
+            f"Content-Type: {kind}\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
+    request = urllib.request.Request(BASE + "/api/admin/media", data=body, method="POST", headers={
+        "Content-Type": f"multipart/form-data; boundary={boundary}", "Authorization": f"Bearer {TOKEN}"})
+    try:
+        with urllib.request.urlopen(request) as response:
+            media = json.loads(response.read().decode())
+    except urllib.error.HTTPError as error:
+        raise SystemExit(f"upload {file_name} → {error.code}: {error.read().decode()}")
+    if alt:
+        call("PUT", f"/api/admin/media/{media['id']}", {"fileName": media["fileName"], "altTexts": alt})
+    return media["id"]
+
+
+def demo_map(address):
+    """A map picture of the address, fetched once from OpenStreetMap (as for a real website) — run again, the map of the
+    contact page is used; None without network."""
+    contact = [p for p in call("GET", "/api/admin/pages?type=PAGE") if p["translations"].get("de", {}).get("slug") == "kontakt"]
+    if contact:
+        blocks = call("GET", f"/api/admin/pages/{contact[0]['id']}")["content"]["blocks"]
+        known = [b["data"] for b in blocks if b["type"] == "map" and b.get("data", {}).get("map")]
+        if known:
+            return {key: known[0][key] for key in ("map", "lat", "lon", "mapAddress")}
+    try:
+        made = call("POST", "/api/admin/maps", {"address": address, "language": "de"})
+    except SystemExit as error:
+        print(f"Karte übersprungen ({error})")
+        return None
+    return {"map": made["mediaId"], "lat": made["lat"], "lon": made["lon"], "mapAddress": address}
+
+
 def post(slug, translations, post_date, text):
     return page(slug, translations, [{"type": "text", "id": "text", "data": {"text": text}}], "POST", post_date)
 
@@ -108,6 +158,28 @@ def main():
         "name": "Hausarztpraxis Dr. Muster", "defaultLanguage": "de",
         "languages": ["de", "en"], "easyLanguages": ["de"]})
 
+    media = {
+        "hero": upload("hero-sprechstunde.jpg", t("Ein Arzt bespricht mit einer Patientin am Schreibtisch die Behandlung",
+                                                  "A doctor discusses the treatment with a patient at his desk")),
+        "care": upload("zuwendung.jpg", t("Ein Pfleger hält einer älteren Patientin lächelnd die Hand",
+                                          "A nurse smiles and holds an elderly patient's hand")),
+        "advice": upload("beratung.jpg", t("Eine Ärztin bespricht mit einem Patienten und seiner Mutter die Werte",
+                                           "A doctor goes through the results with a patient and his mother")),
+        "stethoscope": upload("stethoskop.jpg", t("Ein blaues Stethoskop auf einem hellen Tisch",
+                                                  "A blue stethoscope on a light desk")),
+        "doctor": upload("team-arzt.jpg", t("Porträt von Dr. med. Ben Beispiel im weißen Kittel",
+                                            "Portrait of Dr. Ben Beispiel in a white coat")),
+        "assistant": upload("team-kollegin.jpg", t("Porträt von Clara Klein mit einem Tablet",
+                                                   "Portrait of Clara Klein with a tablet")),
+        "tablet": upload("stethoskop-tablet.jpg", t("Stethoskop und Tablet auf dem Schreibtisch",
+                                                    "Stethoscope and tablet on the desk")),
+        "talk": upload("gespraech.jpg", t("Gespräch zwischen Ärztin und Patient im Sprechzimmer",
+                                          "Conversation between doctor and patient in the consulting room")),
+        "video": upload("rundgang.webm"),
+        "captionsDe": upload("rundgang.de.vtt"),
+        "captionsEn": upload("rundgang.en.vtt"),
+    }
+
     post("grippeimpfung", {
         "de": {"slug": "grippeimpfung", "title": "Grippeimpfung ab sofort",
                "description": "Der Impfstoff für diese Saison ist da — ohne Termin in der offenen Sprechstunde."},
@@ -141,7 +213,8 @@ def main():
                       "Personal, close by and with time for you — for more than 20 years.",
                       "Wir helfen Ihnen, wenn Sie krank sind.\nWir nehmen uns Zeit für Sie."),
             "buttonLabel": t("Termin vereinbaren", "Make an appointment", "Termin machen"), "buttonIcon": "calendar",
-            "buttonLink": "tel:+49123456789"}},
+            "buttonLink": "tel:+49123456789", "image": media["hero"], "decorative": True},
+         "options": {"imageStyle": "cover"}},
         {"type": "cards", "id": "services", "data": {
             "heading": t("Unsere Leistungen", "Our services", "Das machen wir"),
             "items": [
@@ -216,10 +289,48 @@ def main():
             "members": [
                 {"name": "Dr. med. Anna Muster", "role": t("Fachärztin für Allgemeinmedizin", "Specialist in general medicine"),
                  "text": t("Seit 2004 Hausärztin in Musterstadt.", "Family doctor in Musterstadt since 2004.")},
-                {"name": "Dr. med. Ben Beispiel", "role": t("Facharzt für Innere Medizin", "Specialist in internal medicine")},
+                {"name": "Dr. med. Ben Beispiel", "role": t("Facharzt für Innere Medizin", "Specialist in internal medicine"),
+                 "image": media["doctor"]},
                 {"name": "Clara Klein", "role": t("Medizinische Fachangestellte", "Medical assistant"),
-                 "text": t("Ihre erste Ansprechpartnerin am Empfang.", "Your first contact at the reception.")},
+                 "text": t("Ihre erste Ansprechpartnerin am Empfang.", "Your first contact at the reception."),
+                 "image": media["assistant"]},
             ]}},
+    ])
+
+    about = page("ueber-uns", {
+        "de": {"slug": "ueber-uns", "title": "Über uns"},
+        "en": {"slug": "about-us", "title": "About us"},
+    }, [
+        {"type": "text-image", "id": "welcome", "data": {
+            "heading": t("Persönlich und mit Zeit", "Personal and with time"),
+            "text": t("<p>Seit über 20 Jahren sind wir Ihre Hausarztpraxis in Musterstadt. Wir kennen viele Familien über "
+                      "Generationen und nehmen uns Zeit für jedes Gespräch.</p>",
+                      "<p>For more than 20 years we have been your family practice in Musterstadt. We know many families "
+                      "over generations and take time for every conversation.</p>"),
+            "image": media["care"]}, "options": {"imagePosition": "right"}},
+        {"type": "text-image", "id": "advice", "data": {
+            "heading": t("Gemeinsam entscheiden", "Deciding together"),
+            "text": t("<p>Wir erklären Befunde verständlich und entscheiden mit Ihnen, wie es weitergeht — auch mit "
+                      "Ihren Angehörigen, wenn Sie möchten.</p>",
+                      "<p>We explain results clearly and decide with you how to go on — with your family too, if you "
+                      "like.</p>"),
+            "image": media["advice"]}, "options": {"imagePosition": "left", "background": "accent"}},
+        {"type": "image", "id": "equipment", "data": {"image": media["stethoscope"],
+            "caption": t("Ultraschall, EKG und Labor gibt es bei uns direkt in der Praxis.",
+                         "Ultrasound, ECG and laboratory are right here in the practice.")}},
+        {"type": "gallery", "id": "impressions", "data": {
+            "heading": t("Einblicke", "Impressions"),
+            "images": [{"image": media["tablet"], "caption": t("Am Schreibtisch", "At the desk")},
+                       {"image": media["talk"], "caption": t("Im Gespräch", "In conversation")},
+                       {"image": media["advice"], "caption": t("Beratung", "Advice")}]}},
+        {"type": "video", "id": "tour", "data": {
+            "video": media["video"], "poster": media["advice"],
+            "captions": {"de": media["captionsDe"], "en": media["captionsEn"]},
+            "title": t("Ein kurzer Blick in unsere Praxis", "A short look into our practice"),
+            "transcript": t("Ein Video ohne Ton: Beratung im Sprechzimmer, Stethoskop und Tablet auf dem Schreibtisch, "
+                            "ein Gespräch zwischen Ärztin und Patient.",
+                            "A video without sound: advice in the consulting room, stethoscope and tablet on the desk, "
+                            "a conversation between doctor and patient.")}},
     ])
 
     privacy = page("datenschutz", {"de": {"slug": "datenschutz", "title": "Datenschutz"}}, [
@@ -249,11 +360,15 @@ def main():
     else:
         form_id = call("POST", "/api/admin/forms", form_body)["id"]
 
+    # a real place for the map (a made-up street has no map): a landmark, clearly no practice
+    location = demo_map(MAP_ADDRESS)
     contact = page("kontakt", {
         "de": {"slug": "kontakt", "title": "Kontakt"},
         "en": {"slug": "contact", "title": "Contact"},
     }, [CONTACT, HOURS, {"type": "form", "id": "form", "data": {
-        "heading": t("Schreiben Sie uns", "Write to us"), "form": form_id}}])
+        "heading": t("Schreiben Sie uns", "Write to us"), "form": form_id}}]
+       + ([{"type": "map", "id": "map", "data": {"heading": t("Anfahrt (Demo-Adresse)", "Directions (demo address)"),
+                                                   "address": MAP_ADDRESS, **location}}] if location else []))
 
     imprint = page("impressum", {"de": {"slug": "impressum", "title": "Impressum"}}, [
         {"type": "text", "id": "imprint", "data": {"text": t(
@@ -282,6 +397,7 @@ def main():
         {"labels": {"de": "Impfungen", "en": "Vaccinations"}, "pageId": vaccinations, "sub": True},
         {"labels": {"de": "Hausbesuche", "en": "Home visits"}, "pageId": home_visits, "sub": True},
         {"labels": {"de": "Team", "en": "Team"}, "pageId": team},
+        {"labels": {"de": "Über uns", "en": "About us"}, "pageId": about},
         {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact},
     ])
     call("PUT", "/api/admin/menus/FOOTER", [

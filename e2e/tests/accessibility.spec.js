@@ -19,7 +19,9 @@ async function violations(page) {
 
 test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     const found = {};
-    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/team/', '/kontakt/', '/datenschutz/', '/blog/', '/blog/grippeimpfung/', '/gibt-es-nicht/']) {
+    // the demo uses every component: images, gallery, video (about us), map (contact), team photos
+    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/team/', '/ueber-uns/', '/en/about-us/', '/kontakt/', '/datenschutz/',
+        '/blog/', '/blog/grippeimpfung/', '/gibt-es-nicht/']) {
         await page.goto(path);
         found[path] = await violations(page);
     }
@@ -29,7 +31,8 @@ test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     found.mobileMenuOpen = await violations(page);
 
     expect(found).toEqual({
-        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/team/': [], '/kontakt/': [], '/datenschutz/': [], '/blog/': [], '/blog/grippeimpfung/': [], '/gibt-es-nicht/': [],
+        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/team/': [], '/ueber-uns/': [], '/en/about-us/': [], '/kontakt/': [],
+        '/datenschutz/': [], '/blog/': [], '/blog/grippeimpfung/': [], '/gibt-es-nicht/': [],
         mobileMenuOpen: [],
     });
 });
