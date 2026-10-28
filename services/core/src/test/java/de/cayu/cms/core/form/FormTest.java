@@ -87,6 +87,17 @@ class FormTest {
     }
 
     @Test
+    void webhookIntoTheOwnNetworkIsRefusedUnlessTheInstallationAllowsIt() {
+        final String formId = this.createForm();
+        final String delivery = "/api/admin/forms/" + formId + "/delivery";
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", "http://127.0.0.1:8080/hook")).when().put(delivery)
+                .then().statusCode(400).body("code", is("form.webhookHttps"));
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", "https://169.254.169.254/latest/")).when().put(delivery)
+                .then().statusCode(400).body("code", is("form.webhookPrivate"));
+        given().when().get(delivery).then().statusCode(200).body("allowsPrivate", is(false));
+    }
+
+    @Test
     void englishSubmissionGoesBackToTheEnglishPage() {
         final String formId = this.createForm();
         final Map<String, String> fields = this.valid();

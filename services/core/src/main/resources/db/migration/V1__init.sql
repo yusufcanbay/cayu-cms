@@ -83,7 +83,8 @@ CREATE TABLE page_revision (
 CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);
 
 -- Forms (contact, appointment request …). definition = {"fields": [...], "consentPageId", "submitLabel", "successMessage"};
--- texts per view. Submissions are only mailed to recipient_email, never stored.
+-- texts per view. Submissions are never stored: mailed to recipient_email — or, with a webhook_url, sent there as JSON
+-- (signed with webhook_secret, sealed like the mail password); a webhook that does not answer gets them mailed instead.
 -- Own page templates ("save this page as a template"): a copy of the page's blocks with their texts. The built-in
 -- templates are files in the application (page-templates/).
 CREATE TABLE page_template (
@@ -99,6 +100,8 @@ CREATE TABLE form (
     id              UUID          PRIMARY KEY,
     name            VARCHAR(100)  NOT NULL,
     recipient_email VARCHAR(254)  NOT NULL,
+    webhook_url     VARCHAR(1000),
+    webhook_secret  TEXT,
     definition      JSONB         NOT NULL,
     date_created    TIMESTAMPTZ,
     date_modified   TIMESTAMPTZ,

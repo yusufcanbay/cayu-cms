@@ -10,7 +10,8 @@ import org.hibernate.type.SqlTypes;
 
 /**
  * A form (contact, appointment request …). {@code definition} = fields with texts per view, consent page, button
- * text, thank-you text. Submissions are mailed to {@code recipientEmail} and never stored.
+ * text, thank-you text. Submissions are never stored: mailed to {@code recipientEmail} — or, with a {@code webhookUrl},
+ * sent there as signed JSON ({@code webhookSecret}, sealed); if the webhook does not answer, mailed with a note.
  */
 @Entity
 @Table(name = "form")
@@ -22,6 +23,13 @@ public class Form extends UuidEntity {
     @Column(name = "recipient_email", length = 254, nullable = false)
     private String recipientEmail;
 
+    @Column(name = "webhook_url", length = 1000)
+    private String webhookUrl;
+
+    /** Sealed (SecretBox) — the key the webhook's receiver checks the signature with. */
+    @Column(name = "webhook_secret")
+    private String webhookSecret;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
     private JsonNode definition;
@@ -30,6 +38,10 @@ public class Form extends UuidEntity {
     public void setName(final String name) { this.name = name; }
     public String getRecipientEmail() { return this.recipientEmail; }
     public void setRecipientEmail(final String recipientEmail) { this.recipientEmail = recipientEmail; }
+    public String getWebhookUrl() { return this.webhookUrl; }
+    public void setWebhookUrl(final String webhookUrl) { this.webhookUrl = webhookUrl; }
+    public String getWebhookSecret() { return this.webhookSecret; }
+    public void setWebhookSecret(final String webhookSecret) { this.webhookSecret = webhookSecret; }
     public JsonNode getDefinition() { return this.definition; }
     public void setDefinition(final JsonNode definition) { this.definition = definition; }
 }

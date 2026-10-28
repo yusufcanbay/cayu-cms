@@ -50,6 +50,8 @@ services:
       CAYU_SMTP_PASSWORD: ${CAYU_SMTP_PASSWORD:-}
       CAYU_MAIL_FROM: ${CAYU_MAIL_FROM:-website@localhost}
       CAYU_MAIL_MOCK: ${CAYU_MAIL_MOCK:-false}
+      # Webhooks of forms may go to this server's own network (e.g. a booking system next to CaYu) — off by default
+      CAYU_WEBHOOK_ALLOW_PRIVATE: ${CAYU_WEBHOOK_ALLOW_PRIVATE:-false}
     volumes:
       - site:/srv/site
       - media:/srv/media

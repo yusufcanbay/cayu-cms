@@ -1,6 +1,7 @@
 package de.cayu.cms.core.form.boundary;
 
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.form.control.FormDeliveryService;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import io.smallrye.mutiny.Uni;
@@ -20,6 +21,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -33,6 +35,9 @@ public class FormAdminResource {
 
     @Inject
     FormService formService;
+
+    @Inject
+    FormDeliveryService formDeliveryService;
 
     @Inject
     SiteGenerator siteGenerator;
@@ -65,5 +70,34 @@ public class FormAdminResource {
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
         return this.formService.delete(id).map(ignored -> Response.noContent().build());
+    }
+
+    /** Where the answers go: by mail, or as signed JSON to a webhook. */
+    @GET
+    @Path("/{id}/delivery")
+    public Uni<FormDeliveryDto> getDelivery(@PathParam("id") final UUID id) {
+        return this.formDeliveryService.get(id);
+    }
+
+    @PUT
+    @Path("/{id}/delivery")
+    public Uni<FormDeliveryDto> saveDelivery(@PathParam("id") final UUID id, @NotNull @Valid final FormDeliveryDto dto) {
+        return this.formDeliveryService.save(id, dto);
+    }
+
+    /** A new key for the signature of the webhook. */
+    @POST
+    @Path("/{id}/delivery/secret")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<FormDeliveryDto> newSecret(@PathParam("id") final UUID id) {
+        return this.formDeliveryService.newSecret(id);
+    }
+
+    /** A sending with made-up answers to the webhook — its status code, or why it did not take it. */
+    @POST
+    @Path("/{id}/delivery/test")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, Integer>> testDelivery(@PathParam("id") final UUID id) {
+        return this.formDeliveryService.test(id);
     }
 }

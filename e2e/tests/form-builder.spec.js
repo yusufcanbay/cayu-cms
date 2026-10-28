@@ -173,3 +173,32 @@ test.describe('on the website', () => {
         });
     });
 });
+
+test('answersCanGoToAnEndpointWhoseAddressIsChecked', async ({ page }) => {
+    const form = await createForm({ name: `E2E Zustellung ${uniqueSlug('z')}`, recipientEmail: 'praxis@example.org',
+        definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Name' }, required: true }] } });
+    try {
+        await page.goto(`/admin/forms/${form.id}`);
+        const delivery = page.getByRole('group', { name: 'Zustellung' });
+        await expect(delivery.getByRole('radio', { name: 'Per E-Mail' })).toBeChecked();
+        await delivery.getByText('An einen Endpunkt (REST)').click();
+
+        // unencrypted, or into the server's own network: refused with a reason
+        const url = delivery.getByLabel('Adresse des Endpunkts');
+        await url.fill('http://praxisflow.example.org/eingang');
+        await delivery.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(delivery.getByRole('alert')).toHaveText('Bitte eine verschlüsselte Adresse (https://…) — sonst lesen andere mit.');
+        await url.fill('https://127.0.0.1/eingang');
+        await delivery.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(delivery.getByRole('alert')).toContainText('Diese Adresse liegt im eigenen Netz des Servers.');
+        expect(await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+            .then(result => result.violations.map(v => v.id))).toEqual([]);
+
+        // back to mail: applies at once
+        await delivery.getByText('Per E-Mail', { exact: true }).click();
+        await expect(delivery.getByRole('radio', { name: 'Per E-Mail' })).toBeChecked();
+        await expect(delivery.getByLabel('Adresse des Endpunkts')).toHaveCount(0);
+    } finally {
+        await deleteForm(form.id);
+    }
+});

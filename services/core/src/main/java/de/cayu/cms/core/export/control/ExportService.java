@@ -61,7 +61,7 @@ public class ExportService {
                              {"de": "…", "en": "…"}; Bilder als Id eines Mediums.
               menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse; sub = Unterpunkt des
                              Hauptpunkts davor
-              forms          Formulare mit Feldern und Empfänger-Adresse
+              forms          Formulare mit Feldern, Empfänger-Adresse und ggf. Webhook-Adresse
               pageTemplates  eigene Seitenvorlagen
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
 
@@ -186,6 +186,8 @@ public class ExportService {
                 .put("id", form.getId().toString())
                 .put("name", form.getName())
                 .put("recipientEmail", form.getRecipientEmail())
+                // where the answers go — without the key of the signature, which belongs to this installation
+                .put("webhookUrl", form.getWebhookUrl())
                 .set("definition", form.getDefinition()));
         final ArrayNode templates = root.putArray("pageTemplates");
         data.templates().forEach(template -> templates.addObject()

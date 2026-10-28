@@ -1,0 +1,137 @@
+package de.cayu.cms.core.form.control;
+
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.http.HttpClientOptions;
+import io.vertx.core.http.HttpMethod;
+import io.vertx.core.http.RequestOptions;
+import io.vertx.mutiny.core.Vertx;
+import io.vertx.mutiny.core.buffer.Buffer;
+import io.vertx.mutiny.core.http.HttpClient;
+import io.vertx.mutiny.core.http.HttpClientResponse;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.UUID;
+
+/**
+ * Sends the answers of a form as JSON to its webhook, signed so the receiver can tell they come from this website:
+ * {@code X-CaYu-Signature: sha256=<HMAC-SHA256(secret, timestamp + "." + body)>}, {@code X-CaYu-Timestamp} (seconds),
+ * {@code X-CaYu-Delivery} (an id, the same for the same answers). Fails unless the receiver answers 2xx in time; no
+ * redirects are followed.
+ */
+@ApplicationScoped
+public class WebhookSender {
+
+    private static final int TIMEOUT_MS = 10_000;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    @Inject
+    Vertx vertx;
+
+    @ConfigProperty(name = "cayu.webhook.allow-private", defaultValue = "false")
+    boolean allowPrivate;
+
+    private HttpClient client;
+
+    /** A webhook that did not take the answers: why, as the code of a message the admin explains. */
+    public static class Refused extends RuntimeException {
+        private final String code;
+
+        public Refused(final String code, final String detail) {
+            super(detail);
+            this.code = code;
+        }
+
+        public String code() {
+            return this.code;
+        }
+    }
+
+    @PostConstruct
+    void start() {
+        this.client = this.vertx.createHttpClient(new HttpClientOptions()
+                .setConnectTimeout(TIMEOUT_MS)
+                .setVerifyHost(true));
+    }
+
+    @PreDestroy
+    void stop() {
+        this.client.closeAndAwait();
+    }
+
+    public boolean allowsPrivate() {
+        return this.allowPrivate;
+    }
+
+    /** A new key for signing (shown to the admin, who gives it to the receiver). */
+    public static String newSecret() {
+        final byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+
+    /** null if the address may be used, else the code of the problem — checked off the event loop (it resolves names). */
+    public Uni<String> problem(final String url) {
+        final Uni<String> check = Uni.createFrom().item(() -> WebhookTarget.problem(url, this.allowPrivate));
+        return this.vertx.executeBlocking(check);
+    }
+
+    /** The receiver's status code; fails ({@link Refused}) unless it is 2xx. */
+    public Uni<Integer> send(final String url, final String secret, final UUID delivery, final String body) {
+        return this.problem(url).flatMap(problem -> {
+            if (problem != null) {
+                return Uni.createFrom().failure(new Refused(problem, "address not allowed"));
+            }
+            return this.post(url, secret, delivery, body);
+        });
+    }
+
+    private Uni<Integer> post(final String url, final String secret, final UUID delivery, final String body) {
+        final String timestamp = String.valueOf(Instant.now().getEpochSecond());
+        final RequestOptions request = new RequestOptions()
+                .setMethod(HttpMethod.POST)
+                .setAbsoluteURI(url.strip())
+                .setFollowRedirects(false)
+                .setIdleTimeout(TIMEOUT_MS)
+                .putHeader("Content-Type", "application/json; charset=utf-8")
+                .putHeader("User-Agent", "CaYu-CMS")
+                .putHeader("X-CaYu-Delivery", delivery.toString())
+                .putHeader("X-CaYu-Timestamp", timestamp)
+                .putHeader("X-CaYu-Signature", "sha256=" + signature(secret, timestamp + "." + body));
+        final Uni<HttpClientResponse> response = this.client.request(request)
+                .flatMap(sent -> sent.send(Buffer.buffer(body, "UTF-8")));
+        return response
+                .call(answer -> answer.body())
+                .map(HttpClientResponse::statusCode)
+                .onFailure(error -> !(error instanceof Refused)).transform(error -> {
+                    Log.debugf("webhook %s: %s", url, error.toString());
+                    final String text = String.valueOf(error.getMessage()).toLowerCase();
+                    final boolean tls = error instanceof javax.net.ssl.SSLException || text.contains("ssl") || text.contains("certificate");
+                    return new Refused(tls ? "form.webhookTls" : "form.webhookUnreachable", error.toString());
+                })
+                .flatMap(status -> status >= 200 && status < 300 ? Uni.createFrom().item(status)
+                        : Uni.createFrom().failure(new Refused("form.webhookStatus", String.valueOf(status))));
+    }
+
+    /** Hex of HMAC-SHA256 — the receiver computes the same over "timestamp.body" with its copy of the key. */
+    static String signature(final String secret, final String content) {
+        try {
+            final Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(content.getBytes(StandardCharsets.UTF_8)));
+        } catch (final GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

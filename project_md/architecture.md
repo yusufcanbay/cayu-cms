@@ -578,3 +578,39 @@ Bewusst andere Ports als Praxisflow (8080/8081/3000/3001), damit beide parallel 
   (Anmeldung abgelehnt, nicht erreichbar, Verschlüsselung, Absender abgelehnt), Details nur im Log.
 - **Testbetrieb** (`CAYU_MAIL_MOCK=true`, lokal): Mails — auch Test-Mails — nur ins Log, egal was eingestellt ist.
 - Der Export (ZIP) enthält die Mail-Einstellung nicht: Zugänge gehören zur Installation, nicht zu den Inhalten.
+
+## Formular an einen Endpunkt (Webhook)
+
+Pro Formular wählbar (Formular-Baukasten → Zustellung): **per E-Mail** an den Empfänger oder **an einen Endpunkt**
+(`GET/PUT /api/admin/forms/{id}/delivery`, `POST …/delivery/secret`, `POST …/delivery/test`, nur Admins). Nichts wird
+gespeichert: CaYu prüft die Eingaben wie immer und schickt sie sofort weiter.
+
+- **Adresse:** nur `https://` an Adressen im Internet. Das eigene Netz des Servers (127.0.0.1, 10/8, 172.16/12,
+  192.168/16, 169.254/16, 100.64/10, ::1, fc00::/7) ist gesperrt, sonst wäre das Formular ein Weg hinein (SSRF) — außer
+  die Installation erlaubt es mit `CAYU_WEBHOOK_ALLOW_PRIVATE=true` (dann auch `http://`, z. B. Praxisflow nebenan).
+  Geprüft beim Speichern und vor jeder Sendung; Weiterleitungen werden nicht verfolgt; Zeitlimit 10 s.
+- **Antwortet der Endpunkt nicht** (kein 2xx, Zeitlimit, Verbindung): Die Anfrage geht **per E-Mail** an den Empfänger
+  des Formulars, oben der Hinweis „Der Endpunkt … hat nicht geantwortet“. Der Besucher sieht „Vielen Dank!“.
+- **Signatur:** Schlüssel je Formular (64 Hex-Zeichen, versiegelt wie das Mail-Passwort, in der Verwaltung sichtbar,
+  neu erzeugbar). Kopfzeilen: `X-CaYu-Timestamp` (Sekunden), `X-CaYu-Delivery` (Kennung der Sendung),
+  `X-CaYu-Signature: sha256=<hex>` = HMAC-SHA256(Schlüssel, `<timestamp>.<body>`). Der Empfänger rechnet dasselbe,
+  vergleicht zeitkonstant und verwirft alte Zeitstempel (z. B. älter als 5 Minuten).
+- **Inhalt (Version 1):**
+
+```json
+{
+  "version": 1,
+  "id": "9b2f…",
+  "sentAt": "2026-10-28T19:04:14Z",
+  "language": "de",
+  "form": { "id": "01a1…", "name": "Kontakt" },
+  "fields": [
+    { "id": "name", "label": "Ihr Name", "type": "text", "value": "Anna Beispiel", "text": "Anna Beispiel" },
+    { "id": "subject", "label": "Anliegen", "type": "select", "value": "termin", "text": "Termin" },
+    { "id": "callback", "label": "Rückruf", "type": "checkbox", "value": "on", "text": "ja" }
+  ]
+}
+```
+
+  `label` in der Hauptsprache, `value` wie gesendet, `text` wie Menschen es lesen; ausgeblendete Felder fehlen.
+- Der Export enthält die Adresse des Endpunkts, nicht den Schlüssel.

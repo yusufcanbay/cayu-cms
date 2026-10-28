@@ -6,6 +6,12 @@ export const createForm = (form)     => post('/api/admin/forms', form).then(r =>
 export const saveForm   = (id, form) => put(`/api/admin/forms/${id}`, form).then(r => r.data);
 export const deleteForm = (id)       => remove(`/api/admin/forms/${id}`);
 
+/** Where the answers go: by mail, or as signed JSON to an endpoint (webhook). */
+export const loadDelivery      = (id)           => get(`/api/admin/forms/${id}/delivery`).then(r => r.data);
+export const saveDelivery      = (id, delivery) => put(`/api/admin/forms/${id}/delivery`, delivery).then(r => r.data);
+export const newDeliverySecret = (id)           => post(`/api/admin/forms/${id}/delivery/secret`).then(r => r.data);
+export const testDelivery      = (id)           => post(`/api/admin/forms/${id}/delivery/test`).then(r => r.data);
+
 export const AUTOCOMPLETE = ['name', 'given-name', 'family-name', 'email', 'tel', 'street-address', 'postal-code',
     'address-level2', 'organization', 'bday'];
 

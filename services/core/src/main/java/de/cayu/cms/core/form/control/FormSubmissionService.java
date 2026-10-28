@@ -1,7 +1,11 @@
 package de.cayu.cms.core.form.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
@@ -17,6 +21,7 @@ import jakarta.ws.rs.core.MultivaluedMap;
 
 import java.net.URI;
 import java.text.Normalizer;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.HashSet;
@@ -34,7 +39,12 @@ import java.util.regex.Pattern;
 @ApplicationScoped
 public class FormSubmissionService {
 
-    public enum Outcome { SENT, SPAM, INVALID, RATE_LIMITED, FOREIGN_ORIGIN, UNKNOWN_FORM, MAIL_FAILED }
+    /** SENT_BY_MAIL: the form's webhook did not take the answers — they were mailed with a note instead. */
+    public enum Outcome { SENT, SENT_BY_MAIL, SPAM, INVALID, RATE_LIMITED, FOREIGN_ORIGIN, UNKNOWN_FORM, MAIL_FAILED }
+
+    /** An answer as it goes out: {@code value} as sent, {@code text} as people read it (option label, yes/no). */
+    public record Answer(String id, String label, String type, String value, String text) {
+    }
 
     public static final String HONEYPOT = "website";
     public static final String VIEW = "view";
@@ -53,6 +63,15 @@ public class FormSubmissionService {
 
     @Inject
     MailSender mailSender;
+
+    @Inject
+    WebhookSender webhookSender;
+
+    @Inject
+    SecretBox secretBox;
+
+    @Inject
+    ObjectMapper objectMapper;
 
     @Inject
     SiteConfig siteConfig;
@@ -74,14 +93,81 @@ public class FormSubmissionService {
                     if (checked != null) {
                         return this.done(formId, checked);
                     }
-                    return this.mailSender.send(this.mail(form, params, languages.defaultLanguage(), siteName))
-                            .map(ignored -> Outcome.SENT)
-                            .onFailure().recoverWithItem(e -> {
-                                Log.errorf("form %s: mail could not be sent: %s", formId, e.getMessage());
-                                return Outcome.MAIL_FAILED;
-                            })
-                            .invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
+                    final String language = languages.defaultLanguage();
+                    final List<Answer> answers = this.answers(form, params, language);
+                    final Uni<Outcome> delivered = form.getWebhookUrl() == null
+                            ? this.mailed(form, answers, language, siteName, null, Outcome.SENT)
+                            : this.toWebhook(form, answers, language, this.value(params, VIEW), siteName);
+                    return delivered.invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
                 });
+    }
+
+    /** To the webhook — and if it does not take them, mailed with a note saying so (nothing gets lost). */
+    private Uni<Outcome> toWebhook(final Form form, final List<Answer> answers, final String language, final String view,
+                                   final String siteName) {
+        final String secret = this.secretBox.open(form.getWebhookSecret());
+        final UUID delivery = UUID.randomUUID();
+        final String body = this.payload(form, answers, language, view, delivery);
+        final Uni<Integer> sent = secret == null
+                ? Uni.createFrom().failure(new WebhookSender.Refused("form.webhookNoSecret", "no readable key"))
+                : this.webhookSender.send(form.getWebhookUrl(), secret, delivery, body);
+        return sent.map(status -> Outcome.SENT)
+                .onFailure().recoverWithUni(error -> this.mailedInstead(form, answers, language, siteName, error));
+    }
+
+    private Uni<Outcome> mailedInstead(final Form form, final List<Answer> answers, final String language, final String siteName,
+                                       final Throwable error) {
+        Log.warnf("form %s: webhook did not take the answers (%s) — mailed instead", form.getId(), error.getMessage());
+        final String note = SiteTexts.messages(language).mailWebhookFailed(form.getWebhookUrl());
+        return this.mailed(form, answers, language, siteName, note, Outcome.SENT_BY_MAIL);
+    }
+
+    private Uni<Outcome> mailed(final Form form, final List<Answer> answers, final String language, final String siteName,
+                                final String note, final Outcome outcome) {
+        final Mail mail = this.mail(form, answers, language, siteName, note);
+        return this.mailSender.send(mail)
+                .map(ignored -> outcome)
+                .onFailure().recoverWithItem(e -> {
+                    Log.errorf("form %s: mail could not be sent: %s", form.getId(), e.getMessage());
+                    return Outcome.MAIL_FAILED;
+                });
+    }
+
+    /**
+     * The JSON a webhook gets (version 1): the form, when, the language of the page and every answered field — label in
+     * the website's main language, value as sent, text as people read it.
+     */
+    public String payload(final Form form, final List<Answer> answers, final String language, final String view, final UUID delivery) {
+        final ObjectNode root = this.objectMapper.createObjectNode()
+                .put("version", 1)
+                .put("id", delivery.toString())
+                .put("sentAt", Instant.now().toString())
+                .put("language", view == null || view.isEmpty() ? language : view);
+        root.putObject("form").put("id", form.getId().toString()).put("name", form.getName());
+        final ArrayNode fields = root.putArray("fields");
+        for (final Answer answer : answers) {
+            fields.addObject().put("id", answer.id()).put("label", answer.label()).put("type", answer.type())
+                    .put("value", answer.value()).put("text", answer.text());
+        }
+        return root.toString();
+    }
+
+    /** Made-up answers for every field — what a test sending carries. */
+    public List<Answer> sampleAnswers(final Form form, final String language) {
+        final SiteMessages texts = SiteTexts.messages(language);
+        return this.inputs(form).stream().map(field -> {
+            final String type = field.path("type").asText();
+            final String value = switch (type) {
+                case "email" -> "name@example.org";
+                case "phone" -> "+49 30 1234567";
+                case "number" -> "42";
+                case "date" -> LocalDate.now().toString();
+                case "checkbox" -> "on";
+                case "select" -> field.path("options").path(0).path("value").asText("");
+                default -> "Beispiel";
+            };
+            return this.answer(field, value, language, texts);
+        }).toList();
     }
 
     /**
@@ -148,25 +234,38 @@ public class FormSubmissionService {
         }
     }
 
-    private Mail mail(final Form form, final MultivaluedMap<String, String> params, final String language, final String siteName) {
+    /** The visible answered fields, in order — hidden ones (by their condition) are left out. */
+    private List<Answer> answers(final Form form, final MultivaluedMap<String, String> params, final String language) {
+        final SiteMessages texts = SiteTexts.messages(language);
+        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
+        return this.inputs(form).stream()
+                .filter(field -> visible.contains(field.path("id").asText()))
+                .map(field -> this.answer(field, this.value(params, field.path("id").asText()), language, texts))
+                .toList();
+    }
+
+    private Answer answer(final JsonNode field, final String value, final String language, final SiteMessages texts) {
+        final String type = field.path("type").asText();
+        final String text = switch (type) {
+            case "checkbox" -> value.isEmpty() ? texts.mailNo() : texts.mailYes();
+            case "select" -> value.isEmpty() ? "–" : this.optionLabel(field, value, language);
+            default -> value.isEmpty() ? "–" : value;
+        };
+        return new Answer(field.path("id").asText(), this.text(field.path("label"), language), type, value, text);
+    }
+
+    /** The mail of the answers — with a note above them when they were meant for the webhook. */
+    private Mail mail(final Form form, final List<Answer> answers, final String language, final String siteName, final String note) {
         final SiteMessages texts = SiteTexts.messages(language);
         final StringBuilder body = new StringBuilder();
+        if (note != null) {
+            body.append(note).append("\n\n");
+        }
         String replyTo = null;
-        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
-        for (final JsonNode field : this.inputs(form)) {
-            if (!visible.contains(field.path("id").asText())) {
-                continue;
-            }
-            final String value = this.value(params, field.path("id").asText());
-            final String type = field.path("type").asText();
-            final String shown = switch (type) {
-                case "checkbox" -> value.isEmpty() ? texts.mailNo() : texts.mailYes();
-                case "select" -> value.isEmpty() ? "–" : this.optionLabel(field, value, language);
-                default -> value.isEmpty() ? "–" : value;
-            };
-            body.append(this.text(field.path("label"), language)).append(":\n").append(shown).append("\n\n");
-            if (replyTo == null && type.equals("email") && !value.isEmpty()) {
-                replyTo = value;
+        for (final Answer answer : answers) {
+            body.append(answer.label()).append(":\n").append(answer.text()).append("\n\n");
+            if (replyTo == null && answer.type().equals("email") && !answer.value().isEmpty()) {
+                replyTo = answer.value();
             }
         }
         body.append("—\n").append(texts.mailFooter(siteName));

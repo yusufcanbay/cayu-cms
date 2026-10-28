@@ -166,6 +166,9 @@ public interface SiteMessages {
     String mailFooter(String site);
 
     @Message
+    String mailWebhookFailed(String url);
+
+    @Message
     String mailTestSubject(String site);
 
     @Message

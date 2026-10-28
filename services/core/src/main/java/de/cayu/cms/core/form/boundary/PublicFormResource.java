@@ -58,7 +58,8 @@ public class PublicFormResource {
 
     private Response redirect(final UUID id, final String view, final SiteLanguages languages, final Outcome outcome) {
         final SitePaths paths = new SitePaths(languages.defaultLanguage(), language -> SiteTexts.messages(language).easyLanguagePath());
-        final boolean thanks = outcome == Outcome.SENT || outcome == Outcome.SPAM;
+        // mailed instead of sent to the webhook: arrived all the same
+        final boolean thanks = outcome == Outcome.SENT || outcome == Outcome.SENT_BY_MAIL || outcome == Outcome.SPAM;
         // relative on purpose: an absolute URL built behind the proxy could lose host or port
         return Response.status(Response.Status.SEE_OTHER).header("Location", paths.formResult(id, view, thanks)).build();
     }

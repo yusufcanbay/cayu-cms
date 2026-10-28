@@ -2345,3 +2345,39 @@ cayu-sidebar {
     padding-top: var(--pf-space-4);
     border-top: 1px solid var(--md-sys-color-outline-variant);
 }
+
+/* where the answers of a form go (FormDelivery.js): mail or endpoint, the key of the signature below */
+.cayu-form-delivery {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cayu-form-delivery__kind {
+    cursor: pointer;
+}
+
+.cayu-form-delivery__kind:focus-within {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+.cayu-form-delivery__webhook {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-3);
+}
+
+.cayu-form-delivery__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+}
+
+/* the key is long — monospace, so it can be read and compared */
+.cayu-form-delivery__secret {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+}
