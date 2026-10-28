@@ -3,6 +3,8 @@ import { get } from '../../../App.js';
 import { readValue, writeValue } from '../control/EditorModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { icon } from '../../../shared/icons.js';
+import { parseLink } from '../../../shared/utils/linkTarget.js';
+import { pageTitle } from '../../../shared/utils/views.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -13,7 +15,7 @@ import { icon } from '../../../shared/icons.js';
  *        onNewPost() }
  */
 
-const INPUT_TYPES = { url: 'text', email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
+const INPUT_TYPES = { email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
 
 function fieldId(blockId, path) {
     return `cayu-field-${blockId}-${path.replace(/[^A-Za-z0-9]/g, '-')}`;
@@ -59,6 +61,9 @@ function control(ctx, path, name, field) {
                         @click="${() => set(null)}">${get('editor.remove')}</button>` : ''}
                 </div>
             </div>`;
+    }
+    if (field.kind === 'url') {
+        return linkControl(ctx, id, name, field, value, set);
     }
     if (field.kind === 'icon') {
         return html`
@@ -118,11 +123,41 @@ function control(ctx, path, name, field) {
             </label>
             ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
             <input class="pf-input" id="${id}" type="${type}" autocomplete="off"
-                inputmode="${field.kind === 'url' ? 'url' : ''}"
                 aria-describedby="${hasHint ? hintId : ''}"
                 .value="${value ?? ''}"
                 @change="${(e) => set(field.kind === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)}">
         </div>`;
+}
+
+/** Where a link leads, in words ("Seite: Kontakt", "Anrufen: +49…"), and a button to the dialog that chooses it. */
+function linkControl(ctx, id, name, field, value, set) {
+    const choose = async () => {
+        const chosen = await ctx.onChooseLink(value, !field.required);
+        if (chosen !== null) {
+            set(chosen || null);
+        }
+    };
+    return html`
+        <div class="pf-field">
+            <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
+            <span class="cayu-panel__file" id="${id}-target">${linkSummary(ctx, value)}</span>
+            <div class="cayu-panel__actions">
+                <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label ${id}-target" @click="${choose}">
+                    ${get(value ? 'linkTarget.change' : 'linkTarget.choose')}</button>
+            </div>
+        </div>`;
+}
+
+function linkSummary(ctx, value) {
+    if (!value) {
+        return get('linkTarget.summary.none');
+    }
+    const target = parseLink(value, ctx.pages ?? [], ctx.pathOf);
+    if (target.kind === 'page') {
+        const page = (ctx.pages ?? []).find(candidate => candidate.id === target.pageId);
+        return page ? get('linkTarget.summary.page', { title: pageTitle(page, ctx.language) }) : get('linkTarget.pageGone');
+    }
+    return get(`linkTarget.summary.${target.kind}`, { text: target.text });
 }
 
 /** A number in steps (e.g. the image width): a slider, the value beside it; saved when let go. */

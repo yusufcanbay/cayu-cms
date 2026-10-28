@@ -743,6 +743,27 @@ cayu-sidebar {
     stroke-width: 4;
 }
 
+/* link target: the kinds as chips, a radio inside each (the keyboard ring shows on the chip) */
+.cayu-link-dialog__kinds {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cayu-link-dialog__kind {
+    cursor: pointer;
+}
+
+.cayu-link-dialog__kind:focus-within {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+/* "remove" on the left, cancel and apply on the right */
+.cayu-link-dialog__remove {
+    margin-inline-end: auto;
+}
+
 .cayu-add-block__choice:hover .cayu-sketch {
     background: var(--md-sys-color-surface-container-high);
 }

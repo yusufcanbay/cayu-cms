@@ -276,6 +276,7 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
         element.querySelectorAll('[data-cayu-rating]').forEach(stars => this._prepareRating(stars, block));
+        element.querySelectorAll('[data-cayu-link]').forEach(link => this._prepareLink(link, block));
         element.querySelectorAll('[data-cayu-item]').forEach(item => this._prepareItem(item, block));
         element.querySelectorAll('[data-cayu-item-add]').forEach(place => this._prepareItemAdd(place, block));
         const entries = [...element.querySelectorAll('[data-cayu-entry]')];
@@ -616,6 +617,34 @@ export class FrameEditor {
             if (e.key === 'Enter' || e.key === ' ') {
                 choose(e);
             }
+        });
+    }
+
+    /**
+     * Where a link leads (button, link of a card): a 🔗 beside it opens the choice of a page or an address. Where there is
+     * no link yet (an empty placeholder) a button adds one.
+     */
+    _prepareLink(element, block) {
+        const path = element.dataset.cayuLink;
+        const { label } = this.options;
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        if (element.tagName === 'A') {
+            button.className = 'cayu-edit-link';
+            button.setAttribute('aria-label', label('editor.changeLink'));
+            button.title = label('editor.changeLink');
+            button.appendChild(this.doc.importNode(icon('link', 18), true));
+            element.after(button);
+        } else {
+            button.className = 'cayu-edit-add';
+            button.appendChild(this.doc.importNode(icon('link', 18), true));
+            button.append(label('editor.addLink'));
+            element.appendChild(button);
+        }
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('link', block.id, path);
         });
     }
 

@@ -27,8 +27,10 @@
 {/let}
 {#if item.link}
 {#let label=item.linkLabel.or('').tr(view)}
-        <a class="cayu-card__link" href="{item.link}"{edit.field('items', item_index, 'linkLabel')}>{#if label || edit.active}{label}{#else}{item.title.or('').tr(view)}{/if}</a>
+        <a class="cayu-card__link" href="{item.link}"{edit.field('items', item_index, 'linkLabel')}{edit.link('items', item_index, 'link')}>{#if label || edit.active}{label}{#else}{item.title.or('').tr(view)}{/if}</a>
 {/let}
+{#else if edit.active}
+        <span class="cayu-card__link"{edit.link('items', item_index, 'link')}></span>
 {/if}
       </li>
 {/for}

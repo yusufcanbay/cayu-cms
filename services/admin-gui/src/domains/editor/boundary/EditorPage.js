@@ -6,7 +6,7 @@ import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
-import { baseLanguage, isEasy, pageTitle } from '../../../shared/utils/views.js';
+import { baseLanguage, isEasy, pageTitle, publicPath } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
@@ -17,13 +17,14 @@ import { FrameEditor } from '../control/FrameEditor.js';
 import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, readValue, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';
+import { linkTargetDialog } from '../../../shared/components/LinkTargetDialog.js';
 import { blockPanel, itemFields } from './BlockPanel.js';
 import { itemDialog } from './ItemDialog.js';
 import { pagePanel } from './PagePanel.js';
 import { versionsPanel } from './VersionsPanel.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
-import { loadDesign, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
+import { loadDesign, loadHomePage, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 
@@ -78,12 +79,12 @@ class EditorPage extends BaseElement {
 
     async _load() {
         try {
-            const [page, site, components, forms, media, icons, pages] = await Promise.all([loadPage(this.pageId), loadSite(),
-                loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages()]);
+            const [page, site, components, forms, media, icons, pages, home] = await Promise.all([loadPage(this.pageId), loadSite(),
+                loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const view = page.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(page.translations)[0];
             const posts = postsOf(pages);
-            this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts });
+            this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts, pages, homePageId: home.pageId });
             await this._refreshPreview();
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -278,6 +279,8 @@ class EditorPage extends BaseElement {
             await this._chooseImage(block, path);
         } else if (action === 'icon') {
             await this._chooseIcon(block, path);
+        } else if (action === 'link') {
+            await this._chooseLink(block, path);
         } else if (action.startsWith('entry-')) {
             await this._changeEntry(block, action, path);
         } else if (action === 'item') {
@@ -417,6 +420,24 @@ class EditorPage extends BaseElement {
             await this._saveAndRefresh();
             this.triggerViewUpdate();
         }
+    }
+
+    /** Where a link leads: a page of the website or an address, chosen in a dialog. */
+    async _chooseLink(block, path) {
+        const schema = this.state.schemas[block.type];
+        const value = await this._linkTarget(readValue(block, schema, path, this.state.view), !fieldSchema(schema, path)?.required);
+        if (value !== null) {
+            writeValue(block, schema, path, this.state.view, value || null);
+            await this._saveAndRefresh();
+            this.triggerViewUpdate();
+        }
+    }
+
+    /** The dialog for a link target: the value to store, '' when removed, null when cancelled. */
+    _linkTarget(current, removable) {
+        const { pages, site, homePageId } = this.state;
+        return linkTargetDialog({ current, pages, removable, language: site.defaultLanguage,
+            pathOf: (page) => publicPath(page, site.defaultLanguage, homePageId) });
     }
 
     /** Opens the chooser for the field's kind of media (image, video, subtitles); a map is made from the address. */
@@ -681,8 +702,8 @@ class EditorPage extends BaseElement {
         const { schemas, view, site } = this.state;
         const doc = this.frameEditor?.doc;
         const inside = (selector) => [...(doc?.querySelectorAll(`[data-cayu-block="${block.id}"] ${selector}`) ?? [])];
-        const inlinePaths = new Set(inside(':is([data-cayu-field], [data-cayu-rating])')
-            .map(element => element.dataset.cayuField ?? element.dataset.cayuRating));
+        const inlinePaths = new Set(inside(':is([data-cayu-field], [data-cayu-rating], [data-cayu-link])')
+            .flatMap(element => [element.dataset.cayuField, element.dataset.cayuRating, element.dataset.cayuLink].filter(Boolean)));
         const itemLists = new Set(inside(':is([data-cayu-item-add], [data-cayu-entry-add])')
             .map(element => element.dataset.cayuItemAdd ?? element.dataset.cayuEntryAdd));
         return {
@@ -690,6 +711,9 @@ class EditorPage extends BaseElement {
             notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
                 .filter(notice => notice.blockId === block.id).map(notice => notice.text),
             onChooseImage: (path) => this._chooseImage(block, path),
+            onChooseLink: (current, removable) => this._linkTarget(current, removable),
+            pages: this.state.pages,
+            pathOf: (page) => publicPath(page, site.defaultLanguage, this.state.homePageId),
             icons: this.state.icons,
             posts: this.state.posts,
             language: site.defaultLanguage,

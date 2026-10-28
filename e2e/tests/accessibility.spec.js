@@ -125,10 +125,20 @@ test('editorHasNoAccessibilityViolations', async ({ page }) => {
     found.addBlockDialog = await violations(page);
     await addDialog.getByRole('button', { name: 'Abbrechen' }).click();
 
+    // where a link leads: the 🔗 beside the hero's button — also with a message about a wrong address
+    await frame.getByRole('button', { name: 'Ziel des Links ändern' }).first().click();
+    const linkDialog = page.getByRole('dialog', { name: 'Wohin führt der Link?' });
+    await linkDialog.getByText('Andere Website').click();
+    await linkDialog.getByRole('button', { name: 'Übernehmen' }).click();
+    await expect(linkDialog.getByText('Bitte eine Adresse wie www.beispiel.de eingeben.')).toBeVisible();
+    found.linkDialog = await violations(page);
+    await linkDialog.getByRole('button', { name: 'Abbrechen' }).click();
+
     // at its edge: on a hero with a background image the text lies over the middle
     await frame.locator('.cayu-edit-media').first().click({ position: { x: 8, y: 8 } });
     await expect(page.getByRole('dialog', { name: /auswählen$/ })).toBeVisible();
     found.mediaPicker = await violations(page);
 
-    expect(found).toEqual({ editor: [], blockPanel: [], versionsPanel: [], pagePanel: [], addBlockDialog: [], mediaPicker: [] });
+    expect(found).toEqual({ editor: [], blockPanel: [], versionsPanel: [], pagePanel: [], addBlockDialog: [], linkDialog: [],
+        mediaPicker: [] });
 });

@@ -127,6 +127,57 @@ test('dialogsOpenedInThePageTakeTheFocusSoTheKeyboardWorksInThem', async ({ page
     await expect(browserPage.locator('.cayu-editor__panel h2')).toBeFocused();
 });
 
+test('linkTargetIsChosenBesideTheButtonAndTheCard', async ({ page: browserPage, request }) => {
+    const target = await createPageWith(uniqueSlug('e2e-ziel'), { de: { title: 'E2E Ziel' } }, []);
+    try {
+        await publishPage(target.id);
+        const frame = await openEditor(browserPage, { de: { title: 'Links' } }, [
+            { type: 'button', id: 'button', data: { label: { de: 'Anrufen' }, link: 'tel:+49301234' } },
+            { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } }]);
+        const blocks = async () => (await loadPage(page.id)).content.blocks;
+        const dialog = browserPage.getByRole('dialog', { name: 'Wohin führt der Link?' });
+
+        // the button: its phone number is shown, a page of the website is chosen from the list instead
+        await frame.locator('[data-cayu-block="button"]').getByRole('button', { name: 'Ziel des Links ändern' }).click();
+        await expect(dialog.getByRole('radio', { name: 'Telefon' })).toBeChecked();
+        await expect(dialog.getByLabel('Telefonnummer')).toHaveValue('+49301234');
+        await dialog.getByText('Seite dieser Website').click();
+        await dialog.getByLabel('Seite', { exact: true }).selectOption({ label: `E2E Ziel (/${target.translations.de.slug}/)` });
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(dialog).toBeHidden();
+        await expect.poll(async () => (await blocks())[0].data.link).toBe(`page:${target.id}`);
+        // a button needs a target: it cannot be removed
+        await frame.locator('[data-cayu-block="button"]').getByRole('button', { name: 'Ziel des Links ändern' }).click();
+        await expect(dialog.getByRole('button', { name: 'Link entfernen' })).toHaveCount(0);
+        await browserPage.keyboard.press('Escape');
+
+        // the card has no link yet: one is added right there, a typo in the address is pointed out
+        await frame.locator('[data-cayu-block="cards"]').getByRole('button', { name: 'Link hinzufügen' }).click();
+        await dialog.getByText('Andere Website').click();
+        await dialog.getByLabel('Adresse der Website').fill('beispiel');
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(dialog.getByText('Bitte eine Adresse wie www.beispiel.de eingeben.')).toBeVisible();
+        await expect(dialog.getByLabel('Adresse der Website')).toBeFocused();
+        await dialog.getByLabel('Adresse der Website').fill('www.example.org');
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect.poll(async () => (await blocks())[1].data.items[0].link).toBe('https://www.example.org');
+
+        // removed again: the card shows "add a link"
+        await frame.locator('[data-cayu-block="cards"]').getByRole('button', { name: 'Ziel des Links ändern' }).click();
+        await dialog.getByRole('button', { name: 'Link entfernen' }).click();
+        await expect.poll(async () => (await blocks())[1].data.items[0].link ?? null).toBeNull();
+        await expect(frame.locator('[data-cayu-block="cards"]').getByRole('button', { name: 'Link hinzufügen' })).toBeVisible();
+
+        // on the website the page link is the page's address
+        await publishPage(page.id);
+        const html = await (await request.get(`/${page.translations.de.slug}/`)).text();
+        expect(html).toContain(`href="/${target.translations.de.slug}/"`);
+        expect(html).not.toContain('page:');
+    } finally {
+        await deletePage(target.id);
+    }
+});
+
 test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO, HOURS]);
 
@@ -183,7 +234,8 @@ test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
 });
 
 test('sidePanelChangesListEntriesAndAddsThem', async ({ page: browserPage }) => {
-    // lists without their own way in the page (cards: their link) keep their entries in the side panel
+    // lists without their own way in the page keep their entries in the side panel — with what is not shown in the
+    // page (the link text of a card without a link yet); the link itself is chosen beside the card, not typed here
     const cards = { type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } };
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [cards]);
 
@@ -191,11 +243,12 @@ test('sidePanelChangesListEntriesAndAddsThem', async ({ page: browserPage }) => 
     await frame.getByRole('button', { name: 'Einstellungen von Karten' }).click();
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
     await expect(panel.getByRole('heading', { name: 'Karten' })).toBeVisible();
+    await expect(panel.getByRole('textbox', { name: 'Link', exact: true })).toHaveCount(0);
 
-    await panel.getByLabel('Link', { exact: true }).fill('/kontakt/');
-    await panel.getByLabel('Link', { exact: true }).blur();
+    await panel.getByRole('textbox', { name: /^Link-Text/ }).fill('Mehr zur Vorsorge');
+    await panel.getByRole('textbox', { name: /^Link-Text/ }).blur();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks[0].data.items[0].link).toBe('/kontakt/');
+    expect((await loadPage(page.id)).content.blocks[0].data.items[0].linkLabel).toEqual({ de: 'Mehr zur Vorsorge' });
 
     await panel.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
     await saved(browserPage);

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
@@ -672,6 +673,7 @@ public class SiteRenderer {
      * and subtitles by
      * {@code {src, type}}. Alt text: the block's own {@code alt} field in this view if filled, else the medium's alt
      * text (the easy-language view falls back to its language). Unknown media and media of the wrong kind are removed.
+     * Also icons (their SVG), forms and links to pages (their address in this view).
      */
     private void resolveMedia(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
                               final SiteModel model, final Set<String> usedMedia, final Mode mode) {
@@ -701,6 +703,10 @@ public class SiteRenderer {
                 } else {
                     data.put(name, svg);
                 }
+                return;
+            }
+            if (field.kind() == FieldKind.URL) {
+                this.resolvePageLink(data, name, value.asText(), view, model);
                 return;
             }
             if (field.kind() != FieldKind.MEDIA) {
@@ -742,6 +748,24 @@ public class SiteRenderer {
                 resolved.putNull("height");
             }
         });
+    }
+
+    /**
+     * A link to a page ({@code page:<id>}) becomes its address in this view — so it follows a new address and leads to
+     * the English page from the English one. A page that is gone (or not online) leaves no link.
+     */
+    private void resolvePageLink(final ObjectNode data, final String name, final String link, final String view,
+                                 final SiteModel model) {
+        if (!Urls.isPageLink(link)) {
+            return;
+        }
+        final PageView page = this.pageIn(model, Urls.pageIdOf(link), view);
+        if (page == null) {
+            Log.warnf("linked page %s not online, link left out", Urls.pageIdOf(link));
+            data.putNull(name);
+            return;
+        }
+        data.put(name, page.path());
     }
 
     /**

@@ -176,7 +176,7 @@ public class ComponentValidator {
                 yield value;
             }
             case ICON -> this.matching(blockId, path, value, 40, SiteIcons::exists);
-            case URL -> this.matching(blockId, path, value, URL_LENGTH, Urls::isSafe);
+            case URL -> this.matching(blockId, path, value, URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text));
             case EMAIL -> this.matching(blockId, path, value, 254, text -> EMAIL.matcher(text).matches());
             case PHONE -> this.matching(blockId, path, value, 30, text -> PHONE.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, 5, text -> TIME.matcher(text).matches());

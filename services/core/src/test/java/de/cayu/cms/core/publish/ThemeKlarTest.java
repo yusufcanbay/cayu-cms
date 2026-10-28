@@ -189,6 +189,29 @@ class ThemeKlarTest {
     }
 
     @Test
+    void linkToAPageLeadsToItsAddressInEachLanguage() throws IOException {
+        final String target = this.createPage(Map.of("de", this.translation("klar-ziel", "Ziel"),
+                "en", this.translation("klar-target", "Target")), List.of());
+        this.publish(target);
+        final String id = this.createPage(Map.of("de", this.translation("klar-verweis", "Verweis"),
+                "en", this.translation("klar-reference", "Reference")), List.of(
+                Map.of("type", "button", "id", "b1", "data", Map.of("label", Map.of("de", "Hin", "en", "There"), "link", "page:" + target)),
+                Map.of("type", "cards", "id", "c1", "data", Map.of("items", List.of(Map.of("title", Map.of("de", "Weg", "en", "Way"),
+                        "link", "page:00000000-0000-4000-8000-000000000000"))))));
+        this.publish(id);
+
+        assertThat(this.read("klar-verweis/index.html")).contains("href=\"/klar-ziel/\"><span class=\"cayu-button__label\">Hin</span>");
+        assertThat(this.read("en/klar-reference/index.html")).contains("href=\"/en/klar-target/\"><span class=\"cayu-button__label\">There</span>");
+        // a page that does not exist: the card has no link
+        assertThat(this.read("klar-verweis/index.html")).doesNotContain("cayu-card__link").doesNotContain("page:");
+
+        given().contentType(ContentType.JSON)
+                .body(this.pageBody("klar-verweis-falsch", List.of(Map.of("type", "button", "id", "b1",
+                        "data", Map.of("label", Map.of("de", "Hin"), "link", "page:../../etc")))))
+                .when().post(PAGES).then().statusCode(400);
+    }
+
+    @Test
     void imagesAreCopiedWithAltTextPerLanguage() throws Throwable {
         final String mediaId = this.createMedia("praxis team.jpg", Map.of("de", "Unser Team", "en", "Our team"));
         final String id = this.createPage(Map.of(

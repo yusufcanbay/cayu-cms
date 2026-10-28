@@ -417,6 +417,32 @@ a[data-cayu-post]:hover {
     outline-offset: 2px;
 }
 
+/* 🔗 beside a link (button, card): where it leads — on its own surface, so it shows on every background */
+.cayu-edit-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-inline-start: var(--pf-space-2);
+    padding: 0;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.cayu-edit-link:hover {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+.cayu-edit-link:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
 /* "+ add" below a list in the page */
 .cayu-edit-add {
     display: inline-flex;

@@ -54,6 +54,19 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-entry=\"" + list + "[" + index + "]\"") : NONE;
     }
 
+    /**
+     * Where a link leads (a button, the link of a card): in the editor a 🔗 beside it chooses a page or an address. Also
+     * on an empty placeholder, where a link can be added.
+     */
+    public RawString link(final String name) {
+        return this.active ? new RawString(" data-cayu-link=\"" + name + "\"") : NONE;
+    }
+
+    /** Where the link of a list item leads, e.g. {@code items[2].link}. */
+    public RawString link(final String list, final Integer index, final String name) {
+        return this.link(list + "[" + index + "]." + name);
+    }
+
     /** The place for "add an entry" below such a list: the new entry appears empty, ready to type in. */
     public RawString entryAdd(final String list) {
         return this.active ? new RawString(" data-cayu-entry-add=\"" + list + "\"") : NONE;
