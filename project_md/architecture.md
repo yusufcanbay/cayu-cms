@@ -614,3 +614,15 @@ gespeichert: CaYu prüft die Eingaben wie immer und schickt sie sofort weiter.
 
   `label` in der Hauptsprache, `value` wie gesendet, `text` wie Menschen es lesen; ausgeblendete Felder fehlen.
 - Der Export enthält die Adresse des Endpunkts, nicht den Schlüssel.
+
+### Weitere Ziele eines Formulars (ein Formular, mehrere Zwecke)
+
+- Am Formular legen Admins **weitere Ziele** an (Tabelle `form_target`: Name, E-Mail, optional Endpunkt mit eigenem
+  versiegeltem Schlüssel; `/api/admin/forms/{id}/targets`). Gleiche Regeln wie das Formular selbst (Endpunkt antwortet
+  nicht → Mail mit Hinweis an die E-Mail des Ziels).
+- Die Formular-Komponente einer Seite hat das Feld `target` (Feldart `target`); im Editor unter dem Formular
+  „Antworten gehen an …“. **Nur Admins** wählen es — für andere gesperrt, und `PageService` lehnt jede Änderung am Ziel
+  durch Nicht-Admins ab (`form.targetAdminOnly`); entfernen dürfen sie die Komponente.
+- Die Seite gibt das Ziel als verstecktes Feld `target` mit; der Server nimmt nur ein Ziel **dieses** Formulars,
+  alles andere zählt als dessen eigener Empfänger. Ein Ziel, das eine Seite benutzt, lässt sich nicht entfernen
+  (`form.targetInUse`).
