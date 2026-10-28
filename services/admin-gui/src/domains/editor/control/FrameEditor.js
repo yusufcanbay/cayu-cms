@@ -222,10 +222,61 @@ export class FrameEditor {
             link.title = hint;
             link.setAttribute('aria-label', hint);
             link.classList.toggle('cayu-edit-menu-entry', own);
+            const menu = link.closest('[data-cayu-menu]').dataset.cayuMenu;
             link.addEventListener('click', () => {
-                const menu = link.closest('[data-cayu-menu]').dataset.cayuMenu;
                 this.options.onAction(own ? 'menu-entry' : 'open-page', menu, link.dataset.cayuPage);
             });
+            if (own) {
+                this._prepareMenuLabel(link, menu);
+            }
+        });
+    }
+
+    /**
+     * The label of this page's menu entry: typed right there (in the view shown), saved a moment after typing stops.
+     * The website's HTML has the label as plain text — it gets a span here, only in the editor. The same entry shown
+     * twice (header and phone menu) changes along.
+     */
+    _prepareMenuLabel(link, menu) {
+        const text = [...link.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        if (!text) {
+            return;
+        }
+        const { label } = this.options;
+        const element = this.doc.createElement('span');
+        element.className = 'cayu-menu-label cayu-editable';
+        link.replaceChild(element, text);
+        element.append(text);
+        element.setAttribute('contenteditable', 'plaintext-only');
+        element.setAttribute('role', 'textbox');
+        element.setAttribute('aria-label', label('editor.menuEntry.label'));
+        element.title = label('editor.menuEntry.label');
+        element.dataset.placeholder = label('editor.menuEntry.label');
+        // typing here opens the entry's settings beside the page — without taking the cursor away
+        element.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('menu-entry-quiet', menu);
+        });
+        element.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+            }
+        });
+        element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+        element.addEventListener('input', () => {
+            const value = element.innerText.replace(/\s+/g, ' ').trim();
+            // the entry's name for screen readers and voice control says what it shows (WCAG 2.5.3)
+            const hint = label('editor.menuEntry.edit', { name: value });
+            this.doc.querySelectorAll(`[data-cayu-menu="${menu}"] a[data-cayu-page="${link.dataset.cayuPage}"]`).forEach(entry => {
+                entry.setAttribute('aria-label', hint);
+                entry.title = hint;
+                const shown = entry.querySelector('.cayu-menu-label');
+                if (shown && shown !== element) {
+                    shown.textContent = value;
+                }
+            });
+            this.options.onMenuLabel(menu, value);
         });
     }
 

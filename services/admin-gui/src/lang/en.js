@@ -192,6 +192,7 @@ export default {
         iconChoose:      'Choose an icon',
         iconNone:        'No icon',
         menuEntry: {
+            label:  'Label in the menu',
             open:          'Open page “{{name}}”',
             edit:          'Edit menu entry “{{name}}”',
             title:         'Menu entry “{{name}}”',

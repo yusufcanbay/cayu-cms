@@ -192,6 +192,7 @@ export default {
         iconChoose:      'Symbol wählen',
         iconNone:        'Kein Symbol',
         menuEntry: {
+            label:  'Beschriftung im Menü',
             open:          'Seite „{{name}}“ öffnen',
             edit:          'Menüpunkt „{{name}}“ bearbeiten',
             title:         'Menüpunkt „{{name}}“',

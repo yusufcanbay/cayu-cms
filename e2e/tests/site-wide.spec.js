@@ -336,6 +336,36 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
     }
 });
 
+test('labelOfThePagesMenuEntryIsTypedRightInTheMenu', async ({ page }) => {
+    const before = await loadMenu('MAIN');
+    const design = await loadDesign();
+    try {
+        await saveDesign({ ...design, nav: 'top' });
+        await page.goto('/admin/pages');
+        await page.getByRole('link', { name: 'Team', exact: true }).click();
+        const frame = page.frameLocator('.cayu-editor__frame');
+        const menu = frame.getByRole('navigation', { name: 'Hauptmenü' });
+
+        // the label of this page's entry is typed where it shows; the settings open beside it, the cursor stays
+        const label = menu.getByRole('textbox', { name: 'Beschriftung im Menü' }).first();
+        await label.click();
+        const panel = page.getByRole('complementary');
+        await expect(panel.getByRole('heading', { name: 'Menüpunkt „Team“' })).toBeVisible();
+        await expect(label).toBeFocused();
+        await label.press('ControlOrMeta+a');
+        await label.pressSequentially('Unser Team');
+        await expect.poll(async () => (await loadMenu('MAIN')).some(entry => entry.labels.de === 'Unser Team')).toBe(true);
+        await expect(panel.getByLabel('Beschriftung DE', { exact: true })).toHaveValue('Unser Team');
+
+        // only this page's entry: the others open their page
+        await expect(menu.getByRole('link', { name: 'Seite „Start“ öffnen' }).first().getByRole('textbox')).toHaveCount(0);
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveMenu('MAIN', before);
+        await saveDesign(design);
+    }
+});
+
 test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }) => {
     test.setTimeout(600_000);
     const before = await loadDesign();

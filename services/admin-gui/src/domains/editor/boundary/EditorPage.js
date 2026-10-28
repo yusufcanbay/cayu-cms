@@ -202,6 +202,7 @@ class EditorPage extends BaseElement {
             onPageField: (name, value) => this._onPageField(name, value),
             onPageDate: (iso) => this._onPageDate(iso),
             onSiteName: (name) => this._onSiteName(name),
+            onMenuLabel: (menu, text) => this._onMenuLabel(menu, text),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
             // the entry of this page in a menu is edited beside it — the menus are the admins'
@@ -322,6 +323,8 @@ class EditorPage extends BaseElement {
             await this._openPage(path);
         } else if (action === 'menu-entry') {
             await this._openMenuEntry(blockId);
+        } else if (action === 'menu-entry-quiet') {
+            await this._openMenuEntry(blockId, false);
         } else if (action === 'post') {
             // a post in "latest posts": its texts belong to the post, so it is opened (this page saved first)
             await this._saveNow();
@@ -336,13 +339,39 @@ class EditorPage extends BaseElement {
     }
 
     /** The entry of this page in a menu, edited beside the page. */
-    async _openMenuEntry(menu) {
+    async _openMenuEntry(menu, focus = true) {
+        if (!focus && this.state.panel === 'menu' && this.state.menuEdit?.menu === menu) {
+            return;
+        }
         const [items, pages] = await Promise.all([loadMenu(menu), loadPages()]);
         const entry = items.find(item => item.pageId === this.pageId);
         if (entry) {
             this._backToCurrentWith({ panel: 'menu', selectedId: null, menuEdit: { menu, items, entry, pages } });
-            focusInAdmin(this.querySelector('.cayu-editor__panel h2'));
+            if (focus) {
+                focusInAdmin(this.querySelector('.cayu-editor__panel h2'));
+            }
         }
+    }
+
+    /** The label of this page's menu entry typed in the menu: saved a moment after typing stops, for the view shown. */
+    _onMenuLabel(menu, text) {
+        clearTimeout(this._menuTimer);
+        this._menuTimer = setTimeout(async () => {
+            if (this.state.menuEdit?.menu !== menu) {
+                await this._openMenuEntry(menu, false);
+            }
+            const edit = this.state.menuEdit;
+            if (!edit) {
+                return;
+            }
+            edit.entry.labels[this.state.view] = text;
+            try {
+                await saveMenu(menu, forSaving(menu, edit.items));
+                this._set({ error: null });
+            } catch (err) {
+                this._set({ error: this._errorText(err) });
+            }
+        }, 600);
     }
 
     /** Applies a change to the menu and saves it at once; the preview shows the result. */
