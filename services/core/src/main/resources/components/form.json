@@ -3,6 +3,7 @@
   "core": true,
   "fields": {
     "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
-    "form": { "kind": "form", "required": true }
+    "form": { "kind": "form", "required": true },
+    "target": { "kind": "target" }
   }
 }

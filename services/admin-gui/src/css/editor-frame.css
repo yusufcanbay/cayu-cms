@@ -541,3 +541,37 @@ span.cayu-edit-logo {
 .cayu-edit-entry__button:focus-visible {
     outline: 2px solid var(--md-sys-color-inverse-primary);
 }
+
+/* below a form: where its answers go (FormTarget) — a small choice, locked for editors */
+.cayu-edit-form-target {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pf-space-2);
+    margin-inline-end: var(--pf-space-3);
+    font: var(--md-sys-typescale-label-large);
+}
+
+.cayu-edit-form-target__select {
+    font: inherit;
+    padding: var(--pf-space-1) var(--pf-space-2);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-edit-form-target__select:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.cayu-edit-form-target__select:disabled {
+    opacity: 1;
+    background: var(--md-sys-color-surface-container);
+}
+
+.cayu-edit-form-target__hint {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}

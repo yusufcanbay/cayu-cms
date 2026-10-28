@@ -263,6 +263,12 @@ export default {
         deleteText:      '„{{name}}“ wird mit den Texten in allen Sprachen von dieser Seite entfernt.',
         chooseForm:      'Formular auswählen',
         editForm:        'Formular bearbeiten',
+        formTarget: {
+            label:     'Antworten gehen an',
+            own:       'Empfänger des Formulars ({{recipient}})',
+            gone:      'Ziel gibt es nicht mehr — geht an den Empfänger des Formulars',
+            adminOnly: 'Wohin die Antworten gehen, legen Admins fest.',
+        },
         noForms:         'Noch keine Formulare — legen Sie unter „Formulare“ eines an.',
         changeImage:     'Bild ändern',
         chooseMedia:     { image: 'Bild auswählen', video: 'Video auswählen', captions: 'Untertitel auswählen', map: 'Landkarte aus Adresse erstellen' },
@@ -879,6 +885,21 @@ export default {
         roleChanged:   'Die Rolle von {{name}} ist geändert.',
     },
     forms: {
+        targets: {
+            title:       'Weitere Ziele',
+            hint:        'Ein Formular, mehrere Zwecke: Unter dem Formular in der Seite wählen Sie, wohin seine Antworten gehen — etwa „Praxis Nord“ oder „Praxisflow“. Ohne Auswahl gehen sie an den Empfänger oben.',
+            name:        'Name des Ziels',
+            add:         'Ziel hinzufügen',
+            new:         'Neues Ziel',
+            create:      'Anlegen',
+            delete:      'Entfernen',
+            deleteTitle: 'Ziel „{{name}}“ entfernen?',
+            deleteText:  'Seiten, die es gewählt haben, müssen erst ein anderes Ziel wählen.',
+            created:     'Das Ziel „{{name}}“ ist angelegt — wählen Sie es unter dem Formular in der Seite.',
+            saved:       'Das Ziel „{{name}}“ ist gespeichert.',
+            deleted:     'Das Ziel „{{name}}“ ist entfernt.',
+            invalid:     'Bitte prüfen Sie Name, E-Mail-Adresse und Endpunkt.',
+        },
         delivery: {
             title:          'Zustellung',
             kinds:          { mail: 'Per E-Mail', webhook: 'An einen Endpunkt (REST)' },
@@ -1043,6 +1064,8 @@ export default {
             lastAdmin: 'Es muss immer mindestens eine Admin-Person geben.',
         },
         form: {
+            targetInUse:        'Eine Seite schickt die Antworten noch an dieses Ziel. Wählen Sie dort erst ein anderes.',
+            targetAdminOnly:    'Wohin die Antworten eines Formulars gehen, legen Admins fest.',
             webhookInvalid:     'Das ist keine gültige Adresse. Bitte so: https://beispiel.de/eingang',
             webhookHttps:       'Bitte eine verschlüsselte Adresse (https://…) — sonst lesen andere mit.',
             webhookPrivate:     'Diese Adresse liegt im eigenen Netz des Servers. Das ist nur erlaubt, wenn die Installation es freigibt (CAYU_WEBHOOK_ALLOW_PRIVATE).',

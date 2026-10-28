@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import de.cayu.cms.core.auth.entity.Role;
 import io.quarkus.security.identity.CurrentIdentityAssociation;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -26,6 +27,17 @@ public class CurrentUser {
                     .onFailure().recoverWithNull();
         } catch (final RuntimeException e) {
             return Uni.createFrom().nullItem();
+        }
+    }
+
+    /** The signed-in person is an admin (the admin token counts as one). */
+    public Uni<Boolean> isAdmin() {
+        try {
+            return this.identityAssociation.getDeferredIdentity()
+                    .map(identity -> !identity.isAnonymous() && identity.hasRole(Role.ADMIN_NAME))
+                    .onFailure().recoverWithItem(false);
+        } catch (final RuntimeException e) {
+            return Uni.createFrom().item(false);
         }
     }
 }

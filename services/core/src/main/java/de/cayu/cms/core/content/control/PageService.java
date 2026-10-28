@@ -43,6 +43,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -135,7 +136,8 @@ public class PageService {
     /** Like {@link #create(PageCreateDto)}, for a post with its date from elsewhere (an import). */
     @WithTransaction
     public Uni<PageDto> create(final PageCreateDto dto, final LocalDate postDate) {
-        return this.checkTranslations(dto.type(), dto.translations(), null, Set.of())
+        return this.targetsByAdminsOnly(null, dto.content())
+                .flatMap(ignored -> this.checkTranslations(dto.type(), dto.translations(), null, Set.of()))
                 .flatMap(languages -> this.initialContent(dto, languages.views()).flatMap(initial -> {
                     final JsonNode content = this.contentValidator.validate(initial, null, languages.views());
                     final Page page = new Page();
@@ -161,6 +163,7 @@ public class PageService {
                         throw ApiErrors.conflict("versionConflict");
                     }
                 })
+                .call(page -> this.targetsByAdminsOnly(page.getContent(), dto.content()))
                 .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId(),
                                 page.getTranslations().keySet())
                         .invoke(languages -> {
@@ -175,6 +178,40 @@ public class PageService {
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
                 .invoke(page -> Log.infof("page %s updated", id))
                 .flatMap(this::toDto);
+    }
+
+    /**
+     * Where the answers of a form block go (its target) is chosen by admins only — anybody else may keep it as it is or
+     * remove the block, not set or change it: a target is someone's mail address or a system that takes the answers.
+     */
+    private Uni<Void> targetsByAdminsOnly(final JsonNode before, final JsonNode after) {
+        final Map<String, String> was = formTargets(before);
+        final Map<String, String> now = formTargets(after);
+        final boolean changed = now.entrySet().stream()
+                .anyMatch(entry -> !java.util.Objects.equals(entry.getValue(), was.get(entry.getKey())));
+        if (!changed) {
+            return Uni.createFrom().voidItem();
+        }
+        return this.currentUser.isAdmin().invoke(admin -> {
+            if (!admin) {
+                throw ApiErrors.badRequest("form.targetAdminOnly");
+            }
+        }).replaceWithVoid();
+    }
+
+    /** Form blocks of a content by their id, with their target (null = the form's own). */
+    private static Map<String, String> formTargets(final JsonNode content) {
+        final Map<String, String> targets = new HashMap<>();
+        if (content == null) {
+            return targets;
+        }
+        for (final JsonNode block : content.path("blocks")) {
+            if ("form".equals(block.path("type").asText())) {
+                final JsonNode target = block.path("data").get("target");
+                targets.put(block.path("id").asText(), target == null || target.isNull() ? null : target.asText());
+            }
+        }
+        return targets;
     }
 
     /**

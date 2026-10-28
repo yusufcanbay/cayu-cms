@@ -4,7 +4,7 @@
  */
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { createForm, createPageWith, deleteForm, deletePage, publishPage, uniqueSlug } from '../support/api.js';
+import { createForm, createPageWith, deleteForm, deletePage, loadPage, publishPage, uniqueSlug } from '../support/api.js';
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -199,6 +199,43 @@ test('answersCanGoToAnEndpointWhoseAddressIsChecked', async ({ page }) => {
         await expect(delivery.getByRole('radio', { name: 'Per E-Mail' })).toBeChecked();
         await expect(delivery.getByLabel('Adresse des Endpunkts')).toHaveCount(0);
     } finally {
+        await deleteForm(form.id);
+    }
+});
+
+test('oneFormServesSeveralPurposesTheTargetChosenBelowTheFormInThePage', async ({ page }) => {
+    const form = await createForm({ name: `E2E Ziele ${uniqueSlug('z')}`, recipientEmail: 'praxis@example.org',
+        definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Name' }, required: true }] } });
+    let usedOn = null;
+    try {
+        // a target besides the form's own recipient
+        await page.goto(`/admin/forms/${form.id}`);
+        const targets = page.getByRole('region', { name: 'Weitere Ziele' });
+        await targets.getByRole('button', { name: '+ Ziel hinzufügen' }).click();
+        const draft = targets.getByRole('form', { name: 'Neues Ziel' });
+        await draft.getByLabel('Name des Ziels').fill('Praxis Süd');
+        await draft.getByLabel('Empfänger (E-Mail)').fill('sued@example.org');
+        await draft.getByRole('button', { name: 'Anlegen' }).click();
+        await expect(targets.getByRole('form', { name: 'Praxis Süd' })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        // the page chooses it below the form
+        usedOn = await createPageWith(uniqueSlug('e2e-ziel'), { de: { title: 'Ziel' } }, [{ type: 'form', id: 'f1', data: { form: form.id } }]);
+        await page.goto(`/admin/pages/${usedOn.id}`);
+        const choice = page.frameLocator('.cayu-editor__frame').getByLabel('Antworten gehen an');
+        await expect(choice).toHaveValue('');
+        await choice.selectOption({ label: 'Praxis Süd' });
+        await expect.poll(async () => (await loadPage(usedOn.id)).content.blocks[0].data.target ?? null).not.toBeNull();
+
+        // in use: the form says so instead of removing it
+        await page.goto(`/admin/forms/${form.id}`);
+        await targets.getByRole('form', { name: 'Praxis Süd' }).getByRole('button', { name: 'Entfernen' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Entfernen' }).click();
+        await expect(targets.getByRole('alert')).toHaveText('Eine Seite schickt die Antworten noch an dieses Ziel. Wählen Sie dort erst ein anderes.');
+    } finally {
+        if (usedOn) {
+            await deletePage(usedOn.id);
+        }
         await deleteForm(form.id);
     }
 });

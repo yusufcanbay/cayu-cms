@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.form.entity.Form;
+import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
@@ -43,6 +44,17 @@ public class FormSubmissionService {
     /** SENT_BY_MAIL: the form's webhook did not take the answers — they were mailed with a note instead. */
     public enum Outcome { SENT, SENT_BY_MAIL, SPAM, INVALID, RATE_LIMITED, FOREIGN_ORIGIN, UNKNOWN_FORM, MAIL_FAILED }
 
+    /** Where answers go: the form's own recipient and webhook, or those of one of its targets. */
+    public record Delivery(String recipientEmail, String webhookUrl, String webhookSecret) {
+        public static Delivery of(final Form form) {
+            return new Delivery(form.getRecipientEmail(), form.getWebhookUrl(), form.getWebhookSecret());
+        }
+
+        public static Delivery of(final FormTarget target) {
+            return new Delivery(target.getRecipientEmail(), target.getWebhookUrl(), target.getWebhookSecret());
+        }
+    }
+
     /** An answer as it goes out: {@code value} as sent, {@code text} as people read it (option label, yes/no). */
     public record Answer(String id, String label, String type, String value, String text) {
     }
@@ -50,6 +62,8 @@ public class FormSubmissionService {
     public static final String HONEYPOT = "website";
     public static final String VIEW = "view";
     public static final String CONSENT = "consent";
+    /** The target the page chose at its form block (one of the form's, else the form's own). */
+    public static final String TARGET = "target";
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$");
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()/-]{3,30}$");
     private static final Pattern NUMBER = Pattern.compile("^-?[0-9]{1,12}([.,][0-9]{1,6})?$");
@@ -67,6 +81,9 @@ public class FormSubmissionService {
 
     @Inject
     WebhookSender webhookSender;
+
+    @Inject
+    FormTargetRepository formTargetRepository;
 
     @Inject
     SecretBox secretBox;
@@ -96,36 +113,52 @@ public class FormSubmissionService {
                     }
                     final String language = languages.defaultLanguage();
                     final List<Answer> answers = this.answers(form, params, language);
-                    final Uni<Outcome> delivered = form.getWebhookUrl() == null
-                            ? this.mailed(form, answers, language, siteName, null, Outcome.SENT)
-                            : this.toWebhook(form, answers, language, this.value(params, VIEW), siteName);
-                    return delivered.invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
+                    final Uni<Delivery> delivery = this.delivery(form, this.value(params, TARGET));
+                    return delivery.flatMap(to -> to.webhookUrl() == null
+                                    ? this.mailed(form, to, answers, language, siteName, null, Outcome.SENT)
+                                    : this.toWebhook(form, to, answers, language, this.value(params, VIEW), siteName))
+                            .invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
                 });
     }
 
+    /** The target the page chose — only one of this form's; anything else means the form's own. */
+    private Uni<Delivery> delivery(final Form form, final String target) {
+        final UUID targetId;
+        try {
+            targetId = target.isEmpty() ? null : UUID.fromString(target);
+        } catch (final IllegalArgumentException e) {
+            return Uni.createFrom().item(Delivery.of(form));
+        }
+        if (targetId == null) {
+            return Uni.createFrom().item(Delivery.of(form));
+        }
+        return Panache.withSession(() -> this.formTargetRepository.ofForm(form.getId(), targetId))
+                .map(found -> found == null ? Delivery.of(form) : Delivery.of(found));
+    }
+
     /** To the webhook — and if it does not take them, mailed with a note saying so (nothing gets lost). */
-    private Uni<Outcome> toWebhook(final Form form, final List<Answer> answers, final String language, final String view,
-                                   final String siteName) {
-        final String secret = this.secretBox.open(form.getWebhookSecret());
+    private Uni<Outcome> toWebhook(final Form form, final Delivery to, final List<Answer> answers, final String language,
+                                   final String view, final String siteName) {
+        final String secret = this.secretBox.open(to.webhookSecret());
         final UUID delivery = UUID.randomUUID();
         final String body = this.payload(form, answers, language, view, delivery);
         final Uni<Integer> sent = secret == null
                 ? Uni.createFrom().failure(new WebhookSender.Refused("form.webhookNoSecret", "no readable key"))
-                : this.webhookSender.send(form.getWebhookUrl(), secret, delivery, body);
+                : this.webhookSender.send(to.webhookUrl(), secret, delivery, body);
         return sent.map(status -> Outcome.SENT)
-                .onFailure().recoverWithUni(error -> this.mailedInstead(form, answers, language, siteName, error));
+                .onFailure().recoverWithUni(error -> this.mailedInstead(form, to, answers, language, siteName, error));
     }
 
-    private Uni<Outcome> mailedInstead(final Form form, final List<Answer> answers, final String language, final String siteName,
-                                       final Throwable error) {
+    private Uni<Outcome> mailedInstead(final Form form, final Delivery to, final List<Answer> answers, final String language,
+                                       final String siteName, final Throwable error) {
         Log.warnf("form %s: webhook did not take the answers (%s) — mailed instead", form.getId(), error.getMessage());
-        final String note = SiteTexts.messages(language).mailWebhookFailed(form.getWebhookUrl());
-        return this.mailed(form, answers, language, siteName, note, Outcome.SENT_BY_MAIL);
+        final String note = SiteTexts.messages(language).mailWebhookFailed(to.webhookUrl());
+        return this.mailed(form, to, answers, language, siteName, note, Outcome.SENT_BY_MAIL);
     }
 
-    private Uni<Outcome> mailed(final Form form, final List<Answer> answers, final String language, final String siteName,
-                                final String note, final Outcome outcome) {
-        final Mail mail = this.mail(form, answers, language, siteName, note);
+    private Uni<Outcome> mailed(final Form form, final Delivery to, final List<Answer> answers, final String language,
+                                final String siteName, final String note, final Outcome outcome) {
+        final Mail mail = this.mail(form, to.recipientEmail(), answers, language, siteName, note);
         return this.mailSender.send(mail)
                 .map(ignored -> outcome)
                 .onFailure().recoverWithItem(e -> {
@@ -177,7 +210,7 @@ public class FormSubmissionService {
      */
     Outcome check(final Form form, final MultivaluedMap<String, String> params) {
         final List<JsonNode> fields = this.inputs(form);
-        final Set<String> allowed = new HashSet<>(Set.of(HONEYPOT, VIEW, CONSENT));
+        final Set<String> allowed = new HashSet<>(Set.of(HONEYPOT, VIEW, CONSENT, TARGET));
         fields.forEach(field -> allowed.add(field.path("id").asText()));
         for (final Map.Entry<String, List<String>> param : params.entrySet()) {
             if (!allowed.contains(param.getKey()) || param.getValue().size() != 1) {
@@ -256,7 +289,8 @@ public class FormSubmissionService {
     }
 
     /** The mail of the answers — with a note above them when they were meant for the webhook. */
-    private Mail mail(final Form form, final List<Answer> answers, final String language, final String siteName, final String note) {
+    private Mail mail(final Form form, final String recipient, final List<Answer> answers, final String language, final String siteName,
+                      final String note) {
         final SiteMessages texts = SiteTexts.messages(language);
         final StringBuilder body = new StringBuilder();
         if (note != null) {
@@ -270,7 +304,7 @@ public class FormSubmissionService {
             }
         }
         body.append("—\n").append(texts.mailFooter(siteName));
-        final Mail mail = Mail.withText(form.getRecipientEmail(), texts.mailSubject(form.getName()), body.toString());
+        final Mail mail = Mail.withText(recipient, texts.mailSubject(form.getName()), body.toString());
         if (replyTo != null) {
             mail.setReplyTo(replyTo);
         }

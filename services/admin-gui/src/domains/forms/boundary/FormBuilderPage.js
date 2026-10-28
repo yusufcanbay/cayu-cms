@@ -12,6 +12,7 @@ import { FIELD_TYPES, changeType, conditionTargets, conditionTypesFor, findField
 import { LIMITS, clampWidth, loadWidths, saveWidths } from '../control/ColumnWidths.js';
 import '../../../shared/components/RichTextField.js';
 import './FormDelivery.js';
+import './FormTargets.js';
 
 const TYPE_ICONS = { note: 'file-text', text: 'cursor-text', textarea: 'align-left', email: 'mail', phone: 'device-mobile',
     date: 'calendar', number: 'number', checkbox: 'checkbox', select: 'list' };
@@ -438,6 +439,7 @@ class FormBuilderPage extends BaseElement {
                     <span class="pf-label__hint" id="cayu-fb-recipient-hint">${get('forms.recipientHint')}</span>
                 </div>
                 <cayu-form-delivery .formId="${form.id}"></cayu-form-delivery>
+                <cayu-form-targets .formId="${form.id}"></cayu-form-targets>
                 <div class="pf-label">
                     <label for="cayu-fb-privacy">${get('forms.privacyPage')}</label>
                     <select id="cayu-fb-privacy" class="pf-input pf-input--select" aria-describedby="cayu-fb-privacy-hint"

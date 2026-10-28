@@ -263,6 +263,12 @@ export default {
         deleteText:      '“{{name}}” is removed from this page with its texts in all languages.',
         chooseForm:      'Choose form',
         editForm:        'Edit the form',
+        formTarget: {
+            label:     'Answers go to',
+            own:       'Recipient of the form ({{recipient}})',
+            gone:      'Target no longer exists — goes to the recipient of the form',
+            adminOnly: 'Admins decide where the answers go.',
+        },
         noForms:         'No forms yet — create one under “Forms”.',
         changeImage:     'Change image',
         chooseMedia:     { image: 'Choose image', video: 'Choose video', captions: 'Choose subtitles', map: 'Create map from address' },
@@ -879,6 +885,21 @@ export default {
         roleChanged:   'The role of {{name}} is changed.',
     },
     forms: {
+        targets: {
+            title:       'More targets',
+            hint:        'One form, several purposes: below the form in the page you choose where its answers go — e.g. “Office North” or “Booking”. Without a choice they go to the recipient above.',
+            name:        'Name of the target',
+            add:         'Add a target',
+            new:         'New target',
+            create:      'Create',
+            delete:      'Remove',
+            deleteTitle: 'Remove the target “{{name}}”?',
+            deleteText:  'Pages that chose it must first choose another target.',
+            created:     'The target “{{name}}” is created — choose it below the form in the page.',
+            saved:       'The target “{{name}}” is saved.',
+            deleted:     'The target “{{name}}” is removed.',
+            invalid:     'Please check name, e-mail address and endpoint.',
+        },
         delivery: {
             title:          'Delivery',
             kinds:          { mail: 'By e-mail', webhook: 'To an endpoint (REST)' },
@@ -1043,6 +1064,8 @@ export default {
             lastAdmin: 'There must always be at least one admin.',
         },
         form: {
+            targetInUse:        'A page still sends its answers to this target. Choose another one there first.',
+            targetAdminOnly:    'Admins decide where the answers of a form go.',
             webhookInvalid:     'That is not a valid address. Like this: https://example.org/inbox',
             webhookHttps:       'Please use an encrypted address (https://…) — otherwise others can read along.',
             webhookPrivate:     'This address is in the server’s own network. That is only allowed if the installation permits it (CAYU_WEBHOOK_ALLOW_PRIVATE).',

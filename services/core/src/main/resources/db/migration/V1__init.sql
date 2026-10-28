@@ -108,6 +108,23 @@ CREATE TABLE form (
     version         BIGINT        NOT NULL DEFAULT 0
 );
 
+-- More targets of a form besides its own recipient/webhook (e.g. "Praxis Nord", "Praxisflow"): a page chooses one at
+-- its form block (data.target). Same rules as the form: a mail address — and an optional webhook, mailed to the
+-- address when it does not answer.
+CREATE TABLE form_target (
+    id              UUID          PRIMARY KEY,
+    form_id         UUID          NOT NULL REFERENCES form (id) ON DELETE CASCADE,
+    name            VARCHAR(100)  NOT NULL,
+    recipient_email VARCHAR(254)  NOT NULL,
+    webhook_url     VARCHAR(1000),
+    webhook_secret  TEXT,
+    date_created    TIMESTAMPTZ,
+    date_modified   TIMESTAMPTZ,
+    version         BIGINT        NOT NULL DEFAULT 0
+);
+
+CREATE INDEX ix_form_target_form ON form_target (form_id);
+
 -- Uploaded images/PDFs; the files live on disk (<media dir>/<id>, <id>-<width>).
 -- variants = {"sizes": [{"width": 480, "height": 320}, ...]}, alt_texts per view: {"de": "...", "en": "..."}
 CREATE TABLE media (

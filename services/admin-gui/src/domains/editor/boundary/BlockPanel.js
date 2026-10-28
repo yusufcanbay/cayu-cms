@@ -62,6 +62,10 @@ function control(ctx, path, name, field) {
                 </div>
             </div>`;
     }
+    // where the answers of a form go: chosen below the form in the page, not here
+    if (field.kind === 'target') {
+        return '';
+    }
     if (field.kind === 'url') {
         return linkControl(ctx, id, name, field, value, set);
     }

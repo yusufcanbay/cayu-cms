@@ -1,0 +1,22 @@
+package de.cayu.cms.core.form.boundary;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import java.util.UUID;
+
+/**
+ * A target of a form ("Praxis Nord", "Praxisflow"): its mail address and an optional webhook. Read only: {@code id},
+ * {@code secret} (the key of the webhook's signature) and {@code allowsPrivate} (the installation allows its network).
+ */
+public record FormTargetDto(
+        UUID id,
+        @NotBlank @Size(max = 100) @Pattern(regexp = "^[^\\r\\n]*$") String name,
+        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^[^\\s]+$") String recipientEmail,
+        @Size(max = 1000) String webhookUrl,
+        String secret,
+        boolean allowsPrivate
+) {
+}

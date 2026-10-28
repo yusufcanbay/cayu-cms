@@ -8,6 +8,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.entity.Form;
+import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.smallrye.mutiny.Uni;
@@ -30,6 +31,9 @@ public class FormService {
     FormRepository formRepository;
 
     @Inject
+    FormTargetRepository formTargetRepository;
+
+    @Inject
     PageRepository pageRepository;
 
     @Inject
@@ -40,12 +44,14 @@ public class FormService {
 
     @WithTransaction
     public Uni<List<FormDto>> findAll() {
-        return this.formRepository.find("order by name").list().map(forms -> forms.stream().map(this::toDto).toList());
+        final Uni<List<FormTarget>> targets = this.formTargetRepository.find("order by dateCreated, id").list();
+        return targets.flatMap(all -> this.formRepository.find("order by name").list()
+                .map(forms -> forms.stream().map(form -> this.toDto(form, all)).toList()));
     }
 
     @WithTransaction
     public Uni<FormDto> findById(final UUID id) {
-        return this.find(id).map(this::toDto);
+        return this.find(id).flatMap(this::withTargets);
     }
 
     @WithTransaction
@@ -54,7 +60,7 @@ public class FormService {
                 .flatMap(form -> this.formRepository.persist(form))
                 .call(form -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, form.getId(), form.getName()))
                 .invoke(form -> Log.infof("form %s created", form.getId()))
-                .map(this::toDto);
+                .flatMap(this::withTargets);
     }
 
     @WithTransaction
@@ -68,7 +74,7 @@ public class FormService {
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
                 .call(form -> this.formRepository.flush())
                 .invoke(form -> Log.infof("form %s updated", id))
-                .map(this::toDto);
+                .flatMap(this::withTargets);
     }
 
     @WithTransaction
@@ -103,7 +109,15 @@ public class FormService {
         return this.formRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
     }
 
-    private FormDto toDto(final Form form) {
-        return new FormDto(form.getId(), form.getName(), form.getRecipientEmail(), form.getDefinition(), form.getVersion());
+    private Uni<FormDto> withTargets(final Form form) {
+        return this.formTargetRepository.ofForm(form.getId()).map(targets -> this.toDto(form, targets));
+    }
+
+    private FormDto toDto(final Form form, final List<FormTarget> targets) {
+        final List<FormDto.Target> own = targets.stream()
+                .filter(target -> target.getFormId().equals(form.getId()))
+                .map(target -> new FormDto.Target(target.getId(), target.getName()))
+                .toList();
+        return new FormDto(form.getId(), form.getName(), form.getRecipientEmail(), form.getDefinition(), form.getVersion(), own);
     }
 }

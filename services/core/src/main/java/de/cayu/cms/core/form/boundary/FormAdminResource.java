@@ -3,6 +3,7 @@ package de.cayu.cms.core.form.boundary;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.form.control.FormDeliveryService;
 import de.cayu.cms.core.form.control.FormService;
+import de.cayu.cms.core.form.control.FormTargetService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import io.smallrye.mutiny.Uni;
 import jakarta.annotation.security.RolesAllowed;
@@ -38,6 +39,9 @@ public class FormAdminResource {
 
     @Inject
     FormDeliveryService formDeliveryService;
+
+    @Inject
+    FormTargetService formTargetService;
 
     @Inject
     SiteGenerator siteGenerator;
@@ -99,5 +103,45 @@ public class FormAdminResource {
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, Integer>> testDelivery(@PathParam("id") final UUID id) {
         return this.formDeliveryService.test(id);
+    }
+
+    /** More targets of the form (besides its own), chosen by pages at their form block. */
+    @GET
+    @Path("/{id}/targets")
+    public Uni<List<FormTargetDto>> getTargets(@PathParam("id") final UUID id) {
+        return this.formTargetService.list(id);
+    }
+
+    @POST
+    @Path("/{id}/targets")
+    public Uni<Response> createTarget(@PathParam("id") final UUID id, @NotNull @Valid final FormTargetDto dto) {
+        return this.formTargetService.create(id, dto).map(created -> Response.status(Response.Status.CREATED).entity(created).build());
+    }
+
+    @PUT
+    @Path("/{id}/targets/{targetId}")
+    public Uni<FormTargetDto> updateTarget(@PathParam("id") final UUID id, @PathParam("targetId") final UUID targetId,
+                                           @NotNull @Valid final FormTargetDto dto) {
+        return this.formTargetService.update(id, targetId, dto);
+    }
+
+    @DELETE
+    @Path("/{id}/targets/{targetId}")
+    public Uni<Response> deleteTarget(@PathParam("id") final UUID id, @PathParam("targetId") final UUID targetId) {
+        return this.formTargetService.delete(id, targetId).map(ignored -> Response.noContent().build());
+    }
+
+    @POST
+    @Path("/{id}/targets/{targetId}/secret")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<FormTargetDto> newTargetSecret(@PathParam("id") final UUID id, @PathParam("targetId") final UUID targetId) {
+        return this.formTargetService.newSecret(id, targetId);
+    }
+
+    @POST
+    @Path("/{id}/targets/{targetId}/test")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, Integer>> testTarget(@PathParam("id") final UUID id, @PathParam("targetId") final UUID targetId) {
+        return this.formTargetService.test(id, targetId);
     }
 }

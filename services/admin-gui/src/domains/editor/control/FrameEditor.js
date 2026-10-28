@@ -712,25 +712,76 @@ export class FrameEditor {
     }
 
     /**
-     * Below a form shown in the page: "Edit form" opens it in the form builder — for admins, whose forms are theirs;
-     * others see the form as it is.
+     * Below a form shown in the page: where its answers go — the form's own recipient or one of its targets — and "Edit
+     * form". Only admins choose and edit (the targets and forms are theirs); others see where the answers go, the choice
+     * locked (the server checks it, too).
      */
     _prepareFormEdit(place, block) {
+        const { label } = this.options;
+        const form = (this.options.forms ?? []).find(candidate => candidate.id === place.dataset.cayuFormEdit);
+        const targets = form?.targets ?? [];
+        const current = block.data?.target ?? '';
+        const choice = targets.length > 0 || current;
+        if (choice) {
+            place.appendChild(this._formTargetChoice(block, form, targets, current));
+        }
         if (!this.options.menu) {
-            place.remove();
+            if (!choice) {
+                place.remove();
+            }
             return;
         }
         const button = this.doc.createElement('button');
         button.type = 'button';
         button.className = 'cayu-edit-add';
         button.appendChild(this.doc.importNode(icon('pencil', 18), true));
-        button.append(this.options.label('editor.editForm'));
+        button.append(label('editor.editForm'));
         place.appendChild(button);
         button.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             this.options.onAction('edit-form', block.id, place.dataset.cayuFormEdit);
         });
+    }
+
+    /** "Answers go to: [the form's own ▾ | a target]" — locked for everybody but admins. */
+    _formTargetChoice(block, form, targets, current) {
+        const { label } = this.options;
+        const id = `cayu-form-target-${block.id}`;
+        const wrap = this.doc.createElement('span');
+        wrap.className = 'cayu-edit-form-target';
+        const text = this.doc.createElement('label');
+        text.htmlFor = id;
+        text.textContent = label('editor.formTarget.label');
+        const select = this.doc.createElement('select');
+        select.id = id;
+        select.className = 'cayu-edit-form-target__select';
+        const choices = [['', label('editor.formTarget.own', { recipient: form?.recipientEmail ?? '' })],
+            ...targets.map(target => [target.id, target.name])];
+        if (current && !targets.some(target => target.id === current)) {
+            choices.push([current, label('editor.formTarget.gone')]);
+        }
+        for (const [value, name] of choices) {
+            const option = this.doc.createElement('option');
+            option.value = value;
+            option.textContent = name;
+            option.selected = value === current;
+            select.appendChild(option);
+        }
+        wrap.append(text, select);
+        if (!this.options.menu) {
+            select.disabled = true;
+            const hint = this.doc.createElement('span');
+            hint.id = `${id}-hint`;
+            hint.className = 'cayu-edit-form-target__hint';
+            hint.textContent = label('editor.formTarget.adminOnly');
+            select.setAttribute('aria-describedby', hint.id);
+            wrap.appendChild(hint);
+            return wrap;
+        }
+        select.addEventListener('click', (e) => e.stopPropagation());
+        select.addEventListener('change', () => this.options.onChange(block.id, 'target', select.value || null));
+        return wrap;
     }
 
     /** Images (or the placeholder of an image or video) open the chooser — by click, Enter or Space. */

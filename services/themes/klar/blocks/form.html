@@ -8,6 +8,9 @@
 {#if form}
     <form class="cayu-form" method="post" action="{form.action}"{#if form.needsScript} data-form data-next="{site:formNext}" data-back="{site:formBack}" data-progress="{site:formProgress}"{/if}>
       <input type="hidden" name="view" value="{view}">
+{#if data.target}
+      <input type="hidden" name="target" value="{data.target}">
+{/if}
       <div class="cayu-form__hp" aria-hidden="true">
         <label for="{form.uid}-website">Website</label>
         <input id="{form.uid}-website" name="website" type="text" tabindex="-1" autocomplete="off">

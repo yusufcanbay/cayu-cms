@@ -205,6 +205,8 @@ class EditorPage extends BaseElement {
             onMenuLabel: (menu, text) => this._onMenuLabel(menu, text),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
+            // forms with their targets: where the answers of a form block go
+            forms: this.state.forms,
             // the entry of this page in a menu is edited beside it — the menus are the admins'
             menu: isAdmin(),
         });

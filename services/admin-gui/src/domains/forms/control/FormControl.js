@@ -29,3 +29,11 @@ export function contactForm(language, texts) {
         },
     };
 }
+
+/** More targets of a form besides its own — a page chooses one at its form block. */
+export const loadTargets     = (id)                 => get(`/api/admin/forms/${id}/targets`).then(r => r.data);
+export const createTarget    = (id, target)         => post(`/api/admin/forms/${id}/targets`, target).then(r => r.data);
+export const saveTarget      = (id, targetId, data) => put(`/api/admin/forms/${id}/targets/${targetId}`, data).then(r => r.data);
+export const deleteTarget    = (id, targetId)       => remove(`/api/admin/forms/${id}/targets/${targetId}`);
+export const newTargetSecret = (id, targetId)       => post(`/api/admin/forms/${id}/targets/${targetId}/secret`).then(r => r.data);
+export const testTarget      = (id, targetId)       => post(`/api/admin/forms/${id}/targets/${targetId}/test`).then(r => r.data);

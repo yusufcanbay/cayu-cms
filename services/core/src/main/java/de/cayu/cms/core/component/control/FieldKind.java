@@ -31,6 +31,8 @@ public enum FieldKind {
     MEDIA,
     /** Id of a form. */
     FORM,
+    /** Id of one of the targets of the block's form (where its answers go) — only admins choose it. */
+    TARGET,
     /** Name of one of the website icons ({@link SiteIcons}). */
     ICON,
     /** Repeated group of {@code fields}, e.g. cards, opening hours, team members. */
