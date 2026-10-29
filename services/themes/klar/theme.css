@@ -2021,6 +2021,11 @@ img.cayu-text-image__image {
     padding-block: var(--pf-space-1);
 }
 
+/* a time stays in one piece */
+.cayu-footer__hours time {
+    white-space: nowrap;
+}
+
 /* ── Header that stays at the top (design: stickyHeader) ──────────────────── */
 /* only where there is room — on phones and low windows it would take too much of the page; never with the side
    navigation (that is a column of its own). Jumps to an anchor and the focus keep clear of it (WCAG 2.4.11). */
