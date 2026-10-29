@@ -79,7 +79,7 @@ Stand: 2026-10-24
 - [x] Website-Vorlagen: 5 Branchen (Praxis, Tierarzt, Handwerk, Verein, Café/Laden), vorher als ganze Website ansehen (auch Handy-Breite); online erst mit Impressum, Datenschutz und bestätigter Verantwortung
 - [x] Eigene Website-Vorlagen: Website als Vorlage speichern, ansehen, übernehmen, löschen
 - [x] Eigene Website-Vorlage aktualisieren (die Website merkt sich ihre Vorlage: aktualisieren oder als neue speichern)
-- [ ] Eigene Website-Vorlage in eine Website mit Inhalt laden (Vorführ-Installation; ersetzt die Website, vorher Sicherung)
+- [x] Website-Vorlage bearbeiten: die Website wird zur Vorlage, der jetzige Stand vorher in seiner Vorlage bzw. als neue gesichert
 - [ ] Website-Vorlage als ZIP herunterladen und auf einer leeren Website hochladen (geprüft wie Speichern/Hochladen)
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft

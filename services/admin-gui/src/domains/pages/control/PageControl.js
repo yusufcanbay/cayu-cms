@@ -54,6 +54,8 @@ export const loadSiteTemplates  = ()            => get('/api/admin/site-template
 export const saveSiteTemplate   = (template)    => post('/api/admin/site-templates', template).then(r => r.data);
 export const updateSiteTemplate = (key, template) => put(`/api/admin/site-templates/${key}`, template).then(r => r.data);
 export const deleteSiteTemplate = (key)         => remove(`/api/admin/site-templates/${key}`);
+/** The website becomes the template, to work on it — kept before as its own template or as backupName. */
+export const openSiteTemplate   = (key, backupName) => post(`/api/admin/site-templates/${key}/edit`, { backupName }).then(r => r.data);
 /** A template before it is applied: its pages [{ path, title }], one page as HTML. */
 export const loadTemplatePages  = (key)         => get(`/api/admin/site-templates/${key}/preview/pages`).then(r => r.data);
 export const loadTemplatePage   = (key, path)   => get(`/api/admin/site-templates/${key}/preview?path=${encodeURIComponent(path)}`).then(r => r.data);

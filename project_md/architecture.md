@@ -322,6 +322,9 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - **Zugehörige Vorlage** (Einstellung `siteTemplate = {"key"}`): als sie gespeichert oder aus ihr entstanden (eigene
   Vorlage). Dann bietet „Speichern“ an, sie zu aktualisieren (`PUT …/{key}`: neue Fassung daneben geschrieben, dann
   getauscht) oder eine neue anzulegen. `GET /api/admin/site-templates` liefert sie als `current`.
+- **Bearbeiten** (`POST …/{key}/edit {backupName}`, `TemplateEditing`): die Website wird zur Vorlage — mit deren
+  Beispielangaben, so wie gespeichert. Vorher wird sie behalten: ihre eigene Vorlage aktualisiert, sonst als neue
+  Vorlage `backupName`. Seiten und Formulare werden gelöscht, Fotos bleiben in den Medien.
 - **Vorschau** (`GET …/{key}/preview/pages`, `…/preview?path=/team/`, `…/preview/assets/…`, `…/preview/media/<key>/…`):
   `SiteTemplatePreview` baut aus der Vorlage ein `SiteModel` im Speicher (nichts wird angelegt), `SiteRenderer`
   zeichnet es ohne Bearbeiten-Markierungen. Der Admin zeigt es als `srcdoc`-Rahmen; Links auf Seiten der Vorlage

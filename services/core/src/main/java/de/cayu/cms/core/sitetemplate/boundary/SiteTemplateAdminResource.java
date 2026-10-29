@@ -15,6 +15,7 @@ import de.cayu.cms.core.sitetemplate.control.SiteTemplateExport;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplatePreview;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
+import de.cayu.cms.core.sitetemplate.control.TemplateEditing;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -82,6 +83,9 @@ public class SiteTemplateAdminResource {
 
     @Inject
     CurrentTemplate currentTemplate;
+
+    @Inject
+    TemplateEditing templateEditing;
 
     /** A template on its tile: own ones bring their name and description (the built-in ones are in the admin's texts). */
     public record TemplateDto(String key, boolean own, String name, String description, boolean photo) {
@@ -202,6 +206,16 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY + "/apply")
     public Uni<SiteTemplateService.Applied> apply(@PathParam("key") final String key, @NotNull @Valid final SiteBasicsDto basics) {
         return this.siteTemplateService.apply(key, basics).call(this.siteGenerator::generate);
+    }
+
+    /**
+     * Opens a template to work on it: the website is kept first (its own template brought up to date, or a new one),
+     * then becomes the template with its example basics.
+     */
+    @POST
+    @Path("/" + KEY + "/edit")
+    public Uni<TemplateEditing.Opened> edit(@PathParam("key") final String key, @NotNull @Valid final OpenTemplateDto dto) {
+        return this.templateEditing.open(key, dto.backupName()).call(this.siteGenerator::generate);
     }
 
     /** A website from a template that is not online yet: its legal pages and whether they are filled in. */

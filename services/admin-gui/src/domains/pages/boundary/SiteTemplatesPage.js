@@ -4,7 +4,9 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { icon } from '../../../shared/icons.js';
-import { deleteSiteTemplate, loadSiteTemplates, saveSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
+import { Router } from '../../../libs/vaadin-router.js';
+import { formatDateTime } from '../../../shared/utils/dates.js';
+import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
 
 /**
  * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
@@ -60,6 +62,34 @@ class SiteTemplatesPage extends BaseElement {
             const done = update ? 'siteTemplates.collection.updated' : 'siteTemplates.collection.saved';
             this._set({ saving: false, message: get(done, { name: saved.name }) });
             await this._load();
+        } catch (err) {
+            const code = errorCode(err);
+            this._set({ saving: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+        }
+    }
+
+    /**
+     * The website becomes the template, to work on it. The website as it is is kept first: in its own template, or as a
+     * new one — the question says which.
+     */
+    async _open(template) {
+        const { current, empty } = this.state;
+        const name = siteTemplateName(template, get);
+        const backupName = get('siteTemplates.collection.backupName', { date: formatDateTime(new Date().toISOString()) });
+        const kept = empty ? 'siteTemplates.collection.openEmpty'
+            : current ? 'siteTemplates.collection.openKeepsCurrent' : 'siteTemplates.collection.openKeepsNew';
+        const confirmed = await confirmDialog({
+            title: get('siteTemplates.collection.openTitle', { name }),
+            text: get(kept, { name, current: current?.name, backup: backupName }),
+            confirmLabel: get('siteTemplates.collection.open'),
+        });
+        if (!confirmed) {
+            return;
+        }
+        this._set({ saving: true, message: null, error: null });
+        try {
+            await openSiteTemplate(template.key, backupName);
+            Router.go('/admin/pages');
         } catch (err) {
             const code = errorCode(err);
             this._set({ saving: false, error: get(code ? `errors.${code}` : 'errors.generic') });
@@ -130,6 +160,9 @@ class SiteTemplatesPage extends BaseElement {
                 <div class="cayu-site-templates__actions">
                     <a class="pf-btn pf-btn--outlined" href="/admin/site-templates/${template.key}"
                         aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
+                    <button type="button" class="pf-btn pf-btn--text" ?disabled="${this.state.saving}"
+                        aria-label="${get('siteTemplates.collection.openNamed', { name })}"
+                        @click="${() => this._open(template)}">${get('siteTemplates.collection.open')}</button>
                     ${template.own ? html`
                         <button type="button" class="pf-btn pf-btn--text" aria-label="${get('siteTemplates.collection.deleteNamed', { name })}"
                             @click="${() => this._delete(template)}">${get('siteTemplates.collection.delete')}</button>` : ''}

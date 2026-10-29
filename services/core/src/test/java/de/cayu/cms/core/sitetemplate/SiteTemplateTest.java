@@ -229,4 +229,48 @@ class SiteTemplateTest {
         given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem(key))).body("current", is((Object) null));
         this.emptied();
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void openingAnotherTemplateKeepsTheWebsiteFirst() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Praxis Dr. Sonne", "street", "Lindenweg 3", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        final String own = given().contentType(ContentType.JSON).body(Map.of("name", "Meine Praxis"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+
+        // worked on after saving: the start page gets another title
+        final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+        final JsonPath home = new JsonPath(given().when().get("/api/admin/pages/" + homeId).then().extract().asString());
+        final Map<String, Object> translations = home.getMap("translations");
+        ((Map<String, Object>) translations.get("de")).put("title", "Willkommen geändert");
+        given().contentType(ContentType.JSON)
+                .body(Map.of("translations", translations, "content", home.get("content"), "version", home.getInt("version")))
+                .when().put("/api/admin/pages/" + homeId).then().statusCode(200);
+
+        // another template opened: the change went into the website's own template first
+        given().contentType(ContentType.JSON).body(Map.of()).when().post("/api/admin/site-templates/handwerk/edit")
+                .then().statusCode(200).body("kept", is(own));
+        assertThat(Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + own + "/site.json")))
+                .contains("Willkommen geändert");
+        given().when().get("/api/admin/settings/site").then().body("name", is("Elektro Meyer"));
+        given().when().get("/api/admin/site-templates").then().body("current", is((Object) null));
+
+        // a website from a built-in template belongs to none: it is kept as a new one, which needs a name
+        given().contentType(ContentType.JSON).body(Map.of()).when().post("/api/admin/site-templates/" + own + "/edit")
+                .then().statusCode(400).body("code", is("siteTemplate.backupNameMissing"));
+        final String backup = given().contentType(ContentType.JSON).body(Map.of("backupName", "Sicherung"))
+                .when().post("/api/admin/site-templates/" + own + "/edit").then().statusCode(200).extract().path("kept");
+        // the own template as it was saved, with its example basics — and the website belongs to it again
+        given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Dr. Sonne"));
+        given().when().get("/api/admin/site-templates").then().body("current", is(own));
+        final String homeAgain = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+        given().when().get("/api/admin/pages/" + homeAgain).then().body("translations.de.title", is("Willkommen geändert"));
+
+        given().when().delete("/api/admin/site-templates/" + own).then().statusCode(204);
+        given().when().delete("/api/admin/site-templates/" + backup).then().statusCode(204);
+        this.emptied();
+    }
 }
