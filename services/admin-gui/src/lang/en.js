@@ -295,6 +295,8 @@ export default {
         back:            'Back to pages',
         viewSwitch:      'Page language',
         missingTexts:    'missing texts',
+        missingHint:     '{{count}} texts still missing — marked red in the page. Only then can this language go online.',
+        missingHintOne:  '1 text still missing — marked red in the page. Only then can this language go online.',
         addComponent:    'Insert component',
         componentGroups: { text: 'Text', media: 'Images and media', highlight: 'Highlight', people: 'People and posts', contact: 'Contact and directions', more: 'More' },
         pageSettings:    'Page',

@@ -295,6 +295,8 @@ export default {
         back:            'Zurück zu den Seiten',
         viewSwitch:      'Sprache der Seite',
         missingTexts:    'fehlende Texte',
+        missingHint:     '{{count}} Texte fehlen noch — rot markiert in der Seite. Erst dann kann diese Sprache online gehen.',
+        missingHintOne:  '1 Text fehlt noch — rot markiert in der Seite. Erst dann kann diese Sprache online gehen.',
         addComponent:    'Komponente einfügen',
         componentGroups: { text: 'Text', media: 'Bilder und Medien', highlight: 'Hervorheben', people: 'Personen und Beiträge', contact: 'Kontakt und Anfahrt', more: 'Weitere' },
         pageSettings:    'Seite',

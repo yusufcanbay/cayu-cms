@@ -1,4 +1,4 @@
-import { html } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
@@ -864,6 +864,8 @@ class EditorPage extends BaseElement {
                     <div class="cayu-editor__views" role="group" aria-label="${get('editor.viewSwitch')}">
                         ${views.map(v => html`
                             <button type="button" class="pf-chip ${v === view ? 'pf-chip--selected' : ''}" aria-pressed="${v === view}"
+                                title="${page.views[v]?.missing.length ? get(page.views[v].missing.length === 1 ? 'editor.missingHintOne' : 'editor.missingHint',
+                                    { count: page.views[v].missing.length }) : nothing}"
                                 @click="${() => v !== view && this._switchView(v)}">
                                 ${this._viewLabel(v)}
                                 ${page.views[v]?.missing.length ? html`<span class="cayu-editor__missing">${page.views[v].missing.length}<span class="pf-visually-hidden"> ${get('editor.missingTexts')}</span></span>` : ''}
