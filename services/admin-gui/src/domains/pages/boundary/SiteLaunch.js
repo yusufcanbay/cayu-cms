@@ -6,13 +6,13 @@ import { launchSite, loadLaunch } from '../control/PageControl.js';
 
 /**
  * <cayu-site-launch>: a website from a template is not online until its legal notice and privacy policy are filled in.
- * Shows them — done or still to fill in, each a link to its page — and "Put the website online" once both are done.
- * Fires "launched".
+ * Shows them — done or still to fill in, each a link to its page — and "Put the website online" once both are done and
+ * the person confirmed that they are only examples and their own responsibility. Fires "launched".
  */
 class SiteLaunch extends HTMLElement {
     constructor() {
         super();
-        this._state = { status: null, busy: false, error: null };
+        this._state = { status: null, busy: false, error: null, confirmed: false };
     }
 
     connectedCallback() {
@@ -37,7 +37,7 @@ class SiteLaunch extends HTMLElement {
     async _launch() {
         this._set({ busy: true, error: null });
         try {
-            const result = await launchSite();
+            const result = await launchSite(this._state.confirmed);
             this._set({ busy: false, status: null });
             this.dispatchEvent(new CustomEvent('launched', { detail: result, bubbles: true }));
         } catch (err) {
@@ -47,7 +47,7 @@ class SiteLaunch extends HTMLElement {
     }
 
     _draw() {
-        const { status, busy, error } = this._state;
+        const { status, busy, error, confirmed } = this._state;
         if (!status?.pending) {
             render(nothing, this);
             return;
@@ -65,8 +65,15 @@ class SiteLaunch extends HTMLElement {
                             <span class="cayu-site-launch__state">${get(page.complete ? 'siteLaunch.done' : 'siteLaunch.toFill')}</span>
                         </li>`)}
                 </ul>
+                <div class="pf-banner pf-banner--warning" id="cayu-launch-disclaimer">${get('siteLaunch.disclaimer')}</div>
+                <label class="pf-checkbox">
+                    <input class="pf-checkbox__input" type="checkbox" .checked="${confirmed}"
+                        aria-describedby="cayu-launch-disclaimer" @change="${(e) => this._set({ confirmed: e.target.checked })}">
+                    <span class="pf-checkbox__box" aria-hidden="true"></span>
+                    <span class="pf-checkbox__label">${get('siteLaunch.confirm')}</span>
+                </label>
                 <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy || !status.ready}"
+                    <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy || !status.ready || !confirmed}"
                         aria-describedby="${status.ready ? nothing : 'cayu-launch-title'}" @click="${() => this._launch()}">
                         ${get(busy ? 'siteLaunch.launching' : 'siteLaunch.launch')}</button>
                 </div>

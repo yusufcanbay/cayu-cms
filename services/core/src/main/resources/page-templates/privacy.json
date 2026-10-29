@@ -5,8 +5,8 @@
       "id": "hint",
       "data": {
         "text": {
-          "de": "<p>[[Vorlage: Sie beschreibt, was CaYu CMS tatsächlich verarbeitet (keine Cookies, kein Tracking, nichts von fremden Servern). Bitte ergänzen Sie die markierten Stellen und alles, was Sie zusätzlich nutzen, und lassen Sie den Text prüfen – keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>",
-          "en": "<p>[[Template: it describes what CaYu CMS actually processes (no cookies, no tracking, nothing from other servers). Please fill in the marked spots and add anything else you use, and have the text checked – no legal advice. Then delete this note (bin in the toolbar).]]</p>"
+          "de": "<p>[[Muster: Es beschreibt, was CaYu CMS tatsächlich verarbeitet (keine Cookies, kein Tracking, nichts von fremden Servern). Bitte ergänzen Sie die markierten Stellen und alles, was Sie zusätzlich nutzen. Dieser Mustertext kann nicht jeden Fall abdecken und ist keine Rechtsberatung — Sie sind selbst für ihn verantwortlich; lassen Sie ihn im Zweifel prüfen, z. B. von einer Anwältin, einem Anwalt oder Ihrer Kammer. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>",
+          "en": "<p>[[Example: it describes what CaYu CMS actually processes (no cookies, no tracking, nothing from other servers). Please fill in the marked spots and add anything else you use. This example cannot cover every case and is no legal advice — you are responsible for it; if in doubt, have it checked, e.g. by a lawyer or your chamber. Then delete this note (bin in the toolbar).]]</p>"
         }
       }
     },

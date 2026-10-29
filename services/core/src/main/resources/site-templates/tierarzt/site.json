@@ -655,7 +655,7 @@
           "id": "hint",
           "data": {
             "text": {
-              "de": "<p>[[Vorlage: Bitte füllen Sie alle markierten Stellen aus und lassen Sie den Text prüfen – diese Vorlage ist keine Rechtsberatung. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+              "de": "<p>[[Muster: Bitte füllen Sie alle markierten Stellen aus. Dieser Mustertext kann nicht jeden Fall abdecken und ist keine Rechtsberatung — Sie sind selbst für ihn verantwortlich; lassen Sie ihn im Zweifel prüfen, z. B. von einer Anwältin, einem Anwalt oder Ihrer Kammer. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
             }
           }
         },

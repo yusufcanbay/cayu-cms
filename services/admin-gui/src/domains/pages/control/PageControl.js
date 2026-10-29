@@ -52,4 +52,4 @@ export function importWordPress(file) {
 export const loadSiteTemplates  = ()            => get('/api/admin/site-templates').then(r => r.data);
 export const applySiteTemplate  = (key, basics) => post(`/api/admin/site-templates/${key}/apply`, basics).then(r => r.data);
 export const loadLaunch         = ()            => get('/api/admin/site-templates/launch').then(r => r.data);
-export const launchSite         = ()            => post('/api/admin/site-templates/launch').then(r => r.data);
+export const launchSite         = (legalConfirmed) => post('/api/admin/site-templates/launch', { legalConfirmed }).then(r => r.data);

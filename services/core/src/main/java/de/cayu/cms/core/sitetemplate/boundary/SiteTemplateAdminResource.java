@@ -1,6 +1,7 @@
 package de.cayu.cms.core.sitetemplate.boundary;
 
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
@@ -74,11 +75,16 @@ public class SiteTemplateAdminResource {
         return this.siteLaunch.status();
     }
 
-    /** Puts the website online — every complete page — once legal notice and privacy policy are filled in. */
+    /**
+     * Puts the website online — every complete page — once legal notice and privacy policy are filled in and the person
+     * confirmed being responsible for them.
+     */
     @POST
     @Path("/launch")
-    @Consumes(MediaType.WILDCARD)
-    public Uni<Map<String, Integer>> launch() {
+    public Uni<Map<String, Integer>> launch(@NotNull final LaunchDto launch) {
+        if (!launch.legalConfirmed()) {
+            throw ApiErrors.badRequest("siteTemplate.legalNotConfirmed");
+        }
         return this.siteLaunch.launch().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
     }
 }

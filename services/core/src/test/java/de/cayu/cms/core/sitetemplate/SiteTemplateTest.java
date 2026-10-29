@@ -86,7 +86,11 @@ class SiteTemplateTest {
                     .when().put("/api/admin/pages/" + id).then().statusCode(200);
         }
         given().when().get("/api/admin/site-templates/launch").then().body("ready", is(true));
-        given().when().post("/api/admin/site-templates/launch").then().statusCode(200);
+        // only once the person confirmed being responsible for the legal pages
+        given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", false))
+                .when().post("/api/admin/site-templates/launch").then().statusCode(400).body("code", is("siteTemplate.legalNotConfirmed"));
+        given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", true))
+                .when().post("/api/admin/site-templates/launch").then().statusCode(200);
     }
 
     /** No page and no form left — as if the website were new (the photos stay in the media). */
@@ -118,7 +122,8 @@ class SiteTemplateTest {
                 .body("pending", is(true)).body("ready", is(false)).body("legal.title", is(List.of("Impressum", "Datenschutz")));
         final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
         given().when().post("/api/admin/pages/" + homeId + "/publish").then().statusCode(409).body("code", is("siteTemplate.launchFirst"));
-        given().when().post("/api/admin/site-templates/launch").then().statusCode(409).body("code", is("siteTemplate.legalMissing"));
+        given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", true))
+                .when().post("/api/admin/site-templates/launch").then().statusCode(409).body("code", is("siteTemplate.legalMissing"));
         this.launched();
         given().when().get("/api/admin/site-templates/launch").then().body("pending", is(false));
 

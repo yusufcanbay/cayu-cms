@@ -3,6 +3,8 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
@@ -27,7 +29,8 @@ import java.util.stream.Collectors;
 /**
  * A website made from a template goes online only once its legal notice and privacy policy are filled in — they are a
  * must in Germany. Until then (site setting "launch" = the ids of those pages) no other page can be published; then one
- * step puts every complete page online at once.
+ * step puts every complete page online at once. The legal pages are only examples: whoever puts the website online
+ * confirms being responsible for them — the log keeps who and when.
  */
 @ApplicationScoped
 public class SiteLaunch {
@@ -48,6 +51,9 @@ public class SiteLaunch {
 
     @Inject
     ObjectMapper objectMapper;
+
+    @Inject
+    AuditService auditService;
 
     /** A legal page of a website that is not online yet, and whether it is filled in. */
     public record LegalPage(UUID id, String title, boolean complete) {
@@ -74,7 +80,10 @@ public class SiteLaunch {
                 .flatMap(setting -> setting == null ? Uni.createFrom().item(new Status(false, false, List.of())) : this.status(setting.getValue()));
     }
 
-    /** Puts every complete page online — legal notice and privacy policy first; only when they are filled in. */
+    /**
+     * Puts every complete page online — legal notice and privacy policy first; only when they are filled in (the person
+     * confirmed being responsible for them, see the resource).
+     */
     public Uni<Integer> launch() {
         return this.status().flatMap(status -> {
             if (!status.pending()) {
@@ -88,12 +97,18 @@ public class SiteLaunch {
             final Uni<Void> legalOnline = Multi.createFrom().iterable(legal)
                     .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id)).collect().last().replaceWithVoid();
             return legalOnline
-                    .chain(() -> Panache.withTransaction(() -> this.siteSettingRepository.deleteById(KEY)))
+                    .chain(() -> Panache.withTransaction(this::launched))
                     .chain(() -> Panache.withSession(() -> this.pageRepository.listAll()))
                     .flatMap(pages -> this.publishComplete(pages.stream().map(Page::getId).filter(id -> !legal.contains(id)).toList()))
                     .map(others -> others + legal.size())
                     .invoke(published -> Log.infof("website launched: %d pages online", published));
         });
+    }
+
+    /** No more waiting; the log keeps who confirmed the legal pages. */
+    private Uni<Void> launched() {
+        final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
+        return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, "SiteSetting", KEY));
     }
 
     /**
