@@ -42,7 +42,7 @@
 	}
 
 	handle /api/admin/* {
-		# large bodies only for media uploads (videos up to 100 MB) and the WordPress import, everything else is small JSON
+		# large bodies only for media uploads (videos up to 100 MB), the WordPress import and website templates, everything else is small JSON
 		@upload path /api/admin/media
 		request_body @upload {
 			max_size 101MB
@@ -52,7 +52,12 @@
 		request_body @import {
 			max_size 64MB
 		}
-		@small not path /api/admin/media /api/admin/import/wordpress
+		# a website template as ZIP (site.json and its photos)
+		@templateImport path /api/admin/site-templates/import
+		request_body @templateImport {
+			max_size 101MB
+		}
+		@small not path /api/admin/media /api/admin/import/wordpress /api/admin/site-templates/import
 		request_body @small {
 			max_size 4MB
 		}

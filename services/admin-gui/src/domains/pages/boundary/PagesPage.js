@@ -8,7 +8,6 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../../shared/utils/views.js';
 import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
 import './NewPageDialog.js';
-import './WordPressImportDialog.js';
 import './SiteTemplates.js';
 import './SiteLaunch.js';
 
@@ -18,8 +17,7 @@ import './SiteLaunch.js';
 class PagesPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, pages: [], site: null, homePageId: null, message: null, error: null, creating: false,
-            importing: false };
+        this.state = { loading: true, pages: [], site: null, homePageId: null, message: null, error: null, creating: false };
     }
 
     connectedCallback() {
@@ -171,7 +169,7 @@ class PagesPage extends BaseElement {
     }
 
     view() {
-        const { loading, pages, message, error, creating, importing, site } = this.state;
+        const { loading, pages, message, error, creating, site } = this.state;
         return html`
             <div class="pf-page">
                 <div class="pf-page__header">
@@ -180,10 +178,6 @@ class PagesPage extends BaseElement {
                         <p class="pf-page__subtitle">${get('pages.subtitle')}</p>
                     </div>
                     <div class="pf-page__actions">
-                        ${isAdmin() ? html`
-                            <button class="pf-btn pf-btn--outlined" @click="${() => this._set({ importing: true, message: null })}">
-                                ${icon('upload')} ${get('import.button')}
-                            </button>` : ''}
                         <button class="pf-btn pf-btn--filled" @click="${() => this._set({ creating: true, message: null })}">
                             ${icon('plus')} ${get('pages.new.button')}
                         </button>
@@ -226,11 +220,7 @@ class PagesPage extends BaseElement {
                     @cancel="${() => this._set({ creating: false })}"
                     @page-created="${(e) => { this._set({ creating: false, message: get('pages.new.done', { title: this._title(e.detail) }) }); this._load(); }}">
                 </cayu-new-page-dialog>` : ''}
-            ${importing ? html`
-                <cayu-wordpress-import-dialog
-                    @cancel="${() => this._set({ importing: false })}"
-                    @imported="${() => { this._set({ importing: false }); this._load(); }}">
-                </cayu-wordpress-import-dialog>` : ''}
+
         `;
     }
 }

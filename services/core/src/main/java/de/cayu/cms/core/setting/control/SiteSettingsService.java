@@ -111,6 +111,27 @@ public class SiteSettingsService {
     /** Palette and theme must exist; a logo must be an uploaded image. */
     @WithTransaction
     public Uni<DesignDto> saveDesign(final DesignDto given) {
+        final DesignDto dto = this.checkedDesign(given);
+        final Uni<Void> check = dto.logoId() == null ? Uni.createFrom().voidItem()
+                : this.mediaRepository.findById(dto.logoId())
+                        .invoke(media -> {
+                            if (media == null || !media.getMimeType().startsWith("image/")) {
+                                throw ApiErrors.badRequest("design.logoNotAnImage");
+                            }
+                        })
+                        .replaceWithVoid();
+        final JsonNode value = this.objectMapper.valueToTree(dto);
+        return check
+                .flatMap(ignored -> this.save(DESIGN, value))
+                .invoke(() -> Log.infof("design saved: theme %s, colour %s (%s), nav %s", dto.theme(), dto.color(), dto.scheme(), dto.nav()))
+                .map(this::toDesign);
+    }
+
+    /**
+     * The design checked and completed, without the logo (that needs the database): palette and theme must exist; an own
+     * colour or an accent colour needs its checked palettes. Also for a design that comes in a website template.
+     */
+    public DesignDto checkedDesign(final DesignDto given) {
         // without a theme or colour variant: the default ones
         // an own colour: its palettes are checked like the preset ones (all roles, contrast of every pair)
         // an accent colour needs the palettes the admin computed with it, like an own colour
@@ -137,19 +158,7 @@ public class SiteSettingsService {
         if (!this.themeRegistry.exists(dto.theme())) {
             throw ApiErrors.badRequest("design.unknownTheme");
         }
-        final Uni<Void> check = dto.logoId() == null ? Uni.createFrom().voidItem()
-                : this.mediaRepository.findById(dto.logoId())
-                        .invoke(media -> {
-                            if (media == null || !media.getMimeType().startsWith("image/")) {
-                                throw ApiErrors.badRequest("design.logoNotAnImage");
-                            }
-                        })
-                        .replaceWithVoid();
-        final JsonNode value = this.objectMapper.valueToTree(dto);
-        return check
-                .flatMap(ignored -> this.save(DESIGN, value))
-                .invoke(() -> Log.infof("design saved: theme %s, colour %s (%s), nav %s", dto.theme(), dto.color(), dto.scheme(), dto.nav()))
-                .map(this::toDesign);
+        return dto;
     }
 
     /** Stored design; every missing or broken value falls back to its default on its own. */

@@ -19,12 +19,18 @@ import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 /**
  * A whole website from a template — only while it is empty. Own profile: the app starts anew, so the database is
@@ -273,5 +279,80 @@ class SiteTemplateTest {
         given().when().delete("/api/admin/site-templates/" + own).then().statusCode(204);
         given().when().delete("/api/admin/site-templates/" + backup).then().statusCode(204);
         this.emptied();
+    }
+
+    @Test
+    void templateGoesAsZipToAnotherCayuAndOnlyWhatIsCheckedComesIn() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        // a built-in template takes the name the admin gives it along
+        final byte[] zip = given().queryParam("name", "Arzt- und Therapiepraxis").when().get("/api/admin/site-templates/praxis/download")
+                .then().statusCode(200).contentType("application/zip")
+                .header("Content-Disposition", containsString("cayu-vorlage-arzt-und-therapiepraxis.zip")).extract().asByteArray();
+        final Map<String, byte[]> entries = this.unzipped(zip);
+        assertThat(entries).containsKeys("site.json", "hero-sprechstunde.jpg", "LIZENZEN.md");
+        assertThat(new String(entries.get("site.json"), StandardCharsets.UTF_8)).contains("\"version\" : 1", "Arzt- und Therapiepraxis");
+
+        final String key = this.uploaded(zip).statusCode(200).body("own", is(true)).body("name", is("Arzt- und Therapiepraxis"))
+                .extract().path("key");
+        given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
+                .body(containsString("Praxis Dr. Sonne"));
+
+        // passed on, an own template does not carry the details of the website it was made of
+        final Map<String, String> basics = Map.of("name", "Praxis Echt", "street", "Echtweg 5", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "echt@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        final String own = given().contentType(ContentType.JSON).body(Map.of("name", "Echte Praxis"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final byte[] ownZip = given().when().get("/api/admin/site-templates/" + own + "/download").then().statusCode(200)
+                .extract().asByteArray();
+        assertThat(new String(this.unzipped(ownZip).get("site.json"), StandardCharsets.UTF_8))
+                .doesNotContain("Praxis Echt", "Echtweg 5", "echt@example.org").contains("Muster GmbH");
+
+        // only what is checked comes in
+        this.uploaded(this.zipped(Map.of("site.json", "{}".getBytes(StandardCharsets.UTF_8), "run.sh", new byte[]{1})))
+                .statusCode(400).body("code", is("siteTemplate.badZip"));
+        this.uploaded(this.zipped(Map.of("site.json", "{\"format\": \"cayu-site-template\", \"version\": 99}".getBytes(StandardCharsets.UTF_8))))
+                .statusCode(400).body("code", is("siteTemplate.newerFormat"));
+        this.uploaded("kein zip".getBytes(StandardCharsets.UTF_8)).statusCode(400).body("code", is("siteTemplate.badZip"));
+        final String site = new String(entries.get("site.json"), StandardCharsets.UTF_8);
+        final String evilMenu = site.replaceFirst("\"page\" : \"start\"", "\"url\" : \"javascript:alert(1)\"");
+        final Map<String, byte[]> evil = new java.util.HashMap<>(entries);
+        evil.put("site.json", evilMenu.getBytes(StandardCharsets.UTF_8));
+        this.uploaded(this.zipped(evil)).statusCode(400).body("code", is("siteTemplate.badZip"));
+        final Map<String, byte[]> notAPhoto = new java.util.HashMap<>(entries);
+        notAPhoto.put("hero-sprechstunde.jpg", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
+        this.uploaded(this.zipped(notAPhoto)).statusCode(400);
+
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        given().when().delete("/api/admin/site-templates/" + own).then().statusCode(204);
+        this.emptied();
+    }
+
+    private io.restassured.response.ValidatableResponse uploaded(final byte[] zip) {
+        return given().multiPart("file", "vorlage.zip", zip, "application/zip")
+                .when().post("/api/admin/site-templates/import").then();
+    }
+
+    private Map<String, byte[]> unzipped(final byte[] zip) throws IOException {
+        final Map<String, byte[]> entries = new java.util.LinkedHashMap<>();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                entries.put(entry.getName(), in.readAllBytes());
+            }
+        }
+        return entries;
+    }
+
+    private byte[] zipped(final Map<String, byte[]> entries) throws IOException {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream out = new ZipOutputStream(bytes)) {
+            for (final Map.Entry<String, byte[]> entry : entries.entrySet()) {
+                out.putNextEntry(new ZipEntry(entry.getKey()));
+                out.write(entry.getValue());
+                out.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
     }
 }

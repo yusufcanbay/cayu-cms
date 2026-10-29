@@ -54,6 +54,16 @@ export const loadSiteTemplates  = ()            => get('/api/admin/site-template
 export const saveSiteTemplate   = (template)    => post('/api/admin/site-templates', template).then(r => r.data);
 export const updateSiteTemplate = (key, template) => put(`/api/admin/site-templates/${key}`, template).then(r => r.data);
 export const deleteSiteTemplate = (key)         => remove(`/api/admin/site-templates/${key}`);
+/** A template as ZIP to take to another CaYu (a built-in one takes along what the admin calls it). */
+export const siteTemplateDownloadUrl = (template, translate) => template.own ? `/api/admin/site-templates/${template.key}/download`
+    : `/api/admin/site-templates/${template.key}/download?name=${encodeURIComponent(siteTemplateName(template, translate))}`
+        + `&description=${encodeURIComponent(siteTemplateText(template, translate))}`;
+/** A ZIP made by "download" into the collection. */
+export function uploadSiteTemplate(file) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return axios.post('/api/admin/site-templates/import', form).then(r => r.data);
+}
 /** The website becomes the template, to work on it — kept before as its own template or as backupName. */
 export const openSiteTemplate   = (key, backupName) => post(`/api/admin/site-templates/${key}/edit`, { backupName }).then(r => r.data);
 /** A template before it is applied: its pages [{ path, title }], one page as HTML. */

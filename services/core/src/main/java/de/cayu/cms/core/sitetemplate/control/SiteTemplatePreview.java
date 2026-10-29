@@ -3,6 +3,7 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.navigation.entity.Menu;
@@ -162,7 +163,8 @@ public class SiteTemplatePreview {
         for (final JsonNode entry : template.path("menus").path(menu.name())) {
             final String pageKey = entry.path("page").asText(null);
             final String href = pageKey != null ? pagePaths.get(pageKey) : entry.path("url").asText(null);
-            if (href == null) {
+            // never a javascript: or data: address, as on the website
+            if (href == null || pageKey == null && !Urls.isSafe(href)) {
                 continue;
             }
             final String svg = SiteIcons.svg(entry.path("icon").asText(null));

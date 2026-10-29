@@ -222,7 +222,8 @@ public class SiteTemplates {
         }
     }
 
-    private void check(final String key, final JsonNode template) {
+    /** Every block of a known component — else the template is not read. */
+    public void check(final String key, final JsonNode template) {
         for (final JsonNode page : template.path("pages")) {
             for (final JsonNode block : page.path("blocks")) {
                 if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {

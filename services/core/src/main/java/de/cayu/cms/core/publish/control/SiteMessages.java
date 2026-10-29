@@ -205,4 +205,23 @@ public interface SiteMessages {
     /** For the form script: %step% and %count% are filled in in the browser. */
     @Message
     String formProgress();
+
+    /** Example basics of a website template that is passed on (instead of those of the website it was made of). */
+    @Message
+    String exampleName();
+
+    @Message
+    String exampleStreet();
+
+    @Message
+    String examplePostalCode();
+
+    @Message
+    String exampleCity();
+
+    @Message
+    String examplePhone();
+
+    @Message
+    String exampleEmail();
 }

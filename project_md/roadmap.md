@@ -80,7 +80,7 @@ Stand: 2026-10-24
 - [x] Eigene Website-Vorlagen: Website als Vorlage speichern, ansehen, übernehmen, löschen
 - [x] Eigene Website-Vorlage aktualisieren (die Website merkt sich ihre Vorlage: aktualisieren oder als neue speichern)
 - [x] Website-Vorlage bearbeiten: die Website wird zur Vorlage, der jetzige Stand vorher in seiner Vorlage bzw. als neue gesichert
-- [ ] Website-Vorlage als ZIP herunterladen und auf einer leeren Website hochladen (geprüft wie Speichern/Hochladen)
+- [x] Website-Vorlage als ZIP herunterladen und in einem anderen CaYu hochladen (Format-Version, geprüft wie Eingabe/Upload); WordPress-Import auf derselben Seite
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo

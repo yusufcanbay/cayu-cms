@@ -6,7 +6,8 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { icon } from '../../../shared/icons.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
-import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
+import './WordPressImportDialog.js';
+import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateDownloadUrl, uploadSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
 
 /**
  * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
@@ -18,6 +19,7 @@ class SiteTemplatesPage extends BaseElement {
     constructor() {
         super();
         this.state = { loading: true, templates: [], empty: true, current: null, form: { name: '', description: '' }, saving: false,
+            upload: null, uploading: false, importing: false,
             message: null, error: null };
     }
 
@@ -96,6 +98,50 @@ class SiteTemplatesPage extends BaseElement {
         }
     }
 
+    async _upload(e) {
+        e.preventDefault();
+        const { upload } = this.state;
+        this._set({ uploading: true, message: null, error: null });
+        try {
+            const uploaded = await uploadSiteTemplate(upload);
+            e.target.reset();
+            this._set({ uploading: false, upload: null, message: get('siteTemplates.collection.uploaded', { name: uploaded.name }) });
+            await this._load();
+        } catch (err) {
+            const code = errorCode(err);
+            this._set({ uploading: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+        }
+    }
+
+    /** Bring in from elsewhere: a template as ZIP (into the collection), a WordPress website (into this website). */
+    _uploads() {
+        const { upload, uploading } = this.state;
+        return html`
+            <section class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-upload">
+                <h2 class="pf-section__title" id="cayu-stp-upload">${get('siteTemplates.collection.uploadTitle')}</h2>
+                <form class="cayu-site-templates__upload" @submit="${(e) => this._upload(e)}">
+                    <div class="pf-field">
+                        <label class="pf-field__label" for="cayu-stp-zip">${get('siteTemplates.collection.uploadFile')}</label>
+                        <span class="pf-field__hint" id="cayu-stp-zip-hint">${get('siteTemplates.collection.uploadHint')}</span>
+                        <input class="pf-input" id="cayu-stp-zip" type="file" accept=".zip,application/zip" required
+                            aria-describedby="cayu-stp-zip-hint" @change="${(e) => this._set({ upload: e.target.files[0] ?? null })}">
+                    </div>
+                    <div class="pf-section__actions">
+                        <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${uploading || !upload}">
+                            ${icon('upload')} ${get(uploading ? 'siteTemplates.collection.uploading' : 'siteTemplates.collection.upload')}</button>
+                    </div>
+                </form>
+                <div class="cayu-site-templates__wordpress">
+                    <h3 class="cayu-site-templates__name">${get('import.title')}</h3>
+                    <p class="cayu-site-templates__text">${get('siteTemplates.collection.wordpressHint')}</p>
+                    <div class="pf-section__actions">
+                        <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._set({ importing: true, message: null })}">
+                            ${icon('upload')} ${get('import.button')}</button>
+                    </div>
+                </div>
+            </section>`;
+    }
+
     async _delete(template) {
         const name = siteTemplateName(template, get);
         const confirmed = await confirmDialog({
@@ -160,6 +206,8 @@ class SiteTemplatesPage extends BaseElement {
                 <div class="cayu-site-templates__actions">
                     <a class="pf-btn pf-btn--outlined" href="/admin/site-templates/${template.key}"
                         aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
+                    <a class="pf-btn pf-btn--text" href="${siteTemplateDownloadUrl(template, get)}" download
+                        aria-label="${get('siteTemplates.collection.downloadNamed', { name })}">${get('siteTemplates.collection.download')}</a>
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${this.state.saving}"
                         aria-label="${get('siteTemplates.collection.openNamed', { name })}"
                         @click="${() => this._open(template)}">${get('siteTemplates.collection.open')}</button>
@@ -171,7 +219,7 @@ class SiteTemplatesPage extends BaseElement {
     }
 
     view() {
-        const { loading, templates, message, error } = this.state;
+        const { loading, templates, message, error, importing } = this.state;
         return html`
             <div class="pf-page">
                 <div class="pf-page__header">
@@ -189,7 +237,13 @@ class SiteTemplatesPage extends BaseElement {
                     <section class="pf-card pf-section" aria-labelledby="cayu-stp-list">
                         <h2 class="pf-section__title" id="cayu-stp-list">${get('siteTemplates.collection.listTitle')}</h2>
                         <ul class="cayu-site-templates__list" role="list">${templates.map(template => this._tile(template))}</ul>
-                    </section>`}
+                    </section>
+                    ${this._uploads()}`}
+                ${importing ? html`
+                    <cayu-wordpress-import-dialog
+                        @cancel="${() => this._set({ importing: false })}"
+                        @imported="${() => { this._set({ importing: false }); this._load(); }}">
+                    </cayu-wordpress-import-dialog>` : ''}
             </div>
         `;
     }

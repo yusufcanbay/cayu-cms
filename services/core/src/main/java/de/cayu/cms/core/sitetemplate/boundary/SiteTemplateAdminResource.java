@@ -15,6 +15,7 @@ import de.cayu.cms.core.sitetemplate.control.SiteTemplateExport;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplatePreview;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
+import de.cayu.cms.core.sitetemplate.control.TemplateArchive;
 import de.cayu.cms.core.sitetemplate.control.TemplateEditing;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
@@ -38,6 +39,14 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,6 +96,9 @@ public class SiteTemplateAdminResource {
     @Inject
     TemplateEditing templateEditing;
 
+    @Inject
+    TemplateArchive templateArchive;
+
     /** A template on its tile: own ones bring their name and description (the built-in ones are in the admin's texts). */
     public record TemplateDto(String key, boolean own, String name, String description, boolean photo) {
     }
@@ -130,6 +142,41 @@ public class SiteTemplateAdminResource {
         return updated
                 .invoke(this.siteTemplatePreview::forget)
                 .call(ignored -> Panache.withTransaction(() -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, key, dto.name().strip())))
+                .map(this::savedDto);
+    }
+
+    /**
+     * The template as a ZIP to take to another CaYu. {@code name}/{@code description}: what the admin calls a built-in
+     * one (an own one has its own).
+     */
+    @GET
+    @Path("/" + KEY + "/download")
+    @Produces("application/zip")
+    public Uni<Response> download(@PathParam("key") final String key, @QueryParam("name") final String name,
+                                  @QueryParam("description") final String description) {
+        if (this.siteTemplates.find(key).isEmpty()) {
+            throw new NotFoundException();
+        }
+        final Uni<TemplateArchive.Archive> written = Uni.createFrom().item(() -> this.templateArchive.write(key, name, description))
+                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool());
+        return written.map(this::sent);
+    }
+
+    /** A template from a ZIP (made by "download") into the collection — checked like everything typed and uploaded. */
+    @POST
+    @Path("/import")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    public Uni<TemplateDto> upload(@RestForm("file") final FileUpload file) {
+        if (file == null) {
+            throw ApiErrors.badRequest("siteTemplate.badZip");
+        }
+        final Context context = Vertx.currentContext();
+        final Uni<String> read = Uni.createFrom().item(() -> this.templateArchive.read(file.uploadedFile()))
+                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
+                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
+        return read
+                .call(key -> Panache.withTransaction(() -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key,
+                        this.siteTemplates.find(key).map(found -> found.path("name").asText()).orElse(key))))
                 .map(this::savedDto);
     }
 
@@ -236,6 +283,19 @@ public class SiteTemplateAdminResource {
             throw ApiErrors.badRequest("siteTemplate.legalNotConfirmed");
         }
         return this.siteLaunch.launch().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
+    }
+
+    /** The temporary ZIP goes away once it is sent. */
+    private Response sent(final TemplateArchive.Archive archive) {
+        try {
+            final InputStream in = Files.newInputStream(archive.file(), StandardOpenOption.DELETE_ON_CLOSE);
+            return Response.ok(in, "application/zip")
+                    .header("Content-Disposition", "attachment; filename=\"" + archive.fileName() + "\"")
+                    .header("Cache-Control", "no-store")
+                    .build();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private TemplateDto savedDto(final String key) {

@@ -20,7 +20,8 @@ test('wordPressExportBecomesDraftsWithAReport', async ({ page, request }) => {
     const tag = uniqueSlug('wp');
     const xml = fs.readFileSync(EXPORT, 'utf8').replaceAll('<title><![CDATA[', `<title><![CDATA[${tag} `);
     try {
-        await page.goto('/admin/pages');
+        // with the other ways to bring something in, on the page of the website templates
+        await page.goto('/admin/site-templates');
         await page.getByRole('button', { name: 'Aus WordPress importieren' }).click();
         const dialog = page.getByRole('dialog', { name: 'Aus WordPress importieren' });
         await dialog.getByLabel('Export-Datei (.xml)').setInputFiles({ name: 'export.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) });
@@ -35,6 +36,7 @@ test('wordPressExportBecomesDraftsWithAReport', async ({ page, request }) => {
         expect((await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()).violations.map(v => v.id)).toEqual([]);
         await report.getByRole('button', { name: 'Schließen' }).click();
 
+        await page.goto('/admin/pages');
         await expect(page.getByRole('row', { name: new RegExp(`${tag} Über uns`) })).toContainText('Entwurf');
     } finally {
         for (const p of await (await request.get('/api/admin/pages')).json()) {

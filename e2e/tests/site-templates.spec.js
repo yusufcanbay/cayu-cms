@@ -40,7 +40,12 @@ test('aTemplateIsClickedThroughAsAWholeWebsiteBeforeItIsChosen', async ({ page }
     expect(width).toBeLessThanOrEqual(392);
 });
 
-test('theWebsiteIsSavedAsATemplateLookedAtAndDeletedAgain', async ({ page }) => {
+test('theWebsiteIsSavedAsATemplateLookedAtAndDeletedAgain', async ({ page, browserName }) => {
+    // saving makes the website belong to the new template: once (not in both browsers at the same time), and never on a
+    // website that belongs to a template of someone working on it
+    test.skip(browserName !== 'chromium', 'saving is the same in every browser');
+    const state = await (await fetch(`${BASE}/api/admin/site-templates`, { headers: { Authorization: `Bearer ${adminToken()}` } })).json();
+    test.skip(state.current !== null, 'the website belongs to a template — saving would take it from there');
     const name = `E2E Vorlage ${Math.random().toString(36).slice(2, 8)}`;
     await page.goto('/admin/site-templates');
     await page.getByLabel('Name der Vorlage').fill(name);
@@ -65,6 +70,29 @@ test('theWebsiteIsSavedAsATemplateLookedAtAndDeletedAgain', async ({ page }) => 
         // never left behind in the collection, even when a step fails
         const response = await fetch(`${BASE}/api/admin/site-templates`, { headers: { Authorization: `Bearer ${adminToken()}` } });
         const { templates } = await response.json();
+        for (const template of templates.filter(found => found.name === name)) {
+            await fetch(`${BASE}/api/admin/site-templates/${template.key}`, { method: 'DELETE', headers: { Authorization: `Bearer ${adminToken()}` } });
+        }
+    }
+});
+
+test('aTemplateDownloadedAsZipIsUploadedIntoTheCollection', async ({ page }) => {
+    const response = await fetch(`${BASE}/api/admin/site-templates/handwerk/download?name=${encodeURIComponent('E2E Handwerk ' + Math.random().toString(36).slice(2, 8))}`,
+        { headers: { Authorization: `Bearer ${adminToken()}` } });
+    expect(response.ok).toBe(true);
+    const zip = Buffer.from(await response.arrayBuffer());
+    await page.goto('/admin/site-templates');
+    await page.getByLabel('Vorlage (.zip)').setInputFiles({ name: 'vorlage.zip', mimeType: 'application/zip', buffer: zip });
+    await axe(page);
+    await page.getByRole('button', { name: 'Vorlage hochladen' }).click();
+    const notice = page.getByText(/Die Vorlage „E2E Handwerk [a-z0-9]+“ ist in der Sammlung\./);
+    await expect(notice).toBeVisible();
+    const name = (await notice.textContent()).match(/„(.+)“/)[1];
+    try {
+        await expect(page.locator('.cayu-site-templates__item', { hasText: name }).getByText('Eigene Vorlage')).toBeVisible();
+    } finally {
+        const list = await fetch(`${BASE}/api/admin/site-templates`, { headers: { Authorization: `Bearer ${adminToken()}` } });
+        const { templates } = await list.json();
         for (const template of templates.filter(found => found.name === name)) {
             await fetch(`${BASE}/api/admin/site-templates/${template.key}`, { method: 'DELETE', headers: { Authorization: `Bearer ${adminToken()}` } });
         }
