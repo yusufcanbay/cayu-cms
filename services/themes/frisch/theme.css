@@ -1,0 +1,94 @@
+/*
+ * Theme "Frisch" — modern and strong, for physiotherapy, fitness, agencies, start-ups. Builds on "klar" and says only
+ * what differs: very large, bold headings, coloured tiles as bands over the whole width, pill buttons with more room,
+ * a footer in a calm grey. Only design-system tokens and M3 colour pairs (container + on-container),
+ * so text contrast stays WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-header {
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-header__name {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading,
+.cayu-text-image__heading {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.cayu-page-title {
+    font: var(--md-sys-typescale-display-medium);
+    font-weight: 800;
+}
+
+.cayu-heading,
+.cayu-cta__heading {
+    font: var(--md-sys-typescale-display-small);
+    font-weight: 800;
+}
+
+.cayu-card__title,
+.cayu-team__name,
+.cayu-post__title {
+    font-weight: 700;
+}
+
+/* coloured tiles: bands over the whole width */
+.cayu-bg-accent,
+.cayu-bg-primary {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    padding-block: var(--pf-space-12);
+}
+
+.cayu-block {
+    padding-block: var(--pf-space-8);
+}
+
+.cayu-button {
+    padding: var(--pf-space-4) var(--pf-space-8);
+    font-weight: 700;
+}
+
+.cayu-card {
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    padding: var(--pf-space-8);
+}
+
+.cayu-card__icon {
+    width: var(--pf-space-16);
+    height: var(--pf-space-16);
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.cayu-card__icon svg {
+    width: var(--pf-space-8);
+    height: var(--pf-space-8);
+}
+
+.cayu-footer {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    padding-block: var(--pf-space-10);
+}
+
+/* the heading of a large hero sets its size with a more precise rule — the weight of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}

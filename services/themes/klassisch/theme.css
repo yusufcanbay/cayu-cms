@@ -1,0 +1,92 @@
+/*
+ * Theme "Klassisch" — familiar and down to earth, for trades with tradition, inns, associations. Builds on "klar" and
+ * says only what differs: the content as a sheet in the middle of a tinted page, the menu between two lines, headings
+ * with a line above, pictures in a fine frame. Only design-system tokens and M3 colour pairs, so text contrast stays
+ * WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface-container);
+}
+
+/* header, content and footer: one sheet in the middle */
+.cayu-header,
+.cayu-main,
+.cayu-footer {
+    width: 100%;
+    max-width: calc(72rem + 2 * var(--pf-space-8));
+    margin-inline: auto;
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-main {
+    box-shadow: var(--md-sys-elevation-level1);
+}
+
+.cayu-header {
+    border-bottom: 3px double var(--md-sys-color-outline);
+}
+
+.cayu-header__name {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.cayu-nav__link,
+.cayu-subnav__link {
+    border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+/* headings: a line above, like in a newspaper */
+.cayu-heading {
+    padding-top: var(--pf-space-3);
+    border-top: 2px solid var(--md-sys-color-primary);
+}
+
+.cayu-page-title {
+    font-weight: 700;
+}
+
+.cayu-card,
+.cayu-post {
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-bg-accent,
+.cayu-bg-primary {
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-button {
+    border-radius: var(--md-sys-shape-corner-small);
+    font-weight: 700;
+}
+
+/* pictures in a fine frame */
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-team__image,
+.cayu-gallery__image,
+.cayu-map__image {
+    padding: var(--pf-space-1);
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.cayu-quote__text {
+    font-style: italic;
+}
+
+.cayu-footer {
+    border-top: 3px double var(--md-sys-color-outline);
+    background: var(--md-sys-color-surface-container-high);
+}
+
+/* the heading of a large hero sets its size with a more precise rule — the weight of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-weight: 700;
+}

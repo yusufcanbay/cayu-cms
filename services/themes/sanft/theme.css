@@ -97,3 +97,9 @@
 .cayu-footer {
     background: var(--md-sys-color-surface-container);
 }
+
+/* the heading of a large hero sets its size with a more precise rule — the font of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    font-weight: 600;
+}

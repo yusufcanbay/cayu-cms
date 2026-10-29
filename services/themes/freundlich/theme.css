@@ -1,0 +1,133 @@
+/*
+ * Theme "Freundlich" — playful and warm, for nurseries, vets, associations, cafés. Builds on "klar" and says only what
+ * differs: very round shapes, headings in Nunito (a font of the design system, loaded from this website only), tiles
+ * with a lively outline, cards a little tilted in turn (straight again when pointed at or focused), a rounded header.
+ * Only design-system tokens and M3 colour pairs, so text contrast stays WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-header {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-radius: 0 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large);
+}
+
+.cayu-header a,
+.cayu-header summary,
+.cayu-header .cayu-nav__toggle,
+.cayu-header .cayu-languages__toggle,
+.cayu-header .cayu-nav__link,
+.cayu-header .cayu-languages__link,
+.cayu-header .cayu-search-link,
+.cayu-header .cayu-easy-link {
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.cayu-header .cayu-easy-link,
+.cayu-header .cayu-search-link,
+.cayu-header .cayu-nav__toggle,
+.cayu-header .cayu-languages__toggle {
+    border-color: var(--md-sys-color-on-secondary-container);
+}
+
+/* the current page: the strong main colour on the soft header */
+.cayu-header .cayu-nav__link[aria-current="page"],
+.cayu-header .cayu-nav__link--section {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.cayu-header .cayu-nav__mobile-list,
+.cayu-header .cayu-languages__list {
+    background: var(--md-sys-color-secondary-container);
+}
+
+.cayu-header__name,
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading,
+.cayu-card__title,
+.cayu-team__name,
+.cayu-post__title,
+.cayu-text-image__heading {
+    font-family: 'Nunito', system-ui, sans-serif;
+    font-weight: 800;
+}
+
+/* tiles: a lively outline */
+.cayu-bg-accent,
+.cayu-bg-primary,
+.cayu-hero--tile {
+    border-radius: 3rem 1rem 3rem 1rem;
+}
+
+.cayu-card,
+.cayu-post {
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container);
+    transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+/* cards a little tilted in turn — straight again when pointed at or focused */
+.cayu-cards > .cayu-card:nth-child(odd) {
+    transform: rotate(-1deg);
+}
+
+.cayu-cards > .cayu-card:nth-child(even) {
+    transform: rotate(1deg);
+}
+
+.cayu-cards .cayu-card:hover,
+.cayu-cards .cayu-card:focus-within {
+    transform: none;
+}
+
+.cayu-card__icon {
+    border-radius: 40% 60% 55% 45%;
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+.cayu-button {
+    font-weight: 800;
+}
+
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-hero__image,
+.cayu-gallery__image,
+.cayu-map__image {
+    border-radius: var(--md-sys-shape-corner-extra-large);
+}
+
+.cayu-faq__item {
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-footer {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+}
+
+.cayu-footer a,
+.cayu-footer .cayu-footer__link {
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cayu-cards .cayu-card {
+        transform: none;
+    }
+}
+
+/* the heading of a large hero sets its size with a more precise rule — the font of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-family: 'Nunito', system-ui, sans-serif;
+    font-weight: 800;
+}

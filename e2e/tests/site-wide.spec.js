@@ -15,7 +15,7 @@ test.describe.configure({ mode: 'serial' });
 // The run starts from a known design and puts the one in use back afterwards (support/design-state.js).
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-const THEMES = ['klar', 'sanft', 'solide'];
+const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
 const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
 
@@ -203,7 +203,7 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
 test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
     const before = await loadDesign();
     try {
-        for (const theme of ['klar', 'sanft', 'solide']) {
+        for (const theme of THEMES) {
             await saveDesign({ ...before, theme, nav: 'top' });
             await page.goto('/');
             const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
@@ -224,7 +224,7 @@ test('subPagesAreTabsOfTheirSection', async ({ page }) => {
     const before = await loadDesign();
     const found = {};
     try {
-        for (const theme of ['klar', 'sanft', 'solide']) {
+        for (const theme of THEMES) {
             await saveDesign({ ...before, theme, nav: 'top' });
             await page.goto('/impfungen/');
             // the header shows only main entries; the section's main entry is marked
@@ -261,7 +261,7 @@ test('subPagesAreTabsOfTheirSection', async ({ page }) => {
     } finally {
         await saveDesign(before);
     }
-    expect(found).toEqual({ klar: [], sanft: [], solide: [], side: [] });
+    expect(found).toEqual({ ...Object.fromEntries(THEMES.map(theme => [theme, []])), side: [] });
 });
 
 test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {

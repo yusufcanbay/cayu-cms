@@ -1,0 +1,119 @@
+/*
+ * Theme "Elegant" — calm and refined, for law offices, private practices, guesthouses. Builds on "klar" and says only
+ * what differs: a light page with fine lines instead of surfaces, headings in Playfair Display (a font of the design
+ * system, loaded from this website only), centred titles, small letter-spaced menu, much white space, no shadows.
+ * Only design-system tokens and M3 colour pairs, so text contrast stays WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-header {
+    background: var(--md-sys-color-surface);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-header__name,
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading,
+.cayu-card__title,
+.cayu-team__name,
+.cayu-post__title,
+.cayu-quote__text,
+.cayu-text-image__heading {
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-weight: 500;
+}
+
+/* menu: small letters, a little apart; the current page underlined instead of a pill */
+.cayu-nav__link,
+.cayu-subnav__link {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-inline: var(--pf-space-3);
+    border-radius: 0;
+}
+
+.cayu-nav__link[aria-current="page"],
+.cayu-nav__link--section {
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    box-shadow: inset 0 -2px 0 var(--md-sys-color-primary);
+}
+
+/* titles centred, with a fine line below */
+.cayu-page-head {
+    text-align: center;
+    padding-top: var(--pf-space-12);
+}
+
+.cayu-page-title::after {
+    content: "";
+    display: block;
+    width: var(--pf-space-16);
+    height: 1px;
+    margin: var(--pf-space-4) auto 0;
+    background: var(--md-sys-color-outline);
+}
+
+.cayu-block {
+    padding-block: var(--pf-space-10);
+}
+
+/* cards: no surface, a fine frame */
+.cayu-card,
+.cayu-post {
+    background: transparent;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    box-shadow: none;
+}
+
+.cayu-bg-accent,
+.cayu-bg-primary {
+    border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.cayu-button {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-hero__image,
+.cayu-gallery__image,
+.cayu-map__image {
+    border-radius: 0;
+}
+
+.cayu-quote__text {
+    font-style: italic;
+    text-align: center;
+}
+
+.cayu-faq__item {
+    border-radius: 0;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.cayu-footer {
+    background: var(--md-sys-color-surface);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    text-align: center;
+}
+
+.cayu-footer__list {
+    justify-content: center;
+}
+
+/* the heading of a large hero sets its size with a more precise rule — the font of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-weight: 500;
+}

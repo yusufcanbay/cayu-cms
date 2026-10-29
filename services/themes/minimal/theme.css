@@ -1,0 +1,114 @@
+/*
+ * Theme "Minimal" — reduced, for architects, photographers, designers. Builds on "klar" and says only what differs:
+ * no tinted surfaces, colour only in links and buttons, lines instead of tiles, straight edges, large pictures, tight
+ * headings. Coloured tiles become light grey areas with the text colour of a surface. Only design-system tokens and
+ * M3 colour pairs, so text contrast stays WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-header {
+    background: var(--md-sys-color-surface);
+    border-bottom: 1px solid var(--md-sys-color-on-surface);
+}
+
+.cayu-header__name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.cayu-page-title,
+.cayu-heading,
+.cayu-hero__heading,
+.cayu-cta__heading,
+.cayu-text-image__heading {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+/* menu: plain words; the current page underlined */
+.cayu-nav__link,
+.cayu-subnav__link {
+    border-radius: 0;
+    padding-inline: var(--pf-space-2);
+}
+
+.cayu-nav__link[aria-current="page"],
+.cayu-nav__link--section {
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+}
+
+/* tiles: a light grey area instead of colour */
+.cayu-bg-accent,
+.cayu-bg-primary {
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border-radius: 0;
+}
+
+.cayu-bg-accent a:not(.cayu-button),
+.cayu-bg-primary a:not(.cayu-button) {
+    color: var(--md-sys-color-primary);
+}
+
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-image__caption,
+    .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-form__hint, .cayu-map__credit) {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* cards: a line above instead of a surface */
+.cayu-card,
+.cayu-post {
+    background: transparent;
+    border-top: 1px solid var(--md-sys-color-on-surface);
+    border-radius: 0;
+    padding-inline: 0;
+}
+
+.cayu-card__icon {
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    width: auto;
+    height: auto;
+}
+
+.cayu-button,
+.cayu-easy-link,
+.cayu-search-link,
+.cayu-nav__toggle,
+.cayu-languages__toggle,
+.cayu-languages__link,
+.cayu-faq__item {
+    border-radius: 0;
+}
+
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-hero__image,
+.cayu-team__image,
+.cayu-gallery__image,
+.cayu-map__image {
+    border-radius: 0;
+}
+
+.cayu-hero--tile {
+    border-radius: 0;
+}
+
+.cayu-footer {
+    background: var(--md-sys-color-surface);
+    border-top: 1px solid var(--md-sys-color-on-surface);
+}
+
+/* the heading of a large hero sets its size with a more precise rule — the look of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
