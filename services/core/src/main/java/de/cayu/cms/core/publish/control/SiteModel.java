@@ -13,7 +13,8 @@ import java.util.Map;
 
 /**
  * Detached snapshot of everything the generator needs, loaded in one database session. Everything per
- * language view ({@code "de"}, {@code "de-x-easy"}, {@code "en"} …).
+ * language view ({@code "de"}, {@code "de-x-easy"}, {@code "en"} …). {@code footerTexts}: the short text of the footer
+ * with columns, per view.
  */
 public record SiteModel(
         long sequence,
@@ -27,7 +28,8 @@ public record SiteModel(
         Map<String, MediaFile> media,
         DesignDto design,
         Map<String, FormData> forms,
-        Map<String, List<PostLink>> posts
+        Map<String, List<PostLink>> posts,
+        Map<String, String> footerTexts
 ) {
 
     /** A published post in one view, for lists ("latest posts", blog index); per view sorted newest first. */

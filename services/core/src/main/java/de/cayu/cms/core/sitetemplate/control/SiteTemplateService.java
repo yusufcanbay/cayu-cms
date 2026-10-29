@@ -133,7 +133,7 @@ public class SiteTemplateService {
                 .chain(() -> this.menu(Menu.MAIN, template, pages, language))
                 .chain(() -> this.menu(Menu.FOOTER, template, pages, language))
                 .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path("home").asText()))))
-                .chain(() -> this.siteSettingsService.saveSite(new SiteSettingsDto(basics.name().strip(), language, site.languages(), site.easyLanguages())))
+                .chain(() -> this.siteSettingsService.saveSite(new SiteSettingsDto(basics.name().strip(), language, site.languages(), site.easyLanguages(), null)))
                 .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path("design"))))
                 .chain(() -> this.siteLaunch.waitFor(legal))
                 // an own template: saving the website later can bring it up to date

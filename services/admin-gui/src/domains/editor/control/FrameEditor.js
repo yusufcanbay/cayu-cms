@@ -149,17 +149,22 @@ export class FrameEditor {
     }
 
     /**
-     * Name and logo of the website in the header: the name typed right there, a click on the logo (or "+ Logo")
-     * chooses another — for admins (the settings of the website are theirs); for others the header stays as it is.
+     * Name and logo of the website in the header, the short text of the footer with columns: typed right there, a
+     * click on the logo (or "+ Logo") chooses another — for admins (the settings of the website are theirs); for others
+     * header and footer stay as they are.
      */
     _prepareSite(doc) {
         const { label } = this.options;
         doc.querySelectorAll('[data-cayu-site]').forEach((element) => {
             const what = element.dataset.cayuSite;
             if (!this.options.menu) {
-                if (!element.matches('img, .cayu-header__name')) {
+                if (!element.matches('img, .cayu-header__name') && !(element.matches('.cayu-footer__text') && element.textContent.trim())) {
                     element.remove();
                 }
+                return;
+            }
+            if (what === 'footerText') {
+                this._prepareFooterText(element);
                 return;
             }
             if (what === 'name') {
@@ -204,6 +209,23 @@ export class FrameEditor {
                     choose(e);
                 }
             });
+        });
+    }
+
+    /** The short text of the footer: a few lines of plain text, saved for this language view. */
+    _prepareFooterText(element) {
+        const { label } = this.options;
+        element.setAttribute('contenteditable', 'plaintext-only');
+        element.setAttribute('role', 'textbox');
+        element.setAttribute('aria-multiline', 'true');
+        element.setAttribute('aria-label', label('editor.site.footerText'));
+        element.title = label('editor.site.footerText');
+        element.dataset.placeholder = label('editor.site.footerTextPlaceholder');
+        element.classList.add('cayu-editable');
+        element.addEventListener('paste', (e) => pastePlain(this.doc, e, false));
+        element.addEventListener('input', () => {
+            const value = element.innerText.replace(/\n{3,}/g, '\n\n').trim();
+            this.options.onSiteFooterText(value);
         });
     }
 

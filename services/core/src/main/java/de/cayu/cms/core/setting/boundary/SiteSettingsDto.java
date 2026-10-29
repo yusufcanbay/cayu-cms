@@ -7,15 +7,18 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Site-wide settings: name, languages (the default is always included; easy language only for enabled
- * languages) and theme.
+ * languages) and theme. {@code footerText}: the short text in the footer with columns, per language view — null keeps
+ * the saved one (the settings page does not send it; it is typed in the footer).
  */
 public record SiteSettingsDto(
         @NotBlank @Size(max = 100) String name,
         @NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String defaultLanguage,
         @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> languages,
-        @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> easyLanguages
+        @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> easyLanguages,
+        @Size(max = 20) Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @Size(max = 500) String> footerText
 ) {
 }

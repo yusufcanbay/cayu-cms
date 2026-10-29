@@ -112,7 +112,8 @@ public class TemplateContent {
                 given.path("corners").asText(base.corners()), given.path("font").asText(base.font()), given.path("nav").asText(base.nav()),
                 null, true, given.path("theme").asText(base.theme()), given.path("customColor").asText(null),
                 palettes.isObject() ? palettes : null, given.path("background").asText(base.background()),
-                given.path("accentColor").asText(null), given.path("portraits").asText(base.portraits()));
+                given.path("accentColor").asText(null), given.path("portraits").asText(base.portraits()),
+                given.path("stickyHeader").asBoolean(base.stickyHeader()), given.path("footer").asText(base.footer()));
     }
 
     /** The basics a template is shown with before it is applied ({@code "example"}), as placeholder name → value. */

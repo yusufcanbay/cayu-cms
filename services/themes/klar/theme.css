@@ -1968,6 +1968,75 @@ img.cayu-text-image__image {
     color: var(--md-sys-color-on-surface-variant);
 }
 
+/* ── Footer with columns (design: footer = columns) ────────────────────────── */
+
+.cayu-footer--columns {
+    padding-block: var(--pf-space-10);
+}
+
+.cayu-footer__columns {
+    display: grid;
+    gap: var(--pf-space-8);
+}
+
+@media (min-width: 40rem) {
+    .cayu-footer__columns {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-footer__columns {
+        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    }
+}
+
+.cayu-footer__name {
+    margin: 0 0 var(--pf-space-2);
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-footer__text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.cayu-footer__heading {
+    margin: 0 0 var(--pf-space-3);
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-footer--columns .cayu-footer__list {
+    flex-direction: column;
+    gap: var(--pf-space-2);
+}
+
+.cayu-footer--columns .cayu-contact a,
+.cayu-footer--columns .cayu-footer__hours {
+    color: inherit;
+}
+
+.cayu-footer__hours th,
+.cayu-footer__hours td {
+    padding-block: var(--pf-space-1);
+}
+
+/* ── Header that stays at the top (design: stickyHeader) ──────────────────── */
+/* only where there is room — on phones and low windows it would take too much of the page; never with the side
+   navigation (that is a column of its own). Jumps to an anchor and the focus keep clear of it (WCAG 2.4.11). */
+@media (min-width: 64rem) and (min-height: 40rem) {
+    .cayu-header-sticky:not(.cayu-nav-side) .cayu-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        box-shadow: var(--md-sys-elevation-level2);
+    }
+
+    html:has(.cayu-header-sticky:not(.cayu-nav-side)) {
+        scroll-padding-top: 8rem;
+    }
+}
+
 /* ── Reduced motion ────────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {

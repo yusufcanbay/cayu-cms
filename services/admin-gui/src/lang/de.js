@@ -246,7 +246,8 @@ export default {
                 add: 'Bild hinzufügen', removeTitle: 'Bild entfernen?', removeText: 'Das Bild wird aus der Galerie genommen — in der Medienverwaltung bleibt es.' },
             removeConfirm: 'Entfernen',
         },
-        site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten' },
+        site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten',
+            footerText: 'Kurzer Text in der Fußzeile — gilt für alle Seiten dieser Sprache', footerTextPlaceholder: 'Kurzer Text, z. B. was Sie anbieten' },
         item: {
             edit:   '{{name}} bearbeiten',
             add:    { days: 'Tag hinzufügen' },
@@ -896,6 +897,13 @@ export default {
         navigation:  'Navigation',
         nav:         { top: 'Oben', centered: 'Oben zentriert', side: 'Seitlich links', hamburger: 'Immer Menü-Knopf' },
         navHint:     { top: 'Logo links, Menü rechts', centered: 'Logo mittig, Menü darunter', side: 'Menü als Spalte (große Bildschirme)', hamburger: 'Menü auch am Computer hinter einem Knopf' },
+        stickyHeader: 'Kopf bleibt beim Scrollen oben',
+        stickyHeaderHint: 'Das Menü ist immer erreichbar — nur auf großen Bildschirmen, damit auf dem Handy nichts verdeckt wird.',
+        footer:      'Fußzeile',
+        footers: {
+            simple:  { name: 'Einfach', description: 'Nur die Links (Impressum, Datenschutz …)' },
+            columns: { name: 'Mehrspaltig', description: 'Name mit kurzem Text, Kontakt und Öffnungszeiten von Ihren Seiten, die Links' },
+        },
         corners:     'Ecken',
         cornerOptions: { rounded: 'Rund', soft: 'Leicht gerundet', square: 'Eckig' },
         portraits:   'Personenbilder',

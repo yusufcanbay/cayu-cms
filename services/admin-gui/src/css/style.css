@@ -1300,6 +1300,30 @@ cayu-sidebar {
     grid-template-columns: 16px 1fr;
 }
 
+/* footer: one row of links, or columns */
+.cayu-footer-sketch {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--pf-space-1);
+    height: 40px;
+    padding: var(--pf-space-1);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-lowest);
+}
+
+.cayu-footer-sketch span {
+    flex: 1;
+    height: 4px;
+    background: var(--md-sys-color-outline);
+}
+
+.cayu-footer-sketch--columns span {
+    height: 24px;
+    background: var(--md-sys-color-surface-container-high);
+    border-top: 3px solid var(--md-sys-color-outline);
+}
+
 .cayu-corner-sketch {
     width: 48px;
     height: 32px;

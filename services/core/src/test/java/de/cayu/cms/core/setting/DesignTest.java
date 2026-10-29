@@ -147,6 +147,50 @@ class DesignTest {
     }
 
     @Test
+    void headerStaysAtTheTopAndFooterShowsColumnsWithWhatThePagesSay() throws IOException {
+        // a page with contact and opening hours: the footer takes them from there — nothing typed twice
+        final Map<String, Object> contact = Map.of("type", "contact-box", "id", "c1", "data", Map.of("name", "Praxis Muster",
+                "street", "Fußzeilenweg 1", "postalCode", "12345", "city", "Fußzeilenstadt", "phone", "030 123456"));
+        final Map<String, Object> hours = Map.of("type", "opening-hours", "id", "h1", "data", Map.of("days",
+                List.of(Map.of("day", "mon", "from", "08:00", "to", "12:00"))));
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "aa-fusszeile", "title", "Fußzeile")),
+                        "content", Map.of("blocks", List.of(contact, hours))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        try {
+            given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
+            final Map<String, Object> site = given().when().get("/api/admin/settings/site").then().extract().as(Map.class);
+            final Map<String, Object> withText = new HashMap<>(site);
+            withText.put("footerText", Map.of("de", "Ihre Praxis\nmitten in der Stadt"));
+            given().contentType(ContentType.JSON).body(withText).when().put("/api/admin/settings/site").then().statusCode(200)
+                    .body("footerText.de", is("Ihre Praxis\nmitten in der Stadt"));
+            // the settings page saves without it: the text stays
+            final Map<String, Object> withoutText = new HashMap<>(site);
+            withoutText.remove("footerText");
+            given().contentType(ContentType.JSON).body(withoutText).when().put("/api/admin/settings/site").then().statusCode(200)
+                    .body("footerText.de", is("Ihre Praxis\nmitten in der Stadt"));
+
+            this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true,
+                    "stickyHeader", true, "footer", "columns")).then().statusCode(200).body("stickyHeader", is(true)).body("footer", is("columns"));
+            final String page = this.read("404.html");
+            assertThat(page).contains("cayu-header-sticky\">").contains("<footer class=\"cayu-footer cayu-footer--columns\">")
+                    .contains("Ihre Praxis\nmitten in der Stadt").contains(">Kontakt</h2>").contains("Fußzeilenweg 1")
+                    .contains("12345 Fußzeilenstadt").contains("href=\"tel:030123456\"").contains(">Öffnungszeiten</h2>")
+                    .contains("<time>08:00</time>–<time>12:00</time>");
+            assertThat(this.read("assets/theme.css")).contains(".cayu-header-sticky:not(.cayu-nav-side) .cayu-header {");
+
+            // simple again: only the links
+            this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                    .then().statusCode(200).body("stickyHeader", is(false)).body("footer", is("simple"));
+            assertThat(this.read("404.html")).doesNotContain("cayu-header-sticky").doesNotContain("Fußzeilenweg 1");
+            this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "footer", "big"))
+                    .then().statusCode(400);
+        } finally {
+            given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+        }
+    }
+
+    @Test
     void backgroundIsAClassOfThePagesWithItsSurfacesInThePalette() throws IOException {
         this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "background", "white"))
                 .then().statusCode(200).body("background", is("white"));

@@ -12,6 +12,7 @@ const SCHEMES = ['calm', 'vivid', 'brand'];
 const BACKGROUNDS = ['tinted', 'white', 'colored'];
 const CORNERS = ['rounded', 'soft', 'square'];
 const PORTRAITS = ['theme', 'round', 'rounded', 'square'];
+const FOOTERS = ['simple', 'columns'];
 const FONTS = ['roboto', 'atkinson', 'inter', 'nunito', 'barlow', 'source', 'elegant', 'system'];
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
 const CUSTOM_START = '#6750a4';
@@ -290,6 +291,25 @@ class DesignPage extends BaseElement {
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.nav.${nav}`)}</span>
                                 <span class="cayu-choice__hint">${get(`design.navHint.${nav}`)}</span>`)}
+                        </div>
+                        <label class="pf-checkbox">
+                            <input class="pf-checkbox__input" type="checkbox" .checked="${design.stickyHeader}"
+                                aria-describedby="cayu-design-sticky-hint" @change="${(e) => this._change('stickyHeader', e.target.checked)}">
+                            <span class="pf-checkbox__box" aria-hidden="true"></span>
+                            <span class="pf-checkbox__label">${get('design.stickyHeader')}</span>
+                        </label>
+                        <span class="pf-field__hint" id="cayu-design-sticky-hint">${get('design.stickyHeaderHint')}</span>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group">
+                        <legend class="pf-section__title">${get('design.footer')}</legend>
+                        <div class="cayu-choices">
+                            ${this._radios('footer', FOOTERS, design.footer ?? 'simple', (footer) => html`
+                                <span class="cayu-footer-sketch cayu-footer-sketch--${footer}" aria-hidden="true">
+                                    <span></span><span></span><span></span>
+                                </span>
+                                <span class="cayu-choice__label">${get(`design.footers.${footer}.name`)}</span>
+                                <span class="cayu-choice__hint">${get(`design.footers.${footer}.description`)}</span>`)}
                         </div>
                     </fieldset>
 

@@ -25,6 +25,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -97,7 +99,15 @@ public class SiteSettingsService {
         value.put("defaultLanguage", dto.defaultLanguage());
         value.set("languages", this.objectMapper.valueToTree(languages));
         value.set("easyLanguages", this.objectMapper.valueToTree(easy));
-        final Uni<SiteSetting> saved = this.save(SITE, value);
+        // the footer text is typed in the footer — a save without it (the settings page) keeps the one there is
+        final Uni<SiteSetting> saved = this.siteSettingRepository.findById(SITE).flatMap(existing -> {
+            final JsonNode footerText = dto.footerText() != null ? this.footerText(dto.footerText())
+                    : existing != null ? existing.getValue().get("footerText") : null;
+            if (footerText != null) {
+                value.set("footerText", footerText);
+            }
+            return this.save(SITE, value);
+        });
         return saved
                 .invoke(() -> Log.infof("site settings saved: languages %s, easy language %s", languages, easy))
                 .map(this::toSiteDto);
@@ -151,7 +161,8 @@ public class SiteSettingsService {
                 given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
                 given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME, customColor, palettes,
                 given.background() != null ? given.background() : DesignDto.DEFAULT.background(), accentColor,
-                given.portraits() != null ? given.portraits() : DesignDto.DEFAULT.portraits());
+                given.portraits() != null ? given.portraits() : DesignDto.DEFAULT.portraits(), given.stickyHeader(),
+                given.footer() != null ? given.footer() : DesignDto.DEFAULT.footer());
         if (!custom && !paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
         }
@@ -192,7 +203,9 @@ public class SiteSettingsService {
                         ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme(),
                 customColor, customPalettes,
                 this.choice(value, "background", "^(tinted|white|colored)$", fallback.background()), accentColor,
-                this.choice(value, "portraits", "^(theme|round|rounded|square)$", fallback.portraits()));
+                this.choice(value, "portraits", "^(theme|round|rounded|square)$", fallback.portraits()),
+                value.path("stickyHeader").asBoolean(fallback.stickyHeader()),
+                this.choice(value, "footer", "^(simple|columns)$", fallback.footer()));
     }
 
     private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {
@@ -276,8 +289,23 @@ public class SiteSettingsService {
         final SiteLanguages languages = this.toLanguages(setting);
         final JsonNode value = setting != null ? setting.getValue() : null;
         final String name = value != null && value.hasNonNull("name") ? value.get("name").asText() : FALLBACK_NAME;
+        final Map<String, String> footerText = new LinkedHashMap<>();
+        if (value != null) {
+            value.path("footerText").properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asText()));
+        }
         return new SiteSettingsDto(name, languages.defaultLanguage(), languages.languages(),
-                languages.languages().stream().filter(languages.easyLanguages()::contains).toList());
+                languages.languages().stream().filter(languages.easyLanguages()::contains).toList(), footerText);
+    }
+
+    /** The footer text per view: one line or a few, plain text (stripped; empty ones left out). */
+    private JsonNode footerText(final Map<String, String> given) {
+        final ObjectNode texts = this.objectMapper.createObjectNode();
+        given.forEach((view, text) -> {
+            if (text != null && !text.isBlank()) {
+                texts.put(view, text.strip());
+            }
+        });
+        return texts;
     }
 
     private UUID homePageId(final SiteSetting setting) {

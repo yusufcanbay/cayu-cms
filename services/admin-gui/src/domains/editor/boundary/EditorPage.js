@@ -202,6 +202,7 @@ class EditorPage extends BaseElement {
             onPageField: (name, value) => this._onPageField(name, value),
             onPageDate: (iso) => this._onPageDate(iso),
             onSiteName: (name) => this._onSiteName(name),
+            onSiteFooterText: (text) => this._onSiteFooterText(text),
             onMenuLabel: (menu, text) => this._onMenuLabel(menu, text),
             onLink: (current) => linkDialog(current),
             pageId: this.pageId,
@@ -244,6 +245,21 @@ class EditorPage extends BaseElement {
         this._siteTimer = setTimeout(async () => {
             try {
                 const saved = await saveSite({ ...this.state.site, name });
+                this._set({ site: saved, error: null });
+            } catch (err) {
+                this._set({ error: this._errorText(err) });
+            }
+        }, 600);
+    }
+
+    /** The short text of the footer typed in the footer: for this language view, saved a moment after typing stops. */
+    _onSiteFooterText(text) {
+        const view = this.state.view;
+        clearTimeout(this._footerTimer);
+        this._footerTimer = setTimeout(async () => {
+            try {
+                const footerText = { ...this.state.site.footerText, [view]: text.slice(0, 500) };
+                const saved = await saveSite({ ...this.state.site, footerText });
                 this._set({ site: saved, error: null });
             } catch (err) {
                 this._set({ error: this._errorText(err) });

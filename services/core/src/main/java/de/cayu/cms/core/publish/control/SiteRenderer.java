@@ -54,6 +54,8 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Comparator;
+import java.util.stream.StreamSupport;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -434,6 +436,7 @@ public class SiteRenderer {
                 .data("nav", model.design().nav())
                 .data("surface", model.design().background() != null ? model.design().background() : "tinted")
                 .data("portraits", model.design().portraits() != null ? model.design().portraits() : "theme")
+                .data("stickyHeader", model.design().stickyHeader())
                 .data("showName", model.design().showName() || logo == null)
                 .data("logo", logo == null ? null : Map.of(
                         "src", this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
@@ -444,9 +447,61 @@ public class SiteRenderer {
                 .data("homeHref", model.homeHrefs().getOrDefault(view, "/"))
                 .data("currentPath", currentPath)
                 .data("mainMenu", model.mainMenus().getOrDefault(view, List.of()))
-                .data("footerMenu", model.footerMenus().getOrDefault(view, List.of()));
+                .data("footerMenu", model.footerMenus().getOrDefault(view, List.of()))
+                .data("footerColumns", "columns".equals(model.design().footer()))
+                .data("footerText", model.footerTexts().get(view))
+                .data("footerContact", this.footerContact(model, view))
+                .data("footerHours", this.footerHours(model, view));
         instance.setLocale(Locale.forLanguageTag(language));
         return instance;
+    }
+
+    /**
+     * The footer with columns shows contact and opening hours of the website — nothing typed twice: those of the first
+     * contact box and the first opening hours on its pages (the home page first). Null / empty when there is none.
+     */
+    private Map<String, String> footerContact(final SiteModel model, final String view) {
+        final JsonNode data = this.firstBlock(model, view, "contact-box");
+        if (data == null) {
+            return null;
+        }
+        // every field there (empty when not given) — the template asks for each
+        final Map<String, String> contact = new LinkedHashMap<>();
+        for (final String field : List.of("name", "street", "postalCode", "city", "phone", "email")) {
+            final String value = data.path(field).asText("").strip();
+            contact.put(field, value.contains("[[") ? "" : value);
+        }
+        return contact.values().stream().allMatch(String::isEmpty) ? null : contact;
+    }
+
+    private List<Map<String, String>> footerHours(final SiteModel model, final String view) {
+        final JsonNode data = this.firstBlock(model, view, "opening-hours");
+        final List<Map<String, String>> days = new ArrayList<>();
+        if (data == null) {
+            return days;
+        }
+        for (final JsonNode entry : data.path("days")) {
+            final Map<String, String> day = new LinkedHashMap<>();
+            for (final String field : List.of("day", "from", "to", "from2", "to2")) {
+                day.put(field, entry.path(field).asText(""));
+            }
+            if (!day.get("day").isEmpty() && !day.get("from").isEmpty() && !day.get("to").isEmpty()) {
+                days.add(day);
+            }
+        }
+        return days;
+    }
+
+    /** The data of the first block of a type on the pages of this view — the home page first, then by address. */
+    private JsonNode firstBlock(final SiteModel model, final String view, final String type) {
+        final String home = model.homeHrefs().get(view);
+        return model.pages().stream()
+                .filter(page -> page.view().equals(view))
+                .sorted(Comparator.comparing((PageView page) -> !page.path().equals(home)).thenComparing(PageView::path))
+                .flatMap(page -> StreamSupport.stream(page.blocks().spliterator(), false))
+                .filter(block -> type.equals(block.path("type").asText()))
+                .map(block -> block.path("data"))
+                .findFirst().orElse(null);
     }
 
     /** A hero at the top carries the page's h1 — the layout then leaves out its own title (only one h1). */

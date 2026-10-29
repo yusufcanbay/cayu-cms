@@ -218,7 +218,24 @@ public class SiteModelLoader {
                 this.siteSettingsService.toDesign(settings.design()),
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
-                this.postsPerView(views));
+                this.postsPerView(views), this.footerTexts(site, languages));
+    }
+
+    /** The footer text of each view — the easy-language view falls back to its language. */
+    private Map<String, String> footerTexts(final SiteSetting site, final SiteLanguages languages) {
+        final Map<String, String> texts = new LinkedHashMap<>();
+        final JsonNode given = site == null ? null : site.getValue().get("footerText");
+        if (given == null) {
+            return texts;
+        }
+        for (final String view : languages.views()) {
+            final String text = this.text(given, view);
+            final String fallback = this.text(given, Languages.base(view));
+            if (text != null || fallback != null) {
+                texts.put(view, text != null ? text : fallback);
+            }
+        }
+        return texts;
     }
 
     /** Published posts per view, newest first (post date, then time of publishing). */

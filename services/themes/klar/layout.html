@@ -23,7 +23,7 @@
 <script src="{assetBase}{script}?v={assetVersion}" defer></script>
 {/for}
 </head>
-<body class="cayu-body cayu-nav-{nav} cayu-surface-{surface}{#if portraits != 'theme'} cayu-portraits-{portraits}{/if}">
+<body class="cayu-body cayu-nav-{nav} cayu-surface-{surface}{#if portraits != 'theme'} cayu-portraits-{portraits}{/if}{#if stickyHeader} cayu-header-sticky{/if}">
 <a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
 <header class="cayu-header">
   <div class="cayu-container cayu-header__inner">
@@ -166,10 +166,53 @@
 {/for}
 {/if}
 </main>
-<footer class="cayu-footer">
-  <div class="cayu-container">
+<footer class="cayu-footer{#if footerColumns} cayu-footer--columns{/if}">
+  <div class="cayu-container{#if footerColumns} cayu-footer__columns{/if}">
+{#if footerColumns}
+{! name with a short text (typed right here in the editor), contact and opening hours as on the website's pages !}
+    <div class="cayu-footer__column">
+      <p class="cayu-footer__name">{siteName}</p>
+{#if footerText || edit.active}
+      <p class="cayu-footer__text"{edit.site('footerText')}>{footerText.or('')}</p>
+{/if}
+    </div>
+{#if footerContact}
+    <div class="cayu-footer__column">
+      <h2 class="cayu-footer__heading">{site:footerContact}</h2>
+      <address class="cayu-contact">
+{#if footerContact.street}
+        <span>{footerContact.street}</span>
+{/if}
+{#if footerContact.postalCode || footerContact.city}
+        <span>{footerContact.postalCode.or('')} {footerContact.city.or('')}</span>
+{/if}
+{#if footerContact.phone}
+        <span>{site:phone}: <a href="{footerContact.phone.telHref}">{footerContact.phone}</a></span>
+{/if}
+{#if footerContact.email}
+        <span>{site:email}: <a href="mailto:{footerContact.email}">{footerContact.email}</a></span>
+{/if}
+      </address>
+    </div>
+{/if}
+{#if footerHours}
+    <div class="cayu-footer__column">
+      <h2 class="cayu-footer__heading">{site:footerHours}</h2>
+      <table class="cayu-hours cayu-footer__hours">
+        <tbody>
+{#for entry in footerHours}
+          <tr>
+            <th scope="row">{#when entry.day}{#is 'mon'}{site:mon}{#is 'tue'}{site:tue}{#is 'wed'}{site:wed}{#is 'thu'}{site:thu}{#is 'fri'}{site:fri}{#is 'sat'}{site:sat}{#is 'sun'}{site:sun}{/when}</th>
+            <td><time>{entry.from}</time>–<time>{entry.to}</time>{#if entry.from2 && entry.to2}, <time>{entry.from2}</time>–<time>{entry.to2}</time>{/if}</td>
+          </tr>
+{/for}
+        </tbody>
+      </table>
+    </div>
+{/if}
+{/if}
 {#if footerMenu}
-    <nav aria-label="{site:footerMenu}"{edit.menu('FOOTER')}>
+    <nav class="cayu-footer__column" aria-label="{site:footerMenu}"{edit.menu('FOOTER')}>
       <ul class="cayu-footer__list">
 {#for link in footerMenu}
         <li><a class="cayu-footer__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a></li>

@@ -246,7 +246,8 @@ export default {
                 add: 'Add a picture', removeTitle: 'Remove the picture?', removeText: 'The picture is taken out of the gallery — it stays in the media library.' },
             removeConfirm: 'Remove',
         },
-        site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page' },
+        site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page',
+            footerText: 'Short text in the footer — applies to every page of this language', footerTextPlaceholder: 'Short text, e.g. what you offer' },
         item: {
             edit:   'Edit {{name}}',
             add:    { days: 'Add a day' },
@@ -896,6 +897,13 @@ export default {
         navigation:  'Navigation',
         nav:         { top: 'Top', centered: 'Top centred', side: 'Side, left', hamburger: 'Always menu button' },
         navHint:     { top: 'Logo left, menu right', centered: 'Logo centred, menu below', side: 'Menu as a column (large screens)', hamburger: 'Menu behind a button, also on computers' },
+        stickyHeader: 'Header stays at the top while scrolling',
+        stickyHeaderHint: 'The menu is always at hand — on large screens only, so nothing is hidden on phones.',
+        footer:      'Footer',
+        footers: {
+            simple:  { name: 'Simple', description: 'Only the links (legal notice, privacy …)' },
+            columns: { name: 'Columns', description: 'Name with a short text, contact and opening hours from your pages, the links' },
+        },
         corners:     'Corners',
         cornerOptions: { rounded: 'Round', soft: 'Slightly rounded', square: 'Square' },
         portraits:   'Photos of people',

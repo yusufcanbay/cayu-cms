@@ -46,7 +46,9 @@ Stand: 2026-10-24
 - [x] Menü + Footer (Oberfläche)
 - [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
 - [x] Design-Einstellungen: 14 geprüfte Farbpaletten, 4 Navigations-Varianten, Ecken, Schrift, Logo
-- [ ] Fußzeilen-Varianten (einfach / mehrspaltig mit Fußzeilen-Text pro Sprache)
+- [x] Fußzeilen-Varianten (einfach / mehrspaltig mit Fußzeilen-Text pro Sprache, Kontakt und Öffnungszeiten von den Seiten)
+- [x] Mitlaufender Kopf (nur große Bildschirme)
+- [x] Fünf weitere Stile: Elegant, Frisch, Klassisch, Minimal, Freundlich
 - [ ] Weitere lokale Schriften (OFL) zur Auswahl
 
 ## Phase 3 — Sicherheit & Betrieb

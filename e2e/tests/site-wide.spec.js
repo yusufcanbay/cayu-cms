@@ -410,7 +410,8 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
             // every colour mood: calm (M3 Tonal Spot), vivid (M3 Vibrant), brand (M3 Fidelity)
             for (const scheme of SCHEMES) {
                 for (const color of PALETTES) {
-                    await saveDesign({ ...before, theme, color, scheme });
+                    // the footer with columns too: contact and opening hours of the demo, in every theme and palette
+                    await saveDesign({ ...before, theme, color, scheme, footer: 'columns', stickyHeader: true });
                     await page.goto(setup.path);
                     await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
                     primaries.add(await page.evaluate(() => ['primary', 'secondary-container', 'tertiary-container']

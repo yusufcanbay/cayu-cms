@@ -130,7 +130,7 @@ public class SiteTemplatePreview {
             final String name = example.getOrDefault(TemplateContent.BASICS.getFirst(), template.path("name").asText(key));
             return new SiteModel(0, design.theme(), name, language, pages, Map.of(language, paths.home(language)),
                     Map.of(language, this.menu(template, Menu.MAIN, pagePaths)), Map.of(language, this.menu(template, Menu.FOOTER, pagePaths)),
-                    this.media(key, template, language), design, this.forms(template, language), this.posts(pages, language));
+                    this.media(key, template, language), design, this.forms(template, language), this.posts(pages, language), Map.of());
         });
     }
 

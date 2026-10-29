@@ -345,6 +345,16 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   zeichnet es ohne Bearbeiten-Markierungen. Der Admin zeigt es als `srcdoc`-Rahmen; Links auf Seiten der Vorlage
   öffnen diese im Rahmen, alle anderen Links und Formulare bleiben stehen. Breite: Computer oder Handy (390 px).
 
+### Kopf und Fußzeile (Design)
+
+- **Mitlaufender Kopf** (`design.stickyHeader`): Klasse `cayu-header-sticky` am `<body>`; der Kopf bleibt nur ab 64rem
+  Breite und 40rem Höhe oben (auf dem Handy würde er zu viel verdecken), nie bei der seitlichen Navigation.
+  `scroll-padding-top`, damit Sprungziele und Fokus nicht unter ihm liegen (WCAG 2.4.11).
+- **Fußzeile** (`design.footer`): `simple` (die Links) oder `columns`: Name mit kurzem Text (`site.footerText` je
+  Sprachansicht, im Editor direkt in der Fußzeile getippt; die Einstellungsseite speichert ohne ihn, er bleibt),
+  Kontakt und Öffnungszeiten aus der ersten Kontakt-Box bzw. den ersten Öffnungszeiten der Website (Startseite
+  zuerst — nichts doppelt eintippen), die Links des Fußzeilen-Menüs.
+
 ### Medien (`media`)
 
 - `POST /api/admin/media` (multipart `file`). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF (bis 50 MB),

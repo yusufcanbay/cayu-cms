@@ -224,4 +224,11 @@ public interface SiteMessages {
 
     @Message
     String exampleEmail();
+
+    /** Headings of the footer with columns. */
+    @Message
+    String footerContact();
+
+    @Message
+    String footerHours();
 }

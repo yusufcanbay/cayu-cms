@@ -50,7 +50,7 @@ class MenuAdminResourceTest {
                 .body("[0].pageId", is(pageId))
                 .body("[1].url", is("https://example.org"));
         final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/menu-impressum/index.html"));
-        assertThat(html).contains("<nav aria-label=\"Fußzeile\">").contains(">Impressum</a>").contains(">Verband</a>");
+        assertThat(html).contains("aria-label=\"Fußzeile\">").contains(">Impressum</a>").contains(">Verband</a>");
     }
 
     @Test
