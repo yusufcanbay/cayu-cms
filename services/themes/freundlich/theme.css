@@ -33,11 +33,12 @@
     border-color: var(--md-sys-color-on-secondary-container);
 }
 
-/* the current page: the strong main colour on the soft header */
+/* the current page: a light pill with text in the main colour on the soft header — a button in the menu stays the
+   filled one, so the two never look alike */
 .cayu-header .cayu-nav__link[aria-current="page"],
 .cayu-header .cayu-nav__link--section {
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-primary);
 }
 
 .cayu-header .cayu-nav__mobile-list,
