@@ -86,7 +86,7 @@ class SiteTemplatesPage extends BaseElement {
                     </div>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-description">${get('siteTemplates.collection.description')}</label>
-                        <textarea class="pf-input" id="cayu-stp-description" rows="2" maxlength="300"
+                        <textarea class="pf-input pf-input--textarea" id="cayu-stp-description" rows="4" maxlength="300"
                             .value="${form.description}" @input="${(e) => { form.description = e.target.value; }}"></textarea>
                     </div>
                     <div class="pf-section__actions">
