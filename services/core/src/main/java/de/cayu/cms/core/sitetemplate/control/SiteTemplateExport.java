@@ -53,6 +53,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -98,6 +99,9 @@ public class SiteTemplateExport {
     SiteTemplates siteTemplates;
 
     @Inject
+    CurrentTemplate currentTemplate;
+
+    @Inject
     ObjectMapper objectMapper;
 
     /** Everything the template is made of, loaded in one session. */
@@ -109,17 +113,34 @@ public class SiteTemplateExport {
     private record Made(JsonNode template, Map<String, UUID> photos) {
     }
 
-    /** Saves the website as an own template; its key. */
+    /** Saves the website as a new own template — the website then belongs to it; its key. */
     public Uni<String> save(final String name, final String description) {
+        return this.kept(name, description, null, made -> this.siteTemplates.save(made.template(), this.photos(made)))
+                .invoke(key -> Log.infof("website saved as site template %s", key));
+    }
+
+    /** Brings the own template up to date with the website as it is now. */
+    public Uni<String> update(final String key, final String name, final String description) {
+        final String created = this.siteTemplates.find(key).map(template -> template.path("created").asText(null)).orElse(null);
+        return this.kept(name, description, created, made -> {
+            this.siteTemplates.replace(key, made.template(), this.photos(made));
+            return key;
+        }).invoke(updated -> Log.infof("site template %s updated from the website", updated));
+    }
+
+    /**
+     * Loads the website, makes the template, writes it on a worker thread (the files), then back on the context, where
+     * the website is noted as belonging to it.
+     */
+    private Uni<String> kept(final String name, final String description, final String created, final Function<Made, String> write) {
         final Context context = Vertx.currentContext();
         final Uni<Website> website = Panache.withSession(this::load);
-        // the files are read and written on a worker thread, then back on the context (the log needs the session)
         return website
-                .map(loaded -> this.made(loaded, name, description))
+                .map(loaded -> this.made(loaded, name, description, created))
                 .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(this::written)
+                .map(write)
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
-                .invoke(key -> Log.infof("website saved as site template %s", key));
+                .call(key -> Panache.withTransaction(() -> this.currentTemplate.remember(key)));
     }
 
     private Uni<Website> load() {
@@ -136,7 +157,8 @@ public class SiteTemplateExport {
                                                                                 footer, forms, media)))))))));
     }
 
-    private String written(final Made made) {
+    /** The photos of the template from the media (file name → bytes). */
+    private Map<String, byte[]> photos(final Made made) {
         final Map<String, byte[]> photos = new LinkedHashMap<>();
         made.photos().forEach((file, id) -> {
             final Optional<Path> stored = this.mediaStorage.file(id, null);
@@ -149,10 +171,10 @@ public class SiteTemplateExport {
                 throw new UncheckedIOException(e);
             }
         });
-        return this.siteTemplates.save(made.template(), photos);
+        return photos;
     }
 
-    private Made made(final Website website, final String name, final String description) {
+    private Made made(final Website website, final String name, final String description, final String created) {
         final String language = website.site().defaultLanguage();
         final List<Page> pages = this.ordered(website, language);
         if (pages.isEmpty()) {
@@ -180,7 +202,10 @@ public class SiteTemplateExport {
         template.put("name", name.strip());
         template.put("description", description == null ? "" : description.strip());
         template.put("language", language);
-        template.put("created", Instant.now().toString());
+        template.put("created", created != null ? created : Instant.now().toString());
+        if (created != null) {
+            template.put("updated", Instant.now().toString());
+        }
         final ArrayNode pageList = this.objectMapper.createArrayNode();
         for (final Page page : pages) {
             final ObjectNode entry = this.page(page, pageKeys.get(page.getId()), language, refs);

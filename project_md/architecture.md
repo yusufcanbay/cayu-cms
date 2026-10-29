@@ -319,6 +319,9 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   Hauptsprache, ohne Leichte-Sprache-Blöcke, Logo, weitere Formular-Ziele und von Hand gewählte Beiträge. Name,
   Adresse, Telefon, E-Mail (Website-Name + erste Kontakt-Box) werden wieder zu `[[…]]`, ihr bisheriger Wert wird
   `example`. Impressum/Datenschutz an der Adresse erkannt (`impressum`, `datenschutz`, `imprint`, `privacy` …).
+- **Zugehörige Vorlage** (Einstellung `siteTemplate = {"key"}`): als sie gespeichert oder aus ihr entstanden (eigene
+  Vorlage). Dann bietet „Speichern“ an, sie zu aktualisieren (`PUT …/{key}`: neue Fassung daneben geschrieben, dann
+  getauscht) oder eine neue anzulegen. `GET /api/admin/site-templates` liefert sie als `current`.
 - **Vorschau** (`GET …/{key}/preview/pages`, `…/preview?path=/team/`, `…/preview/assets/…`, `…/preview/media/<key>/…`):
   `SiteTemplatePreview` baut aus der Vorlage ein `SiteModel` im Speicher (nichts wird angelegt), `SiteRenderer`
   zeichnet es ohne Bearbeiten-Markierungen. Der Admin zeigt es als `srcdoc`-Rahmen; Links auf Seiten der Vorlage

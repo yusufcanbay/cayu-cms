@@ -121,9 +121,43 @@ public class SiteTemplates {
      */
     public String save(final JsonNode template, final Map<String, byte[]> photos) {
         final String key = UuidCreator.getTimeOrderedEpoch().toString();
-        final Path directory = this.ownDirectory();
-        final Path temporary = directory.resolve("." + key);
+        final Path written = this.written(key, template, photos);
         try {
+            Files.move(written, this.ownDirectory().resolve(key), StandardCopyOption.ATOMIC_MOVE);
+        } catch (final IOException e) {
+            this.deleteDirectory(written);
+            throw new UncheckedIOException(e);
+        }
+        return key;
+    }
+
+    /**
+     * Brings an own template up to date — the new one written beside first, then swapped with the old one, so the
+     * template is always whole. Blocking: call on a worker thread.
+     */
+    public void replace(final String key, final JsonNode template, final Map<String, byte[]> photos) {
+        if (!this.isOwn(key)) {
+            throw new IllegalArgumentException("not an own template: " + key);
+        }
+        final Path written = this.written(key, template, photos);
+        final Path current = this.ownDirectory().resolve(key);
+        final Path old = this.ownDirectory().resolve("." + key + "-old");
+        try {
+            this.deleteDirectory(old);
+            Files.move(current, old, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(written, current, StandardCopyOption.ATOMIC_MOVE);
+        } catch (final IOException e) {
+            this.deleteDirectory(written);
+            throw new UncheckedIOException(e);
+        }
+        this.deleteDirectory(old);
+    }
+
+    /** The template and its photos in a hidden directory beside the others. */
+    private Path written(final String key, final JsonNode template, final Map<String, byte[]> photos) {
+        final Path temporary = this.ownDirectory().resolve("." + key + "-new");
+        try {
+            this.deleteDirectory(temporary);
             Files.createDirectories(temporary);
             for (final Map.Entry<String, byte[]> photo : photos.entrySet()) {
                 if (!FILE.matcher(photo.getKey()).matches()) {
@@ -132,12 +166,14 @@ public class SiteTemplates {
                 Files.write(temporary.resolve(photo.getKey()), photo.getValue());
             }
             this.objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporary.resolve(SITE).toFile(), template);
-            Files.move(temporary, directory.resolve(key), StandardCopyOption.ATOMIC_MOVE);
+            return temporary;
         } catch (final IOException e) {
             this.deleteDirectory(temporary);
             throw new UncheckedIOException(e);
+        } catch (final RuntimeException e) {
+            this.deleteDirectory(temporary);
+            throw e;
         }
-        return key;
     }
 
     /** Removes an own template; false if there is none of that key. Blocking: call on a worker thread. */

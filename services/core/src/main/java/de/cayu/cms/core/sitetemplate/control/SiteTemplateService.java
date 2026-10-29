@@ -75,6 +75,9 @@ public class SiteTemplateService {
     @Inject
     SiteLaunch siteLaunch;
 
+    @Inject
+    CurrentTemplate currentTemplate;
+
     /** What came of it: the pages, and those that stay offline until their {@code [[…]]} are filled in. */
     public record Applied(int pages, List<String> toFillIn) {
     }
@@ -133,6 +136,8 @@ public class SiteTemplateService {
                 .chain(() -> this.siteSettingsService.saveSite(new SiteSettingsDto(basics.name().strip(), language, site.languages(), site.easyLanguages())))
                 .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path("design"))))
                 .chain(() -> this.siteLaunch.waitFor(legal))
+                // an own template: saving the website later can bring it up to date
+                .chain(() -> this.currentTemplate.remember(this.siteTemplates.isOwn(key) ? key : null))
                 .map(ignored -> new Applied(pages.size(), toFillIn));
     }
 

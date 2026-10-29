@@ -52,6 +52,7 @@ export function importWordPress(file) {
 export const loadSiteTemplates  = ()            => get('/api/admin/site-templates').then(r => r.data);
 /** The website as it is now, kept as an own template { name, description }. */
 export const saveSiteTemplate   = (template)    => post('/api/admin/site-templates', template).then(r => r.data);
+export const updateSiteTemplate = (key, template) => put(`/api/admin/site-templates/${key}`, template).then(r => r.data);
 export const deleteSiteTemplate = (key)         => remove(`/api/admin/site-templates/${key}`);
 /** A template before it is applied: its pages [{ path, title }], one page as HTML. */
 export const loadTemplatePages  = (key)         => get(`/api/admin/site-templates/${key}/preview/pages`).then(r => r.data);

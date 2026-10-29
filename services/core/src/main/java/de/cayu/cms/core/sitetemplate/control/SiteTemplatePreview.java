@@ -83,6 +83,11 @@ public class SiteTemplatePreview {
         return this.siteTemplates.find(key).map(template -> this.templateContent.design(template.path("design")));
     }
 
+    /** After a template was brought up to date or deleted: its photos may be others now. */
+    public void forget(final String key) {
+        this.sizes.keySet().removeIf(file -> file.startsWith(key + "/"));
+    }
+
     /** A photo of the template by its key in the template ({@code hero}), with its file name. */
     public Optional<Photo> photo(final String key, final String mediaKey) {
         return this.siteTemplates.find(key).flatMap(template -> {

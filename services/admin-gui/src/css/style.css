@@ -2485,6 +2485,12 @@ cayu-sidebar {
     gap: var(--pf-space-2);
 }
 
+.cayu-site-templates__current {
+    margin: 0;
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-primary);
+}
+
 .cayu-site-templates__save {
     display: flex;
     flex-direction: column;

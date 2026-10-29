@@ -188,8 +188,15 @@ class SiteTemplateTest {
         final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis modern", "description", "Mit Team und Terminanfrage"))
                 .when().post("/api/admin/site-templates").then().statusCode(200)
                 .body("own", is(true)).body("name", is("Praxis modern")).body("photo", is(true)).extract().path("key");
-        given().when().get("/api/admin/site-templates").then().body("templates.key", hasItem(key));
+        // the website now belongs to it: saving again can bring it up to date
+        given().when().get("/api/admin/site-templates").then().body("templates.key", hasItem(key)).body("current", is(key));
         given().when().get("/api/admin/site-templates/" + key + "/photo").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(Map.of("name", "Praxis modern", "description", "Jetzt mit neuer Beschreibung"))
+                .when().put("/api/admin/site-templates/" + key).then().statusCode(200)
+                .body("key", is(key)).body("description", is("Jetzt mit neuer Beschreibung"));
+        given().when().get("/api/admin/site-templates").then().body("templates.findAll { it.own }.size()", is(1));
+        given().contentType(ContentType.JSON).body(Map.of("name", "Nicht da"))
+                .when().put("/api/admin/site-templates/praxis").then().statusCode(404);
 
         // the details of this website went back to their [[…]] — only the example to show it with keeps them
         final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
@@ -207,6 +214,7 @@ class SiteTemplateTest {
         // legal notice and privacy policy found again: nothing online before they are checked
         given().when().get("/api/admin/site-templates/launch").then().body("pending", is(true))
                 .body("legal.title", is(List.of("Impressum", "Datenschutz")));
+        given().when().get("/api/admin/site-templates").then().body("current", is(key));
         given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Mond"));
         given().when().get("/api/admin/settings/design").then().body("font", is("atkinson"));
         given().when().get("/api/admin/menus/MAIN").then().body("labels.de", is(List.of("Start", "Leistungen", "Team", "Kontakt")));
@@ -218,7 +226,7 @@ class SiteTemplateTest {
 
         given().when().delete("/api/admin/site-templates/praxis").then().statusCode(404);
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
-        given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem(key)));
+        given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem(key))).body("current", is((Object) null));
         this.emptied();
     }
 }

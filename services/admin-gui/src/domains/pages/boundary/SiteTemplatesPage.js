@@ -4,17 +4,18 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { icon } from '../../../shared/icons.js';
-import { deleteSiteTemplate, loadSiteTemplates, saveSiteTemplate, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+import { deleteSiteTemplate, loadSiteTemplates, saveSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
 
 /**
  * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
  * before it is chosen. The website as it is now can be kept as a template of its own (e.g. to show it to the next
- * customer). Admins only.
+ * customer); a website that belongs to one of them (saved as it or made from it) can bring it up to date instead.
+ * Admins only.
  */
 class SiteTemplatesPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, templates: [], empty: true, form: { name: '', description: '' }, saving: false,
+        this.state = { loading: true, templates: [], empty: true, current: null, form: { name: '', description: '' }, saving: false,
             message: null, error: null };
     }
 
@@ -30,20 +31,34 @@ class SiteTemplatesPage extends BaseElement {
 
     async _load() {
         try {
-            const { available, templates } = await loadSiteTemplates();
-            this._set({ loading: false, templates, empty: available });
+            const { available, templates, current } = await loadSiteTemplates();
+            const own = templates.find(template => template.key === current) ?? null;
+            // the template the website belongs to: its name and description to start from
+            const form = own && !this.state.form.name ? { name: own.name, description: own.description ?? '' } : this.state.form;
+            this._set({ loading: false, templates, empty: available, current: own, form });
         } catch {
             this._set({ loading: false, error: get('errors.load') });
         }
     }
 
-    async _save(e) {
+    /** {@code asNew}: one more template; otherwise the one the website belongs to is brought up to date. */
+    async _save(e, asNew) {
         e.preventDefault();
-        const { form } = this.state;
+        const { form, current } = this.state;
+        const update = current && !asNew;
+        if (update && !await confirmDialog({
+            title: get('siteTemplates.collection.updateTitle'),
+            text: get('siteTemplates.collection.updateText', { name: current.name }),
+            confirmLabel: get('siteTemplates.collection.update', { name: current.name }),
+        })) {
+            return;
+        }
+        const template = { name: form.name.trim(), description: form.description.trim() };
         this._set({ saving: true, message: null, error: null });
         try {
-            const saved = await saveSiteTemplate({ name: form.name.trim(), description: form.description.trim() });
-            this._set({ saving: false, form: { name: '', description: '' }, message: get('siteTemplates.collection.saved', { name: saved.name }) });
+            const saved = update ? await updateSiteTemplate(current.key, template) : await saveSiteTemplate(template);
+            const done = update ? 'siteTemplates.collection.updated' : 'siteTemplates.collection.saved';
+            this._set({ saving: false, message: get(done, { name: saved.name }) });
             await this._load();
         } catch (err) {
             const code = errorCode(err);
@@ -72,11 +87,12 @@ class SiteTemplatesPage extends BaseElement {
     }
 
     _saveForm() {
-        const { form, saving, empty } = this.state;
+        const { form, saving, empty, current } = this.state;
         return html`
-            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(e) => this._save(e)}">
+            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(e) => this._save(e, false)}">
                 <h2 class="pf-section__title" id="cayu-stp-save">${get('siteTemplates.collection.saveTitle')}</h2>
                 <p class="pf-section__subtitle">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
+                ${current && !empty ? html`<p class="cayu-site-templates__current">${get('siteTemplates.collection.belongsTo', { name: current.name })}</p>` : ''}
                 ${empty ? '' : html`
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-name">${get('siteTemplates.collection.name')}</label>
@@ -90,8 +106,13 @@ class SiteTemplatesPage extends BaseElement {
                             .value="${form.description}" @input="${(e) => { form.description = e.target.value; }}"></textarea>
                     </div>
                     <div class="pf-section__actions">
-                        <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">
-                            ${get(saving ? 'siteTemplates.collection.saving' : 'siteTemplates.collection.save')}</button>
+                        ${current ? html`
+                            <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${saving}"
+                                @click="${(e) => this._save(e, true)}">${get('siteTemplates.collection.saveNew')}</button>
+                            <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">
+                                ${get(saving ? 'siteTemplates.collection.saving' : 'siteTemplates.collection.update', { name: current.name })}</button>` : html`
+                            <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">
+                                ${get(saving ? 'siteTemplates.collection.saving' : 'siteTemplates.collection.save')}</button>`}
                     </div>`}
             </form>`;
     }

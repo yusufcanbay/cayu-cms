@@ -9,6 +9,7 @@ import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplateExport;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplatePreview;
@@ -29,6 +30,7 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -36,6 +38,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -77,17 +80,30 @@ public class SiteTemplateAdminResource {
     @Inject
     AuditService auditService;
 
+    @Inject
+    CurrentTemplate currentTemplate;
+
     /** A template on its tile: own ones bring their name and description (the built-in ones are in the admin's texts). */
     public record TemplateDto(String key, boolean own, String name, String description, boolean photo) {
     }
 
-    /** The templates and whether one can still be applied (no page yet). */
+    /**
+     * The templates, whether one can still be applied (no page yet) and {@code current}: the own template the website
+     * belongs to (saved as it or made from it; null if none) — saving again can bring that one up to date.
+     */
     @GET
     public Uni<Map<String, Object>> list() {
         final List<TemplateDto> templates = this.siteTemplates.all().entrySet().stream()
                 .map(entry -> this.toDto(entry.getKey(), entry.getValue()))
                 .toList();
-        return this.siteTemplateService.available().map(available -> Map.of("available", available, "templates", templates));
+        final Uni<Optional<String>> current = this.currentTemplate.find();
+        return current.flatMap(key -> this.siteTemplateService.available().map(available -> {
+            final Map<String, Object> result = new LinkedHashMap<>();
+            result.put("available", available);
+            result.put("current", key.orElse(null));
+            result.put("templates", templates);
+            return result;
+        }));
     }
 
     /** Saves the website — as it is now in the editor — as an own template. */
@@ -96,6 +112,20 @@ public class SiteTemplateAdminResource {
         final Uni<String> saved = this.siteTemplateExport.save(dto.name(), dto.description());
         return saved
                 .call(key -> Panache.withTransaction(() -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key, dto.name().strip())))
+                .map(this::savedDto);
+    }
+
+    /** Brings an own template up to date with the website as it is now (also its name and description). */
+    @PUT
+    @Path("/" + KEY)
+    public Uni<TemplateDto> update(@PathParam("key") final String key, @NotNull @Valid final TemplateSaveDto dto) {
+        if (!this.siteTemplates.isOwn(key) || this.siteTemplates.find(key).isEmpty()) {
+            throw new NotFoundException();
+        }
+        final Uni<String> updated = this.siteTemplateExport.update(key, dto.name(), dto.description());
+        return updated
+                .invoke(this.siteTemplatePreview::forget)
+                .call(ignored -> Panache.withTransaction(() -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, key, dto.name().strip())))
                 .map(this::savedDto);
     }
 
@@ -110,6 +140,7 @@ public class SiteTemplateAdminResource {
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
         return deleted
+                .invoke(ignored -> this.siteTemplatePreview.forget(key))
                 .invoke(ignored -> Log.infof("site template %s deleted", key))
                 .call(ignored -> Panache.withTransaction(() -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, key, name)))
                 .replaceWithVoid();
