@@ -1,35 +1,57 @@
 package de.cayu.cms.core.sitetemplate.boundary;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.publish.control.SiteRenderer;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+import de.cayu.cms.core.sitetemplate.control.SiteTemplateExport;
+import de.cayu.cms.core.sitetemplate.control.SiteTemplatePreview;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
-/** Whole websites to start from — chosen while the website is still empty. Admins only. */
+/**
+ * Whole websites to start from — the built-in ones and the website saved as a template; shown before, applied while
+ * the website is still empty. Admins only.
+ */
 @Path("/api/admin/site-templates")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RolesAllowed(Role.ADMIN_NAME)
 public class SiteTemplateAdminResource {
+
+    private static final String KEY = "{key: [a-z0-9-]{1,40}}";
+    private static final String AUDIT_TYPE = "SiteTemplate";
 
     @Inject
     SiteTemplates siteTemplates;
@@ -38,32 +60,115 @@ public class SiteTemplateAdminResource {
     SiteTemplateService siteTemplateService;
 
     @Inject
+    SiteTemplateExport siteTemplateExport;
+
+    @Inject
+    SiteTemplatePreview siteTemplatePreview;
+
+    @Inject
+    SiteRenderer siteRenderer;
+
+    @Inject
     SiteGenerator siteGenerator;
 
     @Inject
     SiteLaunch siteLaunch;
 
-    /** The templates (key, its photo) and whether one can still be applied (no page yet). */
+    @Inject
+    AuditService auditService;
+
+    /** A template on its tile: own ones bring their name and description (the built-in ones are in the admin's texts). */
+    public record TemplateDto(String key, boolean own, String name, String description, boolean photo) {
+    }
+
+    /** The templates and whether one can still be applied (no page yet). */
     @GET
     public Uni<Map<String, Object>> list() {
-        final List<Map<String, String>> templates = this.siteTemplates.all().entrySet().stream()
-                .map(entry -> Map.of("key", entry.getKey(), "photo", entry.getValue().path("photo").asText()))
+        final List<TemplateDto> templates = this.siteTemplates.all().entrySet().stream()
+                .map(entry -> this.toDto(entry.getKey(), entry.getValue()))
                 .toList();
         return this.siteTemplateService.available().map(available -> Map.of("available", available, "templates", templates));
     }
 
+    /** Saves the website — as it is now in the editor — as an own template. */
+    @POST
+    public Uni<TemplateDto> save(@NotNull @Valid final TemplateSaveDto dto) {
+        final Uni<String> saved = this.siteTemplateExport.save(dto.name(), dto.description());
+        return saved
+                .call(key -> Panache.withTransaction(() -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key, dto.name().strip())))
+                .map(this::savedDto);
+    }
+
+    /** Removes an own template (those that come with CaYu stay). */
+    @DELETE
+    @Path("/" + KEY)
+    public Uni<Void> delete(@PathParam("key") final String key) {
+        final String name = this.siteTemplates.find(key).filter(found -> this.siteTemplates.isOwn(key))
+                .map(found -> found.path("name").asText()).orElseThrow(NotFoundException::new);
+        final Context context = Vertx.currentContext();
+        final Uni<Boolean> deleted = Uni.createFrom().item(() -> this.siteTemplates.delete(key))
+                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
+                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
+        return deleted
+                .invoke(ignored -> Log.infof("site template %s deleted", key))
+                .call(ignored -> Panache.withTransaction(() -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, key, name)))
+                .replaceWithVoid();
+    }
+
     /** The photo shown on a template's tile. */
     @GET
-    @Path("/{key}/photo")
-    @Produces("image/jpeg")
+    @Path("/" + KEY + "/photo")
+    @Produces({"image/jpeg", "image/png", "image/webp"})
     public Response photo(@PathParam("key") final String key) {
-        final String file = this.siteTemplates.find(key).map(template -> template.path("photo").asText()).orElseThrow(NotFoundException::new);
-        return Response.ok(this.siteTemplates.bytes(key, file)).header("Cache-Control", "private, max-age=86400").build();
+        final String file = this.siteTemplates.find(key).map(template -> template.path("photo").asText(""))
+                .filter(name -> !name.isEmpty()).orElseThrow(NotFoundException::new);
+        final String type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
+        final byte[] bytes = this.siteTemplates.bytes(key, file);
+        return Response.ok(bytes, type).header("Cache-Control", "private, max-age=86400").build();
+    }
+
+    /** The pages of the preview, in the order of the template. */
+    @GET
+    @Path("/" + KEY + "/preview/pages")
+    public Uni<List<SiteTemplatePreview.Page>> previewPages(@PathParam("key") final String key) {
+        return this.siteTemplatePreview.pages(key);
+    }
+
+    /** One page of the template as the website would show it ({@code path} = its address there, e.g. {@code /team/}). */
+    @GET
+    @Path("/" + KEY + "/preview")
+    @Produces(MediaType.TEXT_HTML)
+    public Uni<String> preview(@PathParam("key") final String key, @QueryParam("path") final String path) {
+        final String base = "/api/admin/site-templates/" + key + "/preview/";
+        final Uni<Optional<String>> page = this.siteTemplatePreview.render(key, path == null ? "/" : path, base);
+        return page.map(found -> found.orElseThrow(NotFoundException::new));
+    }
+
+    /** Stylesheets of the preview: the template's design and theme, tokens and fonts. */
+    @GET
+    @Path("/" + KEY + "/preview/assets/{path: .+}")
+    @Produces({"text/css", "font/woff2", "text/javascript"})
+    public Response previewAsset(@PathParam("key") final String key, @PathParam("path") final String path) {
+        if ("design.css".equals(path) || "theme.css".equals(path)) {
+            final DesignDto design = this.siteTemplatePreview.design(key).orElseThrow(NotFoundException::new);
+            final Object css = "design.css".equals(path) ? this.siteRenderer.designCss(design) : this.siteRenderer.themeCss(design.theme());
+            return Response.ok(css, PreviewAssets.css()).build();
+        }
+        return PreviewAssets.asset(path);
+    }
+
+    /** A photo of the preview — {@code media/<key in the template>/<any name>}, as the renderer writes it. */
+    @GET
+    @Path("/" + KEY + "/preview/media/{media: [a-z0-9-]{1,40}}/{name}")
+    @Produces({"image/jpeg", "image/png", "image/webp"})
+    public Response previewMedia(@PathParam("key") final String key, @PathParam("media") final String media) {
+        final SiteTemplatePreview.Photo photo = this.siteTemplatePreview.photo(key, media).orElseThrow(NotFoundException::new);
+        return Response.ok(photo.bytes(), photo.mimeType()).header("Cache-Control", "private, max-age=3600").build();
     }
 
     /** Builds the website from the template — only while it has no page yet. */
     @POST
-    @Path("/{key}/apply")
+    @Path("/" + KEY + "/apply")
     public Uni<SiteTemplateService.Applied> apply(@PathParam("key") final String key, @NotNull @Valid final SiteBasicsDto basics) {
         return this.siteTemplateService.apply(key, basics).call(this.siteGenerator::generate);
     }
@@ -86,5 +191,16 @@ public class SiteTemplateAdminResource {
             throw ApiErrors.badRequest("siteTemplate.legalNotConfirmed");
         }
         return this.siteLaunch.launch().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
+    }
+
+    private TemplateDto savedDto(final String key) {
+        final JsonNode template = this.siteTemplates.find(key).orElseThrow();
+        return this.toDto(key, template);
+    }
+
+    private TemplateDto toDto(final String key, final JsonNode template) {
+        final boolean own = this.siteTemplates.isOwn(key);
+        return new TemplateDto(key, own, own ? template.path("name").asText() : null,
+                own ? template.path("description").asText("") : null, !template.path("photo").asText("").isEmpty());
     }
 }

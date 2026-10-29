@@ -1,5 +1,13 @@
 {
   "photo": "hero-sprechstunde.jpg",
+  "example": {
+    "Name": "Praxis Dr. Sonne",
+    "Straße und Hausnummer": "Lindenstraße 12",
+    "PLZ": "10115",
+    "Ort": "Berlin",
+    "Telefon": "030 123 456 0",
+    "E-Mail": "praxis@beispiel.de"
+  },
   "design": {
     "color": "blue",
     "scheme": "calm",

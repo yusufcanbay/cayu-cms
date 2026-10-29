@@ -9,6 +9,8 @@ import '../domains/users/boundary/UsersPage.js';
 import '../domains/forms/boundary/FormsPage.js';
 import '../domains/forms/boundary/FormBuilderPage.js';
 import '../domains/audit/boundary/AuditPage.js';
+import '../domains/pages/boundary/SiteTemplatesPage.js';
+import '../domains/pages/boundary/SiteTemplatePreviewPage.js';
 import { isAdmin } from '../shared/session.js';
 
 export class CayuRouter extends Router {
@@ -28,6 +30,8 @@ export class CayuRouter extends Router {
             { path: '/admin/forms',     component: 'cayu-forms-page', action: admin },
             { path: '/admin/forms/:id', component: 'cayu-form-builder-page', action: admin },
             { path: '/admin/audit',     component: 'cayu-audit-page', action: admin },
+            { path: '/admin/site-templates',      component: 'cayu-site-templates-page', action: admin },
+            { path: '/admin/site-templates/:key', component: 'cayu-site-template-preview-page', action: admin },
             { path: '(.*)',         redirect: '/admin/pages' },
         ]);
     }

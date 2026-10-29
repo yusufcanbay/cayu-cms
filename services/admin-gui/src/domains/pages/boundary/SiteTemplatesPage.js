@@ -1,0 +1,144 @@
+import { html } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
+import { get } from '../../../App.js';
+import { errorCode } from '../../../shared/services/Action.js';
+import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
+import { icon } from '../../../shared/icons.js';
+import { deleteSiteTemplate, loadSiteTemplates, saveSiteTemplate, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+
+/**
+ * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
+ * before it is chosen. The website as it is now can be kept as a template of its own (e.g. to show it to the next
+ * customer). Admins only.
+ */
+class SiteTemplatesPage extends BaseElement {
+    constructor() {
+        super();
+        this.state = { loading: true, templates: [], empty: true, form: { name: '', description: '' }, saving: false,
+            message: null, error: null };
+    }
+
+    connectedCallback() {
+        super.connectedCallback();
+        this._load();
+    }
+
+    _set(changes) {
+        Object.assign(this.state, changes);
+        this.triggerViewUpdate();
+    }
+
+    async _load() {
+        try {
+            const { available, templates } = await loadSiteTemplates();
+            this._set({ loading: false, templates, empty: available });
+        } catch {
+            this._set({ loading: false, error: get('errors.load') });
+        }
+    }
+
+    async _save(e) {
+        e.preventDefault();
+        const { form } = this.state;
+        this._set({ saving: true, message: null, error: null });
+        try {
+            const saved = await saveSiteTemplate({ name: form.name.trim(), description: form.description.trim() });
+            this._set({ saving: false, form: { name: '', description: '' }, message: get('siteTemplates.collection.saved', { name: saved.name }) });
+            await this._load();
+        } catch (err) {
+            const code = errorCode(err);
+            this._set({ saving: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+        }
+    }
+
+    async _delete(template) {
+        const name = siteTemplateName(template, get);
+        const confirmed = await confirmDialog({
+            title: get('siteTemplates.collection.deleteTitle'),
+            text: get('siteTemplates.collection.deleteText', { name }),
+            confirmLabel: get('siteTemplates.collection.delete'),
+            danger: true,
+        });
+        if (!confirmed) {
+            return;
+        }
+        try {
+            await deleteSiteTemplate(template.key);
+            this._set({ message: get('siteTemplates.collection.deleted', { name }), error: null });
+            await this._load();
+        } catch {
+            this._set({ error: get('errors.generic') });
+        }
+    }
+
+    _saveForm() {
+        const { form, saving, empty } = this.state;
+        return html`
+            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(e) => this._save(e)}">
+                <h2 class="pf-section__title" id="cayu-stp-save">${get('siteTemplates.collection.saveTitle')}</h2>
+                <p class="pf-section__subtitle">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
+                ${empty ? '' : html`
+                    <div class="pf-field">
+                        <label class="pf-field__label" for="cayu-stp-name">${get('siteTemplates.collection.name')}</label>
+                        <span class="pf-field__hint" id="cayu-stp-name-hint">${get('siteTemplates.collection.nameHint')}</span>
+                        <input class="pf-input" id="cayu-stp-name" type="text" required maxlength="80" autocomplete="off"
+                            aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(e) => { form.name = e.target.value; }}">
+                    </div>
+                    <div class="pf-field">
+                        <label class="pf-field__label" for="cayu-stp-description">${get('siteTemplates.collection.description')}</label>
+                        <textarea class="pf-input" id="cayu-stp-description" rows="2" maxlength="300"
+                            .value="${form.description}" @input="${(e) => { form.description = e.target.value; }}"></textarea>
+                    </div>
+                    <div class="pf-section__actions">
+                        <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">
+                            ${get(saving ? 'siteTemplates.collection.saving' : 'siteTemplates.collection.save')}</button>
+                    </div>`}
+            </form>`;
+    }
+
+    _tile(template) {
+        const name = siteTemplateName(template, get);
+        return html`
+            <li class="cayu-site-templates__item">
+                ${template.photo
+                    ? html`<img class="cayu-site-templates__photo" src="/api/admin/site-templates/${template.key}/photo" alt="" loading="lazy">`
+                    : html`<div class="cayu-site-templates__photo cayu-site-templates__photo--none" aria-hidden="true">${icon('template', 40)}</div>`}
+                <h3 class="cayu-site-templates__name">${name}</h3>
+                ${template.own ? html`<span class="cayu-site-templates__own">${get('siteTemplates.collection.own')}</span>` : ''}
+                <p class="cayu-site-templates__text">${siteTemplateText(template, get)}</p>
+                <div class="cayu-site-templates__actions">
+                    <a class="pf-btn pf-btn--outlined" href="/admin/site-templates/${template.key}"
+                        aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
+                    ${template.own ? html`
+                        <button type="button" class="pf-btn pf-btn--text" aria-label="${get('siteTemplates.collection.deleteNamed', { name })}"
+                            @click="${() => this._delete(template)}">${get('siteTemplates.collection.delete')}</button>` : ''}
+                </div>
+            </li>`;
+    }
+
+    view() {
+        const { loading, templates, message, error } = this.state;
+        return html`
+            <div class="pf-page">
+                <div class="pf-page__header">
+                    <div class="pf-page__heading">
+                        <h1 class="pf-page__title">${get('siteTemplates.collection.title')}</h1>
+                        <p class="pf-page__subtitle">${get('siteTemplates.collection.subtitle')}</p>
+                    </div>
+                </div>
+                <div aria-live="polite">
+                    <cayu-notice .message="${message}"></cayu-notice>
+                </div>
+                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${loading ? html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>` : html`
+                    ${this._saveForm()}
+                    <section class="pf-card pf-section" aria-labelledby="cayu-stp-list">
+                        <h2 class="pf-section__title" id="cayu-stp-list">${get('siteTemplates.collection.listTitle')}</h2>
+                        <ul class="cayu-site-templates__list" role="list">${templates.map(template => this._tile(template))}</ul>
+                    </section>`}
+            </div>
+        `;
+    }
+}
+
+customElements.define('cayu-site-templates-page', SiteTemplatesPage);

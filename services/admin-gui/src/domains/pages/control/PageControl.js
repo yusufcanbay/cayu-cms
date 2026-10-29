@@ -50,6 +50,15 @@ export function importWordPress(file) {
 
 /** Whole websites to start from — while the website is empty. */
 export const loadSiteTemplates  = ()            => get('/api/admin/site-templates').then(r => r.data);
+/** The website as it is now, kept as an own template { name, description }. */
+export const saveSiteTemplate   = (template)    => post('/api/admin/site-templates', template).then(r => r.data);
+export const deleteSiteTemplate = (key)         => remove(`/api/admin/site-templates/${key}`);
+/** A template before it is applied: its pages [{ path, title }], one page as HTML. */
+export const loadTemplatePages  = (key)         => get(`/api/admin/site-templates/${key}/preview/pages`).then(r => r.data);
+export const loadTemplatePage   = (key, path)   => get(`/api/admin/site-templates/${key}/preview?path=${encodeURIComponent(path)}`).then(r => r.data);
+/** Name and description of a website template: built-in ones in the admin's language, own ones as they were saved. */
+export const siteTemplateName = (template, translate) => template.own ? template.name : translate(`siteTemplates.items.${template.key}.name`);
+export const siteTemplateText = (template, translate) => template.own ? template.description : translate(`siteTemplates.items.${template.key}.description`);
 export const applySiteTemplate  = (key, basics) => post(`/api/admin/site-templates/${key}/apply`, basics).then(r => r.data);
 export const loadLaunch         = ()            => get('/api/admin/site-templates/launch').then(r => r.data);
 export const launchSite         = (legalConfirmed) => post('/api/admin/site-templates/launch', { legalConfirmed }).then(r => r.data);

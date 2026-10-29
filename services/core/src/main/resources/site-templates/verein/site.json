@@ -1,5 +1,13 @@
 {
   "photo": "hero-tor.jpg",
+  "example": {
+    "Name": "SV Grün-Weiß 1920 e. V.",
+    "Straße und Hausnummer": "Am Sportplatz 1",
+    "PLZ": "20095",
+    "Ort": "Hamburg",
+    "Telefon": "040 321 654",
+    "E-Mail": "verein@beispiel.de"
+  },
   "design": {
     "color": "green",
     "scheme": "vivid",

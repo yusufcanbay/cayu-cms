@@ -1,5 +1,13 @@
 {
   "photo": "hero-welpe.jpg",
+  "example": {
+    "Name": "Tierarztpraxis am Park",
+    "Straße und Hausnummer": "Parkweg 3",
+    "PLZ": "50667",
+    "Ort": "Köln",
+    "Telefon": "0221 987 654",
+    "E-Mail": "tierarzt@beispiel.de"
+  },
   "design": {
     "color": "teal",
     "scheme": "calm",

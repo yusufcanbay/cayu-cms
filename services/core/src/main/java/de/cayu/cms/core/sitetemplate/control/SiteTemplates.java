@@ -3,7 +3,9 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.f4b6a3.uuid.UuidCreator;
 import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.media.control.MediaConfig;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
 import jakarta.annotation.PostConstruct;
@@ -13,63 +15,95 @@ import jakarta.inject.Inject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Whole websites to start from (a practice, a craft business, a club …): {@code site-templates/index.json} + per template
  * {@code site-templates/<key>/site.json} with pages, menu, forms, design and the photos beside it. Texts in German with
  * {@code [[…]]} where something of one's own belongs. Names and descriptions live in the admin's language files. A
  * template with an unknown component or a missing photo stops the start.
+ * <p>
+ * Own templates — a website saved as a template — live in the same format beside the media
+ * ({@code <media>/site-templates/<id>/}), so a backup has them too; they bring their name and description along.
  */
 @Startup
 @ApplicationScoped
 public class SiteTemplates {
 
     static final String DIRECTORY = "site-templates/";
+    private static final Pattern OWN_KEY = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+    private static final Pattern FILE = Pattern.compile("^[a-z0-9-]+\\.(jpg|jpeg|png|webp)$");
+    private static final String SITE = "site.json";
 
     @Inject
     ComponentRegistry componentRegistry;
 
-    private final Map<String, JsonNode> templates = new LinkedHashMap<>();
+    @Inject
+    MediaConfig mediaConfig;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    private final Map<String, JsonNode> builtIn = new LinkedHashMap<>();
 
     @PostConstruct
     void load() {
-        final ObjectMapper mapper = new ObjectMapper();
-        final List<String> keys = this.read(mapper, DIRECTORY + "index.json", new TypeReference<>() {
+        final List<String> keys = this.read(DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String key : keys) {
-            final JsonNode template = this.read(mapper, DIRECTORY + key + "/site.json", new TypeReference<JsonNode>() {
+            final JsonNode template = this.read(DIRECTORY + key + "/site.json", new TypeReference<JsonNode>() {
             });
-            for (final JsonNode page : template.path("pages")) {
-                for (final JsonNode block : page.path("blocks")) {
-                    if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {
-                        throw new IllegalStateException("site template " + key + ": unknown component " + block.path("type"));
-                    }
-                }
-            }
+            this.check(key, template);
             for (final JsonNode photo : template.path("media")) {
                 this.bytes(key, photo.path("file").asText());
             }
-            this.templates.put(key, template);
+            this.builtIn.put(key, template);
         }
-        Log.infof("%d site templates loaded: %s", this.templates.size(), this.templates.keySet());
+        Log.infof("%d site templates loaded: %s", this.builtIn.size(), this.builtIn.keySet());
     }
 
+    /** The built-in templates, then the own ones (newest first). */
     public Map<String, JsonNode> all() {
-        return this.templates;
+        final Map<String, JsonNode> all = new LinkedHashMap<>(this.builtIn);
+        for (final String key : this.ownKeys()) {
+            this.own(key).ifPresent(template -> all.put(key, template));
+        }
+        return all;
     }
 
     public Optional<JsonNode> find(final String key) {
-        return Optional.ofNullable(this.templates.get(key));
+        if (this.builtIn.containsKey(key)) {
+            return Optional.of(this.builtIn.get(key));
+        }
+        return this.own(key);
+    }
+
+    /** A website saved as a template — not one of those that come with CaYu. */
+    public boolean isOwn(final String key) {
+        return OWN_KEY.matcher(key).matches();
     }
 
     /** A photo of a template (only names from its site.json — never a path from outside). */
     public byte[] bytes(final String key, final String file) {
-        if (!file.matches("^[a-z0-9-]+\\.(jpg|jpeg|png|webp)$")) {
+        if (!FILE.matcher(file).matches()) {
             throw new IllegalStateException("site template " + key + ": bad file name " + file);
+        }
+        if (this.isOwn(key)) {
+            try {
+                return Files.readAllBytes(this.ownDirectory().resolve(key).resolve(file));
+            } catch (final IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(DIRECTORY + key + "/" + file)) {
             if (in == null) {
@@ -81,12 +115,107 @@ public class SiteTemplates {
         }
     }
 
-    private <T> T read(final ObjectMapper mapper, final String resource, final TypeReference<T> type) {
+    /**
+     * Keeps a website as an own template: written beside, then moved in place — a half written template is never
+     * listed. Blocking: call on a worker thread.
+     */
+    public String save(final JsonNode template, final Map<String, byte[]> photos) {
+        final String key = UuidCreator.getTimeOrderedEpoch().toString();
+        final Path directory = this.ownDirectory();
+        final Path temporary = directory.resolve("." + key);
+        try {
+            Files.createDirectories(temporary);
+            for (final Map.Entry<String, byte[]> photo : photos.entrySet()) {
+                if (!FILE.matcher(photo.getKey()).matches()) {
+                    throw new IllegalStateException("bad file name " + photo.getKey());
+                }
+                Files.write(temporary.resolve(photo.getKey()), photo.getValue());
+            }
+            this.objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporary.resolve(SITE).toFile(), template);
+            Files.move(temporary, directory.resolve(key), StandardCopyOption.ATOMIC_MOVE);
+        } catch (final IOException e) {
+            this.deleteDirectory(temporary);
+            throw new UncheckedIOException(e);
+        }
+        return key;
+    }
+
+    /** Removes an own template; false if there is none of that key. Blocking: call on a worker thread. */
+    public boolean delete(final String key) {
+        if (!this.isOwn(key) || !Files.isDirectory(this.ownDirectory().resolve(key))) {
+            return false;
+        }
+        this.deleteDirectory(this.ownDirectory().resolve(key));
+        return true;
+    }
+
+    private Optional<JsonNode> own(final String key) {
+        if (!this.isOwn(key)) {
+            return Optional.empty();
+        }
+        final Path site = this.ownDirectory().resolve(key).resolve(SITE);
+        if (!Files.isRegularFile(site)) {
+            return Optional.empty();
+        }
+        try {
+            final JsonNode template = this.objectMapper.readTree(site.toFile());
+            this.check(key, template);
+            return Optional.of(template);
+        } catch (final IOException | IllegalStateException e) {
+            Log.warnf("own site template %s left out: %s", key, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /** Newest first — the keys are time-ordered. */
+    private List<String> ownKeys() {
+        final Path directory = this.ownDirectory();
+        if (!Files.isDirectory(directory)) {
+            return List.of();
+        }
+        try (Stream<Path> entries = Files.list(directory)) {
+            final List<String> keys = new ArrayList<>(entries.map(entry -> entry.getFileName().toString())
+                    .filter(name -> OWN_KEY.matcher(name).matches()).toList());
+            keys.sort(Comparator.reverseOrder());
+            return keys;
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void check(final String key, final JsonNode template) {
+        for (final JsonNode page : template.path("pages")) {
+            for (final JsonNode block : page.path("blocks")) {
+                if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {
+                    throw new IllegalStateException("site template " + key + ": unknown component " + block.path("type"));
+                }
+            }
+        }
+    }
+
+    private Path ownDirectory() {
+        return this.mediaConfig.dir().toAbsolutePath().resolve(DIRECTORY);
+    }
+
+    private void deleteDirectory(final Path directory) {
+        if (!Files.exists(directory)) {
+            return;
+        }
+        try (Stream<Path> files = Files.walk(directory)) {
+            for (final Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(file);
+            }
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private <T> T read(final String resource, final TypeReference<T> type) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("missing " + resource);
             }
-            return mapper.readValue(in, type);
+            return this.objectMapper.readValue(in, type);
         } catch (final IOException e) {
             throw new UncheckedIOException("cannot read " + resource, e);
         }

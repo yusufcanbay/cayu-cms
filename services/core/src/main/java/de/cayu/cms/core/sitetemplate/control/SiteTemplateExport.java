@@ -1,0 +1,524 @@
+package de.cayu.cms.core.sitetemplate.control;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.FieldKind;
+import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.content.entity.PageTranslation;
+import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.form.boundary.FormDto;
+import de.cayu.cms.core.form.control.FormService;
+import de.cayu.cms.core.media.boundary.MediaDto;
+import de.cayu.cms.core.media.control.MediaService;
+import de.cayu.cms.core.media.control.MediaStorage;
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
+import de.cayu.cms.core.navigation.control.MenuService;
+import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.boundary.HomePageDto;
+import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * The website as an own template, in the format of the built-in ones: pages, menus, forms, the photos they show and the
+ * design — in the main language only. Name, address, phone and mail become their {@code [[…]]} again (and are kept as
+ * the template's {@code "example"}, to show it with); ids of photos and forms become {@code $media:…}/{@code $form:…},
+ * links to pages their address. Legal notice and privacy policy are found by their address and marked, so a website
+ * made from the template waits for them again (see {@link SiteLaunch}).
+ */
+@ApplicationScoped
+public class SiteTemplateExport {
+
+    /** Addresses of a legal notice or privacy policy — those pages must be checked before a new website goes online. */
+    private static final Set<String> LEGAL_SLUGS = Set.of("impressum", "imprint", "legal-notice", "datenschutz",
+            "datenschutzerklaerung", "privacy", "privacy-policy");
+    private static final Map<String, String> EXTENSIONS = Map.of("image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
+    private static final Pattern LANGUAGE_KEY = Pattern.compile(Languages.KEY_PATTERN);
+    /** Shorter values (a house number …) would replace too much. */
+    private static final int MIN_BASIC_LENGTH = 3;
+
+    @Inject
+    PageRepository pageRepository;
+
+    @Inject
+    MenuService menuService;
+
+    @Inject
+    FormService formService;
+
+    @Inject
+    MediaService mediaService;
+
+    @Inject
+    MediaStorage mediaStorage;
+
+    @Inject
+    SiteSettingsService siteSettingsService;
+
+    @Inject
+    ComponentRegistry componentRegistry;
+
+    @Inject
+    SiteTemplates siteTemplates;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    /** Everything the template is made of, loaded in one session. */
+    private record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
+                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media) {
+    }
+
+    /** The template and its photos (file name → bytes), before they are written. */
+    private record Made(JsonNode template, Map<String, UUID> photos) {
+    }
+
+    /** Saves the website as an own template; its key. */
+    public Uni<String> save(final String name, final String description) {
+        final Context context = Vertx.currentContext();
+        final Uni<Website> website = Panache.withSession(this::load);
+        // the files are read and written on a worker thread, then back on the context (the log needs the session)
+        return website
+                .map(loaded -> this.made(loaded, name, description))
+                .emitOn(Infrastructure.getDefaultWorkerPool())
+                .map(this::written)
+                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
+                .invoke(key -> Log.infof("website saved as site template %s", key));
+    }
+
+    private Uni<Website> load() {
+        return this.siteSettingsService.getSite()
+                .flatMap(site -> this.siteSettingsService.getDesign()
+                        .flatMap(design -> this.siteSettingsService.getHomePage()
+                                .flatMap(home -> this.pageRepository.find(
+                                                "select distinct p from Page p left join fetch p.translations order by p.dateCreated, p.id").list()
+                                        .flatMap(pages -> this.menuService.find(Menu.MAIN)
+                                                .flatMap(main -> this.menuService.find(Menu.FOOTER)
+                                                        .flatMap(footer -> this.formService.findAll()
+                                                                .flatMap(forms -> this.mediaService.findAll()
+                                                                        .map(media -> new Website(site, design, home, pages, main,
+                                                                                footer, forms, media)))))))));
+    }
+
+    private String written(final Made made) {
+        final Map<String, byte[]> photos = new LinkedHashMap<>();
+        made.photos().forEach((file, id) -> {
+            final Optional<Path> stored = this.mediaStorage.file(id, null);
+            if (stored.isEmpty()) {
+                throw new IllegalStateException("file of medium " + id + " missing");
+            }
+            try {
+                photos.put(file, Files.readAllBytes(stored.get()));
+            } catch (final IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        return this.siteTemplates.save(made.template(), photos);
+    }
+
+    private Made made(final Website website, final String name, final String description) {
+        final String language = website.site().defaultLanguage();
+        final List<Page> pages = this.ordered(website, language);
+        if (pages.isEmpty()) {
+            throw ApiErrors.conflict("siteTemplate.nothingToSave");
+        }
+        final SitePaths paths = new SitePaths(language, view -> SiteTexts.messages(view).easyLanguagePath());
+        final UUID home = website.home().pageId();
+        final Map<UUID, String> pageKeys = new LinkedHashMap<>();
+        final Map<String, String> pageAddresses = new LinkedHashMap<>();
+        for (final Page page : pages) {
+            final PageTranslation translation = page.getTranslations().get(language);
+            final String key = this.uniqueKey(translation.getSlug(), page.getType(), pageKeys.values());
+            pageKeys.put(page.getId(), key);
+            pageAddresses.put(Urls.PAGE_PREFIX + page.getId(), page.getId().equals(home)
+                    ? paths.home(language) : paths.of(page.getType(), translation.getSlug(), language));
+        }
+        final Map<UUID, MediaDto> images = new LinkedHashMap<>();
+        website.media().stream().filter(medium -> EXTENSIONS.containsKey(medium.mimeType()))
+                .forEach(medium -> images.put(medium.id(), medium));
+        final Map<UUID, FormDto> forms = new LinkedHashMap<>();
+        website.forms().forEach(form -> forms.put(form.id(), form));
+        final Refs refs = new Refs(language, images, forms, pageAddresses);
+
+        final ObjectNode template = this.objectMapper.createObjectNode();
+        template.put("name", name.strip());
+        template.put("description", description == null ? "" : description.strip());
+        template.put("language", language);
+        template.put("created", Instant.now().toString());
+        final ArrayNode pageList = this.objectMapper.createArrayNode();
+        for (final Page page : pages) {
+            final ObjectNode entry = this.page(page, pageKeys.get(page.getId()), language, refs);
+            pageList.add(entry);
+        }
+        // after the pages: they say which photos and forms are used
+        final JsonNode design = this.design(website.design());
+        final ArrayNode media = this.media(refs);
+        final ArrayNode formList = this.forms(refs, pageKeys);
+        template.set("design", design);
+        template.set("media", media);
+        template.set("forms", formList);
+        template.put("home", home != null && pageKeys.containsKey(home) ? pageKeys.get(home) : pageKeys.values().iterator().next());
+        template.set("pages", pageList);
+        final ObjectNode menus = template.putObject("menus");
+        final ArrayNode main = this.menu(website.main(), language, pageKeys);
+        final ArrayNode footer = this.menu(website.footer(), language, pageKeys);
+        menus.set(Menu.MAIN.name(), main);
+        menus.set(Menu.FOOTER.name(), footer);
+        if (!refs.usedImages.isEmpty()) {
+            template.put("photo", this.fileOf(refs.usedImages.getFirst(), refs));
+        }
+        final Map<String, String> basics = this.basics(website, pages, language);
+        final JsonNode withPlaceholders = this.withPlaceholders(template, basics);
+        final JsonNode example = this.objectMapper.valueToTree(basics);
+        ((ObjectNode) withPlaceholders).set("example", example);
+        final Map<String, UUID> photos = new LinkedHashMap<>();
+        refs.usedImages.forEach(id -> photos.put(this.fileOf(id, refs), id));
+        return new Made(withPlaceholders, photos);
+    }
+
+    /** Ids of what the pages use, collected while they are written. */
+    private static final class Refs {
+        final String language;
+        final Map<UUID, MediaDto> images;
+        final Map<UUID, FormDto> forms;
+        final Map<String, String> pageAddresses;
+        final List<UUID> usedImages = new ArrayList<>();
+        final List<UUID> usedForms = new ArrayList<>();
+
+        Refs(final String language, final Map<UUID, MediaDto> images, final Map<UUID, FormDto> forms,
+             final Map<String, String> pageAddresses) {
+            this.language = language;
+            this.images = images;
+            this.forms = forms;
+            this.pageAddresses = pageAddresses;
+        }
+    }
+
+    /** The home page first, then those of the main menu, then the rest — pages without the main language are left out. */
+    private List<Page> ordered(final Website website, final String language) {
+        final List<UUID> order = new ArrayList<>();
+        if (website.home().pageId() != null) {
+            order.add(website.home().pageId());
+        }
+        website.main().forEach(item -> order.add(item.pageId()));
+        website.footer().forEach(item -> order.add(item.pageId()));
+        final Comparator<Page> byMenu = Comparator.comparingInt(page -> {
+            final int index = order.indexOf(page.getId());
+            return index < 0 ? Integer.MAX_VALUE : index;
+        });
+        return website.pages().stream()
+                .filter(page -> page.getTranslations().get(language) != null)
+                .sorted(byMenu)
+                .toList();
+    }
+
+    private String uniqueKey(final String slug, final PageType type, final Collection<String> taken) {
+        final String base = (type == PageType.POST ? "post-" : "") + (slug == null || slug.isBlank() ? "start" : slug);
+        String key = base;
+        int number = 2;
+        while (taken.contains(key)) {
+            key = base + "-" + number++;
+        }
+        return key;
+    }
+
+    private ObjectNode page(final Page page, final String key, final String language, final Refs refs) {
+        final PageTranslation translation = page.getTranslations().get(language);
+        final ObjectNode result = this.objectMapper.createObjectNode();
+        result.put("key", key);
+        if (page.getType() != PageType.PAGE) {
+            result.put("type", page.getType().name());
+        }
+        result.put("slug", translation.getSlug() == null ? key : translation.getSlug());
+        result.put("title", translation.getTitle());
+        if (translation.getDescription() != null && !translation.getDescription().isBlank()) {
+            result.put("description", translation.getDescription());
+        }
+        if (translation.getSlug() != null && LEGAL_SLUGS.contains(translation.getSlug())) {
+            result.put("legal", true);
+        }
+        final ArrayNode blocks = result.putArray("blocks");
+        for (final JsonNode block : page.getContent().path("blocks")) {
+            // the easy-language blocks belong to a language view a template does not have
+            if ("easy".equals(block.path("show").asText())) {
+                continue;
+            }
+            final ObjectNode copy = block.deepCopy();
+            copy.remove("show");
+            this.componentRegistry.find(copy.path("type").asText()).ifPresent(schema -> {
+                if (copy.path("data").isObject()) {
+                    this.fields(schema.fields(), (ObjectNode) copy.path("data"), refs);
+                }
+            });
+            blocks.add(copy);
+        }
+        return result;
+    }
+
+    /** Texts in the main language only; photos, forms and links to pages as the template writes them. */
+    private void fields(final Map<String, FieldSchema> fields, final ObjectNode data, final Refs refs) {
+        final List<String> names = new ArrayList<>();
+        data.fieldNames().forEachRemaining(names::add);
+        for (final String name : names) {
+            final FieldSchema field = fields.get(name);
+            JsonNode value = data.get(name);
+            if (field == null || value == null || value.isNull()) {
+                continue;
+            }
+            if (field.translatable()) {
+                if (!value.isObject() || !value.has(refs.language)) {
+                    data.remove(name);
+                    continue;
+                }
+                final ObjectNode only = this.objectMapper.createObjectNode();
+                only.set(refs.language, value.get(refs.language));
+                data.set(name, only);
+                value = only.get(refs.language);
+            }
+            final JsonNode replaced = this.value(field, value, refs);
+            if (replaced == null) {
+                data.remove(name);
+            } else if (field.translatable()) {
+                ((ObjectNode) data.get(name)).set(refs.language, replaced);
+            } else {
+                data.set(name, replaced);
+            }
+        }
+    }
+
+    /** The value as the template writes it; null to leave it out (a video, a target of a form …). */
+    private JsonNode value(final FieldSchema field, final JsonNode value, final Refs refs) {
+        final FieldKind kind = field.kind();
+        if (kind == FieldKind.LIST && value.isArray()) {
+            value.forEach(item -> {
+                if (item.isObject()) {
+                    this.fields(field.fields(), (ObjectNode) item, refs);
+                }
+            });
+            return value;
+        }
+        if (kind == FieldKind.MEDIA) {
+            final UUID id = this.uuid(value.asText());
+            if (id == null || !refs.images.containsKey(id)) {
+                return null;
+            }
+            if (!refs.usedImages.contains(id)) {
+                refs.usedImages.add(id);
+            }
+            return this.objectMapper.getNodeFactory().textNode("$media:" + this.mediaKey(id, refs));
+        }
+        if (kind == FieldKind.FORM) {
+            final UUID id = this.uuid(value.asText());
+            if (id == null || !refs.forms.containsKey(id)) {
+                return null;
+            }
+            if (!refs.usedForms.contains(id)) {
+                refs.usedForms.add(id);
+            }
+            return this.objectMapper.getNodeFactory().textNode("$form:" + this.formKey(id, refs));
+        }
+        if (kind == FieldKind.TARGET || kind == FieldKind.POSTS) {
+            // further targets of a form stay with the website (addresses, secrets); posts chosen by hand by their id
+            return null;
+        }
+        if (kind == FieldKind.URL && Urls.isPageLink(value.asText())) {
+            final String address = refs.pageAddresses.get(value.asText());
+            return address == null ? null : this.objectMapper.getNodeFactory().textNode(address);
+        }
+        if (kind == FieldKind.RICHTEXT && value.isTextual() && value.asText().contains(Urls.PAGE_PREFIX)) {
+            String html = value.asText();
+            for (final Map.Entry<String, String> page : refs.pageAddresses.entrySet()) {
+                html = html.replace(page.getKey(), page.getValue());
+            }
+            return this.objectMapper.getNodeFactory().textNode(html);
+        }
+        return value;
+    }
+
+    private String mediaKey(final UUID id, final Refs refs) {
+        return "m" + (refs.usedImages.indexOf(id) + 1);
+    }
+
+    private String formKey(final UUID id, final Refs refs) {
+        return "f" + (refs.usedForms.indexOf(id) + 1);
+    }
+
+    private String fileOf(final UUID id, final Refs refs) {
+        return this.mediaKey(id, refs) + "." + EXTENSIONS.get(refs.images.get(id).mimeType());
+    }
+
+    private ArrayNode media(final Refs refs) {
+        final ArrayNode media = this.objectMapper.createArrayNode();
+        for (final UUID id : refs.usedImages) {
+            final ObjectNode photo = media.addObject();
+            photo.put("key", this.mediaKey(id, refs));
+            photo.put("file", this.fileOf(id, refs));
+            final Map<String, String> alt = refs.images.get(id).altTexts();
+            photo.put("alt", alt == null ? "" : alt.getOrDefault(refs.language, ""));
+        }
+        return media;
+    }
+
+    /** The forms the pages show; who gets the answers is asked when the template is applied. */
+    private ArrayNode forms(final Refs refs, final Map<UUID, String> pageKeys) {
+        final ArrayNode forms = this.objectMapper.createArrayNode();
+        for (final UUID id : refs.usedForms) {
+            final FormDto form = refs.forms.get(id);
+            final ObjectNode entry = forms.addObject();
+            entry.put("key", this.formKey(id, refs));
+            entry.put("name", form.name());
+            final ObjectNode definition = form.definition().deepCopy();
+            final UUID consent = this.uuid(definition.path("consentPageId").asText(null));
+            definition.remove("consentPageId");
+            if (consent != null && pageKeys.containsKey(consent)) {
+                entry.put("consentPage", pageKeys.get(consent));
+            }
+            entry.set("definition", this.onlyLanguage(definition, refs.language));
+        }
+        return forms;
+    }
+
+    /** Texts of a form ({@code {"de": …, "en": …}}) in the main language only. */
+    private JsonNode onlyLanguage(final JsonNode node, final String language) {
+        if (node.isObject()) {
+            final ObjectNode object = (ObjectNode) node;
+            final List<String> keys = new ArrayList<>();
+            object.fieldNames().forEachRemaining(keys::add);
+            final boolean texts = object.has(language) && keys.stream().allMatch(key -> LANGUAGE_KEY.matcher(key).matches());
+            if (texts) {
+                final JsonNode text = object.get(language);
+                object.removeAll();
+                object.set(language, text);
+                return object;
+            }
+            object.properties().forEach(entry -> this.onlyLanguage(entry.getValue(), language));
+        } else if (node.isArray()) {
+            node.forEach(item -> this.onlyLanguage(item, language));
+        }
+        return node;
+    }
+
+    private ArrayNode menu(final List<MenuItemDto> items, final String language, final Map<UUID, String> pageKeys) {
+        final ArrayNode menu = this.objectMapper.createArrayNode();
+        for (final MenuItemDto item : items) {
+            final String label = item.labels().get(language);
+            final boolean page = item.pageId() != null && pageKeys.containsKey(item.pageId());
+            if (label == null || (!page && (item.url() == null || Urls.isPageLink(item.url())))) {
+                continue;
+            }
+            final ObjectNode entry = menu.addObject();
+            if (page) {
+                entry.put("page", pageKeys.get(item.pageId()));
+            } else {
+                entry.put("url", item.url());
+            }
+            entry.put("label", label);
+            if (item.sub()) {
+                entry.put("sub", true);
+            }
+            if (item.icon() != null) {
+                entry.put("icon", item.icon());
+            }
+        }
+        return menu;
+    }
+
+    /** The look, without the logo (that is the website's own). */
+    private JsonNode design(final DesignDto design) {
+        final ObjectNode json = this.objectMapper.valueToTree(design);
+        json.remove("logoId");
+        json.remove("showName");
+        return json;
+    }
+
+    /**
+     * Name, address, phone and mail of the website: its name, and the first contact box of its pages (in the order
+     * of the template).
+     */
+    private Map<String, String> basics(final Website website, final List<Page> pages, final String language) {
+        final Map<String, String> basics = new LinkedHashMap<>();
+        basics.put(TemplateContent.BASICS.get(0), website.site().name());
+        final List<String> fields = List.of("street", "postalCode", "city", "phone", "email");
+        for (final Page page : pages) {
+            for (final JsonNode block : page.getContent().path("blocks")) {
+                if ("contact-box".equals(block.path("type").asText())) {
+                    for (int i = 0; i < fields.size(); i++) {
+                        final String value = block.path("data").path(fields.get(i)).asText(null);
+                        if (value != null && !value.isBlank()) {
+                            basics.put(TemplateContent.BASICS.get(i + 1), value.strip());
+                        }
+                    }
+                    return basics;
+                }
+            }
+        }
+        return basics;
+    }
+
+    /** The basics back to their {@code [[…]]} — the longest first, so a name inside another stays whole. */
+    private JsonNode withPlaceholders(final JsonNode template, final Map<String, String> basics) {
+        try {
+            String json = this.objectMapper.writeValueAsString(template);
+            final List<Map.Entry<String, String>> longestFirst = new ArrayList<>(basics.entrySet());
+            longestFirst.sort(Comparator.comparingInt((Map.Entry<String, String> entry) -> entry.getValue().length()).reversed());
+            final Set<String> done = new HashSet<>();
+            for (final Map.Entry<String, String> basic : longestFirst) {
+                if (basic.getValue().length() < MIN_BASIC_LENGTH || !done.add(basic.getValue())) {
+                    continue;
+                }
+                final String quoted = this.objectMapper.writeValueAsString(basic.getValue());
+                json = json.replace(quoted.substring(1, quoted.length() - 1), "[[" + basic.getKey() + "]]");
+            }
+            return this.objectMapper.readTree(json);
+        } catch (final JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private UUID uuid(final String text) {
+        if (text == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(text);
+        } catch (final IllegalArgumentException e) {
+            return null;
+        }
+    }
+}

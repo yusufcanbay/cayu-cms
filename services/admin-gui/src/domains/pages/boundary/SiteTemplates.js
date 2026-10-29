@@ -2,11 +2,13 @@ import { html, nothing, render } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
-import { applySiteTemplate, loadSiteTemplates } from '../control/PageControl.js';
+import { icon } from '../../../shared/icons.js';
+import { applySiteTemplate, loadSiteTemplates, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
 
 /**
  * <cayu-site-templates>: on an empty website, "Where would you like to start?" — a whole website per trade (practice,
- * craft business, club …) or an empty one. A template asks for name, address, phone and mail first and puts them in at
+ * craft business, club …), an own template or an empty one; each can be looked at first (SiteTemplatePreviewPage, which
+ * comes back here with {@code ?template=<key>} to take it). A template asks for name, address, phone and mail first and puts them in at
  * once; what is still to be filled in stays offline until it is. Fires "applied" with the result.
  */
 class SiteTemplates extends HTMLElement {
@@ -24,6 +26,11 @@ class SiteTemplates extends HTMLElement {
         try {
             const { available, templates } = await loadSiteTemplates();
             this._set({ available, templates });
+            // taken in the preview of the template
+            const chosen = templates.find(template => template.key === new URLSearchParams(location.search).get('template'));
+            if (available && chosen) {
+                this._choose(chosen);
+            }
         } catch {
             this._set({ available: false });
         }
@@ -71,7 +78,7 @@ class SiteTemplates extends HTMLElement {
         const { chosen, busy, error } = this._state;
         return html`
             <form class="pf-card pf-section cayu-site-templates__basics" aria-labelledby="cayu-st-basics" @submit="${(e) => this._apply(e)}">
-                <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: get(`siteTemplates.items.${chosen.key}.name`) })}</h2>
+                <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: siteTemplateName(chosen, get) })}</h2>
                 <p class="pf-section__subtitle">${get('siteTemplates.basicsHint')}</p>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                 ${this._field('name', 'text', { required: true, maxlength: 100, autocomplete: 'organization', hint: get('siteTemplates.hints.name') })}
@@ -89,6 +96,25 @@ class SiteTemplates extends HTMLElement {
             </form>`;
     }
 
+    _tile(template) {
+        const name = siteTemplateName(template, get);
+        return html`
+            <li class="cayu-site-templates__item">
+                ${template.photo
+                    ? html`<img class="cayu-site-templates__photo" src="/api/admin/site-templates/${template.key}/photo" alt="" loading="lazy">`
+                    : html`<div class="cayu-site-templates__photo cayu-site-templates__photo--none" aria-hidden="true">${icon('template', 40)}</div>`}
+                <h3 class="cayu-site-templates__name">${name}</h3>
+                ${template.own ? html`<span class="cayu-site-templates__own">${get('siteTemplates.collection.own')}</span>` : ''}
+                <p class="cayu-site-templates__text">${siteTemplateText(template, get)}</p>
+                <div class="cayu-site-templates__actions">
+                    <button type="button" class="pf-btn pf-btn--outlined" aria-label="${get('siteTemplates.chooseNamed', { name })}"
+                        @click="${() => this._choose(template)}">${get('siteTemplates.choose')}</button>
+                    <a class="pf-btn pf-btn--text" href="/admin/site-templates/${template.key}"
+                        aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
+                </div>
+            </li>`;
+    }
+
     _draw() {
         const { available, templates, chosen, dismissed } = this._state;
         if (!available || dismissed || templates.length === 0) {
@@ -104,15 +130,7 @@ class SiteTemplates extends HTMLElement {
                 <h2 class="pf-section__title" id="cayu-st-title">${get('siteTemplates.title')}</h2>
                 <p class="pf-section__subtitle">${get('siteTemplates.subtitle')}</p>
                 <ul class="cayu-site-templates__list" role="list">
-                    ${templates.map(template => html`
-                        <li class="cayu-site-templates__item">
-                            <img class="cayu-site-templates__photo" src="/api/admin/site-templates/${template.key}/photo" alt="" loading="lazy">
-                            <h3 class="cayu-site-templates__name">${get(`siteTemplates.items.${template.key}.name`)}</h3>
-                            <p class="cayu-site-templates__text">${get(`siteTemplates.items.${template.key}.description`)}</p>
-                            <button type="button" class="pf-btn pf-btn--outlined"
-                                aria-label="${get('siteTemplates.chooseNamed', { name: get(`siteTemplates.items.${template.key}.name`) })}"
-                                @click="${() => this._choose(template)}">${get('siteTemplates.choose')}</button>
-                        </li>`)}
+                    ${templates.map(template => this._tile(template))}
                 </ul>
                 <div class="pf-section__actions">
                     <button type="button" class="pf-btn pf-btn--text" @click="${() => this._set({ dismissed: true })}">${get('siteTemplates.empty')}</button>

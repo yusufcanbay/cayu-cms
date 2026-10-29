@@ -2,11 +2,13 @@ package de.cayu.cms.core.sitetemplate;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -47,6 +49,9 @@ class SiteTemplateTest {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    MediaConfig mediaConfig;
 
     @Test
     void everyTemplateMakesAWebsiteWhoseStartPageIsOnlineAtOnce() throws IOException {
@@ -142,5 +147,75 @@ class SiteTemplateTest {
         given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply")
                 .then().statusCode(409).body("code", is("siteTemplate.notEmpty"));
         given().when().get("/api/admin/site-templates").then().body("available", is(false));
+    }
+
+    @Test
+    void templateIsShownBeforeItIsAppliedWithoutChangingTheWebsite() {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        given().when().get("/api/admin/site-templates/praxis/preview/pages").then().statusCode(200)
+                .body("path", hasItem("/")).body("path", hasItem("/team/")).body("title", hasItem("Impressum"));
+        final String home = given().when().get("/api/admin/site-templates/praxis/preview?path=/").then().statusCode(200)
+                .contentType(ContentType.HTML).extract().asString();
+        // the example basics, the template's own stylesheets and photos — no placeholder in the header
+        assertThat(home).contains("Praxis Dr. Sonne").contains("/api/admin/site-templates/praxis/preview/assets/design.css")
+                .contains("/api/admin/site-templates/praxis/preview/media/hero/").doesNotContain("[[Name]]");
+        given().when().get("/api/admin/site-templates/praxis/preview/media/hero/hero-sprechstunde.jpg").then().statusCode(200)
+                .contentType("image/jpeg");
+        given().when().get("/api/admin/site-templates/praxis/preview/assets/design.css").then().statusCode(200)
+                .contentType(containsString("text/css"));
+        given().when().get("/api/admin/site-templates/praxis/preview/assets/design-system/css/tokens.css").then().statusCode(200);
+        given().when().get("/api/admin/site-templates/praxis/preview/assets/../application.properties").then().statusCode(404);
+        given().when().get("/api/admin/site-templates/praxis/preview?path=/gibt-es-nicht/").then().statusCode(404);
+        given().when().get("/api/admin/site-templates/nicht-da/preview/pages").then().statusCode(404);
+        // nothing was made
+        given().when().get("/api/admin/site-templates").then().body("available", is(true));
+    }
+
+    @Test
+    void websiteSavedAsTemplateMakesTheSameWebsiteForSomebodyElse() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        given().contentType(ContentType.JSON).body(Map.of("name", "Leer"))
+                .when().post("/api/admin/site-templates").then().statusCode(409).body("code", is("siteTemplate.nothingToSave"));
+        final Map<String, String> basics = Map.of("name", "Praxis Dr. Sonne", "street", "Lindenweg 3", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+
+        final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis modern", "description", "Mit Team und Terminanfrage"))
+                .when().post("/api/admin/site-templates").then().statusCode(200)
+                .body("own", is(true)).body("name", is("Praxis modern")).body("photo", is(true)).extract().path("key");
+        given().when().get("/api/admin/site-templates").then().body("templates.key", hasItem(key));
+        given().when().get("/api/admin/site-templates/" + key + "/photo").then().statusCode(200);
+
+        // the details of this website went back to their [[…]] — only the example to show it with keeps them
+        final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
+        final String withoutExample = saved.substring(0, saved.indexOf("\"example\""));
+        assertThat(withoutExample).contains("[[Name]]", "[[Straße und Hausnummer]]", "[[E-Mail]]")
+                .doesNotContain("Lindenweg 3", "praxis@example.org", "Praxis Dr. Sonne");
+        given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
+                .body(containsString("Praxis Dr. Sonne"));
+
+        this.emptied();
+        final Map<String, String> other = Map.of("name", "Praxis Mond", "street", "Am Hang 9", "postalCode", "54321",
+                "city", "Anderswo", "phone", "040 987654", "email", "mond@example.org");
+        given().contentType(ContentType.JSON).body(other).when().post("/api/admin/site-templates/" + key + "/apply")
+                .then().statusCode(200).body("pages", is(7));
+        // legal notice and privacy policy found again: nothing online before they are checked
+        given().when().get("/api/admin/site-templates/launch").then().body("pending", is(true))
+                .body("legal.title", is(List.of("Impressum", "Datenschutz")));
+        given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Mond"));
+        given().when().get("/api/admin/settings/design").then().body("font", is("atkinson"));
+        given().when().get("/api/admin/menus/MAIN").then().body("labels.de", is(List.of("Start", "Leistungen", "Team", "Kontakt")));
+        given().when().get("/api/admin/forms").then().body("[0].recipientEmail", is("mond@example.org"))
+                .body("[0].definition.consentPageId", not(is((Object) null)));
+        final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+        final String homePage = given().when().get("/api/admin/pages/" + homeId).then().extract().asString();
+        assertThat(homePage).contains("Anderswo").doesNotContain("Musterstadt");
+
+        given().when().delete("/api/admin/site-templates/praxis").then().statusCode(404);
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem(key)));
+        this.emptied();
     }
 }

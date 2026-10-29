@@ -64,6 +64,7 @@ class Sidebar extends BaseElement {
                 { href: '/menu',     icon: 'list',     label: get('nav.menus') },
                 { href: '/forms',    icon: 'mail',     label: get('nav.forms') },
                 { href: '/design',   icon: 'palette',  label: get('nav.design') },
+                { href: '/site-templates', icon: 'template', label: get('nav.siteTemplates') },
                 { href: '/settings', icon: 'settings', label: get('nav.settings') },
                 { href: '/users',    icon: 'users',    label: get('nav.users') },
                 { href: '/audit',    icon: 'clipboard-list', label: get('nav.audit') },

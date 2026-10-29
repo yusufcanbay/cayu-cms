@@ -1,5 +1,13 @@
 {
   "photo": "hero-werkbank.jpg",
+  "example": {
+    "Name": "Elektro Meyer",
+    "Straße und Hausnummer": "Werkstraße 7",
+    "PLZ": "80331",
+    "Ort": "München",
+    "Telefon": "089 456 789",
+    "E-Mail": "info@beispiel.de"
+  },
   "design": {
     "color": "orange",
     "scheme": "brand",

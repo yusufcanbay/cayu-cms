@@ -1,5 +1,13 @@
 {
   "photo": "hero-kuchen.jpg",
+  "example": {
+    "Name": "Café Lindenblüte",
+    "Straße und Hausnummer": "Marktplatz 5",
+    "PLZ": "04109",
+    "Ort": "Leipzig",
+    "Telefon": "0341 112 233",
+    "E-Mail": "hallo@beispiel.de"
+  },
   "design": {
     "color": "brown",
     "scheme": "brand",

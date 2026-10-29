@@ -2,6 +2,7 @@ package de.cayu.cms.core.publish.boundary;
 
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.Panache;
@@ -17,10 +18,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,13 +30,7 @@ import java.util.regex.Pattern;
 @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class PreviewAdminResource {
 
-    /** Only the design-system files the theme uses — nothing else from the classpath. */
-    private static final Pattern DESIGN_SYSTEM_ASSET =
-            Pattern.compile("^design-system/(css/tokens\\.css|fonts/[A-Za-z0-9._-]+\\.woff2)$");
     private static final Pattern VARIANT = Pattern.compile("^.+-(\\d{2,5})\\.[a-z]{3,4}$");
-    private static final Map<String, String> CONTENT_TYPES = Map.of(
-            "css", "text/css; charset=utf-8",
-            "woff2", "font/woff2");
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -60,18 +51,15 @@ public class PreviewAdminResource {
         if ("design.css".equals(path)) {
             return this.siteSettingsService.find(SiteSettingsService.DESIGN)
                     .map(design -> Response.ok(this.siteRenderer.designCss(this.siteSettingsService.toDesign(design)),
-                            CONTENT_TYPES.get("css")).build());
+                            PreviewAssets.css()).build());
         }
         if ("theme.css".equals(path)) {
             // the chosen theme (known themes only — the design falls back otherwise), with the one it builds on
             return this.siteSettingsService.find(SiteSettingsService.DESIGN)
                     .map(design -> Response.ok(this.siteRenderer.themeCss(this.siteSettingsService.toDesign(design).theme()),
-                            CONTENT_TYPES.get("css")).build());
+                            PreviewAssets.css()).build());
         }
-        if (!DESIGN_SYSTEM_ASSET.matcher(path).matches()) {
-            throw new NotFoundException();
-        }
-        return Uni.createFrom().item(this.classpathAsset(path, path.substring(path.lastIndexOf('.') + 1)));
+        return Uni.createFrom().item(() -> PreviewAssets.asset(path));
     }
 
     /** Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version. */
@@ -88,16 +76,5 @@ public class PreviewAdminResource {
                 .map(medium -> this.mediaStorage.file(id, width)
                         .map(stored -> Response.ok(stored.toFile(), medium.getMimeType()).build())
                         .orElseThrow(NotFoundException::new));
-    }
-
-    private Response classpathAsset(final String resource, final String extension) {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("site-assets/" + resource)) {
-            if (in == null) {
-                throw new NotFoundException();
-            }
-            return Response.ok(in.readAllBytes(), CONTENT_TYPES.getOrDefault(extension, "application/octet-stream")).build();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

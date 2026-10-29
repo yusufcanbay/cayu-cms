@@ -285,6 +285,16 @@ public class SiteRenderer {
                 new LinkedHashSet<>(), PREVIEW);
     }
 
+    /**
+     * One page of a website template before it is applied: as on the website (no edit markers), stylesheets and photos
+     * from {@code base} ({@code <base>assets/…}, {@code <base>media/<key>/<file>}).
+     */
+    public String renderTemplatePreview(final SiteModel model, final PageView page, final String base) {
+        final String theme = this.themeOf(model);
+        final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/");
+        return this.renderPage(model, theme, this.template(theme, "layout"), page, new LinkedHashSet<>(), mode);
+    }
+
     /** Theme from the settings if it exists, otherwise the default theme. */
     public String themeOf(final SiteModel model) {
         final String theme = model.theme();

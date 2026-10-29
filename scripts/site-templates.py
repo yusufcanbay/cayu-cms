@@ -70,6 +70,8 @@ PRAXIS_HOURS = hours("Sprechzeiten", WEEK("08:00", "12:00", "15:00", "18:00", ("
     "<p>Termine nach Vereinbarung. Telefonisch erreichen Sie uns zu den Sprechzeiten.</p>")
 save("praxis", {
   "photo": "hero-sprechstunde.jpg",
+  # shown in the preview before the template is applied (the real ones are asked for then)
+  "example": {"Name": "Praxis Dr. Sonne", "Straße und Hausnummer": "Lindenstraße 12", "PLZ": "10115", "Ort": "Berlin", "Telefon": "030 123 456 0", "E-Mail": "praxis@beispiel.de"},
   "design": {"color": "blue", "scheme": "calm", "theme": "klar", "font": "atkinson", "corners": "rounded", "nav": "top"},
   "media": [
     {"key": "hero", "file": "hero-sprechstunde.jpg", "alt": "Ein Arzt bespricht mit einer Patientin am Schreibtisch die Behandlung"},
@@ -137,6 +139,8 @@ VET_HOURS = hours("Sprechzeiten", WEEK("09:00", "12:00", "15:00", "18:30", ("mon
     "<p>Bitte vereinbaren Sie telefonisch einen Termin — so vermeiden wir lange Wartezeiten für Sie und Ihr Tier.</p>")
 save("tierarzt", {
   "photo": "hero-welpe.jpg",
+  # shown in the preview before the template is applied (the real ones are asked for then)
+  "example": {"Name": "Tierarztpraxis am Park", "Straße und Hausnummer": "Parkweg 3", "PLZ": "50667", "Ort": "Köln", "Telefon": "0221 987 654", "E-Mail": "tierarzt@beispiel.de"},
   "design": {"color": "teal", "scheme": "calm", "theme": "sanft", "font": "nunito", "corners": "rounded", "nav": "top"},
   "media": [
     {"key": "hero", "file": "hero-welpe.jpg", "alt": "Ein junger Cocker Spaniel liegt im Gras"},
@@ -204,6 +208,8 @@ CRAFT_HOURS = hours("Bürozeiten", WEEK("07:30", "16:30", days=("mon", "tue", "w
     "<p>Termine vor Ort nach Vereinbarung.</p>")
 save("handwerk", {
   "photo": "hero-werkbank.jpg",
+  # shown in the preview before the template is applied (the real ones are asked for then)
+  "example": {"Name": "Elektro Meyer", "Straße und Hausnummer": "Werkstraße 7", "PLZ": "80331", "Ort": "München", "Telefon": "089 456 789", "E-Mail": "info@beispiel.de"},
   "design": {"color": "orange", "scheme": "brand", "theme": "solide", "font": "barlow", "corners": "soft", "nav": "top"},
   "media": [
     {"key": "hero", "file": "hero-werkbank.jpg", "alt": "Werkbank aus Holz mit Zirkel und Werkzeug"},
@@ -271,6 +277,8 @@ save("handwerk", {
 CLUB_HOURS = hours("Geschäftsstelle", WEEK("17:00", "19:00", days=("tue", "thu")), "<p>Außerhalb dieser Zeiten erreichen Sie uns per E-Mail.</p>")
 save("verein", {
   "photo": "hero-tor.jpg",
+  # shown in the preview before the template is applied (the real ones are asked for then)
+  "example": {"Name": "SV Grün-Weiß 1920 e. V.", "Straße und Hausnummer": "Am Sportplatz 1", "PLZ": "20095", "Ort": "Hamburg", "Telefon": "040 321 654", "E-Mail": "verein@beispiel.de"},
   "design": {"color": "green", "scheme": "vivid", "theme": "klar", "font": "inter", "corners": "rounded", "nav": "top"},
   "media": [
     {"key": "hero", "file": "hero-tor.jpg", "alt": "Fußballtor auf einem Sportplatz im Sonnenaufgang"},
@@ -342,6 +350,8 @@ CAFE_HOURS = hours("Öffnungszeiten", WEEK("08:00", "18:00", days=("tue", "wed",
     "<p>Montag Ruhetag. Frühstück servieren wir bis 12 Uhr.</p>")
 save("cafe", {
   "photo": "hero-kuchen.jpg",
+  # shown in the preview before the template is applied (the real ones are asked for then)
+  "example": {"Name": "Café Lindenblüte", "Straße und Hausnummer": "Marktplatz 5", "PLZ": "04109", "Ort": "Leipzig", "Telefon": "0341 112 233", "E-Mail": "hallo@beispiel.de"},
   "design": {"color": "brown", "scheme": "brand", "theme": "sanft", "font": "elegant", "corners": "rounded", "nav": "centered"},
   "media": [
     {"key": "hero", "file": "hero-kuchen.jpg", "alt": "Tasse Milchkaffee neben einem Stück Schokoladenkuchen"},

@@ -1,0 +1,149 @@
+package de.cayu.cms.core.sitetemplate.control;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.FieldKind;
+import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.setting.boundary.DesignDto;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What applying a website template and showing it before have in common: the basics in their {@code [[…]]}, the ids of
+ * photos and forms, the texts in the website's language and the look.
+ */
+@ApplicationScoped
+public class TemplateContent {
+
+    /** The six basics asked for before a template is applied — the same placeholders in every template. */
+    public static final List<String> BASICS = List.of("Name", "Straße und Hausnummer", "PLZ", "Ort", "Telefon", "E-Mail");
+
+    /** Fields whose value must be one of a kind (a phone number …): a placeholder left there is dropped, not saved. */
+    private static final Set<FieldKind> TYPED = Set.of(FieldKind.PHONE, FieldKind.EMAIL, FieldKind.URL, FieldKind.TIME,
+            FieldKind.DATE, FieldKind.NUMBER);
+    /** Templates that do not say: written in German. */
+    private static final String DEFAULT_LANGUAGE = "de";
+
+    @Inject
+    ComponentRegistry componentRegistry;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    /** The language the template's texts are written in ({@code {"de": …}}). */
+    public String language(final JsonNode template) {
+        return template.path("language").asText(DEFAULT_LANGUAGE);
+    }
+
+    /** The given basics (placeholder name → value) in their {@code [[…]]} — as JSON text, so a name with quotes stays a name. */
+    public JsonNode filledIn(final JsonNode template, final Map<String, String> basics) {
+        try {
+            String json = this.objectMapper.writeValueAsString(template);
+            for (final Map.Entry<String, String> value : basics.entrySet()) {
+                if (value.getValue() != null && !value.getValue().isBlank()) {
+                    final String quoted = this.objectMapper.writeValueAsString(value.getValue().strip());
+                    json = json.replace("[[" + value.getKey() + "]]", quoted.substring(1, quoted.length() - 1));
+                }
+            }
+            return this.objectMapper.readTree(json);
+        } catch (final JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** {@code "$media:hero"} → the id of the photo, {@code "$form:contact"} → the id of the form. */
+    public JsonNode resolved(final JsonNode node, final Map<String, String> ids) {
+        if (node.isTextual() && ids.containsKey(node.asText())) {
+            return this.objectMapper.getNodeFactory().textNode(ids.get(node.asText()));
+        }
+        if (node.isObject()) {
+            final ObjectNode object = (ObjectNode) node;
+            object.properties().forEach(entry -> entry.setValue(this.resolved(entry.getValue(), ids)));
+        } else if (node.isArray()) {
+            final ArrayNode array = (ArrayNode) node;
+            for (int i = 0; i < array.size(); i++) {
+                array.set(i, this.resolved(array.get(i), ids));
+            }
+        }
+        return node;
+    }
+
+    /** Texts written in the template's language ({@code {"de": …}}); a website with another main language gets them there. */
+    public JsonNode inLanguage(final JsonNode node, final String from, final String language) {
+        if (language.equals(from)) {
+            return node;
+        }
+        if (node.isObject()) {
+            final ObjectNode object = (ObjectNode) node;
+            if (object.size() == 1 && object.has(from)) {
+                object.set(language, object.remove(from));
+            }
+            object.properties().forEach(entry -> this.inLanguage(entry.getValue(), from, language));
+        } else if (node.isArray()) {
+            node.forEach(item -> this.inLanguage(item, from, language));
+        }
+        return node;
+    }
+
+    /** A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". */
+    public void withoutTypedPlaceholders(final JsonNode block) {
+        this.componentRegistry.find(block.path("type").asText()).ifPresent(schema -> {
+            if (block.path("data").isObject()) {
+                this.withoutTypedPlaceholders(schema.fields(), (ObjectNode) block.path("data"));
+            }
+        });
+    }
+
+    /** The template's look on top of the default one (never a logo — that is the website's own). */
+    public DesignDto design(final JsonNode given) {
+        final DesignDto base = DesignDto.DEFAULT;
+        final JsonNode palettes = given.path("customPalettes");
+        return new DesignDto(given.path("color").asText(base.color()), given.path("scheme").asText(base.scheme()),
+                given.path("corners").asText(base.corners()), given.path("font").asText(base.font()), given.path("nav").asText(base.nav()),
+                null, true, given.path("theme").asText(base.theme()), given.path("customColor").asText(null),
+                palettes.isObject() ? palettes : null, given.path("background").asText(base.background()),
+                given.path("accentColor").asText(null), given.path("portraits").asText(base.portraits()));
+    }
+
+    /** The basics a template is shown with before it is applied ({@code "example"}), as placeholder name → value. */
+    public Map<String, String> example(final JsonNode template) {
+        final Map<String, String> example = new LinkedHashMap<>();
+        for (final String name : BASICS) {
+            final String value = template.path("example").path(name).asText(null);
+            if (value != null) {
+                example.put(name, value);
+            }
+        }
+        return example;
+    }
+
+    private void withoutTypedPlaceholders(final Map<String, FieldSchema> fields, final ObjectNode data) {
+        final Iterator<Map.Entry<String, JsonNode>> entries = data.properties().iterator();
+        while (entries.hasNext()) {
+            final Map.Entry<String, JsonNode> entry = entries.next();
+            final FieldSchema field = fields.get(entry.getKey());
+            if (field == null) {
+                continue;
+            }
+            if (field.kind() == FieldKind.LIST && entry.getValue().isArray()) {
+                entry.getValue().forEach(item -> {
+                    if (item.isObject()) {
+                        this.withoutTypedPlaceholders(field.fields(), (ObjectNode) item);
+                    }
+                });
+            } else if (TYPED.contains(field.kind()) && entry.getValue().toString().contains("[[")) {
+                entries.remove();
+            }
+        }
+    }
+}

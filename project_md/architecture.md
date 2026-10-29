@@ -301,6 +301,29 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
   die übliche Prüfung. Unbekannt → `400 page.templateNotFound`. Pflichtfelder ohne sinnvolles Beispiel (Namen,
   Adresse) bleiben leer — der Editor markiert sie als fehlend.
 
+### Website-Vorlagen (`sitetemplate`)
+
+Eine ganze Website zum Anfangen — nur auf einer leeren Website (keine Seite) übernehmbar, vorher als ganze Website
+anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch über der leeren Seitenliste.
+
+- **Mitgeliefert**: `site-templates/index.json` + `<key>/site.json` (Seiten, Menüs, Formulare, Design, Fotos daneben,
+  Quellen in `LIZENZEN.md`), erzeugt mit `scripts/site-templates.py`. Namen/Beschreibungen in den Sprachdateien des
+  Admins (`siteTemplates.items.<key>`).
+- **Format**: Texte in `language` (Standard `de`) als `{"de": …}`; die sechs Grunddaten als `[[Name]]`,
+  `[[Straße und Hausnummer]]`, `[[PLZ]]`, `[[Ort]]`, `[[Telefon]]`, `[[E-Mail]]` — beim Übernehmen abgefragt und
+  eingesetzt; `example` = Beispielwerte für die Vorschau. Fotos/Formulare als `$media:<key>`/`$form:<key>`, Links auf
+  Seiten als Adresse, Seiten mit `"legal": true` (Impressum, Datenschutz) halten die Website offline, bis sie
+  ausgefüllt sind und jemand mit Häkchen die eigene Verantwortung bestätigt hat (`SiteLaunch`, Protokoll-Eintrag).
+- **Eigene** (`POST /api/admin/site-templates {name, description}`, `DELETE …/{key}`): die Website, wie sie im Editor
+  steht (Entwürfe), im selben Format unter `<media>/site-templates/<uuid>/` — damit in jeder Sicherung. Nur die
+  Hauptsprache, ohne Leichte-Sprache-Blöcke, Logo, weitere Formular-Ziele und von Hand gewählte Beiträge. Name,
+  Adresse, Telefon, E-Mail (Website-Name + erste Kontakt-Box) werden wieder zu `[[…]]`, ihr bisheriger Wert wird
+  `example`. Impressum/Datenschutz an der Adresse erkannt (`impressum`, `datenschutz`, `imprint`, `privacy` …).
+- **Vorschau** (`GET …/{key}/preview/pages`, `…/preview?path=/team/`, `…/preview/assets/…`, `…/preview/media/<key>/…`):
+  `SiteTemplatePreview` baut aus der Vorlage ein `SiteModel` im Speicher (nichts wird angelegt), `SiteRenderer`
+  zeichnet es ohne Bearbeiten-Markierungen. Der Admin zeigt es als `srcdoc`-Rahmen; Links auf Seiten der Vorlage
+  öffnen diese im Rahmen, alle anderen Links und Formulare bleiben stehen. Breite: Computer oder Handy (390 px).
+
 ### Medien (`media`)
 
 - `POST /api/admin/media` (multipart `file`). Typ nur aus den ersten Bytes: JPEG, PNG, WebP, PDF (bis 50 MB),
