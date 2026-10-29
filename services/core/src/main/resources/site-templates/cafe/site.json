@@ -1,4 +1,6 @@
 {
+  "format": "cayu-site-template",
+  "version": 1,
   "photo": "hero-kuchen.jpg",
   "example": {
     "Name": "Café Lindenblüte",

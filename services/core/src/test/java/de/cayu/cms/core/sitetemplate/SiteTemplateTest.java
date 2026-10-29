@@ -201,6 +201,7 @@ class SiteTemplateTest {
         // the details of this website went back to their [[…]] — only the example to show it with keeps them
         final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
         final String withoutExample = saved.substring(0, saved.indexOf("\"example\""));
+        assertThat(saved).contains("\"format\" : \"cayu-site-template\"", "\"version\" : 1", "\"cayuVersion\"");
         assertThat(withoutExample).contains("[[Name]]", "[[Straße und Hausnummer]]", "[[E-Mail]]")
                 .doesNotContain("Lindenweg 3", "praxis@example.org", "Praxis Dr. Sonne");
         given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)

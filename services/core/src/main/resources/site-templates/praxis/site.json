@@ -1,4 +1,6 @@
 {
+  "format": "cayu-site-template",
+  "version": 1,
   "photo": "hero-sprechstunde.jpg",
   "example": {
     "Name": "Praxis Dr. Sonne",

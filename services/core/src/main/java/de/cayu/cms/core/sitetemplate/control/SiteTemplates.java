@@ -35,6 +35,7 @@ import java.util.stream.Stream;
  * <p>
  * Own templates — a website saved as a template — live in the same format beside the media
  * ({@code <media>/site-templates/<id>/}), so a backup has them too; they bring their name and description along.
+ * Every template is read in the format of now ({@link TemplateFormat}).
  */
 @Startup
 @ApplicationScoped
@@ -61,8 +62,9 @@ public class SiteTemplates {
         final List<String> keys = this.read(DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String key : keys) {
-            final JsonNode template = this.read(DIRECTORY + key + "/site.json", new TypeReference<JsonNode>() {
+            final JsonNode read = this.read(DIRECTORY + key + "/site.json", new TypeReference<JsonNode>() {
             });
+            final JsonNode template = TemplateFormat.current(read);
             this.check(key, template);
             for (final JsonNode photo : template.path("media")) {
                 this.bytes(key, photo.path("file").asText());
@@ -194,7 +196,8 @@ public class SiteTemplates {
             return Optional.empty();
         }
         try {
-            final JsonNode template = this.objectMapper.readTree(site.toFile());
+            // older ones are brought to the format of now; one of a newer CaYu is left out
+            final JsonNode template = TemplateFormat.current(this.objectMapper.readTree(site.toFile()));
             this.check(key, template);
             return Optional.of(template);
         } catch (final IOException | IllegalStateException e) {

@@ -309,6 +309,10 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - **Mitgeliefert**: `site-templates/index.json` + `<key>/site.json` (Seiten, Menüs, Formulare, Design, Fotos daneben,
   Quellen in `LIZENZEN.md`), erzeugt mit `scripts/site-templates.py`. Namen/Beschreibungen in den Sprachdateien des
   Admins (`siteTemplates.items.<key>`).
+- **Format-Version**: jede Vorlage trägt `"format": "cayu-site-template", "version": n` (`TemplateFormat`), eigene
+  zusätzlich `cayuVersion` (die Version aus Gradle, nur zur Info). Beim Lesen werden ältere Vorlagen Schritt für
+  Schritt auf den Stand von jetzt migriert, ohne Angabe = Version 1; eine Vorlage einer neueren CaYu-Version wird
+  abgelehnt. Format geändert → `VERSION` erhöhen, Migrationsschritt in `STEPS` dazu, `scripts/site-templates.py` mit.
 - **Format**: Texte in `language` (Standard `de`) als `{"de": …}`; die sechs Grunddaten als `[[Name]]`,
   `[[Straße und Hausnummer]]`, `[[PLZ]]`, `[[Ort]]`, `[[Telefon]]`, `[[E-Mail]]` — beim Übernehmen abgefragt und
   eingesetzt; `example` = Beispielwerte für die Vorschau. Fotos/Formulare als `$media:<key>`/`$form:<key>`, Links auf

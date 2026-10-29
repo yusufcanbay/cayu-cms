@@ -60,7 +60,11 @@ LEGAL = lambda prof: [
 FOOTER = [{"page": "impressum", "label": "Impressum"}, {"page": "datenschutz", "label": "Datenschutz"},
           {"page": "barrierefreiheit", "label": "Barrierefreiheit"}]
 
+# the format of a website template (TemplateFormat.java) — raise both together, with a migration step there
+FORMAT = {"format": "cayu-site-template", "version": 1}
+
 def save(key, site):
+    site = {**FORMAT, **site}
     os.makedirs(f"{T}/{key}", exist_ok=True)
     json.dump(site, open(f"{T}/{key}/site.json", "w"), ensure_ascii=False, indent=2)
     print("written", key)

@@ -37,6 +37,7 @@ import io.vertx.core.Context;
 import io.vertx.core.Vertx;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -100,6 +101,10 @@ public class SiteTemplateExport {
 
     @Inject
     CurrentTemplate currentTemplate;
+
+    /** The version of CaYu (from Gradle). */
+    @ConfigProperty(name = "quarkus.application.version", defaultValue = "unknown")
+    String cayuVersion;
 
     @Inject
     ObjectMapper objectMapper;
@@ -198,7 +203,9 @@ public class SiteTemplateExport {
         website.forms().forEach(form -> forms.put(form.id(), form));
         final Refs refs = new Refs(language, images, forms, pageAddresses);
 
-        final ObjectNode template = this.objectMapper.createObjectNode();
+        final ObjectNode template = TemplateFormat.stamped(this.objectMapper.createObjectNode());
+        // only to know later which CaYu made it — what is read depends on the format's version
+        template.put("cayuVersion", this.cayuVersion);
         template.put("name", name.strip());
         template.put("description", description == null ? "" : description.strip());
         template.put("language", language);

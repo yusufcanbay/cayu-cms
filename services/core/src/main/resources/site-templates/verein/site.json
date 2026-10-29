@@ -1,4 +1,6 @@
 {
+  "format": "cayu-site-template",
+  "version": 1,
   "photo": "hero-tor.jpg",
   "example": {
     "Name": "SV Grün-Weiß 1920 e. V.",

@@ -1,4 +1,6 @@
 {
+  "format": "cayu-site-template",
+  "version": 1,
   "photo": "hero-werkbank.jpg",
   "example": {
     "Name": "Elektro Meyer",
