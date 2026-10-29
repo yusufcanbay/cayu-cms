@@ -65,6 +65,10 @@ public class MenuService {
         if (!items.isEmpty() && items.getFirst().sub() || menu != Menu.MAIN && items.stream().anyMatch(MenuItemDto::sub)) {
             throw ApiErrors.badRequest("menu.subWithoutMain");
         }
+        // a button only among the main entries of the main menu
+        if (items.stream().anyMatch(item -> item.button() && (menu != Menu.MAIN || item.sub()))) {
+            throw ApiErrors.badRequest("menu.buttonOnlyMain");
+        }
         return this.siteSettingsService.languages()
                 .invoke(languages -> items.forEach(item -> this.check(item, languages)))
                 .flatMap(languages -> Multi.createFrom().iterable(items)
@@ -90,6 +94,7 @@ public class MenuService {
                                 entity.setPage(pages.get(i).orElse(null));
                                 entity.setUrl(items.get(i).url() != null ? items.get(i).url().strip() : null);
                                 entity.setIcon(items.get(i).icon());
+                                entity.setButton(items.get(i).button());
                                 entities.add(entity);
                             }
                             // an empty menu: nothing to insert (persisting an empty list fails)
@@ -138,6 +143,6 @@ public class MenuService {
         final Map<String, String> labels = new LinkedHashMap<>();
         item.getLabels().properties().forEach(entry -> labels.put(entry.getKey(), entry.getValue().asText()));
         return new MenuItemDto(labels, item.getPage() != null ? item.getPage().getId() : null, item.getUrl(),
-                item.getParentId() != null, item.getIcon());
+                item.getParentId() != null, item.getIcon(), item.isButton());
     }
 }

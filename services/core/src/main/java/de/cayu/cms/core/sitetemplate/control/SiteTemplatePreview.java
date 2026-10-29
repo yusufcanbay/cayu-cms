@@ -168,7 +168,8 @@ public class SiteTemplatePreview {
                 continue;
             }
             final String svg = SiteIcons.svg(entry.path("icon").asText(null));
-            final MenuLink link = new MenuLink(entry.path("label").asText(), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>());
+            final MenuLink link = new MenuLink(entry.path("label").asText(), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>(),
+                    entry.path("button").asBoolean(false));
             if (entry.path("sub").asBoolean(false) && !links.isEmpty()) {
                 links.getLast().children().add(link);
             } else {

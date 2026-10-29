@@ -55,6 +55,8 @@ export function indent(list, index) {
         return false;
     }
     list[index].sub = true;
+    // a button is a main entry
+    list[index].button = false;
     return true;
 }
 

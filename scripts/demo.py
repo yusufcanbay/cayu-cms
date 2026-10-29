@@ -408,7 +408,7 @@ def main():
         {"labels": {"de": "Hausbesuche", "en": "Home visits"}, "pageId": home_visits, "sub": True},
         {"labels": {"de": "Team", "en": "Team"}, "pageId": team},
         {"labels": {"de": "Über uns", "en": "About us"}, "pageId": about},
-        {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact},
+        {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact, "button": True},
     ])
     call("PUT", "/api/admin/menus/FOOTER", [
         {"labels": {"de": "Impressum", "en": "Legal notice"}, "pageId": imprint},

@@ -796,6 +796,8 @@ export default {
         errors:       { tooLargeFile: '{{name}}: The file is too large (images and PDF up to 50 MB, videos up to 100 MB, subtitles up to 512 KB).' },
     },
     menu: {
+        button:      'Show as a button',
+        buttonHint:  'Makes the entry stand out, e.g. “Book an appointment” — best only one.',
         title:      'Menu',
         subtitle:   'What appears in the navigation at the top and in the footer of your website.',
         MAIN:       'Main menu',
@@ -1230,6 +1232,7 @@ export default {
             languageNotEnabled: 'A label is in a language that is not switched on.',
             pageNotFound:       'A chosen page no longer exists.',
             subWithoutMain:     'A sub entry needs a main entry before it (main menu only).',
+            buttonOnlyMain:     'Only a main entry of the main menu can be a button.',
             unknownIcon:        'This icon does not exist.',
             tooManyItems:       'At most 30 entries per menu.',
         },

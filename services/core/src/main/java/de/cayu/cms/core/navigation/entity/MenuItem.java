@@ -49,6 +49,10 @@ public class MenuItem extends UuidEntity {
     @Column(name = "parent_id")
     private UUID parentId;
 
+    /** Shown as a button (main entries of the main menu only). */
+    @Column(nullable = false)
+    private boolean button;
+
     public Menu getMenu() { return this.menu; }
     public void setMenu(final Menu menu) { this.menu = menu; }
     public JsonNode getLabels() { return this.labels; }
@@ -63,4 +67,6 @@ public class MenuItem extends UuidEntity {
     public void setPosition(final int position) { this.position = position; }
     public UUID getParentId() { return this.parentId; }
     public void setParentId(final UUID parentId) { this.parentId = parentId; }
+    public boolean isButton() { return this.button; }
+    public void setButton(final boolean button) { this.button = button; }
 }

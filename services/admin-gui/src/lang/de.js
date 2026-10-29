@@ -796,6 +796,8 @@ export default {
         errors:       { tooLargeFile: '{{name}}: Die Datei ist zu groß (Bilder und PDF bis 50 MB, Videos bis 100 MB, Untertitel bis 512 KB).' },
     },
     menu: {
+        button:      'Als Knopf zeigen',
+        buttonHint:  'Hebt den Eintrag hervor, z. B. „Termin anfragen“ — am besten nur einer.',
         title:      'Menü',
         subtitle:   'Was oben in der Navigation und unten in der Fußzeile Ihrer Website steht.',
         MAIN:       'Hauptmenü',
@@ -1230,6 +1232,7 @@ export default {
             languageNotEnabled: 'Eine Beschriftung ist in einer Sprache, die nicht eingeschaltet ist.',
             pageNotFound:       'Eine gewählte Seite gibt es nicht mehr.',
             subWithoutMain:     'Ein Unterpunkt braucht einen Hauptpunkt davor (nur im Hauptmenü).',
+            buttonOnlyMain:     'Als Knopf geht nur ein Hauptpunkt des Hauptmenüs.',
             unknownIcon:        'Dieses Symbol gibt es nicht.',
             tooManyItems:       'Höchstens 30 Einträge pro Menü.',
         },

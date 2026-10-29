@@ -350,6 +350,9 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - **Mitlaufender Kopf** (`design.stickyHeader`): Klasse `cayu-header-sticky` am `<body>`; der Kopf bleibt nur ab 64rem
   Breite und 40rem Höhe oben (auf dem Handy würde er zu viel verdecken), nie bei der seitlichen Navigation.
   `scroll-padding-top`, damit Sprungziele und Fokus nicht unter ihm liegen (WCAG 2.4.11).
+- **Knopf im Menü** (`menu_item.button`, im Menü „Als Knopf zeigen“): ein Hauptpunkt des Hauptmenüs als gefüllter
+  M3-Knopf in der Hauptfarbe (`cayu-nav__link--button`), in jedem Stil und im Handy-Menü; als aktuelle Seite
+  zusätzlich unterstrichen. Fußzeile und Unterpunkte: `menu.buttonOnlyMain`. Kommt mit in Website-Vorlagen.
 - **Fußzeile** (`design.footer`): `simple` (die Links) oder `columns`: Name mit kurzem Text (`site.footerText` je
   Sprachansicht, im Editor direkt in der Fußzeile getippt; die Einstellungsseite speichert ohne ihn, er bleibt),
   Kontakt und Öffnungszeiten aus der ersten Kontakt-Box bzw. den ersten Öffnungszeiten der Website (Startseite

@@ -156,6 +156,14 @@ class MenuPage extends BaseElement {
                         </div>`)}
                 </div>
                 ${menu === 'MAIN' && !item.sub ? html`
+                    <label class="pf-checkbox">
+                        <input class="pf-checkbox__input" type="checkbox" .checked="${!!item.button}" aria-describedby="${id}-button-hint"
+                            @change="${(e) => this._change(menu, () => { item.button = e.target.checked; })}">
+                        <span class="pf-checkbox__box" aria-hidden="true"></span>
+                        <span class="pf-checkbox__label">${get('menu.button')}</span>
+                    </label>
+                    <span class="pf-field__hint" id="${id}-button-hint">${get('menu.buttonHint')}</span>` : ''}
+                ${menu === 'MAIN' && !item.sub ? html`
                     <button type="button" class="pf-btn pf-btn--text pf-btn--small cayu-menu__add-sub"
                         @click="${() => this._addSub(index)}">+ ${get('menu.addSubTo', { main: this._entryName(item) })}</button>` : ''}
             </li>`;

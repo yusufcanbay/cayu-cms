@@ -487,6 +487,9 @@ public class SiteTemplateExport {
             if (item.icon() != null) {
                 entry.put("icon", item.icon());
             }
+            if (item.button()) {
+                entry.put("button", true);
+            }
         }
         return menu;
     }

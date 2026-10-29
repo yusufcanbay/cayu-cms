@@ -43,7 +43,7 @@
       <ul class="cayu-nav__list">
 {#for link in mainMenu}
         <li class="cayu-nav__item">
-          <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}{#if link.children} cayu-nav__link--parent{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}{#if link.children}<span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a>
+          <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}{#if link.children} cayu-nav__link--parent{/if}{#if link.button} cayu-nav__link--button{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}{#if link.children}<span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a>
 {#if link.children}
 {! sub entries: in the column of the side navigation; otherwise as tabs below the header (see <main>) — the entry
    itself shows with a thin line below its label that it has some !}
@@ -60,7 +60,7 @@
    beside it and Esc; otherwise <details> — both without JavaScript, CSS (@supports) shows one of them !}
 {#fragment id=mobile_items rendered=false}
 {#for link in mainMenu}
-          <li><a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a>
+          <li><a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}{#if link.button} cayu-nav__link--button{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a>
 {#if link.children}
             <ul class="cayu-nav__mobile-sub">
 {#for child in link.children}

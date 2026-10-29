@@ -157,6 +157,8 @@ CREATE TABLE menu_item (
     position      INTEGER       NOT NULL DEFAULT 0,
     -- sub entry of a main entry (one level); if that entry goes (its page deleted), this one becomes a main entry
     parent_id     UUID          REFERENCES menu_item(id) ON DELETE SET NULL,
+    -- shown as a button (e.g. "Termin anfragen") — main entries of the main menu only
+    button        BOOLEAN       NOT NULL DEFAULT FALSE,
     date_created  TIMESTAMPTZ,
     date_modified TIMESTAMPTZ,
     version       BIGINT        NOT NULL DEFAULT 0,

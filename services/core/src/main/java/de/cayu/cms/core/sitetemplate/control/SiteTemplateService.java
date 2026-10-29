@@ -189,7 +189,7 @@ public class SiteTemplateService {
             // a page of the template, or an address (the link of an own template to somewhere else)
             if (pageId != null || url != null) {
                 items.add(new MenuItemDto(Map.of(language, entry.path("label").asText()), pageId, pageId != null ? null : url,
-                        entry.path("sub").asBoolean(false), entry.path("icon").asText(null)));
+                        entry.path("sub").asBoolean(false), entry.path("icon").asText(null), entry.path("button").asBoolean(false)));
             }
         }
         return this.menuService.replace(menu, items).replaceWithVoid();

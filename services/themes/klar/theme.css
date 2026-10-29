@@ -1968,6 +1968,27 @@ img.cayu-text-image__image {
     color: var(--md-sys-color-on-surface-variant);
 }
 
+/* ── A menu entry as a button (menu: "Als Knopf zeigen") ───────────────────── */
+/* the filled button of M3 in the main colour — in every theme and header, also when it is the current page (it says
+   so with aria-current and a line below its label) */
+.cayu-header .cayu-nav .cayu-nav__link.cayu-nav__link--button {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border-radius: var(--md-sys-shape-corner-full);
+    box-shadow: none;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.cayu-header .cayu-nav .cayu-nav__link.cayu-nav__link--button:hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--md-sys-color-on-primary) var(--md-sys-state-hover-opacity), transparent) 0 0);
+}
+
+.cayu-header .cayu-nav .cayu-nav__link.cayu-nav__link--button[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
 /* ── Footer with columns (design: footer = columns) ────────────────────────── */
 
 .cayu-footer--columns {

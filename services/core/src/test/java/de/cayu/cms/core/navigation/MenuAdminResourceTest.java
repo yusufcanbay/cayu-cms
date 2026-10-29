@@ -68,6 +68,28 @@ class MenuAdminResourceTest {
     }
 
     @Test
+    void mainEntryIsShownAsAButtonButOnlyInTheMainMenu() throws IOException {
+        final String pageId = this.publishedPage("menu-termin", "Termin");
+        final String start = this.publishedPage("menu-start", "Start");
+        given().contentType(ContentType.JSON)
+                .body(List.of(Map.of("labels", Map.of("de", "Start"), "pageId", start),
+                        Map.of("labels", Map.of("de", "Termin anfragen"), "pageId", pageId, "button", true)))
+                .when().put(MAIN).then().statusCode(200);
+        given().when().get(MAIN).then().body("[1].button", is(true)).body("[0].button", is(false));
+        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/menu-start/index.html"));
+        assertThat(html).contains("cayu-nav__link--button\" href=\"/menu-termin/\"");
+
+        // not in the footer, not as a sub entry
+        given().contentType(ContentType.JSON).body(List.of(Map.of("labels", Map.of("de", "Termin"), "pageId", pageId, "button", true)))
+                .when().put(FOOTER).then().statusCode(400).body("code", is("menu.buttonOnlyMain"));
+        given().contentType(ContentType.JSON)
+                .body(List.of(Map.of("labels", Map.of("de", "Start"), "pageId", start),
+                        Map.of("labels", Map.of("de", "Termin"), "pageId", pageId, "sub", true, "button", true)))
+                .when().put(MAIN).then().statusCode(400).body("code", is("menu.buttonOnlyMain"));
+        given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
+    }
+
+    @Test
     void invalidItemsAreRejected() {
         this.put(List.of(Map.of("labels", Map.of("de", "Beides"), "url", "https://example.org",
                 "pageId", "0192f3c4-0000-7000-8000-000000000000"))).then().statusCode(400).body("code", is("menu.pageOrUrl"));
