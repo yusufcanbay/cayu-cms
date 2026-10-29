@@ -79,16 +79,25 @@ public class SiteModelLoader {
     }
 
     public Uni<SiteModel> load(final long sequence) {
+        return this.load(sequence, false);
+    }
+
+    /**
+     * {@code drafts}: for the editor preview — the menus also lead to pages that are not online yet (a website from a
+     * template has none online before its legal pages), so the menu is there while the website is made.
+     */
+    private Uni<SiteModel> load(final long sequence, final boolean drafts) {
+        final String query = drafts ? "select distinct p from Page p left join fetch p.translations"
+                : "select distinct p from Page p left join fetch p.translations where p.status = ?1";
+        final Object[] parameters = drafts ? new Object[0] : new Object[]{PageStatus.PUBLISHED};
         return Panache.withSession(() -> this.loadSettings()
-                .flatMap(settings -> this.pageRepository.find(
-                                "select distinct p from Page p left join fetch p.translations where p.status = ?1",
-                                PageStatus.PUBLISHED).list()
+                .flatMap(settings -> this.pageRepository.find(query, parameters).list()
                         .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
                                 .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
                                         .flatMap(footer -> this.mediaRepository.listAll()
                                                 .flatMap(media -> this.formRepository.listAll()
                                                         .map(forms -> this.toModel(sequence, settings, pages, main, footer,
-                                                                media, forms))))))));
+                                                                media, forms, drafts))))))));
     }
 
     private Uni<Settings> loadSettings() {
@@ -103,7 +112,7 @@ public class SiteModelLoader {
     }
 
     public Uni<Preview> loadPreview(final UUID pageId, final String view) {
-        return this.load(0).flatMap(model -> Panache.withSession(() -> this.pageRepository.findById(pageId)
+        return this.load(0, true).flatMap(model -> Panache.withSession(() -> this.pageRepository.findById(pageId)
                 .flatMap(page -> this.siteSettingsService.find(SiteSettingsService.SITE)
                         .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
                                 .map(home -> page == null ? null : new Preview(model,
@@ -112,7 +121,7 @@ public class SiteModelLoader {
 
     /** Like {@link #loadPreview}, but with the texts and structure of an earlier revision; null if it has no such view. */
     public Uni<Preview> loadRevisionPreview(final UUID pageId, final UUID revisionId, final String view) {
-        return this.load(0).flatMap(model -> Panache.withSession(() -> this.pageRevisionRepository.findOfPage(pageId, revisionId)
+        return this.load(0, true).flatMap(model -> Panache.withSession(() -> this.pageRevisionRepository.findOfPage(pageId, revisionId)
                 .flatMap(revision -> this.siteSettingsService.find(SiteSettingsService.SITE)
                         .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
                                 .map(home -> {
@@ -149,7 +158,7 @@ public class SiteModelLoader {
 
     private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media,
-                              final List<Form> forms) {
+                              final List<Form> forms, final boolean drafts) {
         final SiteSetting site = settings.site();
         final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
@@ -159,12 +168,21 @@ public class SiteModelLoader {
 
         // page id → view → path, only for views the page is published in
         final Map<UUID, Map<String, String>> pagePaths = new LinkedHashMap<>();
+        // the menus of the editor preview: also the views not online yet
+        final Map<UUID, Map<String, String>> menuPaths = new LinkedHashMap<>();
         for (final Page page : pages) {
-            pagePaths.put(page.getId(), this.publishedPaths(page, languages, paths, homePageId));
+            final Map<String, String> published = this.publishedPaths(page, languages, paths, homePageId);
+            if (page.getStatus() == PageStatus.PUBLISHED) {
+                pagePaths.put(page.getId(), published);
+            }
+            menuPaths.put(page.getId(), drafts ? this.draftPaths(page, languages, paths, homePageId) : published);
         }
 
         final List<PageView> views = new ArrayList<>();
         for (final Page page : pages) {
+            if (!pagePaths.containsKey(page.getId())) {
+                continue;
+            }
             final Map<String, String> published = pagePaths.get(page.getId());
             published.forEach((view, path) -> views.add(this.toView(page, view, path, published, languages)));
         }
@@ -180,8 +198,8 @@ public class SiteModelLoader {
                 .orElse(Map.of());
         for (final String view : languages.views()) {
             homeHrefs.put(view, this.homeHref(view, homePaths, languages.defaultLanguage(), paths));
-            mainMenus.put(view, this.toLinks(main, view, pagePaths));
-            footerMenus.put(view, this.toLinks(footer, view, pagePaths));
+            mainMenus.put(view, this.toLinks(main, view, menuPaths));
+            footerMenus.put(view, this.toLinks(footer, view, menuPaths));
         }
         final Map<String, MediaFile> mediaFiles = new LinkedHashMap<>();
         for (final Media medium : media) {
@@ -239,6 +257,21 @@ public class SiteModelLoader {
             final PageTranslation translation = page.getTranslations().get(view);
             final PageTranslation base = page.getTranslations().get(Languages.base(view));
             if (translation == null || !translation.isPublished() || base == null || !base.isPublished()) {
+                continue;
+            }
+            result.put(view, isHome ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view));
+        }
+        return result;
+    }
+
+    /** Every view the page has texts in (published or not) — for the menus of the editor preview. */
+    private Map<String, String> draftPaths(final Page page, final SiteLanguages languages, final SitePaths paths,
+                                           final String homePageId) {
+        final Map<String, String> result = new LinkedHashMap<>();
+        final boolean isHome = page.getId().toString().equals(homePageId);
+        for (final String view : languages.views()) {
+            final PageTranslation base = page.getTranslations().get(Languages.base(view));
+            if (page.getTranslations().get(view) == null || base == null || base.getSlug() == null && !isHome) {
                 continue;
             }
             result.put(view, isHome ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view));

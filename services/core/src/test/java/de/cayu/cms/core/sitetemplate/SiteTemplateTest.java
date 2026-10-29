@@ -127,6 +127,9 @@ class SiteTemplateTest {
                 .body("pending", is(true)).body("ready", is(false)).body("legal.title", is(List.of("Impressum", "Datenschutz")));
         final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
         given().when().post("/api/admin/pages/" + homeId + "/publish").then().statusCode(409).body("code", is("siteTemplate.launchFirst"));
+        // still, the editor shows the menu: its entries lead to pages that are not online yet
+        final String preview = given().when().get("/api/admin/pages/" + homeId + "/preview?view=de").then().statusCode(200).extract().asString();
+        assertThat(preview).contains("href=\"/team/\"").contains("href=\"/kontakt/\"").contains("href=\"/impressum/\"");
         given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", true))
                 .when().post("/api/admin/site-templates/launch").then().statusCode(409).body("code", is("siteTemplate.legalMissing"));
         this.launched();
