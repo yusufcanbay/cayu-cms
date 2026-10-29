@@ -88,6 +88,7 @@ Stand: 2026-10-24
 
 ## Später
 
+- [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
 

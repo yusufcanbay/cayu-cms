@@ -2365,6 +2365,13 @@ cayu-sidebar {
     outline-offset: 2px;
 }
 
+/* how CaYu signs in at an endpoint (WebhookAuthField.js) */
+.cayu-webhook-auth {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-3);
+}
+
 .cayu-form-delivery__webhook {
     display: flex;
     flex-direction: column;

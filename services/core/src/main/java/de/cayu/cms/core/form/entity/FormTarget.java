@@ -30,6 +30,10 @@ public class FormTarget extends UuidEntity {
     @Column(name = "webhook_secret")
     private String webhookSecret;
 
+    /** Sealed (SecretBox) JSON — how CaYu signs in at the webhook ({@code WebhookAuth}); null: no sign-in. */
+    @Column(name = "webhook_auth")
+    private String webhookAuth;
+
     public UUID getFormId() { return this.formId; }
     public void setFormId(final UUID formId) { this.formId = formId; }
     public String getName() { return this.name; }
@@ -40,4 +44,6 @@ public class FormTarget extends UuidEntity {
     public void setWebhookUrl(final String webhookUrl) { this.webhookUrl = webhookUrl; }
     public String getWebhookSecret() { return this.webhookSecret; }
     public void setWebhookSecret(final String webhookSecret) { this.webhookSecret = webhookSecret; }
+    public String getWebhookAuth() { return this.webhookAuth; }
+    public void setWebhookAuth(final String webhookAuth) { this.webhookAuth = webhookAuth; }
 }

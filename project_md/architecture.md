@@ -639,6 +639,14 @@ gespeichert: CaYu prüft die Eingaben wie immer und schickt sie sofort weiter.
   neu erzeugbar). Kopfzeilen: `X-CaYu-Timestamp` (Sekunden), `X-CaYu-Delivery` (Kennung der Sendung),
   `X-CaYu-Signature: sha256=<hex>` = HMAC-SHA256(Schlüssel, `<timestamp>.<body>`). Der Empfänger rechnet dasselbe,
   vergleicht zeitkonstant und verwirft alte Zeitstempel (z. B. älter als 5 Minuten).
+- **Anmeldung am Endpunkt** (`auth` in `…/delivery` und an jedem weiteren Ziel, `WebhookAuth`): keine, Token
+  (`Authorization: Bearer …`), API-Schlüssel (eigene Kopfzeile, Name wählbar, z. B. `X-API-Key`) oder Benutzername +
+  Passwort (`Authorization: Basic …`). Versiegelt als JSON in `webhook_auth` gespeichert; das Geheimnis kommt nie
+  zurück (nur `secretSet`), nie ins Log, nie in den Export. Leer gelassen bleibt das gespeicherte — außer die Art
+  wechselt oder die Adresse führt zu einem anderen Server (Schema, Host, Port): dann muss es neu eingegeben werden,
+  damit eine geänderte Adresse kein gespeichertes Geheimnis woandershin mitnimmt. Keine Zeilenumbrüche, keine
+  Kopfzeilen, die CaYu selbst setzt (`Host`, `Content-Type`, `X-CaYu-*` …). Antwortet der Endpunkt mit 401/403:
+  `form.webhookAuth` („Anmeldung abgelehnt“). Die Signatur geht immer zusätzlich mit.
 - **Inhalt (Version 1):**
 
 ```json

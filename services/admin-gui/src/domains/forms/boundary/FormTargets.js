@@ -2,6 +2,7 @@ import { html, nothing, render } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
+import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { createTarget, deleteTarget, loadTargets, newTargetSecret, saveTarget, testTarget } from '../control/FormControl.js';
 
 /**
@@ -40,7 +41,7 @@ class FormTargets extends HTMLElement {
 
     _draft(target) {
         return { name: target?.name ?? '', recipientEmail: target?.recipientEmail ?? '', webhookUrl: target?.webhookUrl ?? '',
-            kind: target?.webhookUrl ? 'webhook' : 'mail' };
+            kind: target?.webhookUrl ? 'webhook' : 'mail', auth: { ...target?.auth, secret: '' } };
     }
 
     _set(changes) {
@@ -67,7 +68,8 @@ class FormTargets extends HTMLElement {
 
     _body(draft) {
         return { name: draft.name.trim(), recipientEmail: draft.recipientEmail.trim(),
-            webhookUrl: draft.kind === 'webhook' ? draft.webhookUrl.trim() : null };
+            webhookUrl: draft.kind === 'webhook' ? draft.webhookUrl.trim() : null,
+            auth: draft.kind === 'webhook' ? authBody(draft.auth) : { kind: 'none' } };
     }
 
     _replace(saved) {
@@ -152,7 +154,9 @@ class FormTargets extends HTMLElement {
                     <label for="cayu-ft-${key}-url">${get('forms.delivery.url')}</label>
                     <input id="cayu-ft-${key}-url" class="pf-input" type="url" required maxlength="1000" autocomplete="off" placeholder="https://"
                         .value="${draft.webhookUrl}" @input="${change('webhookUrl')}">
-                </div>` : ''}`;
+                </div>
+                <cayu-webhook-auth .key="${`ft-${key}`}" .value="${draft.auth}"
+                    @auth-change="${(e) => { draft.auth = e.detail; this._draw(); }}"></cayu-webhook-auth>` : ''}`;
     }
 
     _target(target) {

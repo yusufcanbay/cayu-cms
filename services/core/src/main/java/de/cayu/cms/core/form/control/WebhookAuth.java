@@ -1,0 +1,120 @@
+package de.cayu.cms.core.form.control;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
+import de.cayu.cms.core.mail.control.SecretBox;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * How CaYu signs in at a webhook — many endpoints take nothing without it: a token ({@code Authorization: Bearer …}), an
+ * API key in a header of their choice, or user and password ({@code Authorization: Basic …}). Kept sealed as JSON like
+ * the mail password; the secret is never shown again, never logged and never exported. The signature of every sending
+ * stays as well.
+ */
+public record WebhookAuth(String kind, String headerName, String username, String secret) {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Pattern HEADER = Pattern.compile("^[A-Za-z0-9-]{1,60}$");
+    /** No line breaks — a value must never make a header of its own. */
+    private static final Pattern ONE_LINE = Pattern.compile("^[^\\r\\n\\x00]*$");
+    /** Headers CaYu sets itself or the connection needs. */
+    private static final Set<String> TAKEN = Set.of("host", "content-type", "content-length", "transfer-encoding", "connection",
+            "user-agent", "cookie", "x-cayu-delivery", "x-cayu-timestamp", "x-cayu-signature");
+
+    /** What is saved for a webhook — null without sign-in, or when the key to open it is gone. */
+    public static WebhookAuth opened(final SecretBox secretBox, final String sealed) {
+        final String json = secretBox.open(sealed);
+        if (json == null) {
+            return null;
+        }
+        try {
+            return JSON.readValue(json, WebhookAuth.class);
+        } catch (final JsonProcessingException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The sign-in as given, checked — the secret left empty keeps the saved one (same kind, same server). Null: none.
+     * {@code sameServer}: the address still leads to the server the secret was given for — else it must be typed again,
+     * so a changed address never takes a saved secret somewhere else.
+     */
+    public static WebhookAuth of(final WebhookAuthDto given, final WebhookAuth saved, final boolean sameServer) {
+        if (given == null || given.kind() == null || "none".equals(given.kind())) {
+            return null;
+        }
+        final String kind = given.kind();
+        final boolean keep = given.secret() == null || given.secret().isEmpty();
+        final String secret = keep && sameServer && saved != null && kind.equals(saved.kind()) ? saved.secret() : given.secret();
+        if (secret == null || secret.isBlank()) {
+            throw ApiErrors.badRequest("form.authSecretMissing");
+        }
+        if (!ONE_LINE.matcher(secret).matches()) {
+            throw ApiErrors.badRequest("form.authInvalid");
+        }
+        return switch (kind) {
+            case "token" -> new WebhookAuth(kind, null, null, secret.strip());
+            case "header" -> {
+                final String header = given.headerName() == null ? "" : given.headerName().strip();
+                if (!HEADER.matcher(header).matches() || TAKEN.contains(header.toLowerCase(Locale.ROOT))) {
+                    throw ApiErrors.badRequest("form.authHeaderInvalid");
+                }
+                yield new WebhookAuth(kind, header, null, secret.strip());
+            }
+            case "basic" -> {
+                final String user = given.username() == null ? "" : given.username().strip();
+                if (user.isEmpty() || user.contains(":") || !ONE_LINE.matcher(user).matches()) {
+                    throw ApiErrors.badRequest("form.authUserInvalid");
+                }
+                yield new WebhookAuth(kind, null, user, secret);
+            }
+            default -> throw ApiErrors.badRequest("form.authInvalid");
+        };
+    }
+
+    public String sealed(final SecretBox secretBox) {
+        if (!secretBox.canSeal()) {
+            throw ApiErrors.badRequest("mail.noKey");
+        }
+        try {
+            final String json = JSON.writeValueAsString(this);
+            return secretBox.seal(json);
+        } catch (final JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The header that signs in. */
+    public Map<String, String> header() {
+        return switch (this.kind) {
+            case "token" -> Map.of("Authorization", "Bearer " + this.secret);
+            case "header" -> Map.of(this.headerName, this.secret);
+            default -> {
+                final byte[] credentials = (this.username + ":" + this.secret).getBytes(StandardCharsets.UTF_8);
+                yield Map.of("Authorization", "Basic " + Base64.getEncoder().encodeToString(credentials));
+            }
+        };
+    }
+
+    /** For the admin — never the secret itself. */
+    public static WebhookAuthDto toDto(final WebhookAuth auth) {
+        if (auth == null) {
+            return WebhookAuthDto.NONE;
+        }
+        return new WebhookAuthDto(auth.kind(), auth.headerName(), auth.username(), null, true);
+    }
+
+    /** Never the secret in a log line or an error. */
+    @Override
+    public String toString() {
+        return "WebhookAuth[" + this.kind + "]";
+    }
+}

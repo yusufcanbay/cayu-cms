@@ -17,6 +17,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -88,16 +90,31 @@ public class WebhookSender {
     }
 
     /** The receiver's status code; fails ({@link Refused}) unless it is 2xx. */
-    public Uni<Integer> send(final String url, final String secret, final UUID delivery, final String body) {
+    public Uni<Integer> send(final String url, final String secret, final WebhookAuth auth, final UUID delivery, final String body) {
         return this.problem(url).flatMap(problem -> {
             if (problem != null) {
                 return Uni.createFrom().failure(new Refused(problem, "address not allowed"));
             }
-            return this.post(url, secret, delivery, body);
+            return this.post(url, secret, auth, delivery, body);
         });
     }
 
-    private Uni<Integer> post(final String url, final String secret, final UUID delivery, final String body) {
+    /** Whether two addresses lead to the same server (scheme, host and port) — a saved sign-in only goes there. */
+    public static boolean sameServer(final String one, final String other) {
+        if (one == null || other == null) {
+            return false;
+        }
+        try {
+            final URI a = new URI(one.strip());
+            final URI b = new URI(other.strip());
+            return a.getScheme() != null && a.getHost() != null && a.getScheme().equalsIgnoreCase(b.getScheme())
+                    && a.getHost().equalsIgnoreCase(b.getHost()) && a.getPort() == b.getPort();
+        } catch (final URISyntaxException e) {
+            return false;
+        }
+    }
+
+    private Uni<Integer> post(final String url, final String secret, final WebhookAuth auth, final UUID delivery, final String body) {
         final String timestamp = String.valueOf(Instant.now().getEpochSecond());
         final RequestOptions request = new RequestOptions()
                 .setMethod(HttpMethod.POST)
@@ -109,6 +126,9 @@ public class WebhookSender {
                 .putHeader("X-CaYu-Delivery", delivery.toString())
                 .putHeader("X-CaYu-Timestamp", timestamp)
                 .putHeader("X-CaYu-Signature", "sha256=" + signature(secret, timestamp + "." + body));
+        if (auth != null) {
+            auth.header().forEach(request::putHeader);
+        }
         final Uni<HttpClientResponse> response = this.client.request(request)
                 .flatMap(sent -> sent.send(Buffer.buffer(body, "UTF-8")));
         return response
@@ -121,7 +141,13 @@ public class WebhookSender {
                     return new Refused(tls ? "form.webhookTls" : "form.webhookUnreachable", error.toString());
                 })
                 .flatMap(status -> status >= 200 && status < 300 ? Uni.createFrom().item(status)
-                        : Uni.createFrom().failure(new Refused("form.webhookStatus", String.valueOf(status))));
+                        : Uni.createFrom().failure(this.refusedFor(status)));
+    }
+
+    /** 401/403: the endpoint did not take the sign-in (or wants one) — the admin knows what to look at. */
+    private Refused refusedFor(final int status) {
+        final boolean signIn = status == 401 || status == 403;
+        return new Refused(signIn ? "form.webhookAuth" : "form.webhookStatus", String.valueOf(status));
     }
 
     /** Hex of HMAC-SHA256 — the receiver computes the same over "timestamp.body" with its copy of the key. */

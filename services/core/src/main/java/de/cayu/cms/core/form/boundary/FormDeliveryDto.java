@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.boundary;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Size;
  */
 public record FormDeliveryDto(
         @Size(max = 1000) String webhookUrl,
+        @Valid WebhookAuthDto auth,
         String secret,
         boolean allowsPrivate
 ) {

@@ -30,6 +30,10 @@ public class Form extends UuidEntity {
     @Column(name = "webhook_secret")
     private String webhookSecret;
 
+    /** Sealed (SecretBox) JSON — how CaYu signs in at the webhook ({@code WebhookAuth}); null: no sign-in. */
+    @Column(name = "webhook_auth")
+    private String webhookAuth;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
     private JsonNode definition;
@@ -42,6 +46,8 @@ public class Form extends UuidEntity {
     public void setWebhookUrl(final String webhookUrl) { this.webhookUrl = webhookUrl; }
     public String getWebhookSecret() { return this.webhookSecret; }
     public void setWebhookSecret(final String webhookSecret) { this.webhookSecret = webhookSecret; }
+    public String getWebhookAuth() { return this.webhookAuth; }
+    public void setWebhookAuth(final String webhookAuth) { this.webhookAuth = webhookAuth; }
     public JsonNode getDefinition() { return this.definition; }
     public void setDefinition(final JsonNode definition) { this.definition = definition; }
 }

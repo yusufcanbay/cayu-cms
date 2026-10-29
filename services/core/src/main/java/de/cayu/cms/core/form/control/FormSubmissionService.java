@@ -45,13 +45,13 @@ public class FormSubmissionService {
     public enum Outcome { SENT, SENT_BY_MAIL, SPAM, INVALID, RATE_LIMITED, FOREIGN_ORIGIN, UNKNOWN_FORM, MAIL_FAILED }
 
     /** Where answers go: the form's own recipient and webhook, or those of one of its targets. */
-    public record Delivery(String recipientEmail, String webhookUrl, String webhookSecret) {
+    public record Delivery(String recipientEmail, String webhookUrl, String webhookSecret, String webhookAuth) {
         public static Delivery of(final Form form) {
-            return new Delivery(form.getRecipientEmail(), form.getWebhookUrl(), form.getWebhookSecret());
+            return new Delivery(form.getRecipientEmail(), form.getWebhookUrl(), form.getWebhookSecret(), form.getWebhookAuth());
         }
 
         public static Delivery of(final FormTarget target) {
-            return new Delivery(target.getRecipientEmail(), target.getWebhookUrl(), target.getWebhookSecret());
+            return new Delivery(target.getRecipientEmail(), target.getWebhookUrl(), target.getWebhookSecret(), target.getWebhookAuth());
         }
     }
 
@@ -144,7 +144,7 @@ public class FormSubmissionService {
         final String body = this.payload(form, answers, language, view, delivery);
         final Uni<Integer> sent = secret == null
                 ? Uni.createFrom().failure(new WebhookSender.Refused("form.webhookNoSecret", "no readable key"))
-                : this.webhookSender.send(to.webhookUrl(), secret, delivery, body);
+                : this.webhookSender.send(to.webhookUrl(), secret, WebhookAuth.opened(this.secretBox, to.webhookAuth()), delivery, body);
         return sent.map(status -> Outcome.SENT)
                 .onFailure().recoverWithUni(error -> this.mailedInstead(form, to, answers, language, siteName, error));
     }

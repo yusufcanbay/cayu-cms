@@ -3,6 +3,7 @@ package de.cayu.cms.core.form.control;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.boundary.FormDeliveryDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.mail.control.SecretBox;
@@ -63,7 +64,11 @@ public class FormDeliveryService {
                 })
                 .flatMap(ignored -> this.find(id))
                 .invoke(form -> {
+                    final WebhookAuth saved = WebhookAuth.opened(this.secretBox, form.getWebhookAuth());
+                    final boolean sameServer = WebhookSender.sameServer(form.getWebhookUrl(), url);
+                    final WebhookAuth auth = url == null ? null : WebhookAuth.of(dto.auth(), saved, sameServer);
                     form.setWebhookUrl(url);
+                    form.setWebhookAuth(auth == null ? null : auth.sealed(this.secretBox));
                     if (url == null) {
                         form.setWebhookSecret(null);
                     } else if (this.secretBox.open(form.getWebhookSecret()) == null) {
@@ -71,7 +76,8 @@ public class FormDeliveryService {
                     }
                 })
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
-                .invoke(form -> Log.infof("form %s: answers go %s", id, url == null ? "by mail" : "to a webhook"))
+                .invoke(form -> Log.infof("form %s: answers go %s", id, url == null ? "by mail"
+                        : form.getWebhookAuth() == null ? "to a webhook" : "to a webhook, with sign-in"))
                 .map(this::toDto);
     }
 
@@ -102,7 +108,8 @@ public class FormDeliveryService {
             final List<FormSubmissionService.Answer> answers = this.formSubmissionService.sampleAnswers(form, language);
             final UUID delivery = UUID.randomUUID();
             final String body = this.formSubmissionService.payload(form, answers, language, language, delivery);
-            return this.webhookSender.send(form.getWebhookUrl(), secret, delivery, body)
+            final WebhookAuth auth = WebhookAuth.opened(this.secretBox, form.getWebhookAuth());
+            return this.webhookSender.send(form.getWebhookUrl(), secret, auth, delivery, body)
                     .map(status -> Map.of("status", status))
                     .onFailure(WebhookSender.Refused.class).transform(error -> this.explained(id, (WebhookSender.Refused) error));
         }));
@@ -110,7 +117,7 @@ public class FormDeliveryService {
 
     private RuntimeException explained(final UUID id, final WebhookSender.Refused error) {
         Log.warnf("form %s: test sending to the webhook failed (%s): %s", id, error.code(), error.getMessage());
-        return "form.webhookStatus".equals(error.code())
+        return "form.webhookStatus".equals(error.code()) || "form.webhookAuth".equals(error.code())
                 ? ApiErrors.badRequest(error.code(), Map.of("status", error.getMessage()))
                 : ApiErrors.badRequest(error.code());
     }
@@ -127,6 +134,7 @@ public class FormDeliveryService {
     }
 
     private FormDeliveryDto toDto(final Form form) {
-        return new FormDeliveryDto(form.getWebhookUrl(), this.secretBox.open(form.getWebhookSecret()), this.webhookSender.allowsPrivate());
+        final WebhookAuthDto auth = WebhookAuth.toDto(WebhookAuth.opened(this.secretBox, form.getWebhookAuth()));
+        return new FormDeliveryDto(form.getWebhookUrl(), auth, this.secretBox.open(form.getWebhookSecret()), this.webhookSender.allowsPrivate());
     }
 }

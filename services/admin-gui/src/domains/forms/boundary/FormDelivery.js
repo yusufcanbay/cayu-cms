@@ -1,17 +1,18 @@
 import { html, nothing, render } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
+import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { loadDelivery, newDeliverySecret, saveDelivery, testDelivery } from '../control/FormControl.js';
 
 /**
  * <cayu-form-delivery .formId="…">: where the answers of a form go — by mail to the recipient, or as JSON to an
- * endpoint (webhook), signed with a key the receiver checks. If the endpoint does not answer, the answers are mailed to
+ * endpoint (webhook), signed with a key the receiver checks — and signed in if the endpoint wants it. If the endpoint does not answer, the answers are mailed to
  * the recipient with a note — nothing gets lost. Saved on its own, apart from the form.
  */
 class FormDelivery extends HTMLElement {
     constructor() {
         super();
-        this._state = { loading: true, saved: null, kind: 'mail', url: '', busy: false, message: null, error: null };
+        this._state = { loading: true, saved: null, kind: 'mail', url: '', auth: null, busy: false, message: null, error: null };
     }
 
     set formId(id) {
@@ -31,10 +32,15 @@ class FormDelivery extends HTMLElement {
     async _load() {
         try {
             const saved = await loadDelivery(this._formId);
-            this._set({ loading: false, saved, kind: saved.webhookUrl ? 'webhook' : 'mail', url: saved.webhookUrl ?? '' });
+            this._set({ loading: false, saved, kind: saved.webhookUrl ? 'webhook' : 'mail', url: saved.webhookUrl ?? '', auth: this._auth(saved) });
         } catch {
             this._set({ loading: false, error: get('errors.generic') });
         }
+    }
+
+    /** The sign-in as saved — the secret field empty (it is never shown). */
+    _auth(saved) {
+        return { ...saved.auth, secret: '' };
     }
 
     _set(changes) {
@@ -62,7 +68,9 @@ class FormDelivery extends HTMLElement {
     _save(e) {
         e?.preventDefault();
         const webhookUrl = this._state.kind === 'webhook' ? this._state.url.trim() : null;
-        return this._run(() => saveDelivery(this._formId, { webhookUrl }), (saved) => ({ saved, url: saved.webhookUrl ?? '',
+        const auth = authBody(this._state.auth);
+        return this._run(() => saveDelivery(this._formId, { webhookUrl, auth }), (saved) => ({ saved, url: saved.webhookUrl ?? '',
+            auth: this._auth(saved),
             message: get(saved.webhookUrl ? 'forms.delivery.savedWebhook' : 'forms.delivery.savedMail') }));
     }
 
@@ -88,12 +96,13 @@ class FormDelivery extends HTMLElement {
     }
 
     _draw() {
-        const { loading, saved, kind, url, busy, message, error } = this._state;
+        const { loading, saved, kind, url, auth, busy, message, error } = this._state;
         if (loading || !saved) {
             render(error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : nothing, this);
             return;
         }
-        const changed = kind === 'webhook' && url.trim() !== (saved.webhookUrl ?? '');
+        const changed = kind === 'webhook' && (url.trim() !== (saved.webhookUrl ?? '')
+            || JSON.stringify(authBody(auth)) !== JSON.stringify(authBody(this._auth(saved))));
         render(html`
             <fieldset class="cayu-form-delivery">
                 <legend class="pf-label">${get('forms.delivery.title')}</legend>
@@ -116,6 +125,7 @@ class FormDelivery extends HTMLElement {
                                 .value="${url}" @input="${(e) => this._set({ url: e.target.value })}">
                             <span class="pf-label__hint" id="cayu-fd-url-hint">${get(saved.allowsPrivate ? 'forms.delivery.urlHintPrivate' : 'forms.delivery.urlHint')}</span>
                         </div>
+                        <cayu-webhook-auth .key="${'fd'}" .value="${auth}" @auth-change="${(e) => this._set({ auth: e.detail })}"></cayu-webhook-auth>
                         <p class="pf-label__hint">${get('forms.delivery.fallback')}</p>
                         <div class="cayu-form-delivery__actions">
                             <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy || (!changed && saved.webhookUrl)}">

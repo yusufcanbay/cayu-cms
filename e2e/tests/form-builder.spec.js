@@ -191,6 +191,10 @@ test('answersCanGoToAnEndpointWhoseAddressIsChecked', async ({ page }) => {
         await url.fill('https://127.0.0.1/eingang');
         await delivery.getByRole('button', { name: 'Übernehmen' }).click();
         await expect(delivery.getByRole('alert')).toContainText('Diese Adresse liegt im eigenen Netz des Servers.');
+        // an endpoint that wants a sign-in: an API key in the header the provider names
+        await delivery.getByLabel('Anmeldung am Endpunkt').selectOption({ label: 'API-Schlüssel' });
+        await expect(delivery.getByLabel('Name der Kopfzeile')).toHaveValue('X-API-Key');
+        await expect(delivery.getByLabel('Schlüssel', { exact: true })).toHaveAttribute('type', 'password');
         expect(await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
             .then(result => result.violations.map(v => v.id))).toEqual([]);
 

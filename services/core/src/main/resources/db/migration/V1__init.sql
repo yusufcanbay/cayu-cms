@@ -85,6 +85,7 @@ CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC)
 -- Forms (contact, appointment request …). definition = {"fields": [...], "consentPageId", "submitLabel", "successMessage"};
 -- texts per view. Submissions are never stored: mailed to recipient_email — or, with a webhook_url, sent there as JSON
 -- (signed with webhook_secret, sealed like the mail password); a webhook that does not answer gets them mailed instead.
+-- webhook_auth: how CaYu signs in at the endpoint (token, API key or user and password) — sealed JSON, never shown again.
 -- Own page templates ("save this page as a template"): a copy of the page's blocks with their texts. The built-in
 -- templates are files in the application (page-templates/).
 CREATE TABLE page_template (
@@ -102,6 +103,7 @@ CREATE TABLE form (
     recipient_email VARCHAR(254)  NOT NULL,
     webhook_url     VARCHAR(1000),
     webhook_secret  TEXT,
+    webhook_auth    TEXT,
     definition      JSONB         NOT NULL,
     date_created    TIMESTAMPTZ,
     date_modified   TIMESTAMPTZ,
@@ -118,6 +120,7 @@ CREATE TABLE form_target (
     recipient_email VARCHAR(254)  NOT NULL,
     webhook_url     VARCHAR(1000),
     webhook_secret  TEXT,
+    webhook_auth    TEXT,
     date_created    TIMESTAMPTZ,
     date_modified   TIMESTAMPTZ,
     version         BIGINT        NOT NULL DEFAULT 0

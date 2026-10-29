@@ -62,6 +62,7 @@ class FormWebhookTest {
 
     private final List<Received> received = new CopyOnWriteArrayList<>();
     private volatile int answer = 200;
+    private volatile String required;
     private HttpServer receiver;
 
     @BeforeEach
@@ -76,8 +77,13 @@ class FormWebhookTest {
                     "delivery", String.valueOf(exchange.getRequestHeaders().getFirst("X-CaYu-Delivery")),
                     "timestamp", String.valueOf(exchange.getRequestHeaders().getFirst("X-CaYu-Timestamp")),
                     "signature", String.valueOf(exchange.getRequestHeaders().getFirst("X-CaYu-Signature")),
-                    "type", String.valueOf(exchange.getRequestHeaders().getFirst("Content-Type"))), body));
-            exchange.sendResponseHeaders(this.answer, -1);
+                    "type", String.valueOf(exchange.getRequestHeaders().getFirst("Content-Type")),
+                    "authorization", String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")),
+                    "apiKey", String.valueOf(exchange.getRequestHeaders().getFirst("X-API-Key"))), body));
+            // like many endpoints: nothing without the right sign-in
+            final boolean signedIn = this.required == null
+                    || this.required.equals(exchange.getRequestHeaders().getFirst("Authorization"));
+            exchange.sendResponseHeaders(signedIn ? this.answer : 401, -1);
             exchange.close();
         });
         this.receiver.start();
@@ -181,5 +187,70 @@ class FormWebhookTest {
         final Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         return HexFormat.of().formatHex(mac.doFinal(content.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void endpointThatWantsASignInGetsTokenKeyOrUserAndPasswordButTheAdminNeverSeesThemAgain() {
+        final String formId = this.createForm();
+        final String url = "http://127.0.0.1:" + this.receiver.getAddress().getPort() + "/hook";
+        this.required = "Bearer geheim-123";
+
+        // without a sign-in the endpoint refuses — the test says what to look at
+        this.setWebhook(formId);
+        given().when().post(this.delivery(formId) + "/test").then().statusCode(400)
+                .body("code", is("form.webhookAuth")).body("details.status", is("401"));
+
+        final String saved = given().contentType(ContentType.JSON)
+                .body(Map.of("webhookUrl", url, "auth", Map.of("kind", "token", "secret", "geheim-123")))
+                .when().put(this.delivery(formId)).then().statusCode(200)
+                .body("auth.kind", is("token")).body("auth.secretSet", is(true)).body("auth.secret", nullValue())
+                .extract().asString();
+        assertThat(saved).doesNotContain("geheim-123");
+        this.post(formId).then().statusCode(303);
+        assertThat(this.received.getLast().headers().get("authorization")).isEqualTo("Bearer geheim-123");
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+
+        // saved again without typing it: it stays — but never for another server
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", url, "auth", Map.of("kind", "token")))
+                .when().put(this.delivery(formId)).then().statusCode(200);
+        given().when().post(this.delivery(formId) + "/test").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", url.replace("127.0.0.1", "localhost"), "auth", Map.of("kind", "token")))
+                .when().put(this.delivery(formId)).then().statusCode(400).body("code", is("form.authSecretMissing"));
+
+        // an API key in a header of the endpoint's choice
+        this.required = null;
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", url, "auth", Map.of("kind", "header", "headerName", "X-API-Key")))
+                .when().put(this.delivery(formId)).then().statusCode(400).body("code", is("form.authSecretMissing"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("webhookUrl", url, "auth", Map.of("kind", "header", "headerName", "X-API-Key", "secret", "schluessel-1")))
+                .when().put(this.delivery(formId)).then().statusCode(200).body("auth.headerName", is("X-API-Key"));
+        given().when().post(this.delivery(formId) + "/test").then().statusCode(200);
+        assertThat(this.received.getLast().headers().get("apiKey")).isEqualTo("schluessel-1");
+
+        // user and password
+        given().contentType(ContentType.JSON)
+                .body(Map.of("webhookUrl", url, "auth", Map.of("kind", "basic", "username", "cayu", "secret", "passwort")))
+                .when().put(this.delivery(formId)).then().statusCode(200).body("auth.username", is("cayu"));
+        given().when().post(this.delivery(formId) + "/test").then().statusCode(200);
+        final String basic = java.util.Base64.getEncoder().encodeToString("cayu:passwort".getBytes(StandardCharsets.UTF_8));
+        assertThat(this.received.getLast().headers().get("authorization")).isEqualTo("Basic " + basic);
+
+        // nothing that could become a header of its own, nothing CaYu sets itself
+        given().contentType(ContentType.JSON)
+                .body(Map.of("webhookUrl", url, "auth", Map.of("kind", "header", "headerName", "Host", "secret", "x")))
+                .when().put(this.delivery(formId)).then().statusCode(400).body("code", is("form.authHeaderInvalid"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("webhookUrl", url, "auth", Map.of("kind", "token", "secret", "a\r\nX-Evil: 1")))
+                .when().put(this.delivery(formId)).then().statusCode(400).body("code", is("form.authInvalid"));
+
+        // a further target of the form signs in the same way
+        given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Praxisflow", "recipientEmail", "nord@example.org", "webhookUrl", url,
+                        "auth", Map.of("kind", "token", "secret", "ziel-token")))
+                .when().post("/api/admin/forms/" + formId + "/targets").then().statusCode(201).body("auth.kind", is("token"))
+                .body("auth.secret", nullValue());
+        final String targetId = given().when().get("/api/admin/forms/" + formId + "/targets").then().extract().path("[0].id");
+        given().when().post("/api/admin/forms/" + formId + "/targets/" + targetId + "/test").then().statusCode(200);
+        assertThat(this.received.getLast().headers().get("authorization")).isEqualTo("Bearer ziel-token");
     }
 }

@@ -4,6 +4,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.boundary.FormTargetDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
@@ -127,7 +128,8 @@ public class FormTargetService {
         final List<FormSubmissionService.Answer> answers = this.formSubmissionService.sampleAnswers(form, language);
         final UUID delivery = UUID.randomUUID();
         final String body = this.formSubmissionService.payload(form, answers, language, language, delivery);
-        return this.webhookSender.send(target.getWebhookUrl(), secret, delivery, body)
+        final WebhookAuth auth = WebhookAuth.opened(this.secretBox, target.getWebhookAuth());
+        return this.webhookSender.send(target.getWebhookUrl(), secret, auth, delivery, body)
                 .map(status -> Map.of("status", status))
                 .onFailure(WebhookSender.Refused.class).transform(error -> this.explained((WebhookSender.Refused) error));
     }
@@ -147,9 +149,13 @@ public class FormTargetService {
     }
 
     private void apply(final FormTarget target, final FormTargetDto dto, final String url) {
+        final WebhookAuth saved = WebhookAuth.opened(this.secretBox, target.getWebhookAuth());
+        final boolean sameServer = WebhookSender.sameServer(target.getWebhookUrl(), url);
+        final WebhookAuth auth = url == null ? null : WebhookAuth.of(dto.auth(), saved, sameServer);
         target.setName(dto.name().strip());
         target.setRecipientEmail(dto.recipientEmail().strip());
         target.setWebhookUrl(url);
+        target.setWebhookAuth(auth == null ? null : auth.sealed(this.secretBox));
         if (url == null) {
             target.setWebhookSecret(null);
         } else if (this.secretBox.open(target.getWebhookSecret()) == null) {
@@ -159,7 +165,7 @@ public class FormTargetService {
 
     private RuntimeException explained(final WebhookSender.Refused error) {
         Log.warnf("test sending to a target's webhook failed (%s): %s", error.code(), error.getMessage());
-        return "form.webhookStatus".equals(error.code())
+        return "form.webhookStatus".equals(error.code()) || "form.webhookAuth".equals(error.code())
                 ? ApiErrors.badRequest(error.code(), Map.of("status", error.getMessage()))
                 : ApiErrors.badRequest(error.code());
     }
@@ -180,7 +186,8 @@ public class FormTargetService {
     }
 
     private FormTargetDto toDto(final FormTarget target) {
-        return new FormTargetDto(target.getId(), target.getName(), target.getRecipientEmail(), target.getWebhookUrl(),
+        final WebhookAuthDto auth = WebhookAuth.toDto(WebhookAuth.opened(this.secretBox, target.getWebhookAuth()));
+        return new FormTargetDto(target.getId(), target.getName(), target.getRecipientEmail(), target.getWebhookUrl(), auth,
                 this.secretBox.open(target.getWebhookSecret()), this.webhookSender.allowsPrivate());
     }
 }
