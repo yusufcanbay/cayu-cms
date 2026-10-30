@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../src/shared/utils/views.js';
+import { siteViews, isEasy, baseLanguage, pageTitle, pageViews, publicPath } from '../../src/shared/utils/views.js';
 
 describe('views', () => {
     it('listsLanguagesWithTheirEasyVariant', () => {
@@ -25,5 +25,18 @@ describe('views', () => {
         expect(publicPath(page, 'de', 'p1')).toBe('/');
         expect(publicPath({ ...page, type: 'POST' }, 'de', null)).toBe('/blog/kontakt/');
         expect(publicPath(page, 'en', null)).toBeNull();
+    });
+});
+
+describe('pageViews', () => {
+    const page = { translations: { de: {}, 'de-x-easy': {}, en: {} } };
+
+    it('shows only the views switched on for the site, in their order', () => {
+        expect(pageViews(page, { languages: ['de'], easyLanguages: ['de'] })).toEqual(['de', 'de-x-easy']);
+        expect(pageViews(page, { languages: ['de', 'en'], easyLanguages: [] })).toEqual(['de', 'en']);
+    });
+
+    it('shows the stored texts of a page that has nothing switched on', () => {
+        expect(pageViews({ translations: { en: {} } }, { languages: ['de'], easyLanguages: [] })).toEqual(['en']);
     });
 });

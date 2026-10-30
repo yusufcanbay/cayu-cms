@@ -1,6 +1,6 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { baseLanguage, isEasy, siteViews } from '../../../shared/utils/views.js';
+import { baseLanguage, isEasy, pageViews, siteViews } from '../../../shared/utils/views.js';
 
 /*
  * Page settings of the current view (title, address — a post's date and short text are set below its title) and which
@@ -17,7 +17,7 @@ export function pagePanel(ctx) {
     };
     const missingViews = siteViews(site).filter(v => !page.translations[v]
         && (!isEasy(v) || page.translations[baseLanguage(v)]));
-    const removable = (v) => Object.keys(page.translations).length > 1
+    const removable = (v) => pageViews(page, site).length > 1
         && !(!isEasy(v) && page.translations[`${v}-x-easy`]);
     return html`
         <div class="cayu-panel__section">
@@ -39,7 +39,7 @@ export function pagePanel(ctx) {
         <div class="cayu-panel__section">
             <h3 class="cayu-panel__subtitle">${get('editor.languages')}</h3>
             <ul class="cayu-panel__views" role="list">
-                ${Object.keys(page.translations).sort().map(v => html`
+                ${pageViews(page, site).map(v => html`
                     <li class="cayu-panel__view">
                         <span>${viewLabel(v)}</span>
                         ${removable(v) ? html`

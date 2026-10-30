@@ -12,6 +12,15 @@ export function siteViews(site) {
     return views;
 }
 
+/**
+ * Views of a page to show and edit: those switched on for the site, in their order. Texts of a language switched off
+ * stay stored (switched on again, they are back) — only a page with nothing else shows them.
+ */
+export function pageViews(page, site) {
+    const shown = siteViews(site).filter(view => page.translations?.[view]);
+    return shown.length ? shown : Object.keys(page.translations ?? {});
+}
+
 export const isEasy = (view) => view.endsWith(EASY_SUFFIX);
 export const baseLanguage = (view) => isEasy(view) ? view.slice(0, -EASY_SUFFIX.length) : view;
 

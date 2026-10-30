@@ -274,6 +274,29 @@ test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
     }
 });
 
+test('languageSwitchedOffDisappearsFromTheEditorAndKeepsItsTexts', async ({ page }) => {
+    const site = await loadSite();
+    const created = await createPageWith(uniqueSlug('e2e-sprache-aus'), {
+        de: { title: 'Sprache aus' }, en: { title: 'Language off', slug: uniqueSlug('e2e-language-off') } }, []);
+    try {
+        await saveSite({ ...site, languages: ['de'], easyLanguages: [] });
+        await page.goto(`/admin/pages/${created.id}`);
+        const views = page.getByRole('group', { name: 'Sprache der Seite' });
+        await expect(views.getByRole('button', { name: 'DE' })).toBeVisible();
+        await expect(views.getByRole('button', { name: 'EN' })).toHaveCount(0);
+
+        // switched on again: English is back, with its text
+        await saveSite({ ...site, languages: ['de', 'en'] });
+        await page.reload();
+        await views.getByRole('button', { name: 'EN' }).click();
+        await page.getByRole('button', { name: 'Seite', exact: true }).click();
+        await expect(page.getByLabel('Titel', { exact: true })).toHaveValue('Language off');
+    } finally {
+        await saveSite(site);
+        await deletePage(created.id);
+    }
+});
+
 test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
     const before = await loadDesign();
     try {

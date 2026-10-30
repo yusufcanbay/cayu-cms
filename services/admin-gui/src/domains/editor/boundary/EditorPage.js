@@ -6,7 +6,7 @@ import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
-import { baseLanguage, isEasy, pageTitle, publicPath } from '../../../shared/utils/views.js';
+import { baseLanguage, isEasy, pageTitle, pageViews, publicPath } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
@@ -90,7 +90,8 @@ class EditorPage extends BaseElement {
             const [page, site, components, forms, media, icons, pages, home] = await Promise.all([loadPage(this.pageId), loadSite(),
                 loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
-            const view = page.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(page.translations)[0];
+            const shown = pageViews(page, site);
+            const view = shown.includes(site.defaultLanguage) ? site.defaultLanguage : shown[0];
             const posts = postsOf(pages);
             this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts, pages, homePageId: home.pageId });
             await this._refreshPreview();
@@ -716,7 +717,7 @@ class EditorPage extends BaseElement {
         const { page } = this.state;
         delete page.translations[view];
         if (this.state.view === view) {
-            this.state.view = Object.keys(page.translations)[0];
+            this.state.view = pageViews(page, this.state.site)[0];
         }
         await this._saveAndRefresh();
     }
@@ -735,8 +736,10 @@ class EditorPage extends BaseElement {
                 unpublishedChanges: published.unpublishedChanges,
                 version: published.version,
             });
-            const online = Object.keys(published.views).filter(v => published.views[v].published).map(v => this._viewLabel(v));
-            const offline = Object.keys(published.views).filter(v => !published.views[v].published)
+            // languages switched off for the site are not mentioned — they never go online
+            const shown = pageViews(this.state.page, this.state.site).filter(v => published.views[v]);
+            const online = shown.filter(v => published.views[v].published).map(v => this._viewLabel(v));
+            const offline = shown.filter(v => !published.views[v].published)
                 .map(v => `${this._viewLabel(v)} (${get('views.missing', { count: published.views[v].missing.length })})`);
             this._set({
                 message: offline.length
@@ -912,7 +915,7 @@ class EditorPage extends BaseElement {
             return html`<div class="pf-page"><div class="pf-banner pf-banner--error" role="alert">${error}</div></div>`;
         }
         const title = pageTitle(page, site.defaultLanguage);
-        const views = Object.keys(page.translations).sort((a, b) => a.localeCompare(b));
+        const views = pageViews(page, site);
         return html`
             <div class="cayu-editor">
                 <header class="cayu-editor__bar">
