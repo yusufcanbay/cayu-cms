@@ -37,7 +37,8 @@ export function mediaDetailDialog(media, views) {
         const save = async (e) => {
             e.preventDefault();
             const form = e.target;
-            const altTexts = {};
+            // texts of a language switched off are not shown, but stay (switched on again, they are back)
+            const altTexts = { ...(media.altTexts ?? {}) };
             views.forEach(view => { altTexts[view] = form.elements[`alt-${view}`]?.value ?? ''; });
             saving = true;
             draw();

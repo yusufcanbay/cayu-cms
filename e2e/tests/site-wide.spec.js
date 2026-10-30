@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { createPageWith, deleteMedia, deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteMedia, deletePage, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, publishPage, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 
@@ -300,6 +300,110 @@ test('languageSwitchedOffDisappearsFromTheEditorAndKeepsItsTexts', async ({ page
         await saveSite(site);
         if (created) {
             await deletePage(created.id);
+        }
+    }
+});
+
+/*
+ * What happens in real life: a website starts with two languages, later one is switched off — everything must go on
+ * working (website, editor, menu, media, list of pages), and its texts must come back when it is switched on again.
+ */
+test('secondLanguageIsSwitchedOffAndOnAgainWithoutLosingAnything', async ({ page, request }) => {
+    const site = await loadSite();
+    const menuBefore = await loadMenu('MAIN');
+    const slug = uniqueSlug('e2e-sprachen');
+    const enSlug = uniqueSlug('e2e-languages');
+    const name = uniqueSlug('e2e-sprachen-bild');
+    // unique, so leftovers of a run that broke off cannot be mistaken for this one
+    const label = `E2E ${slug}`;
+    let created = null;
+    let medium = null;
+    try {
+        await test.step('two languages: page, image and menu entry in German and English, both online', async () => {
+            await saveSite({ ...site, languages: ['de', 'en'] });
+            medium = await uploadMedia(`${name}.png`, png(400, 300), { de: 'Praxis von außen', en: 'Practice from outside' });
+            created = await createPageWith(slug, { de: { title: 'Sprachen' }, en: { title: 'Languages', slug: enSlug } },
+                [{ type: 'hero', id: 'hero', data: { heading: { de: 'Hallo', en: 'Hello' } } }]);
+            await saveMenu('MAIN', [{ labels: { de: label, en: 'E2E Languages' }, pageId: created.id, url: null, sub: false, icon: null },
+                ...menuBefore]);
+            await publishPage(created.id);
+            expect((await request.get(`/${slug}/`)).status()).toBe(200);
+            expect((await request.get(`/en/${enSlug}/`)).status()).toBe(200);
+        });
+
+        await test.step('English off: the website has no English any more', async () => {
+            await saveSite({ ...site, languages: ['de'], easyLanguages: (site.easyLanguages ?? []).filter(l => l === 'de') });
+            expect((await request.get(`/en/${enSlug}/`)).status()).toBe(404);
+            const html = await (await request.get(`/${slug}/`)).text();
+            expect(html).not.toContain('hreflang="en"');
+            expect(html).not.toContain('href="/en/');
+        });
+
+        await test.step('editor: only German shown, typing is saved, publishing names only German, English texts stay', async () => {
+            await page.setViewportSize({ width: 1600, height: 1000 });
+            await page.goto(`/admin/pages/${created.id}`);
+            const views = page.getByRole('group', { name: 'Sprache der Seite' });
+            await expect(views.getByRole('button', { name: 'DE' })).toBeVisible();
+            await expect(views.getByRole('button', { name: 'EN' })).toHaveCount(0);
+            const heading = page.frameLocator('.cayu-editor__frame').getByRole('textbox', { name: 'Überschrift' });
+            await heading.click();
+            await heading.press('End');
+            await heading.pressSequentially(' Musterstadt');
+            await expect(page.getByRole('status').filter({ hasText: /^Gespeichert$/ })).toBeVisible();
+            await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+            await expect(page.getByText(/^Veröffentlicht: DE\./)).toBeVisible();
+            const saved = await loadPage(created.id);
+            expect(saved.content.blocks[0].data.heading).toEqual({ de: 'Hallo Musterstadt', en: 'Hello' });
+            expect(saved.translations.en.title).toBe('Languages');
+        });
+
+        await test.step('menu: moved in the editor, the English label stays', async () => {
+            const frame = page.frameLocator('.cayu-editor__frame');
+            // the arrows show on hover or focus — here with the keyboard
+            await frame.getByRole('button', { name: `„${label}“ nach rechts` }).focus();
+            await page.keyboard.press('Enter');
+            await expect.poll(async () => (await loadMenu('MAIN')).findIndex(item => item.pageId === created.id)).toBe(1);
+            const entry = (await loadMenu('MAIN')).find(item => item.pageId === created.id);
+            expect(entry.labels).toEqual({ de: label, en: 'E2E Languages' });
+        });
+
+        await test.step('media: only the German alt text is shown, saving keeps the English one', async () => {
+            await page.goto('/admin/media');
+            await page.getByRole('button', { name: new RegExp(`${name}\\.jpg`) }).click();
+            const dialog = page.getByRole('dialog', { name: 'Medium bearbeiten' });
+            await expect(dialog.getByLabel('Bildbeschreibung (Alt-Text) EN', { exact: true })).toHaveCount(0);
+            await dialog.getByLabel('Bildbeschreibung (Alt-Text) DE', { exact: true }).fill('Eingang der Praxis');
+            await dialog.getByRole('button', { name: 'Speichern' }).click();
+            await expect(page.getByText(`„${name}.jpg“ ist gespeichert.`)).toBeVisible();
+            expect((await findMediaByName(`${name}.jpg`)).altTexts).toEqual({ de: 'Eingang der Praxis', en: 'Practice from outside' });
+        });
+
+        await test.step('list of pages: only German', async () => {
+            await page.goto('/admin/pages');
+            const row = page.getByRole('row', { name: new RegExp(slug) });
+            // each language as "DE: veröffentlicht"
+            await expect(row).toContainText('DE');
+            await expect(row).not.toContainText('EN');
+        });
+
+        await test.step('English on again: its texts are back and go online', async () => {
+            await saveSite({ ...site, languages: ['de', 'en'] });
+            await page.goto(`/admin/pages/${created.id}`);
+            await page.getByRole('group', { name: 'Sprache der Seite' }).getByRole('button', { name: 'EN' }).click();
+            await expect(page.frameLocator('.cayu-editor__frame').getByRole('textbox', { name: 'Überschrift' })).toHaveText('Hello');
+            await publishPage(created.id);
+            const english = await request.get(`/en/${enSlug}/`);
+            expect(english.status()).toBe(200);
+            expect(await english.text()).toContain('Hello');
+        });
+    } finally {
+        if (created) {
+            await deletePage(created.id);
+        }
+        await saveMenu('MAIN', menuBefore);
+        await saveSite(site);
+        if (medium) {
+            await deleteMedia(medium.id);
         }
     }
 });
