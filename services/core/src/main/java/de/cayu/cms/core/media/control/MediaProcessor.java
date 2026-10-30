@@ -370,7 +370,7 @@ public final class MediaProcessor {
         return image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
     }
 
-    private static byte[] encode(final BufferedImage image, final boolean alpha) {
+    static byte[] encode(final BufferedImage image, final boolean alpha) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             if (alpha) {
                 ImageIO.write(image, "png", out);

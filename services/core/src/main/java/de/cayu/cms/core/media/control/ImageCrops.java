@@ -1,0 +1,137 @@
+package de.cayu.cms.core.media.control;
+
+import io.quarkus.logging.Log;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Square sections of images, chosen in the editor (e.g. a face for the round photos of the team): made from the stored
+ * original, which stays as it is. Stored beside it as {@code <id>-crop-<x>-<y>-<zoom>} (same format as the original)
+ * and {@code <id>-crop-<x>-<y>-<zoom>.webp}, made once and kept — deleting the medium deletes them too. Blocking I/O
+ * and image work — call from a worker thread.
+ */
+@ApplicationScoped
+public class ImageCrops {
+
+    /** Side of a section in pixels: twice the 12rem the team shows, sharp on high-resolution screens. */
+    public static final int SIDE = 480;
+
+    private static final Pattern NAME = Pattern.compile("^.+-crop-(\\d{1,3})-(\\d{1,3})-(\\d{3})(\\.[a-z]{3,4})?$");
+
+    @Inject
+    MediaConfig mediaConfig;
+
+    /**
+     * Where the section lies: {@code x}/{@code y} 0–100 = which part of the overflowing image shows (50 = the middle,
+     * like {@code object-position}), {@code zoom} 100–400 = how much larger than the smallest section that fills the
+     * square.
+     */
+    public record Crop(int x, int y, int zoom) {
+
+        public static final int MIN_ZOOM = 100;
+        public static final int MAX_ZOOM = 400;
+
+        /** Null if a value is out of range — then the image is shown as it is. */
+        public static Crop of(final int x, final int y, final int zoom) {
+            if (x < 0 || x > 100 || y < 0 || y > 100 || zoom < MIN_ZOOM || zoom > MAX_ZOOM) {
+                return null;
+            }
+            return new Crop(x, y, zoom);
+        }
+
+        /** The section from the end of a name ({@code foto-crop-40-25-150.jpg}, also without extension), or null. */
+        public static Crop ofName(final String name) {
+            final Matcher matcher = NAME.matcher(name);
+            if (!matcher.matches()) {
+                return null;
+            }
+            return of(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
+                    Integer.parseInt(matcher.group(3)));
+        }
+
+        /** {@code -crop-40-25-150}: the part of the file names. */
+        public String suffix() {
+            return "-crop-" + this.x + "-" + this.y + "-" + this.zoom;
+        }
+    }
+
+    /** The made section and its WebP (null if there is none). */
+    public record Made(Path file, Path webp) {
+    }
+
+    /** Side in pixels of the section of an image of this size (it is square). */
+    public static int side(final int width, final int height, final Crop crop) {
+        return Math.min(SIDE, squareOf(width, height, crop));
+    }
+
+    /** The section of a medium, made now if it is not there yet; null if the original cannot be read. */
+    public Made ensure(final UUID mediaId, final Crop crop) {
+        final Path dir = this.mediaConfig.dir().toAbsolutePath();
+        final Path file = dir.resolve(mediaId + crop.suffix());
+        final Path webp = dir.resolve(mediaId + crop.suffix() + ".webp");
+        try {
+            if (Files.isRegularFile(file)) {
+                return new Made(file, Files.isRegularFile(webp) ? webp : null);
+            }
+            final Path original = dir.resolve(mediaId.toString());
+            final BufferedImage image = Files.isRegularFile(original) ? ImageIO.read(original.toFile()) : null;
+            if (image == null) {
+                Log.warnf("original of medium %s not readable, no section", mediaId);
+                return null;
+            }
+            final BufferedImage section = section(image, crop);
+            final boolean alpha = image.getColorModel().hasAlpha();
+            // written beside it first: a page rendered at the same time never reads half a file
+            this.writeAtomically(file, MediaProcessor.encode(section, alpha));
+            final byte[] webpBytes = WebpEncoder.encode(section, alpha);
+            if (webpBytes != null) {
+                this.writeAtomically(webp, webpBytes);
+            }
+            Log.infof("section %s of medium %s made", crop.suffix(), mediaId);
+            return new Made(file, webpBytes != null ? webp : null);
+        } catch (final IOException e) {
+            Log.warnf(e, "section %s of medium %s not made", crop.suffix(), mediaId);
+            return null;
+        }
+    }
+
+    /** The square of the image the crop describes, at most {@link #SIDE} pixels. */
+    static BufferedImage section(final BufferedImage image, final Crop crop) {
+        final int width = image.getWidth();
+        final int height = image.getHeight();
+        final int side = squareOf(width, height, crop);
+        final int left = Math.round((width - side) * crop.x() / 100f);
+        final int top = Math.round((height - side) * crop.y() / 100f);
+        final BufferedImage square = image.getSubimage(left, top, side, side);
+        return side > SIDE ? MediaProcessor.scale(square, SIDE) : copy(square);
+    }
+
+    /** A sub-image shares the pixels of the whole one — the encoders want an image of its own. */
+    private static BufferedImage copy(final BufferedImage image) {
+        final BufferedImage own = new BufferedImage(image.getWidth(), image.getHeight(),
+                image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
+        own.createGraphics().drawImage(image, 0, 0, null);
+        return own;
+    }
+
+    /** Side of the square in the original: the shorter side, smaller by the zoom. */
+    private static int squareOf(final int width, final int height, final Crop crop) {
+        return Math.max(1, Math.round(Math.min(width, height) * 100f / crop.zoom()));
+    }
+
+    private void writeAtomically(final Path target, final byte[] bytes) throws IOException {
+        final Path temporary = target.resolveSibling(target.getFileName() + "." + UUID.randomUUID() + ".tmp");
+        Files.write(temporary, bytes);
+        Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+}

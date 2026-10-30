@@ -361,6 +361,13 @@ export default {
         },
         noForms:         'No forms yet — create one under “Forms”.',
         changeImage:     'Change image',
+        crop: {
+            hint:      'Drag to move the section, click to change the image',
+            keys:      'Arrow keys move the section, plus and minus zoom in and out.',
+            zoom:      'Zoom into the section',
+            zoomValue: '{{value}} %',
+            reset:     'Whole image',
+        },
         chooseMedia:     { image: 'Choose image', video: 'Choose video', captions: 'Choose subtitles', map: 'Create map from address' },
         updateMap:       'Create map again',
         mapCreating:     'Creating the map …',

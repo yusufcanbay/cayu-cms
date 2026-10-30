@@ -18,6 +18,8 @@ import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.control.FormDefinition;
+import de.cayu.cms.core.media.control.ImageCrops;
+import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
@@ -89,6 +91,8 @@ public class SiteRenderer {
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
+    /** Length of a UUID — what comes after it in the used media is a section ({@code -crop-…}). */
+    private static final int MEDIA_ID_LENGTH = 36;
     private static final int LOGO_WIDTH = 480;
     /** The only script of the public site, on the search page. */
     private static final String SEARCH_SCRIPT = "search.js";
@@ -143,6 +147,9 @@ public class SiteRenderer {
     MediaConfig mediaConfig;
 
     @Inject
+    ImageCrops imageCrops;
+
+    @Inject
     ComponentRegistry componentRegistry;
 
     @Inject
@@ -189,8 +196,15 @@ public class SiteRenderer {
             usedMedia.add(logo.id());
         }
         final Map<String, Path> media = new LinkedHashMap<>();
-        for (final String mediaId : usedMedia) {
-            this.addMedia(model.media().get(mediaId), media);
+        for (final String used : usedMedia) {
+            // "<id>" or "<id>-crop-…": a section of the medium (see resolveCrop)
+            final MediaFile file = model.media().get(used.substring(0, Math.min(used.length(), MEDIA_ID_LENGTH)));
+            final Crop crop = used.length() > MEDIA_ID_LENGTH ? Crop.ofName(used) : null;
+            if (crop != null) {
+                this.addCrop(file, crop, media);
+            } else {
+                this.addMedia(file, media);
+            }
         }
         return new SiteFiles(files, media);
     }
@@ -733,7 +747,7 @@ public class SiteRenderer {
     }
 
     /**
-     * Replaces media ids: images by {@code {src, srcset, webp, width, height, alt}} ({@code webp} = srcset of the WebP
+     * Replaces media ids: images by {@code {src, srcset, webp, width, height, alt, full}} ({@code webp} = srcset of the WebP
      * versions for a {@code <picture>} source, null if there are none; {@code alt} empty for a decorative image), videos
      * and subtitles by
      * {@code {src, type}}. Alt text: the block's own {@code alt} field in this view if filled, else the medium's alt
@@ -786,8 +800,8 @@ public class SiteRenderer {
                 data.putNull(name);
                 return;
             }
-            usedMedia.add(file.id());
             if (!kind.isImage()) {
+                usedMedia.add(file.id());
                 // video or subtitles: just the file
                 data.putObject(name)
                         .put("src", this.mediaUrl(mode, file, null))
@@ -800,6 +814,13 @@ public class SiteRenderer {
                 alt = this.textIn(file.altTexts(), view);
             }
             final ObjectNode resolved = data.putObject(name);
+            // the whole image: the editor draws a new section from it while it is dragged (unused on the website)
+            resolved.put("full", this.mediaUrl(mode, file, this.srcWidth(file)));
+            if (this.resolveCrop(fields, data, name, file, resolved, usedMedia, mode)) {
+                resolved.put("alt", alt);
+                return;
+            }
+            usedMedia.add(file.id());
             resolved.put("src", this.mediaUrl(mode, file, this.srcWidth(file)));
             resolved.put("srcset", this.srcset(mode, file));
             // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
@@ -813,6 +834,66 @@ public class SiteRenderer {
                 resolved.putNull("height");
             }
         });
+    }
+
+    /**
+     * An image with a section chosen in the editor ({@code <name>CropX}, {@code <name>CropY}, {@code <name>CropZoom}
+     * beside it, e.g. a face in the round photo of the team): the image becomes that square, made from the original.
+     * False if there is none (or it cannot be made) — then the whole image is shown.
+     */
+    private boolean resolveCrop(final Map<String, FieldSchema> fields, final ObjectNode data, final String name,
+                                final MediaFile file, final ObjectNode resolved, final Set<String> usedMedia,
+                                final Mode mode) {
+        if (!fields.containsKey(name + "CropZoom") || file.width() == null || file.height() == null) {
+            return false;
+        }
+        final JsonNode x = data.get(name + "CropX");
+        final JsonNode y = data.get(name + "CropY");
+        final JsonNode zoom = data.get(name + "CropZoom");
+        if (x == null && y == null && zoom == null) {
+            return false;
+        }
+        final Crop crop = Crop.of(x == null ? 50 : x.asInt(), y == null ? 50 : y.asInt(),
+                zoom == null ? Crop.MIN_ZOOM : zoom.asInt());
+        if (crop == null) {
+            return false;
+        }
+        final ImageCrops.Made made = this.imageCrops.ensure(UUID.fromString(file.id()), crop);
+        if (made == null) {
+            return false;
+        }
+        usedMedia.add(file.id() + crop.suffix());
+        final int side = ImageCrops.side(file.width(), file.height(), crop);
+        final String src = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, false);
+        resolved.put("src", src);
+        resolved.put("srcset", src + " " + side + "w");
+        resolved.put("webp", mode.edit() == EditMarks.OFF && made.webp() != null
+                ? mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, true) + " " + side + "w"
+                : null);
+        resolved.put("width", side);
+        resolved.put("height", side);
+        return true;
+    }
+
+    /** {@code <name>-crop-40-25-150.jpg} or {@code .webp} */
+    private String cropFileName(final MediaFile file, final Crop crop, final boolean webp) {
+        final String safe = this.safeFileName(file.fileName());
+        final int dot = safe.lastIndexOf('.');
+        final String base = dot < 0 ? safe : safe.substring(0, dot);
+        return base + crop.suffix() + (webp ? ".webp" : dot < 0 ? "" : safe.substring(dot));
+    }
+
+    /** A section of a used medium and its WebP (made when the page was rendered). */
+    private void addCrop(final MediaFile file, final Crop crop, final Map<String, Path> media) {
+        final ImageCrops.Made made = this.imageCrops.ensure(UUID.fromString(file.id()), crop);
+        if (made == null) {
+            Log.warnf("section %s of medium %s missing, not copied", crop.suffix(), file.id());
+            return;
+        }
+        media.put("media/" + file.id() + "/" + this.cropFileName(file, crop, false), made.file());
+        if (made.webp() != null) {
+            media.put("media/" + file.id() + "/" + this.cropFileName(file, crop, true), made.webp());
+        }
     }
 
     /**

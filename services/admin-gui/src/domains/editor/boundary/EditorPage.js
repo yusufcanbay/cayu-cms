@@ -510,6 +510,12 @@ class EditorPage extends BaseElement {
         const mediaId = await pickMedia({ language: this.state.site.defaultLanguage, kind });
         if (mediaId) {
             writeValue(block, schema, path, this.state.view, mediaId);
+            // a section chosen in the old image does not fit the new one
+            for (const part of ['CropX', 'CropY', 'CropZoom']) {
+                if (fieldSchema(schema, path + part)) {
+                    writeValue(block, schema, path + part, this.state.view, null);
+                }
+            }
             // names of newly uploaded media for the side panel
             this.state.media = await loadMedia();
             await this._saveAndRefresh();

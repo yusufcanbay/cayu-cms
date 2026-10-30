@@ -1,6 +1,7 @@
 import { fieldSchema, readValue } from './EditorModel.js';
 import { icon } from '../../../shared/icons.js';
 import { attachResize } from './ResizeHandle.js';
+import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /** Components whose entries stand side by side: their arrows point left and right. */
@@ -351,6 +352,7 @@ export class FrameEditor {
         const block = this.options.blocks.find(b => b.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
+        element.querySelectorAll('[data-cayu-crop]').forEach(image => this._prepareCrop(image, block, schema));
         element.querySelectorAll('[data-cayu-rating]').forEach(stars => this._prepareRating(stars, block));
         element.querySelectorAll('[data-cayu-link]').forEach(link => this._prepareLink(link, block));
         element.querySelectorAll('[data-cayu-form-edit]').forEach(place => this._prepareFormEdit(place, block));
@@ -507,6 +509,29 @@ export class FrameEditor {
             label: label(`fields.${name}`),
             valueText: (value) => label(`fieldUnits.${name}`, { value }),
             onCommit: (value) => this.options.onOption(block.id, name, value),
+        });
+    }
+
+    /**
+     * An image whose section can be chosen: dragged to move it, zoomed below it (CropHandle.js). The middle of the
+     * whole image is not saved — the fields stay empty.
+     */
+    _prepareCrop(image, block, schema) {
+        const path = image.dataset.cayuCrop;
+        if (!fieldSchema(schema, `${path}CropZoom`)) {
+            return;
+        }
+        const { view, label } = this.options;
+        const read = (part, fallback) => Number(readValue(block, schema, `${path}${part}`, view) ?? fallback);
+        attachCrop(this.doc, image, {
+            value: { x: read('CropX', CENTER), y: read('CropY', CENTER), zoom: read('CropZoom', MIN_ZOOM) },
+            label,
+            onCommit: ({ x, y, zoom }) => {
+                const whole = x === CENTER && y === CENTER && zoom === MIN_ZOOM;
+                this.options.onChange(block.id, `${path}CropX`, whole ? null : x);
+                this.options.onChange(block.id, `${path}CropY`, whole ? null : y);
+                this.options.onChange(block.id, `${path}CropZoom`, whole ? null : zoom);
+            },
         });
     }
 

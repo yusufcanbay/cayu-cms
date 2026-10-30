@@ -43,6 +43,8 @@ Stand: 2026-10-24
 - [x] Versionen im Editor anzeigen und wiederherstellen (Speichern einer Person innerhalb von 10 Minuten = eine Version)
 - [x] Medienverwaltung (Upload mit Magic-Bytes, neu kodieren, EXIF-Drehung, Versionen + srcset, Alt-Texte pro Sprache, Bildauswahl im Editor)
 - [x] WebP-Ausgabe (libwebp über die Foreign Function API, `<picture>` mit JPEG/PNG als Rückfall)
+- [x] Bildausschnitt für Team-Fotos: im Editor ziehen und zoomen, die Website bekommt den Ausschnitt als eigene Datei (Original bleibt)
+- [ ] Bildausschnitt auch für Karten, Text und Bild, Hero — gleiches Modul (CropHandle.js), erst wenn gewünscht
 - [x] Menü + Footer (Oberfläche)
 - [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
 - [x] Design-Einstellungen: 14 geprüfte Farbpaletten, 4 Navigations-Varianten, Ecken, Schrift, Logo

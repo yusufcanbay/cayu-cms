@@ -39,6 +39,19 @@ public final class EditMarks {
     }
 
     /**
+     * An image whose section can be chosen (e.g. the round photo of the team, field {@code image} with
+     * {@code imageCropX/Y/Zoom} beside it): in the editor it is dragged to move the section and gets a slider to zoom.
+     * {@code source} is the whole image, from which the editor draws the section while it changes.
+     */
+    public RawString crop(final String list, final Integer index, final String name, final String source) {
+        if (!this.active || source == null) {
+            return NONE;
+        }
+        return new RawString(" data-cayu-crop=\"" + list + "[" + index + "]." + name + "\" data-cayu-crop-src=\""
+                + source.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;") + "\"");
+    }
+
+    /**
      * An entry of a list shown in the page (e.g. a row of the opening hours): in the editor a click opens its fields in
      * a small dialog.
      */

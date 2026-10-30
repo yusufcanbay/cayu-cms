@@ -10,6 +10,9 @@
         "role": { "kind": "text", "translatable": true, "maxLength": 160 },
         "text": { "kind": "richtext", "translatable": true, "maxLength": 2000 },
         "image": { "kind": "media" },
+        "imageCropX": { "kind": "number", "min": 0, "max": 100, "step": 1, "internal": true },
+        "imageCropY": { "kind": "number", "min": 0, "max": 100, "step": 1, "internal": true },
+        "imageCropZoom": { "kind": "number", "min": 100, "max": 400, "step": 1, "internal": true },
         "alt": { "kind": "text", "translatable": true, "maxLength": 300 },
         "decorative": { "kind": "boolean" }
       }

@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.boundary;
 
+import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.PreviewAssets;
@@ -42,6 +43,9 @@ public class PreviewAdminResource {
     MediaStorage mediaStorage;
 
     @Inject
+    ImageCrops imageCrops;
+
+    @Inject
     SiteRenderer siteRenderer;
 
     @GET
@@ -62,10 +66,17 @@ public class PreviewAdminResource {
         return Uni.createFrom().item(() -> PreviewAssets.asset(path));
     }
 
-    /** Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version. */
+    /**
+     * Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version,
+     * {@code <name>-crop-40-25-150.jpg} = a section chosen in the editor (made when first asked for).
+     */
     @GET
     @Path("/media/{id}/{name}")
     public Uni<Response> media(@PathParam("id") final UUID id, @PathParam("name") final String name) {
+        final ImageCrops.Crop crop = ImageCrops.Crop.ofName(name);
+        if (crop != null) {
+            return this.crop(id, crop, name.endsWith(".webp"));
+        }
         final Matcher variant = VARIANT.matcher(name);
         final Integer width = variant.matches() ? Integer.valueOf(variant.group(1)) : null;
         // the session is closed before the file is looked up on a worker thread (a reactive session must close on
@@ -76,5 +87,21 @@ public class PreviewAdminResource {
                 .map(medium -> this.mediaStorage.file(id, width)
                         .map(stored -> Response.ok(stored.toFile(), medium.getMimeType()).build())
                         .orElseThrow(NotFoundException::new));
+    }
+
+    private Uni<Response> crop(final UUID id, final ImageCrops.Crop crop, final boolean webp) {
+        return Panache.withSession(() -> this.mediaRepository.findById(id))
+                .onItem().ifNull().failWith(NotFoundException::new)
+                .emitOn(Infrastructure.getDefaultWorkerPool())
+                .map(medium -> this.cropResponse(id, crop, webp, medium.getMimeType()));
+    }
+
+    private Response cropResponse(final UUID id, final ImageCrops.Crop crop, final boolean webp, final String mimeType) {
+        final ImageCrops.Made made = this.imageCrops.ensure(id, crop);
+        final java.nio.file.Path file = made == null ? null : webp ? made.webp() : made.file();
+        if (file == null) {
+            throw new NotFoundException();
+        }
+        return Response.ok(file.toFile(), webp ? "image/webp" : mimeType).build();
     }
 }

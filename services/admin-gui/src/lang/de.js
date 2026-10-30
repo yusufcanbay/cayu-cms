@@ -361,6 +361,13 @@ export default {
         },
         noForms:         'Noch keine Formulare — legen Sie unter „Formulare“ eines an.',
         changeImage:     'Bild ändern',
+        crop: {
+            hint:      'Ziehen verschiebt den Ausschnitt, Klicken wechselt das Bild',
+            keys:      'Pfeiltasten verschieben den Ausschnitt, Plus und Minus vergrößern und verkleinern ihn.',
+            zoom:      'Ausschnitt vergrößern',
+            zoomValue: '{{value}} %',
+            reset:     'Ganzes Bild',
+        },
         chooseMedia:     { image: 'Bild auswählen', video: 'Video auswählen', captions: 'Untertitel auswählen', map: 'Landkarte aus Adresse erstellen' },
         updateMap:       'Landkarte neu erstellen',
         mapCreating:     'Die Landkarte wird erstellt …',

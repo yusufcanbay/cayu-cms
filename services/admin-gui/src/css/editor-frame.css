@@ -327,6 +327,64 @@ a[data-cayu-post]:hover {
     transform: translateX(-50%);
 }
 
+/* an image whose section is chosen by dragging it (CropHandle.js); a click still changes the image */
+.cayu-edit-crop-image {
+    cursor: grab;
+    touch-action: none;
+}
+
+.cayu-edit-crop-image--dragging {
+    cursor: grabbing;
+}
+
+/* zoom of the section, below the image */
+.cayu-edit-crop {
+    position: absolute;
+    left: var(--cayu-crop-x);
+    top: var(--cayu-crop-y);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-1) var(--pf-space-2);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    box-shadow: var(--md-sys-elevation-level2);
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+.cayu-edit-entry:hover > .cayu-edit-crop,
+.cayu-edit-crop:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.cayu-edit-crop__zoom {
+    width: 7rem;
+    accent-color: var(--md-sys-color-inverse-primary);
+}
+
+.cayu-edit-crop__zoom:focus-visible,
+.cayu-edit-crop__reset:focus-visible {
+    outline: 3px solid var(--md-sys-color-inverse-primary);
+    outline-offset: 2px;
+}
+
+.cayu-edit-crop__reset {
+    padding: 0 var(--pf-space-1);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-small);
+    background: none;
+    color: inherit;
+    font: var(--md-sys-typescale-label-medium);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 /* on a phone-wide preview the image takes the full width — nothing to drag */
 @media (max-width: 47.99rem) {
     .cayu-edit-resize {

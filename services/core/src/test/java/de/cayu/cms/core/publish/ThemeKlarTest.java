@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.empty;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.entity.Media;
@@ -20,6 +21,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -262,6 +266,36 @@ class ThemeKlarTest {
         assertThat(html).contains("alt=\"Dr. Anna Muster lacht\"");
         assertThat(html).contains("<div class=\"cayu-team__text cayu-text\"><p>Seit 2010 bei uns</p></div>");
         assertThat(this.count(html, "<img class=\"cayu-team__image\"")).isEqualTo(1);
+    }
+
+    @Test
+    void teamShowsTheChosenSectionOfThePhoto() throws Throwable {
+        final String mediaId = this.createMedia("anna.jpg", Map.of("de", "Dr. Anna Muster lacht"));
+        // a real photo: the left half red, the right half blue
+        Files.write(this.mediaConfig.dir().toAbsolutePath().resolve(mediaId), TestImages.jpeg(TestImages.redBlue(800, 600)));
+        final String html = this.publishPage("klar-team-ausschnitt", List.of(Map.of("type", "team", "id", "t1", "data", Map.of(
+                "members", List.of(Map.of("name", "Dr. Anna Muster", "image", mediaId,
+                        "imageCropX", 0, "imageCropY", 50, "imageCropZoom", 200))))));
+
+        final String src = "/media/" + mediaId + "/anna-crop-0-50-200.jpg";
+        assertThat(html).contains("src=\"" + src + "\" srcset=\"" + src + " 300w\"");
+        assertThat(html).contains("width=\"300\" height=\"300\"");
+        assertThat(html).doesNotContain("/media/" + mediaId + "/anna.jpg");
+        // the website's file is the left, red square — the original stays as it is
+        final BufferedImage section = ImageIO.read(this.current().resolve(src.substring(1)).toFile());
+        assertThat(section.getWidth()).isEqualTo(300);
+        assertThat(new Color(section.getRGB(150, 150)).getRed()).isGreaterThan(200);
+        final BufferedImage original = ImageIO.read(this.mediaConfig.dir().toAbsolutePath().resolve(mediaId).toFile());
+        assertThat(original.getWidth()).isEqualTo(800);
+    }
+
+    @Test
+    void sectionOutOfRangeIsRejected() throws Throwable {
+        final String mediaId = this.createMedia("anna.jpg", Map.of());
+        given().contentType(ContentType.JSON).body(this.pageBody("klar-team-zu-gross", List.of(Map.of("type", "team",
+                        "id", "t1", "data", Map.of("members", List.of(Map.of("name", "Anna", "image", mediaId,
+                                "imageCropZoom", 401)))))))
+                .when().post(PAGES).then().statusCode(400);
     }
 
     @Test
