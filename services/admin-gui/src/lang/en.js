@@ -280,6 +280,10 @@ export default {
         iconNoMatch:     'No icon found',
         iconChoose:      'Choose an icon',
         iconNone:        'No icon',
+        menuAdd: {
+            label: 'Page',
+            hint:  'New page in the main menu',
+        },
         menuEntry: {
             label:  'Label in the menu',
             open:          'Open page “{{name}}”',

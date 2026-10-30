@@ -38,7 +38,8 @@
       <span class="cayu-header__name"{edit.site('name')}>{siteName}</span>
 {/if}
     </a>
-{#if mainMenu}
+{! in the editor also without entries: the place to add the first page to the menu !}
+{#if mainMenu || edit.active}
     <nav class="cayu-nav" aria-label="{site:mainMenu}"{edit.menu('MAIN')}>
       <ul class="cayu-nav__list">
 {#for link in mainMenu}

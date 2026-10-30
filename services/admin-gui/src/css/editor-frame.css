@@ -529,6 +529,35 @@ a[data-cayu-post]:hover {
     cursor: pointer;
 }
 
+/* "+ Seite" at the end of the main menu: a new page with its menu entry */
+.cayu-edit-menu-add {
+    display: flex;
+    align-items: center;
+}
+
+.cayu-edit-menu-add__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-1) var(--pf-space-3);
+    border: 1px dashed var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: inherit;
+    font: var(--md-sys-typescale-label-large);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cayu-edit-menu-add__button:hover {
+    background: var(--md-sys-color-surface-container-high);
+}
+
+.cayu-edit-menu-add__button:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
 /* the logo in the header: click to choose another; without one a small "+ Logo" */
 .cayu-edit-logo {
     cursor: pointer;

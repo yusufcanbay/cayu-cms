@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { deleteMedia, deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteMedia, deletePage, findPageBySlug, loadDesign, loadMenu, loadSite, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 
@@ -199,6 +199,37 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
     }
 });
 
+
+test('newPageIsAddedFromTheEndOfTheMenuInTheEditor', async ({ page }) => {
+    const title = `E2E Menü ${uniqueSlug('m')}`;
+    const before = await loadMenu('MAIN');
+    const start = await createPageWith(uniqueSlug('e2e-menue-start'), { de: { title: 'Start der Prüfung' } }, []);
+    let created = null;
+    try {
+        await page.setViewportSize({ width: 1600, height: 1000 });
+        await page.goto(`/admin/pages/${start.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+        await frame.locator('.cayu-nav__list').getByRole('button', { name: 'Neue Seite im Hauptmenü' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
+        await expect(dialog.getByLabel('Im Hauptmenü')).toHaveValue('main');
+        await dialog.getByLabel('Titel').fill(title);
+        const slug = await dialog.getByLabel('Adresse').inputValue();
+        await dialog.getByRole('button', { name: 'Anlegen' }).click();
+
+        // the new page opens to be filled in, and is the last entry of the main menu
+        await expect.poll(async () => (await findPageBySlug(slug))?.id ?? null).not.toBeNull();
+        created = await findPageBySlug(slug);
+        await expect(page).toHaveURL(new RegExp(`/admin/pages/${created.id}$`));
+        const menu = await loadMenu('MAIN');
+        expect(menu.at(-1)).toMatchObject({ pageId: created.id, labels: { de: title } });
+    } finally {
+        if (created) {
+            await deletePage(created.id);
+        }
+        await deletePage(start.id);
+        await saveMenu('MAIN', before.filter((item) => !item.labels.de?.startsWith('E2E')));
+    }
+});
 
 test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
     const before = await loadDesign();

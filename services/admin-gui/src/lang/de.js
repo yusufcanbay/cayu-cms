@@ -280,6 +280,10 @@ export default {
         iconNoMatch:     'Kein Symbol gefunden',
         iconChoose:      'Symbol wählen',
         iconNone:        'Kein Symbol',
+        menuAdd: {
+            label: 'Seite',
+            hint:  'Neue Seite im Hauptmenü',
+        },
         menuEntry: {
             label:  'Beschriftung im Menü',
             open:          'Seite „{{name}}“ öffnen',

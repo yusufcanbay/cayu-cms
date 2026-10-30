@@ -339,6 +339,8 @@ class EditorPage extends BaseElement {
             await this._insert(index + 1);
         } else if (action === 'open-page') {
             await this._openPage(path);
+        } else if (action === 'menu-add') {
+            await this._newMenuPage();
         } else if (action === 'menu-entry') {
             await this._openMenuEntry(blockId);
         } else if (action === 'edit-form') {
@@ -417,6 +419,14 @@ class EditorPage extends BaseElement {
         const labels = Object.fromEntries(Object.entries(page.translations)
             .filter(([view]) => !isEasy(view)).map(([view, translation]) => [view, translation.title]));
         return this._changeMenu(list => addEntry(list, { labels, pageId, url: null }, items.indexOf(entry)));
+    }
+
+    /** "+ Seite" at the end of the main menu: a new page, an entry of the menu right away — and open to be filled in. */
+    async _newMenuPage() {
+        const created = await newPageDialog({ language: this.state.site.defaultLanguage });
+        if (created) {
+            await this._openPage(created.id);
+        }
     }
 
     /** A new page below this page's entry (the dialog adds it to the menu); this page stays open. */

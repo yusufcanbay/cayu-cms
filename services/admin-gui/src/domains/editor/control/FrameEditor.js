@@ -253,6 +253,31 @@ export class FrameEditor {
                 this._prepareMenuLabel(link, menu);
             }
         });
+        if (this.options.menu) {
+            doc.querySelectorAll('[data-cayu-menu="MAIN"] :is(.cayu-nav__list, .cayu-nav__mobile-list)')
+                .forEach(list => this._prepareMenuAdd(list));
+        }
+    }
+
+    /** At the end of the main menu: "+ Seite" — a new page, right away an entry of the menu (only admins, menus are theirs). */
+    _prepareMenuAdd(list) {
+        const { label } = this.options;
+        const item = this.doc.createElement('li');
+        item.className = 'cayu-nav__item cayu-edit-menu-add';
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-menu-add__button';
+        button.appendChild(this.doc.importNode(icon('plus', 16), true));
+        button.append(label('editor.menuAdd.label'));
+        button.setAttribute('aria-label', label('editor.menuAdd.hint'));
+        button.title = label('editor.menuAdd.hint');
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.options.onAction('menu-add', 'MAIN');
+        });
+        item.appendChild(button);
+        list.appendChild(item);
     }
 
     /**
