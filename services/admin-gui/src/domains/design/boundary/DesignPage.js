@@ -6,6 +6,7 @@ import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { SITE_COLORS, markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
+import { pageOfLink } from '../control/PreviewLinks.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
@@ -42,18 +43,45 @@ class DesignPage extends BaseElement {
         const [design, colors, themes, site, home, pages] = await Promise.all([loadDesign(), loadColors(), loadThemes(), loadSite(),
             loadHomePage(), loadPages()]);
         const previewPage = pages.find(page => page.id === home.pageId) ?? pages[0] ?? null;
-        this._set({ loading: false, design, colors, themes, site, previewPage });
+        const previewView = previewPage?.translations[site.defaultLanguage] ? site.defaultLanguage
+            : Object.keys(previewPage?.translations ?? {})[0];
+        this._set({ loading: false, design, colors, themes, site, pages, home: home.pageId, previewPage, previewView });
         await this._refreshPreview();
     }
 
     async _refreshPreview() {
-        const { previewPage, site } = this.state;
+        const { previewPage, previewView } = this.state;
         const frame = this.querySelector('.cayu-design__frame');
         if (!frame || !previewPage) {
             return;
         }
-        const view = previewPage.translations[site.defaultLanguage] ? site.defaultLanguage : Object.keys(previewPage.translations)[0];
-        frame.srcdoc = await loadPreview(previewPage.id, view);
+        if (!frame.dataset.wired) {
+            frame.dataset.wired = 'true';
+            frame.addEventListener('load', () => this._stayInPreview(frame.contentDocument));
+        }
+        frame.srcdoc = await loadPreview(previewPage.id, previewView);
+    }
+
+    /**
+     * The preview shows the website, not the real one: a link to one of its pages opens that page here (with the design
+     * as it is set), every other link and every form stay where they are.
+     */
+    _stayInPreview(doc) {
+        doc?.addEventListener('click', (e) => {
+            const link = e.target.closest?.('a[href]');
+            const href = link?.getAttribute('href') ?? '';
+            if (!link || href.startsWith('#')) {
+                return;
+            }
+            e.preventDefault();
+            const { site, pages, home } = this.state;
+            const found = pageOfLink(href, pages, home, site);
+            if (found) {
+                this._set({ previewPage: found.page, previewView: found.view });
+                this._refreshPreview();
+            }
+        }, true);
+        doc?.addEventListener('submit', (e) => e.preventDefault(), true);
     }
 
     _change(key, value) {
