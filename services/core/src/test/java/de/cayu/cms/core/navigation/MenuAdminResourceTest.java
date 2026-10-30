@@ -90,6 +90,24 @@ class MenuAdminResourceTest {
     }
 
     @Test
+    void labelsOfALanguageSwitchedOffStayWithTheMenu() {
+        final List<Map<String, Object>> menu = List.of(Map.of("labels", Map.of("de", "Anfahrt", "en", "Directions"), "url", "/x/"));
+        this.put(menu).then().statusCode(200);
+        try {
+            TestSettings.put("site", """
+                    {"name": "Praxis Muster", "defaultLanguage": "de", "languages": ["de"], "easyLanguages": []}""");
+            // saved again with its English label (e.g. after moving an entry): kept
+            this.put(menu).then().statusCode(200).body("[0].labels.en", is("Directions"));
+            // a label in a language that is neither switched on nor there yet: refused
+            this.put(List.of(Map.of("labels", Map.of("de", "Anfahrt", "fr", "Accès"), "url", "/x/")))
+                    .then().statusCode(400).body("code", is("menu.languageNotEnabled"));
+        } finally {
+            TestSettings.siteWithLanguages();
+            given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
+        }
+    }
+
+    @Test
     void invalidItemsAreRejected() {
         this.put(List.of(Map.of("labels", Map.of("de", "Beides"), "url", "https://example.org",
                 "pageId", "0192f3c4-0000-7000-8000-000000000000"))).then().statusCode(400).body("code", is("menu.pageOrUrl"));

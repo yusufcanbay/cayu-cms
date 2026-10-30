@@ -238,8 +238,10 @@ test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
         for (const name of ['Eins', 'Zwei', 'Drei']) {
             created.push(await createPageWith(uniqueSlug(`e2e-reihe-${name.toLowerCase()}`), { de: { title: `E2E ${name}` } }, []));
         }
-        await saveMenu('MAIN', created.map((p, i) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][i]}` }, pageId: p.id, url: null, sub: false, icon: null })));
-        const order = async () => (await loadMenu('MAIN')).map(item => item.labels.de);
+        // added in front of the menu as it is (replacing it would drop labels of languages switched off)
+        const ours = created.map((p, i) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][i]}` }, pageId: p.id, url: null, sub: false, icon: null }));
+        await saveMenu('MAIN', [...ours, ...before]);
+        const order = async () => (await loadMenu('MAIN')).map(item => item.labels.de).filter(label => label?.startsWith('E2E'));
 
         await page.setViewportSize({ width: 1600, height: 1000 });
         await page.goto(`/admin/pages/${created[0].id}`);
@@ -267,18 +269,21 @@ test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
         await entry('E2E Zwei').locator('a').click();
         await expect(page).toHaveURL(new RegExp(`/admin/pages/${created[1].id}$`));
     } finally {
-        await saveMenu('MAIN', before);
         for (const p of created) {
             await deletePage(p.id);
         }
+        await saveMenu('MAIN', before);
     }
 });
 
 test('languageSwitchedOffDisappearsFromTheEditorAndKeepsItsTexts', async ({ page }) => {
     const site = await loadSite();
-    const created = await createPageWith(uniqueSlug('e2e-sprache-aus'), {
-        de: { title: 'Sprache aus' }, en: { title: 'Language off', slug: uniqueSlug('e2e-language-off') } }, []);
+    let created = null;
     try {
+        // English on to give the page its English texts, then off
+        await saveSite({ ...site, languages: ['de', 'en'] });
+        created = await createPageWith(uniqueSlug('e2e-sprache-aus'), {
+            de: { title: 'Sprache aus' }, en: { title: 'Language off', slug: uniqueSlug('e2e-language-off') } }, []);
         await saveSite({ ...site, languages: ['de'], easyLanguages: [] });
         await page.goto(`/admin/pages/${created.id}`);
         const views = page.getByRole('group', { name: 'Sprache der Seite' });
@@ -293,7 +298,9 @@ test('languageSwitchedOffDisappearsFromTheEditorAndKeepsItsTexts', async ({ page
         await expect(page.getByLabel('Titel', { exact: true })).toHaveValue('Language off');
     } finally {
         await saveSite(site);
-        await deletePage(created.id);
+        if (created) {
+            await deletePage(created.id);
+        }
     }
 });
 

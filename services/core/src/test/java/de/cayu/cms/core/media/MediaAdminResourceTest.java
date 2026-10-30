@@ -80,6 +80,21 @@ class MediaAdminResourceTest {
     }
 
     @Test
+    void altTextsOfALanguageSwitchedOffAreKept() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(100, 50)), "aus.jpg").then().extract().path("id");
+        final Map<String, Object> body = Map.of("fileName", "aus", "altTexts", Map.of("de", "Praxis", "en", "Practice"));
+        given().contentType(ContentType.JSON).body(body).when().put(MEDIA + "/" + id).then().statusCode(200);
+        try {
+            TestSettings.put("site", """
+                    {"name": "Praxis Muster", "defaultLanguage": "de", "languages": ["de"], "easyLanguages": []}""");
+            given().contentType(ContentType.JSON).body(body).when().put(MEDIA + "/" + id)
+                    .then().statusCode(200).body("altTexts.en", is("Practice"));
+        } finally {
+            TestSettings.siteWithLanguages();
+        }
+    }
+
+    @Test
     void mediumInUseCannotBeDeletedAndWebsiteGetsAllVersions() throws IOException {
         final String id = this.upload(TestImages.jpeg(TestImages.redBlue(1000, 500)), "Haus.jpg").then().extract().path("id");
         final Map<String, Object> translation = new HashMap<>();

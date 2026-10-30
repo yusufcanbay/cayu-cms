@@ -31,6 +31,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -139,16 +141,22 @@ public class MediaService {
         }
     }
 
-    /** Name and alt texts; alt texts only for language views switched on for the site. */
+    /**
+     * Name and alt texts; alt texts for language views switched on for the site — and those it already has (a language
+     * switched off keeps its texts, switched on again they are back).
+     */
     @WithTransaction
     public Uni<MediaDto> update(final UUID id, final MediaUpdateDto dto) {
-        return this.siteSettingsService.languages()
-                .invoke(languages -> {
-                    if (!languages.views().containsAll(dto.altTexts().keySet())) {
+        final Uni<Media> found = this.find(id);
+        return found.call(media -> this.siteSettingsService.languages().invoke(languages -> {
+                    final Set<String> allowed = new HashSet<>(languages.views());
+                    if (media.getAltTexts() != null) {
+                        media.getAltTexts().fieldNames().forEachRemaining(allowed::add);
+                    }
+                    if (!allowed.containsAll(dto.altTexts().keySet())) {
                         throw ApiErrors.badRequest("media.languageNotEnabled");
                     }
-                })
-                .flatMap(languages -> this.find(id))
+                }))
                 .invoke(media -> {
                     final String extension = media.getFileName().substring(media.getFileName().lastIndexOf('.') + 1);
                     media.setFileName(MediaProcessor.baseName(dto.fileName()) + "." + extension);

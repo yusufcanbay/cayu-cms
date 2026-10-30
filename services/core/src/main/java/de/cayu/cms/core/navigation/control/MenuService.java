@@ -12,7 +12,6 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
-import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import com.github.f4b6a3.uuid.UuidCreator;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
@@ -26,6 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -69,8 +70,13 @@ public class MenuService {
         if (items.stream().anyMatch(item -> item.button() && (menu != Menu.MAIN || item.sub()))) {
             throw ApiErrors.badRequest("menu.buttonOnlyMain");
         }
-        return this.siteSettingsService.languages()
-                .invoke(languages -> items.forEach(item -> this.check(item, languages)))
+        // labels in a language switched off stay with the menu (switched on again, they are back) — new ones need it on
+        final Uni<Set<String>> stored = this.menuItemRepository.findByMenu(menu).map(this::labelViews);
+        return stored.flatMap(views -> this.siteSettingsService.languages().invoke(languages -> {
+                    final Set<String> allowed = new HashSet<>(languages.views());
+                    allowed.addAll(views);
+                    items.forEach(item -> this.check(item, allowed));
+                }))
                 .flatMap(languages -> Multi.createFrom().iterable(items)
                         .onItem().transformToUniAndConcatenate(this::pageOf)
                         .collect().asList())
@@ -105,14 +111,25 @@ public class MenuService {
                 .replaceWith(items);
     }
 
-    private void check(final MenuItemDto item, final SiteLanguages languages) {
+    /** Language views of the labels a menu has now. */
+    private Set<String> labelViews(final List<MenuItem> items) {
+        final Set<String> views = new HashSet<>();
+        for (final MenuItem item : items) {
+            if (item.getLabels() != null) {
+                item.getLabels().fieldNames().forEachRemaining(views::add);
+            }
+        }
+        return views;
+    }
+
+    private void check(final MenuItemDto item, final Set<String> allowed) {
         if ((item.pageId() == null) == (item.url() == null)) {
             throw ApiErrors.badRequest("menu.pageOrUrl");
         }
         if (item.url() != null && !Urls.isSafe(item.url())) {
             throw ApiErrors.badRequest("menu.unsafeUrl");
         }
-        if (!languages.views().containsAll(item.labels().keySet())) {
+        if (!allowed.containsAll(item.labels().keySet())) {
             throw ApiErrors.badRequest("menu.languageNotEnabled");
         }
         if (item.icon() != null && !SiteIcons.exists(item.icon())) {
