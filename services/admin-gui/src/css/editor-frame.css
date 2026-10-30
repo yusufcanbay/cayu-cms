@@ -529,6 +529,112 @@ a[data-cayu-post]:hover {
     cursor: pointer;
 }
 
+/* main entries of the main menu, moved like tiles (MenuDrag.js): arrows below the entry, a line where it lands */
+.cayu-edit-menu-item {
+    position: relative;
+}
+
+.cayu-edit-menu-item__tools {
+    position: absolute;
+    top: calc(100% - var(--pf-space-1));
+    left: 50%;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+.cayu-edit-menu-item:hover > .cayu-edit-menu-item__tools,
+.cayu-edit-menu-item:focus-within > .cayu-edit-menu-item__tools {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.cayu-edit-menu-item__grip {
+    display: inline-flex;
+    padding: 0 2px;
+    cursor: grab;
+}
+
+.cayu-edit-menu-item__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.cayu-edit-menu-item__button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.cayu-edit-menu-item__button:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.cayu-edit-menu-item__button:focus-visible {
+    outline: 3px solid var(--md-sys-color-inverse-primary);
+    outline-offset: 1px;
+}
+
+.cayu-edit-menu-item--dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.cayu-edit-menu-item--drop-before::after,
+.cayu-edit-menu-item--drop-after::after {
+    content: "";
+    position: absolute;
+    top: 10%;
+    bottom: 10%;
+    width: 3px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-primary);
+}
+
+.cayu-edit-menu-item--drop-before::after {
+    left: -4px;
+}
+
+.cayu-edit-menu-item--drop-after::after {
+    right: -4px;
+}
+
+/* the menu at the side: one below the other, the line lies across */
+.cayu-nav-side .cayu-edit-menu-item--drop-before::after,
+.cayu-nav-side .cayu-edit-menu-item--drop-after::after {
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 3px;
+}
+
+.cayu-nav-side .cayu-edit-menu-item--drop-before::after {
+    top: -3px;
+    bottom: auto;
+}
+
+.cayu-nav-side .cayu-edit-menu-item--drop-after::after {
+    top: auto;
+    bottom: -3px;
+}
+
 /* "+ Seite" at the end of the main menu: a new page with its menu entry */
 .cayu-edit-menu-add {
     display: flex;

@@ -284,6 +284,13 @@ export default {
             label: 'Page',
             hint:  'New page in the main menu',
         },
+        menuMove: {
+            drag:  'Drag “{{name}}” to another place',
+            left:  'Move “{{name}}” left',
+            right: 'Move “{{name}}” right',
+            up:    'Move “{{name}}” up',
+            down:  'Move “{{name}}” down',
+        },
         menuEntry: {
             label:  'Label in the menu',
             open:          'Open page “{{name}}”',

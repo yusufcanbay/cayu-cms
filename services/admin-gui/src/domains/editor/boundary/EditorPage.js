@@ -10,7 +10,7 @@ import { baseLanguage, isEasy, pageTitle, publicPath } from '../../../shared/uti
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
-import { addEntry, forSaving } from '../../menu/control/MenuModel.js';
+import { addEntry, forSaving, moveGroupBefore } from '../../menu/control/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
 import { isAdmin } from '../../../shared/session.js';
 import { FrameEditor } from '../control/FrameEditor.js';
@@ -341,6 +341,8 @@ class EditorPage extends BaseElement {
             await this._openPage(path);
         } else if (action === 'menu-add') {
             await this._newMenuPage();
+        } else if (action === 'menu-move') {
+            await this._moveMenuEntry(path);
         } else if (action === 'menu-entry') {
             await this._openMenuEntry(blockId);
         } else if (action === 'edit-form') {
@@ -419,6 +421,31 @@ class EditorPage extends BaseElement {
         const labels = Object.fromEntries(Object.entries(page.translations)
             .filter(([view]) => !isEasy(view)).map(([view, translation]) => [view, translation.title]));
         return this._changeMenu(list => addEntry(list, { labels, pageId, url: null }, items.indexOf(entry)));
+    }
+
+    /**
+     * A main entry of the main menu dragged (or moved with its arrows) in the page: saved, the preview renewed — the
+     * keyboard stays on the arrow; an open menu panel shows the new order.
+     */
+    async _moveMenuEntry({ from, before, step }) {
+        try {
+            const items = await loadMenu('MAIN');
+            const at = moveGroupBefore(items, from, before);
+            if (at < 0) {
+                return;
+            }
+            await saveMenu('MAIN', forSaving('MAIN', items));
+            if (this.state.menuEdit?.menu === 'MAIN') {
+                const entry = items.find(item => item.pageId === this.pageId);
+                this._set({ menuEdit: { ...this.state.menuEdit, items, entry } });
+            }
+            await this._refreshPreview();
+            if (step) {
+                this.frameEditor?.focusMenuMove(at, step);
+            }
+        } catch (err) {
+            this._set({ error: this._errorText(err) });
+        }
     }
 
     /** "+ Seite" at the end of the main menu: a new page, an entry of the menu right away — and open to be filled in. */

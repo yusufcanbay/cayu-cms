@@ -125,6 +125,14 @@ public final class EditMarks {
         return this.active ? new RawString(" data-cayu-menu=\"" + menu + "\"") : NONE;
     }
 
+    /**
+     * A main entry of the main menu, at its place in the stored menu: in the editor admins drag it to another place (or
+     * move it with arrow buttons).
+     */
+    public RawString menuEntry(final Integer position) {
+        return this.active ? new RawString(" data-cayu-menu-entry=\"" + position + "\"") : NONE;
+    }
+
     /** A menu entry leading to a page: in the editor a click opens that page. */
     public RawString menuLink(final String pageId) {
         return this.active && pageId != null ? new RawString(" data-cayu-page=\"" + pageId + "\"") : NONE;

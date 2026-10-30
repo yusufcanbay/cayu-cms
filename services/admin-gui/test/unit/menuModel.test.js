@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addEntry, canIndent, canMove, groupAt, indent, mainOf, moveEntry, outdent, removeEntry } from '../../src/domains/menu/control/MenuModel.js';
+import { addEntry, canIndent, canMove, groupAt, indent, mainOf, moveEntry, moveGroupBefore, outdent, removeEntry } from '../../src/domains/menu/control/MenuModel.js';
 
 /** "A" = main entry, "-a" = sub entry */
 const menu = (...names) => names.map(name => ({ name: name.replace('-', ''), sub: name.startsWith('-') }));
@@ -12,6 +12,30 @@ describe('MenuModel', () => {
         expect(groupAt(list, 2)).toEqual([0, 3]);
         expect(groupAt(list, 3)).toEqual([3, 4]);
         expect(mainOf(list, 2)).toBe(0);
+    });
+
+    it('dragsAMainEntryWithItsSubEntriesInFrontOfAnother', () => {
+        const forward = menu('A', '-a1', 'B', '-b1', 'C');
+        expect(moveGroupBefore(forward, 0, 4)).toBe(2);
+        expect(names(forward)).toEqual(['B', '-b1', 'A', '-a1', 'C']);
+
+        const back = menu('A', 'B', '-b1', 'C');
+        expect(moveGroupBefore(back, 3, 1)).toBe(1);
+        expect(names(back)).toEqual(['A', 'C', 'B', '-b1']);
+
+        const toEnd = menu('A', '-a1', 'B');
+        expect(moveGroupBefore(toEnd, 0, null)).toBe(1);
+        expect(names(toEnd)).toEqual(['B', 'A', '-a1']);
+    });
+
+    it('doesNotDragToTheSamePlaceOrBetweenSubEntries', () => {
+        const list = menu('A', '-a1', 'B', 'C');
+        expect(moveGroupBefore(list, 0, 0)).toBe(-1);
+        expect(moveGroupBefore(list, 0, 2)).toBe(-1);
+        expect(moveGroupBefore(list, 3, null)).toBe(-1);
+        expect(moveGroupBefore(list, 2, 1)).toBe(-1);
+        expect(moveGroupBefore(list, 1, 3)).toBe(-1);
+        expect(names(list)).toEqual(['A', '-a1', 'B', 'C']);
     });
 
     it('movesAMainEntryWithItsSubEntries', () => {

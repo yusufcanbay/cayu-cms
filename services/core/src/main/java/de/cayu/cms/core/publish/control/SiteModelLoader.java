@@ -360,7 +360,8 @@ public class SiteModelLoader {
         final String language = Languages.base(view);
         final List<MenuLink> links = new ArrayList<>();
         final Map<UUID, List<MenuLink>> childrenOf = new HashMap<>();
-        for (final MenuItem item : items) {
+        for (int position = 0; position < items.size(); position++) {
+            final MenuItem item = items.get(position);
             String label = this.text(item.getLabels(), view);
             if (label == null) {
                 label = this.text(item.getLabels(), language);
@@ -372,10 +373,10 @@ public class SiteModelLoader {
                 final Map<String, String> targets = pagePaths.getOrDefault(item.getPage().getId(), Map.of());
                 final String href = targets.containsKey(view) ? targets.get(view) : targets.get(language);
                 if (href != null) {
-                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPage().getId().toString(), this.icon(item), new ArrayList<>(), item.isButton()));
+                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPage().getId().toString(), this.icon(item), new ArrayList<>(), item.isButton(), position));
                 }
             } else if (Urls.isSafe(item.getUrl())) {
-                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), null, this.icon(item), new ArrayList<>(), item.isButton()));
+                this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), null, this.icon(item), new ArrayList<>(), item.isButton(), position));
             } else {
                 Log.warnf("menu item %s skipped: unsafe url", item.getId());
             }

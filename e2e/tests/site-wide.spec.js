@@ -231,6 +231,49 @@ test('newPageIsAddedFromTheEndOfTheMenuInTheEditor', async ({ page }) => {
     }
 });
 
+test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
+    const before = await loadMenu('MAIN');
+    const created = [];
+    try {
+        for (const name of ['Eins', 'Zwei', 'Drei']) {
+            created.push(await createPageWith(uniqueSlug(`e2e-reihe-${name.toLowerCase()}`), { de: { title: `E2E ${name}` } }, []));
+        }
+        await saveMenu('MAIN', created.map((p, i) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][i]}` }, pageId: p.id, url: null, sub: false, icon: null })));
+        const order = async () => (await loadMenu('MAIN')).map(item => item.labels.de);
+
+        await page.setViewportSize({ width: 1600, height: 1000 });
+        await page.goto(`/admin/pages/${created[0].id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+        const entry = (name) => frame.locator('.cayu-nav__list > [data-cayu-menu-entry]', { hasText: name });
+
+        // dragged like a tile: "Drei" in front of "Eins"
+        const from = await entry('E2E Drei').boundingBox();
+        const to = await entry('E2E Eins').boundingBox();
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 });
+        await page.mouse.up();
+        await expect.poll(order).toEqual(['E2E Drei', 'E2E Eins', 'E2E Zwei']);
+        // the drag opened no page
+        await expect(page).toHaveURL(new RegExp(`/admin/pages/${created[0].id}$`));
+
+        // keyboard: the arrow moves it one place, the focus stays on it
+        await entry('E2E Drei').getByRole('button', { name: '„E2E Drei“ nach rechts' }).focus();
+        await page.keyboard.press('Enter');
+        await expect.poll(order).toEqual(['E2E Eins', 'E2E Drei', 'E2E Zwei']);
+        await expect(frame.getByRole('button', { name: '„E2E Drei“ nach rechts' })).toBeFocused();
+
+        // a click still opens the page
+        await entry('E2E Zwei').locator('a').click();
+        await expect(page).toHaveURL(new RegExp(`/admin/pages/${created[1].id}$`));
+    } finally {
+        await saveMenu('MAIN', before);
+        for (const p of created) {
+            await deletePage(p.id);
+        }
+    }
+});
+
 test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
     const before = await loadDesign();
     try {

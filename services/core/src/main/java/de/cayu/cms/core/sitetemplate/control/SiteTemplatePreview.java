@@ -160,7 +160,10 @@ public class SiteTemplatePreview {
     /** Entries of a menu; sub entries go under the main entry before them. */
     private List<MenuLink> menu(final JsonNode template, final Menu menu, final Map<String, String> pagePaths) {
         final List<MenuLink> links = new ArrayList<>();
+        // place in the template's menu (the preview is not edited — kept like on the website)
+        int position = -1;
         for (final JsonNode entry : template.path("menus").path(menu.name())) {
+            position++;
             final String pageKey = entry.path("page").asText(null);
             final String href = pageKey != null ? pagePaths.get(pageKey) : entry.path("url").asText(null);
             // never a javascript: or data: address, as on the website
@@ -169,7 +172,7 @@ public class SiteTemplatePreview {
             }
             final String svg = SiteIcons.svg(entry.path("icon").asText(null));
             final MenuLink link = new MenuLink(entry.path("label").asText(), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>(),
-                    entry.path("button").asBoolean(false));
+                    entry.path("button").asBoolean(false), position);
             if (entry.path("sub").asBoolean(false) && !links.isEmpty()) {
                 links.getLast().children().add(link);
             } else {

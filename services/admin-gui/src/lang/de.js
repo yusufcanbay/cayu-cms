@@ -284,6 +284,13 @@ export default {
             label: 'Seite',
             hint:  'Neue Seite im Hauptmenü',
         },
+        menuMove: {
+            drag:  '„{{name}}“ an einen anderen Platz ziehen',
+            left:  '„{{name}}“ nach links',
+            right: '„{{name}}“ nach rechts',
+            up:    '„{{name}}“ nach oben',
+            down:  '„{{name}}“ nach unten',
+        },
         menuEntry: {
             label:  'Beschriftung im Menü',
             open:          'Seite „{{name}}“ öffnen',

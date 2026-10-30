@@ -45,6 +45,24 @@ export function moveEntry(list, index, direction) {
     return true;
 }
 
+/**
+ * A main entry (with its sub entries) moved in front of another main entry — `before` its index, null = to the end.
+ * Returns the entry's new index, or -1 if nothing moved (a sub entry, or the same place).
+ */
+export function moveGroupBefore(list, index, before) {
+    if (list[index]?.sub || (before != null && list[before]?.sub)) {
+        return -1;
+    }
+    const [start, end] = groupAt(list, index);
+    if (before === start || before === end || (before == null && end === list.length)) {
+        return -1;
+    }
+    const group = list.splice(start, end - start);
+    const target = before == null ? list.length : before > start ? before - group.length : before;
+    list.splice(target, 0, ...group);
+    return target;
+}
+
 /** Becomes a sub entry of the main entry above — only a main entry without sub entries of its own (one level). */
 export function canIndent(list, index) {
     return index > 0 && !list[index].sub && !hasSubEntries(list, index);

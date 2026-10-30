@@ -2,6 +2,7 @@ import { fieldSchema, readValue } from './EditorModel.js';
 import { icon } from '../../../shared/icons.js';
 import { attachResize } from './ResizeHandle.js';
 import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
+import { attachMenuDrag } from './MenuDrag.js';
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
 
 /** Components whose entries stand side by side: their arrows point left and right. */
@@ -256,7 +257,29 @@ export class FrameEditor {
         if (this.options.menu) {
             doc.querySelectorAll('[data-cayu-menu="MAIN"] :is(.cayu-nav__list, .cayu-nav__mobile-list)')
                 .forEach(list => this._prepareMenuAdd(list));
+            this._prepareMenuMove(doc);
         }
+    }
+
+    /** Main entries of the main menu are moved like tiles: dragged, or with their arrow buttons (MenuDrag.js). */
+    _prepareMenuMove(doc) {
+        const entries = [...doc.querySelectorAll('[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry]')];
+        if (entries.length < 2) {
+            return;
+        }
+        attachMenuDrag(doc, entries, {
+            // the menu at the side stands one below the other
+            vertical: doc.body.classList.contains('cayu-nav-side'),
+            label: this.options.label,
+            onMove: (from, before, step) => this.options.onAction('menu-move', 'MAIN', { from, before, step }),
+        });
+    }
+
+    /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */
+    focusMenuMove(position, step) {
+        const entry = this.doc?.querySelector(`[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry="${position}"]`);
+        const button = entry?.querySelector(`.cayu-edit-menu-item__button[data-step="${step}"]`);
+        (button && !button.disabled ? button : entry?.querySelector('.cayu-edit-menu-item__button:not(:disabled)'))?.focus();
     }
 
     /** At the end of the main menu: "+ Seite" — a new page, right away an entry of the menu (only admins, menus are theirs). */

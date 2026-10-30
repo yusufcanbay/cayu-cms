@@ -43,7 +43,7 @@
     <nav class="cayu-nav" aria-label="{site:mainMenu}"{edit.menu('MAIN')}>
       <ul class="cayu-nav__list">
 {#for link in mainMenu}
-        <li class="cayu-nav__item">
+        <li class="cayu-nav__item"{edit.menuEntry(link.position)}>
           <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}{#if link.children} cayu-nav__link--parent{/if}{#if link.button} cayu-nav__link--button{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}{#if link.children}<span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a>
 {#if link.children}
 {! sub entries: in the column of the side navigation; otherwise as tabs below the header (see <main>) — the entry
