@@ -67,8 +67,8 @@ public final class WebpEncoder {
             } finally {
                 FUNCTIONS.free().invokeExact(encoded);
             }
-        } catch (final Throwable e) {
-            Log.warn("WebP encoding failed, no WebP for this image", e);
+        } catch (final Throwable exception) {
+            Log.warn("WebP encoding failed, no WebP for this image", exception);
             return null;
         }
     }
@@ -77,13 +77,13 @@ public final class WebpEncoder {
     private static byte[] pixels(final BufferedImage image, final int channels) {
         final int[] argb = image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
         final byte[] bytes = new byte[argb.length * channels];
-        int i = 0;
+        int position = 0;
         for (final int pixel : argb) {
-            bytes[i++] = (byte) (pixel >> 16);
-            bytes[i++] = (byte) (pixel >> 8);
-            bytes[i++] = (byte) pixel;
+            bytes[position++] = (byte) (pixel >> 16);
+            bytes[position++] = (byte) (pixel >> 8);
+            bytes[position++] = (byte) pixel;
             if (channels == 4) {
-                bytes[i++] = (byte) (pixel >>> 24);
+                bytes[position++] = (byte) (pixel >>> 24);
             }
         }
         return bytes;
@@ -102,7 +102,7 @@ public final class WebpEncoder {
                         linker.downcallHandle(lookup.findOrThrow("WebPFree"), FunctionDescriptor.ofVoid(ADDRESS)));
                 Log.infof("WebP output with %s", library);
                 return functions;
-            } catch (final IllegalArgumentException | NoSuchElementException e) {
+            } catch (final IllegalArgumentException | NoSuchElementException _) {
                 // not here — try the next place
             }
         }

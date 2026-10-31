@@ -64,8 +64,8 @@ public class BuiltInTemplates {
                 throw new IllegalStateException("missing " + resource);
             }
             return mapper.readValue(in, type);
-        } catch (final IOException e) {
-            throw new UncheckedIOException("cannot read " + resource, e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException("cannot read " + resource, exception);
         }
     }
 }

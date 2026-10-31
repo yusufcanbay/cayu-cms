@@ -70,8 +70,8 @@ public class ThemeRegistry {
                 throw new IllegalStateException(resource + " missing");
             }
             return mapper.readValue(in, type);
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 }

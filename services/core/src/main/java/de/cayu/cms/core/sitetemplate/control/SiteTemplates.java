@@ -103,8 +103,8 @@ public class SiteTemplates {
         if (this.isOwn(key)) {
             try {
                 return Files.readAllBytes(this.ownDirectory().resolve(key).resolve(file));
-            } catch (final IOException e) {
-                throw new UncheckedIOException(e);
+            } catch (final IOException exception) {
+                throw new UncheckedIOException(exception);
             }
         }
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(DIRECTORY + key + "/" + file)) {
@@ -112,8 +112,8 @@ public class SiteTemplates {
                 throw new IllegalStateException("site template " + key + ": missing " + file);
             }
             return in.readAllBytes();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -126,9 +126,9 @@ public class SiteTemplates {
         final Path written = this.written(key, template, photos);
         try {
             Files.move(written, this.ownDirectory().resolve(key), StandardCopyOption.ATOMIC_MOVE);
-        } catch (final IOException e) {
+        } catch (final IOException exception) {
             this.deleteDirectory(written);
-            throw new UncheckedIOException(e);
+            throw new UncheckedIOException(exception);
         }
         return key;
     }
@@ -148,9 +148,9 @@ public class SiteTemplates {
             this.deleteDirectory(old);
             Files.move(current, old, StandardCopyOption.ATOMIC_MOVE);
             Files.move(written, current, StandardCopyOption.ATOMIC_MOVE);
-        } catch (final IOException e) {
+        } catch (final IOException exception) {
             this.deleteDirectory(written);
-            throw new UncheckedIOException(e);
+            throw new UncheckedIOException(exception);
         }
         this.deleteDirectory(old);
     }
@@ -169,12 +169,12 @@ public class SiteTemplates {
             }
             this.objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporary.resolve(SITE).toFile(), template);
             return temporary;
-        } catch (final IOException e) {
+        } catch (final IOException exception) {
             this.deleteDirectory(temporary);
-            throw new UncheckedIOException(e);
-        } catch (final RuntimeException e) {
+            throw new UncheckedIOException(exception);
+        } catch (final RuntimeException exception) {
             this.deleteDirectory(temporary);
-            throw e;
+            throw exception;
         }
     }
 
@@ -200,8 +200,8 @@ public class SiteTemplates {
             final JsonNode template = TemplateFormat.current(this.objectMapper.readTree(site.toFile()));
             this.check(key, template);
             return Optional.of(template);
-        } catch (final IOException | IllegalStateException e) {
-            Log.warnf("own site template %s left out: %s", key, e.getMessage());
+        } catch (final IOException | IllegalStateException exception) {
+            Log.warnf("own site template %s left out: %s", key, exception.getMessage());
             return Optional.empty();
         }
     }
@@ -217,8 +217,8 @@ public class SiteTemplates {
                     .filter(name -> OWN_KEY.matcher(name).matches()).toList());
             keys.sort(Comparator.reverseOrder());
             return keys;
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -245,8 +245,8 @@ public class SiteTemplates {
             for (final Path file : files.sorted(Comparator.reverseOrder()).toList()) {
                 Files.deleteIfExists(file);
             }
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -256,8 +256,8 @@ public class SiteTemplates {
                 throw new IllegalStateException("missing " + resource);
             }
             return this.objectMapper.readValue(in, type);
-        } catch (final IOException e) {
-            throw new UncheckedIOException("cannot read " + resource, e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException("cannot read " + resource, exception);
         }
     }
 }

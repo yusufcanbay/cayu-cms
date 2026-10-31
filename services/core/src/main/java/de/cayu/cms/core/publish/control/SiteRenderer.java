@@ -282,8 +282,8 @@ public class SiteRenderer {
                 digest.update(part);
             }
             return HexFormat.of().formatHex(digest.digest());
-        } catch (final NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+        } catch (final NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 
@@ -554,9 +554,9 @@ public class SiteRenderer {
                         first, false).render();
                 rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(html));
                 first = false;
-            } catch (final RuntimeException e) {
+            } catch (final RuntimeException exception) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
-                        block.path("id").asText(), type, page.path(), e.getMessage());
+                        block.path("id").asText(), type, page.path(), exception.getMessage());
             }
         }
         return rendered;
@@ -711,11 +711,11 @@ public class SiteRenderer {
                 }
             }
             final Collator collator = Collator.getInstance(Locale.forLanguageTag(language));
-            entries.sort((a, b) -> collator.compare(a.get("title"), b.get("title")));
+            entries.sort(Comparator.comparing(entry -> entry.get("title"), collator));
             try {
                 files.put(path.substring(1) + "index.json", this.objectMapper.writeValueAsBytes(entries));
-            } catch (final JsonProcessingException e) {
-                throw new IllegalStateException(e);
+            } catch (final JsonProcessingException exception) {
+                throw new IllegalStateException(exception);
             }
             final TemplateInstance body = search.instance()
                     .data("searchHref", path)
@@ -847,13 +847,13 @@ public class SiteRenderer {
         if (!fields.containsKey(name + "CropZoom") || file.width() == null || file.height() == null) {
             return false;
         }
-        final JsonNode x = data.get(name + "CropX");
-        final JsonNode y = data.get(name + "CropY");
+        final JsonNode cropX = data.get(name + "CropX");
+        final JsonNode cropY = data.get(name + "CropY");
         final JsonNode zoom = data.get(name + "CropZoom");
-        if (x == null && y == null && zoom == null) {
+        if (cropX == null && cropY == null && zoom == null) {
             return false;
         }
-        final Crop crop = Crop.of(x == null ? 50 : x.asInt(), y == null ? 50 : y.asInt(),
+        final Crop crop = Crop.of(cropX == null ? 50 : cropX.asInt(), cropY == null ? 50 : cropY.asInt(),
                 zoom == null ? Crop.MIN_ZOOM : zoom.asInt());
         if (crop == null) {
             return false;
@@ -1138,8 +1138,8 @@ public class SiteRenderer {
                 throw new IllegalStateException("site asset missing: " + asset);
             }
             return in.readAllBytes();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 

@@ -105,11 +105,11 @@ public class WebhookSender {
             return false;
         }
         try {
-            final URI a = new URI(one.strip());
-            final URI b = new URI(other.strip());
-            return a.getScheme() != null && a.getHost() != null && a.getScheme().equalsIgnoreCase(b.getScheme())
-                    && a.getHost().equalsIgnoreCase(b.getHost()) && a.getPort() == b.getPort();
-        } catch (final URISyntaxException e) {
+            final URI first = new URI(one.strip());
+            final URI second = new URI(other.strip());
+            return first.getScheme() != null && first.getHost() != null && first.getScheme().equalsIgnoreCase(second.getScheme())
+                    && first.getHost().equalsIgnoreCase(second.getHost()) && first.getPort() == second.getPort();
+        } catch (final URISyntaxException _) {
             return false;
         }
     }
@@ -156,8 +156,8 @@ public class WebhookSender {
             final Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal(content.getBytes(StandardCharsets.UTF_8)));
-        } catch (final GeneralSecurityException e) {
-            throw new IllegalStateException(e);
+        } catch (final GeneralSecurityException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 }

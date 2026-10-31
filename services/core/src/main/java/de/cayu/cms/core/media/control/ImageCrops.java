@@ -32,21 +32,21 @@ public class ImageCrops {
     MediaConfig mediaConfig;
 
     /**
-     * Where the section lies: {@code x}/{@code y} 0–100 = which part of the overflowing image shows (50 = the middle,
-     * like {@code object-position}), {@code zoom} 100–400 = how much larger than the smallest section that fills the
-     * square.
+     * Where the section lies: {@code positionX}/{@code positionY} 0–100 = which part of the overflowing image shows
+     * (50 = the middle, like {@code object-position}), {@code zoom} 100–400 = how much larger than the smallest section
+     * that fills the square.
      */
-    public record Crop(int x, int y, int zoom) {
+    public record Crop(int positionX, int positionY, int zoom) {
 
         public static final int MIN_ZOOM = 100;
         public static final int MAX_ZOOM = 400;
 
         /** Null if a value is out of range — then the image is shown as it is. */
-        public static Crop of(final int x, final int y, final int zoom) {
-            if (x < 0 || x > 100 || y < 0 || y > 100 || zoom < MIN_ZOOM || zoom > MAX_ZOOM) {
+        public static Crop of(final int positionX, final int positionY, final int zoom) {
+            if (positionX < 0 || positionX > 100 || positionY < 0 || positionY > 100 || zoom < MIN_ZOOM || zoom > MAX_ZOOM) {
                 return null;
             }
-            return new Crop(x, y, zoom);
+            return new Crop(positionX, positionY, zoom);
         }
 
         /** The section from the end of a name ({@code foto-crop-40-25-150.jpg}, also without extension), or null. */
@@ -61,7 +61,7 @@ public class ImageCrops {
 
         /** {@code -crop-40-25-150}: the part of the file names. */
         public String suffix() {
-            return "-crop-" + this.x + "-" + this.y + "-" + this.zoom;
+            return "-crop-" + this.positionX + "-" + this.positionY + "-" + this.zoom;
         }
     }
 
@@ -99,8 +99,8 @@ public class ImageCrops {
             }
             Log.infof("section %s of medium %s made", crop.suffix(), mediaId);
             return new Made(file, webpBytes != null ? webp : null);
-        } catch (final IOException e) {
-            Log.warnf(e, "section %s of medium %s not made", crop.suffix(), mediaId);
+        } catch (final IOException exception) {
+            Log.warnf(exception, "section %s of medium %s not made", crop.suffix(), mediaId);
             return null;
         }
     }
@@ -110,8 +110,8 @@ public class ImageCrops {
         final int width = image.getWidth();
         final int height = image.getHeight();
         final int side = squareOf(width, height, crop);
-        final int left = Math.round((width - side) * crop.x() / 100f);
-        final int top = Math.round((height - side) * crop.y() / 100f);
+        final int left = Math.round((width - side) * crop.positionX() / 100f);
+        final int top = Math.round((height - side) * crop.positionY() / 100f);
         final BufferedImage square = image.getSubimage(left, top, side, side);
         return side > SIDE ? MediaProcessor.scale(square, SIDE) : copy(square);
     }

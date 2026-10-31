@@ -56,8 +56,8 @@ public class TemplateContent {
                 }
             }
             return this.objectMapper.readTree(json);
-        } catch (final JsonProcessingException e) {
-            throw new IllegalStateException(e);
+        } catch (final JsonProcessingException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 
@@ -71,8 +71,8 @@ public class TemplateContent {
             object.properties().forEach(entry -> entry.setValue(this.resolved(entry.getValue(), ids)));
         } else if (node.isArray()) {
             final ArrayNode array = (ArrayNode) node;
-            for (int i = 0; i < array.size(); i++) {
-                array.set(i, this.resolved(array.get(i), ids));
+            for (int index = 0; index < array.size(); index++) {
+                array.set(index, this.resolved(array.get(index), ids));
             }
         }
         return node;

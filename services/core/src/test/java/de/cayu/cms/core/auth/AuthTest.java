@@ -40,8 +40,8 @@ class AuthTest {
     private static WebAuthnHardware newDevice() {
         try {
             return new WebAuthnHardware(URI.create(ORIGIN).toURL());
-        } catch (final Exception e) {
-            throw new IllegalStateException(e);
+        } catch (final Exception exception) {
+            throw new IllegalStateException(exception);
         }
     }
 

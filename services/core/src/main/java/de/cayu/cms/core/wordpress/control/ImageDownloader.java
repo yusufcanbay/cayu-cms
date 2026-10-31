@@ -60,10 +60,10 @@ public class ImageDownloader {
                 final byte[] bytes = body.readNBytes((int) MediaProcessor.MAX_BYTES + 1);
                 return bytes.length > MediaProcessor.MAX_BYTES ? null : bytes;
             }
-        } catch (final IOException | IllegalArgumentException e) {
-            Log.debugf("import: %s not loaded: %s", url, e.getMessage());
+        } catch (final IOException | IllegalArgumentException exception) {
+            Log.debugf("import: %s not loaded: %s", url, exception.getMessage());
             return null;
-        } catch (final InterruptedException e) {
+        } catch (final InterruptedException exception) {
             Thread.currentThread().interrupt();
             return null;
         }

@@ -43,8 +43,8 @@ public final class SiteIcons {
     private static JsonNode load() {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("site-icons/site-icons.json")) {
             return in == null ? new ObjectMapper().createObjectNode() : new ObjectMapper().readTree(in);
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 

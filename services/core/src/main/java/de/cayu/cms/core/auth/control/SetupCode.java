@@ -40,8 +40,8 @@ public class SetupCode {
                           %s
                         ╚══════════════════════════════════════════════════════════╝""", this.code);
             }
-        } catch (final Throwable e) {
-            Log.error("setup code could not be created", e);
+        } catch (final Throwable exception) {
+            Log.error("setup code could not be created", exception);
         }
     }
 
@@ -64,7 +64,7 @@ public class SetupCode {
 
     private String generate() {
         final StringBuilder builder = new StringBuilder(LENGTH);
-        for (int i = 0; i < LENGTH; i++) {
+        for (int position = 0; position < LENGTH; position++) {
             builder.append(ALPHABET.charAt(this.random.nextInt(ALPHABET.length())));
         }
         return builder.toString();

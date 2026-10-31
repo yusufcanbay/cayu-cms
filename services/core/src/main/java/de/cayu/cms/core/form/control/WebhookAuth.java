@@ -37,7 +37,7 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
         }
         try {
             return JSON.readValue(json, WebhookAuth.class);
-        } catch (final JsonProcessingException e) {
+        } catch (final JsonProcessingException _) {
             return null;
         }
     }
@@ -87,8 +87,8 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
         try {
             final String json = JSON.writeValueAsString(this);
             return secretBox.seal(json);
-        } catch (final JsonProcessingException e) {
-            throw new IllegalStateException(e);
+        } catch (final JsonProcessingException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 

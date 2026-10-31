@@ -46,8 +46,8 @@ public class InviteService {
     static String hash(final String token) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (final NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+        } catch (final NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 }

@@ -25,7 +25,7 @@ public class CurrentUser {
                     .map(identity -> identity.isAnonymous() || identity.getRoles().isEmpty()
                             ? null : UserIds.parse(identity.getPrincipal().getName()))
                     .onFailure().recoverWithNull();
-        } catch (final RuntimeException e) {
+        } catch (final RuntimeException _) {
             return Uni.createFrom().nullItem();
         }
     }
@@ -36,7 +36,7 @@ public class CurrentUser {
             return this.identityAssociation.getDeferredIdentity()
                     .map(identity -> !identity.isAnonymous() && identity.hasRole(Role.ADMIN_NAME))
                     .onFailure().recoverWithItem(false);
-        } catch (final RuntimeException e) {
+        } catch (final RuntimeException _) {
             return Uni.createFrom().item(false);
         }
     }

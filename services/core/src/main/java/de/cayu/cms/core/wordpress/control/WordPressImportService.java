@@ -83,8 +83,8 @@ public class WordPressImportService {
         return Uni.createFrom().item(() -> {
                     try (InputStream in = Files.newInputStream(file)) {
                         return WxrParser.parse(in);
-                    } catch (final IOException e) {
-                        throw new UncheckedIOException(e);
+                    } catch (final IOException exception) {
+                        throw new UncheckedIOException(exception);
                     }
                 })
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
@@ -254,8 +254,8 @@ public class WordPressImportService {
                 base = type == PageType.POST ? "beitrag" : "seite";
             }
             String slug = base;
-            for (int n = 2; this.taken.get(type).contains(slug); n++) {
-                slug = base + "-" + n;
+            for (int number = 2; this.taken.get(type).contains(slug); number++) {
+                slug = base + "-" + number;
             }
             this.taken.get(type).add(slug);
             return slug;
@@ -291,7 +291,7 @@ public class WordPressImportService {
     private static String host(final String url) {
         try {
             return url == null ? null : URI.create(url).getHost();
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return null;
         }
     }

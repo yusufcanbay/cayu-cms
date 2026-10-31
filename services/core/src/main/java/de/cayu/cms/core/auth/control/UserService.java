@@ -74,7 +74,7 @@ public class UserService {
                 .flatMap(users -> this.credentialRepository.find("from WebAuthnCredential c join fetch c.user").list()
                         .map(credentials -> {
                             final Map<UUID, List<WebAuthnCredential>> byUser = credentials.stream()
-                                    .collect(Collectors.groupingBy(c -> c.getUser().getId()));
+                                    .collect(Collectors.groupingBy(credential -> credential.getUser().getId()));
                             return users.stream()
                                     .sorted(Comparator.comparing(AppUser::getName, String.CASE_INSENSITIVE_ORDER))
                                     .map(user -> this.toDto(user, byUser.getOrDefault(user.getId(), List.of()), me))

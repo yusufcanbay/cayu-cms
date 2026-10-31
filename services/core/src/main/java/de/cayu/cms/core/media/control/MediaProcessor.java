@@ -125,8 +125,8 @@ public final class MediaProcessor {
                 throw ApiErrors.badRequest("media.tooLarge");
             }
             return prepare(Files.readAllBytes(upload));
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -138,7 +138,7 @@ public final class MediaProcessor {
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(upload)).toString();
-        } catch (final CharacterCodingException e) {
+        } catch (final CharacterCodingException _) {
             throw ApiErrors.badRequest("media.unreadable");
         }
         final String clean = text.startsWith("\uFEFF") ? text.substring(1) : text;
@@ -183,7 +183,7 @@ public final class MediaProcessor {
             }
             return new Prepared(alpha ? "image/png" : "image/jpeg", format, image.getWidth(), image.getHeight(),
                     encode(image, alpha), variants, webp(forWebp, alpha), null);
-        } catch (final IOException e) {
+        } catch (final IOException _) {
             throw ApiErrors.badRequest("media.unreadable");
         }
     }
@@ -222,8 +222,8 @@ public final class MediaProcessor {
         if (bytes.length < offset + expected.length) {
             return false;
         }
-        for (int i = 0; i < expected.length; i++) {
-            if ((bytes[offset + i] & 0xFF) != expected[i]) {
+        for (int index = 0; index < expected.length; index++) {
+            if ((bytes[offset + index] & 0xFF) != expected[index]) {
                 return false;
             }
         }
@@ -262,52 +262,52 @@ public final class MediaProcessor {
      * EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → IFD0 → tag 0x0112.
      */
     static int exifOrientation(final byte[] jpeg) {
-        int pos = 2;
-        while (pos + 4 < jpeg.length && (jpeg[pos] & 0xFF) == 0xFF) {
-            final int marker = jpeg[pos + 1] & 0xFF;
-            final int length = ((jpeg[pos + 2] & 0xFF) << 8) | (jpeg[pos + 3] & 0xFF);
-            if (marker == 0xE1 && startsWith(jpeg, pos + 4, 'E', 'x', 'i', 'f', 0, 0)) {
-                return orientationFromTiff(jpeg, pos + 10, Math.min(jpeg.length, pos + 2 + length));
+        int position = 2;
+        while (position + 4 < jpeg.length && (jpeg[position] & 0xFF) == 0xFF) {
+            final int marker = jpeg[position + 1] & 0xFF;
+            final int length = ((jpeg[position + 2] & 0xFF) << 8) | (jpeg[position + 3] & 0xFF);
+            if (marker == 0xE1 && startsWith(jpeg, position + 4, 'E', 'x', 'i', 'f', 0, 0)) {
+                return orientationFromTiff(jpeg, position + 10, Math.min(jpeg.length, position + 2 + length));
             }
             if (marker == 0xDA) {
                 break;
             }
-            pos += 2 + length;
+            position += 2 + length;
         }
         return 1;
     }
 
-    private static int orientationFromTiff(final byte[] b, final int tiff, final int end) {
+    private static int orientationFromTiff(final byte[] bytes, final int tiff, final int end) {
         if (tiff + 8 > end) {
             return 1;
         }
-        final boolean little = b[tiff] == 'I';
-        final int ifd = tiff + readInt(b, tiff + 4, little);
+        final boolean littleEndian = bytes[tiff] == 'I';
+        final int ifd = tiff + readInt(bytes, tiff + 4, littleEndian);
         if (ifd + 2 > end) {
             return 1;
         }
-        final int entries = readShort(b, ifd, little);
-        for (int i = 0; i < entries; i++) {
-            final int entry = ifd + 2 + i * 12;
+        final int entries = readShort(bytes, ifd, littleEndian);
+        for (int index = 0; index < entries; index++) {
+            final int entry = ifd + 2 + index * 12;
             if (entry + 12 > end) {
                 return 1;
             }
-            if (readShort(b, entry, little) == 0x0112) {
-                final int value = readShort(b, entry + 8, little);
+            if (readShort(bytes, entry, littleEndian) == 0x0112) {
+                final int value = readShort(bytes, entry + 8, littleEndian);
                 return value >= 1 && value <= 8 ? value : 1;
             }
         }
         return 1;
     }
 
-    private static int readShort(final byte[] b, final int at, final boolean little) {
-        return little ? (b[at] & 0xFF) | (b[at + 1] & 0xFF) << 8 : (b[at] & 0xFF) << 8 | (b[at + 1] & 0xFF);
+    private static int readShort(final byte[] bytes, final int at, final boolean littleEndian) {
+        return littleEndian ? (bytes[at] & 0xFF) | (bytes[at + 1] & 0xFF) << 8 : (bytes[at] & 0xFF) << 8 | (bytes[at + 1] & 0xFF);
     }
 
-    private static int readInt(final byte[] b, final int at, final boolean little) {
-        return little
-                ? (b[at] & 0xFF) | (b[at + 1] & 0xFF) << 8 | (b[at + 2] & 0xFF) << 16 | (b[at + 3] & 0xFF) << 24
-                : (b[at] & 0xFF) << 24 | (b[at + 1] & 0xFF) << 16 | (b[at + 2] & 0xFF) << 8 | (b[at + 3] & 0xFF);
+    private static int readInt(final byte[] bytes, final int at, final boolean littleEndian) {
+        return littleEndian
+                ? (bytes[at] & 0xFF) | (bytes[at + 1] & 0xFF) << 8 | (bytes[at + 2] & 0xFF) << 16 | (bytes[at + 3] & 0xFF) << 24
+                : (bytes[at] & 0xFF) << 24 | (bytes[at + 1] & 0xFF) << 16 | (bytes[at + 2] & 0xFF) << 8 | (bytes[at + 3] & 0xFF);
     }
 
     /** Applies the EXIF orientation, so the stored image (without metadata) is the right way up. */
@@ -315,24 +315,24 @@ public final class MediaProcessor {
         if (orientation == 1) {
             return image;
         }
-        final int w = image.getWidth();
-        final int h = image.getHeight();
+        final int width = image.getWidth();
+        final int height = image.getHeight();
         final boolean swap = orientation >= 5;
-        final AffineTransform t = new AffineTransform();
+        final AffineTransform transform = new AffineTransform();
         switch (orientation) {
-            case 2 -> { t.translate(w, 0); t.scale(-1, 1); }
-            case 3 -> { t.translate(w, h); t.rotate(Math.PI); }
-            case 4 -> { t.translate(0, h); t.scale(1, -1); }
-            case 5 -> { t.rotate(-Math.PI / 2); t.scale(-1, 1); }
-            case 6 -> { t.translate(h, 0); t.rotate(Math.PI / 2); }
-            case 7 -> { t.scale(-1, 1); t.translate(-h, 0); t.translate(0, w); t.rotate(3 * Math.PI / 2); }
-            case 8 -> { t.translate(0, w); t.rotate(3 * Math.PI / 2); }
+            case 2 -> { transform.translate(width, 0); transform.scale(-1, 1); }
+            case 3 -> { transform.translate(width, height); transform.rotate(Math.PI); }
+            case 4 -> { transform.translate(0, height); transform.scale(1, -1); }
+            case 5 -> { transform.rotate(-Math.PI / 2); transform.scale(-1, 1); }
+            case 6 -> { transform.translate(height, 0); transform.rotate(Math.PI / 2); }
+            case 7 -> { transform.scale(-1, 1); transform.translate(-height, 0); transform.translate(0, width); transform.rotate(3 * Math.PI / 2); }
+            case 8 -> { transform.translate(0, width); transform.rotate(3 * Math.PI / 2); }
             default -> { }
         }
-        final BufferedImage result = new BufferedImage(swap ? h : w, swap ? w : h, imageType(image));
-        final Graphics2D g = result.createGraphics();
-        g.drawImage(image, t, null);
-        g.dispose();
+        final BufferedImage result = new BufferedImage(swap ? height : width, swap ? width : height, imageType(image));
+        final Graphics2D graphics = result.createGraphics();
+        graphics.drawImage(image, transform, null);
+        graphics.dispose();
         return result;
     }
 
@@ -348,19 +348,19 @@ public final class MediaProcessor {
     static BufferedImage scale(final BufferedImage image, final int targetWidth) {
         final int targetHeight = Math.max(1, Math.round((float) image.getHeight() * targetWidth / image.getWidth()));
         BufferedImage current = image;
-        int w = image.getWidth();
-        int h = image.getHeight();
+        int width = image.getWidth();
+        int height = image.getHeight();
         do {
-            w = Math.max(targetWidth, w / 2);
-            h = w == targetWidth ? targetHeight : Math.max(targetHeight, h / 2);
-            final BufferedImage next = new BufferedImage(w, h, imageType(image));
-            final Graphics2D g = next.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.drawImage(current, 0, 0, w, h, null);
-            g.dispose();
+            width = Math.max(targetWidth, width / 2);
+            height = width == targetWidth ? targetHeight : Math.max(targetHeight, height / 2);
+            final BufferedImage next = new BufferedImage(width, height, imageType(image));
+            final Graphics2D graphics = next.createGraphics();
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            graphics.drawImage(current, 0, 0, width, height, null);
+            graphics.dispose();
             current = next;
-        } while (w != targetWidth);
+        } while (width != targetWidth);
         return current;
     }
 
@@ -386,8 +386,8 @@ public final class MediaProcessor {
                 writer.dispose();
             }
             return out.toByteArray();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -409,11 +409,11 @@ public final class MediaProcessor {
             return image;
         }
         final BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
-        final Graphics2D g = rgb.createGraphics();
-        g.setColor(Color.WHITE);
-        g.fillRect(0, 0, image.getWidth(), image.getHeight());
-        g.drawImage(image, 0, 0, null);
-        g.dispose();
+        final Graphics2D graphics = rgb.createGraphics();
+        graphics.setColor(Color.WHITE);
+        graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+        graphics.drawImage(image, 0, 0, null);
+        graphics.dispose();
         return rgb;
     }
 

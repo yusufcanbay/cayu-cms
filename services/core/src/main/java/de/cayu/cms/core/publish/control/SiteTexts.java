@@ -17,7 +17,7 @@ public final class SiteTexts {
     public static SiteMessages messages(final String language) {
         try {
             return MessageBundles.get(SiteMessages.class, Localized.Literal.of(language));
-        } catch (final RuntimeException e) {
+        } catch (final RuntimeException _) {
             return MessageBundles.get(SiteMessages.class);
         }
     }

@@ -21,7 +21,7 @@ public final class WebhookTarget {
         final URI uri;
         try {
             uri = new URI(url.strip());
-        } catch (final URISyntaxException e) {
+        } catch (final URISyntaxException _) {
             return "form.webhookInvalid";
         }
         final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
@@ -38,7 +38,7 @@ public final class WebhookTarget {
                     return "form.webhookPrivate";
                 }
             }
-        } catch (final UnknownHostException e) {
+        } catch (final UnknownHostException _) {
             return "form.webhookUnknownHost";
         }
         return null;

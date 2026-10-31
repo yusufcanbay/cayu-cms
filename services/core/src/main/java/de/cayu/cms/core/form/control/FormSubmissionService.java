@@ -126,7 +126,7 @@ public class FormSubmissionService {
         final UUID targetId;
         try {
             targetId = target.isEmpty() ? null : UUID.fromString(target);
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return Uni.createFrom().item(Delivery.of(form));
         }
         if (targetId == null) {
@@ -161,8 +161,8 @@ public class FormSubmissionService {
         final Mail mail = this.mail(form, to.recipientEmail(), answers, language, siteName, note);
         return this.mailSender.send(mail)
                 .map(ignored -> outcome)
-                .onFailure().recoverWithItem(e -> {
-                    Log.errorf("form %s: mail could not be sent: %s", form.getId(), e.getMessage());
+                .onFailure().recoverWithItem(failure -> {
+                    Log.errorf("form %s: mail could not be sent: %s", form.getId(), failure.getMessage());
                     return Outcome.MAIL_FAILED;
                 });
     }
@@ -263,7 +263,7 @@ public class FormSubmissionService {
         try {
             final URI uri = URI.create(url.strip());
             return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() > 0 ? ":" + uri.getPort() : "");
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return "";
         }
     }
@@ -327,7 +327,7 @@ public class FormSubmissionService {
         try {
             LocalDate.parse(value);
             return true;
-        } catch (final DateTimeParseException e) {
+        } catch (final DateTimeParseException _) {
             return false;
         }
     }

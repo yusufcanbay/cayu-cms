@@ -19,12 +19,12 @@ public final class TestImages {
     /** Left half red, right half blue. */
     public static BufferedImage redBlue(final int width, final int height) {
         final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        final Graphics2D g = image.createGraphics();
-        g.setColor(Color.RED);
-        g.fillRect(0, 0, width / 2, height);
-        g.setColor(Color.BLUE);
-        g.fillRect(width / 2, 0, width - width / 2, height);
-        g.dispose();
+        final Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.RED);
+        graphics.fillRect(0, 0, width / 2, height);
+        graphics.setColor(Color.BLUE);
+        graphics.fillRect(width / 2, 0, width - width / 2, height);
+        graphics.dispose();
         return image;
     }
 

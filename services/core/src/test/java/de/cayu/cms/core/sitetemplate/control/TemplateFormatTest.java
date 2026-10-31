@@ -23,13 +23,13 @@ class TemplateFormatTest {
     void templateOfANewerCayuIsRefusedNotReadHalf() throws Exception {
         final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + (TemplateFormat.VERSION + 1) + "}";
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))
-                .isInstanceOfSatisfying(TemplateFormat.UnknownFormatException.class, e -> assertThat(e.isNewer()).isTrue());
+                .isInstanceOfSatisfying(TemplateFormat.UnknownFormatException.class, exception -> assertThat(exception.isNewer()).isTrue());
     }
 
     @Test
     void somethingElseIsNoTemplate() throws Exception {
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree("{\"format\": \"cayu-export\", \"version\": 1}")))
-                .isInstanceOfSatisfying(TemplateFormat.UnknownFormatException.class, e -> assertThat(e.isNewer()).isFalse());
+                .isInstanceOfSatisfying(TemplateFormat.UnknownFormatException.class, exception -> assertThat(exception.isNewer()).isFalse());
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree("[]")))
                 .isInstanceOf(TemplateFormat.UnknownFormatException.class);
     }

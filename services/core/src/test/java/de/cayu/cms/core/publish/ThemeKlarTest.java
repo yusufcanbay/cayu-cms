@@ -356,14 +356,14 @@ class ThemeKlarTest {
     @Test
     void subheadingsInLongTextsSitOneLevelBelowTheBlockHeading() throws Throwable {
         final String mediaId = this.createMedia("ben.jpg", Map.of("de", "Dr. Ben Beispiel"));
-        final String cv = "<h1>Lebenslauf</h1><ul><li>2014 Approbation</li></ul>";
+        final String curriculumVitae = "<h1>Lebenslauf</h1><ul><li>2014 Approbation</li></ul>";
         final String html = this.publishPage("klar-zwischen", List.of(
-                Map.of("type", "text", "id", "t1", "data", Map.of("text", Map.of("de", cv))),
+                Map.of("type", "text", "id", "t1", "data", Map.of("text", Map.of("de", curriculumVitae))),
                 Map.of("type", "text-image", "id", "ti1", "data", Map.of(
-                        "heading", Map.of("de", "Dr. Ben Beispiel"), "text", Map.of("de", cv), "image", mediaId)),
-                Map.of("type", "text-image", "id", "ti2", "data", Map.of("text", Map.of("de", cv), "image", mediaId)),
+                        "heading", Map.of("de", "Dr. Ben Beispiel"), "text", Map.of("de", curriculumVitae), "image", mediaId)),
+                Map.of("type", "text-image", "id", "ti2", "data", Map.of("text", Map.of("de", curriculumVitae), "image", mediaId)),
                 Map.of("type", "cards", "id", "c1", "data", Map.of("items", List.of(
-                        Map.of("title", Map.of("de", "Karte"), "text", Map.of("de", cv)))))));
+                        Map.of("title", Map.of("de", "Karte"), "text", Map.of("de", curriculumVitae)))))));
 
         // text: below the page title; text and image: below its heading, or below the page title without one
         assertThat(this.count(html, "<h2>Lebenslauf</h2>")).isEqualTo(2);

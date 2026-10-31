@@ -55,8 +55,8 @@ public class SiteWriter {
             Log.infof("website written: %d files, %d media (%d unchanged), release %s", files.generated().size(),
                     files.media().size(), linked, id);
             return release;
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -81,8 +81,8 @@ public class SiteWriter {
             try {
                 Files.createLink(target, previous);
                 return true;
-            } catch (final IOException | UnsupportedOperationException e) {
-                Log.debugf("hard link not possible (%s), copying %s", e.getMessage(), target.getFileName());
+            } catch (final IOException | UnsupportedOperationException exception) {
+                Log.debugf("hard link not possible (%s), copying %s", exception.getMessage(), target.getFileName());
             }
         }
         Files.copy(source, target);

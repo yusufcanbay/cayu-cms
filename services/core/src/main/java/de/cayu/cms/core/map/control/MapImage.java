@@ -28,7 +28,7 @@ public final class MapImage {
     /** Loads one tile (PNG bytes). */
     @FunctionalInterface
     public interface Tiles {
-        byte[] load(int zoom, int x, int y) throws IOException;
+        byte[] load(int zoom, int column, int row) throws IOException;
     }
 
     private MapImage() {
@@ -45,23 +45,23 @@ public final class MapImage {
         final int tileCount = 1 << ZOOM;
 
         final BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
-        final Graphics2D g = image.createGraphics();
-        g.setColor(OUTSIDE);
-        g.fillRect(0, 0, WIDTH, HEIGHT);
-        for (int ty = Math.floorDiv(top, TILE); ty <= Math.floorDiv(top + HEIGHT - 1, TILE); ty++) {
-            if (ty < 0 || ty >= tileCount) {
+        final Graphics2D graphics = image.createGraphics();
+        graphics.setColor(OUTSIDE);
+        graphics.fillRect(0, 0, WIDTH, HEIGHT);
+        for (int tileRow = Math.floorDiv(top, TILE); tileRow <= Math.floorDiv(top + HEIGHT - 1, TILE); tileRow++) {
+            if (tileRow < 0 || tileRow >= tileCount) {
                 continue;
             }
-            for (int tx = Math.floorDiv(left, TILE); tx <= Math.floorDiv(left + WIDTH - 1, TILE); tx++) {
-                final BufferedImage tile = ImageIO.read(new ByteArrayInputStream(tiles.load(ZOOM, Math.floorMod(tx, tileCount), ty)));
+            for (int tileColumn = Math.floorDiv(left, TILE); tileColumn <= Math.floorDiv(left + WIDTH - 1, TILE); tileColumn++) {
+                final BufferedImage tile = ImageIO.read(new ByteArrayInputStream(tiles.load(ZOOM, Math.floorMod(tileColumn, tileCount), tileRow)));
                 if (tile == null) {
-                    throw new IOException("tile " + tx + "/" + ty + " is no image");
+                    throw new IOException("tile " + tileColumn + "/" + tileRow + " is no image");
                 }
-                g.drawImage(tile, tx * TILE - left, ty * TILE - top, null);
+                graphics.drawImage(tile, tileColumn * TILE - left, tileRow * TILE - top, null);
             }
         }
-        drawMarker(g, WIDTH / 2.0, HEIGHT / 2.0);
-        g.dispose();
+        drawMarker(graphics, WIDTH / 2.0, HEIGHT / 2.0);
+        graphics.dispose();
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             ImageIO.write(image, "png", out);
@@ -70,21 +70,21 @@ public final class MapImage {
     }
 
     /** A pin whose tip is on the place: round head, white border and dot. */
-    private static void drawMarker(final Graphics2D g, final double x, final double y) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    private static void drawMarker(final Graphics2D graphics, final double tipX, final double tipY) {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         final double radius = 16;
-        final double headY = y - 36;
+        final double headY = tipY - 36;
         final Path2D pin = new Path2D.Double();
-        pin.moveTo(x, y);
-        pin.curveTo(x - 6, y - 14, x - radius, headY + 8, x - radius, headY);
-        pin.curveTo(x - radius, headY - radius * 1.2, x + radius, headY - radius * 1.2, x + radius, headY);
-        pin.curveTo(x + radius, headY + 8, x + 6, y - 14, x, y);
+        pin.moveTo(tipX, tipY);
+        pin.curveTo(tipX - 6, tipY - 14, tipX - radius, headY + 8, tipX - radius, headY);
+        pin.curveTo(tipX - radius, headY - radius * 1.2, tipX + radius, headY - radius * 1.2, tipX + radius, headY);
+        pin.curveTo(tipX + radius, headY + 8, tipX + 6, tipY - 14, tipX, tipY);
         pin.closePath();
-        g.setColor(MARKER);
-        g.fill(pin);
-        g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(3f));
-        g.draw(pin);
-        g.fill(new Ellipse2D.Double(x - 6, headY - 6, 12, 12));
+        graphics.setColor(MARKER);
+        graphics.fill(pin);
+        graphics.setColor(Color.WHITE);
+        graphics.setStroke(new BasicStroke(3f));
+        graphics.draw(pin);
+        graphics.fill(new Ellipse2D.Double(tipX - 6, headY - 6, 12, 12));
     }
 }

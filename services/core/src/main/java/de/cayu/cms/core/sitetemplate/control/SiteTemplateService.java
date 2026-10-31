@@ -200,8 +200,8 @@ public class SiteTemplateService {
         final List<String> values = Arrays.asList(basics.name(), basics.street(), basics.postalCode(), basics.city(),
                 basics.phone(), basics.email());
         final Map<String, String> byName = new LinkedHashMap<>();
-        for (int i = 0; i < TemplateContent.BASICS.size(); i++) {
-            byName.put(TemplateContent.BASICS.get(i), values.get(i));
+        for (int index = 0; index < TemplateContent.BASICS.size(); index++) {
+            byName.put(TemplateContent.BASICS.get(index), values.get(index));
         }
         return byName;
     }

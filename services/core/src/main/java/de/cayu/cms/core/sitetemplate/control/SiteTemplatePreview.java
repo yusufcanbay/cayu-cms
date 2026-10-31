@@ -232,8 +232,8 @@ public class SiteTemplatePreview {
             } finally {
                 reader.dispose();
             }
-        } catch (final IOException e) {
-            Log.warnf("size of %s in site template %s unknown: %s", file, key, e.getMessage());
+        } catch (final IOException exception) {
+            Log.warnf("size of %s in site template %s unknown: %s", file, key, exception.getMessage());
             return new int[]{0, 0};
         }
     }

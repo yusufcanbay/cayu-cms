@@ -55,8 +55,8 @@ public class OsmClient {
     }
 
     /** One tile of the standard map: PNG, 256 × 256 pixels. */
-    public byte[] tile(final int zoom, final int x, final int y) throws IOException {
-        return this.send(this.request(String.format(TILES, zoom, x, y)).build(), false);
+    public byte[] tile(final int zoom, final int column, final int row) throws IOException {
+        return this.send(this.request(String.format(TILES, zoom, column, row)).build(), false);
     }
 
     private HttpRequest.Builder request(final String url) {
@@ -77,9 +77,9 @@ public class OsmClient {
                 throw new IOException("HTTP " + response.statusCode() + " from " + request.uri().getHost());
             }
             return response.body();
-        } catch (final InterruptedException e) {
+        } catch (final InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new IOException("interrupted", e);
+            throw new IOException("interrupted", exception);
         } finally {
             if (search) {
                 this.lastSearch = System.currentTimeMillis();

@@ -35,22 +35,22 @@ public class FakeOsmClient extends OsmClient {
     }
 
     @Override
-    public byte[] tile(final int zoom, final int x, final int y) {
+    public byte[] tile(final int zoom, final int column, final int row) {
         TILES.incrementAndGet();
         return greenTile();
     }
 
     public static byte[] greenTile() {
         final BufferedImage tile = new BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB);
-        final Graphics2D g = tile.createGraphics();
-        g.setColor(new Color(0x80, 0xC0, 0x80));
-        g.fillRect(0, 0, 256, 256);
-        g.dispose();
+        final Graphics2D graphics = tile.createGraphics();
+        graphics.setColor(new Color(0x80, 0xC0, 0x80));
+        graphics.fillRect(0, 0, 256, 256);
+        graphics.dispose();
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             ImageIO.write(tile, "png", out);
             return out.toByteArray();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 }

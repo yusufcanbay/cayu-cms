@@ -37,13 +37,13 @@ class ParallelDeleteTest {
     @Test
     void pagesAndMediaDeletedAtTheSameTime() throws IOException {
         final List<String> deletes = new ArrayList<>();
-        for (int i = 0; i < COUNT; i++) {
-            final Map<String, Object> translation = new HashMap<>(Map.of("slug", "parallel-" + i, "title", "Parallel " + i));
+        for (int number = 0; number < COUNT; number++) {
+            final Map<String, Object> translation = new HashMap<>(Map.of("slug", "parallel-" + number, "title", "Parallel " + number));
             deletes.add("/api/admin/pages/" + given().header("Authorization", TOKEN).contentType(ContentType.JSON)
                     .body(Map.of("type", "PAGE", "translations", Map.of("de", translation)))
                     .when().post("/api/admin/pages").then().statusCode(201).extract().path("id"));
             deletes.add("/api/admin/media/" + given().header("Authorization", TOKEN)
-                    .multiPart("file", "parallel-" + i + ".png", TestImages.png(TestImages.redBlue(20, 10)))
+                    .multiPart("file", "parallel-" + number + ".png", TestImages.png(TestImages.redBlue(20, 10)))
                     .when().post("/api/admin/media").then().statusCode(201).extract().path("id"));
         }
 

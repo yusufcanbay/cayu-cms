@@ -124,7 +124,7 @@ public final class CustomPalette {
         try {
             validate(palettes);
             return true;
-        } catch (final RuntimeException e) {
+        } catch (final RuntimeException _) {
             return false;
         }
     }
@@ -169,17 +169,17 @@ public final class CustomPalette {
         css.append(indent).append("}\n");
     }
 
-    static double contrast(final String a, final String b) {
-        final double first = luminance(a);
-        final double second = luminance(b);
+    static double contrast(final String foreground, final String background) {
+        final double first = luminance(foreground);
+        final double second = luminance(background);
         return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
     }
 
     private static double luminance(final String hex) {
         final double[] channels = new double[3];
-        for (int i = 0; i < 3; i++) {
-            final double c = Integer.parseInt(hex.substring(1 + 2 * i, 3 + 2 * i), 16) / 255.0;
-            channels[i] = c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        for (int index = 0; index < 3; index++) {
+            final double value = Integer.parseInt(hex.substring(1 + 2 * index, 3 + 2 * index), 16) / 255.0;
+            channels[index] = value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
         }
         return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
     }
@@ -201,8 +201,8 @@ public final class CustomPalette {
             json.get("backgrounds").forEach(background -> backgrounds.add(background.asText()));
             return new Check(List.copyOf(roles), List.copyOf(pairs), json.get("highMinimum").asDouble(), List.copyOf(surfaceRoles),
                     List.copyOf(backgrounds));
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 }

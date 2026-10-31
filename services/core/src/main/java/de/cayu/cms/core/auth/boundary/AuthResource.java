@@ -102,7 +102,7 @@ public class AuthResource {
         final JsonObject credential;
         try {
             credential = new JsonObject(body);
-        } catch (final DecodeException | NullPointerException e) {
+        } catch (final DecodeException | NullPointerException _) {
             throw ApiErrors.badRequest("auth.invalidPasskey");
         }
         return Panache.withSession(() -> this.inviteService.findUsable(token))
@@ -110,8 +110,8 @@ public class AuthResource {
                 .flatMap(invite -> {
                     final String username = invite.getUser().getId().toString();
                     return this.webAuthnSecurity.register(username, credential, context)
-                            .onFailure().transform(e -> {
-                                Log.infof("passkey registration refused: %s", e.getMessage());
+                            .onFailure().transform(failure -> {
+                                Log.infof("passkey registration refused: %s", failure.getMessage());
                                 return ApiErrors.badRequest("auth.invalidPasskey");
                             })
                             .flatMap(record -> Panache.withTransaction(() -> this.inviteService.findUsable(token)

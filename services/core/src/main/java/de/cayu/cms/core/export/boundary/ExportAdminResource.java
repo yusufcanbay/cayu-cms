@@ -38,8 +38,8 @@ public class ExportAdminResource {
                         .header("Content-Disposition", "attachment; filename=\"cayu-export-" + LocalDate.now() + ".zip\"")
                         .header("Cache-Control", "no-store")
                         .build();
-            } catch (final IOException e) {
-                throw new UncheckedIOException(e);
+            } catch (final IOException exception) {
+                throw new UncheckedIOException(exception);
             }
         });
     }

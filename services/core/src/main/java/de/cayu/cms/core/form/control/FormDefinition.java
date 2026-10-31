@@ -109,7 +109,7 @@ public final class FormDefinition {
         if (definition.hasNonNull("consentPageId")) {
             try {
                 result.put("consentPageId", UUID.fromString(definition.get("consentPageId").asText()).toString());
-            } catch (final IllegalArgumentException e) {
+            } catch (final IllegalArgumentException _) {
                 throw invalid("consentPageId");
             }
         }
@@ -171,7 +171,7 @@ public final class FormDefinition {
             }
             try {
                 result.put("linkPageId", UUID.fromString(field.get("linkPageId").asText()).toString());
-            } catch (final IllegalArgumentException e) {
+            } catch (final IllegalArgumentException _) {
                 throw invalid("link");
             }
             putTexts(result, "linkLabel", field.get("linkLabel"), views, 80);
@@ -355,7 +355,7 @@ public final class FormDefinition {
                 throw invalid(name);
             }
             final String text = entry.getValue().asText().strip();
-            if (text.length() > maxLength || text.chars().anyMatch(c -> c < 0x20 || c == 0x7F)) {
+            if (text.length() > maxLength || text.chars().anyMatch(character -> character < 0x20 || character == 0x7F)) {
                 throw invalid(name);
             }
             if (!text.isEmpty()) {

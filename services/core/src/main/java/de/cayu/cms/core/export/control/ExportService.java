@@ -139,8 +139,8 @@ public class ExportService {
             }
             Log.infof("export written: %d pages, %d media", data.pages().size(), data.media().size());
             return file;
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 

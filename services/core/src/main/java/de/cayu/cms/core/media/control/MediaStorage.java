@@ -38,8 +38,8 @@ public class MediaStorage {
                 Files.write(dir.resolve(webpName(id.toString(), webp.width() == prepared.width() ? null : webp.width())),
                         webp.bytes());
             }
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -63,11 +63,11 @@ public class MediaStorage {
 
     public void delete(final UUID id) {
         try (Stream<Path> files = Files.list(this.dir())) {
-            for (final Path file : files.filter(f -> f.getFileName().toString().startsWith(id.toString())).toList()) {
+            for (final Path file : files.filter(path -> path.getFileName().toString().startsWith(id.toString())).toList()) {
                 Files.deleteIfExists(file);
             }
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 

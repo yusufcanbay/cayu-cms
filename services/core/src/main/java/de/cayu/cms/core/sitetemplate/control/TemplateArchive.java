@@ -127,8 +127,8 @@ public class TemplateArchive {
             }
             Log.infof("site template %s written as ZIP", key);
             return new Archive(archive, "cayu-vorlage-" + this.fileNameOf(key, template) + ".zip");
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -142,9 +142,9 @@ public class TemplateArchive {
         final ObjectNode template;
         try {
             template = TemplateFormat.current(this.objectMapper.readTree(site));
-        } catch (final TemplateFormat.UnknownFormatException e) {
-            throw ApiErrors.badRequest(e.isNewer() ? "siteTemplate.newerFormat" : "siteTemplate.badZip");
-        } catch (final IOException e) {
+        } catch (final TemplateFormat.UnknownFormatException exception) {
+            throw ApiErrors.badRequest(exception.isNewer() ? "siteTemplate.newerFormat" : "siteTemplate.badZip");
+        } catch (final IOException exception) {
             throw ApiErrors.badRequest("siteTemplate.badZip");
         }
         final Map<String, byte[]> photos = this.photos(template, files);
@@ -184,10 +184,10 @@ public class TemplateArchive {
                     files.put(name, bytes);
                 }
             }
-        } catch (final ZipException e) {
+        } catch (final ZipException exception) {
             throw ApiErrors.badRequest("siteTemplate.badZip");
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
         return files;
     }
@@ -307,8 +307,8 @@ public class TemplateArchive {
         final List<String> values = List.of(texts.exampleName(), texts.exampleStreet(), texts.examplePostalCode(),
                 texts.exampleCity(), texts.examplePhone(), texts.exampleEmail());
         final ObjectNode example = this.objectMapper.createObjectNode();
-        for (int i = 0; i < TemplateContent.BASICS.size(); i++) {
-            example.put(TemplateContent.BASICS.get(i), values.get(i));
+        for (int index = 0; index < TemplateContent.BASICS.size(); index++) {
+            example.put(TemplateContent.BASICS.get(index), values.get(index));
         }
         return example;
     }
@@ -320,8 +320,8 @@ public class TemplateArchive {
         }
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(SiteTemplates.DIRECTORY + LICENCES)) {
             return in == null ? null : in.readAllBytes();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -331,12 +331,12 @@ public class TemplateArchive {
         }
         try {
             return Files.readAllBytes(prepared.file());
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         } finally {
             try {
                 Files.deleteIfExists(prepared.file());
-            } catch (final IOException e) {
+            } catch (final IOException exception) {
                 Log.warnf("temporary file %s not deleted", prepared.file());
             }
         }

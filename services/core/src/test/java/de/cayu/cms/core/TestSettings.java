@@ -41,8 +41,8 @@ public final class TestSettings {
                                 setting.setValue(value);
                                 return session.persist(setting).replaceWith(setting);
                             }))));
-        } catch (final Throwable e) {
-            throw new IllegalStateException(e);
+        } catch (final Throwable exception) {
+            throw new IllegalStateException(exception);
         }
     }
 }

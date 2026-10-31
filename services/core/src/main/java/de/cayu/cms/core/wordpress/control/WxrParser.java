@@ -54,7 +54,7 @@ public final class WxrParser {
                 throw ApiErrors.badRequest("import.notWordPress");
             }
             return new WxrExport(baseSiteUrl, items);
-        } catch (final XMLStreamException e) {
+        } catch (final XMLStreamException _) {
             throw ApiErrors.badRequest("import.unreadable");
         }
     }
@@ -118,7 +118,7 @@ public final class WxrParser {
     private static long number(final String text) {
         try {
             return text == null ? 0 : Long.parseLong(text.strip());
-        } catch (final NumberFormatException e) {
+        } catch (final NumberFormatException _) {
             return 0;
         }
     }
@@ -130,7 +130,7 @@ public final class WxrParser {
         }
         try {
             return LocalDate.parse(text.strip().substring(0, 10));
-        } catch (final DateTimeParseException e) {
+        } catch (final DateTimeParseException _) {
             return null;
         }
     }

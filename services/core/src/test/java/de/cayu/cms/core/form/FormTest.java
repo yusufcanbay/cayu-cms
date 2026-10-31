@@ -151,7 +151,7 @@ class FormTest {
     @Test
     void rateLimitStopsFloods() {
         final String formId = this.createForm();
-        for (int i = 0; i < 5; i++) {
+        for (int attempt = 0; attempt < 5; attempt++) {
             this.post(formId, this.valid()).then().header("Location", endsWith("/sent/"));
         }
         this.post(formId, this.valid()).then().header("Location", endsWith("/failed/"));

@@ -128,7 +128,7 @@ public class MediaService {
         try {
             final int emptied = Mp4Metadata.scrub(stored);
             Log.debugf("medium %s: %d metadata boxes emptied", id, emptied);
-        } catch (final IOException e) {
+        } catch (final IOException _) {
             throw ApiErrors.badRequest("media.unreadable");
         }
     }
@@ -136,8 +136,8 @@ public class MediaService {
     private long size(final MediaProcessor.Prepared prepared) {
         try {
             return prepared.size();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 

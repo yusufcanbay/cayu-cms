@@ -19,8 +19,8 @@ class MapImageTest {
     @Test
     void fewTilesAreStitchedAndTheMarkerPointsAtThePlace() throws IOException {
         final Set<String> loaded = new HashSet<>();
-        final byte[] png = MapImage.render(new Coordinates(52.5200, 13.4050), (zoom, x, y) -> {
-            loaded.add(zoom + "/" + x + "/" + y);
+        final byte[] png = MapImage.render(new Coordinates(52.5200, 13.4050), (zoom, column, row) -> {
+            loaded.add(zoom + "/" + column + "/" + row);
             return FakeOsmClient.greenTile();
         });
 
@@ -36,9 +36,9 @@ class MapImageTest {
 
     @Test
     void placesNearTheEdgeOfTheWorldStillWork() throws IOException {
-        final byte[] png = MapImage.render(new Coordinates(84.9, 179.99), (zoom, x, y) -> {
-            assertThat(x).isBetween(0, (1 << zoom) - 1);
-            assertThat(y).isBetween(0, (1 << zoom) - 1);
+        final byte[] png = MapImage.render(new Coordinates(84.9, 179.99), (zoom, column, row) -> {
+            assertThat(column).isBetween(0, (1 << zoom) - 1);
+            assertThat(row).isBetween(0, (1 << zoom) - 1);
             return FakeOsmClient.greenTile();
         });
         assertThat(ImageIO.read(new ByteArrayInputStream(png)).getWidth()).isEqualTo(MapImage.WIDTH);

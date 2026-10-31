@@ -85,22 +85,22 @@ public class MenuService {
                         .flatMap(ignored -> {
                             final List<MenuItem> entities = new ArrayList<>();
                             UUID main = null;
-                            for (int i = 0; i < items.size(); i++) {
+                            for (int index = 0; index < items.size(); index++) {
                                 final MenuItem entity = new MenuItem();
                                 // ids up front: sub entries point to their main entry within this insert
                                 entity.setId(UuidCreator.getTimeOrderedEpoch());
-                                if (items.get(i).sub()) {
+                                if (items.get(index).sub()) {
                                     entity.setParentId(main);
                                 } else {
                                     main = entity.getId();
                                 }
                                 entity.setMenu(menu);
-                                entity.setPosition(i);
-                                entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(i).labels())));
-                                entity.setPage(pages.get(i).orElse(null));
-                                entity.setUrl(items.get(i).url() != null ? items.get(i).url().strip() : null);
-                                entity.setIcon(items.get(i).icon());
-                                entity.setButton(items.get(i).button());
+                                entity.setPosition(index);
+                                entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(index).labels())));
+                                entity.setPage(pages.get(index).orElse(null));
+                                entity.setUrl(items.get(index).url() != null ? items.get(index).url().strip() : null);
+                                entity.setIcon(items.get(index).icon());
+                                entity.setButton(items.get(index).button());
                                 entities.add(entity);
                             }
                             // an empty menu: nothing to insert (persisting an empty list fails)

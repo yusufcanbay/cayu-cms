@@ -267,7 +267,7 @@ public final class HtmlToBlocks {
     private static URI parse(final String url) {
         try {
             return url == null || url.isBlank() ? null : URI.create(url.strip());
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return null;
         }
     }

@@ -40,8 +40,8 @@ public final class PreviewAssets {
                 throw new NotFoundException();
             }
             return Response.ok(in.readAllBytes(), CONTENT_TYPES.getOrDefault(extension, "application/octet-stream")).build();
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 }

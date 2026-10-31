@@ -264,7 +264,7 @@ class DesignTest {
         final Map<String, String> roles = new HashMap<>();
         final Matcher matcher = Pattern.compile("--md-sys-color-([a-z-]+): (#[0-9a-f]{6});").matcher(css);
         while (matcher.find()) {
-            roles.put(Pattern.compile("-([a-z])").matcher(matcher.group(1)).replaceAll(m -> m.group(1).toUpperCase()), matcher.group(2));
+            roles.put(Pattern.compile("-([a-z])").matcher(matcher.group(1)).replaceAll(match -> match.group(1).toUpperCase()), matcher.group(2));
         }
         return roles;
     }

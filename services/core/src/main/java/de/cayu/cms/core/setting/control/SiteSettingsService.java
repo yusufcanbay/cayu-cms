@@ -222,8 +222,8 @@ public class SiteSettingsService {
                 .getResourceAsStream("site-assets/design-system/css/colors/index.json")) {
             return in == null ? List.of(DesignDto.DEFAULT.color())
                     : List.of(new ObjectMapper().readValue(in, String[].class));
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
         }
     }
 
@@ -314,7 +314,7 @@ public class SiteSettingsService {
         }
         try {
             return UUID.fromString(setting.getValue().get("pageId").asText());
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return null;
         }
     }

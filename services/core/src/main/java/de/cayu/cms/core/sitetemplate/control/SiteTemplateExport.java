@@ -172,8 +172,8 @@ public class SiteTemplateExport {
             }
             try {
                 photos.put(file, Files.readAllBytes(stored.get()));
-            } catch (final IOException e) {
-                throw new UncheckedIOException(e);
+            } catch (final IOException exception) {
+                throw new UncheckedIOException(exception);
             }
         });
         return photos;
@@ -513,10 +513,10 @@ public class SiteTemplateExport {
         for (final Page page : pages) {
             for (final JsonNode block : page.getContent().path("blocks")) {
                 if ("contact-box".equals(block.path("type").asText())) {
-                    for (int i = 0; i < fields.size(); i++) {
-                        final String value = block.path("data").path(fields.get(i)).asText(null);
+                    for (int index = 0; index < fields.size(); index++) {
+                        final String value = block.path("data").path(fields.get(index)).asText(null);
                         if (value != null && !value.isBlank()) {
-                            basics.put(TemplateContent.BASICS.get(i + 1), value.strip());
+                            basics.put(TemplateContent.BASICS.get(index + 1), value.strip());
                         }
                     }
                     return basics;
@@ -541,8 +541,8 @@ public class SiteTemplateExport {
                 json = json.replace(quoted.substring(1, quoted.length() - 1), "[[" + basic.getKey() + "]]");
             }
             return this.objectMapper.readTree(json);
-        } catch (final JsonProcessingException e) {
-            throw new IllegalStateException(e);
+        } catch (final JsonProcessingException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 
@@ -552,7 +552,7 @@ public class SiteTemplateExport {
         }
         try {
             return UUID.fromString(text);
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return null;
         }
     }

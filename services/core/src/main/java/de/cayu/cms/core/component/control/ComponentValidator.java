@@ -239,8 +239,8 @@ public class ComponentValidator {
             throw ApiErrors.badRequest("block.tooManyItems", Map.of("blockId", blockId, "field", path));
         }
         final ArrayNode result = JsonNodeFactory.instance.arrayNode();
-        for (int i = 0; i < value.size(); i++) {
-            result.add(this.validateFields(blockId, field.fields(), value.get(i), path + "[" + i + "].", views, true));
+        for (int index = 0; index < value.size(); index++) {
+            result.add(this.validateFields(blockId, field.fields(), value.get(index), path + "[" + index + "].", views, true));
         }
         return result;
     }
@@ -256,8 +256,8 @@ public class ComponentValidator {
                 if ((field.required() && size == 0) || (field.min() != null && size < field.min())) {
                     missing.add(new MissingText(blockId, path));
                 }
-                for (int i = 0; i < size; i++) {
-                    this.collectMissing(blockId, field.fields(), value.get(i), path + "[" + i + "].", view, mediaAltTexts,
+                for (int index = 0; index < size; index++) {
+                    this.collectMissing(blockId, field.fields(), value.get(index), path + "[" + index + "].", view, mediaAltTexts,
                             missing);
                 }
                 return;
@@ -359,7 +359,7 @@ public class ComponentValidator {
         try {
             LocalDate.parse(text);
             return true;
-        } catch (final DateTimeParseException e) {
+        } catch (final DateTimeParseException _) {
             return false;
         }
     }
@@ -368,7 +368,7 @@ public class ComponentValidator {
         try {
             UUID.fromString(text);
             return text.length() == 36;
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return false;
         }
     }

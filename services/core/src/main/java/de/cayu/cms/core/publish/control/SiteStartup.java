@@ -27,8 +27,8 @@ public class SiteStartup {
         try {
             VertxContextSupport.subscribeAndAwait(this.siteGenerator::generate);
             Log.info(first ? "no website found — generated the initial one" : "website generated with this version");
-        } catch (final Throwable e) {
-            Log.error("website could not be generated at start", e);
+        } catch (final Throwable exception) {
+            Log.error("website could not be generated at start", exception);
         }
     }
 }

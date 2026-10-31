@@ -26,7 +26,7 @@ import java.util.Optional;
 public class SecretBox {
 
     private static final String PREFIX = "v1:";
-    private static final int IV_LENGTH = 12;
+    private static final int NONCE_LENGTH = 12;
     private static final int TAG_BITS = 128;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -44,15 +44,15 @@ public class SecretBox {
             throw new IllegalStateException("no key to seal secrets (CAYU_SESSION_KEY)");
         }
         try {
-            final byte[] iv = new byte[IV_LENGTH];
-            RANDOM.nextBytes(iv);
+            final byte[] nonce = new byte[NONCE_LENGTH];
+            RANDOM.nextBytes(nonce);
             final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
+            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
             final byte[] sealed = cipher.doFinal(secret.getBytes(StandardCharsets.UTF_8));
-            final byte[] joined = ByteBuffer.allocate(iv.length + sealed.length).put(iv).put(sealed).array();
+            final byte[] joined = ByteBuffer.allocate(nonce.length + sealed.length).put(nonce).put(sealed).array();
             return PREFIX + Base64.getEncoder().encodeToString(joined);
-        } catch (final GeneralSecurityException e) {
-            throw new IllegalStateException("sealing failed", e);
+        } catch (final GeneralSecurityException exception) {
+            throw new IllegalStateException("sealing failed", exception);
         }
     }
 
@@ -65,10 +65,10 @@ public class SecretBox {
         try {
             final byte[] joined = Base64.getDecoder().decode(sealed.substring(PREFIX.length()));
             final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, joined, 0, IV_LENGTH));
-            final byte[] secret = cipher.doFinal(joined, IV_LENGTH, joined.length - IV_LENGTH);
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, joined, 0, NONCE_LENGTH));
+            final byte[] secret = cipher.doFinal(joined, NONCE_LENGTH, joined.length - NONCE_LENGTH);
             return new String(secret, StandardCharsets.UTF_8);
-        } catch (final GeneralSecurityException | IllegalArgumentException e) {
+        } catch (final GeneralSecurityException | IllegalArgumentException _) {
             Log.warnf("a sealed secret could not be opened (was CAYU_SESSION_KEY changed?)");
             return null;
         }
@@ -84,8 +84,8 @@ public class SecretBox {
         try {
             final byte[] digest = MessageDigest.getInstance("SHA-256").digest(("cayu-secret-box:" + base).getBytes(StandardCharsets.UTF_8));
             return new SecretKeySpec(digest, "AES");
-        } catch (final GeneralSecurityException e) {
-            throw new IllegalStateException(e);
+        } catch (final GeneralSecurityException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 }

@@ -48,8 +48,8 @@ public class MapService {
             final Coordinates place = this.osmClient.geocode(address, language)
                     .orElseThrow(() -> ApiErrors.badRequest("map.notFound"));
             return new Built(place, MapImage.render(place, this.osmClient::tile));
-        } catch (final IOException e) {
-            Log.warnf("map for an address could not be built: %s", e.getMessage());
+        } catch (final IOException exception) {
+            Log.warnf("map for an address could not be built: %s", exception.getMessage());
             throw ApiErrors.unavailable("map.unavailable");
         }
     }

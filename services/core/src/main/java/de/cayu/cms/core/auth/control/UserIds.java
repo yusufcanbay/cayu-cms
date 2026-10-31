@@ -17,7 +17,7 @@ public final class UserIds {
         }
         try {
             return UUID.fromString(name);
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             return null;
         }
     }

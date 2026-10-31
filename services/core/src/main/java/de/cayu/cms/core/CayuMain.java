@@ -44,8 +44,8 @@ public class CayuMain implements QuarkusApplication {
             System.out.println(link);
             System.out.println();
             return 0;
-        } catch (final Throwable e) {
-            System.err.println("Notfallzugang fehlgeschlagen: " + e.getMessage());
+        } catch (final Throwable exception) {
+            System.err.println("Notfallzugang fehlgeschlagen: " + exception.getMessage());
             return 1;
         }
     }

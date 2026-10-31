@@ -237,7 +237,7 @@ class SiteGeneratorTest {
         this.publish(id);
 
         try (Stream<Path> files = Files.walk(this.current())) {
-            for (final Path file : files.filter(f -> f.toString().endsWith(".html") || f.toString().endsWith(".css")).toList()) {
+            for (final Path file : files.filter(path -> path.toString().endsWith(".html") || path.toString().endsWith(".css")).toList()) {
                 final String text = Files.readString(file, StandardCharsets.UTF_8);
                 assertThat(text).as(file.toString()).doesNotContainPattern("(src|href)=\"(https?:)?//(?!localhost:8080/)");
                 assertThat(text).as(file.toString()).doesNotContainPattern("url\\(['\"]?(https?:)?//");
@@ -298,7 +298,7 @@ class SiteGeneratorTest {
 
     @Test
     void oldReleasesAreCleanedUp() throws IOException {
-        for (int i = 0; i < 5; i++) {
+        for (int run = 0; run < 5; run++) {
             given().when().post("/api/admin/site/generate").then().statusCode(204);
         }
 
