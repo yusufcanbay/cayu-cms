@@ -8,6 +8,7 @@ import { SITE_COLORS, markColor, paletteFailures, palettes } from '../../../../.
 import { pageOfLink } from '../control/PreviewLinks.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { keepInPreview } from '../../../shared/utils/previewFrame.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
@@ -63,21 +64,16 @@ class DesignPage extends BaseElement {
      * as it is set), every other link and every form stay where they are.
      */
     _stayInPreview(doc) {
-        doc?.addEventListener('click', (e) => {
-            const link = e.target.closest?.('a[href]');
-            const href = link?.getAttribute('href') ?? '';
-            if (!link || href.startsWith('#')) {
-                return;
-            }
-            e.preventDefault();
-            const { site, pages, home } = this.state;
-            const found = pageOfLink(href, pages, home, site);
-            if (found) {
-                this._set({ previewPage: found.page, previewView: found.view });
-                this._refreshPreview();
-            }
-        }, true);
-        doc?.addEventListener('submit', (e) => e.preventDefault(), true);
+        keepInPreview(doc, (href) => this._openInPreview(href));
+    }
+
+    _openInPreview(href) {
+        const { site, pages, home } = this.state;
+        const found = pageOfLink(href, pages, home, site);
+        if (found) {
+            this._set({ previewPage: found.page, previewView: found.view });
+            this._refreshPreview();
+        }
     }
 
     _change(key, value) {

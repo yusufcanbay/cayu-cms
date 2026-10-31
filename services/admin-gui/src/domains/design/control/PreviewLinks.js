@@ -1,10 +1,11 @@
+import { easyView } from '../../../shared/utils/views.js';
+
 /*
  * Links in a preview of the website: which page (and language view) a link of the website leads to. Same addresses as
  * SitePaths on the server — the default language at the root, others below /<language>/, easy language one segment
  * further (/leichte-sprache/), posts below …/blog/.
  */
 
-const EASY_SUFFIX = '-x-easy';
 /** Addresses of the website that are no pages (search, list of posts, after sending a form). */
 const RESERVED = new Set(['search', 'blog', 'form']);
 
@@ -32,7 +33,7 @@ export function pageOfLink(href, pages, homeId, site) {
         segments.shift();
         easy = true;
     }
-    const view = easy ? language + EASY_SUFFIX : language;
+    const view = easy ? easyView(language) : language;
     let page;
     if (segments.length === 0) {
         page = pages.find(candidate => candidate.id === homeId);

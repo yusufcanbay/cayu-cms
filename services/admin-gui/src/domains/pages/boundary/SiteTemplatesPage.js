@@ -6,9 +6,10 @@ import { icon } from '../../../shared/icons.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import './WordPressImportDialog.js';
-import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateDownloadUrl, uploadSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
+import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateDownloadUrl, uploadSiteTemplate, siteTemplateName, updateSiteTemplate } from '../control/PageControl.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { siteTemplateTile } from './SiteTemplateTile.js';
 
 /**
  * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
@@ -187,28 +188,17 @@ class SiteTemplatesPage extends BaseElement {
     }
 
     _tile(template) {
-        const name = siteTemplateName(template, get);
-        return html`
-            <li class="cayu-site-templates__item">
-                ${template.photo
-                    ? html`<img class="cayu-site-templates__photo" src="/api/admin/site-templates/${template.key}/photo" alt="" loading="lazy">`
-                    : html`<div class="cayu-site-templates__photo cayu-site-templates__photo--none" aria-hidden="true">${icon('template', 40)}</div>`}
-                <h3 class="cayu-site-templates__name">${name}</h3>
-                ${template.own ? html`<span class="cayu-site-templates__own">${get('siteTemplates.collection.own')}</span>` : ''}
-                <p class="cayu-site-templates__text">${siteTemplateText(template, get)}</p>
-                <div class="cayu-site-templates__actions">
-                    <a class="pf-btn pf-btn--outlined" href="/admin/site-templates/${template.key}"
-                        aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
-                    <a class="pf-btn pf-btn--text" href="${siteTemplateDownloadUrl(template, get)}" download
-                        aria-label="${get('siteTemplates.collection.downloadNamed', { name })}">${get('siteTemplates.collection.download')}</a>
-                    <button type="button" class="pf-btn pf-btn--text" ?disabled="${this.state.saving}"
-                        aria-label="${get('siteTemplates.collection.openNamed', { name })}"
-                        @click="${() => this._open(template)}">${get('siteTemplates.collection.open')}</button>
-                    ${template.own ? html`
-                        <button type="button" class="pf-btn pf-btn--text" aria-label="${get('siteTemplates.collection.deleteNamed', { name })}"
-                            @click="${() => this._delete(template)}">${get('siteTemplates.collection.delete')}</button>` : ''}
-                </div>
-            </li>`;
+        return siteTemplateTile(template, (name) => html`
+            <a class="pf-btn pf-btn--outlined" href="/admin/site-templates/${template.key}"
+                aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
+            <a class="pf-btn pf-btn--text" href="${siteTemplateDownloadUrl(template, get)}" download
+                aria-label="${get('siteTemplates.collection.downloadNamed', { name })}">${get('siteTemplates.collection.download')}</a>
+            <button type="button" class="pf-btn pf-btn--text" ?disabled="${this.state.saving}"
+                aria-label="${get('siteTemplates.collection.openNamed', { name })}"
+                @click="${() => this._open(template)}">${get('siteTemplates.collection.open')}</button>
+            ${template.own ? html`
+                <button type="button" class="pf-btn pf-btn--text" aria-label="${get('siteTemplates.collection.deleteNamed', { name })}"
+                    @click="${() => this._delete(template)}">${get('siteTemplates.collection.delete')}</button>` : ''}`);
     }
 
     view() {

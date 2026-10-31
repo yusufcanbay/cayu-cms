@@ -2,10 +2,10 @@ import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
-import { icon } from '../../../shared/icons.js';
-import { applySiteTemplate, loadSiteTemplates, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+import { applySiteTemplate, loadSiteTemplates, siteTemplateName } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { siteTemplateTile } from './SiteTemplateTile.js';
 
 /**
  * <cayu-site-templates>: on an empty website, "Where would you like to start?" — a whole website per trade (practice,
@@ -92,22 +92,11 @@ class SiteTemplates extends BaseElement {
     }
 
     _tile(template) {
-        const name = siteTemplateName(template, get);
-        return html`
-            <li class="cayu-site-templates__item">
-                ${template.photo
-                    ? html`<img class="cayu-site-templates__photo" src="/api/admin/site-templates/${template.key}/photo" alt="" loading="lazy">`
-                    : html`<div class="cayu-site-templates__photo cayu-site-templates__photo--none" aria-hidden="true">${icon('template', 40)}</div>`}
-                <h3 class="cayu-site-templates__name">${name}</h3>
-                ${template.own ? html`<span class="cayu-site-templates__own">${get('siteTemplates.collection.own')}</span>` : ''}
-                <p class="cayu-site-templates__text">${siteTemplateText(template, get)}</p>
-                <div class="cayu-site-templates__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined" aria-label="${get('siteTemplates.chooseNamed', { name })}"
-                        @click="${() => this._choose(template)}">${get('siteTemplates.choose')}</button>
-                    <a class="pf-btn pf-btn--text" href="/admin/site-templates/${template.key}"
-                        aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>
-                </div>
-            </li>`;
+        return siteTemplateTile(template, (name) => html`
+            <button type="button" class="pf-btn pf-btn--outlined" aria-label="${get('siteTemplates.chooseNamed', { name })}"
+                @click="${() => this._choose(template)}">${get('siteTemplates.choose')}</button>
+            <a class="pf-btn pf-btn--text" href="/admin/site-templates/${template.key}"
+                aria-label="${get('siteTemplates.collection.viewNamed', { name })}">${get('siteTemplates.collection.view')}</a>`);
     }
 
     view() {

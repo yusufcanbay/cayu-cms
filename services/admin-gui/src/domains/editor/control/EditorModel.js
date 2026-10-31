@@ -1,9 +1,9 @@
+import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
+
 /*
  * Pure functions on the page draft (no DOM): reading/writing block fields by path, adding/moving blocks.
  * Field paths: "heading", "items[1].title". Translatable values live per view: {"de": "...", "en": "..."}.
  */
-
-const EASY_SUFFIX = '-x-easy';
 
 /** "items[1].title" → ["items", 1, "title"] */
 export function parsePath(path) {
@@ -64,7 +64,7 @@ export function readValue(block, schema, path, view, { fallback = false } = {}) 
     if (own != null && own !== '') {
         return own;
     }
-    return fallback && view.endsWith(EASY_SUFFIX) ? value?.[view.slice(0, -EASY_SUFFIX.length)] ?? null : null;
+    return fallback && isEasy(view) ? value?.[baseLanguage(view)] ?? null : null;
 }
 
 /** Sets a field; empty values are removed (the backend does the same). */
@@ -187,7 +187,7 @@ function textIn(texts, view) {
     if (own) {
         return own;
     }
-    return view.endsWith(EASY_SUFFIX) ? texts?.[view.slice(0, -EASY_SUFFIX.length)]?.trim() || '' : '';
+    return isEasy(view) ? texts?.[baseLanguage(view)]?.trim() || '' : '';
 }
 
 /** Fields shown in the side panel: everything that is not typed directly in the page. */

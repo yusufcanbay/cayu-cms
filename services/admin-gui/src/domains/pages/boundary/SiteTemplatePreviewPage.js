@@ -5,6 +5,7 @@ import { Router } from '../../../libs/vaadin-router.js';
 import { icon } from '../../../shared/icons.js';
 import { loadSiteTemplates, loadTemplatePage, loadTemplatePages, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
+import { keepInPreview } from '../../../shared/utils/previewFrame.js';
 
 /**
  * A website template as a whole website, before it is chosen — to click through its pages (also to show it to a
@@ -54,22 +55,14 @@ class SiteTemplatePreviewPage extends BaseElement {
      * link and every form stay where they are.
      */
     _wire(frame) {
-        frame.addEventListener('load', () => {
-            const doc = frame.contentDocument;
-            doc?.addEventListener('click', (e) => {
-                const link = e.target.closest?.('a[href]');
-                const href = link?.getAttribute('href') ?? '';
-                if (!link || href.startsWith('#')) {
-                    return;
-                }
-                e.preventDefault();
-                const path = href.split(/[?#]/)[0];
-                if (this.state.pages.some(page => page.path === path)) {
-                    this._show(path);
-                }
-            });
-            doc?.addEventListener('submit', (e) => e.preventDefault());
-        });
+        frame.addEventListener('load', () => keepInPreview(frame.contentDocument, (href) => this._openInPreview(href)));
+    }
+
+    _openInPreview(href) {
+        const path = href.split(/[?#]/)[0];
+        if (this.state.pages.some(page => page.path === path)) {
+            this._show(path);
+        }
     }
 
     afterViewUpdate() {

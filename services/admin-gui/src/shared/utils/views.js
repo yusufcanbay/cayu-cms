@@ -6,7 +6,7 @@ export function siteViews(site) {
     for (const language of site?.languages ?? ['de']) {
         views.push(language);
         if ((site?.easyLanguages ?? []).includes(language)) {
-            views.push(language + EASY_SUFFIX);
+            views.push(easyView(language));
         }
     }
     return views;
@@ -21,6 +21,8 @@ export function pageViews(page, site) {
     return shown.length ? shown : Object.keys(page.translations ?? {});
 }
 
+/** The easy language view of a language: "de" → "de-x-easy". */
+export const easyView = (language) => language + EASY_SUFFIX;
 export const isEasy = (view) => view.endsWith(EASY_SUFFIX);
 export const baseLanguage = (view) => isEasy(view) ? view.slice(0, -EASY_SUFFIX.length) : view;
 
