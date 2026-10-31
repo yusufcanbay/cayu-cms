@@ -126,6 +126,10 @@ Stand: 2026-10-24
       2. Website aus Beschreibung: KI wählt Website-Vorlage und füllt Texte, Prüfung wie jede Eingabe, Platzhalter
          [[…]] (Impressum usw.) bleiben für den Menschen
       3. Vorschlag in Leichter Sprache für einen Text (Entwurf)
+- [ ] Mehrere Menüebenen — erst, wenn ein größerer Kunde es verlangt: **eine** Baum-Komponente (ruft sich je Ebene
+      selbst auf) für Website (alle Menü-Varianten, Desktop + Handy), Menü-Editor (ein-/ausrücken) und
+      Brotkrumen-Navigation (Weg nach oben im Baum); Hauptarbeit: barrierefreie Untermenüs in allen Stilen
+      (Tastatur, Escape, Fokus, Screenreader) per E2E/axe; wer nur eine Ebene braucht, merkt nichts davon
 - [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
