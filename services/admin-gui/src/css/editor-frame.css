@@ -3,6 +3,10 @@
  * Uses the website's own tokens (tokens.css is loaded by the theme).
  */
 
+:root {
+    --cayu-edit-hover-outline: 1px dashed currentColor; /* marks what can be clicked */
+}
+
 .cayu-edit-block {
     position: relative;
     outline: 1px dashed transparent;
@@ -128,19 +132,19 @@
 
 /* The menu entry of the open page: a click edits it beside the page */
 .cayu-edit-menu-entry {
-    outline: 1px dashed currentColor;
-    outline-offset: 2px;
+    outline: var(--cayu-edit-hover-outline);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* Posts of a list are edited in the post itself: their link opens it */
 a[data-cayu-post]:hover {
     outline: 1px solid var(--md-sys-color-outline-variant);
-    outline-offset: 2px;
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-editable:focus {
     outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-editable:empty::before {
@@ -169,7 +173,7 @@ a[data-cayu-post]:hover {
 /* Required text still empty in this view */
 .cayu-missing {
     outline: 2px dashed var(--md-sys-color-error) !important;
-    outline-offset: 2px;
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* Formatting toolbar for formatted text */
@@ -241,8 +245,8 @@ a[data-cayu-post]:hover {
 
 .cayu-edit-media:hover,
 .cayu-edit-media:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-image-placeholder {
@@ -250,7 +254,7 @@ a[data-cayu-post]:hover {
     align-items: center;
     justify-content: center;
     min-height: 160px;
-    border: 2px dashed var(--md-sys-color-outline);
+    border: var(--pf-border-dashed-wide);
     background: var(--md-sys-color-surface-container);
     color: var(--md-sys-color-on-surface-variant);
 }
@@ -299,7 +303,7 @@ a[data-cayu-post]:hover {
     cursor: ew-resize;
     touch-action: none;
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity var(--md-sys-motion-duration-short);
 }
 
 .cayu-edit-block:hover > .cayu-edit-resize,
@@ -309,8 +313,8 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-resize:focus-visible {
-    outline: 3px solid var(--md-sys-color-inverse-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring-inverse);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-resize:is(:focus-visible, .cayu-edit-resize--dragging)::after {
@@ -354,7 +358,7 @@ a[data-cayu-post]:hover {
     transform: translate(-50%, -50%);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.15s;
+    transition: opacity var(--md-sys-motion-duration-short);
 }
 
 .cayu-edit-entry:hover > .cayu-edit-crop,
@@ -370,8 +374,8 @@ a[data-cayu-post]:hover {
 
 .cayu-edit-crop__zoom:focus-visible,
 .cayu-edit-crop__reset:focus-visible {
-    outline: 3px solid var(--md-sys-color-inverse-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring-inverse);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-crop__reset {
@@ -399,13 +403,13 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-rating:hover {
-    outline: 1px dashed currentColor;
-    outline-offset: 2px;
+    outline: var(--cayu-edit-hover-outline);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-rating:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* the date of a post: a button for the calendar; the date input itself stays out of sight */
@@ -428,16 +432,16 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-icon:hover {
-    outline: 1px dashed currentColor;
-    outline-offset: 2px;
+    outline: var(--cayu-edit-hover-outline);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* a card without an icon: a dashed "+" in its place, only while the card is pointed at or in focus */
 .cayu-edit-icon--empty {
-    outline: 1px dashed currentColor;
+    outline: var(--cayu-edit-hover-outline);
     outline-offset: -1px;
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity var(--md-sys-motion-duration-short);
 }
 
 .cayu-edit-entry:hover .cayu-edit-icon--empty,
@@ -446,14 +450,14 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-icon:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* a phone number or e-mail address that is none yet: marked, and not saved until it is one */
 .cayu-invalid {
     outline: 2px solid var(--md-sys-color-error);
-    outline-offset: 2px;
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* a list entry shown in the page (a row of the opening hours): click to edit; its pencil for the keyboard */
@@ -462,7 +466,7 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-item:hover {
-    outline: 1px dashed var(--md-sys-color-outline);
+    outline: var(--pf-border-dashed);
     outline-offset: -1px;
 }
 
@@ -484,8 +488,8 @@ a[data-cayu-post]:hover {
 
 .cayu-edit-item__button:focus-visible,
 .cayu-edit-add:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* 🔗 beside a link (button, card): where it leads — on its own surface, so it shows on every background */
@@ -497,7 +501,7 @@ a[data-cayu-post]:hover {
     height: 36px;
     margin-inline-start: var(--pf-space-2);
     padding: 0;
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-full);
     background: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
@@ -510,8 +514,8 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-link:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* "+ add" below a list in the page */
@@ -521,7 +525,7 @@ a[data-cayu-post]:hover {
     gap: var(--pf-space-1);
     margin-top: var(--pf-space-2);
     padding: var(--pf-space-2) var(--pf-space-3);
-    border: 1px dashed var(--md-sys-color-outline);
+    border: var(--pf-border-dashed);
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
     color: inherit;
@@ -549,7 +553,7 @@ a[data-cayu-post]:hover {
     transform: translateX(-50%);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.15s;
+    transition: opacity var(--md-sys-motion-duration-short);
 }
 
 .cayu-edit-menu-item:hover > .cayu-edit-menu-item__tools,
@@ -588,7 +592,7 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-menu-item__button:focus-visible {
-    outline: 3px solid var(--md-sys-color-inverse-primary);
+    outline: var(--pf-focus-ring-inverse);
     outline-offset: 1px;
 }
 
@@ -646,7 +650,7 @@ a[data-cayu-post]:hover {
     align-items: center;
     gap: var(--pf-space-1);
     padding: var(--pf-space-1) var(--pf-space-3);
-    border: 1px dashed var(--md-sys-color-outline);
+    border: var(--pf-border-dashed);
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
     color: inherit;
@@ -660,8 +664,8 @@ a[data-cayu-post]:hover {
 }
 
 .cayu-edit-menu-add__button:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* the logo in the header: click to choose another; without one a small "+ Logo" */
@@ -671,19 +675,19 @@ a[data-cayu-post]:hover {
 
 span.cayu-edit-logo {
     padding: var(--pf-space-1) var(--pf-space-2);
-    border: 1px dashed var(--md-sys-color-outline);
+    border: var(--pf-border-dashed);
     border-radius: var(--md-sys-shape-corner-full);
     font: var(--md-sys-typescale-label-medium);
 }
 
 .cayu-edit-logo:hover {
-    outline: 1px dashed currentColor;
-    outline-offset: 2px;
+    outline: var(--cayu-edit-hover-outline);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-logo:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* an entry typed in the page (a question of the FAQ): move and remove buttons on its top edge, clear of its own
@@ -704,7 +708,7 @@ span.cayu-edit-logo {
     background: var(--md-sys-color-inverse-surface);
     color: var(--md-sys-color-inverse-on-surface);
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity var(--md-sys-motion-duration-short);
 }
 
 .cayu-edit-entry:hover > .cayu-edit-entry__tools,
@@ -748,15 +752,15 @@ span.cayu-edit-logo {
 .cayu-edit-form-target__select {
     font: inherit;
     padding: var(--pf-space-1) var(--pf-space-2);
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-small);
     background: var(--md-sys-color-surface-container-lowest);
     color: var(--md-sys-color-on-surface);
 }
 
 .cayu-edit-form-target__select:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-form-target__select:disabled {

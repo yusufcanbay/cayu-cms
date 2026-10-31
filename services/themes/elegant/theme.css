@@ -11,7 +11,7 @@
 
 .cayu-header {
     background: var(--md-sys-color-surface);
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: var(--pf-border);
 }
 
 .cayu-header__name,
@@ -67,7 +67,7 @@
 .cayu-card,
 .cayu-post {
     background: transparent;
-    border: 1px solid var(--md-sys-color-outline-variant);
+    border: var(--pf-border);
     border-radius: var(--md-sys-shape-corner-extra-small);
     box-shadow: none;
 }
@@ -99,12 +99,12 @@
 
 .cayu-faq__item {
     border-radius: 0;
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: var(--pf-border);
 }
 
 .cayu-footer {
     background: var(--md-sys-color-surface);
-    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-top: var(--pf-border);
     text-align: center;
 }
 

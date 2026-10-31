@@ -339,6 +339,26 @@
     --pf-button-height: 40px;
     --pf-touch-target: 48px;        /* minimum size of anything tappable */
     --pf-icon-size: 24px;
-    --pf-focus-ring: 3px solid var(--md-sys-color-primary);
+    --pf-control-height-small: 32px; /* small buttons, inputs, chips */
+    --pf-avatar-size: 40px;         /* avatars, logos */
+    --pf-avatar-size-large: 64px;
+    --pf-swatch-size: 40px;         /* colour dots */
     --pf-content-width: 640px;
+
+    /* ── Focus ring ─────────────────────────────────────────────────────────── */
+    --pf-focus-ring: 3px solid var(--md-sys-color-primary);
+    --pf-focus-ring-inverse: 3px solid var(--md-sys-color-inverse-primary); /* on dark surfaces */
+    --pf-focus-ring-offset: 2px;
+
+    /* ── Lines and state layers ───────────────────────────────────────────────
+     * Resolved here on :root. Safe as long as they only use roles that stay the same in the whole page — the
+     * .cayu-surface-* classes on <body> replace the surface roles, so never put surface colours in here. */
+    --pf-border: 1px solid var(--md-sys-color-outline-variant);
+    --pf-border-strong: 1px solid var(--md-sys-color-outline);
+    --pf-border-dashed: 1px dashed var(--md-sys-color-outline);
+    --pf-border-dashed-wide: 2px dashed var(--md-sys-color-outline);   /* drop zones, empty slots */
+    --pf-border-selected: 2px solid var(--md-sys-color-primary);
+    --pf-state-hover: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+    /* currentColor stays a keyword in a custom property: it takes the colour of the element that uses it */
+    --pf-state-hover-current: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
 }

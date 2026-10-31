@@ -14,7 +14,7 @@
 .cayu-main,
 .cayu-footer {
     width: 100%;
-    max-width: calc(72rem + 2 * var(--pf-space-8));
+    max-width: calc(var(--cayu-page-width) + 2 * var(--pf-space-8));
     margin-inline: auto;
     background: var(--md-sys-color-surface);
 }
@@ -50,7 +50,7 @@
 .cayu-card,
 .cayu-post {
     background: var(--md-sys-color-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
+    border: var(--pf-border);
     border-radius: var(--md-sys-shape-corner-small);
 }
 
@@ -73,7 +73,7 @@
 .cayu-map__image {
     padding: var(--pf-space-1);
     background: var(--md-sys-color-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
+    border: var(--pf-border);
     border-radius: var(--md-sys-shape-corner-extra-small);
 }
 

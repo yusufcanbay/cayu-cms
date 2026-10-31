@@ -12,6 +12,12 @@
     box-sizing: border-box;
 }
 
+/* widths of the theme — the styles built on klar may change them (media queries keep their own rem values) */
+:root {
+    --cayu-page-width: 72rem;   /* content of a page */
+    --cayu-text-width: 48rem;   /* running text, forms, FAQ — easy to read */
+}
+
 .cayu-body {
     margin: 0;
     min-height: 100vh;
@@ -39,7 +45,7 @@ picture > source {
 
 .cayu-container {
     width: 100%;
-    max-width: 72rem;
+    max-width: var(--cayu-page-width);
     margin-inline: auto;
     padding-inline: var(--pf-space-4);
 }
@@ -67,8 +73,8 @@ a {
 
 a:focus-visible,
 summary:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* ── Header + navigation ───────────────────────────────────────────────────── */
@@ -145,7 +151,7 @@ summary:focus-visible {
 }
 
 .cayu-nav__link:hover {
-    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+    background: var(--pf-state-hover-current);
 }
 
 /* A main entry with sub pages: a thin line below its label, as long as the label — "there is more here" (its page
@@ -199,7 +205,7 @@ summary:focus-visible {
 
 /* Tabs of a section with sub pages (M3 secondary tabs): below the header, the current one underlined */
 .cayu-subnav {
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: var(--pf-border);
 }
 
 .cayu-subnav__list {
@@ -223,7 +229,7 @@ summary:focus-visible {
 }
 
 .cayu-subnav__link:hover {
-    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+    background: var(--pf-state-hover-current);
 }
 
 .cayu-subnav__link[aria-current="page"] {
@@ -233,7 +239,7 @@ summary:focus-visible {
 }
 
 .cayu-subnav__link:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
+    outline: var(--pf-focus-ring);
     outline-offset: -3px;
 }
 
@@ -246,7 +252,7 @@ summary:focus-visible {
     cursor: pointer;
     font: var(--md-sys-typescale-label-large);
     padding: var(--pf-space-2) var(--pf-space-4);
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-full);
     list-style: none;
 }
@@ -313,7 +319,7 @@ summary:focus-visible {
     align-items: center;
     gap: var(--pf-space-1);
     padding: var(--pf-space-2) var(--pf-space-3);
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-full);
     color: var(--md-sys-color-on-surface);
     font: var(--md-sys-typescale-label-large);
@@ -321,7 +327,7 @@ summary:focus-visible {
 }
 
 .cayu-search-link:hover {
-    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+    background: var(--pf-state-hover-current);
 }
 
 .cayu-search-link__icon {
@@ -345,7 +351,7 @@ summary:focus-visible {
 .cayu-easy-link {
     font: var(--md-sys-typescale-label-large);
     padding: var(--pf-space-2) var(--pf-space-3);
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-full);
     color: var(--md-sys-color-on-surface);
     text-decoration: none;
@@ -361,7 +367,7 @@ summary:focus-visible {
     align-items: center;
     gap: var(--pf-space-1);
     padding: var(--pf-space-2) var(--pf-space-3);
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-full);
     color: var(--md-sys-color-on-surface);
     font: var(--md-sys-typescale-label-large);
@@ -374,7 +380,7 @@ summary:focus-visible {
 }
 
 .cayu-languages__toggle:hover {
-    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+    background: var(--pf-state-hover-current);
 }
 
 .cayu-languages__icon,
@@ -416,7 +422,7 @@ summary:focus-visible {
 }
 
 .cayu-languages__link:hover {
-    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+    background: var(--pf-state-hover-current);
 }
 
 /* the current language: the M3 active indicator, like the current page in the menu — plus bold, not colour alone */
@@ -580,7 +586,7 @@ button.cayu-languages__toggle {
 /* the short text of a post below its title: a little larger, it introduces the post */
 .cayu-post-lead {
     margin: var(--pf-space-4) 0 0;
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
     font: var(--md-sys-typescale-title-large);
 }
 
@@ -614,7 +620,7 @@ button.cayu-languages__toggle {
 .cayu-bg-accent,
 .cayu-bg-primary {
     width: calc(100% - 2 * var(--pf-space-2));
-    max-width: calc(72rem + 2 * var(--pf-space-4));
+    max-width: calc(var(--cayu-page-width) + 2 * var(--pf-space-4));
     margin: var(--pf-space-2) auto;
     border-radius: var(--md-sys-shape-corner-extra-large);
 }
@@ -700,7 +706,7 @@ button.cayu-languages__toggle {
 }
 
 .cayu-image--normal {
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
 }
 
 .cayu-image--full img {
@@ -952,12 +958,12 @@ img.cayu-text-image__image {
 
 /* M3 state layer: a little of the text colour over the button */
 .cayu-button:hover {
-    background-image: linear-gradient(color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent) 0 0);
+    background-image: linear-gradient(var(--pf-state-hover-current) 0 0);
 }
 
 .cayu-button:focus-visible {
     outline: 3px solid var(--md-sys-color-on-surface);
-    outline-offset: 2px;
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* Hero */
@@ -1011,7 +1017,7 @@ img.cayu-text-image__image {
     display: flex;
     align-items: center;
     width: calc(100% - 2 * var(--pf-space-2));
-    max-width: calc(72rem + 2 * var(--pf-space-4));
+    max-width: calc(var(--cayu-page-width) + 2 * var(--pf-space-4));
     min-height: clamp(22rem, 65vh, 40rem);
     margin: var(--pf-space-2) auto;
     border-radius: var(--md-sys-shape-corner-extra-large);
@@ -1396,8 +1402,8 @@ img.cayu-text-image__image {
 }
 
 .cayu-hero__pause:has(input:focus-visible) {
-    outline: 3px solid var(--md-sys-color-inverse-primary);
-    outline-offset: 2px;
+    outline: var(--pf-focus-ring-inverse);
+    outline-offset: var(--pf-focus-ring-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1419,7 +1425,7 @@ img.cayu-text-image__image {
 .cayu-hours td {
     text-align: start;
     padding: var(--pf-space-2) var(--pf-space-6) var(--pf-space-2) 0;
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: var(--pf-border);
 }
 
 .cayu-hours th {
@@ -1467,7 +1473,7 @@ img.cayu-text-image__image {
 
 /* Form */
 .cayu-form {
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1490,7 +1496,7 @@ img.cayu-text-image__image {
 .cayu-form__field select {
     width: 100%;
     padding: var(--pf-space-3);
-    border: 1px solid var(--md-sys-color-outline);
+    border: var(--pf-border-strong);
     border-radius: var(--md-sys-shape-corner-extra-small);
     background: var(--md-sys-color-surface-container-lowest);
     color: var(--md-sys-color-on-surface);
@@ -1500,7 +1506,7 @@ img.cayu-text-image__image {
 .cayu-form__field input:focus-visible,
 .cayu-form__field textarea:focus-visible,
 .cayu-form__field select:focus-visible {
-    outline: 3px solid var(--md-sys-color-primary);
+    outline: var(--pf-focus-ring);
     outline-offset: 1px;
 }
 
@@ -1664,7 +1670,7 @@ img.cayu-text-image__image {
 
 /* FAQ: <details> opens without JavaScript; each question a tonal surface, no lines */
 .cayu-faq {
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
     display: grid;
     gap: var(--pf-space-2);
 }
@@ -1708,7 +1714,7 @@ img.cayu-text-image__image {
 
 /* Quote / review */
 .cayu-quote {
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
     margin: 0 auto;
     text-align: center;
 }
@@ -1820,7 +1826,7 @@ img.cayu-text-image__image {
 .cayu-divider__line {
     margin: 0;
     border: 0;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-top: var(--pf-border);
 }
 
 /* Latest posts / blog index */
@@ -1874,7 +1880,7 @@ img.cayu-text-image__image {
 }
 
 .cayu-video--normal {
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
 }
 
 .cayu-video__player {
@@ -1907,7 +1913,7 @@ img.cayu-text-image__image {
 
 /* Map: a picture made once from OpenStreetMap — visitors load nothing from other servers */
 .cayu-map {
-    max-width: 48rem;
+    max-width: var(--cayu-text-width);
     margin: 0;
 }
 
