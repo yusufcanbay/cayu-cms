@@ -184,7 +184,7 @@ public class SiteTemplateAdminResource {
     @DELETE
     @Path("/" + KEY)
     public Uni<Void> delete(@PathParam("key") final String key) {
-        final String name = this.siteTemplates.find(key).filter(found -> this.siteTemplates.isOwn(key))
+        final String name = this.siteTemplates.find(key).filter(_ -> this.siteTemplates.isOwn(key))
                 .map(found -> found.path("name").asText()).orElseThrow(NotFoundException::new);
         final Context context = Vertx.currentContext();
         final Uni<Boolean> deleted = Uni.createFrom().item(() -> this.siteTemplates.delete(key))

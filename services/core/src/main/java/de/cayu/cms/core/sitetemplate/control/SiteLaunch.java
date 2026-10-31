@@ -147,7 +147,7 @@ public class SiteLaunch {
     /** One after another; a page that still misses something stays a draft. */
     private Uni<Integer> publishComplete(final List<UUID> pages) {
         return Multi.createFrom().iterable(pages)
-                .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id).map(published -> 1)
+                .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id).map(_ -> 1)
                         .onFailure().recoverWithItem(0))
                 .collect().with(Collectors.summingInt(Integer::intValue));
     }

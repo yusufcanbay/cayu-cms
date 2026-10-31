@@ -64,7 +64,7 @@ public final class TemplateFormat {
         if (version < 1) {
             throw new UnknownFormatException("site template of version " + version, false);
         }
-        ObjectNode migrated = ((ObjectNode) template).deepCopy();
+        ObjectNode migrated = template.deepCopy();
         for (int step = version; step < VERSION; step++) {
             migrated = STEPS.get(step - 1).apply(migrated);
         }

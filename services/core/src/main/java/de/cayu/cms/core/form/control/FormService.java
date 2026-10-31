@@ -72,8 +72,8 @@ public class FormService {
                     form.setDefinition(valid.getDefinition());
                 }))
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
-                .call(form -> this.formRepository.flush())
-                .invoke(form -> Log.infof("form %s updated", id))
+                .call(_ -> this.formRepository.flush())
+                .invoke(_ -> Log.infof("form %s updated", id))
                 .flatMap(this::withTargets);
     }
 
@@ -81,7 +81,7 @@ public class FormService {
     public Uni<Void> delete(final UUID id) {
         final String needle = id.toString();
         return this.find(id)
-                .call(form -> this.pageRepository.listAll().invoke(pages -> {
+                .call(_ -> this.pageRepository.listAll().invoke(pages -> {
                     if (pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
                             || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)))) {
                         throw ApiErrors.conflict("form.inUse");
@@ -89,9 +89,9 @@ public class FormService {
                 }))
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(form -> this.formRepository.delete("id = ?1", id))
+                .call(_ -> this.formRepository.delete("id = ?1", id))
                 .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, form.getName()))
-                .invoke(form -> Log.infof("form %s deleted", id))
+                .invoke(_ -> Log.infof("form %s deleted", id))
                 .replaceWithVoid();
     }
 

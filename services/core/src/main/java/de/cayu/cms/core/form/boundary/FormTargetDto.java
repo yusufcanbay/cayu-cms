@@ -15,7 +15,7 @@ import java.util.UUID;
 public record FormTargetDto(
         UUID id,
         @NotBlank @Size(max = 100) @Pattern(regexp = "^[^\\r\\n]*$") String name,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^[^\\s]+$") String recipientEmail,
+        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^\\S+$") String recipientEmail,
         @Size(max = 1000) String webhookUrl,
         @Valid WebhookAuthDto auth,
         String secret,

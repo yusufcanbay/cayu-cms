@@ -35,7 +35,7 @@ public class CayuMain implements QuarkusApplication {
     private int recovery(final String name) {
         try {
             final RecoveryService.Recovery recovery = VertxContextSupport.subscribeAndAwait(() -> this.recoveryService.recover(name));
-            final String link = this.origins.get(0) + "/admin/invite#" + recovery.inviteToken();
+            final String link = this.origins.getFirst() + "/admin/invite#" + recovery.inviteToken();
             System.out.println();
             System.out.println(recovery.created()
                     ? "Neue Admin-Person „" + recovery.name() + "“ angelegt."

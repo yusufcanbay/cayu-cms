@@ -37,7 +37,7 @@ public class ThemeRegistry {
         final ObjectMapper mapper = new ObjectMapper();
         for (final String id : read(mapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
         })) {
-            final JsonNode theme = read(mapper, DIRECTORY + id + "/theme.json", new TypeReference<JsonNode>() {
+            final JsonNode theme = read(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
             });
             this.themes.put(id, theme.hasNonNull("base") ? theme.get("base").asText() : null);
         }

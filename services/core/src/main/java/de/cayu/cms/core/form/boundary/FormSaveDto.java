@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
  */
 public record FormSaveDto(
         @NotBlank @Size(max = 100) @Pattern(regexp = "^[^\\r\\n]*$") String name,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^[^\\s]+$") String recipientEmail,
+        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^\\S+$") String recipientEmail,
         @NotNull JsonNode definition
 ) {
 }

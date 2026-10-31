@@ -77,11 +77,11 @@ public class MenuService {
                     allowed.addAll(views);
                     items.forEach(item -> this.check(item, allowed));
                 }))
-                .flatMap(languages -> Multi.createFrom().iterable(items)
+                .flatMap(_ -> Multi.createFrom().iterable(items)
                         .onItem().transformToUniAndConcatenate(this::pageOf)
                         .collect().asList())
                 .flatMap(pages -> this.menuItemRepository.delete("menu", menu)
-                        .flatMap(deleted -> this.menuItemRepository.flush())
+                        .flatMap(_ -> this.menuItemRepository.flush())
                         .flatMap(ignored -> {
                             final List<MenuItem> entities = new ArrayList<>();
                             UUID main = null;

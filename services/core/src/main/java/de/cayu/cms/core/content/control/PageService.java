@@ -180,7 +180,7 @@ public class PageService {
                             }
                         }))
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
-                .invoke(page -> Log.infof("page %s updated", id))
+                .invoke(_ -> Log.infof("page %s updated", id))
                 .flatMap(this::toDto);
     }
 
@@ -261,7 +261,7 @@ public class PageService {
                     page.setStatus(PageStatus.PUBLISHED);
                 }))
                 .call(page -> this.snapshot(page, RevisionReason.PUBLISHED, AuditAction.PUBLISHED))
-                .invoke(page -> Log.infof("page %s published", id))
+                .invoke(_ -> Log.infof("page %s published", id))
                 .flatMap(this::toDto);
     }
 
@@ -276,8 +276,8 @@ public class PageService {
                     page.setStatus(PageStatus.DRAFT);
                 })
                 .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.UNPUBLISHED, AUDIT_TYPE, page.getId(), label)))
-                .call(page -> this.pageRepository.flush())
-                .invoke(page -> Log.infof("page %s unpublished", id))
+                .call(_ -> this.pageRepository.flush())
+                .invoke(_ -> Log.infof("page %s unpublished", id))
                 .flatMap(this::toDto);
     }
 
@@ -287,8 +287,8 @@ public class PageService {
                 .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, label)))
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); translations and revisions go by ON DELETE in the database
-                .call(page -> this.pageRepository.delete("id = ?1", id))
-                .invoke(page -> Log.infof("page %s deleted", id))
+                .call(_ -> this.pageRepository.delete("id = ?1", id))
+                .invoke(_ -> Log.infof("page %s deleted", id))
                 .replaceWithVoid();
     }
 
@@ -310,7 +310,7 @@ public class PageService {
     @WithTransaction
     public Uni<List<RevisionSummaryDto>> findRevisions(final UUID pageId) {
         return this.findPage(pageId)
-                .flatMap(page -> this.pageRevisionRepository.findByPage(pageId))
+                .flatMap(_ -> this.pageRevisionRepository.findByPage(pageId))
                 .flatMap(revisions -> this.userNames(revisions)
                         .map(names -> revisions.stream().map(revision -> this.toRevisionSummaryDto(revision, names)).toList()));
     }
@@ -338,7 +338,7 @@ public class PageService {
                             });
                 })
                 .call(page -> this.snapshot(page, RevisionReason.RESTORED, AuditAction.RESTORED))
-                .invoke(page -> Log.infof("page %s restored from revision %s", pageId, revisionId))
+                .invoke(_ -> Log.infof("page %s restored from revision %s", pageId, revisionId))
                 .flatMap(this::toDto);
     }
 
@@ -364,8 +364,7 @@ public class PageService {
     /**
      * Language views must be switched on for the site; languages need a slug, easy-language variants must not
      * have one and need their language; slugs must be free and not reserved.
-     */
-    /**
+     *
      * @param existing views the page already has — they stay editable even if their language was switched off for
      *                 the site (they are just not published then); new views must be switched on
      */
@@ -373,7 +372,7 @@ public class PageService {
                                                  final UUID excludeId, final Set<String> existing) {
         return this.siteSettingsService.languages()
                 .invoke(languages -> this.checkTranslationRules(type, translations, languages, existing))
-                .call(languages -> Multi.createFrom().iterable(translations.entrySet())
+                .call(_ -> Multi.createFrom().iterable(translations.entrySet())
                         .filter(entry -> !Languages.isEasy(entry.getKey()))
                         .onItem().transformToUniAndConcatenate(entry ->
                                 this.pageRepository.isSlugTaken(type, entry.getKey(), entry.getValue().slug(), excludeId))
@@ -422,7 +421,7 @@ public class PageService {
     private void applyTranslations(final Page page, final Map<String, TranslationDto> translations) {
         page.getTranslations().keySet().retainAll(translations.keySet());
         translations.forEach((language, dto) -> {
-            final PageTranslation translation = page.getTranslations().computeIfAbsent(language, key -> new PageTranslation());
+            final PageTranslation translation = page.getTranslations().computeIfAbsent(language, _ -> new PageTranslation());
             translation.setSlug(dto.slug());
             translation.setTitle(dto.title().strip());
             translation.setDescription(this.blankToNull(dto.description()));

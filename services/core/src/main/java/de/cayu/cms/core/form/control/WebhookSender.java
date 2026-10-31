@@ -132,7 +132,7 @@ public class WebhookSender {
         final Uni<HttpClientResponse> response = this.client.request(request)
                 .flatMap(sent -> sent.send(Buffer.buffer(body, "UTF-8")));
         return response
-                .call(answer -> answer.body())
+                .call(HttpClientResponse::body)
                 .map(HttpClientResponse::statusCode)
                 .onFailure(error -> !(error instanceof Refused)).transform(error -> {
                     Log.debugf("webhook %s: %s", url, error.toString());

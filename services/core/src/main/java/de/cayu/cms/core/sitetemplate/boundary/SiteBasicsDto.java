@@ -15,6 +15,6 @@ public record SiteBasicsDto(
         @Size(max = 20) @Pattern(regexp = "^[^\\r\\n\\[\\]<>]*$") String postalCode,
         @Size(max = 100) @Pattern(regexp = "^[^\\r\\n\\[\\]<>]*$") String city,
         @Size(max = 30) @Pattern(regexp = "^(\\+?[0-9 ()/-]{3,30})?$") String phone,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^[^\\s]+$") String email
+        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^\\S+$") String email
 ) {
 }

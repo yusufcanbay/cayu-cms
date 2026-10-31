@@ -508,7 +508,7 @@ public class SiteTemplateExport {
      */
     private Map<String, String> basics(final Website website, final List<Page> pages) {
         final Map<String, String> basics = new LinkedHashMap<>();
-        basics.put(TemplateContent.BASICS.get(0), website.site().name());
+        basics.put(TemplateContent.BASICS.getFirst(), website.site().name());
         final List<String> fields = List.of("street", "postalCode", "city", "phone", "email");
         for (final Page page : pages) {
             for (final JsonNode block : page.getContent().path("blocks")) {

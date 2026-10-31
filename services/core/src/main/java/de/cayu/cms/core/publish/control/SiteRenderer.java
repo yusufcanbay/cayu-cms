@@ -375,8 +375,8 @@ public class SiteRenderer {
     private PageView pageIn(final SiteModel model, final String pageId, final String view) {
         return model.pages().stream()
                 .filter(page -> page.pageId().equals(pageId))
-                .sorted((a, b) -> Boolean.compare(!a.view().equals(view), !b.view().equals(view)))
-                .findFirst().orElse(null);
+                .min(Comparator.comparing(page -> !page.view().equals(view)))
+                .orElse(null);
     }
 
     /** A form on the page has several steps or conditions. */
@@ -763,7 +763,7 @@ public class SiteRenderer {
                 return;
             }
             if (field.kind() == FieldKind.LIST && value.isArray()) {
-                for (final JsonNode item : (ArrayNode) value) {
+                for (final JsonNode item : value) {
                     if (item.isObject()) {
                         this.resolveMedia(field.fields(), (ObjectNode) item, view, model, usedMedia, mode);
                     }

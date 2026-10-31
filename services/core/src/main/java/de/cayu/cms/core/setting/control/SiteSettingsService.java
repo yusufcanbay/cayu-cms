@@ -185,10 +185,10 @@ public class SiteSettingsService {
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
         final String accentColor = customPalettes != null && CustomPalette.isColor(value.path("accentColor").asText(null))
                 ? value.get("accentColor").asText() : null;
-        UUID logoId = null;
+        UUID logoId;
         try {
             logoId = value.hasNonNull("logoId") ? UUID.fromString(value.get("logoId").asText()) : null;
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException _) {
             logoId = null;
         }
         return new DesignDto(
@@ -256,7 +256,7 @@ public class SiteSettingsService {
         return check
                 .flatMap(ignored -> this.save(HOME_PAGE, value))
                 .invoke(() -> Log.infof("home page set: %s", dto.pageId()))
-                .map(setting -> dto);
+                .map(_ -> dto);
     }
 
     public SiteLanguages toLanguages(final SiteSetting site) {
@@ -282,7 +282,7 @@ public class SiteSettingsService {
                     setting.setValue(value);
                     return this.siteSettingRepository.persist(setting);
                 })
-                .call(setting -> this.auditService.record(AuditAction.UPDATED, "SiteSetting", key));
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, "SiteSetting", key));
     }
 
     private SiteSettingsDto toSiteDto(final SiteSetting setting) {

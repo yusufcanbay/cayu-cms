@@ -56,14 +56,14 @@ public class FormTargetService {
 
     @WithTransaction
     public Uni<List<FormTargetDto>> list(final UUID formId) {
-        return this.form(formId).flatMap(form -> this.formTargetRepository.ofForm(formId))
+        return this.form(formId).flatMap(_ -> this.formTargetRepository.ofForm(formId))
                 .map(targets -> targets.stream().map(this::toDto).toList());
     }
 
     @WithTransaction
     public Uni<FormTargetDto> create(final UUID formId, final FormTargetDto dto) {
         return this.checked(dto)
-                .flatMap(url -> this.form(formId).flatMap(form -> {
+                .flatMap(url -> this.form(formId).flatMap(_ -> {
                     final FormTarget target = new FormTarget();
                     target.setFormId(formId);
                     this.apply(target, dto, url);
@@ -79,7 +79,7 @@ public class FormTargetService {
         return this.checked(dto)
                 .flatMap(url -> this.target(formId, targetId).invoke(target -> this.apply(target, dto, url)))
                 .call(target -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, targetId, target.getName()))
-                .invoke(target -> Log.infof("form %s: target %s updated", formId, targetId))
+                .invoke(_ -> Log.infof("form %s: target %s updated", formId, targetId))
                 .map(this::toDto);
     }
 
@@ -88,15 +88,15 @@ public class FormTargetService {
     public Uni<Void> delete(final UUID formId, final UUID targetId) {
         final String needle = "\"" + targetId + "\"";
         return this.target(formId, targetId)
-                .call(target -> this.pageRepository.listAll().invoke(pages -> {
+                .call(_ -> this.pageRepository.listAll().invoke(pages -> {
                     if (pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
                             || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)))) {
                         throw ApiErrors.conflict("form.targetInUse");
                     }
                 }))
-                .call(target -> this.formTargetRepository.delete("id = ?1", targetId))
+                .call(_ -> this.formTargetRepository.delete("id = ?1", targetId))
                 .call(target -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, targetId, target.getName()))
-                .invoke(target -> Log.infof("form %s: target %s deleted", formId, targetId))
+                .invoke(_ -> Log.infof("form %s: target %s deleted", formId, targetId))
                 .replaceWithVoid();
     }
 
@@ -109,7 +109,7 @@ public class FormTargetService {
                     }
                     target.setWebhookSecret(this.sealed(WebhookSender.newSecret()));
                 })
-                .invoke(target -> Log.infof("form %s: target %s has a new webhook key", formId, targetId))
+                .invoke(_ -> Log.infof("form %s: target %s has a new webhook key", formId, targetId))
                 .map(this::toDto);
     }
 
@@ -131,7 +131,7 @@ public class FormTargetService {
         final WebhookAuth auth = WebhookAuth.opened(this.secretBox, target.getWebhookAuth());
         return this.webhookSender.send(target.getWebhookUrl(), secret, auth, delivery, body)
                 .map(status -> Map.of("status", status))
-                .onFailure(WebhookSender.Refused.class).transform(error -> this.explained((WebhookSender.Refused) error));
+                .onFailure(WebhookSender.Refused.class).transform(error -> this.explained(error));
     }
 
     /** The webhook address checked (https to the internet unless allowed) — null when there is none. */

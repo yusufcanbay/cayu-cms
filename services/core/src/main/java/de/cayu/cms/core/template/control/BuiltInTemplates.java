@@ -38,7 +38,7 @@ public class BuiltInTemplates {
         final ObjectMapper mapper = new ObjectMapper();
         for (final String id : this.read(mapper, DIRECTORY + "index.json", new TypeReference<java.util.List<String>>() {
         })) {
-            final JsonNode content = this.read(mapper, DIRECTORY + id + ".json", new TypeReference<JsonNode>() {
+            final JsonNode content = this.read(mapper, DIRECTORY + id + ".json", new TypeReference<>() {
             });
             for (final JsonNode block : content.path("blocks")) {
                 if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {

@@ -65,7 +65,7 @@ public class UserService {
                         throw ApiErrors.badRequest("auth.setupInvalid");
                     }
                 })
-                .flatMap(count -> this.createWithInvite(name, Role.ADMIN, null));
+                .flatMap(_ -> this.createWithInvite(name, Role.ADMIN, null));
     }
 
     @WithTransaction
@@ -94,7 +94,7 @@ public class UserService {
         final Uni<AppUser> user = this.find(id);
         return user
                 .flatMap(this.inviteService::create)
-                .invoke(token -> Log.infof("user %s: new invitation (another device)", id));
+                .invoke(_ -> Log.infof("user %s: new invitation (another device)", id));
     }
 
     @WithTransaction
@@ -106,7 +106,7 @@ public class UserService {
                     user.setRole(dto.role());
                 })
                 .call(user -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, user.getName()))
-                .invoke(user -> Log.infof("user %s updated (role %s)", id, dto.role()))
+                .invoke(_ -> Log.infof("user %s updated (role %s)", id, dto.role()))
                 .flatMap(user -> this.credentialRepository.findByUser(id).map(credentials -> this.toDto(user, credentials, me)));
     }
 
@@ -119,9 +119,9 @@ public class UserService {
                 .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(user -> this.appUserRepository.delete("id = ?1", id))
+                .call(_ -> this.appUserRepository.delete("id = ?1", id))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, user.getName()))
-                .invoke(user -> Log.infof("user %s deleted", id))
+                .invoke(_ -> Log.infof("user %s deleted", id))
                 .replaceWithVoid();
     }
 

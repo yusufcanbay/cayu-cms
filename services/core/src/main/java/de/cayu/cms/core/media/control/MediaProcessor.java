@@ -336,7 +336,6 @@ public final class MediaProcessor {
         return result;
     }
 
-    /** Smooth downscaling in halving steps (one big step looks jagged). */
     /** At most MAX_SIDE on the longest side — more no website needs, and the original is what larger screens get. */
     static BufferedImage limited(final BufferedImage image) {
         final int longest = Math.max(image.getWidth(), image.getHeight());

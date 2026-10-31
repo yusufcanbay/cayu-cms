@@ -8,6 +8,7 @@ import de.cayu.cms.core.auth.control.SetupCode;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.control.WebAuthnCredentialRepository;
+import de.cayu.cms.core.auth.entity.Invite;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
@@ -116,7 +117,7 @@ public class AuthResource {
                             .flatMap(record -> Panache.withTransaction(() -> this.inviteService.findUsable(token)
                                     .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
                                     .call(usable -> this.credentialRepository.persist(WebAuthnCredential.of(record, usable.getUser())))
-                                    .invoke(usable -> usable.markUsed())
+                                    .invoke(Invite::markUsed)
                                     .call(usable -> this.auditService.record(AuditAction.CREATED, "Passkey", usable.getUser().getId(), usable.getUser().getName()))))
                             .invoke(usable -> {
                                 if (usable.getUser().getRole() == Role.ADMIN) {

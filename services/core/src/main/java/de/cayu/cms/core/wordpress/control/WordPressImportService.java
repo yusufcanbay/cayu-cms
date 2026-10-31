@@ -42,6 +42,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -157,7 +158,7 @@ public class WordPressImportService {
                             .onItem().transformToUniAndConcatenate(this::takeOverItem)
                             .collect().asList())
                     .map(ignored -> new ImportReportDto(this.pages, this.posts,
-                            (int) this.media.values().stream().filter(id -> id != null).count(), this.skipped,
+                            (int) this.media.values().stream().filter(Objects::nonNull).count(), this.skipped,
                             this.warnings.size() > MAX_WARNINGS ? this.warnings.subList(0, MAX_WARNINGS) : this.warnings))
                     .invoke(report -> Log.infof("WordPress import: %d pages, %d posts, %d images, %d warnings",
                             report.pages(), report.posts(), report.media(), report.warnings().size()));
@@ -197,7 +198,7 @@ public class WordPressImportService {
                                 ? Map.of(this.language, attachment.altText()) : Map.of();
                         return WordPressImportService.this.mediaService.create(bytes, fileName(url), alt)
                                 .invoke(created -> this.media.put(url, created.id().toString()))
-                                .onFailure().recoverWithItem(failure -> {
+                                .onFailure().recoverWithItem(_ -> {
                                     this.media.put(url, null);
                                     return null;
                                 })
@@ -224,7 +225,7 @@ public class WordPressImportService {
             final PageCreateDto dto = new PageCreateDto(type, Map.of(this.language, new TranslationDto(slug, cut(title, 255), null)),
                     content, null);
             return WordPressImportService.this.pageService.create(dto, item.date())
-                    .invoke(created -> {
+                    .invoke(_ -> {
                         if (type == PageType.POST) {
                             this.posts++;
                         } else {

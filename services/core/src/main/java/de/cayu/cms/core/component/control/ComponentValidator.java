@@ -58,9 +58,8 @@ public class ComponentValidator {
         return this.validateFields(blockId, schema.options(), options, "", views, false);
     }
 
-    /** Required values still empty in {@code view} (the easy-language view may use the text of its language). */
     /**
-     * Required values still empty in this view. An image needs a description too (WCAG 1.1.1): the block's own alt
+     * Required values still empty in {@code view} (the easy-language view may use the text of its language). An image needs a description too (WCAG 1.1.1): the block's own alt
      * text or the medium's ({@code mediaAltTexts}, per medium id) — unless it is marked as decorative.
      */
     public List<MissingText> missing(final String blockId, final ComponentSchema schema, final JsonNode data,
@@ -327,9 +326,9 @@ public class ComponentValidator {
             } else if (value == null) {
                 // every schema field exists (as null), so templates can test it without "not found" errors
                 result.putNull(name);
-            } else if (value != null && field.kind() == FieldKind.RICHTEXT) {
+            } else if (field.kind() == FieldKind.RICHTEXT) {
                 result.set(name, this.sanitizeAll(value, field.headings()));
-            } else if (value != null && field.kind() == FieldKind.LIST && value.isArray()) {
+            } else if (field.kind() == FieldKind.LIST && value.isArray()) {
                 final ArrayNode items = JsonNodeFactory.instance.arrayNode();
                 value.forEach(item -> items.add(this.prepare(field.fields(), item)));
                 result.set(name, items);

@@ -277,7 +277,7 @@ public class TemplateArchive {
             for (final JsonNode entry : template.path("menus").path(menu.name())) {
                 final boolean page = keys.contains(entry.path("page").asText(""));
                 final String url = entry.path("url").asText(null);
-                if (entry.path("label").asText("").isBlank() || !page && (url == null || !Urls.isSafe(url))) {
+                if (entry.path("label").asText("").isBlank() || !page && !Urls.isSafe(url)) {
                     throw ApiErrors.badRequest("siteTemplate.badZip");
                 }
             }

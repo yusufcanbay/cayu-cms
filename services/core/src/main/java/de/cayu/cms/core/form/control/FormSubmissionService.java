@@ -145,7 +145,7 @@ public class FormSubmissionService {
         final Uni<Integer> sent = secret == null
                 ? Uni.createFrom().failure(new WebhookSender.Refused("form.webhookNoSecret", "no readable key"))
                 : this.webhookSender.send(to.webhookUrl(), secret, WebhookAuth.opened(this.secretBox, to.webhookAuth()), delivery, body);
-        return sent.map(status -> Outcome.SENT)
+        return sent.map(_ -> Outcome.SENT)
                 .onFailure().recoverWithUni(error -> this.mailedInstead(form, to, answers, language, siteName, error));
     }
 

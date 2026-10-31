@@ -121,7 +121,7 @@ public final class HtmlToBlocks {
         if (DROPPED.contains(tag)) {
             this.warn(this.describeDropped(element));
         } else if (tag.matches("h[1-6]")) {
-            this.heading(element, Math.max(2, Math.min(4, tag.charAt(1) - '0')));
+            this.heading(element, Math.clamp(tag.charAt(1) - '0', 2, 4));
         } else if ("hr".equals(tag)) {
             this.flushText();
             this.block("divider", JsonNodeFactory.instance.objectNode());

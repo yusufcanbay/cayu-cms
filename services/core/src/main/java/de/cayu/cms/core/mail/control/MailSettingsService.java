@@ -120,7 +120,7 @@ public class MailSettingsService {
                             : this.siteSettingRepository.persist(setting);
                     return saved.call(ignored -> this.auditService.record(AuditAction.UPDATED, "SiteSetting", KEY));
                 })
-                .invoke(setting -> Log.infof("mail server saved: %s:%s (%s)", given.host(), given.port(), given.security()))
+                .invoke(_ -> Log.infof("mail server saved: %s:%s (%s)", given.host(), given.port(), given.security()))
                 .map(this::toDto);
     }
 
@@ -129,7 +129,7 @@ public class MailSettingsService {
     public Uni<MailSettingsDto> reset() {
         return this.siteSettingRepository.deleteById(KEY)
                 .call(deleted -> deleted ? this.auditService.record(AuditAction.DELETED, "SiteSetting", KEY) : Uni.createFrom().voidItem())
-                .invoke(deleted -> Log.infof("mail server: back to the one of the installation"))
+                .invoke(_ -> Log.infof("mail server: back to the one of the installation"))
                 .map(ignored -> this.toDto(null));
     }
 

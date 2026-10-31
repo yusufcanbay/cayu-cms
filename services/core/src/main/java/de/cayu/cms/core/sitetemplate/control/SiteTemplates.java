@@ -62,7 +62,7 @@ public class SiteTemplates {
         final List<String> keys = this.read(DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String key : keys) {
-            final JsonNode read = this.read(DIRECTORY + key + "/site.json", new TypeReference<JsonNode>() {
+            final JsonNode read = this.read(DIRECTORY + key + "/site.json", new TypeReference<>() {
             });
             final JsonNode template = TemplateFormat.current(read);
             this.check(key, template);

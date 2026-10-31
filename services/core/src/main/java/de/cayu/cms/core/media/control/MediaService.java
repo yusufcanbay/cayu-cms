@@ -114,7 +114,7 @@ public class MediaService {
                     return this.mediaRepository.persist(media)
                             .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id, saved.getFileName()));
                 }))
-                .onFailure().call(failure -> Uni.createFrom().item(() -> {
+                .onFailure().call(_ -> Uni.createFrom().item(() -> {
                     this.mediaStorage.delete(id);
                     return null;
                 }).runSubscriptionOn(Infrastructure.getDefaultWorkerPool()))
@@ -178,7 +178,7 @@ public class MediaService {
     public Uni<Void> delete(final UUID id) {
         final String needle = id.toString();
         return this.find(id)
-                .call(media -> this.pageRepository.listAll().invoke(pages -> {
+                .call(_ -> this.pageRepository.listAll().invoke(pages -> {
                     final boolean used = pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
                             || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)));
                     if (used) {
@@ -187,9 +187,9 @@ public class MediaService {
                 }))
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(media -> this.mediaRepository.delete("id = ?1", id))
+                .call(_ -> this.mediaRepository.delete("id = ?1", id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, media.getFileName()))
-                .invoke(media -> Log.infof("medium %s deleted", id))
+                .invoke(_ -> Log.infof("medium %s deleted", id))
                 .replaceWithVoid();
     }
 

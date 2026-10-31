@@ -92,7 +92,7 @@ public class FormDeliveryService {
                     form.setWebhookSecret(this.sealed(WebhookSender.newSecret()));
                 })
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
-                .invoke(form -> Log.infof("form %s: new webhook key", id))
+                .invoke(_ -> Log.infof("form %s: new webhook key", id))
                 .map(this::toDto);
     }
 
@@ -111,7 +111,7 @@ public class FormDeliveryService {
             final WebhookAuth auth = WebhookAuth.opened(this.secretBox, form.getWebhookAuth());
             return this.webhookSender.send(form.getWebhookUrl(), secret, auth, delivery, body)
                     .map(status -> Map.of("status", status))
-                    .onFailure(WebhookSender.Refused.class).transform(error -> this.explained(id, (WebhookSender.Refused) error));
+                    .onFailure(WebhookSender.Refused.class).transform(error -> this.explained(id, error));
         }));
     }
 

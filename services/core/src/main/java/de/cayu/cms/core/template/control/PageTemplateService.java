@@ -90,7 +90,7 @@ public class PageTemplateService {
                 .onItem().ifNull().failWith(NotFoundException::new)
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(template -> this.pageTemplateRepository.delete("id = ?1", id))
+                .call(_ -> this.pageTemplateRepository.delete("id = ?1", id))
                 .call(template -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, template.getName()))
                 .replaceWithVoid();
     }
@@ -128,7 +128,7 @@ public class PageTemplateService {
                 return;
             }
             if (field.kind() == FieldKind.LIST && value.isArray()) {
-                for (final JsonNode item : (ArrayNode) value) {
+                for (final JsonNode item : value) {
                     this.onlyViews(field.fields(), item, views);
                 }
             } else if (field.translatable() && value.isObject()) {
