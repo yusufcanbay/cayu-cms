@@ -110,7 +110,12 @@ Stand: 2026-10-24
 - [ ] Editor-Hilfe: Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
 - [ ] KI-Hilfe in der Verwaltung (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
       auf der Website (bleibt statisch), Ergebnis immer nur **Entwurf**, den ein Mensch prüft; eigener API-Schlüssel
-      oder EU-Anbieter/lokales Modell, klarer Hinweis, welche Daten wohin gehen
+      oder EU-Anbieter/lokales Modell
+      - Vor der Nutzung Hinweis: was an welchen Anbieter geht, „bitte keine Patienten-/Personendaten eingeben“
+      - Kunde entscheidet und verantwortet die Inhalte: KI-Texte erst online nach bestätigter Verantwortung (wie bei
+        den Website-Vorlagen), Platzhalter [[…]] bleiben, bis ein Mensch sie ausfüllt
+      - Stellt unser Hosting den KI-Zugang: AVV mit dem KI-Anbieter, an die Kunden weitergeben; eigener Schlüssel →
+        Kunde selbst verantwortlich
       1. **Design vorschlagen** (zuerst): aus einer kurzen Beschreibung („Hausarztpraxis, ruhig, freundlich“) Stil,
          Palette, Schrift, Hintergrund, Menü-Variante wählen — nur aus den geprüften Optionen, Barrierefreiheit bleibt
          sicher; Farbe aus dem Logo ableiten geht auch ganz ohne KI (lokal)
