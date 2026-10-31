@@ -12,7 +12,7 @@ import { palettes } from '../../services/design-system/js/sitePalette.js';
 
 test.describe.configure({ mode: 'serial' });
 
-// The run starts from a known design and puts the one in use back afterwards (support/design-state.js).
+// The run starts from a known design and known languages and puts the ones in use back afterwards (support/design-state.js).
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich'];
@@ -748,6 +748,12 @@ test('accentColourAndBackgroundAreChosenInTheDesignAndReachTheWebsite', async ({
 
 test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ page }) => {
     const before = await loadDesign();
+    // a team of its own: one person with a photo, one without — whatever the website has
+    const medium = await uploadMedia('e2e-portrait-form.png', png(600, 600, [60, 120, 180]), { de: 'Anna Muster' });
+    const team = await createPageWith(uniqueSlug('e2e-team-form'), { de: { title: 'Team' } }, [{
+        type: 'team', id: 't1', data: { members: [{ name: 'Anna Muster', image: medium.id }, { name: 'Ben Beispiel' }] } }]);
+    await publishPage(team.id);
+    const path = `/${team.translations.de.slug}/`;
     try {
         // "Solide" draws them with small corners — a circle chosen here wins
         await saveDesign({ ...before, theme: 'solide', portraits: 'theme' });
@@ -757,28 +763,29 @@ test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ pag
         await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
         expect((await loadDesign()).portraits).toBe('round');
 
-        await page.goto('/team/');
+        await page.goto(path);
         const photo = page.locator('.cayu-team__image').first();
         await expect(page.locator('body')).toHaveClass(/cayu-portraits-round/);
         await expect(photo).toHaveCSS('border-radius', '50%');
 
         await saveDesign({ ...before, theme: 'klar', portraits: 'square' });
-        await page.goto('/team/');
+        await page.goto(path);
         await expect(photo).toHaveCSS('border-radius', '0px');
 
         // as in the theme: no class, the theme's own shape
         await saveDesign({ ...before, theme: 'klar', portraits: 'theme' });
-        await page.goto('/team/');
+        await page.goto(path);
         await expect(page.locator('body')).not.toHaveClass(/cayu-portraits-/);
 
-        // in the editor a member without a photo shows an empty image of the same shape (demo: the first member)
-        const team = await findPageBySlug('team');
+        // in the editor the member without a photo shows an empty image of the same shape
         await page.goto(`/admin/pages/${team.id}`);
         const frame = page.frameLocator('.cayu-editor__frame');
         const radius = await frame.locator('img.cayu-team__image').first().evaluate(image => getComputedStyle(image).borderRadius);
         await expect(frame.locator('.cayu-edit-image-placeholder.cayu-team__image').first()).toHaveCSS('border-radius', radius);
     } finally {
         await saveDesign(before);
+        await deletePage(team.id);
+        await deleteMedia(medium.id);
     }
 });
 
