@@ -1,0 +1,44 @@
+import { nothing, render } from '../../libs/lit-html.js';
+import { focusInAdmin } from '../utils/focus.js';
+
+// dialogs open right now, the newest last — Escape only closes the one on top
+const openDialogs = [];
+
+/**
+ * Opens a modal dialog in its own place below <body>; resolves with what it was closed with.
+ * build({ host, close, draw }) sets the dialog up and returns { view, focus }: view() gives its content (drawn again on
+ * draw()), focus is where the focus goes first — a selector or a function. Escape closes with escapeResult, then the
+ * focus goes back to where it was before.
+ */
+export function openDialog(build, { escapeResult = null } = {}) {
+    return new Promise((resolve) => {
+        const opener = document.activeElement;
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        let view = () => nothing;
+        const draw = () => render(view(), host);
+        const onKey = (e) => {
+            if (e.key === 'Escape' && openDialogs.at(-1) === host) {
+                close(escapeResult);
+            }
+        };
+        const close = (result) => {
+            document.removeEventListener('keydown', onKey);
+            openDialogs.splice(openDialogs.indexOf(host), 1);
+            render(nothing, host);
+            host.remove();
+            opener?.focus?.();
+            resolve(result);
+        };
+        openDialogs.push(host);
+        document.addEventListener('keydown', onKey);
+        const dialog = build({ host, close, draw });
+        view = dialog.view;
+        draw();
+        if (typeof dialog.focus === 'function') {
+            dialog.focus();
+        } else if (dialog.focus) {
+            focusInAdmin(host.querySelector(dialog.focus));
+        }
+    });
+}

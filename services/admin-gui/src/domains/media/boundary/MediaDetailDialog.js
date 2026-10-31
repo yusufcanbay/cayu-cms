@@ -1,10 +1,10 @@
-import { html, render } from '../../../libs/lit-html.js';
+import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
 import { deleteMedia, isImage, isVideo, mediaUrl, updateMedia } from '../control/MediaControl.js';
-import { focusInAdmin } from '../../../shared/utils/focus.js';
+import { openDialog } from '../../../shared/components/Dialog.js';
 
 function viewLabel(view) {
     const language = baseLanguage(view).toUpperCase();
@@ -16,24 +16,9 @@ function viewLabel(view) {
  * Resolves 'saved', 'deleted' or null (cancelled).
  */
 export function mediaDetailDialog(media, views) {
-    return new Promise((resolve) => {
-        const opener = document.activeElement;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
+    return openDialog(({ host, close, draw }) => {
         let error = null;
         let saving = false;
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey);
-            render(html``, host);
-            host.remove();
-            opener?.focus?.();
-            resolve(result);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape' && !document.querySelector('[role="alertdialog"]')) {
-                close(null);
-            }
-        };
         const save = async (e) => {
             e.preventDefault();
             const form = e.target;
@@ -64,7 +49,7 @@ export function mediaDetailDialog(media, views) {
                 draw();
             }
         };
-        const draw = () => render(html`
+        const view = () => html`
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog cayu-media-detail" role="dialog" aria-modal="true" aria-labelledby="cayu-media-title" @submit="${save}">
                     <h2 class="pf-dialog__title" id="cayu-media-title">${get('media.details')}</h2>
@@ -99,9 +84,7 @@ export function mediaDetailDialog(media, views) {
                     </div>
                 </form>
             </div>
-        `, host);
-        document.addEventListener('keydown', onKey);
-        draw();
-        focusInAdmin(host.querySelector('#cayu-media-name'));
+        `;
+        return { view, focus: '#cayu-media-name' };
     });
 }

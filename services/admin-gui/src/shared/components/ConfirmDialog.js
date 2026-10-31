@@ -1,30 +1,14 @@
-import { html, render } from '../../libs/lit-html.js';
+import { html } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
-import { focusInAdmin } from '../utils/focus.js';
+import { openDialog } from './Dialog.js';
 
 /**
  * Modal yes/no question. Resolves true on confirm. Escape and the scrim cancel; focus goes to the cancel
  * button (the safe choice) and back to the opener afterwards.
  */
 export function confirmDialog({ title, text, confirmLabel, danger = false }) {
-    return new Promise((resolve) => {
-        const opener = document.activeElement;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey);
-            render(html``, host);
-            host.remove();
-            opener?.focus?.();
-            resolve(result);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                close(false);
-            }
-        };
-        document.addEventListener('keydown', onKey);
-        render(html`
+    return openDialog(({ close }) => ({
+        view: () => html`
             <div class="pf-dialog-scrim" @click="${(e) => { if (e.target === e.currentTarget) { close(false); } }}">
                 <div class="pf-dialog" role="alertdialog" aria-modal="true"
                     aria-labelledby="cayu-confirm-title" aria-describedby="cayu-confirm-text">
@@ -35,8 +19,7 @@ export function confirmDialog({ title, text, confirmLabel, danger = false }) {
                         <button class="pf-btn ${danger ? 'pf-btn--danger' : 'pf-btn--filled'}" @click="${() => close(true)}">${confirmLabel}</button>
                     </div>
                 </div>
-            </div>
-        `, host);
-        focusInAdmin(host.querySelector('[data-cancel]'));
-    });
+            </div>`,
+        focus: '[data-cancel]',
+    }), { escapeResult: false });
 }

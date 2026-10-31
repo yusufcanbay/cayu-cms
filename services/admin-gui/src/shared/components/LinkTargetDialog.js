@@ -1,5 +1,6 @@
-import { html, render } from '../../libs/lit-html.js';
+import { html } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
+import { openDialog } from './Dialog.js';
 import { focusInAdmin } from '../utils/focus.js';
 import { pageTitle } from '../utils/views.js';
 import { LINK_KINDS, formatLink, parseLink } from '../utils/linkTarget.js';
@@ -12,28 +13,12 @@ import { LINK_KINDS, formatLink, parseLink } from '../utils/linkTarget.js';
  * @param {object} options { current, pages, language, pathOf(page), removable }
  */
 export function linkTargetDialog({ current, pages, language, pathOf, removable }) {
-    return new Promise((resolve) => {
-        const opener = document.activeElement;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
+    return openDialog(({ host, close, draw }) => {
         const state = { ...parseLink(current, pages, pathOf), error: null };
         const choices = [...pages].sort((a, b) => pageTitle(a, language).localeCompare(pageTitle(b, language), language));
         if (state.kind === 'page' && !state.pageId && choices.length > 0) {
             state.pageId = choices[0].id;
         }
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey);
-            render(html``, host);
-            host.remove();
-            opener?.focus?.();
-            resolve(result);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                close(null);
-            }
-        };
-        document.addEventListener('keydown', onKey);
         const submit = (e) => {
             e.preventDefault();
             const result = formatLink(state);
@@ -53,7 +38,7 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
                 draw();
             }
         };
-        const draw = () => render(html`
+        const view = () => html`
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog cayu-link-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-link-title"
                     @submit="${submit}" novalidate>
@@ -77,7 +62,7 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
                         <button type="submit" class="pf-btn pf-btn--filled">${get('linkTarget.apply')}</button>
                     </div>
                 </form>
-            </div>`, host);
+            </div>`;
         // the field for the chosen kind: a list of the pages, or what to type with an example
         const target = () => {
             const error = state.error ? html`<span class="pf-field__error" id="cayu-link-error">${get(`linkTarget.errors.${state.error}`)}</span>` : '';
@@ -108,7 +93,6 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
                     ${error}
                 </div>`;
         };
-        draw();
-        focusInAdmin(host.querySelector('#cayu-link-target'));
+        return { view, focus: '#cayu-link-target' };
     });
 }

@@ -1,6 +1,6 @@
-import { html, render } from '../../../libs/lit-html.js';
+import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { focusInAdmin } from '../../../shared/utils/focus.js';
+import { openDialog } from '../../../shared/components/Dialog.js';
 
 /**
  * A small dialog with the fields of one list entry clicked in the page (e.g. a row of the opening hours). Changes
@@ -8,24 +8,8 @@ import { focusInAdmin } from '../../../shared/utils/focus.js';
  * the entry. Resolves 'done' or 'removed'.
  */
 export function itemDialog({ title, renderFields }) {
-    return new Promise((resolve) => {
-        const opener = document.activeElement;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey);
-            render(html``, host);
-            host.remove();
-            opener?.focus?.();
-            resolve(result);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                close('done');
-            }
-        };
-        document.addEventListener('keydown', onKey);
-        const draw = () => render(html`
+    return openDialog(({ host, close, draw }) => {
+        const view = () => html`
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-item-title"
                     @submit="${(e) => { e.preventDefault(); close('done'); }}">
@@ -37,8 +21,7 @@ export function itemDialog({ title, renderFields }) {
                         <button type="submit" class="pf-btn pf-btn--filled">${get('editor.item.done')}</button>
                     </div>
                 </form>
-            </div>`, host);
-        draw();
-        focusInAdmin(host.querySelector('input, select'));
-    });
+            </div>`;
+        return { view, focus: 'input, select' };
+    }, { escapeResult: 'done' });
 }

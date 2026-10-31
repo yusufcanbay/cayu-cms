@@ -1,6 +1,7 @@
-import { html, render } from '../../libs/lit-html.js';
+import { html } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
 import './RichTextField.js';
+import { openDialog } from './Dialog.js';
 import { focusInAdmin } from '../utils/focus.js';
 
 /*
@@ -24,23 +25,8 @@ const iconName = (name) => get(`icons.${name}`);
  * what it shows; arrow keys move through the icons, Escape cancels.
  */
 export function iconDialog({ set, current }) {
-    return new Promise((resolve) => {
-        const opener = document.activeElement;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
+    return openDialog(({ host, close, draw }) => {
         let query = '';
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey);
-            render(html``, host);
-            host.remove();
-            opener?.focus?.();
-            resolve(result);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                close(null);
-            }
-        };
         // by name, by what it is used for ("Kontakt" finds phone and mail) and by the icon's own (English) name
         const matches = (name) => {
             const q = query.trim().toLowerCase();
@@ -63,11 +49,11 @@ export function iconDialog({ set, current }) {
                 buttons[Math.max(0, Math.min(buttons.length - 1, index + step))].focus();
             }
         };
-        const draw = () => {
+        const view = () => {
             const groups = Object.entries(set.groups).map(([group, names]) => [group, names.filter(matches)])
                 .filter(([, names]) => names.length);
             const count = groups.reduce((sum, [, names]) => sum + names.length, 0);
-            render(html`
+            return html`
                 <div class="pf-dialog-scrim" @click="${(e) => { if (e.target === e.currentTarget) { close(null); } }}">
                     <div class="pf-dialog cayu-icon-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-icon-title">
                         <h2 class="pf-dialog__title" id="cayu-icon-title">${get('editor.iconChoose')}</h2>
@@ -97,18 +83,19 @@ export function iconDialog({ set, current }) {
                         </div>
                     </div>
                 </div>
-            `, host);
+            `;
         };
-        document.addEventListener('keydown', onKey);
-        draw();
         // the chosen icon when there is one (in view), else the search
-        const chosen = host.querySelector('.cayu-icon-grid .cayu-icon-choice[aria-pressed="true"]');
-        if (chosen) {
-            chosen.scrollIntoView({ block: 'center' });
-            focusInAdmin(chosen);
-        } else {
-            focusInAdmin(host.querySelector('#cayu-icon-search'));
-        }
+        const focus = () => {
+            const chosen = host.querySelector('.cayu-icon-grid .cayu-icon-choice[aria-pressed="true"]');
+            if (chosen) {
+                chosen.scrollIntoView({ block: 'center' });
+                focusInAdmin(chosen);
+            } else {
+                focusInAdmin(host.querySelector('#cayu-icon-search'));
+            }
+        };
+        return { view, focus };
     });
 }
 

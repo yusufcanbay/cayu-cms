@@ -1,9 +1,9 @@
-import { html, render } from '../../../libs/lit-html.js';
+import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { MEDIA_KINDS, loadMedia } from '../control/MediaControl.js';
 import { mediaGrid } from './MediaGrid.js';
 import { dropZone, fileDrop } from './UploadButton.js';
-import { focusInAdmin } from '../../../shared/utils/focus.js';
+import { openDialog } from '../../../shared/components/Dialog.js';
 
 /**
  * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
@@ -11,26 +11,11 @@ import { focusInAdmin } from '../../../shared/utils/focus.js';
  */
 export function pickMedia({ language, kind = 'image' }) {
     const { matches, accept } = MEDIA_KINDS[kind];
-    return new Promise((resolve) => {
-        const opener = document.activeElement;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
+    return openDialog(({ host, close, draw }) => {
         let items = [];
         let busy = false;
         let errors = [];
         let dragging = false;
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey);
-            render(html``, host);
-            host.remove();
-            opener?.focus?.();
-            resolve(result);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                close(null);
-            }
-        };
         const load = async () => {
             items = (await loadMedia()).filter(matches);
             draw();
@@ -49,7 +34,7 @@ export function pickMedia({ language, kind = 'image' }) {
             },
         });
         const drop = fileDrop((active) => { dragging = active; draw(); }, handlers);
-        const draw = () => render(html`
+        const view = () => html`
             <div class="pf-dialog-scrim">
                 <div class="pf-dialog cayu-media-picker" role="dialog" aria-modal="true" aria-labelledby="cayu-picker-title"
                     @dragenter="${drop.enter}" @dragover="${drop.over}" @dragleave="${drop.leave}" @drop="${drop.drop}">
@@ -66,10 +51,8 @@ export function pickMedia({ language, kind = 'image' }) {
                     </div>
                 </div>
             </div>
-        `, host);
-        document.addEventListener('keydown', onKey);
-        draw();
-        focusInAdmin(host.querySelector('.pf-btn--text'));
+        `;
         load();
+        return { view, focus: '.pf-btn--text' };
     });
 }
