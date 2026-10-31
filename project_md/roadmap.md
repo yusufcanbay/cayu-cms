@@ -89,6 +89,11 @@ Stand: 2026-10-24
 - [x] Website-Vorlage als ZIP herunterladen und in einem anderen CaYu hochladen (Format-Version, geprüft wie Eingabe/Upload); WordPress-Import auf derselben Seite
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
+- [ ] Konformitätsbericht Barrierefreiheit (ACR nach EN 301 549, VPAT-Vorlage „INT“): Website und Verwaltung,
+      inkl. Kapitel 11.8 (Autorenwerkzeuge: Pflicht-Alt-Text, Überschriften-Hinweis, Untertitel-Hinweis, geprüfte
+      Paletten, axe-E2E) — Nachweis für Gemeinden/Behörden in Ausschreibungen, in README und Projektseite verlinken
+- [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
+      angeboten wird; Ergebnis öffentlich verlinken
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo
 - [ ] v0.1 veröffentlichen
 
