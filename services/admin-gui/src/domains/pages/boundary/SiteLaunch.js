@@ -1,10 +1,10 @@
 import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { icon } from '../../../shared/icons.js';
 import { launchSite, loadLaunch } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-site-launch>: a website from a template is not online until its legal notice and privacy policy are filled in.
@@ -38,8 +38,7 @@ class SiteLaunch extends BaseElement {
             this._set({ busy: false, status: null });
             this.dispatchEvent(new CustomEvent('launched', { detail: result, bubbles: true }));
         } catch (err) {
-            const code = errorCode(err);
-            this._set({ busy: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+            this._set({ busy: false, error: errorText(err) });
         }
     }
 

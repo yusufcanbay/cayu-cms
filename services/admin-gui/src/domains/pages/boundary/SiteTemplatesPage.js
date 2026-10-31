@@ -1,7 +1,6 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { icon } from '../../../shared/icons.js';
 import { Router } from '../../../libs/vaadin-router.js';
@@ -9,6 +8,7 @@ import { formatDateTime } from '../../../shared/utils/dates.js';
 import './WordPressImportDialog.js';
 import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateDownloadUrl, uploadSiteTemplate, siteTemplateName, siteTemplateText, updateSiteTemplate } from '../control/PageControl.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
@@ -61,8 +61,7 @@ class SiteTemplatesPage extends BaseElement {
             this._set({ saving: false, message: get(done, { name: saved.name }) });
             await this._load();
         } catch (err) {
-            const code = errorCode(err);
-            this._set({ saving: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+            this._set({ saving: false, error: errorText(err) });
         }
     }
 
@@ -89,8 +88,7 @@ class SiteTemplatesPage extends BaseElement {
             await openSiteTemplate(template.key, backupName);
             Router.go('/admin/pages');
         } catch (err) {
-            const code = errorCode(err);
-            this._set({ saving: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+            this._set({ saving: false, error: errorText(err) });
         }
     }
 
@@ -104,8 +102,7 @@ class SiteTemplatesPage extends BaseElement {
             this._set({ uploading: false, upload: null, message: get('siteTemplates.collection.uploaded', { name: uploaded.name }) });
             await this._load();
         } catch (err) {
-            const code = errorCode(err);
-            this._set({ uploading: false, error: get(code ? `errors.${code}` : 'errors.generic') });
+            this._set({ uploading: false, error: errorText(err) });
         }
     }
 

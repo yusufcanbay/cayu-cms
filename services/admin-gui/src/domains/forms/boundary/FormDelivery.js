@@ -1,10 +1,10 @@
 import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { loadDelivery, newDeliverySecret, saveDelivery, testDelivery } from '../control/FormControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-form-delivery .formId="…">: where the answers of a form go — by mail to the recipient, or as JSON to an
@@ -45,20 +45,13 @@ class FormDelivery extends BaseElement {
         return { ...saved.auth, secret: '' };
     }
 
-    _errorText(err) {
-        const code = errorCode(err);
-        const status = err?.response?.data?.details?.status;
-        const text = code ? get(`errors.${code}`, { status }) : '';
-        return text && !text.startsWith('[') ? text : get('errors.generic');
-    }
-
     async _run(action, done) {
         this._set({ busy: true, message: null, error: null });
         try {
             const result = await action();
             this._set({ busy: false, ...done(result) });
         } catch (err) {
-            this._set({ busy: false, error: this._errorText(err) });
+            this._set({ busy: false, error: errorText(err) });
         }
     }
 

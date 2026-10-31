@@ -6,6 +6,7 @@ import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
 import { deleteMedia, isImage, isVideo, mediaUrl, updateMedia } from '../control/MediaControl.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 function viewLabel(view) {
     const language = baseLanguage(view).toUpperCase();
@@ -33,7 +34,7 @@ export function mediaDetailDialog(media, views) {
                 close('saved');
             } catch (err) {
                 saving = false;
-                error = get(errorCode(err) ? `errors.${errorCode(err)}` : 'errors.generic');
+                error = errorText(err);
                 draw();
             }
         };

@@ -1,12 +1,12 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { loadIcons, loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { addEntry, canIndent, canMove, forSaving, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 const MENUS = ['MAIN', 'FOOTER'];
 
@@ -65,9 +65,7 @@ class MenuPage extends BaseElement {
             this.state.dirty[menu] = false;
             this._set({ message: get('menu.saved', { menu: get(`menu.${menu}`) }) });
         } catch (err) {
-            const code = errorCode(err);
-            const text = code ? get(`errors.${code}`) : get('errors.invalidInput');
-            this._set({ error: text.startsWith('[') ? get('errors.invalidInput') : text });
+            this._set({ error: errorText(err, 'errors.invalidInput') });
         }
     }
 

@@ -3,7 +3,6 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { isAdmin } from '../../../shared/session.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../../shared/utils/views.js';
 import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
@@ -11,6 +10,7 @@ import './NewPageDialog.js';
 import './SiteTemplates.js';
 import './SiteLaunch.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * Page list: all pages and posts with their language views, status and actions.
@@ -42,8 +42,7 @@ class PagesPage extends BaseElement {
             this._set({ message: get(successKey, { title: this._title(page) }) });
             await this._load();
         } catch (err) {
-            const code = errorCode(err);
-            this._set({ error: get(code ? `errors.${code}` : 'errors.generic') });
+            this._set({ error: errorText(err) });
         }
     }
 

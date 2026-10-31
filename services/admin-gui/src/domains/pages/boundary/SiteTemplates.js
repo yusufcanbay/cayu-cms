@@ -1,11 +1,11 @@
 import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { icon } from '../../../shared/icons.js';
 import { applySiteTemplate, loadSiteTemplates, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-site-templates>: on an empty website, "Where would you like to start?" — a whole website per trade (practice,
@@ -53,9 +53,7 @@ class SiteTemplates extends BaseElement {
             this._set({ busy: false, available: false, chosen: null });
             this.dispatchEvent(new CustomEvent('applied', { detail: applied, bubbles: true }));
         } catch (err) {
-            const code = errorCode(err);
-            const text = code ? get(`errors.${code}`) : '';
-            this._set({ busy: false, error: text && !text.startsWith('[') ? text : get('siteTemplates.invalid') });
+            this._set({ busy: false, error: errorText(err, 'siteTemplates.invalid') });
         }
     }
 

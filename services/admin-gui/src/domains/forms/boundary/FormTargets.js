@@ -1,11 +1,11 @@
 import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { createTarget, deleteTarget, loadTargets, newTargetSecret, saveTarget, testTarget } from '../control/FormControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-form-targets .formId="…">: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
@@ -46,20 +46,13 @@ class FormTargets extends BaseElement {
             kind: target?.webhookUrl ? 'webhook' : 'mail', auth: { ...target?.auth, secret: '' } };
     }
 
-    _errorText(err) {
-        const code = errorCode(err);
-        const status = err?.response?.data?.details?.status;
-        const text = code ? get(`errors.${code}`, { status }) : '';
-        return text && !text.startsWith('[') ? text : get('forms.targets.invalid');
-    }
-
     async _run(key, action, done) {
         this._set({ busy: key, message: null, error: null });
         try {
             const result = await action();
             this._set({ busy: null, ...done(result) });
         } catch (err) {
-            this._set({ busy: null, error: this._errorText(err) });
+            this._set({ busy: null, error: errorText(err, 'forms.targets.invalid') });
         }
     }
 

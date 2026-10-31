@@ -1,8 +1,8 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { ALL_ACCEPT, maxUploadBytes, uploadMedia } from '../control/MediaControl.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * Uploads files one after the other; reports with onDone(uploaded, errors). Used by the button and by drag & drop.
@@ -19,9 +19,8 @@ export async function uploadFiles(files, { onStart, onDone }) {
         try {
             uploaded.push(await uploadMedia(file));
         } catch (err) {
-            const code = errorCode(err);
-            const text = code ? get(`errors.${code}`) : get('errors.generic');
-            errors.push(`${file.name}: ${text.startsWith('[') ? get('errors.generic') : text}`);
+            const text = errorText(err);
+            errors.push(`${file.name}: ${text}`);
         }
     }
     onDone(uploaded, errors);

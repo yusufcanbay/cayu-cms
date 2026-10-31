@@ -1,9 +1,9 @@
 import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { loadMail, resetMail, saveMail, testMail } from '../control/SettingsControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /** The usual port of each kind of encryption — chosen along when the port was the other usual one. */
 const PORTS = { starttls: 587, tls: 465 };
@@ -40,12 +40,6 @@ class MailSettings extends BaseElement {
             from: form.from.trim(), password: password === '' ? null : password };
     }
 
-    _errorText(err) {
-        const code = errorCode(err);
-        const text = code ? get(`errors.${code}`) : '';
-        return text && !text.startsWith('[') ? text : get('settings.mail.invalid');
-    }
-
     async _save(e) {
         e.preventDefault();
         this._set({ busy: true, message: null, error: null });
@@ -53,7 +47,7 @@ class MailSettings extends BaseElement {
             const saved = await saveMail(this._typed());
             this._set({ busy: false, saved, form: { ...saved }, password: '', message: get('settings.mail.saved') });
         } catch (err) {
-            this._set({ busy: false, error: this._errorText(err) });
+            this._set({ busy: false, error: errorText(err, 'settings.mail.invalid') });
         }
     }
 
@@ -68,7 +62,7 @@ class MailSettings extends BaseElement {
             const result = await testMail({ settings: this._typed(), to: this.state.to.trim() });
             this._set({ busy: false, message: get(result.testMode ? 'settings.mail.testedInTestMode' : 'settings.mail.tested', { to: this.state.to.trim() }) });
         } catch (err) {
-            this._set({ busy: false, error: this._errorText(err) });
+            this._set({ busy: false, error: errorText(err, 'settings.mail.invalid') });
         }
     }
 
@@ -78,7 +72,7 @@ class MailSettings extends BaseElement {
             const saved = await resetMail();
             this._set({ busy: false, saved, form: { ...saved }, password: '', message: get('settings.mail.resetDone') });
         } catch (err) {
-            this._set({ busy: false, error: this._errorText(err) });
+            this._set({ busy: false, error: errorText(err, 'settings.mail.invalid') });
         }
     }
 

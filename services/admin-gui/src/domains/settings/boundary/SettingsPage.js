@@ -2,12 +2,12 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { languageName, pageTitle } from '../../../shared/utils/views.js';
 import { loadPages } from '../../pages/control/PageControl.js';
 import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '../control/SettingsControl.js';
 import './MailSettings.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * Website settings: name, languages (default, further ones, easy language) and home page — and, apart from them, the
@@ -65,9 +65,7 @@ class SettingsPage extends BaseElement {
             await saveHomePage(form.homePageId || null);
             this._set({ saving: false, message: get('settings.saved') });
         } catch (err) {
-            const code = errorCode(err);
-            const text = code ? get(`errors.${code}`) : get('errors.generic');
-            this._set({ saving: false, error: text.startsWith('[') ? get('errors.generic') : text });
+            this._set({ saving: false, error: errorText(err) });
         }
     }
 

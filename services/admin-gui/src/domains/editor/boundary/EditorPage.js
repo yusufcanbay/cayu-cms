@@ -3,7 +3,6 @@ import { Router } from '../../../libs/vaadin-router.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle, pageViews, publicPath } from '../../../shared/utils/views.js';
@@ -28,6 +27,7 @@ import { loadDesign, loadHomePage, saveDesign, saveSite } from '../../settings/c
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -138,7 +138,7 @@ class EditorPage extends BaseElement {
                 }
             } catch (err) {
                 this._dirty = true;
-                this._set({ status: 'error', error: this._errorText(err) });
+                this._set({ status: 'error', error: errorText(err) });
             }
         });
         return this._saving;
@@ -150,15 +150,6 @@ class EditorPage extends BaseElement {
         if (this.state.status !== 'error') {
             await this._refreshPreview();
         }
-    }
-
-    _errorText(err) {
-        const code = errorCode(err);
-        if (!code) {
-            return get('errors.generic');
-        }
-        const text = get(`errors.${code}`);
-        return text.startsWith('[') ? get('errors.generic') : text;
     }
 
     // ── Preview ───────────────────────────────────────────────────────────────
@@ -244,7 +235,7 @@ class EditorPage extends BaseElement {
                 const saved = await saveSite({ ...this.state.site, name });
                 this._set({ site: saved, error: null });
             } catch (err) {
-                this._set({ error: this._errorText(err) });
+                this._set({ error: errorText(err) });
             }
         }, 600);
     }
@@ -259,7 +250,7 @@ class EditorPage extends BaseElement {
                 const saved = await saveSite({ ...this.state.site, footerText });
                 this._set({ site: saved, error: null });
             } catch (err) {
-                this._set({ error: this._errorText(err) });
+                this._set({ error: errorText(err) });
             }
         }, 600);
     }
@@ -275,7 +266,7 @@ class EditorPage extends BaseElement {
             await saveDesign({ ...design, logoId: mediaId });
             await this._refreshPreview();
         } catch (err) {
-            this._set({ error: this._errorText(err) });
+            this._set({ error: errorText(err) });
         }
     }
 
@@ -392,7 +383,7 @@ class EditorPage extends BaseElement {
                 await saveMenu(menu, forSaving(menu, edit.items));
                 this._set({ error: null });
             } catch (err) {
-                this._set({ error: this._errorText(err) });
+                this._set({ error: errorText(err) });
             }
         }, 600);
     }
@@ -406,7 +397,7 @@ class EditorPage extends BaseElement {
             this._set(removed ? { panel: null, menuEdit: null, error: null } : { error: null });
             await this._refreshPreview();
         } catch (err) {
-            this._set({ error: this._errorText(err) });
+            this._set({ error: errorText(err) });
             await this._openMenuEntry(menu);
         }
     }
@@ -441,7 +432,7 @@ class EditorPage extends BaseElement {
                 this.frameEditor?.focusMenuMove(at, step);
             }
         } catch (err) {
-            this._set({ error: this._errorText(err) });
+            this._set({ error: errorText(err) });
         }
     }
 
@@ -572,7 +563,7 @@ class EditorPage extends BaseElement {
         try {
             this._set({ revisions: await loadRevisions(this.state.page.id) });
         } catch (err) {
-            this._set({ error: this._errorText(err) });
+            this._set({ error: errorText(err) });
         }
     }
 
@@ -610,7 +601,7 @@ class EditorPage extends BaseElement {
             await this._loadRevisions();
             await this._refreshPreview();
         } catch (err) {
-            this._set({ error: this._errorText(err), message: null });
+            this._set({ error: errorText(err), message: null });
         }
     }
 
@@ -642,7 +633,7 @@ class EditorPage extends BaseElement {
             await savePageTemplate(name.trim(), page.id);
             this._set({ error: null, message: get('editor.templateSaved', { name: name.trim() }) });
         } catch (err) {
-            this._set({ error: this._errorText(err), message: null });
+            this._set({ error: errorText(err), message: null });
         }
     }
 
@@ -666,7 +657,7 @@ class EditorPage extends BaseElement {
             await this._saveAndRefresh();
             this.triggerViewUpdate();
         } catch (err) {
-            this._set({ error: this._errorText(err), message: null });
+            this._set({ error: errorText(err), message: null });
         }
     }
 
@@ -744,7 +735,7 @@ class EditorPage extends BaseElement {
                 error: null,
             });
         } catch (err) {
-            this._set({ error: this._errorText(err), message: null });
+            this._set({ error: errorText(err), message: null });
         }
     }
 

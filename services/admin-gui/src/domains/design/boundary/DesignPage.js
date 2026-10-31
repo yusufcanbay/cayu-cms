@@ -1,13 +1,13 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { SITE_COLORS, markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 import { pageOfLink } from '../control/PreviewLinks.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
@@ -162,9 +162,7 @@ class DesignPage extends BaseElement {
             this._set({ saving: false, design, message: get('design.saved') });
             await this._refreshPreview();
         } catch (err) {
-            const code = errorCode(err);
-            const text = code ? get(`errors.${code}`) : get('errors.generic');
-            this._set({ saving: false, error: text.startsWith('[') ? get('errors.generic') : text });
+            this._set({ saving: false, error: errorText(err) });
         }
     }
 

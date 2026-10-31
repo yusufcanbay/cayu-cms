@@ -2,9 +2,10 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { errorCode, get as apiGet, post, put, remove } from '../../../shared/services/Action.js';
+import { get as apiGet, post, put, remove } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 const ROLES = ['ADMIN', 'EDITOR'];
 
@@ -40,7 +41,7 @@ class UsersPage extends BaseElement {
             this._set({ link: this._linkFor(data.inviteToken, data.user.name), error: null, message: null });
             await this._load();
         } catch (err) {
-            this._set({ error: this._error(err) });
+            this._set({ error: errorText(err) });
         }
     }
 
@@ -54,7 +55,7 @@ class UsersPage extends BaseElement {
             await put(`/api/admin/users/${user.id}`, { name: user.name, role });
             this._set({ message: get('users.roleChanged', { name: user.name }), error: null });
         } catch (err) {
-            this._set({ error: this._error(err) });
+            this._set({ error: errorText(err) });
         }
         await this._load();
     }
@@ -69,7 +70,7 @@ class UsersPage extends BaseElement {
             this._set({ message: get('users.removed', { name: user.name }), error: null, link: null });
             await this._load();
         } catch (err) {
-            this._set({ error: this._error(err) });
+            this._set({ error: errorText(err) });
         }
     }
 
@@ -78,11 +79,6 @@ class UsersPage extends BaseElement {
         this._set({ message: get('users.copied') });
     }
 
-    _error(err) {
-        const code = errorCode(err);
-        const text = code ? get(`errors.${code}`) : get('errors.generic');
-        return text.startsWith('[') ? get('errors.generic') : text;
-    }
 
     view() {
         const { loading, users, link, message, error } = this.state;

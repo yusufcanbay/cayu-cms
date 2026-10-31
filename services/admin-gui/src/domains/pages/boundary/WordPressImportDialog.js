@@ -1,9 +1,9 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
 import { importWordPress } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 
 /**
  * "Aus WordPress importieren": the export file (WordPress → Tools → Export) is uploaded, the server takes pages,
@@ -52,9 +52,7 @@ class WordPressImportDialog extends BaseElement {
             this._set({ running: false, report });
             this.querySelector('#cayu-import-heading')?.focus();
         } catch (err) {
-            const code = errorCode(err);
-            const text = code ? get(`errors.${code}`) : '';
-            this._set({ running: false, error: !text || text.startsWith('[') ? get('errors.generic') : text });
+            this._set({ running: false, error: errorText(err) });
         }
     }
 
