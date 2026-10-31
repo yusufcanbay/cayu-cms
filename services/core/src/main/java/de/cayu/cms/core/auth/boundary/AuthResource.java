@@ -2,7 +2,6 @@ package de.cayu.cms.core.auth.boundary;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
-import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
 import de.cayu.cms.core.auth.control.SetupCode;
@@ -53,9 +52,6 @@ public class AuthResource {
 
     @Inject
     SetupCode setupCode;
-
-    @Inject
-    AppUserRepository appUserRepository;
 
     @Inject
     WebAuthnCredentialRepository credentialRepository;

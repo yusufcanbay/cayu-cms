@@ -235,7 +235,7 @@ public class SiteTemplateExport {
         if (!refs.usedImages.isEmpty()) {
             template.put("photo", this.fileOf(refs.usedImages.getFirst(), refs));
         }
-        final Map<String, String> basics = this.basics(website, pages, language);
+        final Map<String, String> basics = this.basics(website, pages);
         final JsonNode withPlaceholders = this.withPlaceholders(template, basics);
         final JsonNode example = this.objectMapper.valueToTree(basics);
         ((ObjectNode) withPlaceholders).set("example", example);
@@ -506,7 +506,7 @@ public class SiteTemplateExport {
      * Name, address, phone and mail of the website: its name, and the first contact box of its pages (in the order
      * of the template).
      */
-    private Map<String, String> basics(final Website website, final List<Page> pages, final String language) {
+    private Map<String, String> basics(final Website website, final List<Page> pages) {
         final Map<String, String> basics = new LinkedHashMap<>();
         basics.put(TemplateContent.BASICS.get(0), website.site().name());
         final List<String> fields = List.of("street", "postalCode", "city", "phone", "email");

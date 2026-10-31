@@ -1,7 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
 import io.quarkus.logging.Log;
-import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
 import io.quarkus.security.webauthn.WebAuthnUserProvider;

@@ -27,7 +27,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -426,9 +425,5 @@ public final class MediaProcessor {
                 .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
                 .replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
         return safe.isEmpty() ? "datei" : safe.substring(0, Math.min(safe.length(), 80)).replaceAll("-+$", "");
-    }
-
-    static List<Integer> widths() {
-        return Arrays.stream(WIDTHS).boxed().toList();
     }
 }
