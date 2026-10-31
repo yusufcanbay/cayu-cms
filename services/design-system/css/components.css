@@ -226,9 +226,14 @@ img, svg { display: block; max-width: 100%; }
     margin-inline-start: var(--pf-space-1);
 }
 
-.pf-field__hint {
+/* hint below a field, a heading or a choice — small: in dense lists and dialogs */
+.pf-hint {
     font: var(--md-sys-typescale-body-medium);
     color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-hint--small {
+    font: var(--md-sys-typescale-body-small);
 }
 
 .pf-field__error {
@@ -575,23 +580,10 @@ img, svg { display: block; max-width: 100%; }
     font: var(--md-sys-typescale-body-large);
 }
 
-.pf-banner--error {
-    --_container: var(--md-sys-color-error-container);
-    --_content: var(--md-sys-color-on-error-container);
-}
-
-.pf-banner--warning {
-    --_container: var(--pf-sys-color-warning-container);
-    --_content: var(--pf-sys-color-on-warning-container);
-}
-
-.pf-banner--success {
-    --_container: var(--pf-sys-color-success-container);
-    --_content: var(--pf-sys-color-on-success-container);
-}
-
 .pf-banner--action { align-items: center; }
 .pf-banner__text { flex: 1; }
+
+/* --success, --warning, --error: shared with the badge, see there */
 
 .pf-banner--info {
     --_container: var(--md-sys-color-secondary-container);
@@ -845,16 +837,20 @@ img, svg { display: block; max-width: 100%; }
     --_content: var(--md-sys-color-on-primary-container);
 }
 
+/* status colours of banner and badge: the same pairs for both */
+.pf-banner--success,
 .pf-badge--success {
     --_container: var(--pf-sys-color-success-container);
     --_content: var(--pf-sys-color-on-success-container);
 }
 
+.pf-banner--warning,
 .pf-badge--warning {
     --_container: var(--pf-sys-color-warning-container);
     --_content: var(--pf-sys-color-on-warning-container);
 }
 
+.pf-banner--error,
 .pf-badge--error {
     --_container: var(--md-sys-color-error-container);
     --_content: var(--md-sys-color-on-error-container);

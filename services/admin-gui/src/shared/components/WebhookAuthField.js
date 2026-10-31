@@ -49,7 +49,7 @@ class WebhookAuthField extends HTMLElement {
                         @change="${(e) => this._change('kind', e.target.value)}">
                         ${KINDS.map(option => html`<option value="${option}" ?selected="${option === kind}">${get(`forms.auth.kinds.${option}`)}</option>`)}
                     </select>
-                    <span class="pf-label__hint" id="${id}-kind-hint">${get(`forms.auth.hints.${kind}`)}</span>
+                    <span class="pf-hint pf-hint--small" id="${id}-kind-hint">${get(`forms.auth.hints.${kind}`)}</span>
                 </div>
                 ${kind === 'header' ? html`
                     <div class="pf-label">
@@ -69,7 +69,7 @@ class WebhookAuthField extends HTMLElement {
                         <input id="${id}-secret" class="pf-input" type="password" maxlength="2000" autocomplete="new-password"
                             ?required="${!secretSet}" aria-describedby="${id}-secret-hint"
                             .value="${secret ?? ''}" @input="${(e) => this._change('secret', e.target.value)}">
-                        <span class="pf-label__hint" id="${id}-secret-hint">${get(secretSet ? 'forms.auth.secretKept' : 'forms.auth.secretSealed')}</span>
+                        <span class="pf-hint pf-hint--small" id="${id}-secret-hint">${get(secretSet ? 'forms.auth.secretKept' : 'forms.auth.secretSealed')}</span>
                     </div>` : nothing}
             </div>`, this);
     }

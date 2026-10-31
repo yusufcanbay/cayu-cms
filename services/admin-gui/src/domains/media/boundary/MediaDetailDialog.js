@@ -84,7 +84,7 @@ export function mediaDetailDialog(media, views) {
                             .value="${media.fileName.replace(/\.[a-z0-9]+$/, '')}">
                     </div>
                     ${isImage(media) ? html`
-                        <p class="pf-field__hint" id="cayu-alt-hint">${get('media.altHint')}</p>
+                        <p class="pf-hint" id="cayu-alt-hint">${get('media.altHint')}</p>
                         ${views.map(view => html`
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-alt-${view}">${get('media.altFor', { view: viewLabel(view) })}</label>

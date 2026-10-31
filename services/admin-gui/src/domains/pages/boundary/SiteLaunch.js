@@ -55,7 +55,7 @@ class SiteLaunch extends HTMLElement {
         render(html`
             <section class="pf-card pf-section cayu-site-launch" aria-labelledby="cayu-launch-title">
                 <h2 class="pf-section__title" id="cayu-launch-title">${get('siteLaunch.title')}</h2>
-                <p class="pf-section__subtitle">${get('siteLaunch.hint')}</p>
+                <p class="pf-hint">${get('siteLaunch.hint')}</p>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                 <ul class="cayu-site-launch__list" role="list">
                     ${status.legal.map(page => html`

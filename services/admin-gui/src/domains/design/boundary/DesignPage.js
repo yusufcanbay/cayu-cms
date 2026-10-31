@@ -247,13 +247,13 @@ class DesignPage extends BaseElement {
                                     <span class="cayu-theme-sketch__bar"></span><span class="cayu-theme-sketch__card"></span>
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.themes.${theme}.name`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.themes.${theme}.description`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.themes.${theme}.description`)}</span>`)}
                         </div>
                     </fieldset>
 
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.color')}</legend>
-                        <p class="pf-field__hint">${get('design.colorHint')}</p>
+                        <p class="pf-hint">${get('design.colorHint')}</p>
                         <div class="cayu-swatches">
                             ${colors.map(color => html`
                                 <label class="cayu-swatch ${color === design.color ? 'cayu-swatch--selected' : ''}" title="${get(`colors.${color}`)}">
@@ -268,7 +268,7 @@ class DesignPage extends BaseElement {
 
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.scheme')}</legend>
-                        <p class="pf-field__hint">${get('design.schemeHint')}</p>
+                        <p class="pf-hint">${get('design.schemeHint')}</p>
                         <div class="cayu-choices">
                             ${this._radios('scheme', SCHEMES, design.scheme ?? 'calm', (scheme) => html`
                                 <span class="cayu-scheme-sketch cayu-scheme--${design.color}-${scheme}" aria-hidden="true"
@@ -276,13 +276,13 @@ class DesignPage extends BaseElement {
                                     <span></span><span></span><span></span>
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.schemes.${scheme}.name`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.schemes.${scheme}.description`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.schemes.${scheme}.description`)}</span>`)}
                         </div>
                     </fieldset>
 
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.accent')}</legend>
-                        <p class="pf-field__hint">${get('design.accentHint')}</p>
+                        <p class="pf-hint">${get('design.accentHint')}</p>
                         <div class="cayu-swatches">
                             <label class="cayu-swatch ${design.accentColor ? '' : 'cayu-swatch--selected'}">
                                 <input class="pf-visually-hidden" type="radio" name="accent" value="" .checked="${!design.accentColor}"
@@ -306,7 +306,7 @@ class DesignPage extends BaseElement {
                         <div class="cayu-choices">
                             ${this._radios('background', BACKGROUNDS, design.background ?? 'tinted', (background) => html`
                                 <span class="cayu-choice__label">${get(`design.backgrounds.${background}.name`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.backgrounds.${background}.description`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.backgrounds.${background}.description`)}</span>`)}
                         </div>
                     </fieldset>
 
@@ -318,7 +318,7 @@ class DesignPage extends BaseElement {
                                     <span class="cayu-nav-sketch__bar"></span><span class="cayu-nav-sketch__body"></span>
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.nav.${nav}`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.navHint.${nav}`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.navHint.${nav}`)}</span>`)}
                         </div>
                         <label class="pf-checkbox">
                             <input class="pf-checkbox__input" type="checkbox" .checked="${design.stickyHeader}"
@@ -326,7 +326,7 @@ class DesignPage extends BaseElement {
                             <span class="pf-checkbox__box" aria-hidden="true"></span>
                             <span class="pf-checkbox__label">${get('design.stickyHeader')}</span>
                         </label>
-                        <span class="pf-field__hint" id="cayu-design-sticky-hint">${get('design.stickyHeaderHint')}</span>
+                        <span class="pf-hint" id="cayu-design-sticky-hint">${get('design.stickyHeaderHint')}</span>
                     </fieldset>
 
                     <fieldset class="cayu-design__group">
@@ -337,7 +337,7 @@ class DesignPage extends BaseElement {
                                     <span></span><span></span><span></span>
                                 </span>
                                 <span class="cayu-choice__label">${get(`design.footers.${footer}.name`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.footers.${footer}.description`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.footers.${footer}.description`)}</span>`)}
                         </div>
                     </fieldset>
 
@@ -356,7 +356,7 @@ class DesignPage extends BaseElement {
                             ${this._radios('portraits', PORTRAITS, design.portraits ?? 'theme', (portraits) => html`
                                 <span class="cayu-portrait-sketch cayu-portrait-sketch--${portraits}" aria-hidden="true"></span>
                                 <span class="cayu-choice__label">${get(`design.portraitOptions.${portraits}.name`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.portraitOptions.${portraits}.description`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.portraitOptions.${portraits}.description`)}</span>`)}
                         </div>
                     </fieldset>
 
@@ -366,7 +366,7 @@ class DesignPage extends BaseElement {
                             ${this._radios('font', FONTS, design.font, (font) => html`
                                 <span class="cayu-font-sketch cayu-font-sketch--${font}" aria-hidden="true">Aa</span>
                                 <span class="cayu-choice__label">${get(`design.fontOptions.${font}`)}</span>
-                                <span class="cayu-choice__hint">${get(`design.fontHints.${font}`)}</span>`)}
+                                <span class="pf-hint pf-hint--small">${get(`design.fontHints.${font}`)}</span>`)}
                         </div>
                     </fieldset>
 

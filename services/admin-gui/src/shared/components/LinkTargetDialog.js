@@ -101,7 +101,7 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
             return html`
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-link-target">${get(`linkTarget.labels.${state.kind}`)}</label>
-                    <span class="pf-field__hint" id="cayu-link-hint">${get(`linkTarget.hints.${state.kind}`)}</span>
+                    <span class="pf-hint" id="cayu-link-hint">${get(`linkTarget.hints.${state.kind}`)}</span>
                     <input class="pf-input" id="cayu-link-target" type="${types[state.kind]}" autocomplete="off" .value="${state.text}"
                         aria-invalid="${state.error ? 'true' : 'false'}" aria-describedby="${described}"
                         @input="${(e) => { state.text = e.target.value; }}">

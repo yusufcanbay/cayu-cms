@@ -135,7 +135,7 @@ class MenuPage extends BaseElement {
                         </div>` : html`
                         <div class="pf-field">
                             <label class="pf-field__label" for="${id}-url">${get('menu.link')}</label>
-                            <span class="pf-field__hint" id="${id}-url-hint">${get('fieldHints.url')}</span>
+                            <span class="pf-hint" id="${id}-url-hint">${get('fieldHints.url')}</span>
                             <input class="pf-input" id="${id}-url" inputmode="url" aria-describedby="${id}-url-hint" .value="${item.url ?? ''}"
                                 @input="${(e) => this._change(menu, () => { item.url = e.target.value; })}">
                         </div>`}
@@ -162,7 +162,7 @@ class MenuPage extends BaseElement {
                         <span class="pf-checkbox__box" aria-hidden="true"></span>
                         <span class="pf-checkbox__label">${get('menu.button')}</span>
                     </label>
-                    <span class="pf-field__hint" id="${id}-button-hint">${get('menu.buttonHint')}</span>` : ''}
+                    <span class="pf-hint" id="${id}-button-hint">${get('menu.buttonHint')}</span>` : ''}
                 ${menu === 'MAIN' && !item.sub ? html`
                     <button type="button" class="pf-btn pf-btn--text pf-btn--small cayu-menu__add-sub"
                         @click="${() => this._addSub(index)}">+ ${get('menu.addSubTo', { main: this._entryName(item) })}</button>` : ''}
@@ -183,10 +183,10 @@ class MenuPage extends BaseElement {
                 <div class="pf-section__header">
                     <div class="pf-section__heading">
                         <h2 class="pf-section__title" id="cayu-menu-${menu}">${get(`menu.${menu}`)}</h2>
-                        <p class="pf-section__subtitle">${get(`menu.${menu}Hint`)}</p>
+                        <p class="pf-hint">${get(`menu.${menu}Hint`)}</p>
                     </div>
                 </div>
-                ${items.length === 0 ? html`<p class="pf-field__hint">${get('menu.empty')}</p>` : ''}
+                ${items.length === 0 ? html`<p class="pf-hint">${get('menu.empty')}</p>` : ''}
                 <ol class="cayu-menu__list" role="list">
                     ${items.map((item, index) => this._item(menu, item, index))}
                 </ol>

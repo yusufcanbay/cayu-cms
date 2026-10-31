@@ -65,14 +65,14 @@ class WordPressImportDialog extends BaseElement {
     _report(report) {
         return html`
             <p>${get('import.done', { pages: report.pages, posts: report.posts, media: report.media })}</p>
-            ${report.skipped ? html`<p class="pf-field__hint">${get('import.skipped', { count: report.skipped })}</p>` : ''}
+            ${report.skipped ? html`<p class="pf-hint">${get('import.skipped', { count: report.skipped })}</p>` : ''}
             ${report.warnings.length ? html`
                 <h3 class="cayu-import__subtitle" id="cayu-import-warnings">${get('import.warnings', { count: report.warnings.length })}</h3>
                 <!-- scrolls when long: focusable, so it can be scrolled with the keyboard -->
                 <ul class="cayu-import__warnings" tabindex="0" aria-labelledby="cayu-import-warnings">
                     ${report.warnings.map(warning => html`<li>${warning}</li>`)}
                 </ul>` : ''}
-            <p class="pf-field__hint">${get('import.next')}</p>`;
+            <p class="pf-hint">${get('import.next')}</p>`;
     }
 
     view() {
@@ -88,7 +88,7 @@ class WordPressImportDialog extends BaseElement {
                             <p>${get('import.intro')}</p>
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-import-file">${get('import.file')}</label>
-                                <span class="pf-field__hint" id="cayu-import-file-hint">${get('import.fileHint')}</span>
+                                <span class="pf-hint" id="cayu-import-file-hint">${get('import.fileHint')}</span>
                                 <input class="pf-input" id="cayu-import-file" type="file" accept=".xml,text/xml,application/xml" required
                                     aria-describedby="cayu-import-file-hint" ?disabled="${running}"
                                     @change="${(e) => this._set({ file: e.target.files[0] ?? null, error: null })}">

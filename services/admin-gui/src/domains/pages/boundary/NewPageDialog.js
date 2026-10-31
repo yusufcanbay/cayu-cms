@@ -155,7 +155,7 @@ class NewPageDialog extends BaseElement {
                         </div>
                         <div class="pf-field ${slugError ? 'pf-field--error' : ''}">
                             <label class="pf-field__label" for="cayu-new-slug">${get('pages.new.address')}</label>
-                            <span class="pf-field__hint" id="cayu-new-slug-hint">${get('pages.new.addressHint', { prefix })}</span>
+                            <span class="pf-hint" id="cayu-new-slug-hint">${get('pages.new.addressHint', { prefix })}</span>
                             <input class="pf-input" id="cayu-new-slug" required maxlength="200" autocomplete="off"
                                 aria-describedby="cayu-new-slug-hint ${slugError ? 'cayu-new-slug-error' : ''}"
                                 aria-invalid="${slugError ? 'true' : 'false'}"
@@ -176,7 +176,7 @@ class NewPageDialog extends BaseElement {
                                         ${own.map(t => html`<option value="${t.id}" ?selected="${t.id === template}">${t.name}</option>`)}
                                     </optgroup>` : ''}
                             </select>
-                            <span class="pf-field__hint" id="cayu-new-template-hint">${description}</span>
+                            <span class="pf-hint" id="cayu-new-template-hint">${description}</span>
                             ${chosen && !chosen.builtIn ? html`
                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small"
                                     @click="${() => this._deleteTemplate(chosen)}">${get('pages.templates.delete')}</button>` : ''}

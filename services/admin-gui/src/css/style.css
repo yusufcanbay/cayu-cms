@@ -30,7 +30,6 @@ body { background: var(--md-sys-color-surface-container-low); }
     overflow: auto;
 }
 
-
 /* ── Navigation drawer ────────────────────────────────────────────────────── */
 
 cayu-sidebar {
@@ -162,7 +161,6 @@ cayu-sidebar {
     padding: var(--pf-space-3) var(--pf-space-6) 0;
 }
 
-
 .pf-topbar__actions {
     display: flex;
     align-items: center;
@@ -181,13 +179,6 @@ cayu-sidebar {
 }
 
 .pf-page--narrow > * { max-width: 840px; }
-
-.pf-page__back {
-    display: flex;
-    align-items: center;
-    gap: var(--pf-space-3);
-    margin: 0 0 calc(-1 * var(--pf-space-4)) calc(-1 * var(--pf-space-3));
-}
 
 .pf-page__header {
     display: flex;
@@ -235,8 +226,6 @@ cayu-sidebar {
     padding: var(--pf-space-12);
 }
 
-.pf-loading--compact { padding: var(--pf-space-4); }
-
 /* ── Section card (title, content, actions) ───────────────────────────────── */
 
 .pf-section {
@@ -250,23 +239,6 @@ cayu-sidebar {
     display: flex;
     align-items: center;
     gap: var(--pf-space-4);
-}
-
-.pf-section__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    border-radius: var(--md-sys-shape-corner-large);
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-}
-
-.pf-section__icon--success {
-    background: var(--pf-sys-color-success-container);
-    color: var(--pf-sys-color-on-success-container);
 }
 
 .pf-section__heading {
@@ -285,11 +257,6 @@ cayu-sidebar {
     color: var(--md-sys-color-on-surface);
 }
 
-.pf-section__subtitle {
-    font: var(--md-sys-typescale-body-medium);
-    color: var(--md-sys-color-on-surface-variant);
-}
-
 .pf-section__actions {
     display: flex;
     justify-content: flex-end;
@@ -298,18 +265,9 @@ cayu-sidebar {
     gap: var(--pf-space-2);
 }
 
-/* List inside a section card runs edge to edge */
-.pf-section > .pf-list { margin: 0 calc(-1 * var(--pf-space-6)); }
-.pf-section > .pf-list .pf-list-item { padding-inline: var(--pf-space-6); }
-
 /* ── Tables (page list) ─────────────────────────────────────────────── */
 
 .pf-table-card { overflow: hidden; }
-
-.pf-table-toolbar {
-    padding: var(--pf-space-4);
-    border-bottom: var(--pf-border);
-}
 
 .pf-table-wrap { overflow-x: auto; }
 
@@ -329,15 +287,6 @@ cayu-sidebar {
     user-select: none;
 }
 
-.pf-table-th--sortable { cursor: pointer; }
-.pf-table-th--sortable:hover { color: var(--md-sys-color-on-surface); }
-
-.pf-th-inner {
-    display: flex;
-    align-items: center;
-    gap: var(--pf-space-1);
-}
-
 .pf-table td {
     height: 56px;
     padding: 0 var(--pf-space-4);
@@ -348,17 +297,6 @@ cayu-sidebar {
 
 .pf-table tbody tr:last-child td { border-bottom: none; }
 
-.pf-table-row {
-    cursor: pointer;
-    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
-}
-
-.pf-table-row:hover {
-    background: var(--pf-state-hover);
-}
-
-.pf-table-row td:last-child { color: var(--md-sys-color-on-surface-variant); }
-
 .pf-table .pf-table-center {
     height: auto;
     padding: var(--pf-space-10);
@@ -367,19 +305,6 @@ cayu-sidebar {
 }
 
 .pf-table-center .pf-spinner { margin: 0 auto; }
-
-.pf-table-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--pf-space-2);
-    padding: var(--pf-space-2) var(--pf-space-4);
-    border-top: var(--pf-border);
-    font: var(--md-sys-typescale-body-small);
-    color: var(--md-sys-color-on-surface-variant);
-}
-
 
 /* ── Page list ────────────────────────────────────────────────────────────── */
 
@@ -683,18 +608,8 @@ cayu-sidebar {
     border-color: var(--md-sys-color-primary);
 }
 
-.cayu-add-block__choice:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 .cayu-add-block__name {
     font: var(--md-sys-typescale-title-small);
-}
-
-.cayu-add-block__hint {
-    font: var(--md-sys-typescale-body-small);
-    color: var(--md-sys-color-on-surface-variant);
 }
 
 /* sketch of the component (ComponentSketch.js) — shapes in the colours of the admin */
@@ -747,11 +662,6 @@ cayu-sidebar {
     cursor: pointer;
 }
 
-.cayu-link-dialog__kind:focus-within {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* "remove" on the left, cancel and apply on the right */
 .cayu-link-dialog__remove {
     margin-inline-end: auto;
@@ -790,11 +700,6 @@ cayu-sidebar {
 .cayu-media-card:hover,
 .cayu-media-card--selected {
     border-color: var(--md-sys-color-primary);
-}
-
-.cayu-media-card:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-media-card__preview {
@@ -1039,12 +944,6 @@ cayu-sidebar {
     background: var(--md-sys-color-surface-container-lowest);
 }
 
-.cayu-swatch:has(input:focus-visible),
-.cayu-choice:has(input:focus-visible) {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 .cayu-swatch__dot {
     width: var(--pf-swatch-size);
     height: var(--pf-swatch-size);
@@ -1262,11 +1161,6 @@ cayu-sidebar {
     font: var(--md-sys-typescale-title-small);
 }
 
-.cayu-choice__hint {
-    font: var(--md-sys-typescale-body-small);
-    color: var(--md-sys-color-on-surface-variant);
-}
-
 .cayu-nav-sketch {
     display: grid;
     grid-template-rows: 12px 36px;
@@ -1413,16 +1307,6 @@ cayu-sidebar {
     border-bottom: 0;
 }
 
-.cayu-forms__option {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--pf-space-2);
-}
-
-.cayu-forms__option > .cayu-menu__labels {
-    flex: 1;
-}
-
 /* WordPress import: progress while running, report afterwards */
 .cayu-import__running {
     display: flex;
@@ -1443,8 +1327,6 @@ cayu-sidebar {
     padding-left: var(--pf-space-6);
     font: var(--md-sys-typescale-body-medium);
 }
-
-
 
 /* ── Form builder (taken over from Praxisflow) ─────────────────────────────── */
 
@@ -1525,72 +1407,6 @@ cayu-sidebar {
 
 .pf-tab--add { --_content: var(--md-sys-color-primary); }
 
-.pf-builder__empty-state {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--pf-space-4);
-    padding: var(--pf-space-12);
-    text-align: center;
-    color: var(--md-sys-color-on-surface-variant);
-}
-
-/* Builder language management */
-.pf-lang-mgmt {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--pf-space-2);
-}
-
-.pf-lang-mgmt__label {
-    font: var(--md-sys-typescale-label-medium);
-    color: var(--md-sys-color-on-surface-variant);
-}
-
-.pf-lang-mgmt__tags {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--pf-space-2);
-}
-
-.pf-lang-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--pf-space-1);
-    min-height: var(--pf-control-height-small);
-    padding: 0 var(--pf-space-2) 0 var(--pf-space-3);
-    border-radius: var(--md-sys-shape-corner-small);
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-    font: var(--md-sys-typescale-label-large);
-}
-
-.pf-lang-tag__remove {
-    display: inline-flex;
-    padding: 2px;
-    border: none;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: transparent;
-    color: inherit;
-}
-
-.pf-lang-tag__remove:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-
-.pf-lang-add {
-    min-height: var(--pf-control-height-small);
-    padding: 0 var(--pf-space-3);
-    border: var(--pf-border-dashed);
-    border-radius: var(--md-sys-shape-corner-small);
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
-    font: var(--md-sys-typescale-label-large);
-    cursor: pointer;
-}
-
 /* Three columns: palette | preview | editor */
 .pf-wysiwyg {
     flex: 1;
@@ -1661,8 +1477,6 @@ cayu-sidebar {
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
 }
-
-
 
 .pf-palette__icon {
     display: inline-flex;
@@ -1783,11 +1597,6 @@ cayu-sidebar {
     gap: var(--pf-space-2);
 }
 
-.pf-preview-field__delete { visibility: hidden; }
-
-.pf-preview-field:hover .pf-preview-field__delete,
-.pf-preview-field--selected .pf-preview-field__delete { visibility: visible; }
-
 .pf-preview-condition {
     align-self: flex-start;
     padding: 2px var(--pf-space-2);
@@ -1865,13 +1674,6 @@ cayu-sidebar {
     background: var(--md-sys-color-surface-container-lowest);
 }
 
-.pf-field-editor--empty {
-    padding: var(--pf-space-10) var(--pf-space-6);
-    text-align: center;
-    font: var(--md-sys-typescale-body-medium);
-    color: var(--md-sys-color-on-surface-variant);
-}
-
 .pf-field-editor__header {
     display: flex;
     align-items: center;
@@ -1923,16 +1725,6 @@ cayu-sidebar {
 .pf-lang-tab--active .pf-lang-tab__code { color: var(--md-sys-color-on-secondary-container); }
 
 /* Options editor */
-.pf-options-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.pf-options-header__hint {
-    font: var(--md-sys-typescale-label-small);
-    color: var(--md-sys-color-on-surface-variant);
-}
 
 .pf-option-row {
     display: flex;
@@ -1989,11 +1781,6 @@ cayu-sidebar {
 }
 
 .pf-label__text { font: var(--md-sys-typescale-label-large); }
-
-.pf-label__hint {
-    font: var(--md-sys-typescale-body-small);
-    color: var(--md-sys-color-on-surface-variant);
-}
 
 /* Builder needs the full width — no navigation, no top bar */
 .pf-layout:has(.pf-builder) cayu-sidebar,
@@ -2138,7 +1925,6 @@ cayu-sidebar {
 .pf-options > legend + *,
 .pf-condition-section > legend + * { clear: both; }
 
-
 /* Small text editor in the admin (shared/components/RichTextField.js) — same toolbar as in the page editor */
 .cayu-rich-text {
     display: block;
@@ -2213,7 +1999,6 @@ cayu-sidebar {
     color: var(--md-sys-color-on-surface-variant);
 }
 
-
 /* Media: a visible place to drop files (the whole page/dialog takes them; this lights up while dragging) */
 .cayu-dropzone {
     display: flex;
@@ -2260,8 +2045,6 @@ cayu-sidebar {
 
 .cayu-dropzone__hint {
     margin: 0;
-    font: var(--md-sys-typescale-body-small);
-    color: var(--md-sys-color-on-surface-variant);
 }
 
 /* Icons of the website (cards): the choice in a grid, the chosen one in the side panel */
@@ -2379,11 +2162,6 @@ cayu-sidebar {
     background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-.cayu-notice__close:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* CaYu was updated (UpdateNotice.js): floats at the bottom, also over the editor, which has no top bar */
 .cayu-update-notice {
     position: fixed;
@@ -2430,11 +2208,6 @@ cayu-sidebar {
 
 .cayu-form-delivery__kind {
     cursor: pointer;
-}
-
-.cayu-form-delivery__kind:focus-within {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* how CaYu signs in at an endpoint (WebhookAuthField.js) */
@@ -2674,4 +2447,17 @@ cayu-sidebar {
 
 .cayu-site-launch__state {
     color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ── Focus ring of admin controls — also choices and cards whose focus sits on an input inside ─────────────── */
+
+.cayu-add-block__choice:focus-visible,
+.cayu-link-dialog__kind:focus-within,
+.cayu-media-card:focus-visible,
+.cayu-swatch:has(input:focus-visible),
+.cayu-choice:has(input:focus-visible),
+.cayu-notice__close:focus-visible,
+.cayu-form-delivery__kind:focus-within {
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
 }

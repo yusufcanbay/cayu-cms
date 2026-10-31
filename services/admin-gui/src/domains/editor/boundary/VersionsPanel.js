@@ -14,7 +14,7 @@ export function versionsPanel(ctx) {
         return html`<div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div>`;
     }
     return html`
-        <p class="pf-field__hint">${get('editor.versions.hint')}</p>
+        <p class="pf-hint">${get('editor.versions.hint')}</p>
         <ol class="cayu-versions" role="list">
             ${revisions.map((revision, index) => {
                 const date = formatDateTime(revision.dateModified);

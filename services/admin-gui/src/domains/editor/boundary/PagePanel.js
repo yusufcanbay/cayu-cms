@@ -30,7 +30,7 @@ export function pagePanel(ctx) {
             ${isEasy(view) ? '' : html`
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-page-slug">${get('pages.new.address')}</label>
-                    <span class="pf-field__hint" id="cayu-page-slug-hint">${get('editor.slugHint')}</span>
+                    <span class="pf-hint" id="cayu-page-slug-hint">${get('editor.slugHint')}</span>
                     <input class="pf-input" id="cayu-page-slug" maxlength="200" .value="${translation.slug ?? ''}"
                         aria-describedby="cayu-page-slug-hint"
                         @change="${(e) => set('slug', e.target.value.trim())}">
@@ -55,7 +55,7 @@ export function pagePanel(ctx) {
         </div>
         <div class="cayu-panel__section">
             <h3 class="cayu-panel__subtitle">${get('editor.template')}</h3>
-            <p class="pf-field__hint" id="cayu-page-template-hint">${get('editor.templateHint')}</p>
+            <p class="pf-hint" id="cayu-page-template-hint">${get('editor.templateHint')}</p>
             <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="cayu-page-template-hint"
                 @click="${() => ctx.onSaveTemplate()}">${get('editor.saveAsTemplate')}</button>
         </div>

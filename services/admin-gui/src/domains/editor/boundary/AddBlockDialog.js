@@ -40,7 +40,7 @@ export function addBlockDialog(schemas) {
                                             <button type="button" class="cayu-add-block__choice" @click="${() => close(schema.type)}">
                                                 ${componentSketch(schema.type)}
                                                 <span class="cayu-add-block__name">${get(`components.${schema.type}`)}</span>
-                                                <span class="cayu-add-block__hint">${get(`componentHints.${schema.type}`)}</span>
+                                                <span class="pf-hint pf-hint--small">${get(`componentHints.${schema.type}`)}</span>
                                             </button>
                                         </li>
                                     `)}

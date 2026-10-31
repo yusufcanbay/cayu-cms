@@ -172,15 +172,10 @@ summary:focus-visible {
     background: currentColor;
 }
 
-/* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone */
-.cayu-nav__link[aria-current="page"] {
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-    font-weight: 700;
-}
-
-/* The main entry of the current section (the page is one of its sub pages): the same indicator as on the main
-   entry's own page — which sub page it is, the tabs below the header say */
+/* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone.
+   The main entry of the current section (the page is one of its sub pages) gets the same indicator — which sub page
+   it is, the tabs below the header say */
+.cayu-nav__link[aria-current="page"],
 .cayu-nav__link--section {
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
@@ -330,16 +325,6 @@ summary:focus-visible {
     background: var(--pf-state-hover-current);
 }
 
-.cayu-search-link__icon {
-    width: 1.25em;
-    height: 1.25em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
 /* on the search page: the M3 active indicator like a current menu entry — plus bold, not colour alone */
 .cayu-search-link[aria-current="page"] {
     border-color: transparent;
@@ -383,6 +368,8 @@ summary:focus-visible {
     background: var(--pf-state-hover-current);
 }
 
+/* line icons of the header (search, language): drawn in the text colour */
+.cayu-search-link__icon,
 .cayu-languages__icon,
 .cayu-languages__chevron {
     width: 1.25em;

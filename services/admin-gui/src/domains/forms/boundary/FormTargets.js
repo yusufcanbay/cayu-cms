@@ -197,7 +197,7 @@ class FormTargets extends HTMLElement {
         render(html`
             <section class="cayu-form-targets" aria-labelledby="cayu-ft-title">
                 <h3 class="pf-label" id="cayu-ft-title">${get('forms.targets.title')}</h3>
-                <p class="pf-label__hint" id="cayu-ft-name-hint">${get('forms.targets.hint')}</p>
+                <p class="pf-hint pf-hint--small" id="cayu-ft-name-hint">${get('forms.targets.hint')}</p>
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                 ${targets.length ? html`<ul class="cayu-form-targets__list" role="list">${targets.map(target => this._target(target))}</ul>` : ''}

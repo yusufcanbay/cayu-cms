@@ -53,7 +53,7 @@ export function dropZone({ id, accept = ALL_ACCEPT, active, hint, onStart, onDon
                 <span>${get('media.drop.or')}</span>
                 ${uploadButton({ id, accept, onStart, onDone })}
             </div>
-            <p class="cayu-dropzone__hint">${hint}</p>
+            <p class="pf-hint pf-hint--small cayu-dropzone__hint">${hint}</p>
         </div>
     `;
 }

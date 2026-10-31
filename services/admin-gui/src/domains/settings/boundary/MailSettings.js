@@ -108,7 +108,7 @@ class MailSettings extends HTMLElement {
         const field = (name, type, extra = {}) => html`
             <div class="pf-field">
                 <label class="pf-field__label" for="cayu-mail-${name}">${get(`settings.mail.fields.${name}`)}</label>
-                ${extra.hint ? html`<span class="pf-field__hint" id="cayu-mail-${name}-hint">${extra.hint}</span>` : ''}
+                ${extra.hint ? html`<span class="pf-hint" id="cayu-mail-${name}-hint">${extra.hint}</span>` : ''}
                 <input class="pf-input" id="cayu-mail-${name}" type="${type}" autocomplete="${extra.autocomplete ?? 'off'}"
                     ?required="${extra.required}" min="${extra.min ?? nothing}" max="${extra.max ?? nothing}" maxlength="${extra.maxlength ?? nothing}"
                     aria-describedby="${extra.hint ? `cayu-mail-${name}-hint` : nothing}"
@@ -117,7 +117,7 @@ class MailSettings extends HTMLElement {
         render(html`
             <section class="pf-card pf-section" aria-labelledby="cayu-settings-mail">
                 <h2 class="pf-section__title" id="cayu-settings-mail">${get('settings.mail.title')}</h2>
-                <p class="pf-section__subtitle">${get(saved.source === 'admin' ? 'settings.mail.fromAdmin' : 'settings.mail.fromInstallation')}</p>
+                <p class="pf-hint">${get(saved.source === 'admin' ? 'settings.mail.fromAdmin' : 'settings.mail.fromInstallation')}</p>
                 ${saved.testMode ? html`<div class="pf-banner pf-banner--info">${get('settings.mail.testMode')}</div>` : ''}
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
@@ -145,7 +145,7 @@ class MailSettings extends HTMLElement {
                 <div class="cayu-mail-settings__test">
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-mail-to">${get('settings.mail.testTo')}</label>
-                        <span class="pf-field__hint" id="cayu-mail-to-hint">${get('settings.mail.testHint')}</span>
+                        <span class="pf-hint" id="cayu-mail-to-hint">${get('settings.mail.testHint')}</span>
                         <input class="pf-input" id="cayu-mail-to" type="email" autocomplete="email" required maxlength="254"
                             aria-describedby="cayu-mail-to-hint" .value="${to}" @input="${(e) => { this._state.to = e.target.value; }}">
                     </div>

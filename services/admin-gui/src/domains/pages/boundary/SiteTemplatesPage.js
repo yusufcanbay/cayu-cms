@@ -122,7 +122,7 @@ class SiteTemplatesPage extends BaseElement {
                 <form class="cayu-site-templates__upload" @submit="${(e) => this._upload(e)}">
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-zip">${get('siteTemplates.collection.uploadFile')}</label>
-                        <span class="pf-field__hint" id="cayu-stp-zip-hint">${get('siteTemplates.collection.uploadHint')}</span>
+                        <span class="pf-hint" id="cayu-stp-zip-hint">${get('siteTemplates.collection.uploadHint')}</span>
                         <input class="pf-input" id="cayu-stp-zip" type="file" accept=".zip,application/zip" required
                             aria-describedby="cayu-stp-zip-hint" @change="${(e) => this._set({ upload: e.target.files[0] ?? null })}">
                     </div>
@@ -167,12 +167,12 @@ class SiteTemplatesPage extends BaseElement {
         return html`
             <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(e) => this._save(e, false)}">
                 <h2 class="pf-section__title" id="cayu-stp-save">${get('siteTemplates.collection.saveTitle')}</h2>
-                <p class="pf-section__subtitle">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
+                <p class="pf-hint">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
                 ${current && !empty ? html`<p class="cayu-site-templates__current">${get('siteTemplates.collection.belongsTo', { name: current.name })}</p>` : ''}
                 ${empty ? '' : html`
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-name">${get('siteTemplates.collection.name')}</label>
-                        <span class="pf-field__hint" id="cayu-stp-name-hint">${get('siteTemplates.collection.nameHint')}</span>
+                        <span class="pf-hint" id="cayu-stp-name-hint">${get('siteTemplates.collection.nameHint')}</span>
                         <input class="pf-input" id="cayu-stp-name" type="text" required maxlength="80" autocomplete="off"
                             aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(e) => { form.name = e.target.value; }}">
                     </div>

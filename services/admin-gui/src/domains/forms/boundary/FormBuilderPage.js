@@ -408,7 +408,7 @@ class FormBuilderPage extends BaseElement {
                     <div class="pf-preview-end">
                         <span class="pf-form-check"><span class="pf-form-check__box"></span>${get('forms.builder.consentPreview')}</span>
                         <span class="pf-preview-submit">${this._anyText(definition.submitLabel) || get('forms.builder.submitDefault')}</span>
-                        <span class="pf-label__hint">${get('forms.consentAlways')}</span>
+                        <span class="pf-hint pf-hint--small">${get('forms.consentAlways')}</span>
                     </div>` : ''}
             </div>
             <p class="pf-preview-recipient">${get('forms.builder.sentTo', { recipient: form.recipientEmail })}</p>`;
@@ -430,13 +430,13 @@ class FormBuilderPage extends BaseElement {
                     <label for="cayu-fb-name">${get('forms.name')}</label>
                     <input id="cayu-fb-name" class="pf-input" required maxlength="100" aria-describedby="cayu-fb-name-hint" .value="${form.name}"
                         @input="${(e) => this._change((d, f) => { f.name = e.target.value; })}">
-                    <span class="pf-label__hint" id="cayu-fb-name-hint">${get('forms.nameHint')}</span>
+                    <span class="pf-hint pf-hint--small" id="cayu-fb-name-hint">${get('forms.nameHint')}</span>
                 </div>
                 <div class="pf-label">
                     <label for="cayu-fb-recipient">${get('forms.recipient')}</label>
                     <input id="cayu-fb-recipient" class="pf-input" type="email" required maxlength="254" aria-describedby="cayu-fb-recipient-hint"
                         .value="${form.recipientEmail}" @input="${(e) => this._change((d, f) => { f.recipientEmail = e.target.value; })}">
-                    <span class="pf-label__hint" id="cayu-fb-recipient-hint">${get('forms.recipientHint')}</span>
+                    <span class="pf-hint pf-hint--small" id="cayu-fb-recipient-hint">${get('forms.recipientHint')}</span>
                 </div>
                 <cayu-form-delivery .formId="${form.id}"></cayu-form-delivery>
                 <cayu-form-targets .formId="${form.id}"></cayu-form-targets>
@@ -447,7 +447,7 @@ class FormBuilderPage extends BaseElement {
                         <option value="" ?selected="${!definition.consentPageId}">—</option>
                         ${pages.map(page => html`<option value="${page.id}" ?selected="${page.id === definition.consentPageId}">${pageTitle(page, site.defaultLanguage)}</option>`)}
                     </select>
-                    <span class="pf-label__hint" id="cayu-fb-privacy-hint">${get('forms.privacyPageHint')}</span>
+                    <span class="pf-hint pf-hint--small" id="cayu-fb-privacy-hint">${get('forms.privacyPageHint')}</span>
                 </div>
                 <div class="pf-label">
                     <label for="cayu-fb-submit">${get('forms.submitLabel')} ${this._viewTag()}</label>
@@ -459,7 +459,7 @@ class FormBuilderPage extends BaseElement {
                     <textarea id="cayu-fb-success" class="pf-input pf-input--textarea" rows="3" maxlength="500" aria-describedby="cayu-fb-texts-hint"
                         .value="${this._text(definition.successMessage)}"
                         @input="${(e) => this._setText(definition, 'successMessage', e.target.value)}"></textarea>
-                    <span class="pf-label__hint" id="cayu-fb-texts-hint">${get('forms.textsHint')}</span>
+                    <span class="pf-hint pf-hint--small" id="cayu-fb-texts-hint">${get('forms.textsHint')}</span>
                 </div>
                 <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => this._deleteForm()}">
                     ${icon('trash', 18)} ${get('forms.builder.deleteForm')}
@@ -478,7 +478,7 @@ class FormBuilderPage extends BaseElement {
                     <label for="cayu-fb-step-title">${get('forms.builder.stepTitle')} ${this._viewTag()}</label>
                     <input id="cayu-fb-step-title" class="pf-input" maxlength="120" aria-describedby="cayu-fb-step-hint" .value="${this._text(step.title)}"
                         @input="${(e) => this._setText(step, 'title', e.target.value)}">
-                    <span class="pf-label__hint" id="cayu-fb-step-hint">${get('forms.builder.stepTitleHint')}</span>
+                    <span class="pf-hint pf-hint--small" id="cayu-fb-step-hint">${get('forms.builder.stepTitleHint')}</span>
                 </div>
                 ${definition.steps.length > 1 ? html`
                     <div class="pf-field-editor__actions">
@@ -489,7 +489,7 @@ class FormBuilderPage extends BaseElement {
                     </div>
                     <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => this._deleteStep()}">
                         ${icon('trash', 18)} ${get('forms.builder.deleteStep')}
-                    </button>` : html`<p class="pf-label__hint">${get('forms.builder.oneStepHint')}</p>`}
+                    </button>` : html`<p class="pf-hint pf-hint--small">${get('forms.builder.oneStepHint')}</p>`}
             </div>`;
     }
 
@@ -518,7 +518,7 @@ class FormBuilderPage extends BaseElement {
                         <span class="pf-label__text" id="cayu-fb-hint-text">${get('forms.builder.fieldHint')} ${this._viewTag()}</span>
                         <cayu-rich-text labelledby="cayu-fb-hint-text" describedby="cayu-fb-hint-hint" .value="${this._text(field.hint)}"
                             @rich-change="${(e) => this._setText(field, 'hint', e.detail.html)}"></cayu-rich-text>
-                        <span class="pf-label__hint" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
+                        <span class="pf-hint pf-hint--small" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
                     </div>` : ''}
                 <div class="pf-label">
                     <label for="cayu-fb-type">${get('forms.type')}</label>
@@ -540,7 +540,7 @@ class FormBuilderPage extends BaseElement {
                             <option value="" ?selected="${!field.autocomplete}">—</option>
                             ${AUTOCOMPLETE.map(value => html`<option value="${value}" ?selected="${value === field.autocomplete}">${get(`forms.autocompleteOptions.${value}`)}</option>`)}
                         </select>
-                        <span class="pf-label__hint" id="cayu-fb-autofill-hint">${get('forms.builder.autocompleteHint')}</span>
+                        <span class="pf-hint pf-hint--small" id="cayu-fb-autofill-hint">${get('forms.builder.autocompleteHint')}</span>
                     </div>` : ''}
                 ${field.type === 'text' || field.type === 'textarea' ? html`
                     <div class="pf-label">
@@ -614,7 +614,7 @@ class FormBuilderPage extends BaseElement {
                         <label for="cayu-fb-link-label">${get('forms.builder.linkLabel')} ${this._viewTag()}</label>
                         <input id="cayu-fb-link-label" class="pf-input" maxlength="80" aria-describedby="cayu-fb-link-hint"
                             .value="${this._text(field.linkLabel)}" @input="${(e) => this._setText(field, 'linkLabel', e.target.value)}">
-                        <span class="pf-label__hint" id="cayu-fb-link-hint">${get('forms.builder.linkLabelHint')}</span>
+                        <span class="pf-hint pf-hint--small" id="cayu-fb-link-hint">${get('forms.builder.linkLabelHint')}</span>
                     </div>` : ''}
             </fieldset>`;
     }
@@ -637,7 +637,7 @@ class FormBuilderPage extends BaseElement {
                         @change="${() => this._change(() => { field.condition = newCondition(groups[0].fields[0]); })}">
                     ${get('forms.builder.onlyWhen')}
                 </label>
-                ${!groups.length ? html`<span class="pf-label__hint">${get('forms.builder.noConditionFields')}</span>` : ''}
+                ${!groups.length ? html`<span class="pf-hint pf-hint--small">${get('forms.builder.noConditionFields')}</span>` : ''}
                 ${condition && trigger ? html`
                     <div class="pf-condition-details">
                         <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionField')}"

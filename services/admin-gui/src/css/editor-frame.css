@@ -85,11 +85,6 @@
     background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
-.cayu-edit-toolbar__button:disabled {
-    opacity: 0.38;
-    cursor: default;
-}
-
 .cayu-edit-toolbar__button:focus-visible,
 .cayu-rich-toolbar__button:focus-visible {
     outline: 2px solid var(--md-sys-color-inverse-primary);
@@ -129,6 +124,8 @@
 .cayu-editable:hover {
     outline: 1px solid var(--md-sys-color-outline-variant);
 }
+
+/* The menu entry of the open page: a click edits it beside the page */
 
 /* The menu entry of the open page: a click edits it beside the page */
 .cayu-edit-menu-entry {
@@ -196,8 +193,6 @@ a[data-cayu-post]:hover {
     display: none;
 }
 
-
-
 /* Parts of the hero switched off: still shown in the editor, faded, so they can be switched on again */
 .cayu-hero__part--hidden {
     opacity: 0.45;
@@ -243,12 +238,6 @@ a[data-cayu-post]:hover {
     cursor: pointer;
 }
 
-.cayu-edit-media:hover,
-.cayu-edit-media:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 .cayu-edit-image-placeholder {
     display: flex;
     align-items: center;
@@ -281,12 +270,6 @@ a[data-cayu-post]:hover {
     color: var(--md-sys-color-inverse-surface);
 }
 
-.cayu-rich-toolbar__button:disabled {
-    opacity: 0.38;
-    cursor: default;
-}
-
-
 /* Handle to drag an image wider or narrower (ResizeHandle.js): on the image's inner edge, value shown while dragging */
 .cayu-edit-resize {
     position: absolute;
@@ -310,11 +293,6 @@ a[data-cayu-post]:hover {
 .cayu-edit-resize:focus-visible,
 .cayu-edit-resize--dragging {
     opacity: 1;
-}
-
-.cayu-edit-resize:focus-visible {
-    outline: var(--pf-focus-ring-inverse);
-    outline-offset: var(--pf-focus-ring-offset);
 }
 
 .cayu-edit-resize:is(:focus-visible, .cayu-edit-resize--dragging)::after {
@@ -372,12 +350,6 @@ a[data-cayu-post]:hover {
     accent-color: var(--md-sys-color-inverse-primary);
 }
 
-.cayu-edit-crop__zoom:focus-visible,
-.cayu-edit-crop__reset:focus-visible {
-    outline: var(--pf-focus-ring-inverse);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 .cayu-edit-crop__reset {
     padding: 0 var(--pf-space-1);
     border: none;
@@ -402,16 +374,6 @@ a[data-cayu-post]:hover {
     border-radius: var(--md-sys-shape-corner-small);
 }
 
-.cayu-edit-rating:hover {
-    outline: var(--cayu-edit-hover-outline);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
-.cayu-edit-rating:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* the date of a post: a button for the calendar; the date input itself stays out of sight */
 .cayu-edit-date {
     cursor: pointer;
@@ -431,11 +393,6 @@ a[data-cayu-post]:hover {
     border-radius: var(--md-sys-shape-corner-small);
 }
 
-.cayu-edit-icon:hover {
-    outline: var(--cayu-edit-hover-outline);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* a card without an icon: a dashed "+" in its place, only while the card is pointed at or in focus */
 .cayu-edit-icon--empty {
     outline: var(--cayu-edit-hover-outline);
@@ -447,11 +404,6 @@ a[data-cayu-post]:hover {
 .cayu-edit-entry:hover .cayu-edit-icon--empty,
 .cayu-edit-icon--empty:focus-visible {
     opacity: 1;
-}
-
-.cayu-edit-icon:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* a phone number or e-mail address that is none yet: marked, and not saved until it is one */
@@ -486,12 +438,6 @@ a[data-cayu-post]:hover {
     background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-.cayu-edit-item__button:focus-visible,
-.cayu-edit-add:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* 🔗 beside a link (button, card): where it leads — on its own surface, so it shows on every background */
 .cayu-edit-link {
     display: inline-flex;
@@ -511,11 +457,6 @@ a[data-cayu-post]:hover {
 
 .cayu-edit-link:hover {
     background: var(--md-sys-color-surface-container-highest);
-}
-
-.cayu-edit-link:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* "+ add" below a list in the page */
@@ -584,11 +525,6 @@ a[data-cayu-post]:hover {
 
 .cayu-edit-menu-item__button:hover:not(:disabled) {
     background: color-mix(in srgb, currentColor 16%, transparent);
-}
-
-.cayu-edit-menu-item__button:disabled {
-    opacity: 0.38;
-    cursor: default;
 }
 
 .cayu-edit-menu-item__button:focus-visible {
@@ -663,11 +599,6 @@ a[data-cayu-post]:hover {
     background: var(--md-sys-color-surface-container-high);
 }
 
-.cayu-edit-menu-add__button:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* the logo in the header: click to choose another; without one a small "+ Logo" */
 .cayu-edit-logo {
     cursor: pointer;
@@ -678,16 +609,6 @@ span.cayu-edit-logo {
     border: var(--pf-border-dashed);
     border-radius: var(--md-sys-shape-corner-full);
     font: var(--md-sys-typescale-label-medium);
-}
-
-.cayu-edit-logo:hover {
-    outline: var(--cayu-edit-hover-outline);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
-.cayu-edit-logo:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
 }
 
 /* an entry typed in the page (a question of the FAQ): move and remove buttons on its top edge, clear of its own
@@ -726,11 +647,6 @@ span.cayu-edit-logo {
     cursor: pointer;
 }
 
-.cayu-edit-entry__button:disabled {
-    opacity: 0.38;
-    cursor: default;
-}
-
 .cayu-edit-entry__button:hover:not(:disabled) {
     background: color-mix(in srgb, currentColor 16%, transparent);
 }
@@ -758,11 +674,6 @@ span.cayu-edit-logo {
     color: var(--md-sys-color-on-surface);
 }
 
-.cayu-edit-form-target__select:focus-visible {
-    outline: var(--pf-focus-ring);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 .cayu-edit-form-target__select:disabled {
     opacity: 1;
     background: var(--md-sys-color-surface-container);
@@ -771,4 +682,46 @@ span.cayu-edit-logo {
 .cayu-edit-form-target__hint {
     font: var(--md-sys-typescale-body-small);
     color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ── Shared states of the editor marks ─────────────────────────────────────── */
+
+/* switched off buttons in toolbars */
+.cayu-edit-toolbar__button:disabled,
+.cayu-rich-toolbar__button:disabled,
+.cayu-edit-menu-item__button:disabled,
+.cayu-edit-entry__button:disabled {
+    cursor: default;
+    opacity: 0.38;
+}
+
+/* things that can be clicked: a thin dashed line while the pointer is over them */
+.cayu-edit-rating:hover,
+.cayu-edit-icon:hover,
+.cayu-edit-logo:hover {
+    outline: var(--cayu-edit-hover-outline);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+/* focus ring of the editor controls — after the hover lines, so focus wins */
+.cayu-edit-media:hover,
+.cayu-edit-media:focus-visible,
+.cayu-edit-rating:focus-visible,
+.cayu-edit-icon:focus-visible,
+.cayu-edit-item__button:focus-visible,
+.cayu-edit-add:focus-visible,
+.cayu-edit-link:focus-visible,
+.cayu-edit-menu-add__button:focus-visible,
+.cayu-edit-logo:focus-visible,
+.cayu-edit-form-target__select:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+/* focus ring on the dark handles (resize, crop) */
+.cayu-edit-resize:focus-visible,
+.cayu-edit-crop__zoom:focus-visible,
+.cayu-edit-crop__reset:focus-visible {
+    outline: var(--pf-focus-ring-inverse);
+    outline-offset: var(--pf-focus-ring-offset);
 }

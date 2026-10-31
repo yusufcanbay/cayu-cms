@@ -67,7 +67,7 @@ class SiteTemplates extends HTMLElement {
         return html`
             <div class="pf-field">
                 <label class="pf-field__label" for="cayu-st-${name}">${get(`siteTemplates.fields.${name}`)}</label>
-                ${extra.hint ? html`<span class="pf-field__hint" id="cayu-st-${name}-hint">${extra.hint}</span>` : ''}
+                ${extra.hint ? html`<span class="pf-hint" id="cayu-st-${name}-hint">${extra.hint}</span>` : ''}
                 <input class="pf-input" id="cayu-st-${name}" type="${type}" ?required="${extra.required}" maxlength="${extra.maxlength}"
                     autocomplete="${extra.autocomplete ?? 'off'}" aria-describedby="${extra.hint ? `cayu-st-${name}-hint` : nothing}"
                     .value="${form[name]}" @input="${(e) => { form[name] = e.target.value; }}">
@@ -79,7 +79,7 @@ class SiteTemplates extends HTMLElement {
         return html`
             <form class="pf-card pf-section cayu-site-templates__basics" aria-labelledby="cayu-st-basics" @submit="${(e) => this._apply(e)}">
                 <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: siteTemplateName(chosen, get) })}</h2>
-                <p class="pf-section__subtitle">${get('siteTemplates.basicsHint')}</p>
+                <p class="pf-hint">${get('siteTemplates.basicsHint')}</p>
                 ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
                 ${this._field('name', 'text', { required: true, maxlength: 100, autocomplete: 'organization', hint: get('siteTemplates.hints.name') })}
                 ${this._field('street', 'text', { maxlength: 200, autocomplete: 'street-address' })}
@@ -128,7 +128,7 @@ class SiteTemplates extends HTMLElement {
         render(html`
             <section class="pf-card pf-section" aria-labelledby="cayu-st-title">
                 <h2 class="pf-section__title" id="cayu-st-title">${get('siteTemplates.title')}</h2>
-                <p class="pf-section__subtitle">${get('siteTemplates.subtitle')}</p>
+                <p class="pf-hint">${get('siteTemplates.subtitle')}</p>
                 <ul class="cayu-site-templates__list" role="list">
                     ${templates.map(template => this._tile(template))}
                 </ul>

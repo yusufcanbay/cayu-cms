@@ -56,7 +56,7 @@ class LoginPage extends BaseElement {
                         <form class="cayu-auth__form" @submit="${(e) => this._setup(e)}">
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-setup-code">${get('auth.setupCode')}</label>
-                                <span class="pf-field__hint" id="cayu-setup-code-hint">${get('auth.setupCodeHint')}</span>
+                                <span class="pf-hint" id="cayu-setup-code-hint">${get('auth.setupCodeHint')}</span>
                                 <input class="pf-input" id="cayu-setup-code" name="code" required autocomplete="off"
                                     aria-describedby="cayu-setup-code-hint">
                             </div>
@@ -66,7 +66,7 @@ class LoginPage extends BaseElement {
                             </div>
                             <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('auth.createPasskey')}</button>
                         </form>
-                        <p class="pf-field__hint">${get('auth.haveAPasskey')}</p>
+                        <p class="pf-hint">${get('auth.haveAPasskey')}</p>
                         <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._signIn()}">
                             ${icon('key')} ${get('auth.signIn')}
                         </button>
@@ -77,7 +77,7 @@ class LoginPage extends BaseElement {
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._signIn()}">
                             ${icon('key')} ${get('auth.signIn')}
                         </button>
-                        <p class="pf-field__hint">${get('auth.noPasskey')}</p>
+                        <p class="pf-hint">${get('auth.noPasskey')}</p>
                     `}
                 </div>
             </main>

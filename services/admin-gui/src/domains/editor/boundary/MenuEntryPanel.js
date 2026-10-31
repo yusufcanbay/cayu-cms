@@ -26,7 +26,7 @@ export function menuEntryPanel(ctx) {
     let chosenPage = '';
     return html`
         <div class="cayu-panel__section">
-            <p class="pf-field__hint">${get(`menu.${menu}`)}${entry.sub ? html` · ${get('menu.subOf', { main: name(items[mainOf(items, index)]) })}` : ''}</p>
+            <p class="pf-hint">${get(`menu.${menu}`)}${entry.sub ? html` · ${get('menu.subOf', { main: name(items[mainOf(items, index)]) })}` : ''}</p>
             ${siteViews(site).map(view => html`
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-menu-entry-${view}">${get('menu.label', { view: viewLabel(view) })}</label>
@@ -57,7 +57,7 @@ export function menuEntryPanel(ctx) {
         ${menu === 'MAIN' && !entry.sub ? html`
             <div class="cayu-panel__section">
                 <h3 class="cayu-panel__subtitle">${get('editor.menuEntry.subEntries')}</h3>
-                ${children.length === 0 ? html`<p class="pf-field__hint">${get('editor.menuEntry.noSubEntries')}</p>` : html`
+                ${children.length === 0 ? html`<p class="pf-hint">${get('editor.menuEntry.noSubEntries')}</p>` : html`
                     <ol class="cayu-menu-entry__subs" role="list">
                         ${children.map(i => html`
                             <li class="cayu-menu-entry__sub">

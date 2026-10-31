@@ -49,7 +49,7 @@ function control(ctx, path, name, field) {
                 <span class="pf-field__label" id="${id}-label">
                     ${get(`fields.${name}`)}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
                 </span>
-                ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+                ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
                 ${value && kind === 'image' ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
                 ${value && kind !== 'image' ? html`<span class="cayu-panel__file">${chosen?.fileName ?? ''}</span>` : ''}
                 <div class="cayu-panel__actions">
@@ -87,7 +87,7 @@ function control(ctx, path, name, field) {
                     <option value="" ?selected="${!value}">—</option>
                     ${(ctx.forms ?? []).map(form => html`<option value="${form.id}" ?selected="${form.id === value}">${form.name}</option>`)}
                 </select>
-                ${(ctx.forms ?? []).length === 0 ? html`<span class="pf-field__hint">${get('editor.noForms')}</span>` : ''}
+                ${(ctx.forms ?? []).length === 0 ? html`<span class="pf-hint">${get('editor.noForms')}</span>` : ''}
             </div>`;
     }
     if (field.kind === 'boolean') {
@@ -100,7 +100,7 @@ function control(ctx, path, name, field) {
                     <span class="pf-checkbox__box" aria-hidden="true"></span>
                     <span class="pf-checkbox__label">${get(`fields.${name}`)}</span>
                 </label>
-                ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+                ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             </div>`;
     }
     if (field.kind === 'choice') {
@@ -125,7 +125,7 @@ function control(ctx, path, name, field) {
             <label class="pf-field__label" for="${id}">
                 ${get(`fields.${name}`)}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
             </label>
-            ${hasHint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+            ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             <input class="pf-input" id="${id}" type="${type}" autocomplete="off"
                 aria-describedby="${hasHint ? hintId : ''}"
                 .value="${value ?? ''}"
@@ -180,7 +180,7 @@ function slider(id, hintId, hint, name, field, current, set) {
     return html`
         <div class="pf-field">
             <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
-            ${hint ? html`<span class="pf-field__hint" id="${hintId}">${hint}</span>` : ''}
+            ${hint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             <div class="pf-slider">
                 <input class="pf-slider__input" id="${id}" type="range" min="${field.min}" max="${field.max}" step="${field.step}"
                     .value="${String(current)}" aria-valuetext="${withUnit(current)}" aria-describedby="${hint ? hintId : ''}"
@@ -205,7 +205,7 @@ function postsControl(ctx, id, name, chosen, set) {
         const count = block.options?.count ?? 3;
         return html`
             <div class="pf-field">
-                <span class="pf-field__hint">${get('editor.posts.latestHint', { count })}</span>
+                <span class="pf-hint">${get('editor.posts.latestHint', { count })}</span>
                 <div class="cayu-panel__actions">${newPost}</div>
             </div>`;
     }
@@ -236,7 +236,7 @@ function postsControl(ctx, id, name, chosen, set) {
                                 aria-label="${get('editor.posts.remove', { title: title(post) })}"
                                 @click="${() => set(chosen.filter(other => other !== post.id))}">${icon('x', 18)}</button>
                         </li>`)}
-                </ol>` : html`<p class="pf-field__hint">${get('editor.posts.none')}</p>`}
+                </ol>` : html`<p class="pf-hint">${get('editor.posts.none')}</p>`}
             ${remaining.length ? html`
                 <label class="pf-field__label" for="${id}-add">${get('editor.posts.add')}</label>
                 <select class="pf-input pf-input--select" id="${id}-add"

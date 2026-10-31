@@ -96,7 +96,7 @@ class SettingsPage extends BaseElement {
                     <h2 class="pf-section__title" id="cayu-settings-site">${get('settings.website')}</h2>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-settings-name">${get('settings.name')}</label>
-                        <span class="pf-field__hint" id="cayu-settings-name-hint">${get('settings.nameHint')}</span>
+                        <span class="pf-hint" id="cayu-settings-name-hint">${get('settings.nameHint')}</span>
                         <input class="pf-input" id="cayu-settings-name" required maxlength="100" aria-describedby="cayu-settings-name-hint"
                             .value="${form.name}" @input="${(e) => { form.name = e.target.value; }}">
                     </div>
@@ -123,7 +123,7 @@ class SettingsPage extends BaseElement {
                     </div>
                     <fieldset class="cayu-settings__group">
                         <legend class="pf-field__label">${get('settings.furtherLanguages')}</legend>
-                        <p class="pf-field__hint">${get('settings.languagesHint')}</p>
+                        <p class="pf-hint">${get('settings.languagesHint')}</p>
                         ${supported.filter(code => code !== form.defaultLanguage).map(code => html`
                             <label class="pf-checkbox">
                                 <input class="pf-checkbox__input" type="checkbox" .checked="${form.languages.includes(code)}"
@@ -134,7 +134,7 @@ class SettingsPage extends BaseElement {
                     </fieldset>
                     <fieldset class="cayu-settings__group">
                         <legend class="pf-field__label">${get('settings.easyLanguage')}</legend>
-                        <p class="pf-field__hint">${get('settings.easyHint')}</p>
+                        <p class="pf-hint">${get('settings.easyHint')}</p>
                         ${easySupported.filter(code => form.languages.includes(code) || code === form.defaultLanguage).map(code => html`
                             <label class="pf-checkbox">
                                 <input class="pf-checkbox__input" type="checkbox" .checked="${form.easyLanguages.includes(code)}"
@@ -155,7 +155,7 @@ class SettingsPage extends BaseElement {
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">
                     <h2 class="pf-section__title" id="cayu-settings-export">${get('settings.export.title')}</h2>
-                    <p class="pf-section__subtitle" id="cayu-settings-export-hint">${get('settings.export.hint')}</p>
+                    <p class="pf-hint" id="cayu-settings-export-hint">${get('settings.export.hint')}</p>
                     <div class="pf-section__actions">
                         <a class="pf-btn pf-btn--outlined" href="/api/admin/export" download aria-describedby="cayu-settings-export-hint">
                             ${icon('download')} ${get('settings.export.button')}

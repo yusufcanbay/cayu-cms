@@ -123,10 +123,10 @@ class FormDelivery extends HTMLElement {
                             <input id="cayu-fd-url" class="pf-input" type="url" required maxlength="1000" autocomplete="off"
                                 aria-describedby="cayu-fd-url-hint" placeholder="https://"
                                 .value="${url}" @input="${(e) => this._set({ url: e.target.value })}">
-                            <span class="pf-label__hint" id="cayu-fd-url-hint">${get(saved.allowsPrivate ? 'forms.delivery.urlHintPrivate' : 'forms.delivery.urlHint')}</span>
+                            <span class="pf-hint pf-hint--small" id="cayu-fd-url-hint">${get(saved.allowsPrivate ? 'forms.delivery.urlHintPrivate' : 'forms.delivery.urlHint')}</span>
                         </div>
                         <cayu-webhook-auth .key="${'fd'}" .value="${auth}" @auth-change="${(e) => this._set({ auth: e.detail })}"></cayu-webhook-auth>
-                        <p class="pf-label__hint">${get('forms.delivery.fallback')}</p>
+                        <p class="pf-hint pf-hint--small">${get('forms.delivery.fallback')}</p>
                         <div class="cayu-form-delivery__actions">
                             <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy || (!changed && saved.webhookUrl)}">
                                 ${get('forms.delivery.apply')}</button>
@@ -140,14 +140,14 @@ class FormDelivery extends HTMLElement {
                             <label for="cayu-fd-secret">${get('forms.delivery.secret')}</label>
                             <input id="cayu-fd-secret" class="pf-input cayu-form-delivery__secret" readonly .value="${saved.secret}"
                                 aria-describedby="cayu-fd-secret-hint">
-                            <span class="pf-label__hint" id="cayu-fd-secret-hint">${get('forms.delivery.secretHint')}</span>
+                            <span class="pf-hint pf-hint--small" id="cayu-fd-secret-hint">${get('forms.delivery.secretHint')}</span>
                             <div class="cayu-form-delivery__actions">
                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._copy()}">${get('forms.delivery.copy')}</button>
                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" ?disabled="${busy}" @click="${() => this._renew()}">
                                     ${get('forms.delivery.renew')}</button>
                             </div>
                         </div>
-                        <p class="pf-label__hint">${get('forms.delivery.privacy')}</p>` : ''}` : ''}
+                        <p class="pf-hint pf-hint--small">${get('forms.delivery.privacy')}</p>` : ''}` : ''}
             </fieldset>`, this);
     }
 }

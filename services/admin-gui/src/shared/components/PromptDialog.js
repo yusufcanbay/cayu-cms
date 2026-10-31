@@ -34,7 +34,7 @@ export function promptDialog({ title, label, hint = '', value = '', confirmLabel
                     <h2 class="pf-dialog__title" id="cayu-prompt-title">${title}</h2>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-prompt-input">${label}</label>
-                        ${hint ? html`<span class="pf-field__hint" id="cayu-prompt-hint">${hint}</span>` : ''}
+                        ${hint ? html`<span class="pf-hint" id="cayu-prompt-hint">${hint}</span>` : ''}
                         <input class="pf-input" id="cayu-prompt-input" autocomplete="off" .value="${value}"
                             aria-describedby="${hint ? 'cayu-prompt-hint' : ''}">
                     </div>

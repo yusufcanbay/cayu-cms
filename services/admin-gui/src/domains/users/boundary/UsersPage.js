@@ -104,7 +104,7 @@ class UsersPage extends BaseElement {
                 ${link ? html`
                     <section class="pf-card pf-section" aria-labelledby="cayu-invite-link">
                         <h2 class="pf-section__title" id="cayu-invite-link">${get('users.linkFor', { name: link.name })}</h2>
-                        <p class="pf-section__subtitle">${get('users.linkHint')}</p>
+                        <p class="pf-hint">${get('users.linkHint')}</p>
                         <code class="pf-code cayu-invite__url">${link.url}</code>
                         <div class="pf-section__actions">
                             <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._copy()}">${icon('copy')} ${get('users.copy')}</button>
@@ -126,7 +126,7 @@ class UsersPage extends BaseElement {
                         </div>
                         <button type="submit" class="pf-btn pf-btn--filled">${get('users.createInvite')}</button>
                     </form>
-                    <p class="pf-field__hint">${get('users.rolesHint')}</p>
+                    <p class="pf-hint">${get('users.rolesHint')}</p>
                 </section>
 
                 <section class="pf-card pf-table-card" aria-labelledby="cayu-users-list">
