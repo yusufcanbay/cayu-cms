@@ -95,6 +95,8 @@ Stand: 2026-10-24
 ## Später
 
 - [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
+- [ ] Editor-Hilfe: Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
+- [ ] Gebärdensprache (DGS): Video für die Startseite (Pflicht nach BITV 2.0 nur für öffentliche Stellen) — z. B. eigene Ansicht wie Leichte Sprache oder Komponente „Video in Gebärdensprache“ mit Link im Kopf; erst, wenn jemand es braucht
 - [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
