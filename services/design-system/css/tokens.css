@@ -5,7 +5,7 @@
  * never hard-coded colours or sizes.
  *
  * - Colours: M3 colour roles. The values below are the default scheme (seed #1a73e8);
- *   design-system/js/theme.js overwrites them with the practice's colour at runtime.
+ *   the palette of the website (css/colors/<colour>.css, or its own colour) overrides them.
  * - Typography: M3 type scale as `font` shorthands, e.g. `font: var(--md-sys-typescale-body-large);`
  *   An app may enlarge the scale (intake-gui does this for older patients).
  */
@@ -224,7 +224,7 @@
 }
 
 :root {
-    /* ── Colour roles (default scheme, replaced by theme.js) ──────────────── */
+    /* ── Colour roles (default scheme, replaced by the website's palette) ──── */
     --md-sys-color-primary: #005bbf;
     --md-sys-color-on-primary: #ffffff;
     --md-sys-color-primary-container: #1a73e8;

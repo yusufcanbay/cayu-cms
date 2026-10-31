@@ -107,7 +107,7 @@ class PreviewAdminResourceTest {
                 .then().statusCode(200).body(containsString("--md-sys-color-primary"));
         given().when().get("/api/admin/preview/assets/design-system/fonts/roboto-latin-wght-normal.woff2").then().statusCode(200);
         given().when().get("/api/admin/preview/assets/../application.properties").then().statusCode(404);
-        given().when().get("/api/admin/preview/assets/design-system/js/theme.js").then().statusCode(404);
+        given().when().get("/api/admin/preview/assets/design-system/js/sitePalette.js").then().statusCode(404);
         given().when().get("/api/admin/preview/assets/themes/klar/theme.css").then().statusCode(404);
     }
 
