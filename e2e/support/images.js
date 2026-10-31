@@ -3,12 +3,12 @@
  */
 import { deflateSync } from 'node:zlib';
 
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) {
-        c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+const CRC_TABLE = Array.from({ length: 256 }, (unused, index) => {
+    let crc = index;
+    for (let bit = 0; bit < 8; bit++) {
+        crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1;
     }
-    return c >>> 0;
+    return crc >>> 0;
 });
 
 function crc32(buffer) {
@@ -28,17 +28,17 @@ function chunk(type, data) {
     return Buffer.concat([length, body, crc]);
 }
 
-export function png(width, height, [r, g, b] = [30, 120, 200]) {
+export function png(width, height, [red, green, blue] = [30, 120, 200]) {
     const header = Buffer.alloc(13);
     header.writeUInt32BE(width, 0);
     header.writeUInt32BE(height, 4);
     header[8] = 8;   // bit depth
     header[9] = 2;   // RGB
     const row = Buffer.alloc(1 + width * 3);
-    for (let x = 0; x < width; x++) {
-        row[1 + x * 3] = r;
-        row[2 + x * 3] = g;
-        row[3 + x * 3] = b;
+    for (let column = 0; column < width; column++) {
+        row[1 + column * 3] = red;
+        row[2 + column * 3] = green;
+        row[3 + column * 3] = blue;
     }
     const raw = Buffer.concat(Array.from({ length: height }, () => row));
     return Buffer.concat([

@@ -186,13 +186,13 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     await browserPage.getByRole('dialog', { name: 'Komponente einfügen' }).getByRole('button', { name: /^Überschrift/ }).click();
     await saved(browserPage);
     let blocks = (await loadPage(page.id)).content.blocks;
-    expect(blocks.map(b => b.type)).toEqual(['hero', 'heading', 'opening-hours']);
+    expect(blocks.map(block => block.type)).toEqual(['hero', 'heading', 'opening-hours']);
 
     const newId = blocks[1].id;
     await frame.locator(`[data-cayu-block="${newId}"]`).hover();
     await frame.getByRole('button', { name: 'Überschrift nach unten' }).click();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks.map(b => b.type)).toEqual(['hero', 'opening-hours', 'heading']);
+    expect((await loadPage(page.id)).content.blocks.map(block => block.type)).toEqual(['hero', 'opening-hours', 'heading']);
 
     await frame.locator(`[data-cayu-block="${newId}"]`).hover();
     // a drawn bin, the same in every browser — not a symbol of a font
@@ -201,7 +201,7 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     await remove.click();
     await browserPage.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
     await saved(browserPage);
-    expect((await loadPage(page.id)).content.blocks.map(b => b.type)).toEqual(['hero', 'opening-hours']);
+    expect((await loadPage(page.id)).content.blocks.map(block => block.type)).toEqual(['hero', 'opening-hours']);
 });
 
 /** Drags a component by its grip with real mouse steps — Playwright's dragTo starts no drag inside an iframe in Chromium. */
@@ -221,7 +221,7 @@ test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
     await browserPage.setViewportSize({ width: 1280, height: 1100 });
     const heading = { type: 'heading', id: 'heading', data: { text: { de: 'Zwischentitel' } } };
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO, HOURS, heading]);
-    const order = async () => (await loadPage(page.id)).content.blocks.map(b => b.id);
+    const order = async () => (await loadPage(page.id)).content.blocks.map(block => block.id);
 
     // lower half of the last component → after it
     await dragComponent(browserPage, frame, 'hero', 'heading', 'bottom');
@@ -345,7 +345,7 @@ test('publishingFromTheEditorReportsTheLanguages', async ({ page: browserPage, r
 });
 
 test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: browserPage }) => {
-    const long = Array.from({ length: 40 }, (_, i) => `<p>Absatz ${i + 1}</p>`).join('');
+    const long = Array.from({ length: 40 }, (unused, index) => `<p>Absatz ${index + 1}</p>`).join('');
     const frame = await openEditor(browserPage, { de: { title: 'Formatierung' } }, [HERO,
         { type: 'faq', id: 'faq', data: { items: [{ question: { de: 'Frage?' }, answer: { de: 'Antwort' } }] } },
         { type: 'text', id: 'long', data: { text: { de: long } } }]);
@@ -699,7 +699,7 @@ test('formattedTextIsEditedWithTheToolbarAndShortcuts', async ({ page: browserPa
     await text.click();
     await text.press('End');
     await text.pressSequentially(' wichtig');
-    for (let i = 0; i < 'wichtig'.length; i++) {
+    for (let index = 0; index < 'wichtig'.length; index++) {
         await text.press('Shift+ArrowLeft');
     }
     await text.press('Control+b');

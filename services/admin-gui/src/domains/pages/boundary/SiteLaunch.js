@@ -63,7 +63,7 @@ class SiteLaunch extends BaseElement {
                 <div class="pf-banner pf-banner--warning" id="cayu-launch-disclaimer">${get('siteLaunch.disclaimer')}</div>
                 <label class="pf-checkbox">
                     <input class="pf-checkbox__input" type="checkbox" .checked="${confirmed}"
-                        aria-describedby="cayu-launch-disclaimer" @change="${(e) => this._set({ confirmed: e.target.checked })}">
+                        aria-describedby="cayu-launch-disclaimer" @change="${(event) => this._set({ confirmed: event.target.checked })}">
                     <span class="pf-checkbox__box" aria-hidden="true"></span>
                     <span class="pf-checkbox__label">${get('siteLaunch.confirm')}</span>
                 </label>

@@ -38,13 +38,13 @@ export function fieldSchema(schema, path) {
 
 function container(data, parts, create) {
     let node = data;
-    for (let i = 0; i < parts.length - 1; i++) {
-        const part = parts[i];
+    for (let index = 0; index < parts.length - 1; index++) {
+        const part = parts[index];
         if (node[part] == null) {
             if (!create) {
                 return null;
             }
-            node[part] = typeof parts[i + 1] === 'number' ? [] : {};
+            node[part] = typeof parts[index + 1] === 'number' ? [] : {};
         }
         node = node[part];
     }
@@ -99,11 +99,11 @@ export function writeValue(block, schema, path, view, value) {
 /** "b1", "b2" … — first id not used yet. */
 export function uniqueId(blocks) {
     const used = new Set(blocks.map(block => block.id));
-    let n = blocks.length + 1;
-    while (used.has(`b${n}`)) {
-        n++;
+    let next = blocks.length + 1;
+    while (used.has(`b${next}`)) {
+        next++;
     }
-    return `b${n}`;
+    return `b${next}`;
 }
 
 /** New block of a component; a required list starts with one empty item so it can be filled in. */
@@ -176,7 +176,7 @@ function imageWithoutAlt(fields, data, view, media) {
         if (field.kind !== 'media' || (field.accept ?? 'image') !== 'image' || !fields.alt || !data[name]) {
             return false;
         }
-        const medium = media.find(m => m.id === data[name]);
+        const medium = media.find(candidate => candidate.id === data[name]);
         return Boolean(medium) && data.decorative !== true && !textIn(data.alt, view) && !textIn(medium.altTexts, view);
     });
 }
@@ -189,6 +189,3 @@ function textIn(texts, view) {
     }
     return isEasy(view) ? texts?.[baseLanguage(view)]?.trim() || '' : '';
 }
-
-/** Fields shown in the side panel: everything that is not typed directly in the page. */
-export const INLINE_KINDS = new Set(['text', 'multiline', 'richtext']);

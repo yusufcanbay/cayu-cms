@@ -20,8 +20,8 @@ export function openDialog(build, { escapeResult = null } = {}) {
         document.body.appendChild(host);
         let view = () => nothing;
         const draw = () => render(view(), host);
-        const onKey = (e) => {
-            if (e.key === 'Escape' && openDialogs.at(-1) === host) {
+        const onKey = (event) => {
+            if (event.key === 'Escape' && openDialogs.at(-1) === host) {
                 close(escapeResult);
             }
         };

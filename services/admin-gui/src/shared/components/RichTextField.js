@@ -32,11 +32,11 @@ class RichTextField extends HTMLElement {
             document.execCommand('defaultParagraphSeparator', false, 'p');
             updateToolbar(document, this._toolbar);
         });
-        this._area.addEventListener('paste', (e) => pasteRich(document, e));
-        this._area.addEventListener('keydown', (e) => {
-            const command = shortcut(e);
+        this._area.addEventListener('paste', (event) => pasteRich(document, event));
+        this._area.addEventListener('keydown', (event) => {
+            const command = shortcut(event);
             if (command) {
-                e.preventDefault();
+                event.preventDefault();
                 this._run(command);
             }
         });

@@ -35,12 +35,12 @@ class LangSelect extends MenuButton {
     }
 
     view(open) {
-        const current = LANGUAGES.find(l => l.value === this.value) ?? LANGUAGES[0];
+        const current = LANGUAGES.find(language => language.value === this.value) ?? LANGUAGES[0];
         return html`
             <div class="pf-menu-anchor">
                 <button class="pf-menu-trigger" aria-haspopup="menu" aria-expanded="${open}"
                     title="${current.label}"
-                    @click="${(e) => this.toggle(e)}">
+                    @click="${(event) => this.toggle(event)}">
                     ${icon('world', 18)}
                     <span class="pf-visually-hidden">${get('common.adminLanguage')}: </span>
                     <span>${current.value.toUpperCase()}</span>

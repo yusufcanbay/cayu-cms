@@ -3,11 +3,9 @@
  * accessible (axe-core), editable in the page.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createPageWith, deleteMedia, deletePage, loadPage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 let page;
 let media = [];
@@ -63,8 +61,7 @@ test('websiteShowsWave2ComponentsAccessiblyWithoutJavaScript', async ({ page: br
     await expect(browserPage.getByRole('link', { name: 'Bild in voller Größe öffnen' })).toHaveAttribute('href', new RegExp(`/media/${media[1].id}/`));
     await expect(browserPage.locator('script')).toHaveCount(0);
 
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 
 });
 
@@ -85,6 +82,5 @@ test('faqIsOpenInTheEditorAndQuestionsCanBeTyped', async ({ page: browserPage })
     await expect(answer).toBeVisible();
     expect((await loadPage(page.id)).content.blocks[2].data.items[0].question.de).toBe('Brauche ich einen Termin? Und wie lange vorher?');
 
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 });

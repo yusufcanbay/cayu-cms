@@ -3,10 +3,8 @@
  * no accessibility violations (desktop and phone); in the editor every block is there and accessible.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -20,11 +18,8 @@ test.afterAll(async () => {
     await removeAllComponentsPage(setup);
 });
 
-async function violations(page) {
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    expect(result.passes.length).toBeGreaterThan(5);
-    return result.violations.map((v) => `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).slice(0, 5).join(' | ')}`);
-}
+// the page was really checked: an empty result must not come from an empty page
+const checked = (page) => violations(page, { minPasses: 6 });
 
 test('everyComponentHasASample', () => {
     expect(setup.missing).toEqual([]);
@@ -47,9 +42,9 @@ test('everyComponentOnTheWebsiteIsAccessibleAndLoadsNothingFromOtherServers', as
     // lazy images and the video poster are loaded too
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForLoadState('networkidle');
-    const found = { desktop: await violations(page) };
+    const found = { desktop: await checked(page) };
     await page.setViewportSize({ width: 390, height: 844 });
-    found.phone = await violations(page);
+    found.phone = await checked(page);
 
     expect(found).toEqual({ desktop: [], phone: [] });
     expect(foreign).toEqual([]);
@@ -61,5 +56,5 @@ test('everyComponentInTheEditorIsAccessible', async ({ page }) => {
     const frame = page.frameLocator('.cayu-editor__frame');
     await expect(frame.locator('[data-cayu-block]')).toHaveCount(setup.page.content.blocks.length);
     await expect(frame.locator('[data-cayu-unknown]')).toHaveCount(0);
-    expect(await violations(page)).toEqual([]);
+    expect(await checked(page)).toEqual([]);
 });

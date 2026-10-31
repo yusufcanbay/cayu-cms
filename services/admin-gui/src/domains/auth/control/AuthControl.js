@@ -1,9 +1,9 @@
 import { get, post } from '../../../shared/services/Action.js';
 
-export const loadMe     = ()               => get('/api/auth/me').then(r => r.data);
-export const loadStatus = ()               => get('/api/auth/status').then(r => r.data);
-export const setup      = (code, name)     => post('/api/auth/setup', { code, name }).then(r => r.data);
-export const loadInvite = (token)          => get(`/api/auth/invite/${encodeURIComponent(token)}`).then(r => r.data);
+export const loadMe     = ()               => get('/api/auth/me').then(response => response.data);
+export const loadStatus = ()               => get('/api/auth/status').then(response => response.data);
+export const setup      = (code, name)     => post('/api/auth/setup', { code, name }).then(response => response.data);
+export const loadInvite = (token)          => get(`/api/auth/invite/${encodeURIComponent(token)}`).then(response => response.data);
 export const logout     = ()               => post('/api/auth/logout');
 
 /* global WebAuthn — from /q/webauthn/webauthn.js (served by core, loaded in index.html) */

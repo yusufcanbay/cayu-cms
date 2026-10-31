@@ -35,7 +35,7 @@ export function uploadButton({ id, accept = ALL_ACCEPT, onStart, onDone }) {
             ${icon('upload')} ${get('media.upload')}
         </label>
         <input class="pf-visually-hidden" type="file" id="${id}" multiple accept="${accept}"
-            @change="${(e) => { const files = [...e.target.files]; e.target.value = ''; uploadFiles(files, { onStart, onDone }); }}">
+            @change="${(event) => { const files = [...event.target.files]; event.target.value = ''; uploadFiles(files, { onStart, onDone }); }}">
     `;
 }
 
@@ -63,32 +63,32 @@ export function dropZone({ id, accept = ALL_ACCEPT, active, hint, onStart, onDon
  */
 export function fileDrop(setActive, handlers) {
     let depth = 0;
-    const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+    const hasFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
     return {
-        enter: (e) => {
-            if (hasFiles(e)) {
+        enter: (event) => {
+            if (hasFiles(event)) {
                 depth++;
                 setActive(true);
             }
         },
-        over: (e) => {
-            if (hasFiles(e)) {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'copy';
+        over: (event) => {
+            if (hasFiles(event)) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'copy';
             }
         },
-        leave: (e) => {
-            if (hasFiles(e) && --depth <= 0) {
+        leave: (event) => {
+            if (hasFiles(event) && --depth <= 0) {
                 depth = 0;
                 setActive(false);
             }
         },
-        drop: (e) => {
-            if (hasFiles(e)) {
-                e.preventDefault();
+        drop: (event) => {
+            if (hasFiles(event)) {
+                event.preventDefault();
                 depth = 0;
                 setActive(false);
-                uploadFiles([...e.dataTransfer.files], handlers());
+                uploadFiles([...event.dataTransfer.files], handlers());
             }
         },
     };

@@ -10,7 +10,7 @@ export function adminToken() {
         return process.env.E2E_ADMIN_TOKEN;
     }
     const env = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docker', '.env');
-    const line = existsSync(env) ? readFileSync(env, 'utf8').split('\n').find(l => l.startsWith('CAYU_ADMIN_TOKEN=')) : null;
+    const line = existsSync(env) ? readFileSync(env, 'utf8').split('\n').find(entry => entry.startsWith('CAYU_ADMIN_TOKEN=')) : null;
     if (!line) {
         throw new Error('no admin token: start Docker with scripts/docker.sh or set E2E_ADMIN_TOKEN');
     }

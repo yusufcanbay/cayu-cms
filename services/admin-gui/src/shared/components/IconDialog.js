@@ -29,13 +29,13 @@ export function iconDialog({ set, current }) {
         let query = '';
         // by name, by what it is used for ("Kontakt" finds phone and mail) and by the icon's own (English) name
         const matches = (name) => {
-            const q = query.trim().toLowerCase();
+            const search = query.trim().toLowerCase();
             const keywords = get(`iconKeywords.${name}`);
-            return !q || iconName(name).toLowerCase().includes(q) || name.replace(/-/g, ' ').includes(q)
-                || (keywords !== `[iconKeywords.${name}]` && keywords.includes(q));
+            return !search || iconName(name).toLowerCase().includes(search) || name.replace(/-/g, ' ').includes(search)
+                || (keywords !== `[iconKeywords.${name}]` && keywords.includes(search));
         };
         // arrow keys: left/right through all shown icons, up/down by a row of the grid the focus is in
-        const move = (e) => {
+        const move = (event) => {
             const buttons = [...host.querySelectorAll('.cayu-icon-grid .cayu-icon-choice')];
             const index = buttons.indexOf(document.activeElement);
             if (index < 0) {
@@ -43,9 +43,9 @@ export function iconDialog({ set, current }) {
             }
             const grid = buttons[index].parentElement;
             const columns = Math.max(1, Math.round(grid.clientWidth / buttons[index].offsetWidth));
-            const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[e.key];
+            const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key];
             if (step) {
-                e.preventDefault();
+                event.preventDefault();
                 buttons[Math.max(0, Math.min(buttons.length - 1, index + step))].focus();
             }
         };
@@ -54,13 +54,13 @@ export function iconDialog({ set, current }) {
                 .filter(([, names]) => names.length);
             const count = groups.reduce((sum, [, names]) => sum + names.length, 0);
             return html`
-                <div class="pf-dialog-scrim" @click="${(e) => { if (e.target === e.currentTarget) { close(null); } }}">
+                <div class="pf-dialog-scrim" @click="${(event) => { if (event.target === event.currentTarget) { close(null); } }}">
                     <div class="pf-dialog cayu-icon-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-icon-title">
                         <h2 class="pf-dialog__title" id="cayu-icon-title">${get('editor.iconChoose')}</h2>
                         <div class="cayu-icon-dialog__top">
                             <label class="pf-field__label" for="cayu-icon-search">${get('editor.iconSearch')}</label>
                             <input class="pf-input" id="cayu-icon-search" type="search" autocomplete="off" .value="${query}"
-                                @input="${(e) => { query = e.target.value; draw(); }}">
+                                @input="${(event) => { query = event.target.value; draw(); }}">
                             <p class="cayu-icon-dialog__status" role="status">${query.trim()
                                 ? get(count === 1 ? 'editor.iconCountOne' : count ? 'editor.iconCount' : 'editor.iconNoMatch', { count }) : ''}</p>
                             <button type="button" class="cayu-icon-choice cayu-icon-choice--none" aria-pressed="${!current}"

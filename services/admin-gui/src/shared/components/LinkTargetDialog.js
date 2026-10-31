@@ -15,12 +15,12 @@ import { LINK_KINDS, formatLink, parseLink } from '../utils/linkTarget.js';
 export function linkTargetDialog({ current, pages, language, pathOf, removable }) {
     return openDialog(({ host, close, draw }) => {
         const state = { ...parseLink(current, pages, pathOf), error: null };
-        const choices = [...pages].sort((a, b) => pageTitle(a, language).localeCompare(pageTitle(b, language), language));
+        const choices = [...pages].sort((first, second) => pageTitle(first, language).localeCompare(pageTitle(second, language), language));
         if (state.kind === 'page' && !state.pageId && choices.length > 0) {
             state.pageId = choices[0].id;
         }
-        const submit = (e) => {
-            e.preventDefault();
+        const submit = (event) => {
+            event.preventDefault();
             const result = formatLink(state);
             if (result.error) {
                 state.error = result.error;
@@ -73,7 +73,7 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
                         <label class="pf-field__label" for="cayu-link-target">${get('linkTarget.page')}</label>
                         <select class="pf-input pf-input--select" id="cayu-link-target" aria-invalid="${state.error ? 'true' : 'false'}"
                             aria-describedby="${described}"
-                            @change="${(e) => { state.pageId = e.target.value; state.error = null; }}">
+                            @change="${(event) => { state.pageId = event.target.value; state.error = null; }}">
                             ${state.pageId && !choices.some(page => page.id === state.pageId)
                                 ? html`<option value="${state.pageId}" selected>${get('linkTarget.pageGone')}</option>` : ''}
                             ${choices.map(page => html`
@@ -89,7 +89,7 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
                     <span class="pf-hint" id="cayu-link-hint">${get(`linkTarget.hints.${state.kind}`)}</span>
                     <input class="pf-input" id="cayu-link-target" type="${types[state.kind]}" autocomplete="off" .value="${state.text}"
                         aria-invalid="${state.error ? 'true' : 'false'}" aria-describedby="${described}"
-                        @input="${(e) => { state.text = e.target.value; }}">
+                        @input="${(event) => { state.text = event.target.value; }}">
                     ${error}
                 </div>`;
         };

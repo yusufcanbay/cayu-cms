@@ -7,8 +7,8 @@ import { openDialog } from './Dialog.js';
  */
 export function promptDialog({ title, label, hint = '', value = '', confirmLabel }) {
     return openDialog(({ host, close }) => {
-        const submit = (e) => {
-            e.preventDefault();
+        const submit = (event) => {
+            event.preventDefault();
             const input = host.querySelector('input').value.trim();
             close(input === '' ? null : input);
         };

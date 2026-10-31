@@ -34,7 +34,7 @@ test('photoSectionIsDraggedZoomedAndShownOnTheWebsite', async ({ page: browserPa
     await browserPage.mouse.down();
     await browserPage.mouse.move(box.x + box.width / 2 - 40, box.y + box.height / 2, { steps: 8 });
     await browserPage.mouse.up();
-    await expect.poll(() => member().then(m => m.imageCropX ?? 50)).toBeGreaterThan(50);
+    await expect.poll(() => member().then(current => current.imageCropX ?? 50)).toBeGreaterThan(50);
     // the drag was no click: no image chooser
     await expect(browserPage.getByRole('dialog')).toHaveCount(0);
 
@@ -42,13 +42,13 @@ test('photoSectionIsDraggedZoomedAndShownOnTheWebsite', async ({ page: browserPa
     await photo.focus();
     await browserPage.keyboard.press('+');
     await browserPage.keyboard.press('+');
-    await expect.poll(() => member().then(m => m.imageCropZoom)).toBe(120);
+    await expect.poll(() => member().then(current => current.imageCropZoom)).toBe(120);
 
     // the slider below the photo
     await frame.locator('[data-cayu-entry]').first().hover();
     const zoom = frame.getByRole('slider', { name: 'Ausschnitt vergrößern' });
     await zoom.fill('200');
-    await expect.poll(() => member().then(m => m.imageCropZoom)).toBe(200);
+    await expect.poll(() => member().then(current => current.imageCropZoom)).toBe(200);
 
     // on the website: a square file of its own, the original stays
     const saved = await member();
@@ -78,8 +78,8 @@ test('clickOnThePhotoStillChangesTheImageAndWholeImageResets', async ({ page: br
 
     await frame.getByRole('button', { name: 'Bild ändern' }).focus();
     await browserPage.keyboard.press('+');
-    await expect.poll(() => member().then(m => m.imageCropZoom)).toBe(110);
+    await expect.poll(() => member().then(current => current.imageCropZoom)).toBe(110);
     await frame.locator('[data-cayu-entry]').first().hover();
     await frame.getByRole('button', { name: 'Ganzes Bild' }).click();
-    await expect.poll(() => member().then(m => m.imageCropZoom ?? null)).toBeNull();
+    await expect.poll(() => member().then(current => current.imageCropZoom ?? null)).toBeNull();
 });

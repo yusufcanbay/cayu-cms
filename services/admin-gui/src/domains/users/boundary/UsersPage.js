@@ -32,9 +32,9 @@ class UsersPage extends BaseElement {
         return { name, url: `${location.origin}/admin/invite#${token}` };
     }
 
-    async _invite(e) {
-        e.preventDefault();
-        const form = e.target;
+    async _invite(event) {
+        event.preventDefault();
+        const form = event.target;
         try {
             const { data } = await post('/api/admin/users', { name: form.elements.name.value.trim(), role: form.elements.role.value });
             form.reset();
@@ -100,7 +100,7 @@ class UsersPage extends BaseElement {
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-users-invite">
                     <h2 class="pf-section__title" id="cayu-users-invite">${get('users.invite')}</h2>
-                    <form class="cayu-users__form" @submit="${(e) => this._invite(e)}">
+                    <form class="cayu-users__form" @submit="${(event) => this._invite(event)}">
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-user-name">${get('users.name')}</label>
                             <input class="pf-input" id="cayu-user-name" name="name" required maxlength="100" autocomplete="off">
@@ -135,7 +135,7 @@ class UsersPage extends BaseElement {
                                         <td>${user.name}${user.me ? html` <span class="pf-badge">${get('users.you')}</span>` : ''}</td>
                                         <td>
                                             <select class="pf-input pf-input--select pf-input--small" aria-label="${get('users.roleOf', { name: user.name })}"
-                                                @change="${(e) => this._changeRole(user, e.target.value)}">
+                                                @change="${(event) => this._changeRole(user, event.target.value)}">
                                                 ${ROLES.map(role => html`<option value="${role}" ?selected="${role === user.role}">${get(`users.roles.${role}`)}</option>`)}
                                             </select>
                                         </td>

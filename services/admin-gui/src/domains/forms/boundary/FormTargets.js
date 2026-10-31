@@ -67,15 +67,15 @@ class FormTargets extends BaseElement {
         return { targets, drafts: { ...this.state.drafts, [saved.id]: this._draft(saved) } };
     }
 
-    _save(e, target) {
-        e.preventDefault();
+    _save(event, target) {
+        event.preventDefault();
         const draft = this.state.drafts[target.id];
         return this._run(target.id, () => saveTarget(this._formId, target.id, this._body(draft)),
             (saved) => ({ ...this._replace(saved), message: get('forms.targets.saved', { name: saved.name }) }));
     }
 
-    _create(e) {
-        e.preventDefault();
+    _create(event) {
+        event.preventDefault();
         const draft = this.state.drafts.new;
         return this._run('new', () => createTarget(this._formId, this._body(draft)), (saved) => ({
             adding: false, targets: [...this.state.targets, saved],
@@ -116,8 +116,8 @@ class FormTargets extends BaseElement {
 
     /** The fields of a target — the same for a new one and a saved one. */
     _fields(key, draft) {
-        const change = (field) => (e) => {
-            draft[field] = e.target.value;
+        const change = (field) => (event) => {
+            draft[field] = event.target.value;
             this.triggerViewUpdate();
         };
         return html`
@@ -146,7 +146,7 @@ class FormTargets extends BaseElement {
                         .value="${draft.webhookUrl}" @input="${change('webhookUrl')}">
                 </div>
                 <cayu-webhook-auth .key="${`ft-${key}`}" .value="${draft.auth}"
-                    @auth-change="${(e) => { draft.auth = e.detail; this.triggerViewUpdate(); }}"></cayu-webhook-auth>` : ''}`;
+                    @auth-change="${(event) => { draft.auth = event.detail; this.triggerViewUpdate(); }}"></cayu-webhook-auth>` : ''}`;
     }
 
     _target(target) {
@@ -155,7 +155,7 @@ class FormTargets extends BaseElement {
         const changed = JSON.stringify(this._body(draft)) !== JSON.stringify(this._body(this._draft(target)));
         return html`
             <li class="cayu-form-targets__item">
-                <form class="cayu-form-delivery__webhook" aria-label="${target.name}" @submit="${(e) => this._save(e, target)}">
+                <form class="cayu-form-delivery__webhook" aria-label="${target.name}" @submit="${(event) => this._save(event, target)}">
                     ${this._fields(target.id, draft)}
                     <div class="cayu-form-delivery__actions">
                         <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy || !changed}">${get('forms.delivery.apply')}</button>
@@ -192,7 +192,7 @@ class FormTargets extends BaseElement {
                 ${targets.length ? html`<ul class="cayu-form-targets__list" role="list">${targets.map(target => this._target(target))}</ul>` : ''}
                 ${adding ? html`
                     <form class="cayu-form-delivery__webhook cayu-form-targets__item" aria-label="${get('forms.targets.new')}"
-                        @submit="${(e) => this._create(e)}">
+                        @submit="${(event) => this._create(event)}">
                         ${this._fields('new', drafts.new)}
                         <div class="cayu-form-delivery__actions">
                             <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy === 'new'}">${get('forms.targets.create')}</button>

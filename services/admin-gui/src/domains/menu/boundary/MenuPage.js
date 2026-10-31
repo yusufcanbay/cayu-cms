@@ -48,7 +48,7 @@ class MenuPage extends BaseElement {
         this._change(menu, () => {
             item.pageId = pageId || null;
             item.url = null;
-            const page = this.state.pages.find(p => p.id === pageId);
+            const page = this.state.pages.find(candidate => candidate.id === pageId);
             for (const [view, translation] of Object.entries(page?.translations ?? {})) {
                 if (!isEasy(view) && !item.labels[view]) {
                     item.labels[view] = translation.title;
@@ -72,7 +72,7 @@ class MenuPage extends BaseElement {
     /** Name of an entry in the admin: its label, else the page's title, else the link. */
     _entryName(item) {
         const defaultLanguage = this.state.site.defaultLanguage;
-        const page = this.state.pages.find(p => p.id === item.pageId);
+        const page = this.state.pages.find(candidate => candidate.id === item.pageId);
         return item.labels[defaultLanguage]?.trim() || (page ? pageTitle(page, defaultLanguage) : '') || item.url || '…';
     }
 
@@ -92,27 +92,27 @@ class MenuPage extends BaseElement {
                         <span class="cayu-menu__sub-of">${get('menu.subOf', { main })}</span>` : ''}</span>
                     <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, -1)}"
                         aria-label="${get('editor.entryUp', { number })}"
-                        @click="${() => this._change(menu, l => moveEntry(l, index, -1))}">↑</button>
+                        @click="${() => this._change(menu, entries => moveEntry(entries, index, -1))}">↑</button>
                     <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, 1)}"
                         aria-label="${get('editor.entryDown', { number })}"
-                        @click="${() => this._change(menu, l => moveEntry(l, index, 1))}">↓</button>
+                        @click="${() => this._change(menu, entries => moveEntry(entries, index, 1))}">↓</button>
                     ${menu === 'MAIN' ? (item.sub ? html`
                         <button type="button" class="pf-icon-btn pf-icon-btn--small"
                             aria-label="${get('menu.outdent', { number })}" title="${get('menu.outdent', { number })}"
-                            @click="${() => this._change(menu, l => outdent(l, index))}">←</button>` : html`
+                            @click="${() => this._change(menu, entries => outdent(entries, index))}">←</button>` : html`
                         <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canIndent(list, index)}"
                             aria-label="${get('menu.indent', { number, main: above ?? '' })}" title="${get('menu.indent', { number, main: above ?? '' })}"
-                            @click="${() => this._change(menu, l => indent(l, index))}">→</button>`) : ''}
+                            @click="${() => this._change(menu, entries => indent(entries, index))}">→</button>`) : ''}
                     <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
                         aria-label="${get('editor.entryRemove', { number })}"
-                        @click="${() => this._change(menu, l => removeEntry(l, index))}">✕</button>
+                        @click="${() => this._change(menu, entries => removeEntry(entries, index))}">✕</button>
                 </div>
                 <div class="cayu-menu__row">
                     <div class="pf-field">
                         <label class="pf-field__label" for="${id}-target">${get('menu.target')}</label>
                         <select class="pf-input pf-input--select" id="${id}-target"
-                            @change="${(e) => this._change(menu, () => {
-                                if (e.target.value === 'url') { item.pageId = null; item.url = item.url ?? ''; } else { item.url = null; }
+                            @change="${(event) => this._change(menu, () => {
+                                if (event.target.value === 'url') { item.pageId = null; item.url = item.url ?? ''; } else { item.url = null; }
                             })}">
                             <option value="page" ?selected="${target === 'page'}">${get('menu.page')}</option>
                             <option value="url" ?selected="${target === 'url'}">${get('menu.link')}</option>
@@ -121,7 +121,7 @@ class MenuPage extends BaseElement {
                     ${target === 'page' ? html`
                         <div class="pf-field">
                             <label class="pf-field__label" for="${id}-page">${get('menu.page')}</label>
-                            <select class="pf-input pf-input--select" id="${id}-page" @change="${(e) => this._choosePage(menu, item, e.target.value)}">
+                            <select class="pf-input pf-input--select" id="${id}-page" @change="${(event) => this._choosePage(menu, item, event.target.value)}">
                                 <option value="" ?selected="${!item.pageId}">—</option>
                                 ${this.state.pages.map(page => html`
                                     <option value="${page.id}" ?selected="${page.id === item.pageId}">${pageTitle(page, defaultLanguage)}</option>`)}
@@ -131,7 +131,7 @@ class MenuPage extends BaseElement {
                             <label class="pf-field__label" for="${id}-url">${get('menu.link')}</label>
                             <span class="pf-hint" id="${id}-url-hint">${get('fieldHints.url')}</span>
                             <input class="pf-input" id="${id}-url" inputmode="url" aria-describedby="${id}-url-hint" .value="${item.url ?? ''}"
-                                @input="${(e) => this._change(menu, () => { item.url = e.target.value; })}">
+                                @input="${(event) => this._change(menu, () => { item.url = event.target.value; })}">
                         </div>`}
                 </div>
                 <div class="pf-field">
@@ -146,13 +146,13 @@ class MenuPage extends BaseElement {
                             <input class="pf-input" id="${id}-label-${view}" maxlength="100"
                                 placeholder="${isEasy(view) ? (item.labels[baseLanguage(view)] ?? '') : ''}"
                                 .value="${item.labels[view] ?? ''}"
-                                @input="${(e) => this._change(menu, () => { item.labels[view] = e.target.value; })}">
+                                @input="${(event) => this._change(menu, () => { item.labels[view] = event.target.value; })}">
                         </div>`)}
                 </div>
                 ${menu === 'MAIN' && !item.sub ? html`
                     <label class="pf-checkbox">
                         <input class="pf-checkbox__input" type="checkbox" .checked="${!!item.button}" aria-describedby="${id}-button-hint"
-                            @change="${(e) => this._change(menu, () => { item.button = e.target.checked; })}">
+                            @change="${(event) => this._change(menu, () => { item.button = event.target.checked; })}">
                         <span class="pf-checkbox__box" aria-hidden="true"></span>
                         <span class="pf-checkbox__label">${get('menu.button')}</span>
                     </label>

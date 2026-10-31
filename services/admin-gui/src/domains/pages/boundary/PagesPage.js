@@ -178,9 +178,9 @@ class PagesPage extends BaseElement {
                 ${errorBanner(error)}
 
                 ${isAdmin() ? html`
-                    <cayu-site-launch @launched="${(e) => this._launched(e.detail)}"></cayu-site-launch>` : ''}
+                    <cayu-site-launch @launched="${(event) => this._launched(event.detail)}"></cayu-site-launch>` : ''}
                 ${!loading && pages.length === 0 && isAdmin() ? html`
-                    <cayu-site-templates @applied="${(e) => this._applied(e.detail)}"></cayu-site-templates>` : ''}
+                    <cayu-site-templates @applied="${(event) => this._applied(event.detail)}"></cayu-site-templates>` : ''}
 
                 <section class="pf-card pf-table-card" aria-labelledby="cayu-pages-caption">
                     <div class="pf-table-wrap">
@@ -206,7 +206,7 @@ class PagesPage extends BaseElement {
             ${creating ? html`
                 <cayu-new-page-dialog .language="${site?.defaultLanguage ?? 'de'}"
                     @cancel="${() => this._set({ creating: false })}"
-                    @page-created="${(e) => { this._set({ creating: false, message: get('pages.new.done', { title: this._title(e.detail) }) }); this._load(); }}">
+                    @page-created="${(event) => { this._set({ creating: false, message: get('pages.new.done', { title: this._title(event.detail) }) }); this._load(); }}">
                 </cayu-new-page-dialog>` : ''}
 
         `;

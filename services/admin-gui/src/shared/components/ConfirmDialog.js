@@ -9,7 +9,7 @@ import { openDialog } from './Dialog.js';
 export function confirmDialog({ title, text, confirmLabel, danger = false }) {
     return openDialog(({ close }) => ({
         view: () => html`
-            <div class="pf-dialog-scrim" @click="${(e) => { if (e.target === e.currentTarget) { close(false); } }}">
+            <div class="pf-dialog-scrim" @click="${(event) => { if (event.target === event.currentTarget) { close(false); } }}">
                 <div class="pf-dialog" role="alertdialog" aria-modal="true"
                     aria-labelledby="cayu-confirm-title" aria-describedby="cayu-confirm-text">
                     <h2 class="pf-dialog__title" id="cayu-confirm-title">${title}</h2>

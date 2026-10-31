@@ -26,9 +26,9 @@ class NewPageDialog extends BaseElement {
 
     connectedCallback() {
         this._opener = document.activeElement;
-        this._onKey = (e) => {
+        this._onKey = (event) => {
             // a question on top of it (delete a template?) takes Escape itself
-            if (e.key === 'Escape' && !this.state.saving && !isDialogOpen()) {
+            if (event.key === 'Escape' && !this.state.saving && !isDialogOpen()) {
                 this._cancel();
             }
         };
@@ -98,8 +98,8 @@ class NewPageDialog extends BaseElement {
         this.dispatchEvent(new CustomEvent('cancel', { bubbles: true }));
     }
 
-    async _submit(e) {
-        e.preventDefault();
+    async _submit(event) {
+        event.preventDefault();
         const { type, title, slug, menu, template } = this.state;
         if (!SLUG_PATTERN.test(slug)) {
             this._set({ slugError: get('pages.new.slugInvalid') });
@@ -126,22 +126,22 @@ class NewPageDialog extends BaseElement {
     view() {
         const { type, title, slug, menu, mainMenu, saving, error, slugError, templates, template } = this.state;
         const prefix = type === 'POST' ? '/blog/' : '/';
-        const chosen = templates.find(t => t.id === template);
-        const own = templates.filter(t => !t.builtIn);
+        const chosen = templates.find(candidate => candidate.id === template);
+        const own = templates.filter(candidate => !candidate.builtIn);
         const description = !chosen ? get('pages.templates.emptyHint')
             : chosen.builtIn ? get(`pages.templates.${chosen.id}.description`)
             : chosen.blockTypes.map(blockType => get(`components.${blockType}`)).join(', ');
         return html`
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-new-heading"
-                    @submit="${(e) => this._submit(e)}">
+                    @submit="${(event) => this._submit(event)}">
                     <h2 class="pf-dialog__title" id="cayu-new-heading">${get('pages.new.title')}</h2>
                     ${errorBanner(error)}
                     <div class="pf-dialog__body">
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-type">${get('pages.new.type')}</label>
                             <select class="pf-input pf-input--select" id="cayu-new-type"
-                                @change="${(e) => this._set({ type: e.target.value })}">
+                                @change="${(event) => this._set({ type: event.target.value })}">
                                 <option value="PAGE" ?selected="${type === 'PAGE'}">${get('pages.type.PAGE')}</option>
                                 <option value="POST" ?selected="${type === 'POST'}">${get('pages.type.POST')}</option>
                             </select>
@@ -149,7 +149,7 @@ class NewPageDialog extends BaseElement {
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-title">${get('pages.new.pageTitle')}</label>
                             <input class="pf-input" id="cayu-new-title" required maxlength="255" autocomplete="off"
-                                .value="${title}" @input="${(e) => this._onTitle(e.target.value)}">
+                                .value="${title}" @input="${(event) => this._onTitle(event.target.value)}">
                         </div>
                         <div class="pf-field ${slugError ? 'pf-field--error' : ''}">
                             <label class="pf-field__label" for="cayu-new-slug">${get('pages.new.address')}</label>
@@ -157,21 +157,21 @@ class NewPageDialog extends BaseElement {
                             <input class="pf-input" id="cayu-new-slug" required maxlength="200" autocomplete="off"
                                 aria-describedby="cayu-new-slug-hint ${slugError ? 'cayu-new-slug-error' : ''}"
                                 aria-invalid="${slugError ? 'true' : 'false'}"
-                                .value="${slug}" @input="${(e) => this._set({ slug: e.target.value, slugEdited: true, slugError: null })}">
+                                .value="${slug}" @input="${(event) => this._set({ slug: event.target.value, slugEdited: true, slugError: null })}">
                             ${slugError ? html`<span class="pf-field__error" id="cayu-new-slug-error">${slugError}</span>` : ''}
                         </div>
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-template">${get('pages.templates.label')}</label>
                             <select class="pf-input pf-input--select" id="cayu-new-template" aria-describedby="cayu-new-template-hint"
-                                @change="${(e) => this._set({ template: e.target.value })}">
+                                @change="${(event) => this._set({ template: event.target.value })}">
                                 <option value="" ?selected="${!template}">${get('pages.templates.empty')}</option>
                                 <optgroup label="${get('pages.templates.builtIn')}">
-                                    ${templates.filter(t => t.builtIn).map(t => html`
-                                        <option value="${t.id}" ?selected="${t.id === template}">${templateName(t, get)}</option>`)}
+                                    ${templates.filter(candidate => candidate.builtIn).map(choice => html`
+                                        <option value="${choice.id}" ?selected="${choice.id === template}">${templateName(choice, get)}</option>`)}
                                 </optgroup>
                                 ${own.length ? html`
                                     <optgroup label="${get('pages.templates.own')}">
-                                        ${own.map(t => html`<option value="${t.id}" ?selected="${t.id === template}">${t.name}</option>`)}
+                                        ${own.map(choice => html`<option value="${choice.id}" ?selected="${choice.id === template}">${choice.name}</option>`)}
                                     </optgroup>` : ''}
                             </select>
                             <span class="pf-hint" id="cayu-new-template-hint">${description}</span>
@@ -183,7 +183,7 @@ class NewPageDialog extends BaseElement {
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-new-menu">${get('pages.new.inMenu')}</label>
                                 <select class="pf-input pf-input--select" id="cayu-new-menu"
-                                    @change="${(e) => this._set({ menu: e.target.value })}">
+                                    @change="${(event) => this._set({ menu: event.target.value })}">
                                     <option value="main" ?selected="${menu === 'main'}">${get('pages.new.menuMain')}</option>
                                     ${mainMenu.some(entry => !entry.sub) ? html`
                                         <optgroup label="${get('pages.new.menuSubOf')}">
@@ -218,6 +218,6 @@ export function newPageDialog({ language, menuParent = null, type = null }) {
             resolve(page);
         };
         render(html`<cayu-new-page-dialog .language="${language}" .menuParent="${menuParent}" .presetType="${type}"
-            @cancel="${() => close(null)}" @page-created="${(e) => close(e.detail)}"></cayu-new-page-dialog>`, host);
+            @cancel="${() => close(null)}" @page-created="${(event) => close(event.detail)}"></cayu-new-page-dialog>`, host);
     });
 }

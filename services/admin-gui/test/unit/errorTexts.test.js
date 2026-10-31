@@ -42,7 +42,7 @@ describe('error texts', () => {
         expect(codes).toContain('versionConflict');
     });
 
-    it.each([['de', de], ['en', en]])('everyServerErrorHasATextIn %s', (_, lang) => {
+    it.each([['de', de], ['en', en]])('everyServerErrorHasATextIn %s', (code, lang) => {
         expect(codes.filter(code => !text(lang, code))).toEqual([]);
     });
 });

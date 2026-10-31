@@ -59,12 +59,12 @@ export class FrameEditor {
      * The menu button still opens, so every menu entry can be reached (sub pages also as tabs of their section).
      */
     static stayInPreview(doc) {
-        doc.addEventListener('click', (e) => {
-            if (e.target.closest('a, summary:not(.cayu-nav__toggle)')) {
-                e.preventDefault();
+        doc.addEventListener('click', (event) => {
+            if (event.target.closest('a, summary:not(.cayu-nav__toggle)')) {
+                event.preventDefault();
             }
         }, true);
-        doc.addEventListener('submit', (e) => e.preventDefault(), true);
+        doc.addEventListener('submit', (event) => event.preventDefault(), true);
     }
 
     /** Posts in a list (latest posts) are not texts of this page — their link opens the post in the editor. */
@@ -128,8 +128,8 @@ export class FrameEditor {
                     this.options.onPageDate(picker.value);
                 }
             });
-            const open = (e) => {
-                e.preventDefault();
+            const open = (event) => {
+                event.preventDefault();
                 try {
                     picker.showPicker();
                 } catch {
@@ -137,9 +137,9 @@ export class FrameEditor {
                 }
             };
             element.addEventListener('click', open);
-            element.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    open(e);
+            element.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    open(event);
                 }
             });
         });
@@ -171,7 +171,7 @@ export class FrameEditor {
                 element.title = label('editor.site.name');
                 element.dataset.placeholder = label('editor.site.name');
                 element.classList.add('cayu-editable');
-                element.addEventListener('click', (e) => e.preventDefault());
+                element.addEventListener('click', (event) => event.preventDefault());
                 this._singleLine(element);
                 element.addEventListener('input', () => {
                     const value = element.innerText.replace(/\s+/g, ' ').trim();
@@ -201,7 +201,7 @@ export class FrameEditor {
         element.title = label('editor.site.footerText');
         element.dataset.placeholder = label('editor.site.footerTextPlaceholder');
         element.classList.add('cayu-editable');
-        element.addEventListener('paste', (e) => pastePlain(this.doc, e, false));
+        element.addEventListener('paste', (event) => pastePlain(this.doc, event, false));
         element.addEventListener('input', () => {
             const value = element.innerText.replace(/\n{3,}/g, '\n\n').trim();
             this.options.onSiteFooterText(value);
@@ -271,9 +271,9 @@ export class FrameEditor {
         button.append(label('editor.menuAdd.label'));
         button.setAttribute('aria-label', label('editor.menuAdd.hint'));
         button.title = label('editor.menuAdd.hint');
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             this.options.onAction('menu-add', 'MAIN');
         });
         item.appendChild(button);
@@ -301,9 +301,9 @@ export class FrameEditor {
         element.title = label('editor.menuEntry.label');
         element.dataset.placeholder = label('editor.menuEntry.label');
         // typing here opens the entry's settings beside the page — without taking the cursor away
-        element.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        element.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             this.options.onAction('menu-entry-quiet', menu);
         });
         this._singleLine(element);
@@ -357,9 +357,9 @@ export class FrameEditor {
             button.disabled = !enabled;
             button.setAttribute('aria-label', label(`editor.action.${action}`, { name }));
             button.title = label(`editor.action.${action}`, { name });
-            button.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
                 this.options.onAction(action, blockId);
             });
             toolbar.appendChild(button);
@@ -369,7 +369,7 @@ export class FrameEditor {
         if (!schema) {
             return;
         }
-        const block = this.options.blocks.find(b => b.id === blockId);
+        const block = this.options.blocks.find(candidate => candidate.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
         element.querySelectorAll('[data-cayu-crop]').forEach(image => this._prepareCrop(image, block, schema));
@@ -401,9 +401,9 @@ export class FrameEditor {
             button.setAttribute('aria-label', label(`editor.inlineEntry.${block.type}.${action.replace('entry-', '')}`, { number: index + 1 }));
             button.title = button.getAttribute('aria-label');
             button.appendChild(this.doc.importNode(icon(iconName, 16), true));
-            button.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
                 this.options.onAction(action, block.id, path);
             });
             tools.appendChild(button);
@@ -439,9 +439,9 @@ export class FrameEditor {
         button.setAttribute('aria-label', text);
         button.appendChild(this.doc.importNode(icon('pencil', 18), true));
         (item.lastElementChild ?? item).appendChild(button);
-        item.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        item.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             this.options.onAction('item', block.id, path);
         });
     }
@@ -478,18 +478,18 @@ export class FrameEditor {
         };
         stars.setAttribute('aria-valuenow', String(value));
         stars.setAttribute('aria-valuetext', label('editor.rating', { count: value }));
-        stars.addEventListener('click', (e) => {
-            const icon = e.target.closest('svg');
+        stars.addEventListener('click', (event) => {
+            const icon = event.target.closest('svg');
             if (icon) {
                 const chosen = icons.indexOf(icon) + 1;
                 show(chosen === value ? 0 : chosen);
             }
         });
-        stars.addEventListener('keydown', (e) => {
+        stars.addEventListener('keydown', (event) => {
             const next = { ArrowRight: value + 1, ArrowUp: value + 1, ArrowLeft: value - 1, ArrowDown: value - 1,
-                Home: 1, End: icons.length, Delete: 0, Backspace: 0 }[e.key];
+                Home: 1, End: icons.length, Delete: 0, Backspace: 0 }[event.key];
             if (next !== undefined) {
-                e.preventDefault();
+                event.preventDefault();
                 show(next);
             }
         });
@@ -528,10 +528,10 @@ export class FrameEditor {
         attachCrop(this.doc, image, {
             value: { x: read('CropX', CENTER), y: read('CropY', CENTER), zoom: read('CropZoom', MIN_ZOOM) },
             label,
-            onCommit: ({ x, y, zoom }) => {
-                const whole = x === CENTER && y === CENTER && zoom === MIN_ZOOM;
-                this.options.onChange(block.id, `${path}CropX`, whole ? null : x);
-                this.options.onChange(block.id, `${path}CropY`, whole ? null : y);
+            onCommit: ({ x: cropX, y: cropY, zoom }) => {
+                const whole = cropX === CENTER && cropY === CENTER && zoom === MIN_ZOOM;
+                this.options.onChange(block.id, `${path}CropX`, whole ? null : cropX);
+                this.options.onChange(block.id, `${path}CropY`, whole ? null : cropY);
                 this.options.onChange(block.id, `${path}CropZoom`, whole ? null : zoom);
             },
         });
@@ -559,11 +559,11 @@ export class FrameEditor {
         grip.draggable = true;
         grip.title = this.options.label('editor.dragHandle');
         grip.setAttribute('aria-hidden', 'true');
-        grip.addEventListener('dragstart', (e) => {
+        grip.addEventListener('dragstart', (event) => {
             this.dragId = blockId;
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', blockId);
-            e.dataTransfer.setDragImage(element, 0, 0);
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', blockId);
+            event.dataTransfer.setDragImage(element, 0, 0);
             element.classList.add('cayu-dragging');
         });
         grip.addEventListener('dragend', () => {
@@ -579,33 +579,33 @@ export class FrameEditor {
      * Captured on the document so editable texts never take the drop as text.
      */
     _prepareDrop() {
-        const dropTarget = (e) => {
-            const target = this.dragId ? e.target.closest?.('[data-cayu-block]') : null;
+        const dropTarget = (event) => {
+            const target = this.dragId ? event.target.closest?.('[data-cayu-block]') : null;
             if (!target) {
                 return null;
             }
             const rect = target.getBoundingClientRect();
-            return { target, after: e.clientY > rect.top + rect.height / 2 };
+            return { target, after: event.clientY > rect.top + rect.height / 2 };
         };
-        this.doc.addEventListener('dragover', (e) => {
-            const drop = dropTarget(e);
+        this.doc.addEventListener('dragover', (event) => {
+            const drop = dropTarget(event);
             if (!drop) {
                 return;
             }
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
             this._clearDropMark();
             drop.target.classList.add(drop.after ? 'cayu-drop-after' : 'cayu-drop-before');
         }, true);
-        this.doc.addEventListener('drop', (e) => {
-            const drop = dropTarget(e);
+        this.doc.addEventListener('drop', (event) => {
+            const drop = dropTarget(event);
             if (!drop) {
                 return;
             }
-            e.preventDefault();
-            e.stopPropagation();
+            event.preventDefault();
+            event.stopPropagation();
             const dragId = this.dragId;
-            const index = this.options.blocks.findIndex(b => b.id === drop.target.dataset.cayuBlock);
+            const index = this.options.blocks.findIndex(block => block.id === drop.target.dataset.cayuBlock);
             this._clearDropMark();
             this.options.onMove(dragId, index + (drop.after ? 1 : 0));
         }, true);
@@ -660,19 +660,19 @@ export class FrameEditor {
         }
 
         const singleLine = ['text', 'phone', 'email'].includes(field.kind);
-        element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && singleLine) {
-                e.preventDefault();
+        element.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && singleLine) {
+                event.preventDefault();
             }
         });
         // Pasting keeps paragraphs, lists, bold, links (and subheadings where allowed) — no Word formatting, no
         // foreign markup; plain texts get plain text
-        element.addEventListener('paste', (e) => {
+        element.addEventListener('paste', (event) => {
             if (field.kind === 'richtext') {
                 const headingTag = field.headings ? this._subheadingTag(element) : null;
-                pasteRich(this.doc, e, { headingTag });
+                pasteRich(this.doc, event, { headingTag });
             } else {
-                pastePlain(this.doc, e, singleLine);
+                pastePlain(this.doc, event, singleLine);
             }
         });
         element.addEventListener('input', () => {
@@ -692,13 +692,13 @@ export class FrameEditor {
         if (field.kind === 'richtext') {
             element.addEventListener('focus', () => this._showRichToolbar(element, field));
             // a click elsewhere in the same text: the toolbar comes along
-            element.addEventListener('pointerup', (e) => setTimeout(() => this._placeRichToolbar(true, e.clientX)));
+            element.addEventListener('pointerup', (event) => setTimeout(() => this._placeRichToolbar(true, event.clientX)));
             element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
             // Ctrl/⌘ + B, I, K
-            element.addEventListener('keydown', (e) => {
-                const command = shortcut(e);
+            element.addEventListener('keydown', (event) => {
+                const command = shortcut(event);
                 if (command) {
-                    e.preventDefault();
+                    event.preventDefault();
                     this._format(command);
                 }
             });
@@ -740,9 +740,9 @@ export class FrameEditor {
             button.append(label('editor.addLink'));
             element.appendChild(button);
         }
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             this.options.onAction('link', block.id, path);
         });
     }
@@ -773,9 +773,9 @@ export class FrameEditor {
         button.appendChild(this.doc.importNode(icon('pencil', 18), true));
         button.append(label('editor.editForm'));
         place.appendChild(button);
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             this.options.onAction('edit-form', block.id, place.dataset.cayuFormEdit);
         });
     }
@@ -815,7 +815,7 @@ export class FrameEditor {
             wrap.appendChild(hint);
             return wrap;
         }
-        select.addEventListener('click', (e) => e.stopPropagation());
+        select.addEventListener('click', (event) => event.stopPropagation());
         select.addEventListener('change', () => this.options.onChange(block.id, 'target', select.value || null));
         return wrap;
     }
@@ -882,8 +882,8 @@ export class FrameEditor {
             const caret = selection.rangeCount && target.contains(selection.anchorNode)
                 ? [...selection.getRangeAt(0).getClientRects()].find(rect => rect.height > 0) : null;
             // where was clicked; with the keyboard where the cursor is
-            const x = clickX ?? (caret ? caret.left : target.getBoundingClientRect().left + bar.width / 2);
-            this._richLeft = Math.max(gap, Math.min(x - bar.width / 2, win.innerWidth - bar.width - gap));
+            const left = clickX ?? (caret ? caret.left : target.getBoundingClientRect().left + bar.width / 2);
+            this._richLeft = Math.max(gap, Math.min(left - bar.width / 2, win.innerWidth - bar.width - gap));
         }
         const top = Math.max(component.top - bar.height - gap, gap);
         this.richToolbar.style.setProperty('--cayu-rich-left', `${this._richLeft + win.scrollX}px`);
@@ -989,27 +989,27 @@ export class FrameEditor {
         element.setAttribute('role', 'button');
         element.setAttribute('tabindex', '0');
         element.setAttribute('aria-label', text);
-        const choose = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        const choose = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             act();
         };
         element.addEventListener('click', choose);
-        element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                choose(e);
+        element.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                choose(event);
             }
         });
     }
 
     /** A text typed in one line (title, name, menu entry): Enter adds no line, pasting brings plain text only. */
     _singleLine(element) {
-        element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
+        element.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
             }
         });
-        element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+        element.addEventListener('paste', (event) => pastePlain(this.doc, event, true));
     }
 
     /** "+ …" below a list in the page; act() adds the entry. */
@@ -1021,9 +1021,9 @@ export class FrameEditor {
         button.appendChild(this.doc.importNode(plus, true));
         button.append(text);
         place.appendChild(button);
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             act();
         });
     }

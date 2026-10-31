@@ -25,11 +25,11 @@ const DRAWN_SIDE = 480;
  * overflow shows (50 = the middle), zoom 100–400 = how much smaller than the shorter side the square is.
  * Same arithmetic as ImageCrops.section on the server.
  */
-export function sectionOf(width, height, { x, y, zoom }) {
+export function sectionOf(width, height, { x: cropX, y: cropY, zoom }) {
     const side = Math.max(1, Math.round(Math.min(width, height) * 100 / zoom));
     return {
-        left: Math.round((width - side) * x / 100),
-        top: Math.round((height - side) * y / 100),
+        left: Math.round((width - side) * cropX / 100),
+        top: Math.round((height - side) * cropY / 100),
         side,
     };
 }
@@ -125,7 +125,7 @@ export function attachCrop(doc, image, options) {
     slider.addEventListener('input', () => show({ ...value, zoom: Number(slider.value) }));
     slider.addEventListener('change', commit);
     // the bar belongs to the image, not to the entry around it
-    bar.addEventListener('click', (e) => e.stopPropagation());
+    bar.addEventListener('click', (event) => event.stopPropagation());
     reset.addEventListener('click', () => {
         show({ x: CENTER, y: CENTER, zoom: MIN_ZOOM });
         commit();
@@ -133,22 +133,22 @@ export function attachCrop(doc, image, options) {
 
     // dragging moves the section; a click without moving goes on to the image chooser
     let dragging = false;
-    image.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || !whole) {
+    image.addEventListener('pointerdown', (press) => {
+        if (press.button !== 0 || !whole) {
             return;
         }
-        e.preventDefault();
+        press.preventDefault();
         const start = { ...value };
         const shown = contentSide(doc, image);
         const move = (event) => {
-            const dx = event.clientX - e.clientX;
-            const dy = event.clientY - e.clientY;
+            const dx = event.clientX - press.clientX;
+            const dy = event.clientY - press.clientY;
             if (!dragging && Math.hypot(dx, dy) < DRAG_START) {
                 return;
             }
             if (!dragging) {
                 dragging = true;
-                image.setPointerCapture(e.pointerId);
+                image.setPointerCapture(press.pointerId);
                 image.classList.add('cayu-edit-crop-image--dragging');
             }
             show(dragged(whole.naturalWidth, whole.naturalHeight, start, dx, dy, shown));
@@ -165,26 +165,26 @@ export function attachCrop(doc, image, options) {
         image.addEventListener('pointercancel', end, { once: true });
     });
     // before the image chooser (registered later on the same image): after a drag the click is not one
-    image.addEventListener('click', (e) => {
+    image.addEventListener('click', (event) => {
         if (dragging) {
             dragging = false;
-            e.preventDefault();
-            e.stopImmediatePropagation();
+            event.preventDefault();
+            event.stopImmediatePropagation();
         }
     }, { capture: true });
 
     let timer = null;
-    image.addEventListener('keydown', (e) => {
+    image.addEventListener('keydown', (event) => {
         const next = {
             ArrowLeft: { ...value, x: value.x - KEY_STEP }, ArrowRight: { ...value, x: value.x + KEY_STEP },
             ArrowUp: { ...value, y: value.y - KEY_STEP }, ArrowDown: { ...value, y: value.y + KEY_STEP },
             '+': { ...value, zoom: value.zoom + ZOOM_STEP }, '-': { ...value, zoom: value.zoom - ZOOM_STEP },
-        }[e.key];
+        }[event.key];
         if (!next || !whole) {
             return;
         }
-        e.preventDefault();
-        e.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
         show(next);
         // several key presses in a row are saved once
         clearTimeout(timer);

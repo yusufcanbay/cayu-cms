@@ -43,8 +43,8 @@ class SiteTemplates extends BaseElement {
         focusInAdmin(this.querySelector('#cayu-st-name'));
     }
 
-    async _apply(e) {
-        e.preventDefault();
+    async _apply(event) {
+        event.preventDefault();
         const { chosen, form } = this.state;
         const basics = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]));
         this._set({ busy: true, error: null });
@@ -65,14 +65,14 @@ class SiteTemplates extends BaseElement {
                 ${extra.hint ? html`<span class="pf-hint" id="cayu-st-${name}-hint">${extra.hint}</span>` : ''}
                 <input class="pf-input" id="cayu-st-${name}" type="${type}" ?required="${extra.required}" maxlength="${extra.maxlength}"
                     autocomplete="${extra.autocomplete ?? 'off'}" aria-describedby="${extra.hint ? `cayu-st-${name}-hint` : nothing}"
-                    .value="${form[name]}" @input="${(e) => { form[name] = e.target.value; }}">
+                    .value="${form[name]}" @input="${(event) => { form[name] = event.target.value; }}">
             </div>`;
     }
 
     _basics() {
         const { chosen, busy, error } = this.state;
         return html`
-            <form class="pf-card pf-section cayu-site-templates__basics" aria-labelledby="cayu-st-basics" @submit="${(e) => this._apply(e)}">
+            <form class="pf-card pf-section cayu-site-templates__basics" aria-labelledby="cayu-st-basics" @submit="${(event) => this._apply(event)}">
                 <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: siteTemplateName(chosen, get) })}</h2>
                 <p class="pf-hint">${get('siteTemplates.basicsHint')}</p>
                 ${errorBanner(error)}

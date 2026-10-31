@@ -2,9 +2,7 @@
  * The generated website: only own resources, no JavaScript, strict headers, languages and easy language.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/', '/datenschutz/', '/blog/', '/blog/grippeimpfung/'];
 
@@ -116,8 +114,7 @@ test('openLanguageMenuIsAccessible', async ({ page }) => {
         await page.goto('/');
         await page.getByRole('navigation', { name: 'Sprache' }).locator('summary, button').filter({ visible: true }).click();
         await expect(page.getByRole('navigation', { name: 'Sprache' }).getByRole('link', { name: 'English' })).toBeVisible();
-        const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-        expect(results.violations.map(v => v.id)).toEqual([]);
+        expect(await violations(page)).toEqual([]);
     }
 });
 
@@ -186,10 +183,10 @@ test('searchIsAButtonLikeTheOthersInTheHeader', async ({ page }) => {
         const easy = page.getByRole('link', { name: 'Leichte Sprache' });
         expect(await search.evaluate(link => getComputedStyle(link).borderTopStyle)).toBe('solid');
         // on a phone the three buttons fit in one row
-        const [a, b] = [await search.boundingBox(), await easy.boundingBox()];
-        expect(Math.abs(a.y - b.y), String(width)).toBeLessThan(2);
+        const [searchBox, easyBox] = [await search.boundingBox(), await easy.boundingBox()];
+        expect(Math.abs(searchBox.y - easyBox.y), String(width)).toBeLessThan(2);
         const languages = page.getByRole('navigation', { name: 'Sprache' }).locator('summary, button').filter({ visible: true });
-        expect(Math.abs((await languages.boundingBox()).y - a.y), String(width)).toBeLessThan(2);
+        expect(Math.abs((await languages.boundingBox()).y - searchBox.y), String(width)).toBeLessThan(2);
     }
 });
 

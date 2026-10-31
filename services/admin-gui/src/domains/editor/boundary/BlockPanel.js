@@ -83,7 +83,7 @@ function control(ctx, path, name, field) {
         return html`
             <div class="pf-field">
                 <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
-                <select class="pf-input pf-input--select" id="${id}" @change="${(e) => set(e.target.value || null)}">
+                <select class="pf-input pf-input--select" id="${id}" @change="${(event) => set(event.target.value || null)}">
                     <option value="" ?selected="${!value}">—</option>
                     ${(ctx.forms ?? []).map(form => html`<option value="${form.id}" ?selected="${form.id === value}">${form.name}</option>`)}
                 </select>
@@ -96,7 +96,7 @@ function control(ctx, path, name, field) {
                 <label class="pf-checkbox">
                     <input class="pf-checkbox__input" type="checkbox" .checked="${value === true}"
                         aria-describedby="${hasHint ? hintId : ''}"
-                        @change="${(e) => set(e.target.checked ? true : null)}">
+                        @change="${(event) => set(event.target.checked ? true : null)}">
                     <span class="pf-checkbox__box" aria-hidden="true"></span>
                     <span class="pf-checkbox__label">${get(`fields.${name}`)}</span>
                 </label>
@@ -109,7 +109,7 @@ function control(ctx, path, name, field) {
             <div class="pf-field">
                 <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
                 <select class="pf-input pf-input--select" id="${id}"
-                    @change="${(e) => set(e.target.value === '' ? null : field.choices[Number(e.target.value)])}">
+                    @change="${(event) => set(event.target.value === '' ? null : field.choices[Number(event.target.value)])}">
                     ${field.required || field.default != null ? '' : html`<option value="" ?selected="${current == null}">—</option>`}
                     ${field.choices.map((choice, index) => html`
                         <option value="${index}" ?selected="${choice === current}">${choiceLabel(name, choice)}</option>`)}
@@ -129,7 +129,7 @@ function control(ctx, path, name, field) {
             <input class="pf-input" id="${id}" type="${type}" autocomplete="off"
                 aria-describedby="${hasHint ? hintId : ''}"
                 .value="${value ?? ''}"
-                @change="${(e) => set(field.kind === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value)}">
+                @change="${(event) => set(field.kind === 'number' && event.target.value !== '' ? Number(event.target.value) : event.target.value)}">
         </div>`;
 }
 
@@ -171,11 +171,11 @@ function slider(id, hintId, hint, name, field, current, set) {
         const text = get(unitKey, { value });
         return text === `[${unitKey}]` ? String(value) : text;
     };
-    const show = (e) => {
-        const shown = withUnit(e.target.value);
+    const show = (event) => {
+        const shown = withUnit(event.target.value);
         // the output's value (not its text): lit renders that property, so both stay in step
-        e.target.nextElementSibling.value = shown;
-        e.target.setAttribute('aria-valuetext', shown);
+        event.target.nextElementSibling.value = shown;
+        event.target.setAttribute('aria-valuetext', shown);
     };
     return html`
         <div class="pf-field">
@@ -184,7 +184,7 @@ function slider(id, hintId, hint, name, field, current, set) {
             <div class="pf-slider">
                 <input class="pf-slider__input" id="${id}" type="range" min="${field.min}" max="${field.max}" step="${field.step}"
                     .value="${String(current)}" aria-valuetext="${withUnit(current)}" aria-describedby="${hint ? hintId : ''}"
-                    @input="${show}" @change="${(e) => set(Number(e.target.value))}">
+                    @input="${show}" @change="${(event) => set(Number(event.target.value))}">
                 <output class="pf-slider__value" for="${id}" .value="${withUnit(current)}"></output>
             </div>
         </div>`;
@@ -240,7 +240,7 @@ function postsControl(ctx, id, name, chosen, set) {
             ${remaining.length ? html`
                 <label class="pf-field__label" for="${id}-add">${get('editor.posts.add')}</label>
                 <select class="pf-input pf-input--select" id="${id}-add"
-                    @change="${(e) => { if (e.target.value) { set([...chosen, e.target.value]); } }}">
+                    @change="${(event) => { if (event.target.value) { set([...chosen, event.target.value]); } }}">
                     <option value="" selected>${get('editor.posts.choose')}</option>
                     ${remaining.map(post => html`<option value="${post.id}">${title(post)}${post.status !== 'PUBLISHED'
                         ? ` (${get('editor.posts.draft')})` : ''}</option>`)}
@@ -368,7 +368,7 @@ export function blockPanel(ctx) {
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-show-${block.id}">${get('editor.show')}</label>
                     <select class="pf-input pf-input--select" id="cayu-show-${block.id}"
-                        @change="${(e) => { if (e.target.value === 'all') { delete block.show; } else { block.show = e.target.value; } ctx.onChange(); }}">
+                        @change="${(event) => { if (event.target.value === 'all') { delete block.show; } else { block.show = event.target.value; } ctx.onChange(); }}">
                         ${['all', 'normal', 'easy'].map(value => html`
                             <option value="${value}" ?selected="${show === value}">${get(`editor.showIn.${value}`)}</option>`)}
                     </select>

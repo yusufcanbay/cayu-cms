@@ -28,7 +28,7 @@ class UserMenu extends MenuButton {
         const person = me();
         return html`
             <div class="pf-menu-anchor">
-                <button class="pf-menu-trigger" aria-haspopup="menu" aria-expanded="${open}" @click="${(e) => this.toggle(e)}">
+                <button class="pf-menu-trigger" aria-haspopup="menu" aria-expanded="${open}" @click="${(event) => this.toggle(event)}">
                     ${icon('user-plus', 18)}
                     <span>${person?.name ?? ''}</span>
                     ${icon('chevron-down', 16)}

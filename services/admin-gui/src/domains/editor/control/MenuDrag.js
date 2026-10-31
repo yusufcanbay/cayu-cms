@@ -49,9 +49,9 @@ export function attachMenuDrag(doc, entries, options) {
             button.setAttribute('aria-label', label(`editor.menuMove.${key}`, { name }));
             button.title = button.getAttribute('aria-label');
             button.appendChild(doc.importNode(icon(iconName, 14), true));
-            button.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
                 onMove(position(entry), beforeOf(index, step), step);
             });
             tools.appendChild(button);
@@ -64,22 +64,22 @@ export function attachMenuDrag(doc, entries, options) {
 /** Dragging one entry: the entry under the pointer and its half say where it lands. */
 function attachDrag(doc, entry, entries, vertical, onMove) {
     let dragging = false;
-    entry.addEventListener('pointerdown', (e) => {
+    entry.addEventListener('pointerdown', (press) => {
         // the label of the open page's entry is typed in; the buttons are buttons
-        if (e.button !== 0 || e.target.closest('[contenteditable], button')) {
+        if (press.button !== 0 || press.target.closest('[contenteditable], button')) {
             return;
         }
-        e.preventDefault();
+        press.preventDefault();
         dragging = false;
         let drop = null;
         const move = (event) => {
-            const distance = Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY);
+            const distance = Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY);
             if (!dragging && distance < DRAG_START) {
                 return;
             }
             if (!dragging) {
                 dragging = true;
-                entry.setPointerCapture(e.pointerId);
+                entry.setPointerCapture(press.pointerId);
                 entry.classList.add('cayu-edit-menu-item--dragging');
             }
             drop?.target.classList.remove('cayu-edit-menu-item--drop-before', 'cayu-edit-menu-item--drop-after');
@@ -101,11 +101,11 @@ function attachDrag(doc, entry, entries, vertical, onMove) {
         entry.addEventListener('pointercancel', end, { once: true });
     });
     // after a drag the click is no click: the page is not opened
-    entry.addEventListener('click', (e) => {
+    entry.addEventListener('click', (event) => {
         if (dragging) {
             dragging = false;
-            e.preventDefault();
-            e.stopImmediatePropagation();
+            event.preventDefault();
+            event.stopImmediatePropagation();
         }
     }, true);
 }

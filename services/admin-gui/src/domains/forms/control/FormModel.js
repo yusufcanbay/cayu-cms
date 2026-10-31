@@ -30,16 +30,16 @@ export function findField(definition, id) {
 /** Next free id "feld-1", "schritt-2" … (field ids are input names on the website, people never see them). */
 export function nextId(used, prefix) {
     const ids = new Set(used);
-    let n = ids.size + 1;
-    while (ids.has(`${prefix}-${n}`)) {
-        n++;
+    let next = ids.size + 1;
+    while (ids.has(`${prefix}-${next}`)) {
+        next++;
     }
-    return `${prefix}-${n}`;
+    return `${prefix}-${next}`;
 }
 
 /** A new field of a type, its label in the language being edited. */
 export function newField(definition, type, view, label) {
-    const field = { id: nextId(allFields(definition).map(f => f.id), 'feld'), type, label: { [view]: label } };
+    const field = { id: nextId(allFields(definition).map(existing => existing.id), 'feld'), type, label: { [view]: label } };
     if (hasAnswer(field)) {
         field.required = false;
     }

@@ -66,7 +66,7 @@ class MediaPage extends BaseElement {
                 ${errorBanner(errors)}
                 ${loading ? spinner()
                     : media.length === 0 ? html`<div class="pf-empty">${get('media.empty')}</div>`
-                    : mediaGrid(media, { language: site?.defaultLanguage ?? 'de', onPick: (m) => this._open(m) })}
+                    : mediaGrid(media, { language: site?.defaultLanguage ?? 'de', onPick: (medium) => this._open(medium) })}
             </div>
         `;
     }

@@ -3,11 +3,10 @@
  * attribution on the website; in the editor the map is made from the address.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createPageWith, deleteMedia, deletePage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
+import { violations } from '../support/axe.js';
 
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const ADDRESS = 'Lindenstraße 12, 12345 Musterstadt';
 
 let page;
@@ -38,8 +37,7 @@ test('mapOnTheWebsiteLoadsNothingFromOtherServers', async ({ page: browserPage }
     await expect(browserPage.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toBeVisible();
     expect(new Set(requests)).toEqual(new Set([new URL(browserPage.url()).host]));
 
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 });
 
 test('editorAsksForTheAddressBeforeMakingAMap', async ({ page: browserPage }) => {
@@ -57,8 +55,7 @@ test('editorAsksForTheAddressBeforeMakingAMap', async ({ page: browserPage }) =>
     // coordinates are kept by the editor, not typed
     await expect(panel.getByLabel('lat')).toHaveCount(0);
 
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 });
 
 test('editorNotesAMapMadeForAnOldAddress', async ({ page: browserPage }) => {
@@ -79,7 +76,7 @@ test('editorNotesAMapMadeForAnOldAddress', async ({ page: browserPage }) => {
     await expect(notice).toContainText('Die Adresse wurde geändert');
 
     // back to the address the map was made for → no note
-    for (let i = 0; i < ' (Hinterhaus)'.length; i++) {
+    for (let index = 0; index < ' (Hinterhaus)'.length; index++) {
         await address.press('Backspace');
     }
     await expect(notice).toHaveCount(0);

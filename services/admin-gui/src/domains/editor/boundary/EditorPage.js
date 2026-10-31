@@ -56,16 +56,16 @@ class EditorPage extends BaseElement {
 
     connectedCallback() {
         super.connectedCallback();
-        this._onBeforeUnload = (e) => {
+        this._onBeforeUnload = (event) => {
             if (this._dirty) {
-                e.preventDefault();
+                event.preventDefault();
             }
         };
         window.addEventListener('beforeunload', this._onBeforeUnload);
         // CaYu was updated: what is not saved yet is saved before the admin reloads
-        this._onBeforeReload = (e) => {
+        this._onBeforeReload = (event) => {
             if (this._dirty) {
-                e.detail.wait(this._saveNow());
+                event.detail.wait(this._saveNow());
             }
         };
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
@@ -277,7 +277,7 @@ class EditorPage extends BaseElement {
     }
 
     _onText(blockId, path, value) {
-        const block = this.state.page.content.blocks.find(b => b.id === blockId);
+        const block = this.state.page.content.blocks.find(candidate => candidate.id === blockId);
         writeValue(block, this.state.schemas[block.type], path, this.state.view, value);
         this._changed();
     }
@@ -286,7 +286,7 @@ class EditorPage extends BaseElement {
 
     async _onAction(action, blockId, path) {
         const blocks = this.state.page.content.blocks;
-        const index = blocks.findIndex(b => b.id === blockId);
+        const index = blocks.findIndex(candidate => candidate.id === blockId);
         const block = blocks[index];
         if (action === 'logo') {
             await this._chooseLogo();
@@ -405,7 +405,7 @@ class EditorPage extends BaseElement {
     /** An existing page as the last sub entry of this page's entry; its labels are the page's titles. */
     _addSubEntry(pageId) {
         const { items, entry, pages } = this.state.menuEdit;
-        const page = pages.find(p => p.id === pageId);
+        const page = pages.find(candidate => candidate.id === pageId);
         const labels = Object.fromEntries(Object.entries(page.translations)
             .filter(([view]) => !isEasy(view)).map(([view, translation]) => [view, translation.title]));
         return this._changeMenu(list => addEntry(list, { labels, pageId, url: null }, items.indexOf(entry)));
@@ -475,7 +475,7 @@ class EditorPage extends BaseElement {
 
     /** An option changed in the page itself, e.g. the image width dragged with its handle. */
     async _onOption(blockId, name, value) {
-        const block = this.state.page.content.blocks.find(b => b.id === blockId);
+        const block = this.state.page.content.blocks.find(candidate => candidate.id === blockId);
         block.options = { ...(block.options ?? {}), [name]: value };
         const onHandle = this.frameEditor?.doc?.activeElement?.classList.contains('cayu-edit-resize');
         await this._saveAndRefresh();
@@ -488,7 +488,7 @@ class EditorPage extends BaseElement {
     /** A component dragged to another place in the page. */
     async _onMove(blockId, insertAt) {
         const blocks = this.state.page.content.blocks;
-        if (moveBlockTo(blocks, blocks.findIndex(b => b.id === blockId), insertAt)) {
+        if (moveBlockTo(blocks, blocks.findIndex(block => block.id === blockId), insertAt)) {
             await this._saveAndRefresh();
             this.frameEditor?.scrollTo(blockId);
         }
@@ -724,10 +724,10 @@ class EditorPage extends BaseElement {
                 version: published.version,
             });
             // languages switched off for the site are not mentioned — they never go online
-            const shown = pageViews(this.state.page, this.state.site).filter(v => published.views[v]);
-            const online = shown.filter(v => published.views[v].published).map(v => this._viewLabel(v));
-            const offline = shown.filter(v => !published.views[v].published)
-                .map(v => `${this._viewLabel(v)} (${get('views.missing', { count: published.views[v].missing.length })})`);
+            const shown = pageViews(this.state.page, this.state.site).filter(view => published.views[view]);
+            const online = shown.filter(view => published.views[view].published).map(view => this._viewLabel(view));
+            const offline = shown.filter(view => !published.views[view].published)
+                .map(view => `${this._viewLabel(view)} (${get('views.missing', { count: published.views[view].missing.length })})`);
             this._set({
                 message: offline.length
                     ? get('editor.publishedPartly', { online: online.join(', '), offline: offline.join(', ') })
@@ -759,7 +759,7 @@ class EditorPage extends BaseElement {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get('editor.menuEntry.title', { name })}</h2>
                 ${menuEntryPanel({
-                    menu, items, entry, pages, site, icons: this.state.icons, viewLabel: (v) => this._viewLabel(v),
+                    menu, items, entry, pages, site, icons: this.state.icons, viewLabel: (languageView) => this._viewLabel(languageView),
                     onChange: (mutate, removed) => this._changeMenu(mutate, removed),
                     onAddSub: (pageId) => this._addSubEntry(pageId),
                     onNewSubPage: () => this._newSubPage(),
@@ -770,14 +770,14 @@ class EditorPage extends BaseElement {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get('editor.pageSettings')}</h2>
                 ${pagePanel({
-                    page, site, view, viewLabel: (v) => this._viewLabel(v),
+                    page, site, view, viewLabel: (languageView) => this._viewLabel(languageView),
                     onChange: () => this._saveAndRefresh(),
-                    onAddView: (v) => this._addView(v),
-                    onRemoveView: (v) => this._removeView(v),
+                    onAddView: (languageView) => this._addView(languageView),
+                    onRemoveView: (languageView) => this._removeView(languageView),
                     onSaveTemplate: () => this._saveAsTemplate(),
                 })}`;
         }
-        const block = page.content.blocks.find(b => b.id === selectedId);
+        const block = page.content.blocks.find(candidate => candidate.id === selectedId);
         if (panel === 'block' && block && schemas[block.type]) {
             return html`
                 <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
@@ -911,13 +911,13 @@ class EditorPage extends BaseElement {
                     </a>
                     <h1 class="cayu-editor__title">${title}</h1>
                     <div class="cayu-editor__views" role="group" aria-label="${get('editor.viewSwitch')}">
-                        ${views.map(v => html`
-                            <button type="button" class="pf-chip ${v === view ? 'pf-chip--selected' : ''}" aria-pressed="${v === view}"
-                                title="${page.views[v]?.missing.length ? get(page.views[v].missing.length === 1 ? 'editor.missingHintOne' : 'editor.missingHint',
-                                    { count: page.views[v].missing.length }) : nothing}"
-                                @click="${() => v !== view && this._switchView(v)}">
-                                ${this._viewLabel(v)}
-                                ${page.views[v]?.missing.length ? html`<span class="cayu-editor__missing">${page.views[v].missing.length}<span class="pf-visually-hidden"> ${get('editor.missingTexts')}</span></span>` : ''}
+                        ${views.map(languageView => html`
+                            <button type="button" class="pf-chip ${languageView === view ? 'pf-chip--selected' : ''}" aria-pressed="${languageView === view}"
+                                title="${page.views[languageView]?.missing.length ? get(page.views[languageView].missing.length === 1 ? 'editor.missingHintOne' : 'editor.missingHint',
+                                    { count: page.views[languageView].missing.length }) : nothing}"
+                                @click="${() => languageView !== view && this._switchView(languageView)}">
+                                ${this._viewLabel(languageView)}
+                                ${page.views[languageView]?.missing.length ? html`<span class="cayu-editor__missing">${page.views[languageView].missing.length}<span class="pf-visually-hidden"> ${get('editor.missingTexts')}</span></span>` : ''}
                             </button>`)}
                     </div>
                     <span class="cayu-editor__status cayu-editor__status--${status}" role="status">${this._statusText()}</span>
@@ -969,5 +969,5 @@ customElements.define('cayu-editor-page', EditorPage);
 /** The posts among all pages, newest first (by post date, else last change) — to choose from in latest posts. */
 function postsOf(pages) {
     const date = (post) => post.postDate ?? post.dateModified ?? '';
-    return pages.filter(page => page.type === 'POST').sort((a, b) => date(b).localeCompare(date(a)));
+    return pages.filter(page => page.type === 'POST').sort((first, second) => date(second).localeCompare(date(first)));
 }

@@ -17,10 +17,10 @@ export function menuEntryPanel(ctx) {
     const index = items.indexOf(entry);
     const defaultLanguage = site.defaultLanguage;
     const name = (item) => item.labels[defaultLanguage]?.trim()
-        || pageTitle(pages.find(p => p.id === item.pageId) ?? { translations: {} }, defaultLanguage) || item.url || '…';
+        || pageTitle(pages.find(page => page.id === item.pageId) ?? { translations: {} }, defaultLanguage) || item.url || '…';
     const children = [];
-    for (let i = index + 1; !entry.sub && items[i]?.sub; i++) {
-        children.push(i);
+    for (let position = index + 1; !entry.sub && items[position]?.sub; position++) {
+        children.push(position);
     }
     const above = index > 0 ? name(items[mainOf(items, index - 1)]) : '';
     let chosenPage = '';
@@ -31,7 +31,7 @@ export function menuEntryPanel(ctx) {
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-menu-entry-${view}">${get('menu.label', { view: viewLabel(view) })}</label>
                     <input class="pf-input" id="cayu-menu-entry-${view}" maxlength="100" .value="${entry.labels[view] ?? ''}"
-                        @change="${(e) => ctx.onChange(() => { entry.labels[view] = e.target.value.trim(); })}">
+                        @change="${(event) => ctx.onChange(() => { entry.labels[view] = event.target.value.trim(); })}">
                 </div>`)}
             <div class="pf-field">
                 <span class="pf-field__label" id="cayu-menu-entry-icon">${get('fields.icon')}</span>
@@ -59,27 +59,27 @@ export function menuEntryPanel(ctx) {
                 <h3 class="cayu-panel__subtitle">${get('editor.menuEntry.subEntries')}</h3>
                 ${children.length === 0 ? html`<p class="pf-hint">${get('editor.menuEntry.noSubEntries')}</p>` : html`
                     <ol class="cayu-menu-entry__subs" role="list">
-                        ${children.map(i => html`
+                        ${children.map(child => html`
                             <li class="cayu-menu-entry__sub">
-                                <span class="cayu-menu-entry__sub-name">${name(items[i])}</span>
-                                <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(items, i, -1)}"
-                                    aria-label="${get('editor.menuEntry.subUp', { name: name(items[i]) })}"
-                                    @click="${() => ctx.onChange(list => moveOf(list, items[i], -1))}">↑</button>
-                                <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(items, i, 1)}"
-                                    aria-label="${get('editor.menuEntry.subDown', { name: name(items[i]) })}"
-                                    @click="${() => ctx.onChange(list => moveOf(list, items[i], 1))}">↓</button>
+                                <span class="cayu-menu-entry__sub-name">${name(items[child])}</span>
+                                <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(items, child, -1)}"
+                                    aria-label="${get('editor.menuEntry.subUp', { name: name(items[child]) })}"
+                                    @click="${() => ctx.onChange(list => moveOf(list, items[child], -1))}">↑</button>
+                                <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(items, child, 1)}"
+                                    aria-label="${get('editor.menuEntry.subDown', { name: name(items[child]) })}"
+                                    @click="${() => ctx.onChange(list => moveOf(list, items[child], 1))}">↓</button>
                                 <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
-                                    aria-label="${get('editor.menuEntry.subRemove', { name: name(items[i]) })}"
-                                    @click="${() => ctx.onChange(list => list.splice(list.indexOf(items[i]), 1))}">✕</button>
+                                    aria-label="${get('editor.menuEntry.subRemove', { name: name(items[child]) })}"
+                                    @click="${() => ctx.onChange(list => list.splice(list.indexOf(items[child]), 1))}">✕</button>
                             </li>`)}
                     </ol>`}
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-menu-entry-add">${get('editor.menuEntry.addPage')}</label>
                     <div class="cayu-menu-entry__add">
-                        <select class="pf-input pf-input--select" id="cayu-menu-entry-add" @change="${(e) => { chosenPage = e.target.value; }}">
+                        <select class="pf-input pf-input--select" id="cayu-menu-entry-add" @change="${(event) => { chosenPage = event.target.value; }}">
                             <option value="">—</option>
-                            ${pages.filter(p => p.type === 'PAGE' && !items.some(item => item.pageId === p.id)).map(p => html`
-                                <option value="${p.id}">${pageTitle(p, defaultLanguage)}</option>`)}
+                            ${pages.filter(page => page.type === 'PAGE' && !items.some(item => item.pageId === page.id)).map(page => html`
+                                <option value="${page.id}">${pageTitle(page, defaultLanguage)}</option>`)}
                         </select>
                         <button type="button" class="pf-btn pf-btn--outlined pf-btn--small"
                             @click="${() => { if (chosenPage) { ctx.onAddSub(chosenPage); } }}">${get('editor.menuEntry.add')}</button>

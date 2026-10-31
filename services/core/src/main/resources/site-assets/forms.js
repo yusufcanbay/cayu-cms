@@ -29,22 +29,22 @@
     // in document order, so a field hidden by its own condition hides what depends on it
     function updateConditions(form) {
         var wrappers = form.querySelectorAll('[data-show-if]');
-        for (var i = 0; i < wrappers.length; i++) {
-            var wrapper = wrappers[i];
+        for (var index = 0; index < wrappers.length; index++) {
+            var wrapper = wrappers[index];
             var shown = fits(wrapper, answer(form, wrapper.getAttribute('data-show-if')));
             wrapper.hidden = !shown;
             var inputs = wrapper.querySelectorAll('input, select, textarea');
-            for (var j = 0; j < inputs.length; j++) {
-                inputs[j].disabled = !shown;
-                inputs[j].required = shown && inputs[j].hasAttribute('data-required');
+            for (var inner = 0; inner < inputs.length; inner++) {
+                inputs[inner].disabled = !shown;
+                inputs[inner].required = shown && inputs[inner].hasAttribute('data-required');
             }
         }
     }
 
     function hasVisibleFields(step) {
         var fields = step.querySelectorAll('.cayu-form__field');
-        for (var i = 0; i < fields.length; i++) {
-            if (!fields[i].hidden) {
+        for (var index = 0; index < fields.length; index++) {
+            if (!fields[index].hidden) {
                 return true;
             }
         }
@@ -105,9 +105,9 @@
         // the browser checks the fields of this step before going on
         function stepValid() {
             var inputs = active()[current].querySelectorAll('input, select, textarea');
-            for (var i = 0; i < inputs.length; i++) {
-                if (!inputs[i].disabled && !inputs[i].checkValidity()) {
-                    inputs[i].reportValidity();
+            for (var index = 0; index < inputs.length; index++) {
+                if (!inputs[index].disabled && !inputs[index].checkValidity()) {
+                    inputs[index].reportValidity();
                     return false;
                 }
             }
@@ -138,7 +138,7 @@
     }
 
     var forms = document.querySelectorAll('form[data-form]');
-    for (var i = 0; i < forms.length; i++) {
+    for (var formIndex = 0; formIndex < forms.length; formIndex++) {
         (function (form) {
             updateConditions(form);
             form.addEventListener('input', function () {
@@ -148,6 +148,6 @@
                 updateConditions(form);
             });
             setUpSteps(form);
-        }(forms[i]));
+        }(forms[formIndex]));
     }
 }());

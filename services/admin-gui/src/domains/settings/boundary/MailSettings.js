@@ -40,8 +40,8 @@ class MailSettings extends BaseElement {
             from: form.from.trim(), password: password === '' ? null : password };
     }
 
-    async _save(e) {
-        e.preventDefault();
+    async _save(event) {
+        event.preventDefault();
         this._set({ busy: true, message: null, error: null });
         try {
             const saved = await saveMail(this._typed());
@@ -102,7 +102,7 @@ class MailSettings extends BaseElement {
                 <input class="pf-input" id="cayu-mail-${name}" type="${type}" autocomplete="${extra.autocomplete ?? 'off'}"
                     ?required="${extra.required}" min="${extra.min ?? nothing}" max="${extra.max ?? nothing}" maxlength="${extra.maxlength ?? nothing}"
                     aria-describedby="${extra.hint ? `cayu-mail-${name}-hint` : nothing}"
-                    .value="${extra.value ?? form[name] ?? ''}" @input="${extra.onInput ?? ((e) => { form[name] = e.target.value; })}">
+                    .value="${extra.value ?? form[name] ?? ''}" @input="${extra.onInput ?? ((event) => { form[name] = event.target.value; })}">
             </div>`;
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-settings-mail">
@@ -111,11 +111,11 @@ class MailSettings extends BaseElement {
                 ${saved.testMode ? html`<div class="pf-banner pf-banner--info">${get('settings.mail.testMode')}</div>` : ''}
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
-                <form class="cayu-mail-settings__form" @submit="${(e) => this._save(e)}">
+                <form class="cayu-mail-settings__form" @submit="${(event) => this._save(event)}">
                     ${field('host', 'text', { required: true, maxlength: 253, hint: get('settings.mail.hints.host') })}
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-mail-security">${get('settings.mail.fields.security')}</label>
-                        <select class="pf-input pf-input--select" id="cayu-mail-security" @change="${(e) => this._security(e.target.value)}">
+                        <select class="pf-input pf-input--select" id="cayu-mail-security" @change="${(event) => this._security(event.target.value)}">
                             ${Object.keys(PORTS).map(security => html`
                                 <option value="${security}" ?selected="${form.security === security}">${get(`settings.mail.security.${security}`)}</option>`)}
                         </select>
@@ -124,7 +124,7 @@ class MailSettings extends BaseElement {
                     ${field('username', 'text', { maxlength: 254, autocomplete: 'username', hint: get('settings.mail.hints.username') })}
                     ${field('password', 'password', { maxlength: 500, autocomplete: 'new-password', value: password,
                         hint: get(saved.hasPassword ? 'settings.mail.hints.passwordSaved' : 'settings.mail.hints.password'),
-                        onInput: (e) => { this.state.password = e.target.value; } })}
+                        onInput: (event) => { this.state.password = event.target.value; } })}
                     ${field('from', 'email', { required: true, maxlength: 254, hint: get('settings.mail.hints.from') })}
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>
@@ -137,7 +137,7 @@ class MailSettings extends BaseElement {
                         <label class="pf-field__label" for="cayu-mail-to">${get('settings.mail.testTo')}</label>
                         <span class="pf-hint" id="cayu-mail-to-hint">${get('settings.mail.testHint')}</span>
                         <input class="pf-input" id="cayu-mail-to" type="email" autocomplete="email" required maxlength="254"
-                            aria-describedby="cayu-mail-to-hint" .value="${to}" @input="${(e) => { this.state.to = e.target.value; }}">
+                            aria-describedby="cayu-mail-to-hint" .value="${to}" @input="${(event) => { this.state.to = event.target.value; }}">
                     </div>
                     <div class="pf-section__actions">
                         <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._test()}">

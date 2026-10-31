@@ -3,9 +3,7 @@
  * screen readers; without JavaScript the list of all pages. Nothing is loaded from other servers.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -42,8 +40,7 @@ test('searchFindsPagesAndAnnouncesTheResults', async ({ page, baseURL }) => {
     await expect(status).toHaveText('Keine Treffer für „xylophonunterricht“. Versuchen Sie ein anderes Wort oder sehen Sie unten alle Seiten.');
     await expect(results).toBeHidden();
 
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(page)).toEqual([]);
     expect(foreign).toEqual([]);
 });
 

@@ -24,8 +24,8 @@ class Sidebar extends BaseElement {
             this._expanded = !COMPACT.matches;
             this.triggerViewUpdate();
         };
-        this._onKeydown = (e) => {
-            if (e.key === 'Escape') {
+        this._onKeydown = (event) => {
+            if (event.key === 'Escape') {
                 this._closeOverlay();
             }
         };

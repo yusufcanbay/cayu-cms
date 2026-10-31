@@ -2,11 +2,9 @@
  * Video: own file without metadata, subtitles per language, written version — on the website and in the editor.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createPageWith, deleteMedia, deletePage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
 import { LOCATION, phoneMp4, vtt } from '../support/videos.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 let page;
 let media = [];
@@ -55,8 +53,7 @@ test('videoWithSubtitlesOnTheWebsite', async ({ page: browserPage, request }) =>
     await browserPage.getByText('Textfassung des Videos').click();
     await expect(browserPage.getByText('Frau Dr. Muster begrüßt Sie am Empfang.')).toBeVisible();
 
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 });
 
 test('subtitlesAreChosenInTheSidePanel', async ({ page: browserPage }) => {
@@ -74,8 +71,7 @@ test('subtitlesAreChosenInTheSidePanel', async ({ page: browserPage }) => {
     await expect(picker.getByRole('button', { name: `${name}.mp4` })).toHaveCount(0);
     await picker.getByRole('button', { name: 'Abbrechen' }).click();
 
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 });
 
 test('editorNotesAVideoWithoutSubtitles', async ({ page: browserPage }) => {
@@ -91,6 +87,5 @@ test('editorNotesAVideoWithoutSubtitles', async ({ page: browserPage }) => {
 
     await expect(frame.locator('.cayu-edit-notice')).toContainText('Dieses Video hat für DE keine Untertitel.');
     await expect(panel.getByText('Dieses Video hat für DE keine Untertitel.')).toBeVisible();
-    const result = await new AxeBuilder({ page: browserPage }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(browserPage)).toEqual([]);
 });

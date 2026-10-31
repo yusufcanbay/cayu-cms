@@ -19,9 +19,9 @@ class WordPressImportDialog extends BaseElement {
 
     connectedCallback() {
         this._opener = document.activeElement;
-        this._onKey = (e) => {
+        this._onKey = (event) => {
             // a dialog opened on top of it takes Escape itself
-            if (e.key === 'Escape' && !this.state.running && !isDialogOpen()) {
+            if (event.key === 'Escape' && !this.state.running && !isDialogOpen()) {
                 this._close();
             }
         };
@@ -43,8 +43,8 @@ class WordPressImportDialog extends BaseElement {
             : new CustomEvent('cancel', { bubbles: true }));
     }
 
-    async _submit(e) {
-        e.preventDefault();
+    async _submit(event) {
+        event.preventDefault();
         if (!this.state.file) {
             return;
         }
@@ -76,7 +76,7 @@ class WordPressImportDialog extends BaseElement {
         return html`
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-import-heading"
-                    @submit="${(e) => this._submit(e)}">
+                    @submit="${(event) => this._submit(event)}">
                     <h2 class="pf-dialog__title" id="cayu-import-heading" tabindex="-1">${get(report ? 'import.doneTitle' : 'import.title')}</h2>
                     ${errorBanner(error)}
                     <div class="pf-dialog__body">
@@ -87,7 +87,7 @@ class WordPressImportDialog extends BaseElement {
                                 <span class="pf-hint" id="cayu-import-file-hint">${get('import.fileHint')}</span>
                                 <input class="pf-input" id="cayu-import-file" type="file" accept=".xml,text/xml,application/xml" required
                                     aria-describedby="cayu-import-file-hint" ?disabled="${running}"
-                                    @change="${(e) => this._set({ file: e.target.files[0] ?? null, error: null })}">
+                                    @change="${(event) => this._set({ file: event.target.files[0] ?? null, error: null })}">
                             </div>
                             ${running ? html`
                                 <div class="cayu-import__running" role="status">

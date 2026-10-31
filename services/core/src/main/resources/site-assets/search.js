@@ -36,8 +36,8 @@
     // every word must occur; the title counts most
     function score(item, words) {
         var total = 0;
-        for (var i = 0; i < words.length; i++) {
-            var word = words[i];
+        for (var index = 0; index < words.length; index++) {
+            var word = words[index];
             if (item.title.indexOf(word) >= 0) {
                 total += 10;
             } else if (item.description.indexOf(word) >= 0) {
@@ -78,8 +78,8 @@
                 return { item: item, score: score(item, words) };
             }).filter(function (hit) {
                 return hit.score > 0;
-            }).sort(function (a, b) {
-                return b.score - a.score;
+            }).sort(function (first, second) {
+                return second.score - first.score;
             });
             hits.forEach(function (hit) {
                 var li = document.createElement('li');

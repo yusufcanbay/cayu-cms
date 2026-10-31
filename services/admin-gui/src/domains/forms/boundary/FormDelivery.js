@@ -1,4 +1,4 @@
-import { html, nothing } from '../../../libs/lit-html.js';
+import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { authBody } from '../../../shared/components/WebhookAuthField.js';
@@ -55,8 +55,8 @@ class FormDelivery extends BaseElement {
         }
     }
 
-    _save(e) {
-        e?.preventDefault();
+    _save(event) {
+        event?.preventDefault();
         const webhookUrl = this.state.kind === 'webhook' ? this.state.url.trim() : null;
         const auth = authBody(this.state.auth);
         return this._run(() => saveDelivery(this._formId, { webhookUrl, auth }), (saved) => ({ saved, url: saved.webhookUrl ?? '',
@@ -106,15 +106,15 @@ class FormDelivery extends BaseElement {
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
                 ${kind === 'webhook' ? html`
-                    <form class="cayu-form-delivery__webhook" @submit="${(e) => this._save(e)}">
+                    <form class="cayu-form-delivery__webhook" @submit="${(event) => this._save(event)}">
                         <div class="pf-label">
                             <label for="cayu-fd-url">${get('forms.delivery.url')}</label>
                             <input id="cayu-fd-url" class="pf-input" type="url" required maxlength="1000" autocomplete="off"
                                 aria-describedby="cayu-fd-url-hint" placeholder="https://"
-                                .value="${url}" @input="${(e) => this._set({ url: e.target.value })}">
+                                .value="${url}" @input="${(event) => this._set({ url: event.target.value })}">
                             <span class="pf-hint pf-hint--small" id="cayu-fd-url-hint">${get(saved.allowsPrivate ? 'forms.delivery.urlHintPrivate' : 'forms.delivery.urlHint')}</span>
                         </div>
-                        <cayu-webhook-auth .key="${'fd'}" .value="${auth}" @auth-change="${(e) => this._set({ auth: e.detail })}"></cayu-webhook-auth>
+                        <cayu-webhook-auth .key="${'fd'}" .value="${auth}" @auth-change="${(event) => this._set({ auth: event.detail })}"></cayu-webhook-auth>
                         <p class="pf-hint pf-hint--small">${get('forms.delivery.fallback')}</p>
                         <div class="cayu-form-delivery__actions">
                             <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy || (!changed && saved.webhookUrl)}">

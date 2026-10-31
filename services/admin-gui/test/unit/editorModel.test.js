@@ -48,7 +48,7 @@ describe('EditorModel', () => {
         const blocks = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
         expect(moveBlock(blocks, 0, -1)).toBe(false);
         expect(moveBlock(blocks, 0, 1)).toBe(true);
-        expect(blocks.map(b => b.id)).toEqual(['b', 'a', 'c']);
+        expect(blocks.map(block => block.id)).toEqual(['b', 'a', 'c']);
     });
 
     it('movesBlocksToADropPosition', () => {
@@ -56,11 +56,11 @@ describe('EditorModel', () => {
         expect(moveBlockTo(blocks, 1, 1)).toBe(false);
         expect(moveBlockTo(blocks, 1, 2)).toBe(false);
         expect(moveBlockTo(blocks, 0, 4)).toBe(true);
-        expect(blocks.map(b => b.id)).toEqual(['b', 'c', 'd', 'a']);
+        expect(blocks.map(block => block.id)).toEqual(['b', 'c', 'd', 'a']);
         expect(moveBlockTo(blocks, 3, 0)).toBe(true);
-        expect(blocks.map(b => b.id)).toEqual(['a', 'b', 'c', 'd']);
+        expect(blocks.map(block => block.id)).toEqual(['a', 'b', 'c', 'd']);
         expect(moveBlockTo(blocks, 0, 2)).toBe(true);
-        expect(blocks.map(b => b.id)).toEqual(['b', 'a', 'c', 'd']);
+        expect(blocks.map(block => block.id)).toEqual(['b', 'a', 'c', 'd']);
     });
 
     it('notesMapsOfAnOldAddressAndVideosWithoutSubtitles', () => {

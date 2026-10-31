@@ -4,17 +4,16 @@
  * change the design at the same time.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
 import { createPageWith, deleteMedia, deletePage, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, publishPage, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
+import { violations } from '../support/axe.js';
 
 test.describe.configure({ mode: 'serial' });
 
 // The run starts from a known design and known languages and puts the ones in use back afterwards (support/design-state.js).
 
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
 const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
@@ -114,8 +113,7 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
             for (const [device, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
                 await page.setViewportSize(viewport);
                 await page.goto('/kontakt/');
-                const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-                found[`${nav}-${device}`] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+                found[`${nav}-${device}`] = await violations(page);
                 // the menu can always be reached: as a list or behind the menu button
                 const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
                 if (!(await menu.getByRole('link', { name: 'Kontakt' }).first().isVisible())) {
@@ -199,7 +197,6 @@ test('newPageCanGoIntoTheMainMenu', async ({ page, request }) => {
     }
 });
 
-
 test('newPageIsAddedFromTheEndOfTheMenuInTheEditor', async ({ page }) => {
     const title = `E2E Menü ${uniqueSlug('m')}`;
     const before = await loadMenu('MAIN');
@@ -239,7 +236,7 @@ test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
             created.push(await createPageWith(uniqueSlug(`e2e-reihe-${name.toLowerCase()}`), { de: { title: `E2E ${name}` } }, []));
         }
         // added in front of the menu as it is (replacing it would drop labels of languages switched off)
-        const ours = created.map((p, i) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][i]}` }, pageId: p.id, url: null, sub: false, icon: null }));
+        const ours = created.map((createdPage, index) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][index]}` }, pageId: createdPage.id, url: null, sub: false, icon: null }));
         await saveMenu('MAIN', [...ours, ...before]);
         const order = async () => (await loadMenu('MAIN')).map(item => item.labels.de).filter(label => label?.startsWith('E2E'));
 
@@ -269,8 +266,8 @@ test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
         await entry('E2E Zwei').locator('a').click();
         await expect(page).toHaveURL(new RegExp(`/admin/pages/${created[1].id}$`));
     } finally {
-        for (const p of created) {
-            await deletePage(p.id);
+        for (const createdPage of created) {
+            await deletePage(createdPage.id);
         }
         await saveMenu('MAIN', before);
     }
@@ -332,7 +329,7 @@ test('secondLanguageIsSwitchedOffAndOnAgainWithoutLosingAnything', async ({ page
         });
 
         await test.step('English off: the website has no English any more', async () => {
-            await saveSite({ ...site, languages: ['de'], easyLanguages: (site.easyLanguages ?? []).filter(l => l === 'de') });
+            await saveSite({ ...site, languages: ['de'], easyLanguages: (site.easyLanguages ?? []).filter(language => language === 'de') });
             expect((await request.get(`/en/${enSlug}/`)).status()).toBe(404);
             const html = await (await request.get(`/${slug}/`)).text();
             expect(html).not.toContain('hreflang="en"');
@@ -668,8 +665,7 @@ test('visitorsWhoAskForMoreContrastGetSevenToOne', async ({ page, request }) => 
                 const shown = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim());
                 expect(shown, `${theme}/${color}`).toBe(high);
                 // WCAG AAA text contrast (7:1) — axe rule color-contrast-enhanced
-                const result = await new AxeBuilder({ page }).withRules(['color-contrast-enhanced']).analyze();
-                found[`${theme}/${scheme}/${color}`] = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+                found[`${theme}/${scheme}/${color}`] = await violations(page, { rules: ['color-contrast-enhanced'] });
             }
         }
         expect(Object.values(found).flat()).toEqual([]);
@@ -829,17 +825,17 @@ test('quoteStarsStandOutOnEveryBackground', async ({ page }) => {
                 await page.goto(setup.path);
                 const ratios = await page.locator('.cayu-quote__star').evaluateAll(stars => stars.map((star) => {
                     const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
-                    const luminance = ([r, g, b]) => [r, g, b].map(c => c / 255)
-                        .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-                        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+                    const luminance = ([red, green, blue]) => [red, green, blue].map(channel => channel / 255)
+                        .map(channel => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+                        .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
                     let element = star;
                     let background = 'rgba(0, 0, 0, 0)';
                     while (element && /rgba\(.*, 0\)$|transparent/.test(background)) {
                         background = getComputedStyle(element).backgroundColor;
                         element = element.parentElement;
                     }
-                    const [a, b] = [luminance(rgb(getComputedStyle(star).stroke)), luminance(rgb(background))].sort((x, y) => y - x);
-                    return (a + 0.05) / (b + 0.05);
+                    const [lighter, darker] = [luminance(rgb(getComputedStyle(star).stroke)), luminance(rgb(background))].sort((first, second) => second - first);
+                    return (lighter + 0.05) / (darker + 0.05);
                 }));
                 expect(ratios.length).toBeGreaterThan(0);
                 found[`${theme}/${name}`] = ratios.filter(ratio => ratio < 3).map(ratio => ratio.toFixed(2));
@@ -920,13 +916,8 @@ function primaryOf(css) {
 
 /** '#415f91' as the browser reports it: 'rgb(65, 95, 145)'. */
 function rgb(hex) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-    return `rgb(${r}, ${g}, ${b})`;
-}
-
-async function violations(page) {
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+    const [red, green, blue] = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+    return `rgb(${red}, ${green}, ${blue})`;
 }
 
 test('designPageDoesNotScrollAsAWhole', async ({ page }) => {

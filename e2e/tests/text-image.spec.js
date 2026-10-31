@@ -43,7 +43,7 @@ test('imageStandsBesideTheTextOnTheChosenSide', async ({ page: browserPage }) =>
 });
 
 test('textFlowsAroundTheImageAndOnBelowIt', async ({ page: browserPage }) => {
-    const long = Array.from({ length: 30 }, (_, i) => `<li>${2000 + i}: Ein Eintrag im Lebenslauf</li>`).join('');
+    const long = Array.from({ length: 30 }, (unused, index) => `<li>${2000 + index}: Ein Eintrag im Lebenslauf</li>`).join('');
     await createWrapPage(long);
     await publishPage(page.id);
     await browserPage.setViewportSize({ width: 1280, height: 900 });

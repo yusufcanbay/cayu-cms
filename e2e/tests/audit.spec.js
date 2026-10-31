@@ -2,10 +2,8 @@
  * Log: changes with time, person and name — also after deleting; reachable from the navigation, accessible.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createPage, deletePage, uniqueSlug } from '../support/api.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -23,6 +21,5 @@ test('logShowsWhoChangedWhatEvenAfterDeleting', async ({ page }) => {
     await expect(deleted).toContainText('Skript (Admin-Token)');
     await expect(page.getByRole('row').filter({ hasText: `Seite „${title}“ – angelegt` })).toBeVisible();
 
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    expect(await violations(page)).toEqual([]);
 });

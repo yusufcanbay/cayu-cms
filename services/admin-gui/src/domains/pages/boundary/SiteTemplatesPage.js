@@ -43,8 +43,8 @@ class SiteTemplatesPage extends BaseElement {
     }
 
     /** {@code asNew}: one more template; otherwise the one the website belongs to is brought up to date. */
-    async _save(e, asNew) {
-        e.preventDefault();
+    async _save(event, asNew) {
+        event.preventDefault();
         const { form, current } = this.state;
         const update = current && !asNew;
         if (update && !await confirmDialog({
@@ -93,13 +93,13 @@ class SiteTemplatesPage extends BaseElement {
         }
     }
 
-    async _upload(e) {
-        e.preventDefault();
+    async _upload(event) {
+        event.preventDefault();
         const { upload } = this.state;
         this._set({ uploading: true, message: null, error: null });
         try {
             const uploaded = await uploadSiteTemplate(upload);
-            e.target.reset();
+            event.target.reset();
             this._set({ uploading: false, upload: null, message: get('siteTemplates.collection.uploaded', { name: uploaded.name }) });
             await this._load();
         } catch (err) {
@@ -113,12 +113,12 @@ class SiteTemplatesPage extends BaseElement {
         return html`
             <section class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-upload">
                 <h2 class="pf-section__title" id="cayu-stp-upload">${get('siteTemplates.collection.uploadTitle')}</h2>
-                <form class="cayu-site-templates__upload" @submit="${(e) => this._upload(e)}">
+                <form class="cayu-site-templates__upload" @submit="${(event) => this._upload(event)}">
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-zip">${get('siteTemplates.collection.uploadFile')}</label>
                         <span class="pf-hint" id="cayu-stp-zip-hint">${get('siteTemplates.collection.uploadHint')}</span>
                         <input class="pf-input" id="cayu-stp-zip" type="file" accept=".zip,application/zip" required
-                            aria-describedby="cayu-stp-zip-hint" @change="${(e) => this._set({ upload: e.target.files[0] ?? null })}">
+                            aria-describedby="cayu-stp-zip-hint" @change="${(event) => this._set({ upload: event.target.files[0] ?? null })}">
                     </div>
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${uploading || !upload}">
@@ -159,7 +159,7 @@ class SiteTemplatesPage extends BaseElement {
     _saveForm() {
         const { form, saving, empty, current } = this.state;
         return html`
-            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(e) => this._save(e, false)}">
+            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(event) => this._save(event, false)}">
                 <h2 class="pf-section__title" id="cayu-stp-save">${get('siteTemplates.collection.saveTitle')}</h2>
                 <p class="pf-hint">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
                 ${current && !empty ? html`<p class="cayu-site-templates__current">${get('siteTemplates.collection.belongsTo', { name: current.name })}</p>` : ''}
@@ -168,17 +168,17 @@ class SiteTemplatesPage extends BaseElement {
                         <label class="pf-field__label" for="cayu-stp-name">${get('siteTemplates.collection.name')}</label>
                         <span class="pf-hint" id="cayu-stp-name-hint">${get('siteTemplates.collection.nameHint')}</span>
                         <input class="pf-input" id="cayu-stp-name" type="text" required maxlength="80" autocomplete="off"
-                            aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(e) => { form.name = e.target.value; }}">
+                            aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(event) => { form.name = event.target.value; }}">
                     </div>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-description">${get('siteTemplates.collection.description')}</label>
                         <textarea class="pf-input pf-input--textarea" id="cayu-stp-description" rows="4" maxlength="300"
-                            .value="${form.description}" @input="${(e) => { form.description = e.target.value; }}"></textarea>
+                            .value="${form.description}" @input="${(event) => { form.description = event.target.value; }}"></textarea>
                     </div>
                     <div class="pf-section__actions">
                         ${current ? html`
                             <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${saving}"
-                                @click="${(e) => this._save(e, true)}">${get('siteTemplates.collection.saveNew')}</button>
+                                @click="${(event) => this._save(event, true)}">${get('siteTemplates.collection.saveNew')}</button>
                             <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">
                                 ${get(saving ? 'siteTemplates.collection.saving' : 'siteTemplates.collection.update', { name: current.name })}</button>` : html`
                             <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">

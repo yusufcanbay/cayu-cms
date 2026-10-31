@@ -1,23 +1,23 @@
 import { get, post, put, remove } from '../../../shared/services/Action.js';
 import axios from '../../../libs/axios.min.js';
 
-export const loadMedia   = ()         => get('/api/admin/media').then(r => r.data);
-export const updateMedia = (id, body) => put(`/api/admin/media/${id}`, body).then(r => r.data);
+export const loadMedia   = ()         => get('/api/admin/media').then(response => response.data);
+export const updateMedia = (id, body) => put(`/api/admin/media/${id}`, body).then(response => response.data);
 export const deleteMedia = (id)       => remove(`/api/admin/media/${id}`);
 
 /** Map picture from an address (the server asks OpenStreetMap once) → { mediaId, lat, lon }. */
-export const createMap   = (address, language) => post('/api/admin/maps', { address, language }).then(r => r.data);
+export const createMap   = (address, language) => post('/api/admin/maps', { address, language }).then(response => response.data);
 
 /** Multipart upload, field "file". */
 export function uploadMedia(file) {
     const form = new FormData();
     form.append('file', file, file.name);
-    return axios.post('/api/admin/media', form).then(r => r.data);
+    return axios.post('/api/admin/media', form).then(response => response.data);
 }
 
 /** Thumbnail / preview URL (smallest version that is at least `width` wide, else the original). */
 export function mediaUrl(media, width) {
-    const variant = (media.variants ?? []).find(w => w >= width);
+    const variant = (media.variants ?? []).find(candidate => candidate >= width);
     return `/api/admin/media/${media.id}/file${variant ? `?w=${variant}` : ''}`;
 }
 

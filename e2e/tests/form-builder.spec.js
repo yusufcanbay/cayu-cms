@@ -3,17 +3,10 @@
  * steps one after another and fields only when they apply; without JavaScript everything below each other.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createForm, createPageWith, deleteForm, deletePage, loadPage, publishPage, uniqueSlug } from '../support/api.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 test.use({ reducedMotion: 'reduce' });
-
-async function violations(page) {
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    return result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`);
-}
 
 test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
     const name = `E2E Anmeldung ${uniqueSlug('f')}`;
@@ -195,8 +188,7 @@ test('answersCanGoToAnEndpointWhoseAddressIsChecked', async ({ page }) => {
         await delivery.getByLabel('Anmeldung am Endpunkt').selectOption({ label: 'API-Schlüssel' });
         await expect(delivery.getByLabel('Name der Kopfzeile')).toHaveValue('X-API-Key');
         await expect(delivery.getByLabel('Schlüssel', { exact: true })).toHaveAttribute('type', 'password');
-        expect(await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-            .then(result => result.violations.map(v => v.id))).toEqual([]);
+        expect(await violations(page)).toEqual([]);
 
         // back to mail: applies at once
         await delivery.getByText('Per E-Mail', { exact: true }).click();

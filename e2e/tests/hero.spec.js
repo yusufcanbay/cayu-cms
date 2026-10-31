@@ -3,11 +3,9 @@
  * (once, 5 seconds — WCAG 2.2.2), none with "reduce motion"; switched in the editor's side panel.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createPageWith, deleteMedia, deletePage, loadPage, publishPage, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 let page;
 let photo;
@@ -54,20 +52,19 @@ test('backgroundImageMovesOnceAndKeepsTheTextReadable', async ({ page: browser }
     // the text on the scrim over a white image: at least 4.5:1
     const ratio = await hero.evaluate(section => {
         const rgb = (value) => value.match(/[\d.]+/g).map(Number);
-        const [r, g, b, a = 1] = rgb(getComputedStyle(section, '::before').backgroundColor);
-        const over = [r, g, b].map(channel => channel * a + 255 * (1 - a));
+        const [red, green, blue, alpha = 1] = rgb(getComputedStyle(section, '::before').backgroundColor);
+        const over = [red, green, blue].map(channel => channel * alpha + 255 * (1 - alpha));
         const text = rgb(getComputedStyle(section.querySelector('h1')).color);
-        const luminance = (c) => {
-            const [x, y, z] = c.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-            return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+        const luminance = (channels) => {
+            const [linearRed, linearGreen, linearBlue] = channels.map(channel => channel / 255).map(channel => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * linearRed + 0.7152 * linearGreen + 0.0722 * linearBlue;
         };
-        const [light, dark] = [luminance(text), luminance(over)].sort((m, n) => n - m);
+        const [light, dark] = [luminance(text), luminance(over)].sort((first, second) => second - first);
         return (light + 0.05) / (dark + 0.05);
     });
     expect(ratio).toBeGreaterThanOrEqual(4.5);
 
-    const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => v.id)).toEqual([]);
+    expect(await violations(browser)).toEqual([]);
 });
 
 test('moreImagesChangeAndCanBePaused', async ({ page: browser }) => {
@@ -98,8 +95,7 @@ test('moreImagesChangeAndCanBePaused', async ({ page: browser }) => {
     // endless, so it can be paused (WCAG 2.2.2) — a checkbox, no JavaScript needed
     await browser.getByRole('checkbox', { name: 'Bildwechsel anhalten' }).check();
     await expect.poll(() => images.first().evaluate(img => getComputedStyle(img).animationPlayState)).toBe('paused');
-    const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => v.id)).toEqual([]);
+    expect(await violations(browser)).toEqual([]);
 });
 
 test('aSingleImageHasNoPauseControl', async ({ page: browser }) => {
@@ -147,8 +143,7 @@ test('headingTextAndButtonCanBeHidden', async ({ page: browser }) => {
     expect((await heading.boundingBox()).width).toBeLessThanOrEqual(1);
     await expect(browser.getByText('Wir sind für Sie da.')).toHaveCount(0);
     await expect(browser.getByRole('link', { name: 'Termin' })).toHaveCount(0);
-    const result = await new AxeBuilder({ page: browser }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => v.id)).toEqual([]);
+    expect(await violations(browser)).toEqual([]);
 
     // in the editor all three show faded and can be switched on again
     await browser.goto(`/admin/pages/${page.id}`);

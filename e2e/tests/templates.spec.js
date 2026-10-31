@@ -2,10 +2,8 @@
  * Page templates: a new page from a built-in template, an own template saved from a page, used and deleted again.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { createPageWith, deletePage, deletePageTemplatesNamed, findPageBySlug, loadPage, uniqueSlug } from '../support/api.js';
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+import { violations } from '../support/axe.js';
 
 const cleanup = [];
 const templates = [];
@@ -35,15 +33,14 @@ test('newPageStartsWithTheBlocksOfABuiltInTemplate', async ({ page }) => {
 
     await dialog.getByLabel('Vorlage').selectOption({ label: 'Kontakt & Anfahrt' });
     await expect(dialog.getByText('Kontakt-Box, Öffnungszeiten und Landkarte — mit Beispieltexten.')).toBeVisible();
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => v.id)).toEqual([]);
+    expect(await violations(page)).toEqual([]);
     await dialog.getByRole('button', { name: 'Anlegen' }).click();
     await expect(page.getByText(`„${title}“ ist angelegt.`)).toBeVisible();
 
     const created = await findPageBySlug(slug);
     cleanup.push(created.id);
     const blocks = (await loadPage(created.id)).content.blocks;
-    expect(blocks.map(b => b.type)).toEqual(['text', 'contact-box', 'opening-hours', 'map']);
+    expect(blocks.map(block => block.type)).toEqual(['text', 'contact-box', 'opening-hours', 'map']);
     expect(blocks[1].data.heading).toEqual({ de: 'So erreichen Sie uns', en: 'How to reach us' });
 });
 
@@ -111,7 +108,6 @@ test('legalNoticeFromTheTemplateStaysOfflineUntilThePlaceholdersAreFilledIn', as
     await expect(frame.locator('.cayu-missing').filter({ hasText: '[[Name der Praxis' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Veröffentlichen' }).click();
     await expect(page.getByRole('alert')).toContainText('nicht veröffentlicht werden');
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => v.id)).toEqual([]);
+    expect(await violations(page)).toEqual([]);
 });
 

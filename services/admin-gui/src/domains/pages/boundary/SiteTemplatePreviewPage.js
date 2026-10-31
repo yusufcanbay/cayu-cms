@@ -88,7 +88,7 @@ class SiteTemplatePreviewPage extends BaseElement {
                     <div class="cayu-template-preview__bar">
                         <div class="pf-field cayu-template-preview__page">
                             <label class="pf-field__label" for="cayu-tp-page">${get('siteTemplates.preview.page')}</label>
-                            <select class="pf-input pf-input--select" id="cayu-tp-page" @change="${(e) => this._show(e.target.value)}">
+                            <select class="pf-input pf-input--select" id="cayu-tp-page" @change="${(event) => this._show(event.target.value)}">
                                 ${pages.map(page => html`<option value="${page.path}" ?selected="${page.path === path}">${page.title}</option>`)}
                             </select>
                         </div>

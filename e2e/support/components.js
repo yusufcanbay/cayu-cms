@@ -94,7 +94,7 @@ export async function createAllComponentsPage() {
     ] } });
     const byType = samples({ image: media[0].id, video: media[1].id, captions: media[2].id, form: form.id });
     // the hero first: it carries the page's h1
-    const types = (await componentTypes()).sort((a, b) => (b === 'hero') - (a === 'hero'));
+    const types = (await componentTypes()).sort((first, second) => (second === 'hero') - (first === 'hero'));
     const blocks = types.flatMap(type => (byType[type] ?? []).map((block, index) => ({ type, id: `${type}-${index}`, ...block })));
     const page = await createPageWith(name, { de: { title: 'Alle Komponenten' } }, blocks);
     await publishPage(page.id);

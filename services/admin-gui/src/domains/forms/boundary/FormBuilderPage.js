@@ -46,16 +46,16 @@ class FormBuilderPage extends BaseElement {
 
     connectedCallback() {
         super.connectedCallback();
-        this._onBeforeUnload = (e) => {
+        this._onBeforeUnload = (event) => {
             if (this.state.dirty) {
-                e.preventDefault();
+                event.preventDefault();
             }
         };
         window.addEventListener('beforeunload', this._onBeforeUnload);
         // CaYu was updated: what is not saved yet is saved before the admin reloads
-        this._onBeforeReload = (e) => {
+        this._onBeforeReload = (event) => {
             if (this.state.dirty) {
-                e.detail.wait(this._save());
+                event.detail.wait(this._save());
             }
         };
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
@@ -63,7 +63,7 @@ class FormBuilderPage extends BaseElement {
             .then(([form, site, pages]) => {
                 form.definition = normalize(form.definition);
                 const views = siteViews(site).filter(view => !isEasy(view));
-                this._set({ loading: false, form, site, pages: pages.filter(p => p.type === 'PAGE'), view: views[0],
+                this._set({ loading: false, form, site, pages: pages.filter(page => page.type === 'PAGE'), view: views[0],
                     activeStepId: form.definition.steps[0].id });
             })
             .catch(() => this._set({ loading: false, error: get('errors.load') }));
@@ -165,7 +165,7 @@ class FormBuilderPage extends BaseElement {
         }
         this._change(definition => {
             step.fields.map(field => field.id).forEach(id => removeField(definition, id));
-            definition.steps = definition.steps.filter(s => s !== step);
+            definition.steps = definition.steps.filter(other => other !== step);
         });
         this._set({ activeStepId: this._definition.steps[0].id, selected: FORM });
     }
@@ -196,7 +196,7 @@ class FormBuilderPage extends BaseElement {
     _moveFieldTo(field, stepId) {
         this._change(definition => {
             const from = definition.steps.find(step => step.fields.includes(field));
-            from.fields = from.fields.filter(f => f !== field);
+            from.fields = from.fields.filter(other => other !== field);
             definition.steps.find(step => step.id === stepId).fields.push(field);
         });
         this._set({ activeStepId: stepId });
@@ -204,24 +204,24 @@ class FormBuilderPage extends BaseElement {
 
     // ── Drag and drop (fields within a step, steps among each other) ──────────
 
-    _dragStart(kind, index, e) {
+    _dragStart(kind, index, event) {
         this._drag = { kind, index };
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', `${kind}:${index}`);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', `${kind}:${index}`);
     }
 
-    _dragOver(kind, e) {
+    _dragOver(kind, event) {
         if (this._drag?.kind === kind) {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
         }
     }
 
-    _drop(kind, index, e) {
+    _drop(kind, index, event) {
         if (this._drag?.kind !== kind) {
             return;
         }
-        e.preventDefault();
+        event.preventDefault();
         const from = this._drag.index;
         this._drag = null;
         this._change(definition => move(kind === 'step' ? definition.steps : this._activeStep().fields, from, index));
@@ -262,7 +262,7 @@ class FormBuilderPage extends BaseElement {
         if (!grid || !other) {
             return NaN;
         }
-        const handles = [...grid.querySelectorAll('.pf-resizer')].reduce((sum, h) => sum + h.getBoundingClientRect().width, 0);
+        const handles = [...grid.querySelectorAll('.pf-resizer')].reduce((sum, handle) => sum + handle.getBoundingClientRect().width, 0);
         return grid.getBoundingClientRect().width - other.getBoundingClientRect().width - handles;
     }
 
@@ -270,14 +270,14 @@ class FormBuilderPage extends BaseElement {
         this._set({ columns: { ...this.state.columns, [column]: clampWidth(column, width, this._availableFor(column)) } });
     }
 
-    _startResize(column, e) {
-        e.preventDefault();
-        const handle = e.currentTarget;
-        const startX = e.clientX;
+    _startResize(column, event) {
+        event.preventDefault();
+        const handle = event.currentTarget;
+        const startX = event.clientX;
         const startWidth = this._columnElement(column).getBoundingClientRect().width;
         // the palette grows to the right, the editor to the left
         const direction = column === 'palette' ? 1 : -1;
-        handle.setPointerCapture?.(e.pointerId);
+        handle.setPointerCapture?.(event.pointerId);
         handle.classList.add('pf-resizer--active');
         const moveTo = (event) => this._setColumnWidth(column, startWidth + direction * (event.clientX - startX));
         const end = () => {
@@ -293,16 +293,16 @@ class FormBuilderPage extends BaseElement {
     }
 
     // keyboard: arrow keys move the handle, Home goes back to the default width
-    _resizeByKey(column, e) {
-        const step = e.shiftKey ? 64 : 16;
+    _resizeByKey(column, event) {
+        const step = event.shiftKey ? 64 : 16;
         const direction = column === 'palette' ? 1 : -1;
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-            e.preventDefault();
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
             const width = this._columnElement(column).getBoundingClientRect().width;
-            this._setColumnWidth(column, width + (e.key === 'ArrowRight' ? step : -step) * direction);
+            this._setColumnWidth(column, width + (event.key === 'ArrowRight' ? step : -step) * direction);
             saveWidths(this.state.columns);
-        } else if (e.key === 'Home') {
-            e.preventDefault();
+        } else if (event.key === 'Home') {
+            event.preventDefault();
             this._resetColumn(column);
         }
     }
@@ -324,9 +324,9 @@ class FormBuilderPage extends BaseElement {
             <div class="pf-resizer" role="separator" aria-orientation="vertical" tabindex="0"
                 aria-valuenow="${this._columnWidth(column)}" aria-valuemin="${LIMITS[column].min}" aria-valuemax="${LIMITS[column].max}"
                 aria-label="${label}" title="${label}"
-                @pointerdown="${(e) => this._startResize(column, e)}"
+                @pointerdown="${(event) => this._startResize(column, event)}"
                 @dblclick="${() => this._resetColumn(column)}"
-                @keydown="${(e) => this._resizeByKey(column, e)}"></div>`;
+                @keydown="${(event) => this._resizeByKey(column, event)}"></div>`;
     }
 
     // ── Preview (middle) ──────────────────────────────────────────────────────
@@ -336,7 +336,7 @@ class FormBuilderPage extends BaseElement {
         const condition = field.condition;
         const trigger = findField(this._definition, condition.field);
         const name = this._anyText(trigger?.label) || condition.field;
-        const optionText = (value) => this._anyText(trigger?.options?.find(o => o.value === value)?.label) || value;
+        const optionText = (value) => this._anyText(trigger?.options?.find(option => option.value === value)?.label) || value;
         const values = condition.type === 'in' ? (condition.values ?? []).map(optionText).join(', ') : optionText(condition.value);
         return get(`forms.builder.conditionShort.${condition.type}`, { field: name, values });
     }
@@ -379,9 +379,9 @@ class FormBuilderPage extends BaseElement {
         const label = this._anyText(field.label);
         return html`
             <li class="pf-preview-field ${field.id === selected ? 'pf-preview-field--selected' : ''}"
-                @dragover="${(e) => this._dragOver('field', e)}" @drop="${(e) => this._drop('field', index, e)}">
+                @dragover="${(event) => this._dragOver('field', event)}" @drop="${(event) => this._drop('field', index, event)}">
                 <span class="pf-preview-field__drag" draggable="true" title="${get('forms.builder.dragToSort')}" aria-hidden="true"
-                    @dragstart="${(e) => this._dragStart('field', index, e)}">${icon('grip-vertical', 20)}</span>
+                    @dragstart="${(event) => this._dragStart('field', index, event)}">${icon('grip-vertical', 20)}</span>
                 <button type="button" class="pf-preview-field__body" aria-pressed="${field.id === selected}"
                     @click="${() => this._set({ selected: field.id })}">
                     ${field.condition ? html`<span class="pf-preview-condition">${this._conditionLabel(field)}</span>` : ''}
@@ -442,13 +442,13 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-label">
                     <label for="cayu-fb-name">${get('forms.name')}</label>
                     <input id="cayu-fb-name" class="pf-input" required maxlength="100" aria-describedby="cayu-fb-name-hint" .value="${form.name}"
-                        @input="${(e) => this._change((d, f) => { f.name = e.target.value; })}">
+                        @input="${(event) => this._change((editedDefinition, editedForm) => { editedForm.name = event.target.value; })}">
                     <span class="pf-hint pf-hint--small" id="cayu-fb-name-hint">${get('forms.nameHint')}</span>
                 </div>
                 <div class="pf-label">
                     <label for="cayu-fb-recipient">${get('forms.recipient')}</label>
                     <input id="cayu-fb-recipient" class="pf-input" type="email" required maxlength="254" aria-describedby="cayu-fb-recipient-hint"
-                        .value="${form.recipientEmail}" @input="${(e) => this._change((d, f) => { f.recipientEmail = e.target.value; })}">
+                        .value="${form.recipientEmail}" @input="${(event) => this._change((editedDefinition, editedForm) => { editedForm.recipientEmail = event.target.value; })}">
                     <span class="pf-hint pf-hint--small" id="cayu-fb-recipient-hint">${get('forms.recipientHint')}</span>
                 </div>
                 <cayu-form-delivery .formId="${form.id}"></cayu-form-delivery>
@@ -456,7 +456,7 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-label">
                     <label for="cayu-fb-privacy">${get('forms.privacyPage')}</label>
                     <select id="cayu-fb-privacy" class="pf-input pf-input--select" aria-describedby="cayu-fb-privacy-hint"
-                        @change="${(e) => this._change(d => { if (e.target.value) { d.consentPageId = e.target.value; } else { delete d.consentPageId; } })}">
+                        @change="${(event) => this._change(editedDefinition => { if (event.target.value) { editedDefinition.consentPageId = event.target.value; } else { delete editedDefinition.consentPageId; } })}">
                         <option value="" ?selected="${!definition.consentPageId}">—</option>
                         ${pages.map(page => html`<option value="${page.id}" ?selected="${page.id === definition.consentPageId}">${pageTitle(page, site.defaultLanguage)}</option>`)}
                     </select>
@@ -465,13 +465,13 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-label">
                     <label for="cayu-fb-submit">${get('forms.submitLabel')} ${this._viewTag()}</label>
                     <input id="cayu-fb-submit" class="pf-input" maxlength="60" .value="${this._text(definition.submitLabel)}"
-                        @input="${(e) => this._setText(definition, 'submitLabel', e.target.value)}">
+                        @input="${(event) => this._setText(definition, 'submitLabel', event.target.value)}">
                 </div>
                 <div class="pf-label">
                     <label for="cayu-fb-success">${get('forms.successMessage')} ${this._viewTag()}</label>
                     <textarea id="cayu-fb-success" class="pf-input pf-input--textarea" rows="3" maxlength="500" aria-describedby="cayu-fb-texts-hint"
                         .value="${this._text(definition.successMessage)}"
-                        @input="${(e) => this._setText(definition, 'successMessage', e.target.value)}"></textarea>
+                        @input="${(event) => this._setText(definition, 'successMessage', event.target.value)}"></textarea>
                     <span class="pf-hint pf-hint--small" id="cayu-fb-texts-hint">${get('forms.textsHint')}</span>
                 </div>
                 <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => this._deleteForm()}">
@@ -490,15 +490,15 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-label">
                     <label for="cayu-fb-step-title">${get('forms.builder.stepTitle')} ${this._viewTag()}</label>
                     <input id="cayu-fb-step-title" class="pf-input" maxlength="120" aria-describedby="cayu-fb-step-hint" .value="${this._text(step.title)}"
-                        @input="${(e) => this._setText(step, 'title', e.target.value)}">
+                        @input="${(event) => this._setText(step, 'title', event.target.value)}">
                     <span class="pf-hint pf-hint--small" id="cayu-fb-step-hint">${get('forms.builder.stepTitleHint')}</span>
                 </div>
                 ${definition.steps.length > 1 ? html`
                     <div class="pf-field-editor__actions">
                         <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${index === 0}"
-                            @click="${() => this._change(d => move(d.steps, index, index - 1))}">${icon('arrow-left', 18)} ${get('forms.builder.stepEarlier')}</button>
+                            @click="${() => this._change(editedDefinition => move(editedDefinition.steps, index, index - 1))}">${icon('arrow-left', 18)} ${get('forms.builder.stepEarlier')}</button>
                         <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${index === definition.steps.length - 1}"
-                            @click="${() => this._change(d => move(d.steps, index, index + 1))}">${get('forms.builder.stepLater')} ${icon('arrow-right', 18)}</button>
+                            @click="${() => this._change(editedDefinition => move(editedDefinition.steps, index, index + 1))}">${get('forms.builder.stepLater')} ${icon('arrow-right', 18)}</button>
                     </div>
                     <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => this._deleteStep()}">
                         ${icon('trash', 18)} ${get('forms.builder.deleteStep')}
@@ -508,7 +508,7 @@ class FormBuilderPage extends BaseElement {
 
     _fieldSettings(field) {
         const definition = this._definition;
-        const step = definition.steps.find(s => s.fields.includes(field));
+        const step = definition.steps.find(candidate => candidate.fields.includes(field));
         const index = step.fields.indexOf(field);
         return html`
             <div class="pf-field-editor">
@@ -522,34 +522,34 @@ class FormBuilderPage extends BaseElement {
                         : html`<label for="cayu-fb-label">${get('forms.label')} ${this._viewTag()}</label>`}
                     ${field.type === 'note'
                         ? html`<cayu-rich-text labelledby="cayu-fb-label-text" .value="${this._text(field.label)}"
-                            @rich-change="${(e) => this._setText(field, 'label', e.detail.html)}"></cayu-rich-text>`
+                            @rich-change="${(event) => this._setText(field, 'label', event.detail.html)}"></cayu-rich-text>`
                         : html`<input id="cayu-fb-label" class="pf-input" maxlength="200" .value="${this._text(field.label)}"
-                            @input="${(e) => this._setText(field, 'label', e.target.value)}">`}
+                            @input="${(event) => this._setText(field, 'label', event.target.value)}">`}
                 </div>
                 ${field.type !== 'note' ? html`
                     <div class="pf-label">
                         <span class="pf-label__text" id="cayu-fb-hint-text">${get('forms.builder.fieldHint')} ${this._viewTag()}</span>
                         <cayu-rich-text labelledby="cayu-fb-hint-text" describedby="cayu-fb-hint-hint" .value="${this._text(field.hint)}"
-                            @rich-change="${(e) => this._setText(field, 'hint', e.detail.html)}"></cayu-rich-text>
+                            @rich-change="${(event) => this._setText(field, 'hint', event.detail.html)}"></cayu-rich-text>
                         <span class="pf-hint pf-hint--small" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
                     </div>` : ''}
                 <div class="pf-label">
                     <label for="cayu-fb-type">${get('forms.type')}</label>
-                    <select id="cayu-fb-type" class="pf-input pf-input--select" @change="${(e) => this._change(() => changeType(field, e.target.value))}">
+                    <select id="cayu-fb-type" class="pf-input pf-input--select" @change="${(event) => this._change(() => changeType(field, event.target.value))}">
                         ${FIELD_TYPES.map(type => html`<option value="${type}" ?selected="${type === field.type}">${get(`forms.types.${type}`)}</option>`)}
                     </select>
                 </div>
                 ${hasAnswer(field) ? html`
                     <label class="pf-label pf-label--checkbox">
                         <input type="checkbox" .checked="${field.required === true}"
-                            @change="${(e) => this._change(() => { field.required = e.target.checked; })}">
+                            @change="${(event) => this._change(() => { field.required = event.target.checked; })}">
                         ${get('forms.required')}
                     </label>` : ''}
                 ${AUTOFILL_TYPES.includes(field.type) ? html`
                     <div class="pf-label">
                         <label for="cayu-fb-autofill">${get('forms.autocomplete')}</label>
                         <select id="cayu-fb-autofill" class="pf-input pf-input--select" aria-describedby="cayu-fb-autofill-hint"
-                            @change="${(e) => this._change(() => { if (e.target.value) { field.autocomplete = e.target.value; } else { delete field.autocomplete; } })}">
+                            @change="${(event) => this._change(() => { if (event.target.value) { field.autocomplete = event.target.value; } else { delete field.autocomplete; } })}">
                             <option value="" ?selected="${!field.autocomplete}">—</option>
                             ${AUTOCOMPLETE.map(value => html`<option value="${value}" ?selected="${value === field.autocomplete}">${get(`forms.autocompleteOptions.${value}`)}</option>`)}
                         </select>
@@ -559,7 +559,7 @@ class FormBuilderPage extends BaseElement {
                     <div class="pf-label">
                         <label for="cayu-fb-maxlength">${get('forms.builder.maxLength')}</label>
                         <input id="cayu-fb-maxlength" class="pf-input pf-input--small" type="number" min="1" max="10000" .value="${String(field.maxLength ?? '')}"
-                            @change="${(e) => this._change(() => { field.maxLength = Math.max(1, Math.min(10000, Number(e.target.value) || 1)); })}">
+                            @change="${(event) => this._change(() => { field.maxLength = Math.max(1, Math.min(10000, Number(event.target.value) || 1)); })}">
                     </div>` : ''}
                 ${field.type === 'select' ? this._options(field) : ''}
                 ${field.type === 'checkbox' ? this._checkboxLink(field) : ''}
@@ -575,8 +575,8 @@ class FormBuilderPage extends BaseElement {
                     ${definition.steps.length > 1 ? html`
                         <div class="pf-label">
                             <label for="cayu-fb-instep">${get('forms.builder.inStep')}</label>
-                            <select id="cayu-fb-instep" class="pf-input pf-input--select" @change="${(e) => this._moveFieldTo(field, e.target.value)}">
-                                ${definition.steps.map((s, i) => html`<option value="${s.id}" ?selected="${s === step}">${i + 1}. ${this._anyText(s.title) || get('forms.builder.untitledStep')}</option>`)}
+                            <select id="cayu-fb-instep" class="pf-input pf-input--select" @change="${(event) => this._moveFieldTo(field, event.target.value)}">
+                                ${definition.steps.map((choice, position) => html`<option value="${choice.id}" ?selected="${choice === step}">${position + 1}. ${this._anyText(choice.title) || get('forms.builder.untitledStep')}</option>`)}
                             </select>
                         </div>` : ''}
                 </div>
@@ -590,17 +590,17 @@ class FormBuilderPage extends BaseElement {
         return html`
             <fieldset class="pf-label pf-options">
                 <legend>${get('forms.options')} ${this._viewTag()}</legend>
-                ${field.options.map((option, i) => html`
+                ${field.options.map((option, index) => html`
                     <div class="pf-option-row">
                         <input class="pf-input pf-input--small pf-option-lang-input" maxlength="200"
-                            aria-label="${get('forms.option', { number: i + 1 })}" placeholder="${this._anyText(option.label)}"
-                            .value="${this._text(option.label)}" @input="${(e) => this._setText(option, 'label', e.target.value)}">
+                            aria-label="${get('forms.option', { number: index + 1 })}" placeholder="${this._anyText(option.label)}"
+                            .value="${this._text(option.label)}" @input="${(event) => this._setText(option, 'label', event.target.value)}">
                         <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger" ?disabled="${field.options.length === 1}"
-                            aria-label="${get('forms.optionRemove', { number: i + 1 })}" title="${get('forms.optionRemove', { number: i + 1 })}"
-                            @click="${() => this._change(() => field.options.splice(i, 1))}">${icon('x', 18)}</button>
+                            aria-label="${get('forms.optionRemove', { number: index + 1 })}" title="${get('forms.optionRemove', { number: index + 1 })}"
+                            @click="${() => this._change(() => field.options.splice(index, 1))}">${icon('x', 18)}</button>
                     </div>`)}
                 <button type="button" class="pf-btn pf-btn--text pf-btn--small"
-                    @click="${() => this._change(() => field.options.push({ value: nextId(field.options.map(o => o.value), 'option'), label: {} }))}">
+                    @click="${() => this._change(() => field.options.push({ value: nextId(field.options.map(option => option.value), 'option'), label: {} }))}">
                     ${icon('plus', 18)} ${get('forms.optionAdd')}
                 </button>
             </fieldset>`;
@@ -615,8 +615,8 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-label">
                     <label for="cayu-fb-link-page">${get('forms.builder.linkPage')}</label>
                     <select id="cayu-fb-link-page" class="pf-input pf-input--select"
-                        @change="${(e) => this._change(() => {
-                            if (e.target.value) { field.linkPageId = e.target.value; } else { delete field.linkPageId; delete field.linkLabel; }
+                        @change="${(event) => this._change(() => {
+                            if (event.target.value) { field.linkPageId = event.target.value; } else { delete field.linkPageId; delete field.linkLabel; }
                         })}">
                         <option value="" ?selected="${!field.linkPageId}">—</option>
                         ${pages.map(page => html`<option value="${page.id}" ?selected="${page.id === field.linkPageId}">${pageTitle(page, site.defaultLanguage)}</option>`)}
@@ -626,7 +626,7 @@ class FormBuilderPage extends BaseElement {
                     <div class="pf-label">
                         <label for="cayu-fb-link-label">${get('forms.builder.linkLabel')} ${this._viewTag()}</label>
                         <input id="cayu-fb-link-label" class="pf-input" maxlength="80" aria-describedby="cayu-fb-link-hint"
-                            .value="${this._text(field.linkLabel)}" @input="${(e) => this._setText(field, 'linkLabel', e.target.value)}">
+                            .value="${this._text(field.linkLabel)}" @input="${(event) => this._setText(field, 'linkLabel', event.target.value)}">
                         <span class="pf-hint pf-hint--small" id="cayu-fb-link-hint">${get('forms.builder.linkLabelHint')}</span>
                     </div>` : ''}
             </fieldset>`;
@@ -654,31 +654,31 @@ class FormBuilderPage extends BaseElement {
                 ${condition && trigger ? html`
                     <div class="pf-condition-details">
                         <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionField')}"
-                            @change="${(e) => this._change(() => { field.condition = newCondition(findField(this._definition, e.target.value)); })}">
+                            @change="${(event) => this._change(() => { field.condition = newCondition(findField(this._definition, event.target.value)); })}">
                             ${groups.map(group => html`
                                 <optgroup label="${this._anyText(group.step.title) || get('forms.builder.untitledStep')}">
-                                    ${group.fields.map(f => html`<option value="${f.id}" ?selected="${f.id === condition.field}">${this._anyText(f.label) || get(`forms.types.${f.type}`)}</option>`)}
+                                    ${group.fields.map(choice => html`<option value="${choice.id}" ?selected="${choice.id === condition.field}">${this._anyText(choice.label) || get(`forms.types.${choice.type}`)}</option>`)}
                                 </optgroup>`)}
                         </select>
                         <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionType')}"
-                            @change="${(e) => this._change(() => { field.condition = newCondition(trigger, e.target.value); })}">
+                            @change="${(event) => this._change(() => { field.condition = newCondition(trigger, event.target.value); })}">
                             ${conditionTypesFor(trigger).map(type => html`<option value="${type}" ?selected="${type === condition.type}">${get(`forms.builder.conditionTypes.${type}`)}</option>`)}
                         </select>
                         ${condition.type === 'equals' ? html`
                             <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionValue')}"
-                                @change="${(e) => this._change(() => { condition.value = e.target.value; })}">
-                                ${trigger.options.map(o => html`<option value="${o.value}" ?selected="${o.value === condition.value}">${this._anyText(o.label) || o.value}</option>`)}
+                                @change="${(event) => this._change(() => { condition.value = event.target.value; })}">
+                                ${trigger.options.map(option => html`<option value="${option.value}" ?selected="${option.value === condition.value}">${this._anyText(option.label) || option.value}</option>`)}
                             </select>` : ''}
                         ${condition.type === 'in' ? html`
                             <div class="pf-condition-values" role="group" aria-label="${get('forms.builder.conditionValue')}">
-                                ${trigger.options.map(o => html`
+                                ${trigger.options.map(option => html`
                                     <label class="pf-label pf-label--checkbox">
-                                        <input type="checkbox" .checked="${(condition.values ?? []).includes(o.value)}"
-                                            @change="${(e) => this._change(() => {
-                                                condition.values = (condition.values ?? []).filter(v => v !== o.value);
-                                                if (e.target.checked) { condition.values.push(o.value); }
+                                        <input type="checkbox" .checked="${(condition.values ?? []).includes(option.value)}"
+                                            @change="${(event) => this._change(() => {
+                                                condition.values = (condition.values ?? []).filter(value => value !== option.value);
+                                                if (event.target.checked) { condition.values.push(option.value); }
                                             })}">
-                                        ${this._anyText(o.label) || o.value}
+                                        ${this._anyText(option.label) || option.value}
                                     </label>`)}
                             </div>` : ''}
                     </div>` : ''}
@@ -699,7 +699,7 @@ class FormBuilderPage extends BaseElement {
     _commitName(value) {
         const name = value.trim();
         if (name && name !== this.state.form.name) {
-            this._change((d, form) => { form.name = name; });
+            this._change((definition, form) => { form.name = name; });
         }
         this._set({ editingName: false });
     }
@@ -723,8 +723,8 @@ class FormBuilderPage extends BaseElement {
                             title="${get(this.backToPage ? 'forms.backToPage' : 'forms.back')}">${icon('arrow-left', 24)}</a>
                         ${editingName
                             ? html`<input class="pf-builder__name-input" aria-label="${get('forms.name')}" maxlength="100" .value="${form.name}"
-                                @blur="${(e) => this._commitName(e.target.value)}"
-                                @keydown="${(e) => { if (e.key === 'Enter') { e.target.blur(); } if (e.key === 'Escape') { this._set({ editingName: false }); } }}">`
+                                @blur="${(event) => this._commitName(event.target.value)}"
+                                @keydown="${(event) => { if (event.key === 'Enter') { event.target.blur(); } if (event.key === 'Escape') { this._set({ editingName: false }); } }}">`
                             : html`<h1 class="pf-builder__heading">
                                 <button type="button" class="pf-builder__name" title="${get('forms.builder.rename')}"
                                     @click="${() => { this._set({ editingName: true }); requestAnimationFrame(() => this.querySelector('.pf-builder__name-input')?.focus()); }}">
@@ -732,9 +732,9 @@ class FormBuilderPage extends BaseElement {
                                 </button></h1>`}
                     </div>
                     <div class="pf-lang-tabs" role="group" aria-label="${get('forms.builder.textLanguage')}">
-                        ${this._views().map(v => html`
-                            <button type="button" class="pf-lang-tab ${v === view ? 'pf-lang-tab--active' : ''}" aria-pressed="${v === view}"
-                                @click="${() => this._set({ view: v })}"><span class="pf-lang-tab__code">${baseLanguage(v).toUpperCase()}</span></button>`)}
+                        ${this._views().map(languageView => html`
+                            <button type="button" class="pf-lang-tab ${languageView === view ? 'pf-lang-tab--active' : ''}" aria-pressed="${languageView === view}"
+                                @click="${() => this._set({ view: languageView })}"><span class="pf-lang-tab__code">${baseLanguage(languageView).toUpperCase()}</span></button>`)}
                     </div>
                     <div class="pf-builder__header-actions">
                         <button type="button" class="pf-btn pf-btn--text" aria-pressed="${selected === FORM}"
@@ -750,8 +750,8 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-tabs pf-builder__steps" role="group" aria-label="${get('forms.builder.steps')}">
                     ${definition.steps.map((step, index) => html`
                         <button type="button" class="pf-tab ${step === activeStep ? 'pf-tab--active' : ''}" aria-pressed="${step === activeStep}"
-                            draggable="true" @dragstart="${(e) => this._dragStart('step', index, e)}"
-                            @dragover="${(e) => this._dragOver('step', e)}" @drop="${(e) => this._drop('step', index, e)}"
+                            draggable="true" @dragstart="${(event) => this._dragStart('step', index, event)}"
+                            @dragover="${(event) => this._dragOver('step', event)}" @drop="${(event) => this._drop('step', index, event)}"
                             @click="${() => this._selectStep(step)}">
                             <span class="pf-tab__drag" aria-hidden="true">${icon('grip-vertical', 16)}</span>
                             ${index + 1}. ${this._anyText(step.title) || get('forms.builder.untitledStep')}

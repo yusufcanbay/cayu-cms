@@ -46,7 +46,7 @@ class WebhookAuthField extends HTMLElement {
                 <div class="pf-label">
                     <label for="${id}-kind">${get('forms.auth.label')}</label>
                     <select id="${id}-kind" class="pf-input pf-input--select" aria-describedby="${id}-kind-hint"
-                        @change="${(e) => this._change('kind', e.target.value)}">
+                        @change="${(event) => this._change('kind', event.target.value)}">
                         ${KINDS.map(option => html`<option value="${option}" ?selected="${option === kind}">${get(`forms.auth.kinds.${option}`)}</option>`)}
                     </select>
                     <span class="pf-hint pf-hint--small" id="${id}-kind-hint">${get(`forms.auth.hints.${kind}`)}</span>
@@ -55,20 +55,20 @@ class WebhookAuthField extends HTMLElement {
                     <div class="pf-label">
                         <label for="${id}-header">${get('forms.auth.headerName')}</label>
                         <input id="${id}-header" class="pf-input" required maxlength="60" pattern="[A-Za-z0-9\\-]+" autocomplete="off"
-                            .value="${headerName}" @input="${(e) => this._change('headerName', e.target.value)}">
+                            .value="${headerName}" @input="${(event) => this._change('headerName', event.target.value)}">
                     </div>` : ''}
                 ${kind === 'basic' ? html`
                     <div class="pf-label">
                         <label for="${id}-user">${get('forms.auth.username')}</label>
                         <input id="${id}-user" class="pf-input" required maxlength="200" autocomplete="off"
-                            .value="${username}" @input="${(e) => this._change('username', e.target.value)}">
+                            .value="${username}" @input="${(event) => this._change('username', event.target.value)}">
                     </div>` : ''}
                 ${kind !== 'none' ? html`
                     <div class="pf-label">
                         <label for="${id}-secret">${get(`forms.auth.secrets.${kind}`)}</label>
                         <input id="${id}-secret" class="pf-input" type="password" maxlength="2000" autocomplete="new-password"
                             ?required="${!secretSet}" aria-describedby="${id}-secret-hint"
-                            .value="${secret ?? ''}" @input="${(e) => this._change('secret', e.target.value)}">
+                            .value="${secret ?? ''}" @input="${(event) => this._change('secret', event.target.value)}">
                         <span class="pf-hint pf-hint--small" id="${id}-secret-hint">${get(secretSet ? 'forms.auth.secretKept' : 'forms.auth.secretSealed')}</span>
                     </div>` : nothing}
             </div>`, this);

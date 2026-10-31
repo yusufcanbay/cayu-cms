@@ -3,15 +3,13 @@
  * a phone), and the website saved as an own template, looked at and deleted again.
  */
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import { adminToken } from '../support/token.js';
+import { violations } from '../support/axe.js';
 
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const BASE = process.env.E2E_URL ?? 'http://localhost:8480';
 
 async function axe(page) {
-    const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
-    expect(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' ')}`)).toEqual([]);
+    expect(await violations(page)).toEqual([]);
 }
 
 test('aTemplateIsClickedThroughAsAWholeWebsiteBeforeItIsChosen', async ({ page }) => {

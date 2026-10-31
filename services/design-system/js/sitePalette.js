@@ -102,17 +102,17 @@ export function markColor(variant, colors) {
 }
 
 function luminance(hex) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-        .map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const [red, green, blue] = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255)
+        .map(channel => channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-export function contrast(a, b) {
-    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+export function contrast(first, second) {
+    const [light, dark] = [luminance(first), luminance(second)].sort((one, other) => other - one);
     return (light + 0.05) / (dark + 0.05);
 }
 
-export const cssName = role => '--md-sys-color-' + role.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+export const cssName = role => '--md-sys-color-' + role.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
 
 /**
  * High contrast for visitors who ask for it in their system (prefers-contrast: more): the same scheme with the
@@ -155,8 +155,8 @@ export function withBackground(colors, seed, background) {
 }
 
 function schemeRoles(seed, Scheme, contrastLevel) {
-    const s = new Scheme(Hct.fromInt(argbFromHex(seed)), false, contrastLevel);
-    return Object.fromEntries(ROLES.map(role => [role, hexFromArgb(MaterialDynamicColors[role].getArgb(s))]));
+    const dynamicScheme = new Scheme(Hct.fromInt(argbFromHex(seed)), false, contrastLevel);
+    return Object.fromEntries(ROLES.map(role => [role, hexFromArgb(MaterialDynamicColors[role].getArgb(dynamicScheme))]));
 }
 
 /**

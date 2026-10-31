@@ -14,8 +14,8 @@ describe('sitePalette', () => {
         expect(Object.keys(computed['calm-white'])).toEqual(SURFACE_ROLES);
         expect(computed['calm-white'].surface).toBe('#ffffff');
         // grey: red, green and blue the same
-        const [r, g, b] = [1, 3, 5].map(i => computed['calm-white'].surfaceContainer.slice(i, i + 2));
-        expect(new Set([r, g, b]).size).toBe(1);
+        const [red, green, blue] = [1, 3, 5].map(offset => computed['calm-white'].surfaceContainer.slice(offset, offset + 2));
+        expect(new Set([red, green, blue]).size).toBe(1);
         expect(computed['calm-colored'].surface).not.toBe(computed.calm.surface);
     });
 

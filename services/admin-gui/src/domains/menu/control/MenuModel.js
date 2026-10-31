@@ -93,8 +93,8 @@ export function outdent(list, index) {
 /** Removing a main entry keeps its sub entries, as main entries (like the server when the page is deleted). */
 export function removeEntry(list, index) {
     if (!list[index].sub) {
-        for (let i = index + 1; list[i]?.sub; i++) {
-            list[i].sub = false;
+        for (let position = index + 1; list[position]?.sub; position++) {
+            list[position].sub = false;
         }
     }
     list.splice(index, 1);

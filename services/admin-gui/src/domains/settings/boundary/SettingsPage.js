@@ -43,15 +43,15 @@ class SettingsPage extends BaseElement {
 
     _toggle(list, value, on) {
         const { form } = this.state;
-        form[list] = on ? [...new Set([...form[list], value])] : form[list].filter(v => v !== value);
+        form[list] = on ? [...new Set([...form[list], value])] : form[list].filter(language => language !== value);
         if (list === 'languages' && !on) {
-            form.easyLanguages = form.easyLanguages.filter(v => v !== value);
+            form.easyLanguages = form.easyLanguages.filter(language => language !== value);
         }
         this.triggerViewUpdate();
     }
 
-    async _save(e) {
-        e.preventDefault();
+    async _save(event) {
+        event.preventDefault();
         const { form } = this.state;
         this._set({ saving: true, message: null, error: null });
         try {
@@ -79,7 +79,7 @@ class SettingsPage extends BaseElement {
                 ${pageHeader(get('settings.title'), get('settings.subtitle'))}
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
-                <form class="cayu-settings__form" @submit="${(e) => this._save(e)}">
+                <form class="cayu-settings__form" @submit="${(event) => this._save(event)}">
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-site">
                     <h2 class="pf-section__title" id="cayu-settings-site">${get('settings.website')}</h2>
@@ -87,12 +87,12 @@ class SettingsPage extends BaseElement {
                         <label class="pf-field__label" for="cayu-settings-name">${get('settings.name')}</label>
                         <span class="pf-hint" id="cayu-settings-name-hint">${get('settings.nameHint')}</span>
                         <input class="pf-input" id="cayu-settings-name" required maxlength="100" aria-describedby="cayu-settings-name-hint"
-                            .value="${form.name}" @input="${(e) => { form.name = e.target.value; }}">
+                            .value="${form.name}" @input="${(event) => { form.name = event.target.value; }}">
                     </div>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-settings-home">${get('settings.homePage')}</label>
                         <select class="pf-input pf-input--select" id="cayu-settings-home"
-                            @change="${(e) => { form.homePageId = e.target.value; }}">
+                            @change="${(event) => { form.homePageId = event.target.value; }}">
                             <option value="" ?selected="${!form.homePageId}">${get('settings.noHomePage')}</option>
                             ${pages.map(page => html`
                                 <option value="${page.id}" ?selected="${page.id === form.homePageId}">${pageTitle(page, form.defaultLanguage)}</option>`)}
@@ -105,7 +105,7 @@ class SettingsPage extends BaseElement {
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-settings-default">${get('settings.defaultLanguage')}</label>
                         <select class="pf-input pf-input--select" id="cayu-settings-default"
-                            @change="${(e) => { form.defaultLanguage = e.target.value; this._toggle('languages', e.target.value, true); }}">
+                            @change="${(event) => { form.defaultLanguage = event.target.value; this._toggle('languages', event.target.value, true); }}">
                             ${supported.map(code => html`
                                 <option value="${code}" lang="${code}" ?selected="${code === form.defaultLanguage}">${languageName(code)}</option>`)}
                         </select>
@@ -116,7 +116,7 @@ class SettingsPage extends BaseElement {
                         ${supported.filter(code => code !== form.defaultLanguage).map(code => html`
                             <label class="pf-checkbox">
                                 <input class="pf-checkbox__input" type="checkbox" .checked="${form.languages.includes(code)}"
-                                    @change="${(e) => this._toggle('languages', code, e.target.checked)}">
+                                    @change="${(event) => this._toggle('languages', code, event.target.checked)}">
                                 <span class="pf-checkbox__box" aria-hidden="true"></span>
                                 <span class="pf-checkbox__label" lang="${code}">${languageName(code)}</span>
                             </label>`)}
@@ -127,7 +127,7 @@ class SettingsPage extends BaseElement {
                         ${easySupported.filter(code => form.languages.includes(code) || code === form.defaultLanguage).map(code => html`
                             <label class="pf-checkbox">
                                 <input class="pf-checkbox__input" type="checkbox" .checked="${form.easyLanguages.includes(code)}"
-                                    @change="${(e) => this._toggle('easyLanguages', code, e.target.checked)}">
+                                    @change="${(event) => this._toggle('easyLanguages', code, event.target.checked)}">
                                 <span class="pf-checkbox__box" aria-hidden="true"></span>
                                 <span class="pf-checkbox__label">${get(`settings.easyFor.${code}`)}</span>
                             </label>`)}

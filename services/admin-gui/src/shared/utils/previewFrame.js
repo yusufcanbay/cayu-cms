@@ -4,14 +4,14 @@
  * Listens before the page itself does (capture).
  */
 export function keepInPreview(doc, openLink) {
-    doc?.addEventListener('click', (e) => {
-        const link = e.target.closest?.('a[href]');
+    doc?.addEventListener('click', (event) => {
+        const link = event.target.closest?.('a[href]');
         const href = link?.getAttribute('href') ?? '';
         if (!link || href.startsWith('#')) {
             return;
         }
-        e.preventDefault();
+        event.preventDefault();
         openLink(href);
     }, true);
-    doc?.addEventListener('submit', (e) => e.preventDefault(), true);
+    doc?.addEventListener('submit', (event) => event.preventDefault(), true);
 }

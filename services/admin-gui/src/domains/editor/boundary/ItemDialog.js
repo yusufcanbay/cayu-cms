@@ -12,7 +12,7 @@ export function itemDialog({ title, renderFields }) {
         const view = () => html`
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-item-title"
-                    @submit="${(e) => { e.preventDefault(); close('done'); }}">
+                    @submit="${(event) => { event.preventDefault(); close('done'); }}">
                     <h2 class="pf-dialog__title" id="cayu-item-title">${title}</h2>
                     ${renderFields(draw)}
                     <div class="pf-dialog__actions">

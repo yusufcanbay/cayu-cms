@@ -44,8 +44,8 @@ export const saveMenu = (menu, items) => call('PUT', `/api/admin/menus/${menu}`,
 
 /** Page (or post) with given views ({de: {title}}; slug added for languages) and blocks. */
 export const createPageWith = (slug, translations, blocks, type = 'PAGE') => {
-    const withSlugs = Object.fromEntries(Object.entries(translations).map(([view, t]) =>
-        [view, view.endsWith('-x-easy') ? t : { slug: view === 'de' ? slug : `${slug}-${view}`, ...t }]));
+    const withSlugs = Object.fromEntries(Object.entries(translations).map(([view, translation]) =>
+        [view, view.endsWith('-x-easy') ? translation : { slug: view === 'de' ? slug : `${slug}-${view}`, ...translation }]));
     return call('POST', '/api/admin/pages', { type, translations: withSlugs, content: { blocks } });
 };
 

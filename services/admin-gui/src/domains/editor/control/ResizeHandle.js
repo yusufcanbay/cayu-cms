@@ -44,8 +44,8 @@ export function attachResize(doc, block, target, options) {
     const place = () => {
         const box = target.getBoundingClientRect();
         const area = block.getBoundingClientRect();
-        const x = (onRight() ? box.left : box.right) - area.left;
-        handle.style.setProperty('--cayu-resize-x', `${x}px`);
+        const left = (onRight() ? box.left : box.right) - area.left;
+        handle.style.setProperty('--cayu-resize-x', `${left}px`);
         handle.style.setProperty('--cayu-resize-y', `${box.top - area.top + box.height / 2}px`);
     };
     const show = (next) => {
@@ -76,10 +76,10 @@ export function attachResize(doc, block, target, options) {
     observer.observe(target);
     observer.observe(block);
 
-    handle.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        handle.setPointerCapture(e.pointerId);
+    handle.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        handle.setPointerCapture(event.pointerId);
         handle.classList.add('cayu-edit-resize--dragging');
         const box = target.getBoundingClientRect();
         // the outer edge of the element stays where it is
@@ -99,17 +99,17 @@ export function attachResize(doc, block, target, options) {
         handle.addEventListener('pointercancel', end, { once: true });
     });
     // a click on the handle must not open the image chooser below it
-    handle.addEventListener('click', (e) => e.stopPropagation());
+    handle.addEventListener('click', (event) => event.stopPropagation());
 
     let timer = null;
-    handle.addEventListener('keydown', (e) => {
+    handle.addEventListener('keydown', (event) => {
         const next = { ArrowRight: value + step, ArrowUp: value + step, ArrowLeft: value - step, ArrowDown: value - step,
-            PageUp: value + 2 * step, PageDown: value - 2 * step, Home: min, End: max }[e.key];
+            PageUp: value + 2 * step, PageDown: value - 2 * step, Home: min, End: max }[event.key];
         if (next === undefined) {
             return;
         }
-        e.preventDefault();
-        e.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
         show(next);
         // several key presses in a row are saved once
         clearTimeout(timer);

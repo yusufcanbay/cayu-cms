@@ -26,9 +26,9 @@ class LoginPage extends BaseElement {
         }
     }
 
-    async _setup(e) {
-        e.preventDefault();
-        const form = e.target;
+    async _setup(event) {
+        event.preventDefault();
+        const form = event.target;
         this._set({ busy: true, error: null });
         try {
             const { inviteToken } = await setup(form.elements.code.value, form.elements.name.value);
@@ -49,7 +49,7 @@ class LoginPage extends BaseElement {
                         <h1 class="pf-page__title">${get('auth.setupTitle')}</h1>
                         <p class="pf-page__subtitle">${get('auth.setupText')}</p>
                         ${errorBanner(error)}
-                        <form class="cayu-auth__form" @submit="${(e) => this._setup(e)}">
+                        <form class="cayu-auth__form" @submit="${(event) => this._setup(event)}">
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-setup-code">${get('auth.setupCode')}</label>
                                 <span class="pf-hint" id="cayu-setup-code-hint">${get('auth.setupCodeHint')}</span>

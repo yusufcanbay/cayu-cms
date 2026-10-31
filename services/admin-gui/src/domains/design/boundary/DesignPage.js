@@ -138,7 +138,7 @@ class DesignPage extends BaseElement {
             const colors = design?.customPalettes?.[sketch.dataset.scheme];
             if (colors) {
                 const shades = [markColor(sketch.dataset.scheme, colors), colors.secondaryContainer, colors.tertiaryContainer];
-                shades.forEach((shade, i) => sketch.style.setProperty(`--cayu-scheme-${i + 1}`, shade));
+                shades.forEach((shade, index) => sketch.style.setProperty(`--cayu-scheme-${index + 1}`, shade));
             }
         });
     }
@@ -150,8 +150,8 @@ class DesignPage extends BaseElement {
         }
     }
 
-    async _save(e) {
-        e.preventDefault();
+    async _save(event) {
+        event.preventDefault();
         this._set({ saving: true, message: null, error: null });
         try {
             const design = await saveDesign(this.state.design);
@@ -184,7 +184,7 @@ class DesignPage extends BaseElement {
                 <span class="cayu-swatch__custom">
                     <input class="cayu-swatch__picker" type="color" .value="${color}"
                         aria-label="${get('design.customColorPick')}" title="${get('design.customColorPick')}"
-                        @change="${(e) => this._chooseCustom(e.target.value)}">
+                        @change="${(event) => this._chooseCustom(event.target.value)}">
                     ${design.customColor
                         ? html`<span class="cayu-swatch__dot cayu-swatch__shown" aria-hidden="true"></span>`
                         : html`<span class="cayu-swatch__plus" aria-hidden="true">+</span>`}
@@ -207,7 +207,7 @@ class DesignPage extends BaseElement {
                 <span class="cayu-swatch__custom">
                     <input class="cayu-swatch__picker" type="color" .value="${color}"
                         aria-label="${get('design.accentPick')}" title="${get('design.accentPick')}"
-                        @change="${(e) => this._chooseAccent(e.target.value)}">
+                        @change="${(event) => this._chooseAccent(event.target.value)}">
                     ${own ? '' : html`<span class="cayu-swatch__plus" aria-hidden="true">+</span>`}
                 </span>
                 <span class="cayu-swatch__name">${get('colors.custom')}</span>
@@ -221,7 +221,7 @@ class DesignPage extends BaseElement {
         }
         return html`
             <div class="cayu-design">
-                <form class="cayu-design__form" @submit="${(e) => this._save(e)}">
+                <form class="cayu-design__form" @submit="${(event) => this._save(event)}">
                     <div class="pf-page__heading">
                         <h1 class="pf-page__title">${get('design.title')}</h1>
                         <p class="pf-page__subtitle">${get('design.subtitle')}</p>
@@ -312,7 +312,7 @@ class DesignPage extends BaseElement {
                         </div>
                         <label class="pf-checkbox">
                             <input class="pf-checkbox__input" type="checkbox" .checked="${design.stickyHeader}"
-                                aria-describedby="cayu-design-sticky-hint" @change="${(e) => this._change('stickyHeader', e.target.checked)}">
+                                aria-describedby="cayu-design-sticky-hint" @change="${(event) => this._change('stickyHeader', event.target.checked)}">
                             <span class="pf-checkbox__box" aria-hidden="true"></span>
                             <span class="pf-checkbox__label">${get('design.stickyHeader')}</span>
                         </label>
@@ -371,7 +371,7 @@ class DesignPage extends BaseElement {
                         </div>
                         <label class="pf-checkbox">
                             <input class="pf-checkbox__input" type="checkbox" .checked="${design.showName || !design.logoId}"
-                                ?disabled="${!design.logoId}" @change="${(e) => this._change('showName', e.target.checked)}">
+                                ?disabled="${!design.logoId}" @change="${(event) => this._change('showName', event.target.checked)}">
                             <span class="pf-checkbox__box" aria-hidden="true"></span>
                             <span class="pf-checkbox__label">${get('design.showName')}</span>
                         </label>

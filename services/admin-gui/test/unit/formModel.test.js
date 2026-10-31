@@ -36,9 +36,9 @@ describe('FormModel', () => {
 
     it('conditionsOnlyLookAtEarlierFieldsWithAnAnswer', () => {
         const form = definition();
-        expect(conditionTargets(form, 'date').map(group => group.fields.map(f => f.id))).toEqual([['topic']]);
+        expect(conditionTargets(form, 'date').map(group => group.fields.map(field => field.id))).toEqual([['topic']]);
         // a field of a later step: everything with an answer before it
-        expect(conditionTargets(form, 'phone').map(group => group.fields.map(f => f.id))).toEqual([['topic', 'date']]);
+        expect(conditionTargets(form, 'phone').map(group => group.fields.map(field => field.id))).toEqual([['topic', 'date']]);
         expect(conditionTypesFor({ type: 'select' })).toEqual(['equals', 'in', 'filled', 'empty']);
         expect(conditionTypesFor({ type: 'checkbox' })).toEqual(['filled', 'empty']);
         expect(newCondition({ id: 'topic', type: 'select', options: [{ value: 'termin' }] })).toEqual({ field: 'topic', type: 'equals', value: 'termin' });
@@ -47,7 +47,7 @@ describe('FormModel', () => {
     it('removingAFieldRemovesTheConditionsOnIt', () => {
         const form = definition();
         removeField(form, 'topic');
-        expect(form.steps[0].fields.map(f => f.id)).toEqual(['info', 'date']);
+        expect(form.steps[0].fields.map(field => field.id)).toEqual(['info', 'date']);
         expect(form.steps[0].fields[1].condition).toBeUndefined();
     });
 

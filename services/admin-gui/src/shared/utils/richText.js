@@ -61,18 +61,18 @@ export function createRichToolbar(doc, label, onCommand, { headings = false } = 
             button.setAttribute('aria-pressed', 'false');
         }
         button.appendChild(doc.importNode(icon(command.icon, 18), true));
-        button.addEventListener('mousedown', (e) => e.preventDefault());
+        button.addEventListener('mousedown', (event) => event.preventDefault());
         button.addEventListener('click', () => onCommand(command.id));
         toolbar.appendChild(button);
     });
-    toolbar.addEventListener('keydown', (e) => {
+    toolbar.addEventListener('keydown', (event) => {
         const buttons = [...toolbar.querySelectorAll('button:not([hidden])')];
         const current = buttons.indexOf(doc.activeElement);
-        const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: buttons.length - 1 }[e.key];
+        const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: buttons.length - 1 }[event.key];
         if (next === undefined || current < 0) {
             return;
         }
-        e.preventDefault();
+        event.preventDefault();
         const target = buttons[(next + buttons.length) % buttons.length];
         buttons.forEach(button => { button.tabIndex = button === target ? 0 : -1; });
         target.focus();
@@ -104,11 +104,11 @@ export function updateToolbar(doc, toolbar) {
 }
 
 /** The command for a Ctrl/⌘ shortcut, or null. */
-export function shortcut(e) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) {
+export function shortcut(event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
         return null;
     }
-    return RICH_COMMANDS.find(command => command.key === e.key.toLowerCase())?.id ?? null;
+    return RICH_COMMANDS.find(command => command.key === event.key.toLowerCase())?.id ?? null;
 }
 
 /**
@@ -158,9 +158,9 @@ export async function runCommand(doc, target, id, promptLink, headingTag = 'h3')
 }
 
 /** Pasting keeps only plain text — no Word formatting, no foreign markup. */
-export function pastePlain(doc, e, singleLine = false) {
-    e.preventDefault();
-    const text = e.clipboardData.getData('text/plain');
+export function pastePlain(doc, event, singleLine = false) {
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain');
     doc.execCommand('insertText', false, singleLine ? text.replace(/\s*\n\s*/g, ' ') : text);
 }
 
@@ -169,19 +169,19 @@ export function pastePlain(doc, e, singleLine = false) {
  * headingTag — subheadings stay, everything else goes (fonts, colours, classes, images, scripts). Without HTML on the
  * clipboard it pastes plain text. The server sanitizes again.
  */
-export function pasteRich(doc, e, { headingTag = null } = {}) {
-    const html = e.clipboardData.getData('text/html');
+export function pasteRich(doc, event, { headingTag = null } = {}) {
+    const html = event.clipboardData.getData('text/html');
     if (!html) {
-        pastePlain(doc, e);
+        pastePlain(doc, event);
         return;
     }
-    e.preventDefault();
+    event.preventDefault();
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     const clean = cleanPastedHtml(parsed.body, headingTag);
     if (clean) {
         doc.execCommand('insertHTML', false, clean);
     } else {
-        doc.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+        doc.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
     }
 }
 

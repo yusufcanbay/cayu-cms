@@ -8,8 +8,8 @@ export default class MenuButton extends HTMLElement {
     constructor() {
         super();
         this.open = false;
-        this._handleOutsideClick = (e) => { if (!this.contains(e.target)) { this.close(); } };
-        this._handleKeydown = (e) => { if (e.key === 'Escape') { this.close(); } };
+        this._handleOutsideClick = (event) => { if (!this.contains(event.target)) { this.close(); } };
+        this._handleKeydown = (event) => { if (event.key === 'Escape') { this.close(); } };
     }
 
     connectedCallback() {
@@ -20,8 +20,8 @@ export default class MenuButton extends HTMLElement {
         this._removeListeners();
     }
 
-    toggle(e) {
-        e.stopPropagation();
+    toggle(event) {
+        event.stopPropagation();
         if (this.open) {
             this.close();
             return;
