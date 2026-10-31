@@ -67,6 +67,11 @@ Stand: 2026-10-24
 - [x] Mailserver der Formulare in der Verwaltung einstellbar (Passwort versiegelt, Test-Mail vor dem Speichern, ohne Neustart)
 - [x] Formular an einen Endpunkt (Webhook, signiertes JSON) statt per Mail — antwortet er nicht, per Mail mit Hinweis
 - [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain)
+- [ ] Server absichern in `install.sh` (zusammen mit dem echten Server testen): automatische Sicherheits-Updates
+      (`unattended-upgrades`), Firewall nur 22/80/443 (`ufw`), SSH nur mit Schlüssel + kein Root-Login — **erst nach
+      Prüfung, dass ein Schlüssel funktioniert** (sonst Aussperren) —, `fail2ban`, Log-Grenzen für Docker, CaYu-Updates
+      automatisch (z. B. wöchentlich `docker.sh update`), Warn-Mail über den eingestellten SMTP (Website nicht
+      erreichbar, Sicherung fehlgeschlagen, Platte fast voll); bleibt von Hand: große OS-Upgrades, auf Warnungen reagieren
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
 - [x] Editor-Hilfen: Hinweis bei fehlendem Alt-Text und Überschriften-Sprüngen (Kontrast: nur geprüfte Paletten, alle per E2E getestet)
