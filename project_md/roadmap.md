@@ -89,9 +89,16 @@ Stand: 2026-10-24
 - [x] Website-Vorlage als ZIP herunterladen und in einem anderen CaYu hochladen (Format-Version, geprüft wie Eingabe/Upload); WordPress-Import auf derselben Seite
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
-- [ ] Konformitätsbericht Barrierefreiheit (ACR nach EN 301 549, VPAT-Vorlage „INT“): Website und Verwaltung,
-      inkl. Kapitel 11.8 (Autorenwerkzeuge: Pflicht-Alt-Text, Überschriften-Hinweis, Untertitel-Hinweis, geprüfte
-      Paletten, axe-E2E) — Nachweis für Gemeinden/Behörden in Ausschreibungen, in README und Projektseite verlinken
+- [ ] Gebärdensprache (DGS) auf der Startseite — Pflicht für öffentliche Stellen (Schulen, Gemeinden; BITV 2.0 /
+      Landesrecht, in Berlin BIKTG): z. B. Komponente „Video in Gebärdensprache“ mit Link im Kopf wie „Leichte Sprache“;
+      Inhalt laut BITV: worum es auf der Website geht, wie man sich zurechtfindet, wo die Erklärung zur Barrierefreiheit steht
+- [ ] Selbstauskunft / Konformitätsbericht Barrierefreiheit (ACR nach EN 301 549, VPAT-Vorlage „INT“, selbst
+      geschrieben, kostenlos): Website und Verwaltung, inkl. Kapitel 11.8 (Autorenwerkzeuge: Pflicht-Alt-Text,
+      Überschriften-Hinweis, Untertitel-Hinweis, geprüfte Paletten, axe-E2E) — Nachweis für Schulen/Gemeinden,
+      in README und Projektseite verlinken
+- [ ] Vorlage Vertrag zur Auftragsverarbeitung (AVV, Art. 28 DSGVO) samt technisch-organisatorischer Maßnahmen —
+      nötig, sobald CaYu für Schulen/Vereine gehostet wird (kein Code, Dokument)
+- [ ] WCAG 2.2 (axe-Tags `wcag22aa`) und 320 px Breite (WCAG 1.4.10) in die E2E-Tests, gefundene Fehler beheben
 - [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo
@@ -101,7 +108,6 @@ Stand: 2026-10-24
 
 - [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
 - [ ] Editor-Hilfe: Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
-- [ ] Gebärdensprache (DGS): Video für die Startseite (Pflicht nach BITV 2.0 nur für öffentliche Stellen) — z. B. eigene Ansicht wie Leichte Sprache oder Komponente „Video in Gebärdensprache“ mit Link im Kopf; erst, wenn jemand es braucht
 - [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
