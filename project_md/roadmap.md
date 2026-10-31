@@ -98,6 +98,10 @@ Stand: 2026-10-24
       in README und Projektseite verlinken
 - [ ] Vorlage Vertrag zur Auftragsverarbeitung (AVV, Art. 28 DSGVO) samt technisch-organisatorischer Maßnahmen —
       nötig, sobald CaYu für Schulen/Vereine gehostet wird (kein Code, Dokument)
+- [ ] Website-Vorlage „Schule (Berlin)“: Impressum mit Schulträger („Bezirksamt … von Berlin, vertreten durch …“),
+      Schulleitung + Stellvertretung, Kontakt des Datenschutzbeauftragten (Pflicht laut Datenschutzbrief der
+      Schul-Datenschutzbeauftragten, Nov. 2022) als Platzhalter [[…]]; Bausteine für Termine, Ausfälle, Elternabende
+      (= „wesentliche Informationen“, die nach BIKTG Bln § 4 auch bei Schulen barrierefrei sein müssen); passt zur AVV-Vorlage
 - [ ] WCAG 2.2 (axe-Tags `wcag22aa`) und 320 px Breite (WCAG 1.4.10) in die E2E-Tests, gefundene Fehler beheben
 - [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
