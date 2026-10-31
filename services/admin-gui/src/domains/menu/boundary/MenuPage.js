@@ -6,6 +6,7 @@ import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/util
 import { loadIcons, loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { addEntry, canIndent, canMove, forSaving, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
+import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 const MENUS = ['MAIN', 'FOOTER'];
 
@@ -197,18 +198,13 @@ class MenuPage extends BaseElement {
     view() {
         const { loading, message, error } = this.state;
         if (loading) {
-            return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
+            return spinner();
         }
         return html`
             <div class="pf-page pf-page--narrow">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('menu.title')}</h1>
-                        <p class="pf-page__subtitle">${get('menu.subtitle')}</p>
-                    </div>
-                </div>
+                ${pageHeader(get('menu.title'), get('menu.subtitle'))}
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 ${MENUS.map(menu => this._menu(menu))}
             </div>
         `;

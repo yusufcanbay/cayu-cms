@@ -5,6 +5,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { icon } from '../../../shared/icons.js';
 import { applySiteTemplate, loadSiteTemplates, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * <cayu-site-templates>: on an empty website, "Where would you like to start?" — a whole website per trade (practice,
@@ -76,7 +77,7 @@ class SiteTemplates extends BaseElement {
             <form class="pf-card pf-section cayu-site-templates__basics" aria-labelledby="cayu-st-basics" @submit="${(e) => this._apply(e)}">
                 <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: siteTemplateName(chosen, get) })}</h2>
                 <p class="pf-hint">${get('siteTemplates.basicsHint')}</p>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 ${this._field('name', 'text', { required: true, maxlength: 100, autocomplete: 'organization', hint: get('siteTemplates.hints.name') })}
                 ${this._field('street', 'text', { maxlength: 200, autocomplete: 'street-address' })}
                 <div class="cayu-site-templates__row">

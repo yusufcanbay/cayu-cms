@@ -5,6 +5,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { createTarget, deleteTarget, loadTargets, newTargetSecret, saveTarget, testTarget } from '../control/FormControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * <cayu-form-targets .formId="…">: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
@@ -194,7 +195,7 @@ class FormTargets extends BaseElement {
                 <h3 class="pf-label" id="cayu-ft-title">${get('forms.targets.title')}</h3>
                 <p class="pf-hint pf-hint--small" id="cayu-ft-name-hint">${get('forms.targets.hint')}</p>
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 ${targets.length ? html`<ul class="cayu-form-targets__list" role="list">${targets.map(target => this._target(target))}</ul>` : ''}
                 ${adding ? html`
                     <form class="cayu-form-delivery__webhook cayu-form-targets__item" aria-label="${get('forms.targets.new')}"

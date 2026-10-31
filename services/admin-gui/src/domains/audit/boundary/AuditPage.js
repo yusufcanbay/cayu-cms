@@ -3,6 +3,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { get as apiGet } from '../../../shared/services/Action.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
+import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 
 const PAGE_SIZE = 100;
 
@@ -53,13 +54,8 @@ class AuditPage extends BaseElement {
         const { loading, events, more, error } = this.state;
         return html`
             <div class="pf-page">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('audit.title')}</h1>
-                        <p class="pf-page__subtitle">${get('audit.subtitle')}</p>
-                    </div>
-                </div>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${pageHeader(get('audit.title'), get('audit.subtitle'))}
+                ${errorBanner(error)}
 
                 <section class="pf-card pf-table-card" aria-labelledby="cayu-audit-list">
                     <div class="pf-table-wrap">

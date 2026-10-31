@@ -3,6 +3,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { loadMail, resetMail, saveMail, testMail } from '../control/SettingsControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /** The usual port of each kind of encryption — chosen along when the port was the other usual one. */
 const PORTS = { starttls: 587, tls: 465 };
@@ -97,7 +98,7 @@ class MailSettings extends BaseElement {
             return html`
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-mail">
                     <h2 class="pf-section__title" id="cayu-settings-mail">${get('settings.mail.title')}</h2>
-                    ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                    ${errorBanner(error)}
                 </section>`;
         }
         const field = (name, type, extra = {}) => html`
@@ -115,7 +116,7 @@ class MailSettings extends BaseElement {
                 <p class="pf-hint">${get(saved.source === 'admin' ? 'settings.mail.fromAdmin' : 'settings.mail.fromInstallation')}</p>
                 ${saved.testMode ? html`<div class="pf-banner pf-banner--info">${get('settings.mail.testMode')}</div>` : ''}
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 <form class="cayu-mail-settings__form" @submit="${(e) => this._save(e)}">
                     ${field('host', 'text', { required: true, maxlength: 253, hint: get('settings.mail.hints.host') })}
                     <div class="pf-field">

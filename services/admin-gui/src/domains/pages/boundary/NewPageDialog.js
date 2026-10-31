@@ -6,6 +6,7 @@ import { slugify, SLUG_PATTERN } from '../../../shared/utils/slug.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { isAdmin } from '../../../shared/session.js';
 import { addToMainMenu, createPage, deletePageTemplate, loadMenu, loadPageTemplates, templateName } from '../control/PageControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * "Neue Seite": title, address (suggested from the title until edited), type, template (empty page, built-in or own),
@@ -133,7 +134,7 @@ class NewPageDialog extends BaseElement {
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-new-heading"
                     @submit="${(e) => this._submit(e)}">
                     <h2 class="pf-dialog__title" id="cayu-new-heading">${get('pages.new.title')}</h2>
-                    ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                    ${errorBanner(error)}
                     <div class="pf-dialog__body">
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-type">${get('pages.new.type')}</label>

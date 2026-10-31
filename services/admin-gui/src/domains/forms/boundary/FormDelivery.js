@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { loadDelivery, newDeliverySecret, saveDelivery, testDelivery } from '../control/FormControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * <cayu-form-delivery .formId="…">: where the answers of a form go — by mail to the recipient, or as JSON to an
@@ -94,7 +95,7 @@ class FormDelivery extends BaseElement {
     view() {
         const { loading, saved, kind, url, auth, busy, message, error } = this.state;
         if (loading || !saved) {
-            return error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : nothing;
+            return errorBanner(error);
         }
         const changed = kind === 'webhook' && (url.trim() !== (saved.webhookUrl ?? '')
             || JSON.stringify(authBody(auth)) !== JSON.stringify(authBody(this._auth(saved))));
@@ -110,7 +111,7 @@ class FormDelivery extends BaseElement {
                         </label>`)}
                 </div>
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 ${kind === 'webhook' ? html`
                     <form class="cayu-form-delivery__webhook" @submit="${(e) => this._save(e)}">
                         <div class="pf-label">

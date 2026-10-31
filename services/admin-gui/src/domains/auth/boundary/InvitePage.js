@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { loadInvite, registerPasskey } from '../control/AuthControl.js';
 import { passkeyError } from './PasskeyErrors.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * Invitation link /admin/invite#<token> (the token is in the fragment, so it never reaches server logs):
@@ -46,7 +47,7 @@ class InvitePage extends BaseElement {
                     : html`
                         <h1 class="pf-page__title">${get('auth.inviteTitle', { name: invite.name })}</h1>
                         <p class="pf-page__subtitle">${get('auth.inviteText')}</p>
-                        ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                        ${errorBanner(error)}
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._register()}">
                             ${icon('key')} ${get('auth.createPasskey')}
                         </button>`}

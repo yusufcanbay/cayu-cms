@@ -4,6 +4,7 @@ import { MEDIA_KINDS, loadMedia } from '../control/MediaControl.js';
 import { mediaGrid } from './MediaGrid.js';
 import { dropZone, fileDrop } from './UploadButton.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
@@ -43,7 +44,7 @@ export function pickMedia({ language, kind = 'image' }) {
                     </div>
                     ${dropZone({ id: 'cayu-picker-upload', accept, active: dragging, hint: get(`media.drop.hints.${kind}`), ...handlers() })}
                     <div aria-live="polite">${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}</div>
-                    ${errors.length ? html`<div class="pf-banner pf-banner--error" role="alert">${errors.map(e => html`<div>${e}</div>`)}</div>` : ''}
+                    ${errorBanner(errors)}
                     ${items.length === 0 ? html`<div class="pf-empty">${get('media.empty')}</div>`
                         : mediaGrid(items, { language, onPick: (media) => close(media.id) })}
                     <div class="pf-dialog__actions">

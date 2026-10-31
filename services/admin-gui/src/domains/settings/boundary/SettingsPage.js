@@ -7,6 +7,7 @@ import { languageName, pageTitle } from '../../../shared/utils/views.js';
 import { loadPages } from '../../pages/control/PageControl.js';
 import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '../control/SettingsControl.js';
 import './MailSettings.js';
+import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**
  * Website settings: name, languages (default, further ones, easy language) and home page — and, apart from them, the
@@ -73,18 +74,13 @@ class SettingsPage extends BaseElement {
     view() {
         const { loading, form, supported, easySupported, pages, saving, message, error } = this.state;
         if (loading) {
-            return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
+            return spinner();
         }
         return html`
             <div class="pf-page pf-page--narrow">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('settings.title')}</h1>
-                        <p class="pf-page__subtitle">${get('settings.subtitle')}</p>
-                    </div>
-                </div>
+                ${pageHeader(get('settings.title'), get('settings.subtitle'))}
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 <form class="cayu-settings__form" @submit="${(e) => this._save(e)}">
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-site">

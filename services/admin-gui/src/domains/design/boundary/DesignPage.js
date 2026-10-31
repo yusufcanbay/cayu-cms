@@ -7,6 +7,7 @@ import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign 
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { SITE_COLORS, markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 import { pageOfLink } from '../control/PreviewLinks.js';
+import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 
 const NAVS = ['top', 'centered', 'side', 'hamburger'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
@@ -222,7 +223,7 @@ class DesignPage extends BaseElement {
     view() {
         const { loading, design, colors, themes, previewPage, saving, message, error } = this.state;
         if (loading) {
-            return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
+            return spinner();
         }
         return html`
             <div class="cayu-design">
@@ -232,7 +233,7 @@ class DesignPage extends BaseElement {
                         <p class="pf-page__subtitle">${get('design.subtitle')}</p>
                     </div>
                     <cayu-notice .message="${message}"></cayu-notice>
-                    ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                    ${errorBanner(error)}
 
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.theme')}</legend>

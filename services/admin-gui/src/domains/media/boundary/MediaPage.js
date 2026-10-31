@@ -7,6 +7,7 @@ import { loadMedia } from '../control/MediaControl.js';
 import { mediaGrid } from './MediaGrid.js';
 import { mediaDetailDialog } from './MediaDetailDialog.js';
 import { dropZone, fileDrop } from './UploadButton.js';
+import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**
  * Media library: upload (button or drag & drop), grid with "alt text missing", details per medium.
@@ -56,19 +57,14 @@ class MediaPage extends BaseElement {
         const drop = this._drop();
         return html`
             <div class="pf-page" @dragenter="${drop.enter}" @dragover="${drop.over}" @dragleave="${drop.leave}" @drop="${drop.drop}">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('media.title')}</h1>
-                        <p class="pf-page__subtitle">${get('media.subtitle')}</p>
-                    </div>
-                </div>
+                ${pageHeader(get('media.title'), get('media.subtitle'))}
                 ${dropZone({ id: 'cayu-media-upload', active: dragging, hint: get('media.drop.hint'), ...this._uploadHandlers() })}
                 <div aria-live="polite">
                     ${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}
                     <cayu-notice .message="${message}"></cayu-notice>
                 </div>
-                ${errors.length ? html`<div class="pf-banner pf-banner--error" role="alert">${errors.map(e => html`<div>${e}</div>`)}</div>` : ''}
-                ${loading ? html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`
+                ${errorBanner(errors)}
+                ${loading ? spinner()
                     : media.length === 0 ? html`<div class="pf-empty">${get('media.empty')}</div>`
                     : mediaGrid(media, { language: site?.defaultLanguage ?? 'de', onPick: (m) => this._open(m) })}
             </div>

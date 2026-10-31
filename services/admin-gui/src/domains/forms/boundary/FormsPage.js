@@ -6,6 +6,7 @@ import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { loadSite } from '../../pages/control/PageControl.js';
 import { contactForm, createForm, loadForms } from '../control/FormControl.js';
 import { answerCount } from '../control/FormModel.js';
+import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**
  * List of forms; a new form starts as a classic contact form.
@@ -45,17 +46,10 @@ class FormsPage extends BaseElement {
         const { loading, forms, error } = this.state;
         return html`
             <div class="pf-page pf-page--narrow">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('forms.title')}</h1>
-                        <p class="pf-page__subtitle">${get('forms.subtitle')}</p>
-                    </div>
-                    <div class="pf-page__actions">
-                        <button type="button" class="pf-btn pf-btn--filled" @click="${() => this._create()}">${icon('plus')} ${get('forms.new')}</button>
-                    </div>
-                </div>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
-                ${loading ? html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`
+                ${pageHeader(get('forms.title'), get('forms.subtitle'), html`
+                    <button type="button" class="pf-btn pf-btn--filled" @click="${() => this._create()}">${icon('plus')} ${get('forms.new')}</button>`)}
+                ${errorBanner(error)}
+                ${loading ? spinner()
                     : forms.length === 0 ? html`<div class="pf-empty">${get('forms.empty')}</div>`
                     : html`
                         <ul class="pf-card cayu-forms__list" role="list">

@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorCode, get as apiGet, post, put, remove } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
+import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 
 const ROLES = ['ADMIN', 'EDITOR'];
 
@@ -87,14 +88,9 @@ class UsersPage extends BaseElement {
         const { loading, users, link, message, error } = this.state;
         return html`
             <div class="pf-page pf-page--narrow">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('users.title')}</h1>
-                        <p class="pf-page__subtitle">${get('users.subtitle')}</p>
-                    </div>
-                </div>
+                ${pageHeader(get('users.title'), get('users.subtitle'))}
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
 
                 ${link ? html`
                     <section class="pf-card pf-section" aria-labelledby="cayu-invite-link">

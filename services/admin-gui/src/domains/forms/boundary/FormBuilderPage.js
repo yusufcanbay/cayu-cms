@@ -13,6 +13,7 @@ import { LIMITS, clampWidth, loadWidths, saveWidths } from '../control/ColumnWid
 import '../../../shared/components/RichTextField.js';
 import './FormDelivery.js';
 import './FormTargets.js';
+import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 
 const TYPE_ICONS = { note: 'file-text', text: 'cursor-text', textarea: 'align-left', email: 'mail', phone: 'device-mobile',
     date: 'calendar', number: 'number', checkbox: 'checkbox', select: 'list' };
@@ -706,10 +707,10 @@ class FormBuilderPage extends BaseElement {
     view() {
         const { loading, form, view, saving, dirty, message, error, editingName, selected } = this.state;
         if (loading) {
-            return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
+            return spinner();
         }
         if (!form) {
-            return html`<div class="pf-page"><div class="pf-banner pf-banner--error" role="alert">${error}</div></div>`;
+            return html`<div class="pf-page">${errorBanner(error)}</div>`;
         }
         const definition = this._definition;
         const activeStep = this._activeStep();

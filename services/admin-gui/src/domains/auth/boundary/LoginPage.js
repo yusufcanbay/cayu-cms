@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { loadInvite, registerPasskey, setup, signIn } from '../control/AuthControl.js';
 import { passkeyError } from './PasskeyErrors.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * Sign-in with a passkey. While nobody exists yet: setup of the first admin with the code from the server log.
@@ -47,7 +48,7 @@ class LoginPage extends BaseElement {
                     ${this.setupRequired ? html`
                         <h1 class="pf-page__title">${get('auth.setupTitle')}</h1>
                         <p class="pf-page__subtitle">${get('auth.setupText')}</p>
-                        ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                        ${errorBanner(error)}
                         <form class="cayu-auth__form" @submit="${(e) => this._setup(e)}">
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-setup-code">${get('auth.setupCode')}</label>
@@ -68,7 +69,7 @@ class LoginPage extends BaseElement {
                     ` : html`
                         <h1 class="pf-page__title">${get('auth.title')}</h1>
                         <p class="pf-page__subtitle">${get('auth.text')}</p>
-                        ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                        ${errorBanner(error)}
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._signIn()}">
                             ${icon('key')} ${get('auth.signIn')}
                         </button>

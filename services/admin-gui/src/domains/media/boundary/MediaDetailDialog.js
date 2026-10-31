@@ -5,6 +5,7 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
 import { deleteMedia, isImage, isVideo, mediaUrl, updateMedia } from '../control/MediaControl.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 function viewLabel(view) {
     const language = baseLanguage(view).toUpperCase();
@@ -53,7 +54,7 @@ export function mediaDetailDialog(media, views) {
             <div class="pf-dialog-scrim">
                 <form class="pf-dialog cayu-media-detail" role="dialog" aria-modal="true" aria-labelledby="cayu-media-title" @submit="${save}">
                     <h2 class="pf-dialog__title" id="cayu-media-title">${get('media.details')}</h2>
-                    ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                    ${errorBanner(error)}
                     <div class="cayu-media-detail__preview">
                         ${isImage(media) ? html`<img src="${mediaUrl(media, 960)}" alt="">`
                             : isVideo(media) ? html`<video src="${mediaUrl(media)}" controls preload="metadata"></video>`

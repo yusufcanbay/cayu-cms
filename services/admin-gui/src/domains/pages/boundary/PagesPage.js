@@ -10,6 +10,7 @@ import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishP
 import './NewPageDialog.js';
 import './SiteTemplates.js';
 import './SiteLaunch.js';
+import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 
 /**
  * Page list: all pages and posts with their language views, status and actions.
@@ -167,22 +168,15 @@ class PagesPage extends BaseElement {
         const { loading, pages, message, error, creating, site } = this.state;
         return html`
             <div class="pf-page">
-                <div class="pf-page__header">
-                    <div class="pf-page__heading">
-                        <h1 class="pf-page__title">${get('pages.title')}</h1>
-                        <p class="pf-page__subtitle">${get('pages.subtitle')}</p>
-                    </div>
-                    <div class="pf-page__actions">
-                        <button class="pf-btn pf-btn--filled" @click="${() => this._set({ creating: true, message: null })}">
-                            ${icon('plus')} ${get('pages.new.button')}
-                        </button>
-                    </div>
-                </div>
+                ${pageHeader(get('pages.title'), get('pages.subtitle'), html`
+                    <button class="pf-btn pf-btn--filled" @click="${() => this._set({ creating: true, message: null })}">
+                        ${icon('plus')} ${get('pages.new.button')}
+                    </button>`)}
 
                 <div aria-live="polite">
                     <cayu-notice .message="${message}"></cayu-notice>
                 </div>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
 
                 ${isAdmin() ? html`
                     <cayu-site-launch @launched="${(e) => this._launched(e.detail)}"></cayu-site-launch>` : ''}

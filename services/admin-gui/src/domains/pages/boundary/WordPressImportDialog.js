@@ -3,6 +3,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { importWordPress } from '../control/PageControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * "Aus WordPress importieren": the export file (WordPress → Tools → Export) is uploaded, the server takes pages,
@@ -77,7 +78,7 @@ class WordPressImportDialog extends BaseElement {
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-import-heading"
                     @submit="${(e) => this._submit(e)}">
                     <h2 class="pf-dialog__title" id="cayu-import-heading" tabindex="-1">${get(report ? 'import.doneTitle' : 'import.title')}</h2>
-                    ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                    ${errorBanner(error)}
                     <div class="pf-dialog__body">
                         ${report ? this._report(report) : html`
                             <p>${get('import.intro')}</p>

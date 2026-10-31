@@ -27,6 +27,7 @@ import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { loadDesign, loadHomePage, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
+import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -904,10 +905,10 @@ class EditorPage extends BaseElement {
     view() {
         const { loading, page, site, view, panel, message, error, status, viewing } = this.state;
         if (loading) {
-            return html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>`;
+            return spinner();
         }
         if (!page) {
-            return html`<div class="pf-page"><div class="pf-banner pf-banner--error" role="alert">${error}</div></div>`;
+            return html`<div class="pf-page">${errorBanner(error)}</div>`;
         }
         const title = pageTitle(page, site.defaultLanguage);
         const views = pageViews(page, site);
@@ -945,7 +946,7 @@ class EditorPage extends BaseElement {
                         @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
                 </header>
                 <cayu-notice .message="${message}"></cayu-notice>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 ${viewing ? html`
                     <div class="pf-banner pf-banner--info pf-banner--action">
                         <span class="pf-banner__text cayu-editor__revision-text" tabindex="-1">

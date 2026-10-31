@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { icon } from '../../../shared/icons.js';
 import { launchSite, loadLaunch } from '../control/PageControl.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * <cayu-site-launch>: a website from a template is not online until its legal notice and privacy policy are filled in.
@@ -51,7 +52,7 @@ class SiteLaunch extends BaseElement {
             <section class="pf-card pf-section cayu-site-launch" aria-labelledby="cayu-launch-title">
                 <h2 class="pf-section__title" id="cayu-launch-title">${get('siteLaunch.title')}</h2>
                 <p class="pf-hint">${get('siteLaunch.hint')}</p>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
+                ${errorBanner(error)}
                 <ul class="cayu-site-launch__list" role="list">
                     ${status.legal.map(page => html`
                         <li class="cayu-site-launch__item ${page.complete ? 'cayu-site-launch__item--done' : ''}">

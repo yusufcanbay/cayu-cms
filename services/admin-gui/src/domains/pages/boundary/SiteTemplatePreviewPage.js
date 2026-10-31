@@ -1,9 +1,10 @@
-import { html } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { icon } from '../../../shared/icons.js';
 import { loadSiteTemplates, loadTemplatePage, loadTemplatePages, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**
  * A website template as a whole website, before it is chosen — to click through its pages (also to show it to a
@@ -85,20 +86,12 @@ class SiteTemplatePreviewPage extends BaseElement {
         return html`
             <div class="pf-page cayu-template-preview">
                 <a class="cayu-template-preview__back" href="/admin/site-templates">${icon('arrow-left', 18)} ${get('siteTemplates.preview.back')}</a>
-                ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
-                ${loading ? html`<div class="pf-loading"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></div>` : ''}
+                ${errorBanner(error)}
+                ${loading ? spinner() : ''}
                 ${template ? html`
-                    <div class="pf-page__header">
-                        <div class="pf-page__heading">
-                            <h1 class="pf-page__title">${name}</h1>
-                            <p class="pf-page__subtitle">${siteTemplateText(template, get)}</p>
-                        </div>
-                        ${available ? html`
-                            <div class="pf-page__actions">
-                                <button type="button" class="pf-btn pf-btn--filled"
-                                    @click="${() => Router.go({ pathname: '/admin/pages', search: `?template=${encodeURIComponent(template.key)}` })}">${get('siteTemplates.choose')}</button>
-                            </div>` : ''}
-                    </div>
+                    ${pageHeader(name, siteTemplateText(template, get), available ? html`
+                        <button type="button" class="pf-btn pf-btn--filled"
+                            @click="${() => Router.go({ pathname: '/admin/pages', search: `?template=${encodeURIComponent(template.key)}` })}">${get('siteTemplates.choose')}</button>` : nothing)}
                     <div class="cayu-template-preview__bar">
                         <div class="pf-field cayu-template-preview__page">
                             <label class="pf-field__label" for="cayu-tp-page">${get('siteTemplates.preview.page')}</label>
