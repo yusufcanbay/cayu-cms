@@ -108,6 +108,15 @@ Stand: 2026-10-24
 
 - [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
 - [ ] Editor-Hilfe: Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
+- [ ] KI-Hilfe in der Verwaltung (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
+      auf der Website (bleibt statisch), Ergebnis immer nur **Entwurf**, den ein Mensch prüft; eigener API-Schlüssel
+      oder EU-Anbieter/lokales Modell, klarer Hinweis, welche Daten wohin gehen
+      1. **Design vorschlagen** (zuerst): aus einer kurzen Beschreibung („Hausarztpraxis, ruhig, freundlich“) Stil,
+         Palette, Schrift, Hintergrund, Menü-Variante wählen — nur aus den geprüften Optionen, Barrierefreiheit bleibt
+         sicher; Farbe aus dem Logo ableiten geht auch ganz ohne KI (lokal)
+      2. Website aus Beschreibung: KI wählt Website-Vorlage und füllt Texte, Prüfung wie jede Eingabe, Platzhalter
+         [[…]] (Impressum usw.) bleiben für den Menschen
+      3. Vorschlag in Leichter Sprache für einen Text (Entwurf)
 - [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
