@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import { importWordPress } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { isDialogOpen } from '../../../shared/components/Dialog.js';
 
 /**
  * "Aus WordPress importieren": the export file (WordPress → Tools → Export) is uploaded, the server takes pages,
@@ -19,7 +20,8 @@ class WordPressImportDialog extends BaseElement {
     connectedCallback() {
         this._opener = document.activeElement;
         this._onKey = (e) => {
-            if (e.key === 'Escape' && !this.state.running) {
+            // a dialog opened on top of it takes Escape itself
+            if (e.key === 'Escape' && !this.state.running && !isDialogOpen()) {
                 this._close();
             }
         };

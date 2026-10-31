@@ -7,6 +7,7 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { isAdmin } from '../../../shared/session.js';
 import { addToMainMenu, createPage, deletePageTemplate, loadMenu, loadPageTemplates, templateName } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { isDialogOpen } from '../../../shared/components/Dialog.js';
 
 /**
  * "Neue Seite": title, address (suggested from the title until edited), type, template (empty page, built-in or own),
@@ -26,7 +27,8 @@ class NewPageDialog extends BaseElement {
     connectedCallback() {
         this._opener = document.activeElement;
         this._onKey = (e) => {
-            if (e.key === 'Escape' && !this.state.saving) {
+            // a question on top of it (delete a template?) takes Escape itself
+            if (e.key === 'Escape' && !this.state.saving && !isDialogOpen()) {
                 this._cancel();
             }
         };

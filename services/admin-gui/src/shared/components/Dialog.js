@@ -4,6 +4,9 @@ import { focusInAdmin } from '../utils/focus.js';
 // dialogs open right now, the newest last — Escape only closes the one on top
 const openDialogs = [];
 
+/** Whether a dialog of openDialog is open — a dialog of its own (an element) then leaves Escape to it. */
+export const isDialogOpen = () => openDialogs.length > 0;
+
 /**
  * Opens a modal dialog in its own place below <body>; resolves with what it was closed with.
  * build({ host, close, draw }) sets the dialog up and returns { view, focus }: view() gives its content (drawn again on

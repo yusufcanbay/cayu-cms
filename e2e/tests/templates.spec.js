@@ -3,15 +3,19 @@
  */
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { createPageWith, deletePage, findPageBySlug, loadPage, uniqueSlug } from '../support/api.js';
+import { createPageWith, deletePage, deletePageTemplatesNamed, findPageBySlug, loadPage, uniqueSlug } from '../support/api.js';
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const cleanup = [];
+const templates = [];
 
 test.afterEach(async () => {
     while (cleanup.length) {
         await deletePage(cleanup.pop());
+    }
+    while (templates.length) {
+        await deletePageTemplatesNamed(templates.pop());
     }
 });
 
@@ -50,6 +54,7 @@ test('ownTemplateIsSavedUsedAndDeleted', async ({ page }) => {
     ]);
     cleanup.push(source.id);
     const name = `E2E-Vorlage ${uniqueSlug('v')}`;
+    templates.push(name);
 
     await page.goto(`/admin/pages/${source.id}`);
     await expect(page.frameLocator('.cayu-editor__frame').locator('[data-cayu-block]').first()).toBeVisible();
@@ -73,8 +78,18 @@ test('ownTemplateIsSavedUsedAndDeleted', async ({ page }) => {
 
     const again = await openNewPageDialog(page, 'Egal');
     await again.getByLabel('Vorlage').selectOption({ label: name });
+    const question = page.getByRole('alertdialog', { name: 'Vorlage löschen?' });
+
+    // Escape in the question only closes the question: the dialog below stays open, the template stays chosen
     await again.getByRole('button', { name: 'Diese Vorlage löschen' }).click();
-    await page.getByRole('alertdialog', { name: 'Vorlage löschen?' }).getByRole('button', { name: 'Löschen' }).click();
+    await expect(question).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    await expect(again).toBeVisible();
+    await expect(again.getByLabel('Vorlage').locator('option:checked')).toHaveText(name);
+
+    await again.getByRole('button', { name: 'Diese Vorlage löschen' }).click();
+    await question.getByRole('button', { name: 'Löschen' }).click();
     await expect(again.getByLabel('Vorlage').locator('option', { hasText: name })).toHaveCount(0);
     await expect(again.getByLabel('Vorlage')).toHaveValue('');
 });

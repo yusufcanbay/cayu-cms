@@ -27,6 +27,14 @@ export const publishPage = (id) => call('POST', `/api/admin/pages/${id}/publish`
 
 export const deletePage = (id) => call('DELETE', `/api/admin/pages/${id}`);
 
+/** Removes the own page templates of that name — also those a failed test left behind. */
+export async function deletePageTemplatesNamed(name) {
+    const templates = await call('GET', '/api/admin/page-templates');
+    for (const template of templates.filter(candidate => candidate.name === name)) {
+        await call('DELETE', `/api/admin/page-templates/${template.id}`);
+    }
+}
+
 export const findPageBySlug = async (slug) =>
     (await call('GET', '/api/admin/pages')).find((page) => page.translations.de?.slug === slug) ?? null;
 
