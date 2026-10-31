@@ -26,6 +26,7 @@ export default {
                 { src: `${DESIGN}/css/color-swatches.css`, dest: `${SERVER_RES}/design-system/css` },
                 { src: `${DESIGN}/fonts`,          dest: `${SERVER_RES}/design-system` },
                 { src: 'src/css/style.css',        dest: `${SERVER_RES}/css` },
+                { src: 'src/css/media.css',        dest: `${SERVER_RES}/css` },
                 { src: 'src/css/editor-frame.css', dest: `${SERVER_RES}/css` }
             ],
             hook: 'writeBundle'

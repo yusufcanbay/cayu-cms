@@ -1,0 +1,20 @@
+/*
+ * admin-gui — every @media rule of the administration in one place.
+ * Loaded after style.css, so these rules win over the base rules of the same weight.
+ */
+
+/* ── Tablet: the rail keeps its place in the layout, the full navigation opens over the content ── */
+
+@media (max-width: 1279px) {
+    cayu-sidebar { width: 80px; }
+
+    .pf-page { padding-inline: var(--pf-space-6); }
+}
+
+/* ── Less motion ──────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .cayu-dropzone {
+        transition: none;
+    }
+}

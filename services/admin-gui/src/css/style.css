@@ -137,13 +137,6 @@ cayu-sidebar {
     padding: 0;
 }
 
-/* Tablet: the rail keeps its place in the layout, the full navigation opens over the content */
-@media (max-width: 1279px) {
-    cayu-sidebar { width: 80px; }
-
-    .pf-page { padding-inline: var(--pf-space-6); }
-}
-
 .pf-nav--overlay {
     position: fixed;
     top: 0;
@@ -2269,12 +2262,6 @@ cayu-sidebar {
     margin: 0;
     font: var(--md-sys-typescale-body-small);
     color: var(--md-sys-color-on-surface-variant);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cayu-dropzone {
-        transition: none;
-    }
 }
 
 /* Icons of the website (cards): the choice in a grid, the chosen one in the side panel */
