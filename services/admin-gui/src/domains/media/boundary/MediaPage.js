@@ -22,11 +22,6 @@ class MediaPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         const [media, site] = await Promise.all([loadMedia(), loadSite()]);
         this._set({ loading: false, media, site });

@@ -1,4 +1,5 @@
-import { html, nothing, render } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
@@ -11,14 +12,14 @@ import { applySiteTemplate, loadSiteTemplates, siteTemplateName, siteTemplateTex
  * comes back here with {@code ?template=<key>} to take it). A template asks for name, address, phone and mail first and puts them in at
  * once; what is still to be filled in stays offline until it is. Fires "applied" with the result.
  */
-class SiteTemplates extends HTMLElement {
+class SiteTemplates extends BaseElement {
     constructor() {
         super();
-        this._state = { available: false, templates: [], chosen: null, form: null, busy: false, error: null, dismissed: false };
+        this.state = { available: false, templates: [], chosen: null, form: null, busy: false, error: null, dismissed: false };
     }
 
     connectedCallback() {
-        this._draw();
+        super.connectedCallback();
         this._load();
     }
 
@@ -36,11 +37,6 @@ class SiteTemplates extends HTMLElement {
         }
     }
 
-    _set(changes) {
-        Object.assign(this._state, changes);
-        this._draw();
-    }
-
     _choose(template) {
         this._set({ chosen: template, error: null, form: { name: '', street: '', postalCode: '', city: '', phone: '', email: '' } });
         focusInAdmin(this.querySelector('#cayu-st-name'));
@@ -48,7 +44,7 @@ class SiteTemplates extends HTMLElement {
 
     async _apply(e) {
         e.preventDefault();
-        const { chosen, form } = this._state;
+        const { chosen, form } = this.state;
         const basics = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]));
         this._set({ busy: true, error: null });
         try {
@@ -63,7 +59,7 @@ class SiteTemplates extends HTMLElement {
     }
 
     _field(name, type, extra = {}) {
-        const { form } = this._state;
+        const { form } = this.state;
         return html`
             <div class="pf-field">
                 <label class="pf-field__label" for="cayu-st-${name}">${get(`siteTemplates.fields.${name}`)}</label>
@@ -75,7 +71,7 @@ class SiteTemplates extends HTMLElement {
     }
 
     _basics() {
-        const { chosen, busy, error } = this._state;
+        const { chosen, busy, error } = this.state;
         return html`
             <form class="pf-card pf-section cayu-site-templates__basics" aria-labelledby="cayu-st-basics" @submit="${(e) => this._apply(e)}">
                 <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: siteTemplateName(chosen, get) })}</h2>
@@ -115,17 +111,15 @@ class SiteTemplates extends HTMLElement {
             </li>`;
     }
 
-    _draw() {
-        const { available, templates, chosen, dismissed } = this._state;
+    view() {
+        const { available, templates, chosen, dismissed } = this.state;
         if (!available || dismissed || templates.length === 0) {
-            render(nothing, this);
-            return;
+            return nothing;
         }
         if (chosen) {
-            render(this._basics(), this);
-            return;
+            return this._basics();
         }
-        render(html`
+        return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-st-title">
                 <h2 class="pf-section__title" id="cayu-st-title">${get('siteTemplates.title')}</h2>
                 <p class="pf-hint">${get('siteTemplates.subtitle')}</p>
@@ -135,7 +129,7 @@ class SiteTemplates extends HTMLElement {
                 <div class="pf-section__actions">
                     <button type="button" class="pf-btn pf-btn--text" @click="${() => this._set({ dismissed: true })}">${get('siteTemplates.empty')}</button>
                 </div>
-            </section>`, this);
+            </section>`;
     }
 }
 

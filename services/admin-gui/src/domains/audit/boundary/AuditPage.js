@@ -20,11 +20,6 @@ class AuditPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         const before = this.state.events.at(-1)?.id;
         this._set({ loading: true });

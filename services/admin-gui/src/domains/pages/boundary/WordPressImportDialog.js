@@ -33,11 +33,6 @@ class WordPressImportDialog extends BaseElement {
         super.disconnectedCallback();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     _close() {
         const { report } = this.state;
         this.dispatchEvent(report

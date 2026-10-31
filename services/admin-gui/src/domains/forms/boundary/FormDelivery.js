@@ -1,4 +1,5 @@
-import { html, nothing, render } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { authBody } from '../../../shared/components/WebhookAuthField.js';
@@ -9,10 +10,10 @@ import { loadDelivery, newDeliverySecret, saveDelivery, testDelivery } from '../
  * endpoint (webhook), signed with a key the receiver checks — and signed in if the endpoint wants it. If the endpoint does not answer, the answers are mailed to
  * the recipient with a note — nothing gets lost. Saved on its own, apart from the form.
  */
-class FormDelivery extends HTMLElement {
+class FormDelivery extends BaseElement {
     constructor() {
         super();
-        this._state = { loading: true, saved: null, kind: 'mail', url: '', auth: null, busy: false, message: null, error: null };
+        this.state = { loading: true, saved: null, kind: 'mail', url: '', auth: null, busy: false, message: null, error: null };
     }
 
     set formId(id) {
@@ -23,7 +24,7 @@ class FormDelivery extends HTMLElement {
     }
 
     connectedCallback() {
-        this._draw();
+        super.connectedCallback();
         if (this._formId) {
             this._load();
         }
@@ -41,11 +42,6 @@ class FormDelivery extends HTMLElement {
     /** The sign-in as saved — the secret field empty (it is never shown). */
     _auth(saved) {
         return { ...saved.auth, secret: '' };
-    }
-
-    _set(changes) {
-        Object.assign(this._state, changes);
-        this._draw();
     }
 
     _errorText(err) {
@@ -67,8 +63,8 @@ class FormDelivery extends HTMLElement {
 
     _save(e) {
         e?.preventDefault();
-        const webhookUrl = this._state.kind === 'webhook' ? this._state.url.trim() : null;
-        const auth = authBody(this._state.auth);
+        const webhookUrl = this.state.kind === 'webhook' ? this.state.url.trim() : null;
+        const auth = authBody(this.state.auth);
         return this._run(() => saveDelivery(this._formId, { webhookUrl, auth }), (saved) => ({ saved, url: saved.webhookUrl ?? '',
             auth: this._auth(saved),
             message: get(saved.webhookUrl ? 'forms.delivery.savedWebhook' : 'forms.delivery.savedMail') }));
@@ -77,7 +73,7 @@ class FormDelivery extends HTMLElement {
     _choose(kind) {
         this._set({ kind, message: null, error: null });
         // back to mail: applies at once — there is nothing to type
-        if (kind === 'mail' && this._state.saved?.webhookUrl) {
+        if (kind === 'mail' && this.state.saved?.webhookUrl) {
             this._save();
         }
     }
@@ -91,19 +87,18 @@ class FormDelivery extends HTMLElement {
     }
 
     async _copy() {
-        await navigator.clipboard?.writeText(this._state.saved.secret);
+        await navigator.clipboard?.writeText(this.state.saved.secret);
         this._set({ message: get('forms.delivery.copied') });
     }
 
-    _draw() {
-        const { loading, saved, kind, url, auth, busy, message, error } = this._state;
+    view() {
+        const { loading, saved, kind, url, auth, busy, message, error } = this.state;
         if (loading || !saved) {
-            render(error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : nothing, this);
-            return;
+            return error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : nothing;
         }
         const changed = kind === 'webhook' && (url.trim() !== (saved.webhookUrl ?? '')
             || JSON.stringify(authBody(auth)) !== JSON.stringify(authBody(this._auth(saved))));
-        render(html`
+        return html`
             <fieldset class="cayu-form-delivery">
                 <legend class="pf-label">${get('forms.delivery.title')}</legend>
                 <div class="pf-chip-set">
@@ -148,7 +143,7 @@ class FormDelivery extends HTMLElement {
                             </div>
                         </div>
                         <p class="pf-hint pf-hint--small">${get('forms.delivery.privacy')}</p>` : ''}` : ''}
-            </fieldset>`, this);
+            </fieldset>`;
     }
 }
 

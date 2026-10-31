@@ -21,11 +21,6 @@ class FormsPage extends BaseElement {
         loadForms().then(forms => this._set({ loading: false, forms }));
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _create() {
         const recipient = await promptDialog({
             title: get('forms.new'), label: get('forms.recipient'), hint: get('forms.recipientHint'), confirmLabel: get('forms.create'),

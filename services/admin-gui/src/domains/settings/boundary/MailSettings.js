@@ -1,4 +1,5 @@
-import { html, nothing, render } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { loadMail, resetMail, saveMail, testMail } from '../control/SettingsControl.js';
@@ -11,14 +12,14 @@ const PORTS = { starttls: 587, tls: 465 };
  * mail goes out with what is typed (before saving), so a mistake shows before it counts. The password is never shown:
  * left empty, the saved one stays.
  */
-class MailSettings extends HTMLElement {
+class MailSettings extends BaseElement {
     constructor() {
         super();
-        this._state = { loading: true, form: null, saved: null, password: '', to: '', busy: false, message: null, error: null };
+        this.state = { loading: true, form: null, saved: null, password: '', to: '', busy: false, message: null, error: null };
     }
 
     connectedCallback() {
-        this._draw();
+        super.connectedCallback();
         this._load();
     }
 
@@ -31,14 +32,9 @@ class MailSettings extends HTMLElement {
         }
     }
 
-    _set(changes) {
-        Object.assign(this._state, changes);
-        this._draw();
-    }
-
     /** What is typed, as the server takes it: an empty password keeps the saved one. */
     _typed() {
-        const { form, password } = this._state;
+        const { form, password } = this.state;
         return { host: form.host.trim(), port: Number(form.port), security: form.security, username: form.username?.trim() || null,
             from: form.from.trim(), password: password === '' ? null : password };
     }
@@ -68,8 +64,8 @@ class MailSettings extends HTMLElement {
         }
         this._set({ busy: true, message: null, error: null });
         try {
-            const result = await testMail({ settings: this._typed(), to: this._state.to.trim() });
-            this._set({ busy: false, message: get(result.testMode ? 'settings.mail.testedInTestMode' : 'settings.mail.tested', { to: this._state.to.trim() }) });
+            const result = await testMail({ settings: this._typed(), to: this.state.to.trim() });
+            this._set({ busy: false, message: get(result.testMode ? 'settings.mail.testedInTestMode' : 'settings.mail.tested', { to: this.state.to.trim() }) });
         } catch (err) {
             this._set({ busy: false, error: this._errorText(err) });
         }
@@ -86,24 +82,23 @@ class MailSettings extends HTMLElement {
     }
 
     _security(security) {
-        const { form } = this._state;
+        const { form } = this.state;
         // the port of the other kind was still there: the usual one of this kind
         if (Number(form.port) === PORTS[form.security]) {
             form.port = PORTS[security];
         }
         form.security = security;
-        this._draw();
+        this.triggerViewUpdate();
     }
 
-    _draw() {
-        const { loading, form, saved, password, to, busy, message, error } = this._state;
+    view() {
+        const { loading, form, saved, password, to, busy, message, error } = this.state;
         if (loading || !form) {
-            render(html`
+            return html`
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-mail">
                     <h2 class="pf-section__title" id="cayu-settings-mail">${get('settings.mail.title')}</h2>
                     ${error ? html`<div class="pf-banner pf-banner--error" role="alert">${error}</div>` : ''}
-                </section>`, this);
-            return;
+                </section>`;
         }
         const field = (name, type, extra = {}) => html`
             <div class="pf-field">
@@ -114,7 +109,7 @@ class MailSettings extends HTMLElement {
                     aria-describedby="${extra.hint ? `cayu-mail-${name}-hint` : nothing}"
                     .value="${extra.value ?? form[name] ?? ''}" @input="${extra.onInput ?? ((e) => { form[name] = e.target.value; })}">
             </div>`;
-        render(html`
+        return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-settings-mail">
                 <h2 class="pf-section__title" id="cayu-settings-mail">${get('settings.mail.title')}</h2>
                 <p class="pf-hint">${get(saved.source === 'admin' ? 'settings.mail.fromAdmin' : 'settings.mail.fromInstallation')}</p>
@@ -134,7 +129,7 @@ class MailSettings extends HTMLElement {
                     ${field('username', 'text', { maxlength: 254, autocomplete: 'username', hint: get('settings.mail.hints.username') })}
                     ${field('password', 'password', { maxlength: 500, autocomplete: 'new-password', value: password,
                         hint: get(saved.hasPassword ? 'settings.mail.hints.passwordSaved' : 'settings.mail.hints.password'),
-                        onInput: (e) => { this._state.password = e.target.value; } })}
+                        onInput: (e) => { this.state.password = e.target.value; } })}
                     ${field('from', 'email', { required: true, maxlength: 254, hint: get('settings.mail.hints.from') })}
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>
@@ -147,14 +142,14 @@ class MailSettings extends HTMLElement {
                         <label class="pf-field__label" for="cayu-mail-to">${get('settings.mail.testTo')}</label>
                         <span class="pf-hint" id="cayu-mail-to-hint">${get('settings.mail.testHint')}</span>
                         <input class="pf-input" id="cayu-mail-to" type="email" autocomplete="email" required maxlength="254"
-                            aria-describedby="cayu-mail-to-hint" .value="${to}" @input="${(e) => { this._state.to = e.target.value; }}">
+                            aria-describedby="cayu-mail-to-hint" .value="${to}" @input="${(e) => { this.state.to = e.target.value; }}">
                     </div>
                     <div class="pf-section__actions">
                         <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._test()}">
                             ${get(busy ? 'settings.mail.sending' : 'settings.mail.test')}</button>
                     </div>
                 </div>
-            </section>`, this);
+            </section>`;
     }
 }
 

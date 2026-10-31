@@ -80,11 +80,6 @@ class EditorPage extends BaseElement {
         super.disconnectedCallback();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         try {
             const [page, site, components, forms, media, icons, pages, home] = await Promise.all([loadPage(this.pageId), loadSite(),

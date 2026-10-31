@@ -74,11 +74,6 @@ class FormBuilderPage extends BaseElement {
         super.disconnectedCallback();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     /** Every edit goes through here: marks the form as changed. */
     _change(mutate) {
         mutate(this.state.form.definition, this.state.form);

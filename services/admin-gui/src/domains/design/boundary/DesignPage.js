@@ -34,11 +34,6 @@ class DesignPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         const [design, colors, themes, site, home, pages] = await Promise.all([loadDesign(), loadColors(), loadThemes(), loadSite(),
             loadHomePage(), loadPages()]);

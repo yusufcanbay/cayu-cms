@@ -23,11 +23,6 @@ class InvitePage extends BaseElement {
             .catch(() => this._set({ loading: false, invite: null }));
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _register() {
         this._set({ busy: true, error: null });
         try {

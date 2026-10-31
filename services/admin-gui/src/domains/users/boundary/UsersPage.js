@@ -21,11 +21,6 @@ class UsersPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         const users = (await apiGet('/api/admin/users')).data;
         this._set({ loading: false, users });

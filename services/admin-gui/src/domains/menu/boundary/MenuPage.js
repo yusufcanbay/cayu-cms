@@ -25,11 +25,6 @@ class MenuPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         const [site, pages, main, footer, icons] = await Promise.all([loadSite(), loadPages(), loadMenu('MAIN'), loadMenu('FOOTER'),
             loadIcons()]);

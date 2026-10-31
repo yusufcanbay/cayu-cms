@@ -1,4 +1,5 @@
-import { html, nothing, render } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
@@ -10,10 +11,10 @@ import { createTarget, deleteTarget, loadTargets, newTargetSecret, saveTarget, t
  * form, several purposes. Each has a mail address and, if wanted, an endpoint (with its own key); a page chooses the
  * target below its form. Saved on their own, apart from the form.
  */
-class FormTargets extends HTMLElement {
+class FormTargets extends BaseElement {
     constructor() {
         super();
-        this._state = { loading: true, targets: [], drafts: {}, busy: null, message: null, error: null, adding: false };
+        this.state = { loading: true, targets: [], drafts: {}, busy: null, message: null, error: null, adding: false };
     }
 
     set formId(id) {
@@ -24,7 +25,7 @@ class FormTargets extends HTMLElement {
     }
 
     connectedCallback() {
-        this._draw();
+        super.connectedCallback();
         if (this._formId) {
             this._load();
         }
@@ -42,11 +43,6 @@ class FormTargets extends HTMLElement {
     _draft(target) {
         return { name: target?.name ?? '', recipientEmail: target?.recipientEmail ?? '', webhookUrl: target?.webhookUrl ?? '',
             kind: target?.webhookUrl ? 'webhook' : 'mail', auth: { ...target?.auth, secret: '' } };
-    }
-
-    _set(changes) {
-        Object.assign(this._state, changes);
-        this._draw();
     }
 
     _errorText(err) {
@@ -73,23 +69,23 @@ class FormTargets extends HTMLElement {
     }
 
     _replace(saved) {
-        const targets = this._state.targets.map(target => target.id === saved.id ? saved : target);
-        return { targets, drafts: { ...this._state.drafts, [saved.id]: this._draft(saved) } };
+        const targets = this.state.targets.map(target => target.id === saved.id ? saved : target);
+        return { targets, drafts: { ...this.state.drafts, [saved.id]: this._draft(saved) } };
     }
 
     _save(e, target) {
         e.preventDefault();
-        const draft = this._state.drafts[target.id];
+        const draft = this.state.drafts[target.id];
         return this._run(target.id, () => saveTarget(this._formId, target.id, this._body(draft)),
             (saved) => ({ ...this._replace(saved), message: get('forms.targets.saved', { name: saved.name }) }));
     }
 
     _create(e) {
         e.preventDefault();
-        const draft = this._state.drafts.new;
+        const draft = this.state.drafts.new;
         return this._run('new', () => createTarget(this._formId, this._body(draft)), (saved) => ({
-            adding: false, targets: [...this._state.targets, saved],
-            drafts: { ...this._state.drafts, [saved.id]: this._draft(saved), new: undefined },
+            adding: false, targets: [...this.state.targets, saved],
+            drafts: { ...this.state.drafts, [saved.id]: this._draft(saved), new: undefined },
             message: get('forms.targets.created', { name: saved.name }) }));
     }
 
@@ -100,7 +96,7 @@ class FormTargets extends HTMLElement {
             return;
         }
         await this._run(target.id, () => deleteTarget(this._formId, target.id), () => ({
-            targets: this._state.targets.filter(other => other.id !== target.id),
+            targets: this.state.targets.filter(other => other.id !== target.id),
             message: get('forms.targets.deleted', { name: target.name }) }));
     }
 
@@ -120,7 +116,7 @@ class FormTargets extends HTMLElement {
     }
 
     _add() {
-        this._set({ adding: true, drafts: { ...this._state.drafts, new: this._draft(null) } });
+        this._set({ adding: true, drafts: { ...this.state.drafts, new: this._draft(null) } });
         this.querySelector('#cayu-ft-new-name')?.focus();
     }
 
@@ -128,7 +124,7 @@ class FormTargets extends HTMLElement {
     _fields(key, draft) {
         const change = (field) => (e) => {
             draft[field] = e.target.value;
-            this._draw();
+            this.triggerViewUpdate();
         };
         return html`
             <div class="pf-label">
@@ -145,7 +141,7 @@ class FormTargets extends HTMLElement {
                 ${['mail', 'webhook'].map(option => html`
                     <label class="pf-chip cayu-form-delivery__kind ${draft.kind === option ? 'pf-chip--selected' : ''}">
                         <input class="pf-visually-hidden" type="radio" name="cayu-ft-${key}-kind" .value="${option}"
-                            .checked="${draft.kind === option}" @change="${() => { draft.kind = option; this._draw(); }}">
+                            .checked="${draft.kind === option}" @change="${() => { draft.kind = option; this.triggerViewUpdate(); }}">
                         ${get(`forms.delivery.kinds.${option}`)}
                     </label>`)}
             </div>
@@ -156,12 +152,12 @@ class FormTargets extends HTMLElement {
                         .value="${draft.webhookUrl}" @input="${change('webhookUrl')}">
                 </div>
                 <cayu-webhook-auth .key="${`ft-${key}`}" .value="${draft.auth}"
-                    @auth-change="${(e) => { draft.auth = e.detail; this._draw(); }}"></cayu-webhook-auth>` : ''}`;
+                    @auth-change="${(e) => { draft.auth = e.detail; this.triggerViewUpdate(); }}"></cayu-webhook-auth>` : ''}`;
     }
 
     _target(target) {
-        const draft = this._state.drafts[target.id];
-        const busy = this._state.busy === target.id;
+        const draft = this.state.drafts[target.id];
+        const busy = this.state.busy === target.id;
         const changed = JSON.stringify(this._body(draft)) !== JSON.stringify(this._body(this._draft(target)));
         return html`
             <li class="cayu-form-targets__item">
@@ -188,13 +184,12 @@ class FormTargets extends HTMLElement {
             </li>`;
     }
 
-    _draw() {
-        const { loading, targets, drafts, busy, message, error, adding } = this._state;
+    view() {
+        const { loading, targets, drafts, busy, message, error, adding } = this.state;
         if (loading) {
-            render(nothing, this);
-            return;
+            return nothing;
         }
-        render(html`
+        return html`
             <section class="cayu-form-targets" aria-labelledby="cayu-ft-title">
                 <h3 class="pf-label" id="cayu-ft-title">${get('forms.targets.title')}</h3>
                 <p class="pf-hint pf-hint--small" id="cayu-ft-name-hint">${get('forms.targets.hint')}</p>
@@ -212,7 +207,7 @@ class FormTargets extends HTMLElement {
                         </div>
                     </form>` : html`
                     <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" @click="${() => this._add()}">+ ${get('forms.targets.add')}</button>`}
-            </section>`, this);
+            </section>`;
     }
 }
 

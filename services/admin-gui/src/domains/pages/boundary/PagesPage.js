@@ -25,11 +25,6 @@ class PagesPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         try {
             const [pages, site, home] = await Promise.all([loadPages(), loadSite(), loadHomePage()]);

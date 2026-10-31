@@ -15,11 +15,6 @@ class LoginPage extends BaseElement {
         this.state = { busy: false, error: null };
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _signIn() {
         this._set({ busy: true, error: null });
         try {

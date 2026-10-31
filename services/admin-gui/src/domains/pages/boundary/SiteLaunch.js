@@ -1,4 +1,5 @@
-import { html, nothing, render } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { icon } from '../../../shared/icons.js';
@@ -9,14 +10,14 @@ import { launchSite, loadLaunch } from '../control/PageControl.js';
  * Shows them — done or still to fill in, each a link to its page — and "Put the website online" once both are done and
  * the person confirmed that they are only examples and their own responsibility. Fires "launched".
  */
-class SiteLaunch extends HTMLElement {
+class SiteLaunch extends BaseElement {
     constructor() {
         super();
-        this._state = { status: null, busy: false, error: null, confirmed: false };
+        this.state = { status: null, busy: false, error: null, confirmed: false };
     }
 
     connectedCallback() {
-        this._draw();
+        super.connectedCallback();
         this.refresh();
     }
 
@@ -29,15 +30,10 @@ class SiteLaunch extends HTMLElement {
         }
     }
 
-    _set(changes) {
-        Object.assign(this._state, changes);
-        this._draw();
-    }
-
     async _launch() {
         this._set({ busy: true, error: null });
         try {
-            const result = await launchSite(this._state.confirmed);
+            const result = await launchSite(this.state.confirmed);
             this._set({ busy: false, status: null });
             this.dispatchEvent(new CustomEvent('launched', { detail: result, bubbles: true }));
         } catch (err) {
@@ -46,13 +42,12 @@ class SiteLaunch extends HTMLElement {
         }
     }
 
-    _draw() {
-        const { status, busy, error, confirmed } = this._state;
+    view() {
+        const { status, busy, error, confirmed } = this.state;
         if (!status?.pending) {
-            render(nothing, this);
-            return;
+            return nothing;
         }
-        render(html`
+        return html`
             <section class="pf-card pf-section cayu-site-launch" aria-labelledby="cayu-launch-title">
                 <h2 class="pf-section__title" id="cayu-launch-title">${get('siteLaunch.title')}</h2>
                 <p class="pf-hint">${get('siteLaunch.hint')}</p>
@@ -77,7 +72,7 @@ class SiteLaunch extends HTMLElement {
                         aria-describedby="${status.ready ? nothing : 'cayu-launch-title'}" @click="${() => this._launch()}">
                         ${get(busy ? 'siteLaunch.launching' : 'siteLaunch.launch')}</button>
                 </div>
-            </section>`, this);
+            </section>`;
     }
 }
 

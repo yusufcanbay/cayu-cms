@@ -26,6 +26,12 @@ export default class BaseElement extends HTMLElement {
         }
     }
 
+    /** Takes over the changes into the state and draws again. */
+    _set(changes) {
+        Object.assign(this.state, changes);
+        this.triggerViewUpdate();
+    }
+
     view() {}
     afterViewUpdate() {}
 }

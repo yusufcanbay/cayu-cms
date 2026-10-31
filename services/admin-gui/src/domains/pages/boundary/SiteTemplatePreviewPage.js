@@ -25,11 +25,6 @@ class SiteTemplatePreviewPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         try {
             const [{ available, templates }, pages] = await Promise.all([loadSiteTemplates(), loadTemplatePages(this.templateKey)]);

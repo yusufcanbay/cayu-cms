@@ -23,11 +23,6 @@ class SettingsPage extends BaseElement {
         this._load();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     async _load() {
         const [site, languages, home, pages] = await Promise.all([loadSite(), loadLanguages(), loadHomePage(), loadPages()]);
         this._set({

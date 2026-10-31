@@ -87,11 +87,6 @@ class NewPageDialog extends BaseElement {
         super.disconnectedCallback();
     }
 
-    _set(changes) {
-        Object.assign(this.state, changes);
-        this.triggerViewUpdate();
-    }
-
     _onTitle(value) {
         this._set({ title: value, slug: this.state.slugEdited ? this.state.slug : slugify(value) });
     }
