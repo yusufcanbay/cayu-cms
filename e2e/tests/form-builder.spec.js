@@ -243,3 +243,36 @@ test('oneFormServesSeveralPurposesTheTargetChosenBelowTheFormInThePage', async (
         await deleteForm(form.id);
     }
 });
+
+test('sideColumnsOfTheBuilderAreMadeWiderAndKeepTheirWidth', async ({ page }) => {
+    const form = await createForm({ name: `E2E Spalten ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
+        definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Ihr Name' } }] } });
+    const palette = page.locator('.pf-wysiwyg__palette');
+    const width = async () => Math.round((await palette.boundingBox()).width);
+
+    try {
+        // wide enough that the preview in the middle leaves the column room to grow
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await page.goto(`/admin/forms/${form.id}`);
+        const handle = page.getByRole('separator', { name: 'Breite der Feld-Liste ändern' });
+        await handle.focus();
+        await handle.press('Home');
+        const standard = await width();
+
+        // arrow keys: 16 px per press
+        await handle.press('ArrowRight');
+        await handle.press('ArrowRight');
+        await expect.poll(width).toBe(standard + 32);
+
+        // the width stays after reloading the builder
+        await page.reload();
+        await expect.poll(width).toBe(standard + 32);
+
+        // Home: back to the standard width
+        await handle.focus();
+        await handle.press('Home');
+        await expect.poll(width).toBe(standard);
+    } finally {
+        await deleteForm(form.id);
+    }
+});

@@ -233,10 +233,27 @@ class FormBuilderPage extends BaseElement {
 
     // ── Resizable side columns (as in Praxisflow) ─────────────────────────────
 
-    _columnStyle() {
+    afterViewUpdate() {
+        this._applyColumnWidths();
+    }
+
+    // dragged widths are free pixel values, so no class can hold them: CSS variables on the grid, its layout stays in .pf-wysiwyg
+    _applyColumnWidths() {
+        const grid = this.querySelector('.pf-wysiwyg');
+        if (!grid) {
+            return;
+        }
         const { palette, editor } = this.state.columns;
-        return [palette !== null ? `--pf-palette-width: ${palette}px` : '', editor !== null ? `--pf-editor-width: ${editor}px` : '']
-            .filter(Boolean).join('; ');
+        this._applyWidth(grid, '--pf-palette-width', palette);
+        this._applyWidth(grid, '--pf-editor-width', editor);
+    }
+
+    _applyWidth(grid, name, width) {
+        if (width === null) {
+            grid.style.removeProperty(name);
+        } else {
+            grid.style.setProperty(name, `${width}px`);
+        }
     }
 
     _columnElement(column) {
@@ -746,7 +763,7 @@ class FormBuilderPage extends BaseElement {
                     <button type="button" class="pf-tab pf-tab--add" @click="${() => this._addStep()}">${icon('plus', 18)} ${get('forms.builder.addStep')}</button>
                 </div>
 
-                <div class="pf-wysiwyg" style="${this._columnStyle()}">
+                <div class="pf-wysiwyg">
                     <div class="pf-wysiwyg__palette" role="group" aria-labelledby="cayu-fb-palette">
                         <div class="pf-palette__title" id="cayu-fb-palette">${get('forms.builder.addField')}</div>
                         ${FIELD_TYPES.map(type => html`
