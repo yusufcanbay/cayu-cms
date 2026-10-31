@@ -94,12 +94,7 @@ export class FrameEditor {
             element.setAttribute('spellcheck', 'true');
             element.dataset.placeholder = fieldLabel;
             element.classList.add('cayu-editable');
-            element.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                }
-            });
-            element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+            this._singleLine(element);
             element.addEventListener('input', () => {
                 const value = element.innerText.replace(/\s+/g, ' ').trim();
                 this.options.onPageField(name, value);
@@ -177,12 +172,7 @@ export class FrameEditor {
                 element.dataset.placeholder = label('editor.site.name');
                 element.classList.add('cayu-editable');
                 element.addEventListener('click', (e) => e.preventDefault());
-                element.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                    }
-                });
-                element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+                this._singleLine(element);
                 element.addEventListener('input', () => {
                     const value = element.innerText.replace(/\s+/g, ' ').trim();
                     if (value) {
@@ -192,25 +182,12 @@ export class FrameEditor {
                 return;
             }
             const text = label(element.matches('img') ? 'editor.site.changeLogo' : 'editor.site.addLogo');
-            element.setAttribute('role', 'button');
-            element.setAttribute('tabindex', '0');
-            element.setAttribute('aria-label', text);
             element.title = text;
             element.classList.add('cayu-edit-logo');
             if (!element.matches('img')) {
                 element.textContent = `+ ${label('editor.site.logo')}`;
             }
-            const choose = (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                this.options.onAction('logo');
-            };
-            element.addEventListener('click', choose);
-            element.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    choose(e);
-                }
-            });
+            this._actAsButton(element, text, () => this.options.onAction('logo'));
         });
     }
 
@@ -329,12 +306,7 @@ export class FrameEditor {
             e.stopPropagation();
             this.options.onAction('menu-entry-quiet', menu);
         });
-        element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-            }
-        });
-        element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+        this._singleLine(element);
         element.addEventListener('input', () => {
             const value = element.innerText.replace(/\s+/g, ' ').trim();
             // the entry's name for screen readers and voice control says what it shows (WCAG 2.5.3)
@@ -442,17 +414,8 @@ export class FrameEditor {
     /** Below such a list: a button that adds an empty entry — its first text gets the cursor. */
     _prepareEntryAdd(place, block) {
         const list = place.dataset.cayuEntryAdd;
-        const button = this.doc.createElement('button');
-        button.type = 'button';
-        button.className = 'cayu-edit-add';
-        button.appendChild(this.doc.importNode(icon('plus', 18), true));
-        button.append(this.options.label(`editor.inlineEntry.${block.type}.add`));
-        place.appendChild(button);
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.options.onAction('entry-add', block.id, list);
-        });
+        const text = this.options.label(`editor.inlineEntry.${block.type}.add`);
+        this._addButton(place, text, () => this.options.onAction('entry-add', block.id, list));
     }
 
     /** The cursor into the first text of an entry (e.g. the new question). */
@@ -486,17 +449,8 @@ export class FrameEditor {
     /** Below a list shown in the page: a button that adds an entry and opens it. */
     _prepareItemAdd(place, block) {
         const list = place.dataset.cayuItemAdd;
-        const button = this.doc.createElement('button');
-        button.type = 'button';
-        button.className = 'cayu-edit-add';
-        button.appendChild(this.doc.importNode(icon('plus', 18), true));
-        button.append(this.options.label(`editor.item.add.${list}`));
-        place.appendChild(button);
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.options.onAction('item-add', block.id, list);
-        });
+        const text = this.options.label(`editor.item.add.${list}`);
+        this._addButton(place, text, () => this.options.onAction('item-add', block.id, list));
     }
 
     /**
@@ -760,22 +714,9 @@ export class FrameEditor {
             element.classList.add('cayu-edit-icon--empty');
             element.appendChild(this.doc.importNode(icon('plus', 20), true));
         }
-        element.setAttribute('role', 'button');
-        element.setAttribute('tabindex', '0');
-        element.setAttribute('aria-label', text);
         element.title = text;
         element.classList.add('cayu-edit-icon');
-        const choose = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.options.onAction('icon', block.id, path);
-        };
-        element.addEventListener('click', choose);
-        element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                choose(e);
-            }
-        });
+        this._actAsButton(element, text, () => this.options.onAction('icon', block.id, path));
     }
 
     /**
@@ -883,22 +824,9 @@ export class FrameEditor {
     _prepareMedia(element, block, path, kind) {
         const { label } = this.options;
         const text = label(element.tagName === 'IMG' ? 'editor.changeImage' : `editor.chooseMedia.${kind}`);
-        element.setAttribute('role', 'button');
-        element.setAttribute('tabindex', '0');
-        element.setAttribute('aria-label', text);
         element.dataset.label = text;
         element.classList.add('cayu-edit-media');
-        const choose = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.options.onAction('media', block.id, path);
-        };
-        element.addEventListener('click', choose);
-        element.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                choose(e);
-            }
-        });
+        this._actAsButton(element, text, () => this.options.onAction('media', block.id, path));
     }
 
     /** The shared toolbar of formatted text (shared/utils/richText.js), shown where the text is being edited. */
@@ -1049,6 +977,55 @@ export class FrameEditor {
 
     scrollTo(blockId) {
         this.doc?.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`)?.scrollIntoView({ block: 'center' });
+    }
+
+    // ── Shared preparations ──────────────────────────────────────────────────
+
+    /**
+     * An element of the website becomes a button of the editor: in the tab order, named by text, and act() on a click,
+     * Enter or Space — instead of what the element would do itself (follow a link).
+     */
+    _actAsButton(element, text, act) {
+        element.setAttribute('role', 'button');
+        element.setAttribute('tabindex', '0');
+        element.setAttribute('aria-label', text);
+        const choose = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            act();
+        };
+        element.addEventListener('click', choose);
+        element.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                choose(e);
+            }
+        });
+    }
+
+    /** A text typed in one line (title, name, menu entry): Enter adds no line, pasting brings plain text only. */
+    _singleLine(element) {
+        element.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+            }
+        });
+        element.addEventListener('paste', (e) => pastePlain(this.doc, e, true));
+    }
+
+    /** "+ …" below a list in the page; act() adds the entry. */
+    _addButton(place, text, act) {
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-add';
+        const plus = icon('plus', 18);
+        button.appendChild(this.doc.importNode(plus, true));
+        button.append(text);
+        place.appendChild(button);
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            act();
+        });
     }
 }
 
