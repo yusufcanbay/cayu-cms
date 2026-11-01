@@ -242,7 +242,6 @@ public class TemplateArchive {
                 throw ApiErrors.badRequest("siteTemplate.badZip");
             }
         }
-        this.siteTemplates.check("upload", template);
         final String language = this.templateContent.language(template);
         final List<String> views = List.of(language);
         // photos and forms stand in as ids, as when the template is applied

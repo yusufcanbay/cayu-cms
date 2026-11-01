@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,6 +111,70 @@ class FormStepsTest {
         this.post(formId, Map.of("topic", "frage", "callback", "on", "phone", "+49 30 1234567"))
                 .then().statusCode(303).header("Location", endsWith("/sent/"));
         assertThat(this.mailbox.getMailsSentTo(RECIPIENT).get(2).getText()).contains("Telefon:\n+49 30 1234567");
+    }
+
+    @Test
+    void fieldsShowForSeveralAnswersOrWhileAnotherFieldIsEmpty() {
+        final String formId = given().contentType(ContentType.JSON).body(this.body(this.prescription()))
+                .when().post("/api/admin/forms").then().statusCode(201)
+                .body("definition.steps[0].fields[1].condition.values", contains("termin", "rezept"))
+                .extract().path("id");
+
+        // a question: no date asked — one sent anyway is not mailed
+        this.post(formId, Map.of("topic", "frage", "phone", "+49 30 1234567", "date", "2026-11-03"))
+                .then().statusCode(303).header("Location", endsWith("/sent/"));
+        assertThat(this.mailbox.getMailsSentTo(RECIPIENT).get(0).getText()).doesNotContain("2026-11-03");
+
+        // one of the listed answers: the date is shown, so it is required
+        this.post(formId, Map.of("topic", "rezept", "phone", "+49 30 1234567")).then().header("Location", endsWith("/failed/"));
+        this.post(formId, Map.of("topic", "rezept", "phone", "+49 30 1234567", "date", "2026-11-03"))
+                .then().header("Location", endsWith("/sent/"));
+
+        // no phone number: then the e-mail address is needed
+        this.post(formId, Map.of("topic", "frage")).then().header("Location", endsWith("/failed/"));
+        this.post(formId, Map.of("topic", "frage", "email", "patientin@example.org")).then().header("Location", endsWith("/sent/"));
+        assertThat(this.mailbox.getMailsSentTo(RECIPIENT)).hasSize(3);
+        assertThat(this.mailbox.getMailsSentTo(RECIPIENT).get(2).getText()).contains("patientin@example.org");
+    }
+
+    @Test
+    void everyInvalidPartIsRefusedAndNamed() {
+        final Map<String, Object> topic = this.select("topic", "termin", "frage");
+        final List<Map.Entry<String, Map<String, Object>>> invalid = List.of(
+                // conditions on several answers: only answers the choice has, only on a choice
+                Map.entry("condition", this.oneStep(List.of(topic, this.conditionValues(this.text("b", "B", false), "topic")))),
+                Map.entry("condition", this.oneStep(List.of(topic,
+                        this.conditionValues(this.text("b", "B", false), "topic", "termin", "rezept")))),
+                Map.entry("condition", this.oneStep(List.of(this.text("a", "A", false),
+                        this.conditionValues(this.text("b", "B", false), "a", "termin")))),
+                Map.entry("condition", this.oneStep(List.of(this.with(this.text("a", "A", false), "condition", "a == 1")))),
+                // the shape
+                Map.entry("definition", this.with(this.oneStep(List.of(this.text("a", "A", false))), "script", "alert(1)")),
+                Map.entry("step", Map.of("steps", List.of("kein Schritt"))),
+                Map.entry("stepId", Map.of("steps", List.of(Map.of("id", "Schritt 1", "fields", List.of(this.text("a", "A", false)))))),
+                Map.entry("fields", this.oneStep(List.of())),
+                Map.entry("fields", this.oneStep(this.textFields(31))),
+                Map.entry("consentPageId", this.with(this.oneStep(List.of(this.text("a", "A", false))), "consentPageId", "keine-id")),
+                // fields
+                Map.entry("field", this.oneStep(List.of(Map.of("id", "a", "type", "text", "onclick", "alert(1)")))),
+                Map.entry("fieldLabel", this.oneStep(List.of(this.with(this.text("a", "A", false), "label", Map.of())))),
+                Map.entry("link", this.oneStep(List.of(this.with(this.text("a", "A", false), "linkPageId", "x")))),
+                Map.entry("link", this.oneStep(List.of(Map.of("id", "agb", "type", "checkbox", "label", Map.of("de", "AGB"),
+                        "linkPageId", "keine-id")))),
+                Map.entry("maxLength", this.oneStep(List.of(this.with(this.text("a", "A", false), "maxLength", 0)))),
+                Map.entry("autocomplete", this.oneStep(List.of(this.with(this.text("a", "A", false), "autocomplete", "password")))),
+                Map.entry("options", this.oneStep(List.of(this.with(topic, "options", List.of())))),
+                Map.entry("optionValue", this.oneStep(List.of(this.select("topic", "Termin")))),
+                Map.entry("optionValue", this.oneStep(List.of(this.select("topic", "termin", "termin")))),
+                Map.entry("optionLabel", this.oneStep(List.of(this.with(topic, "options",
+                        List.of(Map.of("value", "termin", "label", Map.of())))))),
+                // texts: per switched-on view, plain text without control characters
+                Map.entry("title", Map.of("steps", List.of(Map.of("id", "s1", "title", "Titel", "fields", List.of(this.text("a", "A", false)))))),
+                Map.entry("label", this.oneStep(List.of(this.with(this.text("a", "A", false), "label", Map.of("xx", "A"))))),
+                Map.entry("label", this.oneStep(List.of(this.with(this.text("a", "A", false), "label", Map.of("de", "A\u0007B"))))));
+        invalid.forEach(entry -> given().contentType(ContentType.JSON).body(this.body(entry.getValue()))
+                .when().post("/api/admin/forms").then().statusCode(400)
+                .body("code", is("form.invalid")).body("details.field", is(entry.getKey())));
     }
 
     @Test
@@ -220,6 +285,42 @@ class FormStepsTest {
                         this.conditionValue(date, "topic", "equals", "termin"))),
                 Map.of("id", "rueckruf", "title", Map.of("de", "Rückruf"), "fields", List.of(callback,
                         this.condition(phone, "callback", "filled"), this.text("message", "Nachricht", false)))));
+    }
+
+    /** The date only for an appointment or a prescription; the e-mail address only if no phone number is given. */
+    private Map<String, Object> prescription() {
+        final Map<String, Object> date = Map.of("id", "date", "type", "date", "label", Map.of("de", "Wunschtermin"), "required", true);
+        final Map<String, Object> phone = Map.of("id", "phone", "type", "phone", "label", Map.of("de", "Telefon"));
+        final Map<String, Object> email = Map.of("id", "email", "type", "email", "label", Map.of("de", "E-Mail"), "required", true);
+        return this.oneStep(List.of(this.with(this.select("topic", "termin", "rezept", "frage"), "required", true),
+                this.conditionValues(date, "topic", "termin", "rezept"), phone, this.condition(email, "phone", "empty")));
+    }
+
+    private Map<String, Object> select(final String id, final String... values) {
+        final List<Map<String, Object>> options = new ArrayList<>();
+        for (final String value : values) {
+            options.add(Map.of("value", value, "label", Map.of("de", value)));
+        }
+        return new HashMap<>(Map.of("id", id, "type", "select", "label", Map.of("de", id), "options", options));
+    }
+
+    private List<Map<String, Object>> textFields(final int count) {
+        final List<Map<String, Object>> fields = new ArrayList<>();
+        for (int number = 1; number <= count; number++) {
+            fields.add(this.text("f" + number, "Feld " + number, false));
+        }
+        return fields;
+    }
+
+    /** A copy with one more (or another) entry. */
+    private Map<String, Object> with(final Map<String, Object> map, final String key, final Object value) {
+        final Map<String, Object> result = new HashMap<>(map);
+        result.put(key, value);
+        return result;
+    }
+
+    private Map<String, Object> conditionValues(final Map<String, Object> field, final String trigger, final String... values) {
+        return this.with(field, "condition", Map.of("field", trigger, "type", "in", "values", List.of(values)));
     }
 
     private Map<String, Object> oneStep(final List<Map<String, Object>> fields) {
