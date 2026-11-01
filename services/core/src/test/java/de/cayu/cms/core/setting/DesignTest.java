@@ -228,6 +228,42 @@ class DesignTest {
     }
 
     @Test
+    void ownColourOnAWhiteOrColouredBackgroundBringsItsSurfaces() throws IOException {
+        final Map<String, String> calm = this.palette("teal.css");
+        final Map<String, String> white = this.surfaces("teal.css", "white");
+        final Map<String, String> colored = this.surfaces("teal.css", "colored");
+        final Map<String, Object> palettes = new HashMap<>(Map.of("calm", calm, "vivid", this.palette("teal-vivid.css"),
+                "calm-white", white, "calm-colored", colored));
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "custom", "scheme", "calm", "corners", "rounded",
+                "font", "roboto", "nav", "top", "showName", true, "background", "white", "customColor", "#009688",
+                "customPalettes", palettes));
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(200).body("background", is("white"));
+        assertThat(this.read("assets/design.css")).contains("Own colour")
+                .contains(".cayu-surface-white {").contains("--md-sys-color-surface-container: " + white.get("surfaceContainer") + ";")
+                .contains("--md-sys-color-surface-container: " + colored.get("surfaceContainer") + ";");
+
+        // a surface that is no colour: refused
+        final Map<String, String> broken = new HashMap<>(white);
+        broken.put("surface", "white; } body { display: none");
+        palettes.put("calm-white", broken);
+        given().contentType(ContentType.JSON).body(design).when().put(DESIGN).then().statusCode(400).body("code", is("design.invalidColor"));
+    }
+
+    /** The surfaces of one background ({@code .cayu-surface-white}) in a generated palette file. */
+    private Map<String, String> surfaces(final String file, final String background) throws IOException {
+        final String whole = new String(Thread.currentThread().getContextClassLoader()
+                .getResourceAsStream("site-assets/design-system/css/colors/" + file).readAllBytes(), StandardCharsets.UTF_8);
+        final int start = whole.indexOf(".cayu-surface-" + background + " {");
+        final String css = whole.substring(start, whole.indexOf('}', start));
+        final Map<String, String> roles = new HashMap<>();
+        final Matcher matcher = Pattern.compile("--md-sys-color-([a-z-]+): (#[0-9a-f]{6});").matcher(css);
+        while (matcher.find()) {
+            roles.put(Pattern.compile("-([a-z])").matcher(matcher.group(1)).replaceAll(match -> match.group(1).toUpperCase()), matcher.group(2));
+        }
+        return roles;
+    }
+
+    @Test
     void designWithoutOwnColourIsSavedAsTheAdminSendsIt() {
         // a fresh installation: the admin sends every field, also "customPalettes": null — not a broken palette
         final Map<String, Object> design = new HashMap<>(Map.of("color", "blue", "scheme", "calm", "corners", "rounded",

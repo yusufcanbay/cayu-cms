@@ -36,13 +36,17 @@ public class OsmClient {
     @Inject
     ObjectMapper objectMapper;
 
+    /** The addresses of OpenStreetMap — a test puts in a server of its own. */
+    String searchUrl = SEARCH;
+    String tilesUrl = TILES;
+
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER).build();
     private long lastSearch;
 
     /** Coordinates of the best match, empty if the address is unknown. */
     public Optional<Coordinates> geocode(final String address, final String language) throws IOException {
-        final HttpRequest request = this.request(SEARCH + URLEncoder.encode(address, StandardCharsets.UTF_8))
+        final HttpRequest request = this.request(this.searchUrl + URLEncoder.encode(address, StandardCharsets.UTF_8))
                 .header("Accept-Language", language)
                 .build();
         final JsonNode results = this.objectMapper.readTree(this.send(request, true));
@@ -56,7 +60,7 @@ public class OsmClient {
 
     /** One tile of the standard map: PNG, 256 × 256 pixels. */
     public byte[] tile(final int zoom, final int column, final int row) throws IOException {
-        return this.send(this.request(String.format(TILES, zoom, column, row)).build(), false);
+        return this.send(this.request(String.format(this.tilesUrl, zoom, column, row)).build(), false);
     }
 
     private HttpRequest.Builder request(final String url) {

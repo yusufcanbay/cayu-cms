@@ -85,6 +85,29 @@ class SiteTemplateTest {
         this.emptied();
     }
 
+    @Test
+    void germanTemplateOnAnEnglishWebsiteGetsItsTextsInEnglishPlaces() {
+        TestSettings.put("site", """
+                {"name": "Practice", "defaultLanguage": "en", "languages": ["en", "de"], "easyLanguages": []}""");
+        this.emptied();
+        try {
+            final Map<String, String> basics = Map.of("name", "Dr. Sun", "street", "Main Street 1", "postalCode", "12345",
+                    "city", "Sampletown", "phone", "030 123456", "email", "info@example.org");
+            given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+
+            // the texts are the template's (German) — but where the English website looks for them, nothing is lost
+            final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+            final String home = given().when().get("/api/admin/pages/" + homeId).then().statusCode(200).extract().asString();
+            final JsonPath page = new JsonPath(home);
+            assertThat(page.getMap("translations")).containsOnlyKeys("en");
+            assertThat(home).contains("\"en\":").doesNotContain("\"de\":");
+            given().when().get("/api/admin/forms").then().body("[0].definition.steps[0].fields[0].label.en", not(is((Object) null)));
+        } finally {
+            this.emptied();
+            TestSettings.siteWithLanguages();
+        }
+    }
+
     /** Legal notice and privacy policy filled in (every [[…]] replaced), then the website put online. */
     private void launched() {
         final List<String> legal = given().when().get("/api/admin/site-templates/launch").then().statusCode(200).extract().path("legal.id");

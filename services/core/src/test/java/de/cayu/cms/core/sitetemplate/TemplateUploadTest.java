@@ -12,6 +12,8 @@ import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -82,6 +84,26 @@ class TemplateUploadTest {
         this.refused(this.withSite(site -> site.put("description", "x".repeat(301))), BAD);
         this.refused(this.withSite(site -> ((ObjectNode) site.get("example")).put("Name", "<b>Praxis</b>")), BAD);
         this.refused(this.withSite(site -> this.first(site, "forms").put("key", "Kontakt Formular")), BAD);
+    }
+
+    @Test
+    void transparentPhotoStaysPngAndThePreviewShowsItAsSuch() throws IOException {
+        final BufferedImage logo = new BufferedImage(20, 10, BufferedImage.TYPE_INT_ARGB);
+        logo.setRGB(5, 5, 0x80FF0000);
+        final ByteArrayOutputStream png = new ByteArrayOutputStream();
+        ImageIO.write(logo, "png", png);
+        final ObjectNode site = (ObjectNode) JSON.readTree(this.practice.get("site.json"));
+        final String mediaKey = this.first(site, "media").path("key").asText();
+        this.first(site, "media").put("file", "logo.png");
+        final Map<String, byte[]> entries = new LinkedHashMap<>(this.practice);
+        entries.put("site.json", JSON.writeValueAsBytes(site));
+        entries.put("logo.png", png.toByteArray());
+
+        final String key = this.uploaded(this.zipped(entries)).statusCode(200).extract().path("key");
+        given().when().get("/api/admin/site-templates/" + key + "/preview/media/" + mediaKey + "/logo.png")
+                .then().statusCode(200).contentType("image/png");
+        given().when().get("/api/admin/site-templates/" + key + "/preview/media/gibt-es-nicht/x.jpg").then().statusCode(404);
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
     }
 
     @Test

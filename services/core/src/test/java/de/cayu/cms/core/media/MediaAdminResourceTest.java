@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
@@ -120,6 +121,35 @@ class MediaAdminResourceTest {
         given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
         given().when().delete(MEDIA + "/" + id).then().statusCode(204);
         given().when().get(MEDIA + "/" + id).then().statusCode(404);
+    }
+
+    @Test
+    void largePhotoGetsTheVersionOf1600PixelsAsItsSourceTheOriginalOnlyInTheSet() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(2000, 1000)), "Panorama.jpg").then().extract().path("id");
+        final String slug = "panorama-" + id.substring(0, 8);
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Panorama")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "image", "id", "i1",
+                                "data", Map.of("image", id, "alt", Map.of("de", "Blick über die Stadt")))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
+
+        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/" + slug + "/index.html"));
+        // a phone loads 1600 pixels at most by default; large screens choose the original from the set
+        assertThat(html).contains("src=\"/media/" + id + "/panorama-1600.jpg\"").contains("/media/" + id + "/panorama.jpg 2000w");
+        given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+        given().when().delete(MEDIA + "/" + id).then().statusCode(204);
+    }
+
+    @Test
+    void phoneVideoIsKeptButLosesPlaceAndDevice() {
+        final String id = this.upload(TestVideos.phoneMp4("isom"), "Rundgang.mp4").then().statusCode(201)
+                .body("mimeType", is("video/mp4")).extract().path("id");
+        final byte[] stored = given().when().get("/api/admin/preview/media/" + id + "/rundgang.mp4").then().statusCode(200)
+                .extract().asByteArray();
+        final String text = new String(stored, StandardCharsets.ISO_8859_1);
+        assertThat(text).doesNotContain(TestVideos.LOCATION).doesNotContain("iPhone").contains("mdatVIDEO-DATA");
+        given().when().delete(MEDIA + "/" + id).then().statusCode(204);
     }
 
     private io.restassured.response.Response upload(final byte[] bytes, final String fileName) {

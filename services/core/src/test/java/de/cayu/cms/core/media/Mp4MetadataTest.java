@@ -44,4 +44,30 @@ class Mp4MetadataTest {
 
         assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class);
     }
+
+    @Test
+    void boxesWithA64BitSizeOrUpToTheEndAreReadToo() throws IOException {
+        // "udta" with the size in 64 bits (size field 1), then "meta" with size 0 = up to the end of the file
+        final byte[] udta = TestVideos.concat(new byte[]{0, 0, 0, 1}, TestVideos.ascii("udta"),
+                new byte[]{0, 0, 0, 0, 0, 0, 0, 30}, TestVideos.ascii(TestVideos.LOCATION.substring(0, 14)));
+        final byte[] meta = TestVideos.concat(new byte[]{0, 0, 0, 0}, TestVideos.ascii("meta"), TestVideos.ascii("Apple iPhone"));
+        final byte[] original = TestVideos.concat(TestVideos.box("ftyp", TestVideos.ascii("isom")),
+                TestVideos.box("moov", TestVideos.box("mvhd", new byte[8]), udta), meta);
+        final Path file = this.dir.resolve("large");
+        Files.write(file, original);
+
+        assertThat(Mp4Metadata.scrub(file)).isEqualTo(2);
+        final String text = new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1);
+        assertThat(text).doesNotContain("+52.5200").doesNotContain("Apple").contains("ftypisom").contains("mvhd");
+    }
+
+    @Test
+    void a64BitSizeCutShortIsRefused() throws IOException {
+        final byte[] broken = TestVideos.concat(TestVideos.box("ftyp", TestVideos.ascii("isom")),
+                new byte[]{0, 0, 0, 1}, TestVideos.ascii("moov"), new byte[]{0, 0});
+        final Path file = this.dir.resolve("cut");
+        Files.write(file, broken);
+
+        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class).hasMessageContaining("truncated");
+    }
 }

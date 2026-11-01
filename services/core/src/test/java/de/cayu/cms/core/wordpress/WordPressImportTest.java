@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -93,6 +94,38 @@ class WordPressImportTest {
         final List<String> slugs = given().when().get("/api/admin/pages").then().extract().jsonPath()
                 .getList("findAll { it.translations.de?.title == 'Kontakt' }.translations.de.slug", String.class);
         assertThat(slugs).contains("kontakt-2");
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void addressesComeFromTheTitleOrAPlainWordAndImagesThatAreGoneAreReported() {
+        final String export = """
+                <?xml version="1.0" encoding="UTF-8" ?>
+                <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="http://wordpress.org/export/1.2/">
+                <channel>
+                  <wp:base_site_url>http://localhost:8091</wp:base_site_url>
+                  <item><title><![CDATA[Anfahrt & Parken]]></title>
+                    <content:encoded><![CDATA[<p>Hinter dem Haus.</p><p><img src="http://localhost:8091/wp-content/uploads/fehlt.png" alt="Plan"></p>]]></content:encoded>
+                    <wp:post_id>21</wp:post_id><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+                  <item><title></title><content:encoded><![CDATA[<p>Ohne Titel.</p>]]></content:encoded>
+                    <wp:post_id>22</wp:post_id><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+                  <item><title></title><content:encoded><![CDATA[<p>Beitrag ohne Titel.</p>]]></content:encoded>
+                    <wp:post_id>23</wp:post_id><wp:post_date>2024-03-01 10:00:00</wp:post_date><wp:status>publish</wp:status>
+                    <wp:post_type>post</wp:post_type></item>
+                </channel>
+                </rss>""";
+        final JsonPath report = given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
+                .when().post(IMPORT).then().statusCode(200).extract().jsonPath();
+
+        assertThat(report.getInt("pages")).isEqualTo(2);
+        assertThat(report.getInt("posts")).isEqualTo(1);
+        assertThat(report.getInt("media")).isZero();
+        assertThat(report.getList("warnings", String.class)).contains(
+                "„Anfahrt & Parken“: Bild nicht übernommen: http://localhost:8091/wp-content/uploads/fehlt.png");
+        final List<String> slugs = given().when().get("/api/admin/pages").then().extract().jsonPath()
+                .getList("translations.de.slug", String.class);
+        assertThat(slugs).contains("anfahrt-parken").anyMatch(slug -> slug.startsWith("seite")).anyMatch(slug -> slug.startsWith("beitrag"));
+        assertThat(this.pageTitled("Anfahrt & Parken").toString()).contains("Hinter dem Haus.");
     }
 
     @Test

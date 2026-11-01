@@ -101,6 +101,15 @@ class MailSettingsTest {
     }
 
     @Test
+    void testMailWithoutANewPasswordUsesTheStoredOne() {
+        this.save(this.settings("Geheim-123!")).then().statusCode(200).body("hasPassword", is(true));
+        given().contentType(ContentType.JSON).body(Map.of("settings", this.settings(null), "to", "praxis@example.org"))
+                .when().post(MAIL + "/test").then().statusCode(200).body("sent", is(true));
+        assertThat(this.mailbox.getMailsSentTo("praxis@example.org")).hasSize(1);
+        given().when().delete(MAIL).then().statusCode(200);
+    }
+
+    @Test
     void exportLeavesTheMailServerOut() throws IOException {
         this.save(this.settings("Geheim-123!")).then().statusCode(200);
         final byte[] zip = given().when().get("/api/admin/export").then().statusCode(200).extract().asByteArray();

@@ -188,6 +188,19 @@ class FormWebhookTest {
         assertThat(renewed).isNotEqualTo(secret).hasSize(64);
     }
 
+    @Test
+    void webhookWhereNobodyListensIsReportedAsUnreachable() throws IOException {
+        final String formId = this.createForm();
+        // a port that was free a moment ago: nothing answers there
+        final int port;
+        try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
+            port = socket.getLocalPort();
+        }
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", "http://127.0.0.1:" + port + "/hook"))
+                .when().put(this.delivery(formId)).then().statusCode(200);
+        given().when().post(this.delivery(formId) + "/test").then().statusCode(400).body("code", is("form.webhookUnreachable"));
+    }
+
     private String createFormWithEveryType() {
         final Map<String, Object> definition = Map.of("fields", List.of(
                 Map.of("id", "name", "type", "text", "label", Map.of("de", "Ihr Name"), "required", true),

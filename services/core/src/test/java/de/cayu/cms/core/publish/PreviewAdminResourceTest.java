@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.is;
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.media.control.WebpEncoder;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
@@ -18,6 +19,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
@@ -74,6 +78,24 @@ class PreviewAdminResourceTest {
         given().when().get("/api/admin/preview/media/" + id + "/bild-480.jpg")
                 .then().statusCode(200).contentType("image/jpeg");
         given().when().get("/api/admin/preview/media/" + UUID.randomUUID() + "/bild.jpg").then().statusCode(404);
+    }
+
+    @Test
+    void previewMakesTheSectionChosenInTheEditor() throws Exception {
+        final String id = given().multiPart("file", "portrait.png", TestImages.png(TestImages.redBlue(400, 200)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+
+        // a square from the right half, made when first asked for
+        final byte[] section = given().when().get("/api/admin/preview/media/" + id + "/portrait-crop-100-50-100.jpg")
+                .then().statusCode(200).contentType("image/jpeg").extract().asByteArray();
+        final BufferedImage image = ImageIO.read(new ByteArrayInputStream(section));
+        assertThat(image.getWidth()).isEqualTo(image.getHeight());
+        if (WebpEncoder.available()) {
+            given().when().get("/api/admin/preview/media/" + id + "/portrait-crop-100-50-100.webp")
+                    .then().statusCode(200).contentType("image/webp");
+        }
+        given().when().get("/api/admin/preview/media/" + UUID.randomUUID() + "/portrait-crop-100-50-100.jpg").then().statusCode(404);
+        given().when().delete("/api/admin/media/" + id).then().statusCode(204);
     }
 
     @Test

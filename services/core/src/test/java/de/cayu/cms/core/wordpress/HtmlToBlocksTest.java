@@ -80,4 +80,31 @@ class HtmlToBlocksTest {
                 "Tabelle als Text übernommen",
                 "Eingebetteter Inhalt entfernt (script)");
     }
+
+    @Test
+    void textInsideOtherElementsQuotesAndImagesInTextAreKept() {
+        final HtmlToBlocks.Result result = this.convert("""
+                <div>Lose Zeile im Kasten</div>
+                <img src="https://alte-praxis.de/wp-content/uploads/2024/01/praxis-1024x768.jpg" alt="Wartezimmer">
+                <blockquote><p>Sehr freundlich.</p><p>Gern wieder.</p></blockquote>
+                <address>Hauptstraße 1, Musterstadt</address>
+                <p>Vorher <a href="https://alte-praxis.de/wp-content/uploads/2024/01/praxis-1024x768.jpg"><img
+                    src="https://alte-praxis.de/wp-content/uploads/2024/01/praxis-1024x768.jpg" alt="groß"></a> nachher
+                    <iframe src="https://maps.example/x"></iframe> und <a href="https://alte-praxis.de/kontakt/#weg">Kontakt</a>.</p>
+                <h3>   </h3>
+                <p><img src=""></p>
+                """);
+
+        assertThat(this.types(result)).containsExactly("text", "image", "text", "image");
+        assertThat(result.blocks().get(0).at("/data/text/de").asText()).isEqualTo("<p>Lose Zeile im Kasten</p>");
+        assertThat(result.blocks().get(1).at("/data/alt/de").asText()).isEqualTo("Wartezimmer");
+        // a quote keeps its paragraphs, an address becomes one; the image in the text is a block of its own, its empty
+        // link to the large version goes, a link within the old site becomes an address here
+        assertThat(result.blocks().get(2).at("/data/text/de").asText())
+                .startsWith("<p>Sehr freundlich.</p><p>Gern wieder.</p><p>Hauptstraße 1, Musterstadt</p>")
+                .contains("Vorher").contains("nachher").contains("<a href=\"/kontakt/#weg\">Kontakt</a>")
+                .doesNotContain("<img").doesNotContain("iframe").doesNotContain("uploads");
+        assertThat(result.blocks().get(3).at("/data/alt/de").asText()).isEqualTo("groß");
+        assertThat(result.warnings()).containsExactly("Eingebetteter Inhalt entfernt (iframe, maps.example)");
+    }
 }

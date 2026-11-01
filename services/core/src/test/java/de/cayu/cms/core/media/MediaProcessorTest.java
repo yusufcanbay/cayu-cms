@@ -186,6 +186,17 @@ class MediaProcessorTest {
     }
 
     @Test
+    void subtitlesFromMemoryAreCheckedTooAndMayNotBeLarge() throws IOException {
+        final byte[] vtt = "WEBVTT\n\n00:00.000 --> 00:02.000\nHallo\n".getBytes(StandardCharsets.UTF_8);
+        assertThat(MediaProcessor.prepare(vtt).mimeType()).isEqualTo("text/vtt");
+
+        // more than half a megabyte of subtitles is no subtitle file — from memory and from an upload
+        final byte[] large = TestVideos.concat(vtt, "x".repeat((int) MediaProcessor.MAX_CAPTIONS_BYTES).getBytes(StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> MediaProcessor.prepare(large)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("gross.vtt", large))).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
     void fileNamesBecomeSafe() {
         assertThat(MediaProcessor.baseName("Mein Foto (1).HEIC")).isEqualTo("mein-foto-1");
         assertThat(MediaProcessor.baseName("../../etc/passwd")).isEqualTo("etc-passwd");
