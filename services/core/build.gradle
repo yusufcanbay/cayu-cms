@@ -25,6 +25,7 @@ dependencies {
     implementation libs.org.jsoup
 
     testImplementation libs.io.quarkus.junit5
+    testImplementation libs.io.quarkus.jacoco
     testImplementation libs.io.quarkus.test.hibernate.reactive.panache
     testImplementation libs.io.quarkus.test.security
     testImplementation libs.io.quarkus.test.security.webauthn
