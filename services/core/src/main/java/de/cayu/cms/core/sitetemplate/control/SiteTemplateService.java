@@ -129,7 +129,7 @@ public class SiteTemplateService {
         return media
                 .chain(() -> forms)
                 .chain(() -> created)
-                .chain(() -> this.consentPages(template, ids, pages))
+                .chain(() -> this.formPageLinks(template, ids, pages, language))
                 .chain(() -> this.menu(Menu.MAIN, template, pages, language))
                 .chain(() -> this.menu(Menu.FOOTER, template, pages, language))
                 .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path("home").asText()))))
@@ -165,20 +165,51 @@ public class SiteTemplateService {
         return this.pageService.create(new PageCreateDto(type, Map.of(language, translation), content, null));
     }
 
-    /** The privacy page a form links in its consent — made after the forms, so set once the pages are there. */
-    private Uni<Void> consentPages(final JsonNode template, final Map<String, String> ids, final Map<String, UUID> pages) {
-        return this.inOrder(template.path("forms"), form -> {
-            final UUID privacy = pages.get(form.path("consentPage").asText());
-            if (privacy == null) {
-                return Uni.createFrom().voidItem();
-            }
-            final UUID formId = UUID.fromString(ids.get("$form:" + form.path("key").asText()));
-            return this.formService.findById(formId).flatMap(saved -> {
-                final ObjectNode definition = saved.definition().deepCopy();
-                definition.put("consentPageId", privacy.toString());
-                return this.formService.update(formId, new FormSaveDto(saved.name(), saved.recipientEmail(), definition));
-            });
+    /**
+     * The pages the forms link — the privacy page of the consent, the pages of checkboxes ("the terms"): the forms are
+     * made before the pages, so these are set once the pages are there.
+     */
+    private Uni<Void> formPageLinks(final JsonNode template, final Map<String, String> ids, final Map<String, UUID> pages,
+                                    final String language) {
+        return this.inOrder(template.path("forms"), form -> this.withPageLinks(form, ids, pages, language));
+    }
+
+    private Uni<?> withPageLinks(final JsonNode form, final Map<String, String> ids, final Map<String, UUID> pages,
+                                 final String language) {
+        final UUID privacy = pages.get(form.path("consentPage").asText());
+        boolean linksPage = false;
+        for (final JsonNode link : form.path("links")) {
+            linksPage = linksPage || pages.containsKey(link.path("page").asText());
+        }
+        if (privacy == null && !linksPage) {
+            return Uni.createFrom().voidItem();
+        }
+        final UUID formId = UUID.fromString(ids.get("$form:" + form.path("key").asText()));
+        return this.formService.findById(formId).flatMap(saved -> {
+            final ObjectNode definition = this.linked(saved.definition(), form, privacy, pages, language);
+            return this.formService.update(formId, new FormSaveDto(saved.name(), saved.recipientEmail(), definition));
         });
+    }
+
+    private ObjectNode linked(final JsonNode saved, final JsonNode form, final UUID privacy, final Map<String, UUID> pages,
+                              final String language) {
+        final ObjectNode definition = saved.deepCopy();
+        if (privacy != null) {
+            definition.put("consentPageId", privacy.toString());
+        }
+        for (final JsonNode link : form.path("links")) {
+            final UUID page = pages.get(link.path("page").asText());
+            final ObjectNode field = TemplateContent.formField(definition, link.path("field").asText());
+            if (page == null || field == null) {
+                continue;
+            }
+            field.put("linkPageId", page.toString());
+            final String label = link.path("label").asText("");
+            if (!label.isBlank()) {
+                field.putObject("linkLabel").put(language, label);
+            }
+        }
+        return definition;
     }
 
     private Uni<Void> menu(final Menu menu, final JsonNode template, final Map<String, UUID> pages, final String language) {

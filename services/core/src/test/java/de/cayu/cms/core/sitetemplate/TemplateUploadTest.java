@@ -85,6 +85,27 @@ class TemplateUploadTest {
     }
 
     @Test
+    void aCheckboxLinksOnlyAPageOfTheTemplate() throws IOException {
+        this.refused(this.withSite(site -> this.link(site, "agb", "gibt-es-nicht")), BAD);
+        final String page = new ObjectMapper().readTree(this.practice.get("site.json")).at("/pages/0/key").asText();
+        // only a checkbox links a page — and only one that is there
+        this.refused(this.withSite(site -> this.link(site, "name", page)), BAD);
+        this.refused(this.withSite(site -> this.link(site, "kein-feld", page)), BAD);
+
+        // a checkbox and a page of the template: fine
+        final String key = this.uploaded(this.withSite(site -> this.link(site, "agb", page))).statusCode(200).extract().path("key");
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+    }
+
+    /** A link of the first form's field to a page of the template; "agb" is added as a checkbox. */
+    private void link(final ObjectNode site, final String field, final String page) {
+        final ObjectNode form = this.first(site, "forms");
+        final ArrayNode fields = (ArrayNode) form.at("/definition/fields");
+        fields.addObject().put("id", "agb").put("type", "checkbox").putObject("label").put("de", "Ich akzeptiere die");
+        form.putArray("links").addObject().put("field", field).put("page", page).put("label", "Bedingungen");
+    }
+
+    @Test
     void pagesAndTheHomePageAreChecked() throws IOException {
         this.refused(this.withSite(site -> site.putArray("pages")), BAD);
         this.refused(this.withSite(site -> this.first(site, "pages").put("slug", "Über uns")), BAD);

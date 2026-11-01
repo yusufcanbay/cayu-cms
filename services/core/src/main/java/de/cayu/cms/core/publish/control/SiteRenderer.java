@@ -961,7 +961,8 @@ public class SiteRenderer {
         final ObjectNode resolved = data.putObject(name);
         resolved.put("id", form.id());
         resolved.put("action", "/api/form/" + form.id());
-        resolved.put("uid", "f" + form.id().substring(form.id().length() - 8));
+        // the end of the id (a UUID; in the preview of a template its key, which may be shorter)
+        resolved.put("uid", "f" + form.id().substring(Math.max(0, form.id().length() - 8)));
         final String submit = this.textIn(form.definition().get("submitLabel"), view);
         resolved.put("submitLabel", submit.isEmpty() ? texts.formSubmit() : submit);
         final String consentPage = form.definition().path("consentPageId").asText(null);

@@ -20,6 +20,20 @@ class TemplateFormatTest {
     }
 
     @Test
+    void versionOneLosesTheCheckboxLinksToPagesOfAnotherWebsite() throws Exception {
+        final String first = """
+                {"format": "cayu-site-template", "version": 1, "forms": [{"key": "kontakt", "definition": {"steps": [{"id": "s1",
+                  "fields": [{"id": "agb", "type": "checkbox", "label": {"de": "Ich akzeptiere die"},
+                              "linkPageId": "019a0000-0000-7000-8000-000000000000", "linkLabel": {"de": "Bedingungen"}}]}]}}]}""";
+        final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(first));
+        assertThat(read.path("version").asInt()).isEqualTo(2);
+        final ObjectNode field = (ObjectNode) read.at("/forms/0/definition/steps/0/fields/0");
+        assertThat(field.has("linkPageId")).isFalse();
+        assertThat(field.has("linkLabel")).isFalse();
+        assertThat(field.path("label").path("de").asText()).isEqualTo("Ich akzeptiere die");
+    }
+
+    @Test
     void templateOfANewerCayuIsRefusedNotReadHalf() throws Exception {
         final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + (TemplateFormat.VERSION + 1) + "}";
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))

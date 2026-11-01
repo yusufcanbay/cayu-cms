@@ -12,6 +12,7 @@ import de.cayu.cms.core.setting.boundary.DesignDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -146,5 +147,18 @@ public class TemplateContent {
                 entries.remove();
             }
         }
+    }
+
+    /** The fields of a form definition — of every step, or of the older shape without steps. */
+    public static List<ObjectNode> formFields(final JsonNode definition) {
+        final List<ObjectNode> fields = new ArrayList<>();
+        definition.path("steps").forEach(step -> step.path("fields").forEach(field -> fields.add((ObjectNode) field)));
+        definition.path("fields").forEach(field -> fields.add((ObjectNode) field));
+        return fields;
+    }
+
+    /** The field with this id in a form definition, or null. */
+    public static ObjectNode formField(final JsonNode definition, final String id) {
+        return formFields(definition).stream().filter(field -> id.equals(field.path("id").asText())).findFirst().orElse(null);
     }
 }

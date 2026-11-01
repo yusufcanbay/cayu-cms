@@ -207,7 +207,7 @@ class SiteTemplateTest {
         // the details of this website went back to their [[…]] — only the example to show it with keeps them
         final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
         final String withoutExample = saved.substring(0, saved.indexOf("\"example\""));
-        assertThat(saved).contains("\"format\" : \"cayu-site-template\"", "\"version\" : 1", "\"cayuVersion\"");
+        assertThat(saved).contains("\"format\" : \"cayu-site-template\"", "\"version\" : 2", "\"cayuVersion\"");
         assertThat(withoutExample).contains("[[Name]]", "[[Straße und Hausnummer]]", "[[E-Mail]]")
                 .doesNotContain("Lindenweg 3", "praxis@example.org", "Praxis Dr. Sonne");
         given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
@@ -245,7 +245,9 @@ class SiteTemplateTest {
         final String post = this.page("POST", "neue-sprechzeiten", "Neue Sprechzeiten", List.of());
         final String formId = given().contentType(ContentType.JSON).body(Map.of("name", "Kontakt", "recipientEmail", "praxis@example.org",
                         "definition", Map.of("fields", List.of(Map.of("id", "name", "type", "text", "label", Map.of("de", "Name"), "required", true,
-                                "hint", Map.of("de", "<p>Mehr dazu unter <a href=\"page:" + contact + "\">Kontakt</a>.</p>"))))))
+                                "hint", Map.of("de", "<p>Mehr dazu unter <a href=\"page:" + contact + "\">Kontakt</a>.</p>")),
+                        Map.of("id", "agb", "type", "checkbox", "label", Map.of("de", "Ich akzeptiere die"),
+                                "linkPageId", contact, "linkLabel", Map.of("de", "Teilnahmebedingungen"))))))
                 .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
         final String targetId = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Nord", "recipientEmail", "nord@example.org"))
                 .when().post("/api/admin/forms/" + formId + "/targets").then().statusCode(201).extract().path("id");
@@ -272,6 +274,12 @@ class SiteTemplateTest {
         assertThat(site.getString("pages.find { it.key == 'start' }.blocks.find { it.type == 'text' }.data.text"))
                 .contains("href=\"/blog/neue-sprechzeiten/\"");
         assertThat(site.getString("forms[0].definition.steps[0].fields[0].hint")).contains("href=\"/kontakt/\"");
+        // the page a checkbox links goes by its key in the template, not by the id of this website
+        assertThat(site.getMap("forms[0].links[0]")).isEqualTo(Map.of("field", "agb", "page", "kontakt", "label", "Teilnahmebedingungen"));
+        assertThat(site.getMap("forms[0].definition.steps[0].fields[1]")).doesNotContainKeys("linkPageId", "linkLabel");
+        // shown before it is applied: the checkbox links the template's page
+        given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
+                .body(containsString("href=\"/kontakt/\"")).body(containsString("Teilnahmebedingungen"));
         assertThat(site.getString("pages.find { it.key == 'post-neue-sprechzeiten' }.type")).isEqualTo("POST");
         // the easy-language view is the website's own; the form's targets are its own addresses
         assertThat(site.getList("pages.find { it.key == 'start' }.blocks.type", String.class)).containsExactly("button", "text", "form");
@@ -292,6 +300,10 @@ class SiteTemplateTest {
         final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
         final String homePage = given().when().get("/api/admin/pages/" + homeId).then().extract().asString();
         assertThat(homePage).contains("Zum Kontakt").doesNotContain("\"type\":\"divider\"");
+        // the checkbox links the new website's own contact page
+        final String newContact = given().when().get("/api/admin/pages").then().extract().path("find { it.translations.de.slug == 'kontakt' }.id");
+        given().when().get("/api/admin/forms").then().body("[0].definition.steps[0].fields[1].linkPageId", is(newContact))
+                .body("[0].definition.steps[0].fields[1].linkLabel.de", is("Teilnahmebedingungen"));
 
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         this.emptied();
@@ -372,7 +384,7 @@ class SiteTemplateTest {
                 .header("Content-Disposition", containsString("cayu-vorlage-arzt-und-therapiepraxis.zip")).extract().asByteArray();
         final Map<String, byte[]> entries = this.unzipped(zip);
         assertThat(entries).containsKeys("site.json", "hero-sprechstunde.jpg", "LIZENZEN.md");
-        assertThat(new String(entries.get("site.json"), StandardCharsets.UTF_8)).contains("\"version\" : 1", "Arzt- und Therapiepraxis");
+        assertThat(new String(entries.get("site.json"), StandardCharsets.UTF_8)).contains("\"version\" : 2", "Arzt- und Therapiepraxis");
 
         final String key = this.uploaded(zip).statusCode(200).body("own", is(true)).body("name", is("Arzt- und Therapiepraxis"))
                 .extract().path("key");

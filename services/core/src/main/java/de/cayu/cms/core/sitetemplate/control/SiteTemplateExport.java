@@ -462,10 +462,35 @@ public class SiteTemplateExport {
             if (consent != null && pageKeys.containsKey(consent)) {
                 entry.put("consentPage", pageKeys.get(consent));
             }
+            final ArrayNode links = this.pageLinksOf(definition, pageKeys, refs.language);
+            if (!links.isEmpty()) {
+                entry.set("links", links);
+            }
             final JsonNode texts = this.onlyLanguage(definition, refs.language);
             entry.set("definition", this.withAddresses(texts, refs));
         }
         return forms;
+    }
+
+    /**
+     * The pages checkboxes link ("I accept the terms"), taken out of the fields: named by their key in the template, so
+     * the link leads to the same page wherever the template is applied. A page that does not come along: no link.
+     */
+    private ArrayNode pageLinksOf(final ObjectNode definition, final Map<UUID, String> pageKeys, final String language) {
+        final ArrayNode links = this.objectMapper.createArrayNode();
+        for (final ObjectNode field : TemplateContent.formFields(definition)) {
+            final UUID page = this.uuid(field.path("linkPageId").asText(null));
+            final JsonNode label = field.path("linkLabel");
+            field.remove("linkPageId");
+            field.remove("linkLabel");
+            if (page != null && pageKeys.containsKey(page)) {
+                final ObjectNode link = links.addObject().put("field", field.path("id").asText()).put("page", pageKeys.get(page));
+                if (label.hasNonNull(language)) {
+                    link.put("label", label.get(language).asText());
+                }
+            }
+        }
+        return links;
     }
 
     /** Texts of a form ({@code {"de": …, "en": …}}) in the main language only. */

@@ -203,6 +203,14 @@ public class SiteTemplatePreview {
             if (form.hasNonNull("consentPage")) {
                 definition.put("consentPageId", form.path("consentPage").asText());
             }
+            // in the preview the pages go by their keys
+            for (final JsonNode link : form.path("links")) {
+                final ObjectNode field = TemplateContent.formField(definition, link.path("field").asText());
+                if (field != null) {
+                    field.put("linkPageId", link.path("page").asText());
+                    field.putObject("linkLabel").put(language, link.path("label").asText(""));
+                }
+            }
             forms.put(form.path("key").asText(), new FormData(form.path("key").asText(), definition));
         }
         return forms;

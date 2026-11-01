@@ -15,10 +15,10 @@ import java.util.function.UnaryOperator;
 public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
-    /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. None yet. */
-    private static final List<UnaryOperator<ObjectNode>> STEPS = List.of();
+    /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
+    private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks);
 
     private TemplateFormat() {
     }
@@ -69,5 +69,19 @@ public final class TemplateFormat {
             migrated = STEPS.get(step - 1).apply(migrated);
         }
         return stamped(migrated);
+    }
+
+    /**
+     * 1 → 2: the page a checkbox links ({@code linkPageId}) is named in the form's {@code links} by its key in the
+     * template. Version 1 carried the id of the website it was made of — it means nothing elsewhere, so the link goes.
+     */
+    private static ObjectNode withoutForeignPageLinks(final ObjectNode template) {
+        for (final JsonNode form : template.path("forms")) {
+            for (final ObjectNode field : TemplateContent.formFields(form.path("definition"))) {
+                field.remove("linkPageId");
+                field.remove("linkLabel");
+            }
+        }
+        return template;
     }
 }

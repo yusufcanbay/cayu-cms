@@ -272,6 +272,17 @@ public class TemplateArchive {
         if (!keys.contains(template.path("home").asText())) {
             throw ApiErrors.badRequest("siteTemplate.badZip");
         }
+        // the page a checkbox links: a page of this template, on a checkbox of that form
+        for (final JsonNode form : template.path("forms")) {
+            for (final JsonNode link : form.path("links")) {
+                final ObjectNode field = TemplateContent.formField(form.path("definition"), link.path("field").asText());
+                final String label = link.path("label").asText("");
+                if (field == null || !"checkbox".equals(field.path("type").asText()) || !keys.contains(link.path("page").asText())
+                        || !label.isEmpty() && !NAME.matcher(label).matches()) {
+                    throw ApiErrors.badRequest("siteTemplate.badZip");
+                }
+            }
+        }
         for (final Menu menu : Menu.values()) {
             for (final JsonNode entry : template.path("menus").path(menu.name())) {
                 final boolean page = keys.contains(entry.path("page").asText(""));
