@@ -97,6 +97,10 @@ Stand: 2026-10-24
 - [ ] Gebärdensprache (DGS) auf der Startseite — Pflicht für öffentliche Stellen (Gemeinden, Behörden; BITV 2.0 /
       Landesrecht, in Berlin BIKTG — Schulen/Kitas dort weitgehend ausgenommen, außer „wesentlichen Informationen“): z. B. Komponente „Video in Gebärdensprache“ mit Link im Kopf wie „Leichte Sprache“;
       Inhalt laut BITV: worum es auf der Website geht, wie man sich zurechtfindet, wo die Erklärung zur Barrierefreiheit steht
+- [ ] Seite „Technische Prüfung“ (Admins, unter Barrierefreiheit): axe-core im Browser der Person über alle Seiten
+      und Sprachen der Website, wie sie online sind — Bericht zum Herunterladen (Datum, Werkzeug, Seiten, Ergebnis),
+      als Nachweis für Behörden bzw. Anlage zur Erklärung zur Barrierefreiheit; keine Prüfung beim Veröffentlichen
+      (Inhalt prüft die Inhalts-Prüfung, Technik und Farben sind geprüft — eigene Farben schon beim Speichern)
 - [ ] Selbstauskunft / Konformitätsbericht Barrierefreiheit (ACR nach EN 301 549, VPAT-Vorlage „INT“, selbst
       geschrieben, kostenlos): Website und Verwaltung, inkl. Kapitel 11.8 (Autorenwerkzeuge: Pflicht-Alt-Text,
       Überschriften-Hinweis, Untertitel-Hinweis, geprüfte Paletten, axe-E2E) — Nachweis für Schulen/Gemeinden,
