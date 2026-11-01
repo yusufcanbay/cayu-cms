@@ -65,3 +65,35 @@ processResources {
 quarkusDev {
     jvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
+
+// At least 95 % of the lines covered by the tests: checked after a full test run (not when only some tests run via
+// --tests), from the report quarkus-jacoco writes at the end of the tests. Below it, the build fails.
+def minimumLineCoverage = 0.95
+tasks.register('checkCoverage') {
+    description = 'Fails below the minimum line coverage of the tests.'
+    def report = layout.buildDirectory.file('jacoco-report/jacoco.xml')
+    onlyIf { tasks.named('test').get().filter.commandLineIncludePatterns.isEmpty() }
+    doLast {
+        def file = report.get().asFile
+        if (!file.exists()) {
+            throw new GradleException("No coverage report (${file}) — did the tests run?")
+        }
+        def parser = new groovy.xml.XmlSlurper(false, false, true)
+        parser.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+        def lines = parser.parse(file).counter.find { it.@type == 'LINE' }
+        def missed = lines.@missed.toLong()
+        def covered = lines.@covered.toLong()
+        def ratio = covered / (missed + covered)
+        def percent = String.format(Locale.ROOT, '%.2f', ratio * 100)
+        if (ratio < minimumLineCoverage) {
+            throw new GradleException("Test coverage ${percent} % of the lines — at least ${minimumLineCoverage * 100} % needed " +
+                    "(${covered} of ${missed + covered} lines). Write tests for the new code: build/jacoco-report/index.html")
+        }
+        logger.lifecycle("Test coverage: ${percent} % of the lines (at least ${minimumLineCoverage * 100} %)")
+    }
+}
+tasks.named('test') {
+    // the report belongs to the test run: a result from the build cache brings its own report along
+    outputs.dir(layout.buildDirectory.dir('jacoco-report'))
+    finalizedBy 'checkCoverage'
+}

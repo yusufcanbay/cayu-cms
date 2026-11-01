@@ -22,7 +22,7 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 # core im Dev-Modus starten (Port 8090)
 ./gradlew :services:core:quarkusDev
 
-# Tests (Testabdeckung danach: services/core/build/jacoco-report/index.html)
+# Tests — der ganze Lauf bricht unter 95 % Zeilen-Abdeckung ab (Bericht: services/core/build/jacoco-report/index.html)
 ./gradlew test
 
 # Docker (PostgreSQL + core + Caddy) → http://localhost:8480
