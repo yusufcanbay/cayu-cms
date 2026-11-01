@@ -518,12 +518,15 @@ test('iconIsChangedByClickingItInThePage', async ({ page: browserPage }) => {
     const blocks = async () => (await loadPage(page.id)).content.blocks;
 
     // the icon of the card itself opens the choice — no side panel needed
+    const cardIcon = await frame.locator('.cayu-card__icon').innerHTML();
     await frame.locator('.cayu-card__icon').click();
     const dialog = browserPage.getByRole('dialog', { name: 'Symbol wählen' });
     await dialog.getByLabel('Symbol suchen').fill('herz');
     await dialog.getByRole('button', { name: 'Herzschlag' }).click();
     await expect(dialog).toBeHidden();
     await expect.poll(async () => (await blocks())[0].data.items[0].icon).toBe('heartbeat');
+    // the preview is drawn anew after saving — the keys below go to the new one
+    await expect.poll(() => frame.locator('.cayu-card__icon').innerHTML()).not.toBe(cardIcon);
 
     // the same for a button, and with the keyboard
     const icon = frame.getByRole('button', { name: 'Symbol ändern' }).last();

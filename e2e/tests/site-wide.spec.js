@@ -9,6 +9,8 @@ import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, f
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 import { violations } from '../support/axe.js';
+import { alfaFailures } from '../support/alfa.js';
+import { ibmViolations } from '../support/ibm.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -796,6 +798,39 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
         } else {
             await deleteStatement();
         }
+    }
+});
+
+test('everyThemePassesAlfaAndIbmToo', async ({ browser }) => {
+    test.setTimeout(300_000);
+    // the engines are injected into the page — only here the website's CSP is bypassed; nothing may leave the machine
+    const context = await browser.newContext({ bypassCSP: true });
+    const outside = [];
+    await context.route('**/*', (route) => {
+        const host = new URL(route.request().url()).hostname;
+        if (host === 'localhost' || host === '127.0.0.1') {
+            return route.continue();
+        }
+        outside.push(route.request().url());
+        return route.abort();
+    });
+    const page = await context.newPage();
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        const found = {};
+        for (const theme of THEMES) {
+            await saveDesign({ ...before, theme, footer: 'columns', stickyHeader: true });
+            await page.goto(setup.path);
+            await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
+            found[theme] = { alfa: await alfaFailures(page), ibm: await ibmViolations(page) };
+        }
+        expect(found).toEqual(Object.fromEntries(THEMES.map(theme => [theme, { alfa: [], ibm: [] }])));
+        expect(outside, 'nothing leaves the machine').toEqual([]);
+    } finally {
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
+        await context.close();
     }
 });
 

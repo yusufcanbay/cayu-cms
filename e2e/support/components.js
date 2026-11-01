@@ -20,6 +20,9 @@ function samples({ image, video, captions, form }) {
                 buttonLabel: de('Termin vereinbaren'), buttonLink: '/kontakt/' }, options: { background: 'primary' } },
             { data: { heading: de('Hero auf hellem Grund'), text: de('Zweite Variante.'), buttonLabel: de('Mehr'),
                 buttonLink: '/kontakt/' }, options: { background: 'surface', align: 'center' } },
+            // text over the photo: the theme's scrim keeps it readable whatever the photo
+            { data: { heading: de('Hero mit Hintergrundbild'), text: de('Dritte Variante.'), image, alt: de('Wartezimmer'),
+                buttonLabel: de('Anrufen'), buttonLink: 'tel:+49301234' }, options: { imageStyle: 'cover' } },
         ],
         'heading': [{ data: { text: de('Zwischenüberschrift'), level: 2 } }],
         'text': [{ data: { text: de('<p>Ein Absatz mit <strong>fettem</strong> Text und einem <a href="/kontakt/">Link</a>.</p><ul><li>Eins</li><li>Zwei</li></ul>') } }],
@@ -31,12 +34,12 @@ function samples({ image, video, captions, form }) {
         'text-image': [
             { data: { heading: de('Text und Bild'), text: de('<p>Text neben einem Bild.</p>'), image, alt: de('Behandlungsraum') },
                 options: { imagePosition: 'left', background: 'surface' } },
-            { data: { heading: de('Auf Akzentgrund'), text: de('<p>Mit <a href="/kontakt/">Link</a>.</p>'), image, alt: de('Labor') },
+            { data: { heading: de('Text und Bild auf Akzentgrund'), text: de('<p>Mit <a href="/kontakt/">Link</a>.</p>'), image, alt: de('Labor') },
                 options: { imagePosition: 'right', background: 'accent' } },
         ],
         'cards': [
             { data: { heading: de('Leistungen'), items: [{ ...card('Vorsorge'), icon: 'stethoscope' }, card('Impfungen'), card('Labor')] }, options: { columns: 3, background: 'surface' } },
-            { data: { heading: de('Auf Akzentgrund'), items: [{ ...card('Hausbesuche'), icon: 'home' }, card('Beratung')] }, options: { columns: 2, background: 'accent' } },
+            { data: { heading: de('Karten auf Akzentgrund'), items: [{ ...card('Hausbesuche'), icon: 'home' }, card('Beratung')] }, options: { columns: 2, background: 'accent' } },
         ],
         'call-to-action': [
             { data: { heading: de('Termin gewünscht?'), text: de('Rufen Sie uns an.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'accent' } },
@@ -50,7 +53,7 @@ function samples({ image, video, captions, form }) {
         'divider': [{ options: { style: 'line', spacing: 'medium' } }, { options: { style: 'space', spacing: 'large' } }],
         'faq': [
             { data: { heading: de('Häufige Fragen'), items: [{ question: de('Brauche ich einen Termin?'), answer: de('Ja, bitte.') }] }, options: { background: 'surface' } },
-            { data: { heading: de('Auf Akzentgrund'), items: [{ question: de('Gibt es Parkplätze?'), answer: de('Direkt vor dem Haus.') }] }, options: { background: 'accent' } },
+            { data: { heading: de('Fragen auf Akzentgrund'), items: [{ question: de('Gibt es Parkplätze?'), answer: de('Direkt vor dem Haus.') }] }, options: { background: 'accent' } },
         ],
         'quote': [
             { data: { text: de('Sehr freundliches Team.'), author: de('Maria K.'), rating: 5 }, options: { background: 'surface' } },
@@ -58,12 +61,12 @@ function samples({ image, video, captions, form }) {
         ],
         'team': [
             { data: { heading: de('Unser Team'), members: [member('Dr. Anna Muster'), { name: 'Ben Beispiel', role: de('Praxismanagement') }] }, options: { columns: 3, background: 'surface' } },
-            { data: { heading: de('Auf Akzentgrund'), members: [member('Dr. Cem Yilmaz')] }, options: { columns: 2, background: 'accent' } },
+            { data: { heading: de('Team auf Akzentgrund'), members: [member('Dr. Cem Yilmaz')] }, options: { columns: 2, background: 'accent' } },
         ],
         'gallery': [{ data: { heading: de('Einblicke'), images: [{ image, alt: de('Flur'), caption: de('Der Flur') }, { image }] }, options: { columns: 3 } }],
         'latest-posts': [
             { data: { heading: de('Aktuelles') }, options: { count: 3, background: 'surface' } },
-            { data: { heading: de('Auf Akzentgrund') }, options: { count: 3, background: 'accent' } },
+            { data: { heading: de('Beiträge auf Akzentgrund') }, options: { count: 3, background: 'accent' } },
         ],
         'video': [{ data: { video, poster: image, captions: de(captions), title: de('So läuft die Sprechstunde'),
             transcript: de('Frau Dr. Muster begrüßt Sie am Empfang.') }, options: { width: 'normal' } }],
