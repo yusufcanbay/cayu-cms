@@ -975,6 +975,13 @@ img.cayu-text-image__image {
     margin: 0 0 var(--pf-space-4);
 }
 
+/* long German words in headings are split at their syllables (the page names its language), at worst anywhere — nothing
+   sticks out sideways on a narrow screen (WCAG 1.4.10) */
+.cayu-main :is(h1, h2, h3, h4) {
+    hyphens: auto;
+    overflow-wrap: break-word;
+}
+
 @media (min-width: 48rem) {
     .cayu-hero__heading {
         font: var(--md-sys-typescale-display-medium);
@@ -1020,10 +1027,7 @@ img.cayu-text-image__image {
     border-radius: 0;
 }
 
-.cayu-hero--full .cayu-hero__heading {
-    font: var(--md-sys-typescale-display-medium);
-}
-
+/* a step larger than the other heroes — on a phone the same size, a long word must still fit (WCAG 1.4.10) */
 @media (min-width: 48rem) {
     .cayu-hero--full .cayu-hero__heading {
         font: var(--md-sys-typescale-display-large);
@@ -1050,6 +1054,8 @@ img.cayu-text-image__image {
 
 .cayu-hero--cover .cayu-hero__inner {
     width: 100%;
+    /* a flex item never grows wider than the hero because of a long word */
+    min-width: 0;
 }
 
 .cayu-hero--cover a:not(.cayu-button) {
