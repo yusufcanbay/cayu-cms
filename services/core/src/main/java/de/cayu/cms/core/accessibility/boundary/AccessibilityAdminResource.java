@@ -2,11 +2,17 @@ package de.cayu.cms.core.accessibility.boundary;
 
 import de.cayu.cms.core.accessibility.control.AccessibilityHint;
 import de.cayu.cms.core.accessibility.control.AccessibilityService;
+import de.cayu.cms.core.accessibility.control.StatementService;
 import de.cayu.cms.core.auth.entity.Role;
 import io.smallrye.mutiny.Uni;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -25,6 +31,9 @@ public class AccessibilityAdminResource {
     @Inject
     AccessibilityService accessibilityService;
 
+    @Inject
+    StatementService statementService;
+
     @GET
     public Uni<List<PageHintsDto>> getForSite() {
         return this.accessibilityService.forSite();
@@ -34,5 +43,30 @@ public class AccessibilityAdminResource {
     @Path("/pages/{id}")
     public Uni<List<AccessibilityHint>> getForPage(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
         return this.accessibilityService.forPage(id, view);
+    }
+
+    /** The accessibility statement as saved and the barriers found now — it is the admins' (a legal text). */
+    @GET
+    @Path("/statement")
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<StatementStateDto> getStatement() {
+        return this.statementService.get();
+    }
+
+    /** Saves the statement and makes its page as a draft — checked and published by the person responsible. */
+    @PUT
+    @Path("/statement")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<StatementStateDto> writeStatement(@NotNull @Valid final StatementDto statement) {
+        return this.statementService.write(statement);
+    }
+
+    /** Forgets what was said for the statement (to begin anew); its page stays as it is. */
+    @DELETE
+    @Path("/statement")
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<Void> deleteStatement() {
+        return this.statementService.forget();
     }
 }

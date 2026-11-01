@@ -4,6 +4,8 @@ import { get } from '../../../App.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { describeHint, hintHref, loadSiteHints } from '../control/AccessibilityControl.js';
 import { hintList, viewName } from './HintList.js';
+import { isAdmin } from '../../../shared/session.js';
+import './StatementSection.js';
 
 /**
  * Accessibility of the whole website: the pages whose content has hints, each hint with the way to its place in the
@@ -46,6 +48,7 @@ class AccessibilityPage extends BaseElement {
                 ${!loading && withHints.length > 0 ? html`
                     <p class="cayu-hints__summary" role="status">${get('accessibility.summary', { pages: withHints.length, hints: count })}</p>
                     ${withHints.map(page => this._page(page))}` : ''}
+                ${isAdmin() ? html`<cayu-statement></cayu-statement>` : ''}
             </div>`;
     }
 

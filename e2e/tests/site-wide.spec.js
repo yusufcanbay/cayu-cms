@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { createPageWith, deleteMedia, deletePage, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, publishPage, resetMailServer, saveDesign, saveMenu, saveSite, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 import { violations } from '../support/axe.js';
@@ -739,6 +739,63 @@ test('everyThemeReflowsAt320PixelsAndTheHeaderNeverHidesTheFocus', async ({ page
         await page.setViewportSize({ width: 1280, height: 720 });
         await saveDesign(before);
         await removeAllComponentsPage(setup);
+    }
+});
+
+test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async ({ page, request }) => {
+    const footer = await loadMenu('FOOTER');
+    const before = (await loadStatement()).statement;
+    let made = null;
+    try {
+        await page.goto('/admin/accessibility');
+        const section = page.getByRole('region', { name: 'Erklärung zur Barrierefreiheit' });
+        await section.getByText('Öffentliche Stelle in Berlin').click();
+        await section.getByText('Schule, Kita oder Krippe').click();
+        await section.getByLabel('Name der Stelle').fill('E2E Grundschule am Park');
+        await section.getByLabel('Ansprechperson', { exact: true }).fill('Sekretariat');
+        await section.getByLabel('Telefon').fill('030 1234567');
+        await section.getByLabel('E-Mail-Adresse').fill('e2e-barriere@example.org');
+        await section.getByRole('button', { name: 'Barriere hinzufügen' }).click();
+        const barrier = section.getByRole('group', { name: 'Barriere 1' });
+        await barrier.getByLabel('Was ist nicht barrierefrei?').fill('Alte Elternbriefe als PDF');
+        await barrier.getByLabel('Beschreibung').fill('Die Briefe vor 2024 sind eingescannt.');
+        await barrier.getByLabel('Was tun Sie dagegen?').fill('Wir stellen sie als Text auf die Seite.');
+        await barrier.getByLabel('Bis wann?').fill('Ende 2026');
+        await barrier.getByLabel('Barrierefreie Alternative').fill('Auf Anfrage per E-Mail.');
+        // with a known barrier the website is not fully accessible
+        await expect(section.getByRole('radio', { name: 'Vollständig' })).toBeDisabled();
+        expect(await violations(page)).toEqual([]);
+
+        await section.getByRole('button', { name: 'Erklärung erstellen' }).click();
+        await expect(section.getByRole('status').filter({ hasText: 'als Entwurf gespeichert' })).toBeVisible();
+        made = (await loadStatement()).statement;
+        await section.getByRole('link', { name: 'Erklärung öffnen' }).click();
+        await expect(page).toHaveURL(new RegExp(`/admin/pages/${made.pageId}$`));
+
+        // checked and published: on the website, and in the footer of every page
+        await publishPage(made.pageId);
+        const statement = await (await request.get('/barrierefreiheit/')).text();
+        expect(statement).toContain('E2E Grundschule am Park');
+        expect(statement).toContain('BIKTG Bln');
+        expect(statement).toContain('Alte Elternbriefe als PDF');
+        expect(statement).toContain('Durchsetzungsverfahren');
+        const home = await (await request.get('/')).text();
+        expect(home.slice(home.indexOf('<footer'))).toContain('href="/barrierefreiheit/"');
+    } finally {
+        if (made?.pageId) {
+            const pageData = await loadPage(made.pageId);
+            const form = pageData.content.blocks.find(block => block.type === 'form');
+            await deletePage(made.pageId);
+            if (form) {
+                await deleteForm(form.data.form);
+            }
+        }
+        await saveMenu('FOOTER', footer);
+        if (before) {
+            await saveStatement(before);
+        } else {
+            await deleteStatement();
+        }
     }
 });
 

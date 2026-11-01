@@ -2517,3 +2517,34 @@ cayu-sidebar {
     max-width: 640px;
 }
 
+/* accessibility statement: groups of the form, one box per further barrier */
+.cayu-statement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+}
+
+.cayu-statement__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.cayu-statement__barrier {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    margin: 0;
+    padding: var(--pf-space-3) var(--pf-space-4);
+    border: var(--pf-border);
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-statement__blocked {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+

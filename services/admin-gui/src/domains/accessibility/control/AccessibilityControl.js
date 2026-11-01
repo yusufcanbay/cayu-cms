@@ -1,5 +1,7 @@
 import { get } from '../../../App.js';
-import { get as apiGet } from '../../../shared/services/Action.js';
+import { get as apiGet, put as apiPut } from '../../../shared/services/Action.js';
+
+export { hintHref, statementDue } from './AccessibilityModel.js';
 
 /*
  * Accessibility hints on the content (the server checks the page as the website shows it). Only hints — nothing is
@@ -23,6 +25,9 @@ export function describeHint(hint) {
     };
 }
 
-/** Where the editor opens a hint: the page, in its view, with the block selected. */
-export const hintHref = (pageId, view, blockId) =>
-    `/admin/pages/${pageId}?view=${encodeURIComponent(view)}&block=${encodeURIComponent(blockId)}`;
+
+/** The accessibility statement as saved (null: none yet) and the barriers found now: { statement, automatic }. */
+export const loadStatement = () => apiGet('/api/admin/accessibility/statement').then(response => response.data);
+
+/** Saves the statement and makes its page as a draft; resolves { statement, automatic }. */
+export const saveStatement = (statement) => apiPut('/api/admin/accessibility/statement', statement).then(response => response.data);
