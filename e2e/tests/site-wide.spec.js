@@ -646,6 +646,102 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
     }
 });
 
+/** Elements wider than the window (WCAG 1.4.10): selector and right edge, the first five. */
+async function overflowing(page) {
+    return page.evaluate(() => {
+        const width = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth <= width) {
+            return [];
+        }
+        return [...document.body.querySelectorAll('*')]
+            .filter(element => element.getBoundingClientRect().right > width + 1 && getComputedStyle(element).position !== 'fixed')
+            .filter(element => ![...element.children].some(child => child.getBoundingClientRect().right > width + 1))
+            .slice(0, 5)
+            .map(element => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')} → ${Math.round(element.getBoundingClientRect().right)}px`);
+    });
+}
+
+/**
+ * Tabs through the page (forwards, then backwards — then the browser puts the element at the top edge) and notes every
+ * element that is completely behind the header that stays at the top (WCAG 2.4.11).
+ */
+async function focusHiddenByHeader(page, steps) {
+    const hidden = [];
+    for (const key of ['Tab', 'Shift+Tab']) {
+        for (let step = 0; step < steps; step++) {
+            await page.keyboard.press(key);
+            const found = await page.evaluate(() => {
+                const focused = document.activeElement;
+                const header = document.querySelector('.cayu-header');
+                if (!focused || focused === document.body || !header || header.contains(focused)
+                        || getComputedStyle(header).position !== 'sticky') {
+                    return null;
+                }
+                // completely hidden: at none of its points is it what one sees there — the header is on top
+                const box = focused.getBoundingClientRect();
+                const points = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]
+                    .map(([across, down]) => [box.left + box.width * across, box.top + box.height * down])
+                    .filter(([left, top]) => top >= 0 && top < window.innerHeight);
+                const seen = points.some(([left, top]) => {
+                    const shown = document.elementFromPoint(left, top);
+                    return shown !== null && (focused.contains(shown) || shown.contains(focused));
+                });
+                const behind = box.width > 0 && points.length > 0 && !seen && points.some(([left, top]) => header.contains(document.elementFromPoint(left, top)));
+                return behind ? `${focused.tagName.toLowerCase()} „${(focused.textContent || focused.getAttribute('aria-label') || '').trim().slice(0, 30)}“` : null;
+            });
+            if (found && !hidden.includes(found)) {
+                hidden.push(found);
+            }
+        }
+    }
+    return hidden;
+}
+
+test('everyThemeReflowsAt320PixelsAndTheHeaderNeverHidesTheFocus', async ({ page }) => {
+    test.setTimeout(300_000);
+    const before = await loadDesign();
+    const setup = await createAllComponentsPage();
+    try {
+        const found = {};
+        for (const theme of THEMES) {
+            await saveDesign({ ...before, theme, footer: 'columns', stickyHeader: true });
+
+            // 320 CSS pixels = 1280 px zoomed to 400 %: nothing may stick out sideways, also with the menu open
+            await page.setViewportSize({ width: 320, height: 640 });
+            await page.goto(setup.path);
+            await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
+            found[`${theme}/320`] = await overflowing(page);
+            await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).filter({ visible: true }).click();
+            found[`${theme}/320/menu`] = await overflowing(page);
+
+            // a big screen: the header stays at the top while the keyboard goes through the whole page
+            await page.setViewportSize({ width: 1280, height: 720 });
+            await page.goto(setup.path);
+            const focusable = await page.locator('a[href], button, input, select, textarea, summary, [tabindex="0"]').filter({ visible: true }).count();
+            found[`${theme}/focus`] = await focusHiddenByHeader(page, focusable + 2);
+        }
+        // counter-check: without the room kept free above (scroll-padding) the header does hide the focus — so the
+        // check above really looks
+        await saveDesign({ ...before, theme: 'klar', footer: 'columns', stickyHeader: true });
+        await page.goto(setup.path);
+        // (the website's CSP allows no style sheet from outside — the CSSOM it does)
+        await page.evaluate(() => document.documentElement.style.setProperty('scroll-padding-top', '0px', 'important'));
+        const focusable = await page.locator('a[href], button, input, select, textarea, summary, [tabindex="0"]').filter({ visible: true }).count();
+        expect(await focusHiddenByHeader(page, focusable + 2)).not.toEqual([]);
+        const expected = {};
+        THEMES.forEach(theme => {
+            expected[`${theme}/320`] = [];
+            expected[`${theme}/320/menu`] = [];
+            expected[`${theme}/focus`] = [];
+        });
+        expect(found).toEqual(expected);
+    } finally {
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await saveDesign(before);
+        await removeAllComponentsPage(setup);
+    }
+});
+
 test('visitorsWhoAskForMoreContrastGetSevenToOne', async ({ page, request }) => {
     test.setTimeout(180_000);
     const before = await loadDesign();

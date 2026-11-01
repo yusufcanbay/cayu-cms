@@ -388,9 +388,17 @@ a[data-cayu-post]:hover {
 }
 
 /* an icon in the page: click to choose another */
+/* WCAG 2.5.8: at least 24 × 24 px to click — the padding makes the area, the negative margin keeps the layout */
 .cayu-edit-icon {
     cursor: pointer;
     border-radius: var(--md-sys-shape-corner-small);
+    box-sizing: border-box;
+    min-width: var(--pf-space-6);
+    min-height: var(--pf-space-6);
+    padding: var(--pf-space-1);
+    margin: calc(-1 * var(--pf-space-1));
+    align-items: center;
+    justify-content: center;
 }
 
 /* a card without an icon: a dashed "+" in its place, only while the card is pointed at or in focus */

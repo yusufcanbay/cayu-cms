@@ -1,13 +1,13 @@
 /*
- * Accessibility check of a page with axe-core: WCAG 2.1 AA (BITV 2.0), or the rules named. Each finding as one line —
+ * Accessibility check of a page with axe-core: WCAG 2.2 AA (includes 2.1 AA = BITV 2.0), or the rules named. Each finding as one line —
  * rule, impact, what it means and where (the first five places) — so a failed test says at once what is wrong.
  */
 import AxeBuilder from '@axe-core/playwright';
 
-export const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+export const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * @param rules only these rules instead of all of WCAG 2.1 AA
+ * @param rules only these rules instead of all of WCAG 2.2 AA
  * @param minPasses guard: at least this many checks passed — an empty result must not come from an empty page
  */
 export async function violations(page, { rules = null, minPasses = 0 } = {}) {
