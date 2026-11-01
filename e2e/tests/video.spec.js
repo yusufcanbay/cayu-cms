@@ -85,7 +85,7 @@ test('editorNotesAVideoWithoutSubtitles', async ({ page: browserPage }) => {
     const panel = browserPage.getByRole('complementary', { name: 'Einstellungen' });
     await panel.getByRole('button', { name: 'Entfernen', exact: true }).nth(1).click();
 
-    await expect(frame.locator('.cayu-edit-notice')).toContainText('Dieses Video hat für DE keine Untertitel.');
-    await expect(panel.getByText('Dieses Video hat für DE keine Untertitel.')).toBeVisible();
+    await expect(frame.locator('.cayu-edit-notice')).toContainText('Video ohne Untertitel');
+    await expect(panel.getByText(/^Video ohne Untertitel/)).toBeVisible();
     expect(await violations(browserPage)).toEqual([]);
 });

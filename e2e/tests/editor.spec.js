@@ -660,7 +660,7 @@ test('editorNotesImagesWithoutAltTextAndHeadingJumps', async ({ page: browserPag
             { type: 'image', id: 'img', data: { image: picture.id } },
         ]);
         const notice = (id) => frame.locator(`[data-cayu-block="${id}"] .cayu-edit-notice`);
-        await expect(notice('h4')).toContainText('von Ebene 2 auf Ebene 4');
+        await expect(notice('h4')).toContainText('springt von Ebene 2 auf 4');
         await expect(notice('h2')).toHaveCount(0);
         await expect(notice('img')).toContainText('keine Bildbeschreibung (Alt-Text)');
 

@@ -143,9 +143,10 @@ export function moveBlockTo(blocks, index, insertAt) {
 }
 
 /**
- * Notes on a block that do not stop publishing: a map made for another address than the one now typed (map and
- * route link still show the old place), a video without subtitles, an image without description (alt text) in this
- * view. Keys under editor.notice. {@code media}: the media library (alt texts of the media).
+ * Notes on a block worked out here: a map made for another address than the one now typed (map and route link still
+ * show the old place), an image without description (alt text) in this view — that one keeps the view offline. The
+ * other accessibility hints come from the server (AccessibilityControl). Keys under editor.notice. {@code media}: the
+ * media library (alt texts of the media).
  */
 export function blockNotices(block, schema, view, media = []) {
     const data = block.data ?? {};
@@ -155,9 +156,6 @@ export function blockNotices(block, schema, view, media = []) {
     }
     if (block.type === 'map' && data.map && data.mapAddress != null && data.mapAddress !== (data.address ?? '').trim()) {
         notices.push('mapOutdated');
-    }
-    if (block.type === 'video' && data.video && schema && !readValue(block, schema, 'captions', view, { fallback: true })) {
-        notices.push('videoWithoutCaptions');
     }
     return notices;
 }

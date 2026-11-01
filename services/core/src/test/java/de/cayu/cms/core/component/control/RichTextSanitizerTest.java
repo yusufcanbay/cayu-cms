@@ -27,4 +27,11 @@ class RichTextSanitizerTest {
         assertThat(RichTextSanitizer.sanitize(pasted))
                 .isEqualTo("<p>Lebenslauf</p><p>2014 Approbation</p><p>Fachgebiet</p>");
     }
+
+    @Test
+    void emptyParagraphsForSpaceAreDroppedTheTextStays() {
+        assertThat(RichTextSanitizer.sanitize("<p>Oben</p><p><br></p><p>&nbsp;</p><p> </p><p></p><p>Unten</p>"))
+                .isEqualTo("<p>Oben</p><p>Unten</p>");
+        assertThat(RichTextSanitizer.sanitize("<p>Zeile<br>zwei</p>")).isEqualTo("<p>Zeile<br />zwei</p>");
+    }
 }

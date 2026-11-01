@@ -80,11 +80,17 @@ import java.util.regex.Pattern;
 public class SiteRenderer {
 
     /** Public website, or editor preview (markers on, assets and media served by the admin API). */
-    record Mode(EditMarks edit, String assetBase, String mediaBase) {
+    /**
+     * How a page is rendered. {@code keepsPageLinks}: links to pages in formatted text stay {@code page:<id>} — the
+     * editor saves a text as it stands in the page, so there they must not turn into fixed addresses.
+     */
+    record Mode(EditMarks edit, String assetBase, String mediaBase, boolean keepsPageLinks) {
     }
 
-    static final Mode PUBLIC = new Mode(EditMarks.OFF, "/assets/", "/media/");
-    static final Mode PREVIEW = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/");
+    static final Mode PUBLIC = new Mode(EditMarks.OFF, "/assets/", "/media/", false);
+    static final Mode PREVIEW = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/", true);
+    /** For the accessibility check: the blocks marked like in the editor, the links as visitors get them. */
+    static final Mode CHECK = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/", false);
 
     /** Block type that lists posts — the blog index of each view is rendered with it. */
     private static final String LATEST_POSTS = "latest-posts";
@@ -305,13 +311,19 @@ public class SiteRenderer {
                 new LinkedHashSet<>(), PREVIEW);
     }
 
+    /** One page with the blocks marked as in the editor and its links as on the website — for the accessibility check. */
+    public String renderForCheck(final SiteModel model, final PageView page) {
+        final String theme = this.themeOf(model);
+        return this.renderPage(model, theme, this.template(theme, "layout"), page, new LinkedHashSet<>(), CHECK);
+    }
+
     /**
      * One page of a website template before it is applied: as on the website (no edit markers), stylesheets and photos
      * from {@code base} ({@code <base>assets/…}, {@code <base>media/<key>/<file>}).
      */
     public String renderTemplatePreview(final SiteModel model, final PageView page, final String base) {
         final String theme = this.themeOf(model);
-        final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/");
+        final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/", false);
         return this.renderPage(model, theme, this.template(theme, "layout"), page, new LinkedHashSet<>(), mode);
     }
 
@@ -778,8 +790,7 @@ public class SiteRenderer {
                 return;
             }
             if (field.kind() == FieldKind.RICHTEXT) {
-                // the editor saves a text as it stands in the page: there its page links stay as they are stored
-                if (!mode.edit().isActive()) {
+                if (!mode.keepsPageLinks()) {
                     data.set(name, this.withPageAddresses(value, view, model));
                 }
                 return;

@@ -60,6 +60,7 @@ class Sidebar extends BaseElement {
         const items = [
             { href: '/pages', icon: 'file-text', label: get('nav.pages') },
             { href: '/media', icon: 'photo',     label: get('nav.media') },
+            { href: '/accessibility', icon: 'accessible', label: get('nav.accessibility') },
             ...(isAdmin() ? [
                 { href: '/menu',     icon: 'list',     label: get('nav.menus') },
                 { href: '/forms',    icon: 'mail',     label: get('nav.forms') },

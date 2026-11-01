@@ -929,17 +929,14 @@ export class FrameEditor {
         }
     }
 
-    /**
-     * Notes on blocks ({ blockId, text }) plus jumps in the heading outline, shown at the top of the block in the
-     * preview only.
-     */
+    /** Notes on blocks ({ blockId, text }), shown at the top of the block in the preview only. */
     markNotices(notices) {
         const doc = this.doc;
         if (!doc) {
             return;
         }
         doc.querySelectorAll('.cayu-edit-notice').forEach(element => element.remove());
-        for (const { blockId, text } of [...(notices ?? []), ...this.headingNotices()]) {
+        for (const { blockId, text } of notices ?? []) {
             const block = doc.querySelector(`[data-cayu-block="${CSS.escape(blockId)}"]`);
             if (block) {
                 const notice = doc.createElement('p');
@@ -948,31 +945,6 @@ export class FrameEditor {
                 block.querySelector('.cayu-edit-toolbar')?.after(notice);
             }
         }
-    }
-
-    /**
-     * A heading more than one level deeper than the one before (h2 → h4) leaves a gap in the outline screen reader
-     * users move through. Empty headings are left out — they are only shown for typing, not on the website.
-     */
-    headingNotices() {
-        const main = this.doc?.querySelector('main');
-        if (!main) {
-            return [];
-        }
-        const notices = [];
-        let previous = 0;
-        for (const heading of main.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-            if (!heading.textContent.trim()) {
-                continue;
-            }
-            const level = Number(heading.tagName.substring(1));
-            const blockId = heading.closest('[data-cayu-block]')?.dataset.cayuBlock;
-            if (previous && level > previous + 1 && blockId && !notices.some(notice => notice.blockId === blockId)) {
-                notices.push({ blockId, text: this.options.label('editor.notice.headingJump', { from: previous, to: level }) });
-            }
-            previous = level;
-        }
-        return notices;
     }
 
     scrollTo(blockId) {

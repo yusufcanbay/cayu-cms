@@ -63,17 +63,14 @@ describe('EditorModel', () => {
         expect(blocks.map(block => block.id)).toEqual(['b', 'a', 'c', 'd']);
     });
 
-    it('notesMapsOfAnOldAddressAndVideosWithoutSubtitles', () => {
+    it('notesMapsOfAnOldAddress', () => {
         const map = { type: 'map', id: 'm', data: { address: 'Neue Straße 2', map: 'x', mapAddress: 'Alte Straße 1' } };
         expect(blockNotices(map, {}, 'de')).toEqual(['mapOutdated']);
         map.data.mapAddress = 'Neue Straße 2';
         expect(blockNotices(map, {}, 'de')).toEqual([]);
-
-        const VIDEO = { type: 'video', fields: { video: { kind: 'media' }, captions: { kind: 'media', translatable: true } } };
-        const video = { type: 'video', id: 'v', data: { video: 'v1', captions: { de: 'c1' } } };
-        expect(blockNotices(video, VIDEO, 'de')).toEqual([]);
-        expect(blockNotices(video, VIDEO, 'de-x-easy')).toEqual([]);
-        expect(blockNotices(video, VIDEO, 'en')).toEqual(['videoWithoutCaptions']);
+        // videos without subtitles: the accessibility check of the server (AccessibilityCheckTest)
+        const video = { type: 'video', id: 'v', data: { video: 'v1' } };
+        expect(blockNotices(video, { type: 'video', fields: {} }, 'en')).toEqual([]);
     });
 
     it('notesImagesWithoutAltTextLikeTheWebsitePicksIt', () => {

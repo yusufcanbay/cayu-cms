@@ -1,0 +1,123 @@
+package de.cayu.cms.core.accessibility.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+/** Every rule: what it finds, and what it leaves alone — a hint that cries wolf is soon ignored. */
+class AccessibilityCheckTest {
+
+    @Test
+    void imageDescriptionThatIsAFileNameOrJustImage() {
+        final List<AccessibilityHint> hints = this.check("""
+                <img src="a.jpg" alt="IMG_2034.JPG" data-cayu-field="image">
+                <img src="b.jpg" alt="Foto">
+                <img src="c.jpg" alt="DSC 0042">
+                <img src="d.jpg" alt="Wartezimmer mit hellen Stühlen">
+                <img src="e.jpg" alt="">""");
+        assertThat(this.rules(hints)).containsExactly("altMeaningless", "altMeaningless", "altMeaningless");
+        assertThat(hints.getFirst()).isEqualTo(new AccessibilityHint("altMeaningless", "b1", "image", "IMG_2034.JPG", Map.of()));
+    }
+
+    @Test
+    void linkTextsThatSayNothingAddressesAndDocuments() {
+        final List<AccessibilityHint> hints = this.check("""
+                <div class="cayu-text" data-cayu-field="text">
+                  <p>Den Bogen finden Sie <a href="/bogen/">hier</a>. <a href="/a/">Mehr …</a>
+                     <a href="https://www.beispiel.de/anmeldung">https://www.beispiel.de/anmeldung</a>
+                     <a href="/media/1/aufnahmebogen.pdf">Aufnahmebogen</a>
+                     <a href="/kontakt/">Zum Kontaktformular</a>
+                     <a href="/team/" aria-label="Unser Team kennenlernen">mehr</a></p>
+                </div>""");
+        assertThat(this.rules(hints)).containsExactly("linkVague", "linkVague", "linkAddress", "linkPdf");
+        assertThat(hints.getFirst().text()).isEqualTo("hier");
+        assertThat(hints.getFirst().field()).isEqualTo("text");
+    }
+
+    @Test
+    void sameLinkTextForDifferentTargets() {
+        final List<AccessibilityHint> hints = this.check("""
+                <p><a href="/impfen/">Termin</a> <a href="/vorsorge/">Termin</a> <a href="/impfen/">Termin</a></p>
+                <p><a href="/kontakt/">Kontakt</a> <a href="/kontakt/">Kontakt</a></p>""");
+        assertThat(hints).containsExactly(new AccessibilityHint("linkSameText", "b1", null, "Termin", Map.of("count", "2")));
+    }
+
+    @Test
+    void headingThatSkipsALevel() {
+        final String html = "<main><h1>Seite</h1>"
+                + "<div data-cayu-block=\"b1\"><h2>Leistungen</h2><h4>Impfungen</h4><h3>Vorsorge</h3><h4> </h4></div></main>";
+        assertThat(AccessibilityCheck.of(html, "de"))
+                .containsExactly(new AccessibilityHint("headingJump", "b1", null, "Impfungen", Map.of("from", "2", "to", "4")));
+    }
+
+    @Test
+    void videoWithoutSubtitles() {
+        final List<AccessibilityHint> hints = this.check("""
+                <video src="a.mp4"></video>
+                <video src="b.mp4"><track kind="captions" src="b.vtt"></video>""");
+        assertThat(this.rules(hints)).containsExactly("videoWithoutCaptions");
+    }
+
+    @Test
+    void shoutedTextButNotAbbreviations() {
+        final List<AccessibilityHint> hints = this.check("""
+                <h2>ÖFFNUNGSZEITEN AB DEM 1. MÄRZ</h2>
+                <p>Wir rechnen mit AOK, TK und HNO-Praxen ab.</p>
+                <p>BITTE MASKE TRAGEN</p>""");
+        assertThat(hints).extracting(AccessibilityHint::text).containsExactly("ÖFFNUNGSZEITEN AB DEM 1. MÄRZ");
+    }
+
+    @Test
+    void boldParagraphThatIsMeantAsAHeading() {
+        final List<AccessibilityHint> hints = this.check("""
+                <div class="cayu-text"><p><strong>Unsere Sprechzeiten</strong></p>
+                <p><strong>Wichtig:</strong> bitte Karte mitbringen.</p>
+                <p><strong>Dieser Satz ist ganz fett, aber ein Satz.</strong></p></div>
+                <p><strong>Außerhalb von Fließtext</strong></p>""");
+        assertThat(hints).extracting(AccessibilityHint::text).containsExactly("Unsere Sprechzeiten");
+        assertThat(this.rules(hints)).containsExactly("boldParagraph");
+    }
+
+    @Test
+    void easyLanguageWantsShortSentencesAndWordsOnlyThere() {
+        final String text = "<p>Das ist ein sehr langer Satz mit vielen vielen Wörtern, die man in Leichter Sprache "
+                + "lieber auf mehrere kurze Sätze verteilen sollte. Kurzer Satz. Die Krankenversicherungskarte bitte. "
+                + "Die Kranken·versicherungs·karte geht.</p>";
+        final List<AccessibilityHint> easy = this.check(text, "de-x-easy");
+        assertThat(this.rules(easy)).containsExactly("easySentenceLong", "easyWordLong");
+        assertThat(easy.getFirst().values()).isEqualTo(Map.of("words", "22", "max", "15"));
+        assertThat(easy.get(1).text()).isEqualTo("Krankenversicherungskarte");
+        assertThat(this.check(text, "de")).isEmpty();
+    }
+
+    @Test
+    void onlyTheBlocksAreChecked() {
+        final String html = "<header><a href=\"/\">hier</a></header><main><h1>Seite</h1><p><a href=\"/x/\">hier</a></p></main>";
+        assertThat(AccessibilityCheck.of(html, "de")).isEmpty();
+        assertThat(AccessibilityCheck.of("<p>ohne main</p>", "de")).isEmpty();
+    }
+
+    @Test
+    void longTextIsShortenedAndTheSameHintInABlockComesOnce() {
+        final List<AccessibilityHint> hints = this.check("""
+                <p>DIES IST EIN SEHR LANGER TEXT IN GROSSBUCHSTABEN, DER WEIT MEHR ALS SECHZIG ZEICHEN HAT</p>
+                <p><a href="/a/">hier</a> und <a href="/a/">hier</a></p>""");
+        assertThat(hints.getFirst().text()).hasSizeLessThanOrEqualTo(60).endsWith("…");
+        assertThat(this.rules(hints)).containsExactly("capitals", "linkVague");
+    }
+
+    private List<AccessibilityHint> check(final String content) {
+        return this.check(content, "de");
+    }
+
+    private List<AccessibilityHint> check(final String content, final String view) {
+        return AccessibilityCheck.of("<main><h1>Seite</h1><div data-cayu-block=\"b1\">" + content + "</div></main>", view);
+    }
+
+    private List<String> rules(final List<AccessibilityHint> hints) {
+        return hints.stream().map(AccessibilityHint::rule).toList();
+    }
+}

@@ -28,6 +28,8 @@ import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { describeHint, loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
+import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -41,7 +43,7 @@ class EditorPage extends BaseElement {
     constructor() {
         super();
         this.state = {
-            loading: true, page: null, site: null, schemas: {}, view: null, panel: null, selectedId: null,
+            loading: true, page: null, site: null, schemas: {}, view: null, panel: null, selectedId: null, hints: [],
             status: 'saved', message: null, error: null, revisions: null, viewing: null,
         };
         this._saveTimer = null;
@@ -87,10 +89,16 @@ class EditorPage extends BaseElement {
                 loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const shown = pageViews(page, site);
-            const view = shown.includes(site.defaultLanguage) ? site.defaultLanguage : shown[0];
+            // opened from a hint of the overview: its view and block (?view=de&block=b1)
+            const params = new URLSearchParams(location.search);
+            const asked = params.get('view');
+            const view = shown.includes(asked) ? asked : shown.includes(site.defaultLanguage) ? site.defaultLanguage : shown[0];
             const posts = postsOf(pages);
             this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts, pages, homePageId: home.pageId });
             await this._refreshPreview();
+            if (params.get('block')) {
+                await this._showBlock(view, params.get('block'));
+            }
         } catch {
             this._set({ loading: false, error: get('errors.load') });
         }
@@ -133,6 +141,7 @@ class EditorPage extends BaseElement {
                 this._set({ status: 'saved', error: null });
                 this.frameEditor?.markMissing(page.views[this.state.view]?.missing);
                 this.frameEditor?.markNotices(this._notices());
+                this._loadHints();
                 if (this.state.panel === 'versions') {
                     this._loadRevisions();
                 }
@@ -201,13 +210,33 @@ class EditorPage extends BaseElement {
         });
         this.frameEditor.attach();
         frame.contentWindow.scrollTo(0, scrollY);
+        this._loadHints();
     }
 
-    /** Notes on the blocks in this view, with their texts. */
+    /** Notes on the blocks in this view, with their texts: worked out here, and the accessibility hints of the server. */
     _notices() {
-        const { page, schemas, view } = this.state;
-        return page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view, this.state.media)
+        const { page, schemas, view, hints } = this.state;
+        const local = page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view, this.state.media)
             .map(key => ({ blockId: block.id, text: get(`editor.notice.${key}`, { view: this._viewLabel(view) }) })));
+        const checked = hints.map((hint) => {
+            const text = describeHint(hint);
+            return { blockId: hint.blockId, text: `${text.title} — ${text.why} ${text.better}` };
+        });
+        return [...local, ...checked];
+    }
+
+    /** The accessibility hints of this view (after each save): they mark their blocks. Never in the way of editing. */
+    async _loadHints() {
+        const { page, view } = this.state;
+        try {
+            const hints = await loadPageHints(page.id, view);
+            if (view === this.state.view) {
+                this._set({ hints });
+                this.frameEditor?.markNotices(this._notices());
+            }
+        } catch {
+            // without hints the editor works as before
+        }
     }
 
     /**
@@ -721,6 +750,18 @@ class EditorPage extends BaseElement {
         if (this.state.status === 'error') {
             return;
         }
+        // accessibility hints first — only hints: publishing anyway stays possible
+        const groups = await this._hintsBeforePublishing();
+        if (groups.length > 0) {
+            const choice = await publishCheckDialog(groups);
+            if (choice === null) {
+                return;
+            }
+            if (choice !== 'publish') {
+                await this._showBlock(choice.view, choice.hint.blockId);
+                return;
+            }
+        }
         try {
             const published = await publishPage(this.state.page.id);
             // publishing changed the page on the server: its version too — the next save must send the new one
@@ -743,6 +784,29 @@ class EditorPage extends BaseElement {
             });
         } catch (err) {
             this._set({ error: errorText(err), message: null });
+        }
+    }
+
+    /** The hints of every view of the page that goes online; none if the check is not reachable — it never blocks. */
+    async _hintsBeforePublishing() {
+        const { page, site } = this.state;
+        const views = pageViews(page, site).filter(view => page.translations[view]);
+        try {
+            const found = await Promise.all(views.map(view => loadPageHints(page.id, view)));
+            return views.map((view, index) => ({ view, hints: found[index] })).filter(group => group.hints.length > 0);
+        } catch {
+            return [];
+        }
+    }
+
+    /** A block in a view, selected with its settings beside it — from a hint of the dialog or the overview. */
+    async _showBlock(view, blockId) {
+        if (view !== this.state.view) {
+            await this._switchView(view);
+        }
+        if (this.state.page.content.blocks.some(block => block.id === blockId)) {
+            this._set({ panel: 'block', selectedId: blockId });
+            this.frameEditor?.scrollTo(blockId);
         }
     }
 
@@ -808,8 +872,7 @@ class EditorPage extends BaseElement {
         const entryLists = new Set(inside('[data-cayu-entry-add]').map(element => element.dataset.cayuEntryAdd));
         return {
             block, schema: schemas[block.type], view, inlinePaths, itemLists, entryLists, forms: this.state.forms, media: this.state.media,
-            notices: [...this._notices(), ...(this.frameEditor?.headingNotices() ?? [])]
-                .filter(notice => notice.blockId === block.id).map(notice => notice.text),
+            notices: this._notices().filter(notice => notice.blockId === block.id).map(notice => notice.text),
             onChooseImage: (path) => this._chooseImage(block, path),
             onChooseLink: (current, removable) => this._linkTarget(current, removable),
             pages: this.state.pages,

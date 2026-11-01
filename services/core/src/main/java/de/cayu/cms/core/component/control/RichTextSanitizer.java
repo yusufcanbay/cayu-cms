@@ -25,6 +25,8 @@ public final class RichTextSanitizer {
     private static final Pattern TAG = Pattern.compile("</?(p|br|strong|em|b|i|ul|ol|li|a|h[1-6])\\b[^>]*>", Pattern.CASE_INSENSITIVE);
     /** A heading tag as the policy writes it — without attributes. */
     private static final Pattern HEADING = Pattern.compile("<(/?)h[1-6]>");
+    /** An empty paragraph — pressed Enter for space; a screen reader says "empty" for each. */
+    private static final Pattern EMPTY_PARAGRAPH = Pattern.compile("<p>(?:\\s|&nbsp;|&#160;|\u00a0|<br\\s*/?>)*</p>");
 
     private RichTextSanitizer() {
     }
@@ -38,7 +40,8 @@ public final class RichTextSanitizer {
     public static String sanitize(final String html, final boolean headings) {
         final String clean = POLICY.sanitize(html);
         final String tag = headings ? "h3" : "p";
-        return HEADING.matcher(clean).replaceAll("<$1" + tag + ">");
+        final String withHeadings = HEADING.matcher(clean).replaceAll("<$1" + tag + ">");
+        return EMPTY_PARAGRAPH.matcher(withHeadings).replaceAll("");
     }
 
     /**

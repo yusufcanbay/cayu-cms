@@ -50,6 +50,19 @@ public class SiteGenerator {
         return this.onWorker(loaded, this::renderPreview);
     }
 
+    /** HTML of a page draft for the accessibility check (blocks marked, links as on the website); null if none. */
+    public Uni<String> forCheck(final UUID pageId, final String view) {
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);
+        return this.onWorker(loaded, this::renderForCheck);
+    }
+
+    private String renderForCheck(final SiteModelLoader.Preview preview) {
+        if (preview == null) {
+            return null;
+        }
+        return this.siteRenderer.renderForCheck(preview.model(), preview.page());
+    }
+
     /** HTML of an earlier revision of a page, shown read-only in the editor; null if it has no such view. */
     public Uni<String> revisionPreview(final UUID pageId, final UUID revisionId, final String view) {
         final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadRevisionPreview(pageId, revisionId, view);

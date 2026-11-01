@@ -1,0 +1,30 @@
+import { html } from '../../../libs/lit-html.js';
+import { get } from '../../../App.js';
+import { describeHint } from '../control/AccessibilityControl.js';
+
+/**
+ * Hints as a list: what, why it matters, what is better — and a way to the place. show(hint) gives the button or link
+ * that leads there (the dialog closes and the editor selects the block; the overview opens the editor).
+ */
+export function hintList(hints, show) {
+    return html`
+        <ul class="cayu-hints">
+            ${hints.map((hint) => {
+                const text = describeHint(hint);
+                return html`
+                    <li class="cayu-hints__item">
+                        <div class="cayu-hints__text">
+                            <p class="cayu-hints__title">${text.title}</p>
+                            <p class="cayu-hints__why">${text.why} ${text.better}</p>
+                        </div>
+                        ${show(hint)}
+                    </li>`;
+            })}
+        </ul>`;
+}
+
+/** "DE", "DE Leichte Sprache" — the view a hint is about. */
+export function viewName(view) {
+    const [language] = view.split('-');
+    return view.endsWith('-x-easy') ? `${language.toUpperCase()} ${get('views.easy')}` : language.toUpperCase();
+}

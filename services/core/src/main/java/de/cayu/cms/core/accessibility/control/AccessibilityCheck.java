@@ -1,0 +1,256 @@
+package de.cayu.cms.core.accessibility.control;
+
+import de.cayu.cms.core.common.Languages;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Checks the content of one page as the website shows it — what an editor can get wrong; the themes and components
+ * are accessible by themselves (tested with axe-core). Works on the page rendered with the blocks marked
+ * ({@code data-cayu-block}, {@code data-cayu-field}), so every hint names its block and field. Only hints: nothing
+ * here stops a page from going online.
+ */
+public final class AccessibilityCheck {
+
+    /** Link texts that do not say where they lead, per language (also with "!" or "…" — those are cut off). */
+    private static final Set<String> VAGUE_LINKS = Set.of(
+            "hier", "hier klicken", "klicken sie hier", "bitte hier klicken", "mehr", "mehr dazu", "mehr infos", "weiter",
+            "weiterlesen", "link", "dieser link", "details", "klick", "info",
+            "here", "click here", "more", "read more", "more info", "this link", "continue",
+            "burada", "buraya tıklayın", "daha fazla", "devamını oku",
+            "ici", "cliquez ici", "plus", "en savoir plus", "lire la suite",
+            "aquí", "haga clic aquí", "más", "leer más",
+            "qui", "clicca qui", "di più", "leggi tutto",
+            "tutaj", "kliknij tutaj", "więcej", "czytaj dalej");
+    /** Image descriptions that describe nothing. */
+    private static final Set<String> EMPTY_ALTS = Set.of("bild", "foto", "image", "photo", "picture", "grafik", "abbildung",
+            "unbenannt", "untitled", "img", "pic", "bild 1", "foto 1", "resim", "fotoğraf", "imagen", "immagine", "zdjęcie");
+    private static final Pattern FILE_NAME = Pattern.compile("^[\\w .()-]+\\.(jpe?g|png|webp|gif|heic|tiff?)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CAMERA_NAME = Pattern.compile("^(img|dsc|dscn|dcim|pxl|photo|image|whatsapp image)[-_ ]?\\d[\\w -]*$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern ADDRESS = Pattern.compile("^(https?://|www\\.)\\S+$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TRAILING = Pattern.compile("[\\s.:!?…»›→>]+$");
+    private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
+    private static final Pattern WORD_SPLIT = Pattern.compile("[\\s/]+");
+    private static final List<String> TEXT_TAGS = List.of("p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
+            "dt", "dd", "summary");
+    private static final String TEXTS = String.join(", ", TEXT_TAGS);
+    private static final String TEXTS_IN_BLOCKS = String.join(", ", TEXT_TAGS.stream().map(tag -> "[data-cayu-block] " + tag).toList());
+    /** Leichte Sprache: short sentences, short words (long ones split with a hyphen or a middle dot). */
+    static final int EASY_SENTENCE_WORDS = 15;
+    static final int EASY_WORD_LETTERS = 20;
+    /** More words than this in capitals in a row are shouted text; up to it, abbreviations. */
+    static final int CAPITAL_WORDS = 3;
+    /** A bold paragraph up to this many letters, without a full stop, looks like a heading. */
+    static final int BOLD_HEADING_LENGTH = 80;
+    private static final int SHOWN_LENGTH = 60;
+
+    private final String view;
+    /** Each hint with the place of its element in the page, to give them in the order of the page. */
+    private final List<Map.Entry<Integer, AccessibilityHint>> hints = new ArrayList<>();
+    private final Set<String> seen = new LinkedHashSet<>();
+    private final Map<Element, Integer> places = new IdentityHashMap<>();
+
+    private AccessibilityCheck(final String view) {
+        this.view = view;
+    }
+
+    /** The hints for one page in one view, in the order of the page. */
+    public static List<AccessibilityHint> of(final String html, final String view) {
+        final AccessibilityCheck check = new AccessibilityCheck(view);
+        final Document page = Jsoup.parse(html);
+        final Element main = page.selectFirst("main");
+        if (main == null) {
+            return List.of();
+        }
+        for (final Element element : main.getAllElements()) {
+            check.places.put(element, check.places.size());
+        }
+        check.images(main);
+        check.links(main);
+        check.headings(main);
+        check.videos(main);
+        check.texts(main);
+        return check.hints.stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
+    }
+
+    /** An image description that is a file name or just "Bild". */
+    private void images(final Element main) {
+        for (final Element image : main.select("[data-cayu-block] img[alt]")) {
+            final String alt = image.attr("alt").strip();
+            final String lower = alt.toLowerCase(Locale.ROOT);
+            final boolean says = !EMPTY_ALTS.contains(lower) && !FILE_NAME.matcher(alt).matches() && !CAMERA_NAME.matcher(alt).matches();
+            if (!alt.isEmpty() && !says) {
+                this.add("altMeaningless", image, alt, Map.of());
+            }
+        }
+    }
+
+    /** Link texts that say nothing, addresses as text, the same text for different targets, documents as PDF. */
+    private void links(final Element main) {
+        final Map<String, Set<String>> targets = new HashMap<>();
+        final Map<String, Element> first = new LinkedHashMap<>();
+        for (final Element link : main.select("[data-cayu-block] a[href]")) {
+            final String name = this.nameOf(link);
+            final String key = TRAILING.matcher(name.toLowerCase(Locale.ROOT)).replaceAll("");
+            final String href = link.attr("href").strip();
+            final String path = href.toLowerCase(Locale.ROOT).replaceAll("[?#].*$", "");
+            if (key.isEmpty()) {
+                continue;
+            }
+            if (VAGUE_LINKS.contains(key)) {
+                this.add("linkVague", link, name, Map.of());
+            } else if (ADDRESS.matcher(name).matches()) {
+                this.add("linkAddress", link, name, Map.of());
+            }
+            if (path.endsWith(".pdf")) {
+                this.add("linkPdf", link, name, Map.of());
+            }
+            targets.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(href);
+            first.putIfAbsent(key, link);
+        }
+        // a vague text is told already; the same words for different targets are a problem of their own
+        first.forEach((key, link) -> {
+            final int count = targets.get(key).size();
+            if (count > 1 && !VAGUE_LINKS.contains(key)) {
+                final String name = this.nameOf(link);
+                this.add("linkSameText", link, name, Map.of("count", String.valueOf(count)));
+            }
+        });
+    }
+
+    /** What a screen reader says for the link: its label, else its text, else the description of its image. */
+    private String nameOf(final Element link) {
+        final String label = link.attr("aria-label").strip();
+        if (!label.isEmpty()) {
+            return label;
+        }
+        final String text = link.text().strip();
+        if (!text.isEmpty()) {
+            return text;
+        }
+        final Element image = link.selectFirst("img[alt]");
+        return image == null ? "" : image.attr("alt").strip();
+    }
+
+    /** A heading that skips a level (h2 → h4): the outline a screen reader offers has a gap. */
+    private void headings(final Element main) {
+        int previous = 1;
+        for (final Element heading : main.select("h1, h2, h3, h4, h5, h6")) {
+            if (heading.text().isBlank()) {
+                continue;
+            }
+            final int level = heading.normalName().charAt(1) - '0';
+            if (level > previous + 1) {
+                final Map<String, String> levels = Map.of("from", String.valueOf(previous), "to", String.valueOf(level));
+                this.add("headingJump", heading, heading.text(), levels);
+            }
+            previous = level;
+        }
+    }
+
+    private void videos(final Element main) {
+        for (final Element video : main.select("[data-cayu-block] video")) {
+            if (video.select("track[kind=captions], track[kind=subtitles]").isEmpty()) {
+                this.add("videoWithoutCaptions", video, "", Map.of());
+            }
+        }
+    }
+
+    /** Shouted text, bold paragraphs that are meant as headings, and — in easy language — long sentences and words. */
+    private void texts(final Element main) {
+        final boolean easy = Languages.isEasy(this.view);
+        for (final Element element : main.select(TEXTS_IN_BLOCKS)) {
+            // a list item or quote holding paragraphs: those are checked themselves
+            final boolean holdsTexts = element.select(TEXTS).stream().anyMatch(inner -> inner != element);
+            if (holdsTexts) {
+                continue;
+            }
+            final String text = element.text().strip();
+            if (text.isEmpty()) {
+                continue;
+            }
+            if (this.isShouted(text)) {
+                this.add("capitals", element, text, Map.of());
+            }
+            if (this.isBoldHeading(element, text)) {
+                this.add("boldParagraph", element, text, Map.of());
+            }
+            if (easy) {
+                this.easyLanguage(element, text);
+            }
+        }
+    }
+
+    /** More than {@link #CAPITAL_WORDS} words in capitals in a row (abbreviations like "AOK" or "HNO" are fine). */
+    private boolean isShouted(final String text) {
+        int inRow = 0;
+        for (final String word : WORD_SPLIT.split(text)) {
+            final String letters = word.replaceAll("[^\\p{L}]", "");
+            if (letters.length() >= 2 && letters.equals(letters.toUpperCase(Locale.ROOT)) && !letters.equals(letters.toLowerCase(Locale.ROOT))) {
+                inRow++;
+                if (inRow > CAPITAL_WORDS) {
+                    return true;
+                }
+            } else if (!letters.isEmpty()) {
+                inRow = 0;
+            }
+        }
+        return false;
+    }
+
+    /** A short paragraph of formatted text that is bold as a whole and ends without a full stop. */
+    private boolean isBoldHeading(final Element element, final String text) {
+        if (!"p".equals(element.normalName()) || element.closest(".cayu-text") == null || text.length() > BOLD_HEADING_LENGTH
+                || text.endsWith(".") || element.children().size() != 1) {
+            return false;
+        }
+        final Element only = element.child(0);
+        return ("strong".equals(only.normalName()) || "b".equals(only.normalName())) && only.text().strip().equals(text);
+    }
+
+    private void easyLanguage(final Element element, final String text) {
+        for (final String sentence : SENTENCE_END.split(text)) {
+            final String[] words = WORD_SPLIT.split(sentence.strip());
+            if (words.length > EASY_SENTENCE_WORDS) {
+                final Map<String, String> counts = Map.of("words", String.valueOf(words.length), "max", String.valueOf(EASY_SENTENCE_WORDS));
+                this.add("easySentenceLong", element, sentence, counts);
+            }
+            for (final String word : words) {
+                final String letters = word.replaceAll("[^\\p{L}·-]", "");
+                final boolean split = letters.contains("-") || letters.contains("·");
+                if (!split && letters.length() > EASY_WORD_LETTERS) {
+                    this.add("easyWordLong", element, letters, Map.of("max", String.valueOf(EASY_WORD_LETTERS)));
+                }
+            }
+        }
+    }
+
+    /** One hint per rule, block and text — the same link twice in one block is told once. */
+    private void add(final String rule, final Element element, final String text, final Map<String, String> values) {
+        final Element block = element.closest("[data-cayu-block]");
+        if (block == null) {
+            return;
+        }
+        final String blockId = block.attr("data-cayu-block");
+        final Element field = element.closest("[data-cayu-field]");
+        final String shown = text.length() > SHOWN_LENGTH ? text.substring(0, SHOWN_LENGTH - 1).strip() + "…" : text;
+        if (this.seen.add(rule + "\n" + blockId + "\n" + shown)) {
+            final String fieldName = field == null ? null : field.attr("data-cayu-field");
+            final AccessibilityHint hint = new AccessibilityHint(rule, blockId, fieldName, shown, values);
+            this.hints.add(Map.entry(this.places.getOrDefault(element, 0), hint));
+        }
+    }
+}
