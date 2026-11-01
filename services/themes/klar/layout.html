@@ -86,7 +86,7 @@
       </div>
     </nav>
 {/if}
-{#if languageLinks || easyHref || normalHref || searchHref}
+{#if languageLinks || easyHref || normalHref || searchHref || signHref}
     <div class="cayu-header__tools">
 {#if searchHref}
       <a class="cayu-search-link" href="{searchHref}"{#if searchHref == currentPath} aria-current="page"{/if}><svg class="cayu-search-link__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>{site:search}</a>
@@ -96,6 +96,9 @@
 {/if}
 {#if normalHref}
       <a class="cayu-easy-link" href="{normalHref}">{site:normalLanguage}</a>
+{/if}
+{#if signHref}
+      <a class="cayu-easy-link cayu-sign-link" href="{signHref}"{#if signHref == currentPath} aria-current="page"{/if}><svg class="cayu-sign-link__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13v-7.5a1.5 1.5 0 0 1 3 0v6.5"/><path d="M11 5.5v-2a1.5 1.5 0 1 1 3 0v8.5"/><path d="M14 5.5a1.5 1.5 0 0 1 3 0v6.5"/><path d="M17 7.5a1.5 1.5 0 0 1 3 0v8.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/></svg>{site:signLanguage}</a>
 {/if}
 {#if languageLinks}
 {! the languages as a menu below a button — popover or <details> like the menu button, without JavaScript !}

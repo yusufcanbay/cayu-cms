@@ -41,6 +41,8 @@ public class SiteSettingsService {
 
     public static final String SITE = "site";
     public static final String HOME_PAGE = "homePage";
+    /** The page in German Sign Language (§ 4 BITV 2.0), linked in the header of every page. */
+    public static final String SIGN_LANGUAGE = "signLanguage";
     public static final String DESIGN = "design";
     private static final String FALLBACK_LANGUAGE = "de";
     private static final String FALLBACK_NAME = "CaYu CMS";

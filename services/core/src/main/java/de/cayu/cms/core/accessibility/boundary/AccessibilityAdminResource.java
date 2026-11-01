@@ -2,6 +2,7 @@ package de.cayu.cms.core.accessibility.boundary;
 
 import de.cayu.cms.core.accessibility.control.AccessibilityHint;
 import de.cayu.cms.core.accessibility.control.AccessibilityService;
+import de.cayu.cms.core.accessibility.control.SignLanguageService;
 import de.cayu.cms.core.accessibility.control.StatementService;
 import de.cayu.cms.core.auth.entity.Role;
 import io.smallrye.mutiny.Uni;
@@ -12,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -33,6 +35,9 @@ public class AccessibilityAdminResource {
 
     @Inject
     StatementService statementService;
+
+    @Inject
+    SignLanguageService signLanguageService;
 
     @GET
     public Uni<List<PageHintsDto>> getForSite() {
@@ -68,5 +73,21 @@ public class AccessibilityAdminResource {
     @RolesAllowed(Role.ADMIN_NAME)
     public Uni<Void> deleteStatement() {
         return this.statementService.forget();
+    }
+
+    /** The page in German Sign Language, if one was made. */
+    @GET
+    @Path("/sign-language")
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<SignLanguageDto> getSignLanguage() {
+        return this.signLanguageService.pageId().map(SignLanguageDto::new);
+    }
+
+    /** Makes the page in German Sign Language from its template (a draft — online once its video is there). */
+    @POST
+    @Path("/sign-language")
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<SignLanguageDto> makeSignLanguage() {
+        return this.signLanguageService.make().map(SignLanguageDto::new);
     }
 }

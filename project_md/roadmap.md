@@ -94,9 +94,11 @@ Stand: 2026-10-24
 - [x] Website-Vorlage als ZIP herunterladen und in einem anderen CaYu hochladen (Format-Version, geprüft wie Eingabe/Upload); WordPress-Import auf derselben Seite
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
-- [ ] Gebärdensprache (DGS) auf der Startseite — Pflicht für öffentliche Stellen (Gemeinden, Behörden; BITV 2.0 /
+- [x] Gebärdensprache (DGS) auf der Startseite — Pflicht für öffentliche Stellen (Gemeinden, Behörden; BITV 2.0 /
       Landesrecht, in Berlin BIKTG — Schulen/Kitas dort weitgehend ausgenommen, außer „wesentlichen Informationen“): z. B. Komponente „Video in Gebärdensprache“ mit Link im Kopf wie „Leichte Sprache“;
       Inhalt laut BITV: worum es auf der Website geht, wie man sich zurechtfindet, wo die Erklärung zur Barrierefreiheit steht
+      → umgesetzt 02.11.2026: Seitenvorlage „Deutsche Gebärdensprache“ (offline bis Video da), Link „Gebärdensprache“ im
+        Kopf jeder Seite und oben in der Erklärung zur Barrierefreiheit; offizielles DGS-Logo noch offen (Nutzungsrechte klären)
 - [ ] Seite „Technische Prüfung“ (Admins, unter Barrierefreiheit): axe-core im Browser der Person über alle Seiten
       und Sprachen der Website, wie sie online sind — Bericht zum Herunterladen (Datum, Werkzeug, Seiten, Ergebnis),
       als Nachweis für Behörden bzw. Anlage zur Erklärung zur Barrierefreiheit; keine Prüfung beim Veröffentlichen

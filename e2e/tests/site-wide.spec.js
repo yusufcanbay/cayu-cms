@@ -5,7 +5,8 @@
  */
 import { test, expect } from '@playwright/test';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 import { violations } from '../support/axe.js';
@@ -797,6 +798,45 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
             await saveStatement(before);
         } else {
             await deleteStatement();
+        }
+    }
+});
+
+test('pageInSignLanguageIsMadeFromTheOverviewAndLinkedInTheHeaderOnceOnline', async ({ page, request }) => {
+    let made = null;
+    let video = null;
+    try {
+        await page.goto('/admin/accessibility');
+        const section = page.getByRole('region', { name: 'Deutsche Gebärdensprache' });
+        await section.getByRole('button', { name: 'Seite für Gebärdensprache anlegen' }).click();
+        await expect(section.getByRole('status')).toContainText('Die Seite ist angelegt.');
+        expect(await violations(page)).toEqual([]);
+        await section.getByRole('link', { name: 'Seite öffnen' }).click();
+        made = page.url().split('/admin/pages/')[1];
+        // the template: a video still to be added — no link anywhere yet
+        await expect(page.frameLocator('.cayu-editor__frame').locator('[data-cayu-block="dgs"]')).toBeVisible();
+        expect(await (await request.get('/')).text()).not.toContain('cayu-sign-link');
+
+        // with its video it goes online: every page links it in the header
+        video = await uploadMedia(`${uniqueSlug('e2e-dgs')}.mp4`, phoneMp4(), {}, 'video/mp4');
+        const current = await loadPage(made);
+        const blocks = current.content.blocks.filter(block => block.id !== 'hint')
+            .map(block => block.type === 'video' ? { ...block, data: { ...block.data, video: video.id } } : block);
+        await savePage(made, { translations: current.translations, content: { blocks }, version: current.version });
+        await publishPage(made);
+        await page.goto('/');
+        const link = page.getByRole('link', { name: 'Gebärdensprache' });
+        await expect(link).toHaveAttribute('href', '/gebaerdensprache/');
+        expect(await violations(page)).toEqual([]);
+        await link.click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Deutsche Gebärdensprache' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Gebärdensprache' })).toHaveAttribute('aria-current', 'page');
+    } finally {
+        if (made) {
+            await deletePage(made);
+        }
+        if (video) {
+            await deleteMedia(video.id);
         }
     }
 });

@@ -342,6 +342,13 @@ summary:focus-visible {
     text-decoration: none;
 }
 
+/* German Sign Language: a hand before the word, like the magnifier of the search */
+.cayu-sign-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+}
+
 /* Languages: a button with the current language, the others open below it as an M3 menu over the page */
 .cayu-languages__menu {
     position: relative;
@@ -370,6 +377,7 @@ summary:focus-visible {
 
 /* line icons of the header (search, language): drawn in the text colour */
 .cayu-search-link__icon,
+.cayu-sign-link__icon,
 .cayu-languages__icon,
 .cayu-languages__chevron {
     width: 1.25em;

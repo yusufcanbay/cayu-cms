@@ -33,6 +33,10 @@ public interface SiteMessages {
     @Message
     String easyLanguage();
 
+    /** Link in the header to the page in German Sign Language. */
+    @Message
+    String signLanguage();
+
     @Message
     String normalLanguage();
 

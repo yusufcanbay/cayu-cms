@@ -469,6 +469,7 @@ public class SiteRenderer {
                 .data("footerText", model.footerTexts().get(view))
                 .data("footerContact", this.footerContact(model, view))
                 .data("footerHours", this.footerHours(model, view))
+                .data("signHref", this.signLanguageHref(model, view))
                 // what a page sets; the callers only override what they have (a later data() wins)
                 .data("notice", null)
                 .data("postDate", null)
@@ -485,6 +486,15 @@ public class SiteRenderer {
                 .data("blocks", List.of());
         instance.setLocale(Locale.forLanguageTag(language));
         return instance;
+    }
+
+    /** The page in German Sign Language, once it is online (in any view — it is the same video for every language). */
+    private String signLanguageHref(final SiteModel model, final String view) {
+        if (model.signLanguagePageId() == null) {
+            return null;
+        }
+        final PageView page = this.pageIn(model, model.signLanguagePageId(), view);
+        return page == null ? null : page.path();
     }
 
     /**

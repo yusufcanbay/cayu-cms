@@ -1,0 +1,34 @@
+{
+  "blocks": [
+    {
+      "type": "text",
+      "id": "hint",
+      "data": {
+        "text": {
+          "de": "<p>[[Hier gehört ein Video in Deutscher Gebärdensprache (DGS) hin. Für öffentliche Stellen verlangt § 4 BITV 2.0 auf der Startseite in DGS: worum es auf der Website geht, wie man sich zurechtfindet, was das Wesentliche der Erklärung zur Barrierefreiheit ist und wo es weitere Inhalte in DGS und Leichter Sprache gibt. Solche Videos machen Gebärdensprachdolmetscherinnen und -dolmetscher. Fügen Sie das Video unten ein und löschen Sie danach diesen Hinweis (Papierkorb in der Werkzeugleiste).]]</p>",
+          "en": "<p>[[A video in German Sign Language (DGS) belongs here. For public bodies, § 4 BITV 2.0 asks for this on the home page in DGS: what the website is about, how to find one's way, the essentials of the accessibility statement and where there is more in DGS and easy language. Such videos are made by sign language interpreters. Add the video below and delete this note afterwards (bin in the toolbar).]]</p>"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "id": "intro",
+      "data": {
+        "text": {
+          "de": "<p>Auf dieser Seite erklären wir unsere Website in Deutscher Gebärdensprache: worum es geht, wie Sie sich zurechtfinden und was in unserer Erklärung zur Barrierefreiheit steht.</p>",
+          "en": "<p>On this page we explain our website in German Sign Language: what it is about, how to find your way and what our accessibility statement says.</p>"
+        }
+      }
+    },
+    {
+      "type": "video",
+      "id": "dgs",
+      "data": {
+        "title": {
+          "de": "Unsere Website in Deutscher Gebärdensprache",
+          "en": "Our website in German Sign Language"
+        }
+      }
+    }
+  ]
+}

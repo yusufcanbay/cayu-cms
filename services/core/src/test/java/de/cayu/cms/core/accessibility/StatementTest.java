@@ -97,6 +97,10 @@ class StatementTest {
                 .map(block -> ((Map<?, ?>) block.get("data")).get("form").toString()).orElseThrow();
         given().when().get("/api/admin/forms/" + formId).then().statusCode(200)
                 .body("name", is("Barriere melden")).body("recipientEmail", is("barriere@schule.example"));
+        // one form, not one per step of making the page
+        final List<String> reporting = given().when().get("/api/admin/forms").then().extract()
+                .path("findAll { it.recipientEmail == 'barriere@schule.example' }.id");
+        assertThat(reporting).containsExactly(formId);
 
         // brought up to date: the same page and form, the first date stays
         statement.put("jurisdiction", "FEDERAL");

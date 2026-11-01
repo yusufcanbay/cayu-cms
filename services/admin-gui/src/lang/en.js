@@ -157,6 +157,14 @@ export default {
         dialogIntro: '{{count}} accessibility hints. You can publish anyway — it is better for everyone to fix them first.',
         back:      'Back to the page',
         publishAnyway: 'Publish anyway',
+        signLanguage: {
+            title:   'German Sign Language',
+            intro:   'Public bodies have to offer information in German Sign Language (DGS) on the home page: what the website is about, how to find one’s way and what the accessibility statement says (§ 4 BITV 2.0). CaYu makes a page for it – the video is made by sign language interpreters.',
+            online:  'Once the page is published with its video, the link “German Sign Language” is at the top of every page and at the start of the accessibility statement.',
+            make:    'Make the page for sign language',
+            made:    'The page is made.',
+            open:    'Open the page',
+        },
         statement: {
             title:        'Accessibility statement',
             intro:        'Public bodies – for example schools, municipalities and authorities – have to publish it and check it every year. CaYu fills in what it knows, you add the rest. The page is made as a draft: you check it and publish it yourself.',
@@ -278,6 +286,7 @@ export default {
             imprint:       { name: 'Legal notice', description: 'Example of the information according to § 5 DDG with placeholders [[…]] — the page only goes online once all are filled in. No legal advice, you are responsible.' },
             privacy:       { name: 'Privacy policy', description: 'Example matching what CaYu CMS processes (no cookies, no tracking), with placeholders [[…]]. No legal advice, you are responsible.' },
             accessibility: { name: 'Accessibility statement', description: 'Following BITV 2.0 / BFSG, with a contact for reporting barriers and placeholders [[…]]. No legal advice.' },
+            signlanguage: { name: 'German Sign Language', description: 'A place for a video in DGS, as § 4 BITV 2.0 asks of public bodies – linked in the header of every page once it is online.' },
         },
         new: {
             button:       'New page',

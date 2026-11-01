@@ -1,5 +1,5 @@
 import { get } from '../../../App.js';
-import { get as apiGet, put as apiPut } from '../../../shared/services/Action.js';
+import { get as apiGet, post as apiPost, put as apiPut } from '../../../shared/services/Action.js';
 
 export { hintHref, statementDue } from './AccessibilityModel.js';
 
@@ -31,3 +31,10 @@ export const loadStatement = () => apiGet('/api/admin/accessibility/statement').
 
 /** Saves the statement and makes its page as a draft; resolves { statement, automatic }. */
 export const saveStatement = (statement) => apiPut('/api/admin/accessibility/statement', statement).then(response => response.data);
+
+/** The page in German Sign Language: { pageId } (null: none made yet). */
+export const loadSignLanguage = () => apiGet('/api/admin/accessibility/sign-language').then(response => response.data);
+
+/** Makes the page in German Sign Language from its template (or gives the one made before): { pageId }. */
+export const makeSignLanguage = () => apiPost('/api/admin/accessibility/sign-language').then(response => response.data);
+

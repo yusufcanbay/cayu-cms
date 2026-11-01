@@ -29,7 +29,8 @@ public record SiteModel(
         DesignDto design,
         Map<String, FormData> forms,
         Map<String, List<PostLink>> posts,
-        Map<String, String> footerTexts
+        Map<String, String> footerTexts,
+        String signLanguagePageId
 ) {
 
     /** A published post in one view, for lists ("latest posts", blog index); per view sorted newest first. */

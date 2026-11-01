@@ -92,6 +92,9 @@ public class StatementService {
     SiteConfig siteConfig;
 
     @Inject
+    SignLanguageService signLanguageService;
+
+    @Inject
     ObjectMapper objectMapper;
 
     private StatementTexts texts;
@@ -144,20 +147,20 @@ public class StatementService {
         final UUID storedForm = stored == null ? null : this.uuid(stored.path("formId").asText(null));
         final boolean easy = site.easyLanguages().contains(GERMAN);
         final Uni<UUID> formId = this.feedbackForm(storedForm, given.email());
-        return formId.flatMap(form -> this.existingPage(storedPage).flatMap(page -> {
+        return formId.flatMap(form -> this.signLanguageService.pageId().flatMap(sign -> this.existingPage(storedPage).flatMap(page -> {
             final String slug = page == null ? this.texts.text("slug") : page.translations().get(GERMAN).slug();
             final SitePaths paths = new SitePaths(site.defaultLanguage(), view -> SiteTexts.messages(view).easyLanguagePath());
             final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
-            final Content content = new Content(given, barriers, created, today, form, easy, easyPath);
+            final Content content = new Content(given, barriers, created, today, form, easy, easyPath, sign);
             final ObjectNode blocks = this.content(content);
             final Uni<UUID> saved = this.savedPage(page, slug, blocks, easy);
             return saved.call(this::inFooter).call(id -> this.remember(given, created, today, id, form));
-        }));
+        })));
     }
 
     /** What the page is made of — the person's answers and what CaYu found. */
     private record Content(StatementDto given, List<BarrierDto> barriers, LocalDate created, LocalDate reviewed, UUID formId,
-                           boolean easy, String easyPath) {
+                           boolean easy, String easyPath, UUID signPageId) {
     }
 
     /** The barriers the check finds now, one per rule, with the pages they are on (a statement names areas). */
@@ -189,8 +192,12 @@ public class StatementService {
         final List<ObjectNode> blocks = new ArrayList<>();
         // with easy language the full statement is for the normal view, a short one for the easy view
         final String normal = content.easy() ? "normal" : null;
-        if (content.easy()) {
-            blocks.add(this.text("easy-link", this.texts.text("easyLink", Map.of(), Map.of("easyPath", content.easyPath())), normal));
+        // the other forms of the statement first (Berlin template): easy language, German Sign Language
+        final String easyLink = content.easy() ? this.texts.text("easyLink", Map.of(), Map.of("easyPath", content.easyPath())) : "";
+        final String signLink = content.signPageId() == null ? ""
+                : this.texts.text("signLink", Map.of(), Map.of("signPageId", content.signPageId().toString()));
+        if (!easyLink.isEmpty() || !signLink.isEmpty()) {
+            blocks.add(this.text("other-forms", easyLink + signLink, normal));
         }
         final String scopeHeading = given.jurisdiction() == Jurisdiction.VOLUNTARY ? "headings/scopeVoluntary" : "headings/scope";
         blocks.add(this.heading("scope-h", this.texts.text(scopeHeading), 2, normal));

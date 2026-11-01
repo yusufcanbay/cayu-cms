@@ -157,6 +157,14 @@ export default {
         dialogIntro: '{{count}} Hinweise zur Barrierefreiheit. Sie können trotzdem veröffentlichen — besser für alle ist es, sie vorher zu beheben.',
         back:      'Zurück zur Seite',
         publishAnyway: 'Trotzdem veröffentlichen',
+        signLanguage: {
+            title:   'Deutsche Gebärdensprache',
+            intro:   'Öffentliche Stellen müssen auf der Startseite Informationen in Deutscher Gebärdensprache (DGS) anbieten: worum es auf der Website geht, wie man sich zurechtfindet und was in der Erklärung zur Barrierefreiheit steht (§ 4 BITV 2.0). CaYu legt dafür eine Seite an – das Video machen Gebärdensprachdolmetscherinnen und -dolmetscher.',
+            online:  'Sobald die Seite mit ihrem Video veröffentlicht ist, steht der Link „Gebärdensprache“ oben auf jeder Seite und am Anfang der Erklärung zur Barrierefreiheit.',
+            make:    'Seite für Gebärdensprache anlegen',
+            made:    'Die Seite ist angelegt.',
+            open:    'Seite öffnen',
+        },
         statement: {
             title:        'Erklärung zur Barrierefreiheit',
             intro:        'Öffentliche Stellen – zum Beispiel Schulen, Gemeinden und Ämter – müssen sie veröffentlichen und jedes Jahr prüfen. CaYu füllt aus, was es weiß, Sie ergänzen den Rest. Die Seite entsteht als Entwurf: Sie prüfen sie und veröffentlichen sie selbst.',
@@ -293,6 +301,7 @@ export default {
             imprint:       { name: 'Impressum', description: 'Muster für die Angaben nach § 5 DDG mit Platzhaltern [[…]] — erst wenn alle ausgefüllt sind, geht die Seite online. Keine Rechtsberatung, Sie sind selbst verantwortlich.' },
             privacy:       { name: 'Datenschutzerklärung', description: 'Muster, passend zu dem, was CaYu CMS verarbeitet (keine Cookies, kein Tracking), mit Platzhaltern [[…]]. Keine Rechtsberatung, Sie sind selbst verantwortlich.' },
             accessibility: { name: 'Erklärung zur Barrierefreiheit', description: 'Nach BITV 2.0 / BFSG, mit Kontakt zum Melden von Barrieren und Platzhaltern [[…]]. Keine Rechtsberatung.' },
+            signlanguage: { name: 'Deutsche Gebärdensprache', description: 'Platz für ein Video in DGS, wie es § 4 BITV 2.0 für öffentliche Stellen verlangt – erscheint im Kopf jeder Seite, sobald es online ist.' },
         },
     },
     editor: {

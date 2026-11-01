@@ -6,6 +6,7 @@ import { describeHint, hintHref, loadSiteHints } from '../control/AccessibilityC
 import { hintList, viewName } from './HintList.js';
 import { isAdmin } from '../../../shared/session.js';
 import './StatementSection.js';
+import './SignLanguageSection.js';
 
 /**
  * Accessibility of the whole website: the pages whose content has hints, each hint with the way to its place in the
@@ -48,7 +49,7 @@ class AccessibilityPage extends BaseElement {
                 ${!loading && withHints.length > 0 ? html`
                     <p class="cayu-hints__summary" role="status">${get('accessibility.summary', { pages: withHints.length, hints: count })}</p>
                     ${withHints.map(page => this._page(page))}` : ''}
-                ${isAdmin() ? html`<cayu-statement></cayu-statement>` : ''}
+                ${isAdmin() ? html`<cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language>` : ''}
             </div>`;
     }
 

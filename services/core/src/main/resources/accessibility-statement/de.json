@@ -97,5 +97,6 @@
     "barriers": "<p>Diese Dinge sind noch nicht gut:</p><ul>{titles}</ul><p>Wir arbeiten daran.</p>",
     "feedback": "<p>Ist etwas auf unserer Website schwer für Sie? Dann sagen Sie es uns bitte. Sie können uns anrufen: {phone}. Sie können uns eine E-Mail schreiben: {email}. Sie können auch das Formular unten benutzen.</p>",
     "enforcement": "<p>Haben wir Ihnen nicht geantwortet? Oder hat die Antwort nicht geholfen? Dann gibt es eine Stelle, die Ihnen hilft. Mehr dazu steht in der Erklärung in schwerer Sprache.</p>"
-  }
+  },
+  "signLink": "<p><a href=\"page:{signPageId}\">Diese Erklärung in Deutscher Gebärdensprache</a></p>"
 }

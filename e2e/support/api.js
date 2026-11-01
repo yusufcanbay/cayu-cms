@@ -81,6 +81,8 @@ export const saveStatement = (statement) => call('PUT', '/api/admin/accessibilit
 
 export const deleteStatement = () => call('DELETE', '/api/admin/accessibility/statement');
 
+export const savePage = (id, page) => call('PUT', `/api/admin/pages/${id}`, page);
+
 /** A published page with its own small contact form — each test its own, so rate limits never collide. */
 export async function pageWithForm(slugPrefix) {
     const form = await createForm({

@@ -75,7 +75,7 @@ public class SiteModelLoader {
     FormRepository formRepository;
 
     /** The settings the generator needs, loaded together. */
-    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home) {
+    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage) {
     }
 
     public Uni<SiteModel> load(final long sequence) {
@@ -101,7 +101,8 @@ public class SiteModelLoader {
         return this.siteSettingsService.find(SiteSettingsService.SITE)
                 .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.DESIGN)
                         .flatMap(design -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
-                                .map(home -> new Settings(site, design, home))));
+                                .flatMap(home -> this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE)
+                                        .map(sign -> new Settings(site, design, home, sign)))));
     }
 
     /** Site model (published state for menus etc.) plus one page's draft in one view, for the editor preview. */
@@ -215,7 +216,12 @@ public class SiteModelLoader {
                 this.siteSettingsService.toDesign(settings.design()),
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
-                this.postsPerView(views), this.footerTexts(site, languages));
+                this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()));
+    }
+
+    /** The page in German Sign Language, if one was made (it shows in the header once it is online). */
+    private String signLanguagePage(final SiteSetting setting) {
+        return setting == null || setting.getValue() == null ? null : setting.getValue().path("pageId").asText(null);
     }
 
     /** The footer text of each view — the easy-language view falls back to its language. */
