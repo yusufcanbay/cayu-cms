@@ -43,8 +43,8 @@ public class FormService {
 
     @WithTransaction
     public Uni<List<FormDto>> findAll() {
-        final Uni<List<FormTarget>> targets = this.formTargetRepository.find("order by dateCreated, id").list();
-        return targets.flatMap(all -> this.formRepository.find("order by name").list()
+        final Uni<List<FormTarget>> targets = this.formTargetRepository.listOldestFirst();
+        return targets.flatMap(all -> this.formRepository.listByName()
                 .map(forms -> forms.stream().map(form -> this.toDto(form, all)).toList()));
     }
 
@@ -81,9 +81,7 @@ public class FormService {
         final String needle = id.toString();
         return this.find(id)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.inUse"))
-                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
-                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(_ -> this.formRepository.delete("id = ?1", id))
+                .call(_ -> this.formRepository.deleteRow(id))
                 .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, form.getName()))
                 .invoke(_ -> Log.infof("form %s deleted", id))
                 .replaceWithVoid();

@@ -89,7 +89,7 @@ public class FormTargetService {
         final String needle = "\"" + targetId + "\"";
         return this.target(formId, targetId)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.targetInUse"))
-                .call(_ -> this.formTargetRepository.delete("id = ?1", targetId))
+                .call(_ -> this.formTargetRepository.deleteRow(targetId))
                 .call(target -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s deleted", formId, targetId))
                 .replaceWithVoid();

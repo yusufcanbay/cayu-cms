@@ -86,6 +86,8 @@ CaYuCms/
 - Alle sichtbaren Strings über i18n
 - Design: nur Tokens + Bausteine aus `services/design-system/`, keine festen Farben/Schriftgrößen
 - Admin-REST-Endpunkte immer unter `/api/admin/*` mit `@RolesAllowed`, Seiten-URLs der admin-gui unter `/admin/*`
+- Abfragen (HQL, Bedingungen wie `"id in ?1"`, Sortierungen) nur im Repository als benannte Methode — Dienste rufen
+  `findWithUser(id)`, `listByName()` …, nie `find("from …")`; gelöscht wird per `deleteRow(id)` (`common/RowDelete`)
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad
 - Dateiformate, die weitergegeben oder später wieder gelesen werden (Export, Website-Vorlagen), tragen eine eigene
   Format-Version im Code (nicht die Gradle-Version): Format geändert → Version erhöhen + Migrationsschritt dazu

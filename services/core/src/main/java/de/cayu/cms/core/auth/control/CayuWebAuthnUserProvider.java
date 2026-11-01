@@ -37,8 +37,7 @@ public class CayuWebAuthnUserProvider implements WebAuthnUserProvider {
     @Override
     @WithTransaction
     public Uni<WebAuthnCredentialRecord> findByCredentialId(final String credentialId) {
-        return this.credentialRepository.find("from WebAuthnCredential c join fetch c.user where c.credentialId = ?1", credentialId)
-                .firstResult()
+        return this.credentialRepository.findWithUser(credentialId)
                 .onItem().ifNull().failWith(() -> new IllegalArgumentException("unknown credential"))
                 .map(credential -> credential.toRecord(credential.getUser().getId().toString()));
     }

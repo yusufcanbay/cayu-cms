@@ -80,7 +80,7 @@ public class MenuService {
                 .flatMap(_ -> Multi.createFrom().iterable(items)
                         .onItem().transformToUniAndConcatenate(this::pageOf)
                         .collect().asList())
-                .flatMap(pages -> this.menuItemRepository.delete("menu", menu)
+                .flatMap(pages -> this.menuItemRepository.deleteByMenu(menu)
                         .flatMap(_ -> this.menuItemRepository.flush())
                         .flatMap(ignored -> {
                             final List<MenuItem> entities = new ArrayList<>();

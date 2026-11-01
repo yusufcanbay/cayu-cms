@@ -121,7 +121,7 @@ public class SiteLaunch {
                 return Uni.createFrom().item(true);
             }
             // the legal pages were deleted: nothing to wait for any more
-            return this.pageRepository.count("id in ?1", this.ids(setting.getValue())).map(count -> count == 0);
+            return this.pageRepository.countByIds(this.ids(setting.getValue())).map(count -> count == 0);
         }));
     }
 

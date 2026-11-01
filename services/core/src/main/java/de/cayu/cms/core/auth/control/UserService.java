@@ -71,7 +71,7 @@ public class UserService {
     @WithTransaction
     public Uni<List<UserDto>> findAll(final UUID me) {
         return this.appUserRepository.listAll()
-                .flatMap(users -> this.credentialRepository.find("from WebAuthnCredential c join fetch c.user").list()
+                .flatMap(users -> this.credentialRepository.listWithUsers()
                         .map(credentials -> {
                             final Map<UUID, List<WebAuthnCredential>> byUser = credentials.stream()
                                     .collect(Collectors.groupingBy(credential -> credential.getUser().getId()));
@@ -117,9 +117,7 @@ public class UserService {
         }
         return this.find(id)
                 .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
-                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
-                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(_ -> this.appUserRepository.delete("id = ?1", id))
+                .call(_ -> this.appUserRepository.deleteRow(id))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s deleted", id))
                 .replaceWithVoid();
@@ -140,7 +138,7 @@ public class UserService {
      * open invitation do not count. An admin without passkey can always go: that locks nobody out.
      */
     private Uni<Void> requireOtherAdmin(final UUID id) {
-        return this.credentialRepository.count("user.id", id)
+        return this.credentialRepository.countByUser(id)
                 .flatMap(passkeys -> passkeys == 0 ? Uni.createFrom().item(1L) : this.appUserRepository.countOtherAdminsWithPasskey(id))
                 .invoke(admins -> {
                     if (admins == 0) {

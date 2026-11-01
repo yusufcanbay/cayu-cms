@@ -1,7 +1,7 @@
 package de.cayu.cms.core.form.control;
 
+import de.cayu.cms.core.common.RowDelete;
 import de.cayu.cms.core.form.entity.FormTarget;
-import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
-public class FormTargetRepository implements PanacheRepositoryBase<FormTarget, UUID> {
+public class FormTargetRepository implements RowDelete<FormTarget> {
 
     /** The targets of a form, oldest first. */
     public Uni<List<FormTarget>> ofForm(final UUID formId) {
@@ -19,5 +19,10 @@ public class FormTargetRepository implements PanacheRepositoryBase<FormTarget, U
     /** The target — only if it belongs to this form. */
     public Uni<FormTarget> ofForm(final UUID formId, final UUID targetId) {
         return this.find("id = ?1 and formId = ?2", targetId, formId).firstResult();
+    }
+
+    /** The targets of all forms, oldest first. */
+    public Uni<List<FormTarget>> listOldestFirst() {
+        return this.find("order by dateCreated, id").list();
     }
 }

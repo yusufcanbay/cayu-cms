@@ -5,7 +5,6 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEvent;
 import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
-import de.cayu.cms.core.auth.entity.AppUser;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -54,9 +53,7 @@ public class AuditService {
                 .flatMap(events -> {
                     final Set<UUID> ids = events.stream().map(AuditEvent::getUserId).filter(Objects::nonNull)
                             .collect(Collectors.toSet());
-                    final Uni<Map<UUID, String>> names = ids.isEmpty() ? Uni.createFrom().item(Map.of())
-                            : this.appUserRepository.list("id in ?1", ids)
-                                    .map(users -> users.stream().collect(Collectors.toMap(AppUser::getId, AppUser::getName)));
+                    final Uni<Map<UUID, String>> names = this.appUserRepository.namesById(ids);
                     return names.map(byId -> events.stream().map(event -> new AuditEventDto(event.getId(), event.getAction(),
                             event.getEntityType(), event.getEntityId(), event.getLabel(), event.getUserId(),
                             event.getUserId() == null ? null : byId.get(event.getUserId()), event.getOccurredAt())).toList());

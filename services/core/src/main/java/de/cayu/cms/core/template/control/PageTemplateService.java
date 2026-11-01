@@ -1,7 +1,6 @@
 package de.cayu.cms.core.template.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
@@ -88,9 +87,7 @@ public class PageTemplateService {
     public Uni<Void> delete(final UUID id) {
         return this.pageTemplateRepository.findById(id)
                 .onItem().ifNull().failWith(NotFoundException::new)
-                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
-                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(_ -> this.pageTemplateRepository.delete("id = ?1", id))
+                .call(_ -> this.pageTemplateRepository.deleteRow(id))
                 .call(template -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, template.getName()))
                 .replaceWithVoid();
     }

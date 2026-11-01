@@ -1,17 +1,17 @@
 package de.cayu.cms.core.media.control;
 
-import de.cayu.cms.core.media.entity.Media;
 import com.fasterxml.jackson.databind.JsonNode;
-import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
+import de.cayu.cms.core.common.RowDelete;
+import de.cayu.cms.core.media.entity.Media;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @ApplicationScoped
-public class MediaRepository implements PanacheRepositoryBase<Media, UUID> {
+public class MediaRepository implements RowDelete<Media> {
 
     /** Alt texts per medium id ({@code {"de": "…"}}) — for the check that every image is described. */
     public Uni<Map<String, JsonNode>> altTexts() {
@@ -20,5 +20,9 @@ public class MediaRepository implements PanacheRepositoryBase<Media, UUID> {
             media.forEach(medium -> result.put(medium.getId().toString(), medium.getAltTexts()));
             return result;
         });
+    }
+
+    public Uni<List<Media>> listNewestFirst() {
+        return this.find("order by id desc").list();
     }
 }

@@ -152,8 +152,7 @@ public class SiteTemplateExport {
         return this.siteSettingsService.getSite()
                 .flatMap(site -> this.siteSettingsService.getDesign()
                         .flatMap(design -> this.siteSettingsService.getHomePage()
-                                .flatMap(home -> this.pageRepository.find(
-                                                "select distinct p from Page p left join fetch p.translations order by p.dateCreated, p.id").list()
+                                .flatMap(home -> this.pageRepository.findAllOldestFirst()
                                         .flatMap(pages -> this.menuService.find(Menu.MAIN)
                                                 .flatMap(main -> this.menuService.find(Menu.FOOTER)
                                                         .flatMap(footer -> this.formService.findAll()

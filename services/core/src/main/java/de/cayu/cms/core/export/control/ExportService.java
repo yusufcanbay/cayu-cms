@@ -108,7 +108,7 @@ public class ExportService {
 
     private Uni<Data> load() {
         return Panache.withSession(() -> this.pageRepository.findAllSorted(null)
-                .flatMap(pages -> this.menuItemRepository.find("from MenuItem m left join fetch m.page order by m.menu, m.position").list()
+                .flatMap(pages -> this.menuItemRepository.listWithPages()
                         .flatMap(menuItems -> this.formRepository.listAll()
                                 .flatMap(forms -> this.siteSettingRepository.listAll()
                                         .flatMap(settings -> this.pageTemplateRepository.listAll()

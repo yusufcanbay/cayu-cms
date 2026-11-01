@@ -7,7 +7,6 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
-import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
@@ -286,9 +285,8 @@ public class PageService {
     public Uni<Void> delete(final UUID id) {
         return this.findPage(id)
                 .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, label)))
-                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
-                // requests delete at the same time (HR000069); translations and revisions go by ON DELETE in the database
-                .call(_ -> this.pageRepository.delete("id = ?1", id))
+                // translations and revisions go along (ON DELETE in the database)
+                .call(_ -> this.pageRepository.deleteRow(id))
                 .invoke(_ -> Log.infof("page %s deleted", id))
                 .replaceWithVoid();
     }
@@ -355,11 +353,7 @@ public class PageService {
     private Uni<Map<UUID, String>> userNames(final List<PageRevision> revisions) {
         final Set<UUID> ids = revisions.stream().map(PageRevision::getUserId).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        if (ids.isEmpty()) {
-            return Uni.createFrom().item(Map.of());
-        }
-        return this.appUserRepository.list("id in ?1", ids)
-                .map(users -> users.stream().collect(Collectors.toMap(AppUser::getId, AppUser::getName)));
+        return this.appUserRepository.namesById(ids);
     }
 
     /**

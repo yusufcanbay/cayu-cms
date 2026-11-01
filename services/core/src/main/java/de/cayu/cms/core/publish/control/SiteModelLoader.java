@@ -87,11 +87,8 @@ public class SiteModelLoader {
      * template has none online before its legal pages), so the menu is there while the website is made.
      */
     private Uni<SiteModel> load(final long sequence, final boolean drafts) {
-        final String query = drafts ? "select distinct p from Page p left join fetch p.translations"
-                : "select distinct p from Page p left join fetch p.translations where p.status = ?1";
-        final Object[] parameters = drafts ? new Object[0] : new Object[]{PageStatus.PUBLISHED};
         return Panache.withSession(() -> this.loadSettings()
-                .flatMap(settings -> this.pageRepository.find(query, parameters).list()
+                .flatMap(settings -> this.pageRepository.findWithTranslations(drafts)
                         .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
                                 .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
                                         .flatMap(footer -> this.mediaRepository.listAll()

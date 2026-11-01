@@ -36,7 +36,7 @@ public class RecoveryService {
         if (trimmed.isEmpty() || trimmed.length() > 100) {
             return Uni.createFrom().failure(new IllegalArgumentException("name required (at most 100 characters)"));
         }
-        return this.appUserRepository.find("role = ?1 and lower(name) = lower(?2)", Role.ADMIN, trimmed).firstResult()
+        return this.appUserRepository.findAdminByName(trimmed)
                 .flatMap(existing -> {
                     if (existing != null) {
                         return this.inviteService.create(existing).map(token -> new Recovery(existing.getName(), token, false));

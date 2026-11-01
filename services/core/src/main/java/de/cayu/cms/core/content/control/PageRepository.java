@@ -1,17 +1,19 @@
 package de.cayu.cms.core.content.control;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.RowDelete;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
-import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
-public class PageRepository implements PanacheRepositoryBase<Page, UUID> {
+public class PageRepository implements RowDelete<Page> {
 
     /** Page whose given language view uses this slug. */
     public Uni<Page> findBySlug(final PageType type, final String language, final String slug) {
@@ -52,5 +54,22 @@ public class PageRepository implements PanacheRepositoryBase<Page, UUID> {
     private static boolean mentions(final Page page, final String needle) {
         return page.getContent().toString().contains(needle)
                 || page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle);
+    }
+
+    /** All pages with their translations, oldest first. */
+    public Uni<List<Page>> findAllOldestFirst() {
+        return this.find("select distinct p from Page p left join fetch p.translations order by p.dateCreated, p.id").list();
+    }
+
+    /** The pages with their translations — only the published ones unless {@code drafts}. */
+    public Uni<List<Page>> findWithTranslations(final boolean drafts) {
+        if (drafts) {
+            return this.find("select distinct p from Page p left join fetch p.translations").list();
+        }
+        return this.find("select distinct p from Page p left join fetch p.translations where p.status = ?1", PageStatus.PUBLISHED).list();
+    }
+
+    public Uni<Long> countByIds(final Collection<UUID> ids) {
+        return this.count("id in ?1", ids);
     }
 }

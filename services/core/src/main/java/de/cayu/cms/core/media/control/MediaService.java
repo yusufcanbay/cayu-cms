@@ -65,7 +65,7 @@ public class MediaService {
 
     @WithTransaction
     public Uni<List<MediaDto>> findAll() {
-        return this.mediaRepository.find("order by id desc").list().map(list -> list.stream().map(this::toDto).toList());
+        return this.mediaRepository.listNewestFirst().map(list -> list.stream().map(this::toDto).toList());
     }
 
     @WithTransaction
@@ -179,9 +179,7 @@ public class MediaService {
         final String needle = id.toString();
         return this.find(id)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "media.inUse"))
-                // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
-                // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
-                .call(_ -> this.mediaRepository.delete("id = ?1", id))
+                .call(_ -> this.mediaRepository.deleteRow(id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, media.getFileName()))
                 .invoke(_ -> Log.infof("medium %s deleted", id))
                 .replaceWithVoid();

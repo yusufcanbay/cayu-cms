@@ -14,4 +14,18 @@ public class WebAuthnCredentialRepository implements PanacheRepositoryBase<WebAu
     public Uni<List<WebAuthnCredential>> findByUser(final UUID userId) {
         return this.find("user.id", userId).list();
     }
+
+    /** The passkey with its person — for signing in. */
+    public Uni<WebAuthnCredential> findWithUser(final String credentialId) {
+        return this.find("from WebAuthnCredential c join fetch c.user where c.credentialId = ?1", credentialId).firstResult();
+    }
+
+    /** All passkeys with their people. */
+    public Uni<List<WebAuthnCredential>> listWithUsers() {
+        return this.find("from WebAuthnCredential c join fetch c.user").list();
+    }
+
+    public Uni<Long> countByUser(final UUID userId) {
+        return this.count("user.id", userId);
+    }
 }
