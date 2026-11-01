@@ -393,14 +393,35 @@ public class SiteTemplateExport {
             final String address = refs.pageAddresses.get(value.asText());
             return address == null ? null : this.objectMapper.getNodeFactory().textNode(address);
         }
-        if (kind == FieldKind.RICHTEXT && value.isTextual() && value.asText().contains(Urls.PAGE_PREFIX)) {
-            String html = value.asText();
+        if (kind == FieldKind.RICHTEXT) {
+            return this.withAddresses(value, refs);
+        }
+        return value;
+    }
+
+    /**
+     * Links to pages ({@code page:<id>}) in formatted text — anywhere in {@code node} — as the pages' addresses: the ids
+     * of this website mean nothing elsewhere, the addresses come along with the pages.
+     */
+    private JsonNode withAddresses(final JsonNode node, final Refs refs) {
+        if (node.isTextual() && node.asText().contains(Urls.PAGE_PREFIX)) {
+            String html = node.asText();
             for (final Map.Entry<String, String> page : refs.pageAddresses.entrySet()) {
                 html = html.replace(page.getKey(), page.getValue());
             }
             return this.objectMapper.getNodeFactory().textNode(html);
         }
-        return value;
+        if (node.isObject()) {
+            final ObjectNode copy = this.objectMapper.createObjectNode();
+            node.properties().forEach(entry -> copy.set(entry.getKey(), this.withAddresses(entry.getValue(), refs)));
+            return copy;
+        }
+        if (node.isArray()) {
+            final ArrayNode copy = this.objectMapper.createArrayNode();
+            node.forEach(item -> copy.add(this.withAddresses(item, refs)));
+            return copy;
+        }
+        return node;
     }
 
     private String mediaKey(final UUID id, final Refs refs) {
@@ -441,7 +462,8 @@ public class SiteTemplateExport {
             if (consent != null && pageKeys.containsKey(consent)) {
                 entry.put("consentPage", pageKeys.get(consent));
             }
-            entry.set("definition", this.onlyLanguage(definition, refs.language));
+            final JsonNode texts = this.onlyLanguage(definition, refs.language);
+            entry.set("definition", this.withAddresses(texts, refs));
         }
         return forms;
     }

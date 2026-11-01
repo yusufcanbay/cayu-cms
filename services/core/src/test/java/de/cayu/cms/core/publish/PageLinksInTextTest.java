@@ -82,6 +82,27 @@ class PageLinksInTextTest {
     }
 
     @Test
+    void pageLinkInTheHintOfAFormGetsTheAddressToo() throws IOException {
+        final String contact = this.page(Map.of("de", Map.of("slug", "kontakt-" + this.suffix, "title", "Kontakt")), List.of());
+        this.publish(contact);
+        final Map<String, Object> definition = Map.of("fields", List.of(Map.of("id", "name", "type", "text",
+                "label", Map.of("de", "Name"), "hint", Map.of("de", "<p>Fragen? <a href=\"page:" + contact + "\">Schreiben Sie uns</a>.</p>"))));
+        final String formId = given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Anmeldung", "recipientEmail", "praxis@example.org", "definition", definition))
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+        final String start = this.page(Map.of("de", Map.of("slug", "anmeldung-" + this.suffix, "title", "Anmeldung")),
+                List.of(Map.of("type", "form", "id", "f1", "data", Map.of("form", formId))));
+        this.publish(start);
+
+        assertThat(this.read("anmeldung-" + this.suffix)).contains("<a href=\"/kontakt-" + this.suffix + "/\" rel=\"noopener\">Schreiben Sie uns</a>")
+                .doesNotContain("page:");
+
+        given().when().delete("/api/admin/pages/" + start).then().statusCode(204);
+        given().when().delete("/api/admin/forms/" + formId).then().statusCode(204);
+        given().when().delete("/api/admin/pages/" + contact).then().statusCode(204);
+    }
+
+    @Test
     void onlyPageLinksAreAddedNoOtherKindOfAddress() {
         final Map<String, Object> text = Map.of("type", "text", "id", "t1", "data", Map.of("text", Map.of("de",
                 "<p><a href=\"page:" + UUID.randomUUID() + "\">gut</a> <a href=\"javascript:alert(1)\">böse</a></p>")));

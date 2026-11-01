@@ -244,14 +244,15 @@ class SiteTemplateTest {
         final String contact = this.page("PAGE", "kontakt", "Kontakt", List.of());
         final String post = this.page("POST", "neue-sprechzeiten", "Neue Sprechzeiten", List.of());
         final String formId = given().contentType(ContentType.JSON).body(Map.of("name", "Kontakt", "recipientEmail", "praxis@example.org",
-                        "definition", Map.of("fields", List.of(Map.of("id", "name", "type", "text", "label", Map.of("de", "Name"), "required", true)))))
+                        "definition", Map.of("fields", List.of(Map.of("id", "name", "type", "text", "label", Map.of("de", "Name"), "required", true,
+                                "hint", Map.of("de", "<p>Mehr dazu unter <a href=\"page:" + contact + "\">Kontakt</a>.</p>"))))))
                 .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
         final String targetId = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Nord", "recipientEmail", "nord@example.org"))
                 .when().post("/api/admin/forms/" + formId + "/targets").then().statusCode(201).extract().path("id");
         final String home = this.page("PAGE", "start", "Willkommen", List.of(
                 Map.of("type", "button", "id", "b1", "data", Map.of("label", Map.of("de", "Zum Kontakt"), "link", "page:" + contact)),
                 Map.of("type", "text", "id", "t1", "data", Map.of("text",
-                        Map.of("de", "<p>Lesen Sie <a href=\"/blog/neue-sprechzeiten/\">unsere Neuigkeit</a>.</p>"))),
+                        Map.of("de", "<p>Lesen Sie <a href=\"page:" + post + "\">unsere Neuigkeit</a>.</p>"))),
                 Map.of("type", "divider", "id", "d1", "show", "easy", "data", Map.of()),
                 Map.of("type", "form", "id", "f1", "data", Map.of("form", formId, "target", targetId))));
         given().contentType(ContentType.JSON).body(Map.of("pageId", home)).when().put("/api/admin/settings/home-page").then().statusCode(200);
@@ -270,6 +271,7 @@ class SiteTemplateTest {
         assertThat(site.getString("pages.find { it.key == 'start' }.blocks.find { it.type == 'button' }.data.link")).isEqualTo("/kontakt/");
         assertThat(site.getString("pages.find { it.key == 'start' }.blocks.find { it.type == 'text' }.data.text"))
                 .contains("href=\"/blog/neue-sprechzeiten/\"");
+        assertThat(site.getString("forms[0].definition.steps[0].fields[0].hint")).contains("href=\"/kontakt/\"");
         assertThat(site.getString("pages.find { it.key == 'post-neue-sprechzeiten' }.type")).isEqualTo("POST");
         // the easy-language view is the website's own; the form's targets are its own addresses
         assertThat(site.getList("pages.find { it.key == 'start' }.blocks.type", String.class)).containsExactly("button", "text", "form");

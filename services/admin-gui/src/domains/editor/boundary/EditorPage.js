@@ -16,7 +16,7 @@ import { FrameEditor } from '../control/FrameEditor.js';
 import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, readValue, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';
-import { linkTargetDialog } from '../../../shared/components/LinkTargetDialog.js';
+import { linkTargetDialog, richTextLinkDialog } from '../../../shared/components/LinkTargetDialog.js';
 import { blockPanel, itemFields } from './BlockPanel.js';
 import { itemDialog } from './ItemDialog.js';
 import { pagePanel } from './PagePanel.js';
@@ -517,18 +517,11 @@ class EditorPage extends BaseElement {
         }
     }
 
-    /**
-     * A link in formatted text, chosen like the link of a button: a page link brings the page's title as its text
-     * (when nothing was selected) — nobody reads "page:…".
-     */
-    async _richTextLink(current) {
-        const value = await this._linkTarget(current, true);
-        if (!value || !value.startsWith('page:')) {
-            return value;
-        }
-        const page = this.state.pages.find(candidate => `page:${candidate.id}` === value);
-        const text = page ? pageTitle(page, baseLanguage(this.state.view)) : '';
-        return { href: value, text };
+    /** A link in formatted text: the same dialog as for buttons, in the language of the text. */
+    _richTextLink(current) {
+        const { pages, site, homePageId, view } = this.state;
+        return richTextLinkDialog({ current, pages, language: site.defaultLanguage, viewLanguage: baseLanguage(view),
+            pathOf: (page) => publicPath(page, site.defaultLanguage, homePageId) });
     }
 
     /** The dialog for a link target: the value to store, '' when removed, null when cancelled. */

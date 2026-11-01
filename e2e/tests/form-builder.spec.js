@@ -62,6 +62,7 @@ test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
 test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
     const form = await createForm({ name: `E2E Hinweis ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
         definition: { steps: [{ id: 's1', fields: [{ id: 'name', type: 'text', label: { de: 'Name' }, required: true }] }] } });
+    const target = await createPageWith(uniqueSlug('e2e-kurse'), { de: { title: 'E2E Kurse' } }, []);
     try {
         await page.goto(`/admin/forms/${form.id}`);
         const settings = page.getByRole('complementary', { name: 'Einstellungen' });
@@ -90,6 +91,14 @@ test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
         await hint.click();
         await hint.pressSequentially('Gilt für alle Kurse.');
         await expect(page.getByRole('list', { name: 'Felder dieses Schritts' }).getByText('Gilt für alle Kurse.')).toBeVisible();
+        // a link in it leads to a page of the website, chosen like everywhere else — its title becomes the text
+        await hint.pressSequentially(' Mehr unter ');
+        await hint.press('Control+k');
+        const dialog = page.getByRole('dialog', { name: 'Wohin führt der Link?' });
+        await dialog.getByText('Seite dieser Website').click();
+        await dialog.getByLabel('Seite', { exact: true }).selectOption({ label: `E2E Kurse (/${target.translations.de.slug}/)` });
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(hint.getByRole('link', { name: 'E2E Kurse' })).toBeVisible();
 
         expect(await violations(page)).toEqual([]);
         await page.getByRole('button', { name: 'Speichern' }).click();
@@ -98,9 +107,11 @@ test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
         expect(fields[1].label.de).toMatch(/^(<p>)?<(b|strong)>Wichtig<\/(b|strong)>: bitte vorher lesen\.(<\/p>)?$/);
         expect(fields[2]).toMatchObject({ type: 'checkbox', linkLabel: { de: 'Teilnahmebedingungen' } });
         expect(fields[2].linkPageId).toBeTruthy();
-        expect(fields[2].hint.de).toMatch(/^(<p>)?Gilt für alle Kurse\.(<\/p>)?$/);
+        expect(fields[2].hint.de).toContain('Gilt für alle Kurse.');
+        expect(fields[2].hint.de).toContain(`<a href="page:${target.id}" rel="noopener">E2E Kurse</a>`);
     } finally {
         await deleteForm(form.id);
+        await deletePage(target.id);
     }
 });
 

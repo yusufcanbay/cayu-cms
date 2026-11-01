@@ -5,7 +5,8 @@ import { linkDialog } from './PromptDialog.js';
 /**
  * Formatted text in the admin (e.g. the note of a form) — the same small editor as in the page editor: toolbar
  * (bold, italic, lists, link) above an editable area. Fires "rich-change" with detail.html; the server sanitizes it.
- * Attributes: labelledby, describedby (ids of the label and a hint).
+ * Attributes: labelledby, describedby (ids of the label and a hint). Property chooseLink(current): where a link leads
+ * (e.g. richTextLinkDialog with the pages of the website) — without it the address is typed.
  */
 class RichTextField extends HTMLElement {
     connectedCallback() {
@@ -69,7 +70,8 @@ class RichTextField extends HTMLElement {
     }
 
     async _run(command) {
-        await runCommand(document, this._area, command, (current) => linkDialog(current));
+        const choose = this.chooseLink ?? ((current) => linkDialog(current));
+        await runCommand(document, this._area, command, choose);
         updateToolbar(document, this._toolbar);
     }
 }

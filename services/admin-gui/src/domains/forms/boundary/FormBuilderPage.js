@@ -4,8 +4,9 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
-import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
-import { loadPages, loadSite } from '../../pages/control/PageControl.js';
+import { baseLanguage, isEasy, pageTitle, publicPath, siteViews } from '../../../shared/utils/views.js';
+import { loadHomePage, loadPages, loadSite } from '../../pages/control/PageControl.js';
+import { richTextLinkDialog } from '../../../shared/components/LinkTargetDialog.js';
 import { AUTOCOMPLETE, deleteForm, loadForm, saveForm } from '../control/FormControl.js';
 import { FIELD_TYPES, changeType, conditionTargets, conditionTypesFor, findField, hasAnswer, move, newCondition, newField,
     nextId, normalize, removeField } from '../control/FormModel.js';
@@ -31,10 +32,16 @@ class FormBuilderPage extends BaseElement {
     constructor() {
         super();
         this.state = {
-            loading: true, form: null, site: null, pages: [], view: null, activeStepId: null, selected: FORM,
+            loading: true, form: null, site: null, pages: [], allPages: [], homePageId: null, view: null, activeStepId: null, selected: FORM,
             dirty: false, saving: false, message: null, error: null, editingName: false, columns: loadWidths(),
         };
         this._drag = null;
+        // links in the note and the hints: a page of the website from the list, like everywhere else
+        this._chooseLink = (current) => {
+            const { allPages, site, homePageId, view } = this.state;
+            return richTextLinkDialog({ current, pages: allPages, language: site.defaultLanguage, viewLanguage: baseLanguage(view),
+                pathOf: (page) => publicPath(page, site.defaultLanguage, homePageId) });
+        };
     }
 
     onBeforeEnter(location) {
@@ -59,11 +66,13 @@ class FormBuilderPage extends BaseElement {
             }
         };
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
-        Promise.all([loadForm(this.formId), loadSite(), loadPages()])
-            .then(([form, site, pages]) => {
+        Promise.all([loadForm(this.formId), loadSite(), loadPages(), loadHomePage()])
+            .then(([form, site, pages, home]) => {
                 form.definition = normalize(form.definition);
                 const views = siteViews(site).filter(view => !isEasy(view));
-                this._set({ loading: false, form, site, pages: pages.filter(page => page.type === 'PAGE'), view: views[0],
+                // all pages for links in texts; only pages (no posts) for the privacy page and checkbox links
+                this._set({ loading: false, form, site, allPages: pages, homePageId: home.pageId,
+                    pages: pages.filter(page => page.type === 'PAGE'), view: views[0],
                     activeStepId: form.definition.steps[0].id });
             })
             .catch(() => this._set({ loading: false, error: get('errors.load') }));
@@ -521,7 +530,7 @@ class FormBuilderPage extends BaseElement {
                         ? html`<span class="pf-label__text" id="cayu-fb-label-text">${get('forms.builder.noteText')} ${this._viewTag()}</span>`
                         : html`<label for="cayu-fb-label">${get('forms.label')} ${this._viewTag()}</label>`}
                     ${field.type === 'note'
-                        ? html`<cayu-rich-text labelledby="cayu-fb-label-text" .value="${this._text(field.label)}"
+                        ? html`<cayu-rich-text labelledby="cayu-fb-label-text" .value="${this._text(field.label)}" .chooseLink="${this._chooseLink}"
                             @rich-change="${(event) => this._setText(field, 'label', event.detail.html)}"></cayu-rich-text>`
                         : html`<input id="cayu-fb-label" class="pf-input" maxlength="200" .value="${this._text(field.label)}"
                             @input="${(event) => this._setText(field, 'label', event.target.value)}">`}
@@ -529,7 +538,7 @@ class FormBuilderPage extends BaseElement {
                 ${field.type !== 'note' ? html`
                     <div class="pf-label">
                         <span class="pf-label__text" id="cayu-fb-hint-text">${get('forms.builder.fieldHint')} ${this._viewTag()}</span>
-                        <cayu-rich-text labelledby="cayu-fb-hint-text" describedby="cayu-fb-hint-hint" .value="${this._text(field.hint)}"
+                        <cayu-rich-text labelledby="cayu-fb-hint-text" describedby="cayu-fb-hint-hint" .value="${this._text(field.hint)}" .chooseLink="${this._chooseLink}"
                             @rich-change="${(event) => this._setText(field, 'hint', event.detail.html)}"></cayu-rich-text>
                         <span class="pf-hint pf-hint--small" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
                     </div>` : ''}

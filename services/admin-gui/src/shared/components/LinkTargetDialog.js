@@ -96,3 +96,20 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
         return { view, focus: '#cayu-link-target' };
     });
 }
+
+/**
+ * A link in formatted text, chosen like the link of a button: resolves the address, { href, text } for a page (its
+ * title becomes the link's text when nothing was selected — nobody reads "page:…"), '' when removed, null when
+ * cancelled. viewLanguage: the language of the text being edited.
+ *
+ * @param {object} options { current, pages, language, pathOf(page), viewLanguage }
+ */
+export async function richTextLinkDialog({ current, pages, language, pathOf, viewLanguage }) {
+    const value = await linkTargetDialog({ current, pages, language, pathOf, removable: true });
+    if (!value || !value.startsWith('page:')) {
+        return value;
+    }
+    const page = pages.find(candidate => `page:${candidate.id}` === value);
+    const text = page ? pageTitle(page, viewLanguage ?? language) : '';
+    return { href: value, text };
+}
