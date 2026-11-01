@@ -154,6 +154,52 @@ class FormWebhookTest {
                 .body("webhookUrl", nullValue()).body("secret", nullValue());
     }
 
+    @Test
+    void targetGetsAWebhookLaterIsTestedAndGetsANewKey() throws Exception {
+        final String formId = this.createFormWithEveryType();
+        final String targets = "/api/admin/forms/" + formId + "/targets";
+        final String targetId = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Nord", "recipientEmail", "nord@example.org"))
+                .when().post(targets).then().statusCode(201).body("secret", nullValue()).extract().path("id");
+        final String target = targets + "/" + targetId;
+        // only mail so far: nothing to test, no key to renew
+        given().when().post(target + "/test").then().statusCode(400).body("code", is("form.webhookMissing"));
+        given().when().post(target + "/secret").then().statusCode(400).body("code", is("form.webhookMissing"));
+        // an address the installation does not send to is refused when it is saved
+        given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Nord", "recipientEmail", "nord@example.org",
+                "webhookUrl", "ftp://127.0.0.1/hook")).when().put(target).then().statusCode(400);
+
+        final String url = "http://127.0.0.1:" + this.receiver.getAddress().getPort() + "/hook";
+        final String secret = given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Praxis Nord (Praxisflow)", "recipientEmail", "nord@example.org", "webhookUrl", url))
+                .when().put(target).then().statusCode(200).body("name", is("Praxis Nord (Praxisflow)")).body("webhookUrl", is(url))
+                .body("secret", matchesPattern("[0-9a-f]{64}")).extract().path("secret");
+
+        // the test sends an example answer for every field, each as that kind of field is answered
+        given().when().post(target + "/test").then().statusCode(200).body("status", is(200));
+        final JsonNode example = new ObjectMapper().readTree(this.received.getFirst().body()).path("fields");
+        assertThat(example.findValuesAsText("value")).contains("+49 30 1234567", "42", "on");
+        assertThat(example.findValuesAsText("value")).anyMatch(value -> value.matches("\\d{4}-\\d{2}-\\d{2}"));
+        assertThat(this.received.getFirst().headers().get("signature")).startsWith("sha256=");
+
+        this.answer = 500;
+        given().when().post(target + "/test").then().statusCode(400).body("code", is("form.webhookStatus")).body("details.status", is("500"));
+
+        final String renewed = given().when().post(target + "/secret").then().statusCode(200).extract().path("secret");
+        assertThat(renewed).isNotEqualTo(secret).hasSize(64);
+    }
+
+    private String createFormWithEveryType() {
+        final Map<String, Object> definition = Map.of("fields", List.of(
+                Map.of("id", "name", "type", "text", "label", Map.of("de", "Ihr Name"), "required", true),
+                Map.of("id", "phone", "type", "phone", "label", Map.of("de", "Telefon")),
+                Map.of("id", "people", "type", "number", "label", Map.of("de", "Personen")),
+                Map.of("id", "day", "type", "date", "label", Map.of("de", "Tag")),
+                Map.of("id", "newsletter", "type", "checkbox", "label", Map.of("de", "Newsletter"))));
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Anmeldung", "recipientEmail", "praxis@example.org", "definition", definition))
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+    }
+
     private String setWebhook(final String formId) {
         final String url = "http://127.0.0.1:" + this.receiver.getAddress().getPort() + "/hook";
         return given().contentType(ContentType.JSON).body(Map.of("webhookUrl", url)).when().put(this.delivery(formId))

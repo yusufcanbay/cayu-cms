@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Forms: definition, rendering on the website, and every check of a submission (concept §10) — each one tries to get
@@ -134,6 +135,39 @@ class FormTest {
                     .then().statusCode(303).header("Location", endsWith("/failed/"));
         }
         assertThat(this.mailbox.getTotalMessagesSent()).as("no mail for any attempt").isZero();
+    }
+
+    @Test
+    void numbersAndDatesAreCheckedAndUnknownFormsSendNothing() {
+        final Map<String, Object> definition = Map.of("fields", List.of(
+                Map.of("id", "people", "type", "number", "label", Map.of("de", "Personen"), "required", true),
+                Map.of("id", "day", "type", "date", "label", Map.of("de", "Tag"), "required", true)));
+        final String formId = given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Anmeldung", "recipientEmail", RECIPIENT, "definition", definition))
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+        final Map<String, String> valid = Map.of("view", "de", "people", "2", "day", "2026-11-14", "consent", "on", "website", "");
+
+        for (final Map.Entry<String, String> wrong : List.of(Map.entry("people", "zwei"), Map.entry("people", "1e9"),
+                Map.entry("day", "14.11.2026"), Map.entry("day", "2026-02-30"))) {
+            final Map<String, String> answers = new HashMap<>(valid);
+            answers.put(wrong.getKey(), wrong.getValue());
+            this.post(formId, answers).then().statusCode(303).header("Location", endsWith("/failed/"));
+        }
+        // the same field twice: one answer per field
+        given().redirects().follow(false).header("Origin", ORIGIN).formParams(valid).formParam("people", "3")
+                .when().post("/api/form/" + formId).then().statusCode(303).header("Location", endsWith("/failed/"));
+        // a form that is gone (deleted, never there)
+        this.post(UUID.randomUUID().toString(), valid).then().statusCode(303).header("Location", endsWith("/failed/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+
+        // a decimal number with a comma is fine; a target that is no id means the form's own recipient
+        this.rateLimiter.reset();
+        final Map<String, String> answers = new HashMap<>(valid);
+        answers.put("people", "2,5");
+        answers.put("target", "kein-ziel");
+        this.post(formId, answers).then().statusCode(303).header("Location", endsWith("/sent/"));
+        assertThat(this.mailbox.getMailsSentTo(RECIPIENT)).hasSize(1);
+        assertThat(this.mailbox.getMailsSentTo(RECIPIENT).getFirst().getText()).contains("Personen:\n2,5").contains("Tag:\n");
     }
 
     @Test

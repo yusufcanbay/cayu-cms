@@ -238,6 +238,85 @@ class SiteTemplateTest {
     }
 
     @Test
+    void savedTemplateTakesLinksPostsAndMenuDetailsAlongButNotWhatOnlyThisWebsiteHas() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final String contact = this.page("PAGE", "kontakt", "Kontakt", List.of());
+        final String post = this.page("POST", "neue-sprechzeiten", "Neue Sprechzeiten", List.of());
+        final String formId = given().contentType(ContentType.JSON).body(Map.of("name", "Kontakt", "recipientEmail", "praxis@example.org",
+                        "definition", Map.of("fields", List.of(Map.of("id", "name", "type", "text", "label", Map.of("de", "Name"), "required", true)))))
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+        final String targetId = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Nord", "recipientEmail", "nord@example.org"))
+                .when().post("/api/admin/forms/" + formId + "/targets").then().statusCode(201).extract().path("id");
+        final String home = this.page("PAGE", "start", "Willkommen", List.of(
+                Map.of("type", "button", "id", "b1", "data", Map.of("label", Map.of("de", "Zum Kontakt"), "link", "page:" + contact)),
+                Map.of("type", "text", "id", "t1", "data", Map.of("text",
+                        Map.of("de", "<p>Lesen Sie <a href=\"/blog/neue-sprechzeiten/\">unsere Neuigkeit</a>.</p>"))),
+                Map.of("type", "divider", "id", "d1", "show", "easy", "data", Map.of()),
+                Map.of("type", "form", "id", "f1", "data", Map.of("form", formId, "target", targetId))));
+        given().contentType(ContentType.JSON).body(Map.of("pageId", home)).when().put("/api/admin/settings/home-page").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(List.of(
+                        Map.of("labels", Map.of("de", "Start"), "pageId", home),
+                        Map.of("labels", Map.of("de", "Online-Termin"), "url", "https://example.org/termine", "sub", true, "icon", "phone"),
+                        Map.of("labels", Map.of("de", "Anrufen"), "url", "tel:+4930123456", "button", true)))
+                .when().put("/api/admin/menus/MAIN").then().statusCode(200);
+
+        final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis mit Beitrag"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
+        final JsonPath site = new JsonPath(saved);
+        // a link to a page becomes its address — the ids of this website mean nothing elsewhere
+        assertThat(saved).doesNotContain("page:", contact, post, targetId);
+        assertThat(site.getString("pages.find { it.key == 'start' }.blocks.find { it.type == 'button' }.data.link")).isEqualTo("/kontakt/");
+        assertThat(site.getString("pages.find { it.key == 'start' }.blocks.find { it.type == 'text' }.data.text"))
+                .contains("href=\"/blog/neue-sprechzeiten/\"");
+        assertThat(site.getString("pages.find { it.key == 'post-neue-sprechzeiten' }.type")).isEqualTo("POST");
+        // the easy-language view is the website's own; the form's targets are its own addresses
+        assertThat(site.getList("pages.find { it.key == 'start' }.blocks.type", String.class)).containsExactly("button", "text", "form");
+        assertThat(site.getMap("pages.find { it.key == 'start' }.blocks.find { it.type == 'form' }.data")).doesNotContainKey("target");
+        assertThat(site.getList("menus.MAIN.label", String.class)).containsExactly("Start", "Online-Termin", "Anrufen");
+        assertThat(site.getBoolean("menus.MAIN[1].sub")).isTrue();
+        assertThat(site.getString("menus.MAIN[1].icon")).isEqualTo("phone");
+        assertThat(site.getString("menus.MAIN[2].url")).isEqualTo("tel:+4930123456");
+        assertThat(site.getBoolean("menus.MAIN[2].button")).isTrue();
+
+        // somebody else gets the same: links lead to their pages again
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Praxis Mond", "street", "Am Hang 9", "postalCode", "54321",
+                "city", "Anderswo", "phone", "040 987654", "email", "mond@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        given().when().get("/api/admin/menus/MAIN").then().body("labels.de", is(List.of("Start", "Online-Termin", "Anrufen")))
+                .body("[1].sub", is(true)).body("[2].button", is(true));
+        final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+        final String homePage = given().when().get("/api/admin/pages/" + homeId).then().extract().asString();
+        assertThat(homePage).contains("Zum Kontakt").doesNotContain("\"type\":\"divider\"");
+
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        this.emptied();
+    }
+
+    @Test
+    void aDamagedOwnTemplateIsLeftOutAndTheOthersStayUsable() throws IOException {
+        final java.nio.file.Path broken = this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/019a0000-0000-7000-8000-000000000000");
+        Files.createDirectories(broken);
+        Files.writeString(broken.resolve("site.json"), "{kaputt");
+        try {
+            given().when().get("/api/admin/site-templates").then().statusCode(200)
+                    .body("templates.key", hasItem("praxis")).body("templates.key", not(hasItem(broken.getFileName().toString())));
+        } finally {
+            Files.delete(broken.resolve("site.json"));
+            Files.delete(broken);
+        }
+    }
+
+    private String page(final String type, final String slug, final String title, final List<?> blocks) {
+        final Map<String, Object> translation = Map.of("slug", slug, "title", title);
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("type", type, "translations", Map.of("de", translation), "content", Map.of("blocks", blocks)))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void openingAnotherTemplateKeepsTheWebsiteFirst() throws IOException {
         TestSettings.siteWithLanguages();
