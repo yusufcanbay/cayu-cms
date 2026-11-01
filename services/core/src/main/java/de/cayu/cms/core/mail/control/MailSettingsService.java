@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
-import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -140,9 +139,6 @@ public class MailSettingsService {
         }
         if (given.isEmpty()) {
             return null;
-        }
-        if (!this.secretBox.canSeal()) {
-            throw ApiErrors.badRequest("mail.noKey");
         }
         return this.secretBox.seal(given);
     }

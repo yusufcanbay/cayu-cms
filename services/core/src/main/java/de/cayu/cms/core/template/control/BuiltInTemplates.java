@@ -3,6 +3,7 @@ package de.cayu.cms.core.template.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
@@ -10,9 +11,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -36,9 +34,9 @@ public class BuiltInTemplates {
     @PostConstruct
     void load() {
         final ObjectMapper mapper = new ObjectMapper();
-        for (final String id : this.read(mapper, DIRECTORY + "index.json", new TypeReference<java.util.List<String>>() {
+        for (final String id : Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<java.util.List<String>>() {
         })) {
-            final JsonNode content = this.read(mapper, DIRECTORY + id + ".json", new TypeReference<>() {
+            final JsonNode content = Resources.readJson(mapper, DIRECTORY + id + ".json", new TypeReference<>() {
             });
             for (final JsonNode block : content.path("blocks")) {
                 if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {
@@ -56,16 +54,5 @@ public class BuiltInTemplates {
 
     public Optional<JsonNode> find(final String id) {
         return Optional.ofNullable(this.templates.get(id));
-    }
-
-    private <T> T read(final ObjectMapper mapper, final String resource, final TypeReference<T> type) {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("missing " + resource);
-            }
-            return mapper.readValue(in, type);
-        } catch (final IOException exception) {
-            throw new UncheckedIOException("cannot read " + resource, exception);
-        }
     }
 }

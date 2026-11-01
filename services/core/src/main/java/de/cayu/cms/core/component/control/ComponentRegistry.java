@@ -3,14 +3,12 @@ package de.cayu.cms.core.component.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.common.Resources;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,10 +29,10 @@ public class ComponentRegistry {
     @PostConstruct
     void load() {
         final ObjectMapper mapper = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        final List<String> types = this.read(mapper, DIRECTORY + "index.json", new TypeReference<>() {
+        final List<String> types = Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String type : types) {
-            final ComponentSchema schema = this.read(mapper, DIRECTORY + type + ".json", new TypeReference<>() {
+            final ComponentSchema schema = Resources.readJson(mapper, DIRECTORY + type + ".json", new TypeReference<>() {
             });
             if (!type.equals(schema.type())) {
                 throw new IllegalStateException("component " + type + ": type in file is " + schema.type());
@@ -73,17 +71,6 @@ public class ComponentRegistry {
                 throw new IllegalStateException(where + ": a list itself cannot be translatable, its fields can");
             }
             field.fields().forEach((child, childField) -> this.check(type, name + "." + child, childField));
-        }
-    }
-
-    private <T> T read(final ObjectMapper mapper, final String resource, final TypeReference<T> type) {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("missing " + resource);
-            }
-            return mapper.readValue(in, type);
-        } catch (final IOException exception) {
-            throw new UncheckedIOException("cannot read " + resource, exception);
         }
     }
 }

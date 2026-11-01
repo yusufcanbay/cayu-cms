@@ -81,9 +81,6 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
     }
 
     public String sealed(final SecretBox secretBox) {
-        if (!secretBox.canSeal()) {
-            throw ApiErrors.badRequest("mail.noKey");
-        }
         try {
             final String json = JSON.writeValueAsString(this);
             return secretBox.seal(json);

@@ -178,13 +178,7 @@ public class MediaService {
     public Uni<Void> delete(final UUID id) {
         final String needle = id.toString();
         return this.find(id)
-                .call(_ -> this.pageRepository.listAll().invoke(pages -> {
-                    final boolean used = pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
-                            || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)));
-                    if (used) {
-                        throw ApiErrors.conflict("media.inUse");
-                    }
-                }))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "media.inUse"))
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
                 .call(_ -> this.mediaRepository.delete("id = ?1", id))

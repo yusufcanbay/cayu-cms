@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.JsonFields;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -65,7 +67,7 @@ public final class FormDefinition {
     }
 
     public static ObjectNode validate(final JsonNode definition, final Collection<String> views) {
-        if (definition == null || !definition.isObject() || !onlyKeys(definition, KEYS)) {
+        if (definition == null || !definition.isObject() || JsonFields.hasOtherKeys(definition, KEYS)) {
             throw invalid("definition");
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
@@ -79,7 +81,7 @@ public final class FormDefinition {
         final Map<String, ObjectNode> earlier = new LinkedHashMap<>();
         int count = 0;
         for (final JsonNode step : steps) {
-            if (!step.isObject() || !onlyKeys(step, STEP_KEYS)) {
+            if (!step.isObject() || JsonFields.hasOtherKeys(step, STEP_KEYS)) {
                 throw invalid("step");
             }
             final String stepId = step.path("id").asText("s" + (normalizedSteps.size() + 1));
@@ -133,7 +135,7 @@ public final class FormDefinition {
     }
 
     private static ObjectNode field(final JsonNode field, final Collection<String> views, final Map<String, ObjectNode> earlier) {
-        if (!field.isObject() || !onlyKeys(field, FIELD_KEYS)) {
+        if (!field.isObject() || JsonFields.hasOtherKeys(field, FIELD_KEYS)) {
             throw invalid("field");
         }
         final String id = field.path("id").asText("");
@@ -215,7 +217,7 @@ public final class FormDefinition {
 
     /** A condition on an earlier field, checked against what that field can answer. */
     private static ObjectNode condition(final JsonNode condition, final Map<String, ObjectNode> earlier) {
-        if (!condition.isObject() || !onlyKeys(condition, CONDITION_KEYS)) {
+        if (!condition.isObject() || JsonFields.hasOtherKeys(condition, CONDITION_KEYS)) {
             throw invalid("condition");
         }
         final ObjectNode trigger = earlier.get(condition.path("field").asText(""));
@@ -316,33 +318,18 @@ public final class FormDefinition {
     /** Formatted texts per view (note, hint): sanitized like the texts of pages; empty ones are dropped. */
     private static void putRichTexts(final ObjectNode target, final String name, final JsonNode texts,
                                      final Collection<String> views, final int maxLength) {
-        if (texts == null || texts.isNull()) {
-            return;
-        }
-        if (!texts.isObject()) {
-            throw invalid(name);
-        }
-        final ObjectNode result = JsonNodeFactory.instance.objectNode();
-        for (final Map.Entry<String, JsonNode> entry : texts.properties()) {
-            if (!views.contains(entry.getKey()) || !entry.getValue().isTextual()) {
-                throw invalid(name);
-            }
-            final String html = RichTextSanitizer.sanitize(entry.getValue().asText()).strip();
-            if (html.length() > maxLength) {
-                throw invalid(name);
-            }
-            if (!html.replaceAll("<[^>]*>", "").isBlank()) {
-                result.put(entry.getKey(), html);
-            }
-        }
-        if (!result.isEmpty()) {
-            target.set(name, result);
-        }
+        putPerView(target, name, texts, views, text -> richText(text, name, maxLength));
     }
 
     /** Plain texts per view; empty ones are dropped. No line breaks, no control characters. */
     private static void putTexts(final ObjectNode target, final String name, final JsonNode texts,
                                  final Collection<String> views, final int maxLength) {
+        putPerView(target, name, texts, views, text -> plainText(text, name, maxLength));
+    }
+
+    /** Texts per view, each made safe by {@code cleaned} (empty = dropped); nothing is set if none remains. */
+    private static void putPerView(final ObjectNode target, final String name, final JsonNode texts,
+                                   final Collection<String> views, final UnaryOperator<String> cleaned) {
         if (texts == null || texts.isNull()) {
             return;
         }
@@ -354,10 +341,7 @@ public final class FormDefinition {
             if (!views.contains(entry.getKey()) || !entry.getValue().isTextual()) {
                 throw invalid(name);
             }
-            final String text = entry.getValue().asText().strip();
-            if (text.length() > maxLength || text.chars().anyMatch(character -> character < 0x20 || character == 0x7F)) {
-                throw invalid(name);
-            }
+            final String text = cleaned.apply(entry.getValue().asText());
             if (!text.isEmpty()) {
                 result.put(entry.getKey(), text);
             }
@@ -367,14 +351,22 @@ public final class FormDefinition {
         }
     }
 
-    private static boolean onlyKeys(final JsonNode node, final Set<String> allowed) {
-        for (final Map.Entry<String, JsonNode> entry : node.properties()) {
-            if (!allowed.contains(entry.getKey())) {
-                return false;
-            }
+    private static String richText(final String text, final String name, final int maxLength) {
+        final String html = RichTextSanitizer.sanitize(text).strip();
+        if (html.length() > maxLength) {
+            throw invalid(name);
         }
-        return true;
+        return html.replaceAll("<[^>]*>", "").isBlank() ? "" : html;
     }
+
+    private static String plainText(final String text, final String name, final int maxLength) {
+        final String plain = text.strip();
+        if (plain.length() > maxLength || plain.chars().anyMatch(character -> character < 0x20 || character == 0x7F)) {
+            throw invalid(name);
+        }
+        return plain;
+    }
+
 
     private static RuntimeException invalid(final String what) {
         return ApiErrors.badRequest("form.invalid", Map.of("field", what));

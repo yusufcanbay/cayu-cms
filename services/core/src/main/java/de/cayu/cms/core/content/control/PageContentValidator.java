@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.JsonFields;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
@@ -17,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,7 +48,7 @@ public class PageContentValidator {
      * @param views    language views switched on for the site
      */
     public JsonNode validate(final JsonNode content, final JsonNode previous, final Collection<String> views) {
-        if (content == null || !content.isObject() || !this.hasOnlyKeys(content, CONTENT_KEYS)) {
+        if (content == null || !content.isObject() || JsonFields.hasOtherKeys(content, CONTENT_KEYS)) {
             throw ApiErrors.badRequest("page.content.invalid");
         }
         final JsonNode blocks = content.get("blocks");
@@ -120,7 +120,7 @@ public class PageContentValidator {
     }
 
     private void checkStructure(final JsonNode block) {
-        if (!block.isObject() || !this.hasOnlyKeys(block, BLOCK_KEYS)
+        if (!block.isObject() || JsonFields.hasOtherKeys(block, BLOCK_KEYS)
                 || !this.isNonBlankText(block.get("type")) || !this.isNonBlankText(block.get("id"))
                 || block.get("id").asText().length() > 50) {
             throw ApiErrors.badRequest("page.content.invalid");
@@ -140,15 +140,6 @@ public class PageContentValidator {
         return result;
     }
 
-    private boolean hasOnlyKeys(final JsonNode node, final Set<String> allowed) {
-        final Iterator<String> names = node.fieldNames();
-        while (names.hasNext()) {
-            if (!allowed.contains(names.next())) {
-                return false;
-            }
-        }
-        return true;
-    }
 
     private boolean isNonBlankText(final JsonNode node) {
         return node != null && node.isTextual() && !node.asText().isBlank();

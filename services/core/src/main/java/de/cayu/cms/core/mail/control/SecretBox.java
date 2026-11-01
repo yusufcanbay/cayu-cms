@@ -1,5 +1,6 @@
 package de.cayu.cms.core.mail.control;
 
+import de.cayu.cms.core.common.ApiErrors;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.LaunchMode;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -33,15 +34,11 @@ public class SecretBox {
     @ConfigProperty(name = "quarkus.http.auth.session.encryption-key")
     Optional<String> sessionKey;
 
-    /** A key is there to seal with. */
-    public boolean canSeal() {
-        return this.key() != null;
-    }
-
+    /** Refused (mail.noKey) when there is no key to seal with (CAYU_SESSION_KEY). */
     public String seal(final String secret) {
         final SecretKeySpec key = this.key();
         if (key == null) {
-            throw new IllegalStateException("no key to seal secrets (CAYU_SESSION_KEY)");
+            throw ApiErrors.badRequest("mail.noKey");
         }
         try {
             final byte[] nonce = new byte[NONCE_LENGTH];

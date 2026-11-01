@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.control;
 
+import de.cayu.cms.core.common.ApiErrors;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpClientOptions;
@@ -24,6 +25,7 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -57,6 +59,12 @@ public class WebhookSender {
 
         public String code() {
             return this.code;
+        }
+
+        /** The answer for the admin; a refused status or sign-in also says what the receiver answered. */
+        public RuntimeException toApiError() {
+            final boolean answered = "form.webhookStatus".equals(this.code) || "form.webhookAuth".equals(this.code);
+            return answered ? ApiErrors.badRequest(this.code, Map.of("status", this.getMessage())) : ApiErrors.badRequest(this.code);
         }
     }
 

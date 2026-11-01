@@ -1,5 +1,6 @@
 package de.cayu.cms.core.content.control;
 
+import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageType;
 import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
@@ -34,5 +35,22 @@ public class PageRepository implements PanacheRepositoryBase<Page, UUID> {
             return this.count(query, type, language, slug).map(count -> count > 0);
         }
         return this.count(query + " and p.id <> ?4", type, language, slug, excludeId).map(count -> count > 0);
+    }
+
+    /**
+     * Fails with a conflict ({@code code}) while a page — draft or published state — still contains the text, e.g. the
+     * id of a medium or form it uses.
+     */
+    public Uni<Void> refuseWhileMentioned(final String needle, final String code) {
+        return this.listAll().invoke(pages -> {
+            if (pages.stream().anyMatch(page -> mentions(page, needle))) {
+                throw ApiErrors.conflict(code);
+            }
+        }).replaceWithVoid();
+    }
+
+    private static boolean mentions(final Page page, final String needle) {
+        return page.getContent().toString().contains(needle)
+                || page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle);
     }
 }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.f4b6a3.uuid.UuidCreator;
+import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.media.control.MediaConfig;
 import io.quarkus.logging.Log;
@@ -59,10 +60,10 @@ public class SiteTemplates {
 
     @PostConstruct
     void load() {
-        final List<String> keys = this.read(DIRECTORY + "index.json", new TypeReference<>() {
+        final List<String> keys = Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String key : keys) {
-            final JsonNode read = this.read(DIRECTORY + key + "/site.json", new TypeReference<>() {
+            final JsonNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/site.json", new TypeReference<>() {
             });
             final JsonNode template = TemplateFormat.current(read);
             this.check(key, template);
@@ -247,17 +248,6 @@ public class SiteTemplates {
             }
         } catch (final IOException exception) {
             throw new UncheckedIOException(exception);
-        }
-    }
-
-    private <T> T read(final String resource, final TypeReference<T> type) {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("missing " + resource);
-            }
-            return this.objectMapper.readValue(in, type);
-        } catch (final IOException exception) {
-            throw new UncheckedIOException("cannot read " + resource, exception);
         }
     }
 }

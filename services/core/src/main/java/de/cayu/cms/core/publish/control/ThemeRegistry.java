@@ -3,14 +3,12 @@ package de.cayu.cms.core.publish.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.common.Resources;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +33,9 @@ public class ThemeRegistry {
     @PostConstruct
     void load() {
         final ObjectMapper mapper = new ObjectMapper();
-        for (final String id : read(mapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
+        for (final String id : Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
         })) {
-            final JsonNode theme = read(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
+            final JsonNode theme = Resources.readJson(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
             });
             this.themes.put(id, theme.hasNonNull("base") ? theme.get("base").asText() : null);
         }
@@ -62,16 +60,5 @@ public class ThemeRegistry {
 
     public Optional<String> base(final String id) {
         return Optional.ofNullable(this.themes.get(id));
-    }
-
-    private static <T> T read(final ObjectMapper mapper, final String resource, final TypeReference<T> type) {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException(resource + " missing");
-            }
-            return mapper.readValue(in, type);
-        } catch (final IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
     }
 }

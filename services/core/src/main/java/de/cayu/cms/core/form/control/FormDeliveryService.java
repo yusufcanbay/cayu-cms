@@ -72,7 +72,7 @@ public class FormDeliveryService {
                     if (url == null) {
                         form.setWebhookSecret(null);
                     } else if (this.secretBox.open(form.getWebhookSecret()) == null) {
-                        form.setWebhookSecret(this.sealed(WebhookSender.newSecret()));
+                        form.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
                     }
                 })
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
@@ -89,7 +89,7 @@ public class FormDeliveryService {
                     if (form.getWebhookUrl() == null) {
                         throw ApiErrors.badRequest("form.webhookMissing");
                     }
-                    form.setWebhookSecret(this.sealed(WebhookSender.newSecret()));
+                    form.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
                 })
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
                 .invoke(_ -> Log.infof("form %s: new webhook key", id))
@@ -117,16 +117,7 @@ public class FormDeliveryService {
 
     private RuntimeException explained(final UUID id, final WebhookSender.Refused error) {
         Log.warnf("form %s: test sending to the webhook failed (%s): %s", id, error.code(), error.getMessage());
-        return "form.webhookStatus".equals(error.code()) || "form.webhookAuth".equals(error.code())
-                ? ApiErrors.badRequest(error.code(), Map.of("status", error.getMessage()))
-                : ApiErrors.badRequest(error.code());
-    }
-
-    private String sealed(final String secret) {
-        if (!this.secretBox.canSeal()) {
-            throw ApiErrors.badRequest("mail.noKey");
-        }
-        return this.secretBox.seal(secret);
+        return error.toApiError();
     }
 
     private Uni<Form> find(final UUID id) {

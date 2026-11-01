@@ -352,7 +352,6 @@ public class SiteRenderer {
                 .toList();
         final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
         return this.layoutInstance(layout, model, page.view(), page.path(), mode)
-                .data("notice", null)
                 .data("postDate", page.type() == PageType.POST && page.postDate() != null
                         ? this.dateData(page.postDate(), page.htmlLang()) : null)
                 .data("heroFirst", this.startsWithHero(page))
@@ -421,18 +420,6 @@ public class SiteRenderer {
                                 final String text) {
         return this.layoutInstance(layout, model, view, null, PUBLIC)
                 .data("notice", Map.of("title", title, "text", text))
-                .data("postDate", null)
-                .data("heroFirst", false)
-                .data("title", null)
-                .data("lead", null)
-                .data("isPost", false)
-                .data("description", null)
-                .data("canonical", null)
-                .data("alternates", List.of())
-                .data("languageLinks", List.of())
-                .data("easyHref", null)
-                .data("normalHref", null)
-                .data("blocks", List.of())
                 .render();
     }
 
@@ -465,7 +452,21 @@ public class SiteRenderer {
                 .data("footerColumns", "columns".equals(model.design().footer()))
                 .data("footerText", model.footerTexts().get(view))
                 .data("footerContact", this.footerContact(model, view))
-                .data("footerHours", this.footerHours(model, view));
+                .data("footerHours", this.footerHours(model, view))
+                // what a page sets; the callers only override what they have (a later data() wins)
+                .data("notice", null)
+                .data("postDate", null)
+                .data("heroFirst", false)
+                .data("title", null)
+                .data("lead", null)
+                .data("isPost", false)
+                .data("description", null)
+                .data("canonical", null)
+                .data("alternates", List.of())
+                .data("languageLinks", List.of())
+                .data("easyHref", null)
+                .data("normalHref", null)
+                .data("blocks", List.of());
         instance.setLocale(Locale.forLanguageTag(language));
         return instance;
     }
@@ -660,13 +661,7 @@ public class SiteRenderer {
             data.put("heading", null);
             final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true).render();
             final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
-                    .data("notice", null)
-                    .data("postDate", null)
-                    .data("heroFirst", false)
                     .data("title", SiteTexts.messages(language).posts())
-                    .data("lead", null)
-                    .data("isPost", false)
-                    .data("description", null)
                     .data("canonical", this.baseUrl() + path)
                     // hreflang only between real language versions; the easy variant shares its language
                     .data("alternates", easy ? List.of() : alternates)
@@ -723,18 +718,8 @@ public class SiteRenderer {
                     .data("pages", entries);
             body.setLocale(Locale.forLanguageTag(language));
             final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
-                    .data("notice", null)
-                    .data("postDate", null)
-                    .data("heroFirst", false)
                     .data("title", SiteTexts.messages(language).search())
-                    .data("lead", null)
-                    .data("isPost", false)
-                    .data("description", null)
                     .data("canonical", this.baseUrl() + path)
-                    .data("alternates", List.of())
-                    .data("languageLinks", List.of())
-                    .data("easyHref", null)
-                    .data("normalHref", null)
                     .data("scripts", List.of(SEARCH_SCRIPT))
                     .data("blocks", List.of(new RawString(body.render())))
                     .render();
@@ -1056,12 +1041,13 @@ public class SiteRenderer {
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
     private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
-        return new RawString("<div class=\"cayu-edit-block\" data-cayu-block=\"" + this.attr(block.path("id").asText())
-                + "\" data-cayu-type=\"" + this.attr(block.path("type").asText()) + "\""
+        return new RawString("<div class=\"cayu-edit-block\" data-cayu-block=\"" + attr(block.path("id").asText())
+                + "\" data-cayu-type=\"" + attr(block.path("type").asText()) + "\""
                 + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
     }
 
-    private String attr(final String value) {
+    /** Escaped for an HTML attribute in double quotes. */
+    static String attr(final String value) {
         return value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
     }
 

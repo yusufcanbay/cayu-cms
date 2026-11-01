@@ -88,12 +88,7 @@ public class FormTargetService {
     public Uni<Void> delete(final UUID formId, final UUID targetId) {
         final String needle = "\"" + targetId + "\"";
         return this.target(formId, targetId)
-                .call(_ -> this.pageRepository.listAll().invoke(pages -> {
-                    if (pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
-                            || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)))) {
-                        throw ApiErrors.conflict("form.targetInUse");
-                    }
-                }))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.targetInUse"))
                 .call(_ -> this.formTargetRepository.delete("id = ?1", targetId))
                 .call(target -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s deleted", formId, targetId))
@@ -107,7 +102,7 @@ public class FormTargetService {
                     if (target.getWebhookUrl() == null) {
                         throw ApiErrors.badRequest("form.webhookMissing");
                     }
-                    target.setWebhookSecret(this.sealed(WebhookSender.newSecret()));
+                    target.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
                 })
                 .invoke(_ -> Log.infof("form %s: target %s has a new webhook key", formId, targetId))
                 .map(this::toDto);
@@ -131,7 +126,7 @@ public class FormTargetService {
         final WebhookAuth auth = WebhookAuth.opened(this.secretBox, target.getWebhookAuth());
         return this.webhookSender.send(target.getWebhookUrl(), secret, auth, delivery, body)
                 .map(status -> Map.of("status", status))
-                .onFailure(WebhookSender.Refused.class).transform(error -> this.explained(error));
+                .onFailure(WebhookSender.Refused.class).transform(this::explained);
     }
 
     /** The webhook address checked (https to the internet unless allowed) — null when there is none. */
@@ -159,22 +154,13 @@ public class FormTargetService {
         if (url == null) {
             target.setWebhookSecret(null);
         } else if (this.secretBox.open(target.getWebhookSecret()) == null) {
-            target.setWebhookSecret(this.sealed(WebhookSender.newSecret()));
+            target.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
         }
     }
 
     private RuntimeException explained(final WebhookSender.Refused error) {
         Log.warnf("test sending to a target's webhook failed (%s): %s", error.code(), error.getMessage());
-        return "form.webhookStatus".equals(error.code()) || "form.webhookAuth".equals(error.code())
-                ? ApiErrors.badRequest(error.code(), Map.of("status", error.getMessage()))
-                : ApiErrors.badRequest(error.code());
-    }
-
-    private String sealed(final String secret) {
-        if (!this.secretBox.canSeal()) {
-            throw ApiErrors.badRequest("mail.noKey");
-        }
-        return this.secretBox.seal(secret);
+        return error.toApiError();
     }
 
     private Uni<Form> form(final UUID formId) {

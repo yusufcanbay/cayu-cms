@@ -3,7 +3,6 @@ package de.cayu.cms.core.form.control;
 import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
-import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
@@ -81,12 +80,7 @@ public class FormService {
     public Uni<Void> delete(final UUID id) {
         final String needle = id.toString();
         return this.find(id)
-                .call(_ -> this.pageRepository.listAll().invoke(pages -> {
-                    if (pages.stream().anyMatch(page -> page.getContent().toString().contains(needle)
-                            || (page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle)))) {
-                        throw ApiErrors.conflict("form.inUse");
-                    }
-                }))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.inUse"))
                 // a delete statement, not removing the entity: Hibernate Reactive's entity delete fails when two
                 // requests delete at the same time (HR000069); dependent rows go by ON DELETE in the database
                 .call(_ -> this.formRepository.delete("id = ?1", id))

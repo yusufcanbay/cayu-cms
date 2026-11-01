@@ -262,7 +262,7 @@ public class ComponentValidator {
                 }
                 return;
             }
-            if (field.required() && !this.isPresent(field, value, view)) {
+            if (field.required() && this.isMissing(field, value, view)) {
                 missing.add(new MissingText(blockId, path));
             } else if (this.needsDescription(fields, field, values, value, view, mediaAltTexts)
                     || this.hasPlaceholder(field, value, view)) {
@@ -283,7 +283,7 @@ public class ComponentValidator {
                 || values.path(DECORATIVE).asBoolean(false)) {
             return false;
         }
-        return !this.isPresent(alt, values.get(ALT), view) && !this.isPresent(alt, mediaAltTexts.get(value.asText()), view);
+        return this.isMissing(alt, values.get(ALT), view) && this.isMissing(alt, mediaAltTexts.get(value.asText()), view);
     }
 
     /** A text shown in this view that still contains a {@code [[…]]} placeholder counts as not filled in. */
@@ -301,19 +301,20 @@ public class ComponentValidator {
         return text != null && text.isTextual() && PLACEHOLDER.matcher(text.asText()).find();
     }
 
-    private boolean isPresent(final FieldSchema field, final JsonNode value, final String view) {
+    /** Empty in this view (the easy-language view may use the text of its language). */
+    private boolean isMissing(final FieldSchema field, final JsonNode value, final String view) {
         if (value == null || value.isNull()) {
-            return false;
+            return true;
         }
         if (!field.translatable()) {
-            return !value.isTextual() || !value.asText().isBlank();
+            return value.isTextual() && value.asText().isBlank();
         }
         final JsonNode own = value.get(view);
         if (own != null && own.isTextual() && !own.asText().isBlank()) {
-            return true;
+            return false;
         }
         final JsonNode base = Languages.isEasy(view) ? value.get(Languages.base(view)) : null;
-        return base != null && base.isTextual() && !base.asText().isBlank();
+        return base == null || !base.isTextual() || base.asText().isBlank();
     }
 
     private ObjectNode prepare(final Map<String, FieldSchema> fields, final JsonNode values) {

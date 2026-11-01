@@ -26,7 +26,7 @@ public final class EditMarks {
     }
 
     public RawString field(final String name) {
-        return this.active ? new RawString(" data-cayu-field=\"" + name + "\"") : NONE;
+        return this.mark("field", name);
     }
 
     /**
@@ -35,7 +35,7 @@ public final class EditMarks {
      * editor can show the new width while dragging.
      */
     public RawString resize(final String option) {
-        return this.active ? new RawString(" data-cayu-resize=\"" + option + "\"") : NONE;
+        return this.mark("resize", option);
     }
 
     /**
@@ -48,7 +48,7 @@ public final class EditMarks {
             return NONE;
         }
         return new RawString(" data-cayu-crop=\"" + list + "[" + index + "]." + name + "\" data-cayu-crop-src=\""
-                + source.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;") + "\"");
+                + SiteRenderer.attr(source) + "\"");
     }
 
     /**
@@ -56,7 +56,7 @@ public final class EditMarks {
      * a small dialog.
      */
     public RawString item(final String list, final Integer index) {
-        return this.active ? new RawString(" data-cayu-item=\"" + list + "[" + index + "]\"") : NONE;
+        return this.mark("item", list + "[" + index + "]");
     }
 
     /**
@@ -64,7 +64,7 @@ public final class EditMarks {
      * to move it up, down and remove it.
      */
     public RawString entry(final String list, final Integer index) {
-        return this.active ? new RawString(" data-cayu-entry=\"" + list + "[" + index + "]\"") : NONE;
+        return this.mark("entry", list + "[" + index + "]");
     }
 
     /**
@@ -72,7 +72,7 @@ public final class EditMarks {
      * on an empty placeholder, where a link can be added.
      */
     public RawString link(final String name) {
-        return this.active ? new RawString(" data-cayu-link=\"" + name + "\"") : NONE;
+        return this.mark("link", name);
     }
 
     /** Where the link of a list item leads, e.g. {@code items[2].link}. */
@@ -82,47 +82,47 @@ public final class EditMarks {
 
     /** The place for "add an entry" below such a list: the new entry appears empty, ready to type in. */
     public RawString entryAdd(final String list) {
-        return this.active ? new RawString(" data-cayu-entry-add=\"" + list + "\"") : NONE;
+        return this.mark("entry-add", list);
     }
 
     /** The place for "add an entry" below a list shown in the page (only in the editor). */
     public RawString itemAdd(final String list) {
-        return this.active ? new RawString(" data-cayu-item-add=\"" + list + "\"") : NONE;
+        return this.mark("item-add", list);
     }
 
     /** Something of the whole website in the header ({@code name}, {@code logo}): in the editor changed right there. */
     public RawString site(final String what) {
-        return this.active ? new RawString(" data-cayu-site=\"" + what + "\"") : NONE;
+        return this.mark("site", what);
     }
 
     /** Stars of a rating (a choice 1–5): in the editor a click on a star sets it. */
     public RawString rating(final String name) {
-        return this.active ? new RawString(" data-cayu-rating=\"" + name + "\"") : NONE;
+        return this.mark("rating", name);
     }
 
     /** The date of a post ({@code 2026-10-24} or empty): in the editor a click opens the calendar. */
     public RawString pageDate(final String iso) {
-        return this.active ? new RawString(" data-cayu-page-date=\"" + (iso == null ? "" : iso) + "\"") : NONE;
+        return this.mark("page-date", iso == null ? "" : iso);
     }
 
     /** A text of the page itself, typed where it shows (e.g. the short text below a post's title). */
     public RawString pageField(final String name) {
-        return this.active ? new RawString(" data-cayu-page-field=\"" + name + "\"") : NONE;
+        return this.mark("page-field", name);
     }
 
     /** A link to a post (latest posts): in the editor it opens that post, its texts are edited there. */
     public RawString post(final String pageId) {
-        return this.active ? new RawString(" data-cayu-post=\"" + pageId + "\"") : NONE;
+        return this.mark("post", pageId);
     }
 
     /** The place below a form shown in the page: in the editor a button opens that form in the form builder. */
     public RawString formEdit(final String formId) {
-        return this.active ? new RawString(" data-cayu-form-edit=\"" + formId + "\"") : NONE;
+        return this.mark("form-edit", formId);
     }
 
     /** A menu (MAIN, FOOTER): the editor edits the entry of the open page in it beside the page. */
     public RawString menu(final String menu) {
-        return this.active ? new RawString(" data-cayu-menu=\"" + menu + "\"") : NONE;
+        return this.mark("menu", menu);
     }
 
     /**
@@ -130,16 +130,25 @@ public final class EditMarks {
      * move it with arrow buttons).
      */
     public RawString menuEntry(final Integer position) {
-        return this.active ? new RawString(" data-cayu-menu-entry=\"" + position + "\"") : NONE;
+        return this.mark("menu-entry", position);
     }
 
     /** A menu entry leading to a page: in the editor a click opens that page. */
     public RawString menuLink(final String pageId) {
-        return this.active && pageId != null ? new RawString(" data-cayu-page=\"" + pageId + "\"") : NONE;
+        return pageId == null ? NONE : this.mark("page", pageId);
     }
 
     /** Field of a list item, e.g. {@code items[2].title}. */
     public RawString field(final String list, final Integer index, final String name) {
         return this.field(list + "[" + index + "]." + name);
+    }
+
+    /** {@code data-cayu-<name>="<value>"} in the editor, nothing on the website. */
+    private RawString mark(final String name, final Object value) {
+        if (!this.active) {
+            return NONE;
+        }
+        final String escaped = SiteRenderer.attr(String.valueOf(value));
+        return new RawString(" data-cayu-" + name + "=\"" + escaped + "\"");
     }
 }
