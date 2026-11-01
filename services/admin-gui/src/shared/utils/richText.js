@@ -112,8 +112,9 @@ export function shortcut(event) {
 }
 
 /**
- * Runs a command on the editable element. A link asks for its address (promptLink(current) → url|null): with the
- * cursor in a link it changes that link, without a selection the address itself becomes the text. The subheading
+ * Runs a command on the editable element. A link asks where it leads (promptLink(current) → url, { href, text },
+ * '' to remove the link, or null when cancelled): with the cursor in a link it changes that link, without a selection
+ * the text becomes the link's text (the address itself when there is none, e.g. a typed web address). The subheading
  * button turns the paragraph into a heading (headingTag, the level the website shows) and back.
  */
 export async function runCommand(doc, target, id, promptLink, headingTag = 'h3') {
@@ -134,17 +135,21 @@ export async function runCommand(doc, target, id, promptLink, headingTag = 'h3')
             doc.execCommand('unlink');
         } else {
             const saved = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
-            const url = await promptLink(link?.getAttribute('href') ?? '');
+            const chosen = await promptLink(link?.getAttribute('href') ?? '');
+            const url = typeof chosen === 'object' && chosen !== null ? chosen.href : chosen;
             target.focus();
             if (saved) {
                 selection.removeAllRanges();
                 selection.addRange(saved);
             }
-            if (url) {
+            if (url === '' && link) {
+                doc.execCommand('unlink');
+            } else if (url) {
                 if (saved && saved.collapsed && !link) {
-                    doc.execCommand('insertText', false, url);
+                    const text = chosen?.text || url;
+                    doc.execCommand('insertText', false, text);
                     const range = selection.getRangeAt(0);
-                    range.setStart(range.endContainer, range.endOffset - url.length);
+                    range.setStart(range.endContainer, range.endOffset - text.length);
                     selection.removeAllRanges();
                     selection.addRange(range);
                 }

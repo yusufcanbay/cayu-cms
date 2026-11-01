@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
@@ -65,6 +66,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -89,6 +91,8 @@ public class SiteRenderer {
     /** Blog index: every post (the block itself offers 3, 6 or 9). */
     private static final int ALL_POSTS = 10_000;
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
+    /** A link to a page in sanitized formatted text: the opening tag around the id, the linked text. */
+    private static final Pattern PAGE_LINK_TAG = Pattern.compile("(<a href=\")page:([0-9a-f-]{36})(\"[^>]*>)(.*?)</a>", Pattern.DOTALL);
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
     /** Length of a UUID — what comes after it in the used media is a section ({@code -crop-…}). */
@@ -773,6 +777,13 @@ public class SiteRenderer {
                 this.resolvePageLink(data, name, value.asText(), view, model);
                 return;
             }
+            if (field.kind() == FieldKind.RICHTEXT) {
+                // the editor saves a text as it stands in the page: there its page links stay as they are stored
+                if (!mode.edit().isActive()) {
+                    data.set(name, this.withPageAddresses(value, view, model));
+                }
+                return;
+            }
             if (field.kind() != FieldKind.MEDIA) {
                 return;
             }
@@ -899,6 +910,41 @@ public class SiteRenderer {
         data.put(name, page.path());
     }
 
+    /** Formatted text (one text, or one per view) with the addresses of its page links in this view. */
+    private JsonNode withPageAddresses(final JsonNode value, final String view, final SiteModel model) {
+        if (value.isTextual()) {
+            return TextNode.valueOf(this.withPageAddresses(value.asText(), view, model));
+        }
+        if (!value.isObject()) {
+            return value;
+        }
+        final ObjectNode texts = this.objectMapper.createObjectNode();
+        value.properties().forEach(entry -> texts.set(entry.getKey(), this.withPageAddresses(entry.getValue(), view, model)));
+        return texts;
+    }
+
+    /**
+     * Links to pages ({@code <a href="page:<id>">}) in formatted text get the page's address in this view, like the
+     * links of buttons; a page that is not online leaves just the text.
+     */
+    private String withPageAddresses(final String html, final String view, final SiteModel model) {
+        if (!html.contains(Urls.PAGE_PREFIX)) {
+            return html;
+        }
+        final Matcher link = PAGE_LINK_TAG.matcher(html);
+        final StringBuilder result = new StringBuilder();
+        while (link.find()) {
+            final PageView page = this.pageIn(model, link.group(2), view);
+            if (page == null) {
+                Log.warnf("linked page %s not online, link left out", link.group(2));
+            }
+            final String replaced = page == null ? link.group(4) : link.group(1) + attr(page.path()) + link.group(3) + link.group(4) + "</a>";
+            link.appendReplacement(result, Matcher.quoteReplacement(replaced));
+        }
+        link.appendTail(result);
+        return result.toString();
+    }
+
     /**
      * Replaces a form id by everything the template needs: action, fields with texts in this view, consent link to the
      * chosen privacy page in this view. Unknown forms are left out.
@@ -937,12 +983,13 @@ public class SiteRenderer {
                 item.put("id", field.path("id").asText());
                 item.put("type", field.path("type").asText());
                 // a note is formatted text — sanitized again before it reaches the page
+                final String label = this.textIn(field.get("label"), view);
                 item.put("label", "note".equals(field.path("type").asText())
-                        ? RichTextSanitizer.sanitize(this.textIn(field.get("label"), view))
-                        : this.textIn(field.get("label"), view));
+                        ? this.withPageAddresses(RichTextSanitizer.sanitize(label), view, model) : label);
                 item.put("required", field.path("required").asBoolean(false));
                 // formatted hint below the label (described-by the input)
-                final String hint = field.has("hint") ? RichTextSanitizer.sanitize(this.textIn(field.get("hint"), view)) : "";
+                final String hintText = field.has("hint") ? RichTextSanitizer.sanitize(this.textIn(field.get("hint"), view)) : "";
+                final String hint = this.withPageAddresses(hintText, view, model);
                 item.put("hint", hint.isBlank() ? null : hint);
                 final String linkPage = field.path("linkPageId").asText(null);
                 final PageView linked = linkPage == null ? null : this.pageIn(model, linkPage, view);

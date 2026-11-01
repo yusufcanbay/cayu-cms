@@ -123,8 +123,9 @@ public class PageService {
                         .toList());
     }
 
+    /** A button's link ({@code "page:<id>"}) or one in formatted text ({@code href=\"page:<id>\"}). */
     private static boolean contains(final JsonNode content, final String link) {
-        return content != null && content.toString().contains("\"" + link + "\"");
+        return content != null && content.toString().contains(link);
     }
 
     @WithTransaction

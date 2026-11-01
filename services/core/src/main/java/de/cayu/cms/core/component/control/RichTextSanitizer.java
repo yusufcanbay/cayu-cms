@@ -8,7 +8,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Allowlist for formatted text: paragraphs, line breaks, bold, italic, lists and links (http(s), mailto, tel); in
+ * Allowlist for formatted text: paragraphs, line breaks, bold, italic, lists and links (http(s), mailto, tel, and
+ * {@code page:<id>} to a page of the website — the website puts in its address); in
  * long texts also subheadings, always kept as {@code <h3>} (the website sets their level from the block, so the
  * outline stays correct). No images, no styles, no scripts.
  */
@@ -16,7 +17,7 @@ public final class RichTextSanitizer {
 
     private static final PolicyFactory POLICY = new HtmlPolicyBuilder()
             .allowElements("p", "br", "strong", "em", "b", "i", "ul", "ol", "li", "a", "h1", "h2", "h3", "h4", "h5", "h6")
-            .allowUrlProtocols("http", "https", "mailto", "tel")
+            .allowUrlProtocols("http", "https", "mailto", "tel", "page")
             .allowAttributes("href").onElements("a")
             .requireRelsOnLinks("noopener")
             .toFactory();

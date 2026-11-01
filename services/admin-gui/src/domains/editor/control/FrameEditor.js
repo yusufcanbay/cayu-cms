@@ -16,7 +16,7 @@ const SIDE_BY_SIDE = new Set(['cards', 'team', 'gallery']);
  *
  * Callbacks: onChange(blockId, path, value), onAction(action, blockId), onMove(blockId, insertAt),
  * onOption(blockId, name, value), onPageField(name, value), onPageDate(iso), onSiteName(name),
- * onLink(currentAddress) → Promise<url|null>
+ * onLink(currentAddress) → Promise<url|{ href, text }|''|null>
  */
 export class FrameEditor {
 

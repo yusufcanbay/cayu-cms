@@ -688,47 +688,74 @@ test('editorNotesImagesWithoutAltTextAndHeadingJumps', async ({ page: browserPag
     }
 });
 
-test('formattedTextIsEditedWithTheToolbarAndShortcuts', async ({ page: browserPage }) => {
-    const frame = await openEditor(browserPage, { de: { title: 'Formatierung' } },
-        [{ type: 'text', id: 'txt', data: { text: { de: '<p>Hallo Welt</p>' } } }]);
-    const text = frame.getByRole('textbox', { name: 'Text' });
-    const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
-    const saved = async () => (await loadPage(page.id)).content.blocks[0].data.text.de;
+test('formattedTextIsEditedWithTheToolbarAndShortcuts', async ({ page: browserPage, request }) => {
+    const target = await createPageWith(uniqueSlug('e2e-ziel'), { de: { title: 'E2E Ziel' } }, []);
+    try {
+        await publishPage(target.id);
+        const frame = await openEditor(browserPage, { de: { title: 'Formatierung' } },
+            [{ type: 'text', id: 'txt', data: { text: { de: '<p>Hallo Welt</p>' } } }]);
+        const text = frame.getByRole('textbox', { name: 'Text' });
+        const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
+        const dialog = browserPage.getByRole('dialog', { name: 'Wohin führt der Link?' });
+        const saved = async () => (await loadPage(page.id)).content.blocks[0].data.text.de;
 
-    // a word, made bold with the shortcut — the toolbar shows it as pressed
-    await text.click();
-    await text.press('End');
-    await text.pressSequentially(' wichtig');
-    for (let index = 0; index < 'wichtig'.length; index++) {
-        await text.press('Shift+ArrowLeft');
+        // a word, made bold with the shortcut — the toolbar shows it as pressed
+        await text.click();
+        await text.press('End');
+        await text.pressSequentially(' wichtig');
+        for (let index = 0; index < 'wichtig'.length; index++) {
+            await text.press('Shift+ArrowLeft');
+        }
+        await text.press('Control+b');
+        await expect(toolbar.getByRole('button', { name: /^Fett/ })).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(saved).toMatch(/<(b|strong)>wichtig<\/(b|strong)>/);
+
+        // the word becomes a link to a page of the website, chosen like the link of a button
+        await text.press('Control+k');
+        await dialog.getByText('Seite dieser Website').click();
+        await dialog.getByLabel('Seite', { exact: true }).selectOption({ label: `E2E Ziel (/${target.translations.de.slug}/)` });
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect.poll(saved).toContain(`href="page:${target.id}"`);
+        // cursor into the link (on its first letter — at its very edge it counts as outside): the dialog shows the page
+        await text.press('ArrowLeft');
+        await text.press('ArrowRight');
+        await toolbar.getByRole('button', { name: /^Link setzen/ }).click();
+        await expect(dialog.getByRole('radio', { name: 'Seite dieser Website' })).toBeChecked();
+        await dialog.getByText('Andere Website').click();
+        await dialog.getByLabel('Adresse der Website').fill('www.example.org');
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect.poll(saved).toContain('href="https://www.example.org"');
+
+        // removed again
+        await text.click();
+        await text.press('End');
+        await text.press('ArrowLeft');
+        await toolbar.getByRole('button', { name: 'Link entfernen' }).click();
+        await expect.poll(saved).not.toContain('href=');
+
+        // nothing selected: the page's title becomes the text of the link — nobody reads "page:…"
+        await text.click();
+        await text.press('End');
+        await text.pressSequentially(' Mehr unter ');
+        await text.press('Control+k');
+        await dialog.getByText('Seite dieser Website').click();
+        await dialog.getByLabel('Seite', { exact: true }).selectOption({ label: `E2E Ziel (/${target.translations.de.slug}/)` });
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect.poll(saved).toContain(`<a href="page:${target.id}" rel="noopener">E2E Ziel</a>`);
+        await expect(text).not.toContainText('page:');
+
+        await toolbar.getByRole('button', { name: 'Nummerierte Liste' }).click();
+        await expect.poll(saved).toContain('<ol>');
+
+        // on the website the link is the page's address (published from outside: the editor's work is done)
+        await publishPage(page.id);
+        const html = await (await request.get(`/${page.translations.de.slug}/`)).text();
+        expect(html).toContain(`<a href="/${target.translations.de.slug}/" rel="noopener">E2E Ziel</a>`);
+        expect(html).not.toContain('page:');
+
+    } finally {
+        await deletePage(target.id);
     }
-    await text.press('Control+b');
-    await expect(toolbar.getByRole('button', { name: /^Fett/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(saved).toMatch(/<(b|strong)>wichtig<\/(b|strong)>/);
-
-    // the word becomes a link, then the link is changed — the dialog shows its address
-    await text.press('Control+k');
-    await browserPage.getByRole('dialog', { name: 'Link setzen' }).getByRole('textbox').fill('/kontakt/');
-    await browserPage.getByRole('dialog', { name: 'Link setzen' }).getByRole('button', { name: 'Link setzen' }).click();
-    await expect.poll(saved).toContain('href="/kontakt/"');
-    // cursor into the link (on its first letter — at its very edge it counts as outside)
-    await text.press('ArrowLeft');
-    await text.press('ArrowRight');
-    await toolbar.getByRole('button', { name: /^Link setzen/ }).click();
-    const change = browserPage.getByRole('dialog', { name: 'Link ändern' });
-    await expect(change.getByRole('textbox')).toHaveValue('/kontakt/');
-    await change.getByRole('textbox').fill('/team/');
-    await change.getByRole('button', { name: 'Ändern' }).click();
-    await expect.poll(saved).toContain('href="/team/"');
-
-    // and removed again; then a numbered list
-    await text.click();
-    await text.press('End');
-    await text.press('ArrowLeft');
-    await toolbar.getByRole('button', { name: 'Link entfernen' }).click();
-    await expect.poll(saved).not.toContain('href=');
-    await toolbar.getByRole('button', { name: 'Nummerierte Liste' }).click();
-    await expect.poll(saved).toContain('<ol>');
 });
 
 test('pastedCvKeepsItsStructureAndSubheadingsAreSetWithTheToolbar', async ({ page: browserPage, request }) => {

@@ -4,7 +4,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
-import { linkDialog, promptDialog } from '../../../shared/components/PromptDialog.js';
+import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle, pageViews, publicPath } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
@@ -192,7 +192,7 @@ class EditorPage extends BaseElement {
             onSiteName: (name) => this._onSiteName(name),
             onSiteFooterText: (text) => this._onSiteFooterText(text),
             onMenuLabel: (menu, text) => this._onMenuLabel(menu, text),
-            onLink: (current) => linkDialog(current),
+            onLink: (current) => this._richTextLink(current),
             pageId: this.pageId,
             // forms with their targets: where the answers of a form block go
             forms: this.state.forms,
@@ -515,6 +515,20 @@ class EditorPage extends BaseElement {
             await this._saveAndRefresh();
             this.triggerViewUpdate();
         }
+    }
+
+    /**
+     * A link in formatted text, chosen like the link of a button: a page link brings the page's title as its text
+     * (when nothing was selected) — nobody reads "page:…".
+     */
+    async _richTextLink(current) {
+        const value = await this._linkTarget(current, true);
+        if (!value || !value.startsWith('page:')) {
+            return value;
+        }
+        const page = this.state.pages.find(candidate => `page:${candidate.id}` === value);
+        const text = page ? pageTitle(page, baseLanguage(this.state.view)) : '';
+        return { href: value, text };
     }
 
     /** The dialog for a link target: the value to store, '' when removed, null when cancelled. */
