@@ -446,25 +446,25 @@
             },
             "members": [
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "1. Vorsitzende/r"
                 }
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "2. Vorsitzende/r"
                 }
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Kasse"
                 }
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Schriftführung"
                 }

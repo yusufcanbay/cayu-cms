@@ -525,13 +525,13 @@
             },
             "members": [
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "[[Meisterin/Meister, Inhaber]]"
                 }
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "[[Büro und Termine]]"
                 }

@@ -78,6 +78,14 @@ class SiteTemplateTest {
             this.launched();
             final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
             assertThat(home).as(key).contains("Muster " + key).contains("Musterstadt").doesNotContain("[[");
+            // a person in a team is no placeholder of the basics: it never gets the name of the website
+            final String all = given().when().get("/api/admin/pages").then().extract().asString();
+            final List<String> ids = new JsonPath(all).getList("id");
+            for (final String id : ids) {
+                final String page = given().when().get("/api/admin/pages/" + id).then().extract().asString();
+                assertThat(new JsonPath(page).getList("content.blocks.findAll { it.type == 'team' }.data.members.flatten().name"))
+                        .as(key + " team").doesNotContain("Muster " + key);
+            }
             // a link of the start page never leads nowhere: the pages it links to are online at once
             final Matcher links = Pattern.compile("href=\"(/[a-z0-9-]+/)\"").matcher(home);
             while (links.find()) {
@@ -122,7 +130,7 @@ class SiteTemplateTest {
             // easy language switched on, start and contact written in it
             given().when().get("/api/admin/settings/site").then().body("easyLanguages", hasItem("de"));
             final String easy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leichte-sprache/index.html"));
-            assertThat(easy).contains("Hier lernen und spielen die Kinder.", "Rufen Sie vor 8 Uhr an.").doesNotContain("[[");
+            assertThat(easy).contains("Hier lernen und spielen die Kinder.", "Dann rufen Sie bitte vor 8 Uhr an.").doesNotContain("[[");
 
             // the legal page templates speak of no practice: the typed basics are filled in there too
             final String privacy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/datenschutz/index.html"));

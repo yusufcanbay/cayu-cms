@@ -139,7 +139,7 @@
             },
             "text": {
               "de": "<p>Bitte melden Sie es am ersten Tag bis 8:00 Uhr im Sekretariat — per Telefon oder E-Mail.</p>",
-              "de-x-easy": "<p>Dann rufen Sie bitte an.</p><p>Rufen Sie vor 8 Uhr an.</p><p>Oder schreiben Sie eine E-Mail.</p>"
+              "de-x-easy": "<p>Dann rufen Sie bitte vor 8 Uhr an.</p><p>Oder schreiben Sie eine E-Mail.</p>"
             },
             "buttonLabel": {
               "de": "So melden Sie Ihr Kind krank",
@@ -284,19 +284,19 @@
             },
             "members": [
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Schulleitung"
                 }
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Stellvertretende Schulleitung"
                 }
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Sekretariat"
                 }

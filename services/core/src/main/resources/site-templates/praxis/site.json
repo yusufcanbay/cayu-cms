@@ -478,7 +478,7 @@
                 "image": "$media:doctor"
               },
               {
-                "name": "[[Name]]",
+                "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Medizinische Fachangestellte, Anmeldung"
                 },
