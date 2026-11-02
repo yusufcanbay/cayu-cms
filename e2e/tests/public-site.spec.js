@@ -76,7 +76,7 @@ test('languageSwitchAndEasyLanguageLeadToTheSamePage', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Leichte Sprache' }).click();
     await expect(page).toHaveURL(/\/leichte-sprache\/$/);
-    await page.getByRole('link', { name: 'Normale Sprache' }).click();
+    await page.getByRole('link', { name: 'Alltags-Sprache', exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
 });
 

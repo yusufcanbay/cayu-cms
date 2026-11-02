@@ -133,6 +133,9 @@ class SiteTemplateTest {
             given().when().get("/api/admin/settings/site").then().body("easyLanguages", hasItem("de"));
             final String easy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leichte-sprache/index.html"));
             assertThat(easy).contains("Hier lernen und spielen die Kinder.", "Dann rufen Sie bitte vor 8 Uhr an.").doesNotContain("[[");
+            // a link out of easy language says so — the parents' page has no easy version
+            assertThat(easy).contains("So geht die Krank-Meldung</span> <span class=\"cayu-link-note\">(in Alltags-Sprache)</span>")
+                    .contains(">Alltags-Sprache</a>");
 
             // the legal page templates speak of no practice: the typed basics are filled in there too
             final String privacy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/datenschutz/index.html"));

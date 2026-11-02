@@ -386,6 +386,16 @@ public class SiteRenderer {
                 .render();
     }
 
+    /** In easy language: links to pages in everyday language say so ({@link EasyLinks}). */
+    private String withEasyNotes(final String html, final SiteModel model, final PageView page) {
+        if (!Languages.isEasy(page.view())) {
+            return html;
+        }
+        final String easyHome = this.paths(model).home(page.view());
+        final String note = SiteTexts.messages(Languages.base(page.view())).everydayLanguageNote();
+        return EasyLinks.marked(html, easyHome, note);
+    }
+
     /** A published page in this view, else in another one (its language may not exist there); null if not online. */
     private PageView pageIn(final SiteModel model, final String pageId, final String view) {
         return model.pages().stream()
@@ -579,7 +589,7 @@ public class SiteRenderer {
                 final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP),
                         first, false).render();
-                rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(html));
+                rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(this.withEasyNotes(html, model, page)));
                 first = false;
             } catch (final RuntimeException exception) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",

@@ -179,7 +179,7 @@ class SiteGeneratorTest {
 
         assertThat(easy).contains("<html lang=\"de\">");
         assertThat(easy).contains("<h1 class=\"cayu-page-title\">Wann wir offen sind</h1>");
-        assertThat(easy).contains("<a class=\"cayu-easy-link\" href=\"/gen-sprechzeiten/\">Normale Sprache</a>");
+        assertThat(easy).contains("<a class=\"cayu-easy-link\" href=\"/gen-sprechzeiten/\">Alltags-Sprache</a>");
         assertThat(easy).contains("Unsere Praxis ist offen:<br />Montag bis Freitag.").contains("Nur leicht").doesNotContain("Nur normal");
         // easy view falls back to the normal text of its language
         assertThat(easy).contains("Ohne leichte Fassung");

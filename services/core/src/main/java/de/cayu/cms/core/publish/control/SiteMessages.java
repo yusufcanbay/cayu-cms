@@ -40,6 +40,10 @@ public interface SiteMessages {
     @Message
     String normalLanguage();
 
+    /** Behind a link in easy language that leads to a page in everyday language. */
+    @Message
+    String everydayLanguageNote();
+
     /** Events block whose dates are all past. */
     @Message
     String noEvents();
