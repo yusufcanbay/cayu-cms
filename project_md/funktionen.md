@@ -35,8 +35,11 @@ kümmert sich CaYu.
   Tage werden eindeutig angezeigt.
 - **Beiträge** für Neuigkeiten und Elternbriefe, mit Übersicht und Suche.
 - **Versionen:** Jede Änderung lässt sich zurückholen. Ein Protokoll zeigt, wer wann was geändert hat.
-- **Aussehen:** 8 Stile und 16 Farben, Logo, Schrift und Menü-Art – jede Kombination ist auf ausreichenden
-  Kontrast geprüft. Man kann also nichts Unlesbares auswählen.
+- **Formulare nach Wunsch:** Mit dem Formular-Baukasten entstehen beliebige Formulare – Anmeldung, Anfrage,
+  Rückmeldung. Felder für Text, E-Mail, Telefon, Nachricht, Auswahl, Ankreuzfeld, Datum und Zahl, dazu Hinweistexte,
+  Pflichtfelder, mehrere Schritte und Felder, die nur bei einer bestimmten Antwort erscheinen. Alles barrierefrei.
+- **Aussehen:** 8 Stile, 16 fertige Farben oder eine eigene Farbe, Logo, Schrift und Menü-Art. Jede Farbe – auch die
+  eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen.
 
 ## Barrierefrei ab Werk
 
