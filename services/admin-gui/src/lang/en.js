@@ -1094,6 +1094,8 @@ export default {
         roleChanged:   'The role of {{name}} is changed.',
     },
     forms: {
+        blocked:     'Spam held off (30 days): {{count}}',
+        blockedNone: 'No spam in the last 30 days.',
         targets: {
             title:       'More targets',
             hint:        'One form, several purposes: below the form in the page you choose where its answers go — e.g. “Office North” or “Booking”. Without a choice they go to the recipient above.',

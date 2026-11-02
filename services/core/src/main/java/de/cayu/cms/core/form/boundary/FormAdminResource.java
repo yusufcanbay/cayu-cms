@@ -1,6 +1,7 @@
 package de.cayu.cms.core.form.boundary;
 
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.form.control.FormBlockedService;
 import de.cayu.cms.core.form.control.FormDeliveryService;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.form.control.FormTargetService;
@@ -35,6 +36,9 @@ import java.util.UUID;
 public class FormAdminResource {
 
     @Inject
+    FormBlockedService formBlockedService;
+
+    @Inject
     FormService formService;
 
     @Inject
@@ -50,6 +54,14 @@ public class FormAdminResource {
     @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public Uni<List<FormDto>> getAll() {
         return this.formService.findAll();
+    }
+
+    /** Spam held off in the last 30 days, per form id (forms without any are left out). */
+    @GET
+    @Path("/blocked")
+    @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
+    public Uni<Map<UUID, Integer>> getBlocked() {
+        return this.formBlockedService.lastDays();
     }
 
     @GET

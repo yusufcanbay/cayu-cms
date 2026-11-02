@@ -1,6 +1,8 @@
 import { get, post, put, remove } from '../../../shared/services/Action.js';
 
 export const loadForms  = ()         => get('/api/admin/forms').then(response => response.data);
+/** Spam held off in the last 30 days, per form id. */
+export const loadBlocked = ()        => get('/api/admin/forms/blocked').then(response => response.data);
 export const loadForm   = (id)       => get(`/api/admin/forms/${id}`).then(response => response.data);
 export const createForm = (form)     => post('/api/admin/forms', form).then(response => response.data);
 export const saveForm   = (id, form) => put(`/api/admin/forms/${id}`, form).then(response => response.data);

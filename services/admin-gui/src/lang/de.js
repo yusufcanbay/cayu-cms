@@ -1094,6 +1094,8 @@ export default {
         roleChanged:   'Die Rolle von {{name}} ist geändert.',
     },
     forms: {
+        blocked:     'Spam abgefangen (30 Tage): {{count}}',
+        blockedNone: 'Kein Spam in den letzten 30 Tagen.',
         targets: {
             title:       'Weitere Ziele',
             hint:        'Ein Formular, mehrere Zwecke: Unter dem Formular in der Seite wählen Sie, wohin seine Antworten gehen — etwa „Praxis Nord“ oder „Praxisflow“. Ohne Auswahl gehen sie an den Empfänger oben.',

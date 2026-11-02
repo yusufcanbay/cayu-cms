@@ -117,6 +117,27 @@ class FormTest {
     }
 
     @Test
+    void manyLinksLookLikeSuccessButSendNothingAndAreCounted() {
+        final String formId = this.createForm();
+        final int before = this.blocked(formId);
+        // two addresses are a question ("is it www.a.de or www.b.de?"), three are spam
+        this.post(formId, this.with("message", "Ist es www.a.de oder https://b.de?")).then().statusCode(303)
+                .header("Location", endsWith("/sent/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isEqualTo(1);
+        this.mailbox.clear();
+        this.post(formId, this.with("message", "Billig! https://a.example http://b.example www.c.example")).then().statusCode(303)
+                .header("Location", endsWith("/sent/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+        // the admin sees it was held off — only the number, nothing of the sender
+        assertThat(this.blocked(formId)).isEqualTo(before + 1);
+    }
+
+    private int blocked(final String formId) {
+        final Integer count = given().when().get("/api/admin/forms/blocked").then().statusCode(200).extract().path("'" + formId + "'");
+        return count == null ? 0 : count;
+    }
+
+    @Test
     void everyManipulationIsRefused() {
         final String formId = this.createForm();
         final Map<String, Map<String, String>> attempts = new HashMap<>();

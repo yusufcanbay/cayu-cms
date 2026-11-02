@@ -26,11 +26,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -60,6 +62,11 @@ public class FormSubmissionService {
     }
 
     public static final String HONEYPOT = "website";
+    /** More web addresses than this in one submission: spam (people write a question, not a list of links). */
+    static final int MAX_LINKS = 2;
+    private static final Pattern WEB_ADDRESS = Pattern.compile("(?i)(https?://|www\\.)");
+    /** Held off without a word — counted, so the admin sees whether the protection is enough. */
+    private static final Set<Outcome> BLOCKED = EnumSet.of(Outcome.SPAM, Outcome.RATE_LIMITED, Outcome.FOREIGN_ORIGIN);
     public static final String VIEW = "view";
     public static final String CONSENT = "consent";
     /** The target the page chose at its form block (one of the form's, else the form's own). */
@@ -75,6 +82,9 @@ public class FormSubmissionService {
 
     @Inject
     RateLimiter rateLimiter;
+
+    @Inject
+    FormBlockedService formBlockedService;
 
     @Inject
     MailSender mailSender;
@@ -217,7 +227,7 @@ public class FormSubmissionService {
                 return Outcome.INVALID;
             }
         }
-        if (!this.value(params, HONEYPOT).isEmpty()) {
+        if (!this.value(params, HONEYPOT).isEmpty() || this.links(fields, params) > MAX_LINKS) {
             return Outcome.SPAM;
         }
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
@@ -228,6 +238,18 @@ public class FormSubmissionService {
             }
         }
         return "on".equals(this.value(params, CONSENT)) ? null : Outcome.INVALID;
+    }
+
+    /** Web addresses in all answers together. */
+    private int links(final List<JsonNode> fields, final MultivaluedMap<String, String> params) {
+        int count = 0;
+        for (final JsonNode field : fields) {
+            final Matcher address = WEB_ADDRESS.matcher(this.value(params, field.path("id").asText()));
+            while (address.find()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private boolean fieldOk(final JsonNode field, final String value) {
@@ -359,6 +381,9 @@ public class FormSubmissionService {
 
     private Uni<Outcome> done(final UUID formId, final Outcome outcome) {
         Log.infof("form %s: %s", formId, outcome);
+        if (BLOCKED.contains(outcome)) {
+            return this.formBlockedService.record(formId).replaceWith(outcome);
+        }
         return Uni.createFrom().item(outcome);
     }
 }

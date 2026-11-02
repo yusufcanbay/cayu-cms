@@ -4,7 +4,7 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { loadSite } from '../../pages/control/PageControl.js';
-import { contactForm, createForm, loadForms } from '../control/FormControl.js';
+import { contactForm, createForm, loadBlocked, loadForms } from '../control/FormControl.js';
 import { answerCount } from '../control/FormModel.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
@@ -14,12 +14,14 @@ import { errorBanner, pageHeader, spinner } from '../../../shared/components/Pag
 class FormsPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, forms: [], error: null };
+        this.state = { loading: true, forms: [], blocked: {}, error: null };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        loadForms().then(forms => this._set({ loading: false, forms }));
+        // the count of held-off spam is extra: without it the list still shows
+        const blocked = loadBlocked().catch(() => ({}));
+        Promise.all([loadForms(), blocked]).then(([forms, counts]) => this._set({ loading: false, forms, blocked: counts }));
     }
 
     async _create() {
@@ -43,7 +45,7 @@ class FormsPage extends BaseElement {
     }
 
     view() {
-        const { loading, forms, error } = this.state;
+        const { loading, forms, blocked, error } = this.state;
         return html`
             <div class="pf-page pf-page--narrow">
                 ${pageHeader(get('forms.title'), get('forms.subtitle'), html`
@@ -57,6 +59,8 @@ class FormsPage extends BaseElement {
                                 <li class="cayu-forms__item">
                                     <a class="cayu-page-link" href="/admin/forms/${form.id}">${form.name}</a>
                                     <span class="cayu-page-address">${get('forms.summary', { count: answerCount(form.definition), recipient: form.recipientEmail })}</span>
+                                    <span class="cayu-page-address">${blocked[form.id]
+                                        ? get('forms.blocked', { count: blocked[form.id] }) : get('forms.blockedNone')}</span>
                                 </li>`)}
                         </ul>`}
             </div>

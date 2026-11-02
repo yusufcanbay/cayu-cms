@@ -128,6 +128,19 @@ CREATE TABLE form_target (
 
 CREATE INDEX ix_form_target_form ON form_target (form_id);
 
+-- Spam held off per form and day (honeypot, links, too many at once, from another website) — only the number, nothing
+-- of the sender; shown in the admin for the last 30 days, older days are removed.
+CREATE TABLE form_blocked (
+    id              UUID          PRIMARY KEY,
+    form_id         UUID          NOT NULL REFERENCES form (id) ON DELETE CASCADE,
+    day             DATE          NOT NULL,
+    count           INTEGER       NOT NULL,
+    date_created    TIMESTAMPTZ,
+    date_modified   TIMESTAMPTZ,
+    version         BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_form_blocked_day UNIQUE (form_id, day)
+);
+
 -- Uploaded images/PDFs; the files live on disk (<media dir>/<id>, <id>-<width>).
 -- variants = {"sizes": [{"width": 480, "height": 320}, ...]}, alt_texts per view: {"de": "...", "en": "..."}
 CREATE TABLE media (
