@@ -125,6 +125,8 @@ class AiCheckTest {
         assertThat(this.path).isEqualTo("/v1/chat/completions");
         assertThat(this.headers.get("Authorization")).isEqualTo("Bearer geheim");
         assertThat(this.sent.path("model").asText()).isEqualTo("mistral-test");
+        // the service keeps to JSON when asked
+        assertThat(this.sent.at("/response_format/type").asText()).isEqualTo("json_object");
         assertThat(this.sent.at("/messages/0/role").asText()).isEqualTo("system");
         assertThat(this.sent.at("/messages/0/content").asText()).contains("in German");
         final String page = this.sent.at("/messages/1/content/0/text").asText();
@@ -169,6 +171,7 @@ class AiCheckTest {
         this.status = 200;
         this.answer = "{\"choices\": [{\"message\": {\"content\": \"Die Seite ist gut.\"}}]}";
         given().queryParam("view", "de").when().post(AI + "/pages/" + id).then().statusCode(400).body("code", is("ai.answerInvalid"));
+        assertThat(this.sent.has("response_format")).isTrue();
         this.answer = "kein JSON";
         given().queryParam("view", "de").when().post(AI + "/pages/" + id).then().statusCode(400).body("code", is("ai.answerInvalid"));
         this.service.stop(0);

@@ -21,6 +21,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.util.Set;
+
 /**
  * Talks to the AI service the admin chose, over plain HTTP — two ways: the Messages API of Anthropic
  * ({@code POST <url>/v1/messages}) and the chat format most others speak ({@code POST <url>/chat/completions}: Ollama,
@@ -34,6 +36,8 @@ public class AiService {
     static final int TIMEOUT_MS = 180_000;
     static final String ANTHROPIC_VERSION = "2026-10-21";
     private static final long MAX_TOKENS = 16_000;
+    /** Services known to keep to JSON when asked (JSON mode) — small models otherwise break it now and then. */
+    private static final Set<String> JSON_MODE = Set.of("ollama", "mistral", "openai");
 
     @Inject
     Vertx vertx;
@@ -89,9 +93,12 @@ public class AiService {
         return body;
     }
 
-    /** Chat format: system and user message, the photos as data: addresses. */
+    /** Chat format: system and user message, the photos as data: addresses; JSON mode where the service has it. */
     ObjectNode chatBody(final AiSettingsService.Active settings, final AiRequest request) {
         final ObjectNode body = this.objectMapper.createObjectNode().put("model", settings.model());
+        if (JSON_MODE.contains(settings.provider())) {
+            body.putObject("response_format").put("type", "json_object");
+        }
         final ArrayNode messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content", request.system());
         final ArrayNode content = messages.addObject().put("role", "user").putArray("content");
