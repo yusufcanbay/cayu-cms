@@ -52,3 +52,12 @@ verkleinert.
 | himbeerkuchen.jpg | https://commons.wikimedia.org/wiki/File:Raspberry_pie_(30127978380).jpg (freestocks.org) |
 | kekse.jpg | https://commons.wikimedia.org/wiki/File:Cookie_stack.jpg (über StockSnap) |
 | kaffee.jpg | https://commons.wikimedia.org/wiki/File:Mug_of_Coffee_on_a_Wooden_Table_(26804116318).jpg (freestocks.org) |
+
+## schule
+
+| Datei | Quelle |
+|---|---|
+| hero-buntstifte.jpg | https://commons.wikimedia.org/wiki/File:Creative-desk-pens-school-2_(24300233966).jpg (Pixel.la) |
+| schulgebaeude.jpg | https://commons.wikimedia.org/wiki/File:Schulhof-Grundschule-Jagsthausen.jpg |
+| mittagessen.jpg | https://commons.wikimedia.org/wiki/File:School_lunch_in_yl%C3%A4st%C3%B6_school.jpg |
+| heft.jpg | https://commons.wikimedia.org/wiki/File:Pencil_shavings_on_a_notebook_(Unsplash).jpg |

@@ -18,7 +18,29 @@
     "corners": "rounded",
     "nav": "top"
   },
-  "media": [],
+  "photo": "hero-buntstifte.jpg",
+  "media": [
+    {
+      "key": "hero",
+      "file": "hero-buntstifte.jpg",
+      "alt": "Bunte Buntstifte, im Kreis mit den Spitzen zur Mitte gelegt"
+    },
+    {
+      "key": "building",
+      "file": "schulgebaeude.jpg",
+      "alt": "Gelbes Schulgebäude mit Solardach und leerem Schulhof in der Sonne"
+    },
+    {
+      "key": "lunch",
+      "file": "mittagessen.jpg",
+      "alt": "Mittagessen auf einem Tablett: Suppe mit Kartoffeln und Gemüse, zwei Brote, Gurke und ein Becher Wasser"
+    },
+    {
+      "key": "notebook",
+      "file": "heft.jpg",
+      "alt": "Aufgeschlagenes Schulheft mit Bleistift, Anspitzer und Holzspänen"
+    }
+  ],
   "forms": [
     {
       "key": "contact",
@@ -95,12 +117,16 @@
               "de": "<p>Lernen, spielen, zusammen wachsen — willkommen an unserer Schule in [[Ort]].</p>",
               "de-x-easy": "<p>Das ist unsere Schule in [[Ort]].</p><p>Hier lernen und spielen die Kinder.</p>"
             },
+            "image": "$media:hero",
             "buttonLabel": {
               "de": "Nächste Termine",
               "de-x-easy": "Termine ansehen"
             },
             "buttonLink": "/termine/",
             "buttonIcon": "calendar-event"
+          },
+          "options": {
+            "imageStyle": "cover"
           }
         },
         {
@@ -237,12 +263,16 @@
       "title": "Unsere Schule",
       "blocks": [
         {
-          "type": "text",
+          "type": "text-image",
           "id": "about",
           "data": {
+            "heading": {
+              "de": "Willkommen bei uns"
+            },
             "text": {
-              "de": "<p>[[Kurz über Ihre Schule: Schulform, Zahl der Klassen und Kinder, Ganztag oder Hort, Schwerpunkte (z. B. Musik, Sport, Lesen), Förderverein.]]</p>"
-            }
+              "de": "<p>[[Kurz über Ihre Schule: Schulform, Zahl der Klassen und Kinder, Ganztag oder Hort, Schwerpunkte (z. B. Musik, Sport, Lesen), Förderverein. Und ein Foto Ihres Schulhauses statt des Beispiels.]]</p>"
+            },
+            "image": "$media:building"
           }
         },
         {
@@ -438,9 +468,13 @@
       "description": "Der Speiseplan dieser Woche und wie Sie das Essen bestellen.",
       "blocks": [
         {
-          "type": "text",
+          "type": "text-image",
           "id": "intro",
           "data": {
+            "heading": {
+              "de": "Mittagessen"
+            },
+            "image": "$media:lunch",
             "text": {
               "de": "<p>Mittags gibt es ein warmes Essen, jeden Tag auch vegetarisch. Anmelden und bezahlen Sie das Essen direkt beim Caterer; die Zugangsdaten bekommen Sie im Sekretariat.</p><p>Welche Allergene in einem Gericht sind, steht im Speiseplan des Caterers. Braucht Ihr Kind besonderes Essen, sprechen Sie uns bitte an.</p>"
             }
@@ -568,9 +602,13 @@
       "description": "So melden Sie Ihr Kind für die 1. Klasse an.",
       "blocks": [
         {
-          "type": "text",
+          "type": "text-image",
           "id": "intro",
           "data": {
+            "heading": {
+              "de": "Anmeldung für die 1. Klasse"
+            },
+            "image": "$media:notebook",
             "text": {
               "de": "<p>Kinder, die bis zum Stichtag sechs Jahre alt werden, kommen im Sommer in die Schule. Die Anmeldung ist meist im Herbst des Jahres davor — den genauen Zeitraum finden Sie unter <a href=\"/termine/\">Termine</a>, außerdem schreibt Ihnen das Schulamt.</p>"
             }
