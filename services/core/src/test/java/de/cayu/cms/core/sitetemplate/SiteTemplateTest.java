@@ -126,6 +126,8 @@ class SiteTemplateTest {
                     .body("size()", is(2));
             final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
             assertThat(home).contains("Willkommen im neuen Schuljahr", "Grundschule am Park");
+            // a flat image band: the notice for parents below it is in view at once
+            assertThat(home).contains("cayu-hero--low", "cayu-hero--focus-center");
 
             // easy language switched on, start and contact written in it
             given().when().get("/api/admin/settings/site").then().body("easyLanguages", hasItem("de"));

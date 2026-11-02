@@ -41,14 +41,15 @@ class AccessibilityAdminResourceTest {
                 Map.of("type", "button", "id", "k1", "data", Map.of("label", Map.of("de", "Kontakt"), "link", "page:" + contact))));
 
         given().queryParam("view", "de").when().get(CHECK + "/pages/" + id).then().statusCode(200)
-                .body("rule", contains("capitals", "linkVague"))
+                // the contact page is not online yet: the website would leave the button out
+                .body("rule", contains("capitals", "linkVague", "buttonWithoutTarget"))
                 .body("[1].blockId", is("t1")).body("[1].field", is("text")).body("[1].text", is("hier"));
         // a view the page does not have
         given().queryParam("view", "fr").when().get(CHECK + "/pages/" + id).then().statusCode(400);
 
         // the overview: every page in every view, the ones with nothing to do as well
         given().when().get(CHECK).then().statusCode(200)
-                .body("find { it.pageId == '" + id + "' && it.view == 'de' }.hints.rule", contains("capitals", "linkVague"))
+                .body("find { it.pageId == '" + id + "' && it.view == 'de' }.hints.rule", contains("capitals", "linkVague", "buttonWithoutTarget"))
                 .body("find { it.pageId == '" + id + "' && it.view == 'de' }.title", is("Hinweise"))
                 .body("find { it.pageId == '" + contact + "' }.hints", empty())
                 .body("pageId", hasItem(contact));

@@ -394,6 +394,8 @@ function optionsBlock(ctx) {
     const { block } = ctx;
     const pseudo = {
         id: block.id,
+        // its own labels and hints (blockFields.hero …) belong to the block's type
+        type: block.type,
         get data() {
             block.options = block.options ?? {};
             return block.options;

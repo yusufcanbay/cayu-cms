@@ -54,6 +54,28 @@ class AccessibilityCheckTest {
     }
 
     @Test
+    void buttonWithATextButNowhereToGo() {
+        final List<AccessibilityHint> hints = this.check("""
+                <a class="cayu-button" href="#"><span class="cayu-button__label" data-cayu-field="buttonLabel">Termin anfragen</span></a>
+                <a class="cayu-button" href="/kontakt/"><span class="cayu-button__label">Kontakt</span></a>
+                <a class="cayu-button" href="#"><span class="cayu-button__label"></span></a>
+                <a class="cayu-hero__part--hidden cayu-button" href="#"><span class="cayu-button__label">Ausgeblendet</span></a>""");
+        assertThat(hints).containsExactly(new AccessibilityHint("buttonWithoutTarget", "b1", "buttonLabel", "Termin anfragen", Map.of()));
+    }
+
+    @Test
+    void longTextOnAPhotoButNotBesideIt() {
+        final String longText = "Wir sind eine Grundschule mit Ganztag. ".repeat(6);
+        final List<AccessibilityHint> hints = this.check("""
+                <section class="cayu-hero cayu-hero--cover"><div class="cayu-hero__lead" data-cayu-field="text"><p>%s</p></div></section>
+                <section class="cayu-hero"><div class="cayu-hero__lead"><p>%s</p></div></section>
+                <section class="cayu-hero cayu-hero--cover"><div class="cayu-hero__lead"><p>Willkommen!</p></div></section>"""
+                .formatted(longText, longText));
+        assertThat(this.rules(hints)).containsExactly("heroTextLong");
+        assertThat(hints.getFirst().values()).containsEntry("max", "200");
+    }
+
+    @Test
     void videoWithoutSubtitles() {
         final List<AccessibilityHint> hints = this.check("""
                 <video src="a.mp4"></video>

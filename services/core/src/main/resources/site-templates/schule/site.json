@@ -126,7 +126,8 @@
             "buttonIcon": "calendar-event"
           },
           "options": {
-            "imageStyle": "cover"
+            "imageStyle": "cover",
+            "coverSize": "low"
           }
         },
         {

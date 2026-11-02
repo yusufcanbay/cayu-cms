@@ -213,6 +213,8 @@ export default {
             capitals:             { title: 'Text in capitals: “{{text}}”', why: 'CAPITALS are hard to read and partly read out letter by letter.', better: 'Better write normally – bold is fine for emphasis.' },
             easySentenceLong:     { title: 'Long sentence ({{words}} words): “{{text}}”', why: 'In easy language, sentences are short – at most about {{max}} words.', better: 'Please split it into several short sentences.' },
             easyWordLong:         { title: 'Long word: “{{text}}”', why: 'Long words are hard to read in easy language.', better: 'Please split it with a hyphen or a middle dot – e.g. “health·insurance”.' },
+            buttonWithoutTarget:  { title: 'Button “{{text}}” leads nowhere', why: 'Without a target – or if the page behind it is not online – the button does not appear on the website.', better: 'Please choose a target or publish the page behind it – otherwise hide the button.' },
+            heroTextLong:         { title: 'Much text on the photo', why: 'Long text on a photo is hard to read – the image shows through, the lines are long.', better: 'Better shorten it (at most about {{max}} characters) and put the rest in a text block below – or place the image beside the text.' },
         },
     },
     audit: {
@@ -807,7 +809,7 @@ export default {
     fields: {
         hideHeading: 'Hide heading', hideText: 'Hide text', hideButton: 'Hide button',
         slides: 'More images (changing, background only)',
-        coverSize: 'Size (background image)',
+        coverSize: 'Size (background image)', imageFocus: 'Important part of the image (background image)',
         imageStyle: 'Image layout', motion: 'Motion (background image)',
         buttonIcon: 'Button icon',
         icon: 'Icon',
@@ -826,6 +828,10 @@ export default {
         events: { date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
     },
     blockFieldHints: {
+        hero: {
+            coverSize:  '“Full width and height” almost fills the screen – what follows is only seen after scrolling. For an important notice below, better choose “Flat”.',
+            imageFocus: 'This part of the photo always stays in view – on a phone as on a large screen.',
+        },
         events: {
             until: 'Only for several days, e.g. a class trip or a project week.',
             to:    'The same time every day, e.g. in a project week? Then leave start and end empty and write “daily 8 am–1 pm” in the note.',
@@ -846,7 +852,8 @@ export default {
         imageWidth: '{{value}} %',
     },
     choices: {
-        coverSize:     { full: 'Full width and height', tile: 'As a tile' },
+        coverSize:     { full: 'Full width and height', tile: 'As a tile', low: 'Flat across the full width' },
+        imageFocus:    { center: 'Centre', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right', 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' },
         imageStyle:    { side: 'Beside the text', cover: 'As background' },
         motion:        { zoom: 'Slow zoom', pan: 'Gentle pan', none: 'None' },
         level:         { 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' },

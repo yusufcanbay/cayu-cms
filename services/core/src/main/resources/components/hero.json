@@ -27,6 +27,7 @@
     "hideButton": { "kind": "boolean" },
     "imageStyle": { "kind": "choice", "choices": ["side", "cover"], "default": "side" },
     "motion": { "kind": "choice", "choices": ["zoom", "pan", "none"], "default": "zoom" },
-    "coverSize": { "kind": "choice", "choices": ["full", "tile"], "default": "full" }
+    "coverSize": { "kind": "choice", "choices": ["full", "tile", "low"], "default": "full" },
+    "imageFocus": { "kind": "choice", "choices": ["center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"], "default": "center" }
   }
 }

@@ -213,6 +213,8 @@ export default {
             capitals:             { title: 'Text in Großbuchstaben: „{{text}}“', why: 'GROSSBUCHSTABEN sind schwer zu lesen und werden teils Buchstabe für Buchstabe vorgelesen.', better: 'Besser normal schreiben – zum Hervorheben eignet sich Fett.' },
             easySentenceLong:     { title: 'Langer Satz ({{words}} Wörter): „{{text}}“', why: 'In Leichter Sprache sind Sätze kurz – höchstens etwa {{max}} Wörter.', better: 'Bitte in mehrere kurze Sätze teilen.' },
             easyWordLong:         { title: 'Langes Wort: „{{text}}“', why: 'Lange Wörter sind in Leichter Sprache schwer zu lesen.', better: 'Bitte mit Bindestrich oder Mediopunkt trennen – z. B. „Kranken·versicherung“.' },
+            buttonWithoutTarget:  { title: 'Knopf „{{text}}“ führt nirgendwohin', why: 'Ohne Ziel – oder wenn die Seite dahinter nicht online ist – erscheint der Knopf auf der Website nicht.', better: 'Bitte ein Ziel wählen oder die Seite dahinter veröffentlichen – sonst den Knopf ausblenden.' },
+            heroTextLong:         { title: 'Viel Text auf dem Foto', why: 'Auf einem Foto ist langer Text schwer zu lesen – das Bild scheint durch, die Zeilen sind lang.', better: 'Besser kürzen (höchstens etwa {{max}} Zeichen) und den Rest in einen Text-Baustein darunter schreiben – oder das Bild neben den Text stellen.' },
         },
     },
     audit: {
@@ -807,7 +809,7 @@ export default {
     fields: {
         hideHeading: 'Überschrift ausblenden', hideText: 'Text ausblenden', hideButton: 'Button ausblenden',
         slides: 'Weitere Bilder (wechseln, nur Hintergrund)',
-        coverSize: 'Größe (Hintergrundbild)',
+        coverSize: 'Größe (Hintergrundbild)', imageFocus: 'Wichtige Stelle im Bild (Hintergrundbild)',
         imageStyle: 'Bildanordnung', motion: 'Bewegung (Hintergrundbild)',
         buttonIcon: 'Symbol im Knopf',
         icon: 'Symbol',
@@ -826,6 +828,10 @@ export default {
         events: { date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
     },
     blockFieldHints: {
+        hero: {
+            coverSize:  '„Ganze Breite und Höhe“ füllt fast den Bildschirm – was darunter steht, sieht man erst nach dem Scrollen. Für einen wichtigen Hinweis darunter lieber „Flach“.',
+            imageFocus: 'Diese Stelle des Fotos bleibt immer sichtbar – am Handy wie am großen Bildschirm.',
+        },
         events: {
             until: 'Nur bei mehreren Tagen, z. B. Klassenfahrt oder Projektwoche.',
             to:    'Jeden Tag zur gleichen Zeit, z. B. in einer Projektwoche? Dann Beginn und Ende leer lassen und „täglich 8–13 Uhr“ in den Hinweis schreiben.',
@@ -846,7 +852,8 @@ export default {
         imageWidth: '{{value}} %',
     },
     choices: {
-        coverSize:     { full: 'Ganze Breite und Höhe', tile: 'Als Kachel' },
+        coverSize:     { full: 'Ganze Breite und Höhe', tile: 'Als Kachel', low: 'Flach über die ganze Breite' },
+        imageFocus:    { center: 'Mitte', top: 'Oben', bottom: 'Unten', left: 'Links', right: 'Rechts', 'top-left': 'Oben links', 'top-right': 'Oben rechts', 'bottom-left': 'Unten links', 'bottom-right': 'Unten rechts' },
         imageStyle:    { side: 'Neben dem Text', cover: 'Als Hintergrund' },
         motion:        { zoom: 'Langsamer Zoom', pan: 'Sanftes Gleiten', none: 'Keine' },
         level:         { 2: 'Ebene 2', 3: 'Ebene 3', 4: 'Ebene 4' },

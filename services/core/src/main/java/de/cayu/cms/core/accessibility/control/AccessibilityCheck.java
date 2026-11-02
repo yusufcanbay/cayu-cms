@@ -55,6 +55,8 @@ public final class AccessibilityCheck {
     static final int CAPITAL_WORDS = 3;
     /** A bold paragraph up to this many letters, without a full stop, looks like a heading. */
     static final int BOLD_HEADING_LENGTH = 80;
+    /** More letters than this on a photo (hero with background image) are hard to read. */
+    static final int HERO_TEXT_LENGTH = 200;
     private static final int SHOWN_LENGTH = 60;
 
     private final String view;
@@ -83,6 +85,8 @@ public final class AccessibilityCheck {
         check.headings(main);
         check.videos(main);
         check.texts(main);
+        check.buttons(main);
+        check.heroText(main);
         return check.hints.stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
     }
 
@@ -234,6 +238,30 @@ public final class AccessibilityCheck {
                 if (!split && letters.length() > EASY_WORD_LETTERS) {
                     this.add("easyWordLong", element, letters, Map.of("max", String.valueOf(EASY_WORD_LETTERS)));
                 }
+            }
+        }
+    }
+
+    /**
+     * A button with a text but nowhere to go — no target, or a page that is not online: the website leaves it out
+     * without a word.
+     */
+    private void buttons(final Element main) {
+        for (final Element button : main.select("a.cayu-button[href=#]")) {
+            final Element label = button.selectFirst(".cayu-button__label");
+            final String text = label == null ? "" : label.text().strip();
+            if (!text.isEmpty() && !button.hasClass("cayu-hero__part--hidden")) {
+                this.add("buttonWithoutTarget", label, text, Map.of());
+            }
+        }
+    }
+
+    /** Much text on a photo is hard to read — the image behind it shows through, the lines are long. */
+    private void heroText(final Element main) {
+        for (final Element lead : main.select(".cayu-hero--cover .cayu-hero__lead")) {
+            final String text = lead.text().strip();
+            if (text.length() > HERO_TEXT_LENGTH && !lead.hasClass("cayu-hero__part--hidden")) {
+                this.add("heroTextLong", lead, text, Map.of("max", String.valueOf(HERO_TEXT_LENGTH)));
             }
         }
     }

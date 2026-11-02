@@ -3,7 +3,7 @@
 {! the image as background: darkened, light text over it; it moves once on load (at most 5 seconds, WCAG 2.2.2) !}
 {! with more images they change: each about 6 seconds, crossfading — endless, so with a pause control (shown by the
    CSS from two images on, which also counts them) !}
-<section class="cayu-hero cayu-hero--cover cayu-hero--{options.coverSize} cayu-hero--motion-{options.motion} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
+<section class="cayu-hero cayu-hero--cover cayu-hero--{options.coverSize} cayu-hero--focus-{options.imageFocus} cayu-hero--motion-{options.motion} cayu-align-{options.align}"{#if !first} aria-label="{heading}"{/if}>
   <picture>{#if data.image.webp}<source type="image/webp" srcset="{data.image.webp}" sizes="100vw">{/if}<img class="cayu-hero__backdrop" src="{data.image.src}" srcset="{data.image.srcset}" sizes="100vw" alt="{data.image.alt}"{#if data.image.width} width="{data.image.width}" height="{data.image.height}"{/if}{edit.field('image')}></picture>
 {#for slide in data.slides.orEmpty}
 {#if slide.image}

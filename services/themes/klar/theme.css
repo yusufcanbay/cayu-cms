@@ -1035,6 +1035,31 @@ img.cayu-text-image__image {
     border-radius: 0;
 }
 
+/*
+ * Flat over the whole width: the image as a band, what follows is in view at once (e.g. an important notice of a
+ * school below it). Grows with its text — the text never gets cut off.
+ */
+.cayu-hero--low {
+    width: 100%;
+    max-width: none;
+    min-height: clamp(16rem, 40svh, 26rem);
+    margin: 0;
+    border-radius: 0;
+}
+
+/*
+ * The important part of the photo stays in view whatever the shape of the window — and the slow zoom goes towards
+ * it. Nine places as classes: the website allows no inline styles (Content-Security-Policy).
+ */
+.cayu-hero--focus-top .cayu-hero__backdrop { object-position: 50% 0%; transform-origin: 50% 0%; }
+.cayu-hero--focus-bottom .cayu-hero__backdrop { object-position: 50% 100%; transform-origin: 50% 100%; }
+.cayu-hero--focus-left .cayu-hero__backdrop { object-position: 0% 50%; transform-origin: 0% 50%; }
+.cayu-hero--focus-right .cayu-hero__backdrop { object-position: 100% 50%; transform-origin: 100% 50%; }
+.cayu-hero--focus-top-left .cayu-hero__backdrop { object-position: 0% 0%; transform-origin: 0% 0%; }
+.cayu-hero--focus-top-right .cayu-hero__backdrop { object-position: 100% 0%; transform-origin: 100% 0%; }
+.cayu-hero--focus-bottom-left .cayu-hero__backdrop { object-position: 0% 100%; transform-origin: 0% 100%; }
+.cayu-hero--focus-bottom-right .cayu-hero__backdrop { object-position: 100% 100%; transform-origin: 100% 100%; }
+
 /* a step larger than the other heroes — on a phone the same size, a long word must still fit (WCAG 1.4.10) */
 @media (min-width: 48rem) {
     .cayu-hero--full .cayu-hero__heading {
