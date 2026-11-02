@@ -364,7 +364,7 @@
           "id": "sick",
           "data": {
             "text": {
-              "de": "<p>Ist Ihr Kind krank, melden Sie es bitte <strong>am ersten Tag bis 8:00 Uhr</strong> im Sekretariat: telefonisch unter [[Telefon]] oder per E-Mail an [[E-Mail]].</p><p>Bitte nennen Sie nur Namen, Klasse und wie lange Ihr Kind voraussichtlich fehlt — Angaben zur Krankheit brauchen wir nicht. Ab dem dritten Tag bringt Ihr Kind bitte eine schriftliche Entschuldigung mit.</p>"
+              "de": "<p>Ist Ihr Kind krank, melden Sie es bitte <strong>am ersten Tag bis 8:00 Uhr</strong> im Sekretariat: telefonisch unter [[Telefon]] oder per E-Mail an [[E-Mail]].</p><p>Bitte nennen Sie nur Namen, Klasse und wie lange Ihr Kind voraussichtlich fehlt — Angaben zur Krankheit brauchen wir nicht. Ab dem dritten Tag bringt Ihr Kind bitte eine schriftliche Entschuldigung mit. Ein kurzer Zettel mit Datum, Grund und Ihrer Unterschrift reicht. Das Sekretariat ist ab 7:30 Uhr besetzt, vorher sprechen Sie bitte auf den Anrufbeantworter.</p>"
             }
           }
         },
@@ -383,7 +383,7 @@
           "id": "talk",
           "data": {
             "text": {
-              "de": "<p>Jede Lehrkraft hat eine Sprechstunde in der Woche. Einen Termin vereinbaren Sie bitte über das Mitteilungsheft Ihres Kindes oder über das Sekretariat.</p><p>Elternsprechtage stehen unter <a href=\"/termine/\">Termine</a>.</p>"
+              "de": "<p>Jede Lehrkraft hat eine feste Sprechstunde in der Woche. Wann, steht in der Schul-App und hängt am Eingang aus. Einen Termin vereinbaren Sie bitte über das Mitteilungsheft Ihres Kindes oder über das Sekretariat.</p><p>Elternsprechtage stehen unter <a href=\"/termine/\">Termine</a>.</p>"
             }
           }
         },
@@ -421,7 +421,7 @@
           "id": "plan",
           "data": {
             "text": {
-              "de": "<p>Den Stundenplan und den Vertretungsplan Ihres Kindes sehen Sie in der Schul-App (zum Beispiel WebUntis). Die Zugangsdaten bekommen Sie von der Klassenleitung.</p>"
+              "de": "<p>Den Stundenplan und den Vertretungsplan Ihres Kindes sehen Sie in der Schul-App. Im Vertretungsplan steht, wenn Unterricht ausfällt oder eine andere Lehrkraft unterrichtet. Welche App wir nutzen, steht im Elternbrief zum Schuljahresbeginn. Die Zugangsdaten bekommen Sie von der Klassenleitung.</p>"
             }
           }
         },
@@ -438,7 +438,7 @@
                   "de": "Was passiert, wenn Unterricht ausfällt?"
                 },
                 "answer": {
-                  "de": "<p>Kinder der Klassen 1 und 2 werden bis zum Ende der regulären Unterrichtszeit betreut. Fällt Unterricht vorher fest aus, steht es im Vertretungsplan.</p>"
+                  "de": "<p>Kinder der Klassen 1 und 2 werden bis zum Ende der regulären Unterrichtszeit betreut. Ältere Kinder dürfen früher nach Hause gehen, wenn Sie das schriftlich erlaubt haben. Wenn wir schon vorher wissen, dass Unterricht ausfällt, steht das im Vertretungsplan.</p>"
                 }
               },
               {
@@ -446,7 +446,7 @@
                   "de": "Kann ich mein Kind vom Unterricht befreien lassen?"
                 },
                 "answer": {
-                  "de": "<p>Nur aus wichtigem Grund. Bitte stellen Sie den Antrag rechtzeitig vorher schriftlich bei der Klassenleitung, für Tage direkt vor oder nach den Ferien bei der Schulleitung.</p>"
+                  "de": "<p>Nur aus wichtigem Grund. Bitte stellen Sie den Antrag mindestens zwei Wochen vorher schriftlich bei der Klassenleitung, für Tage direkt vor oder nach den Ferien bei der Schulleitung.</p>"
                 }
               },
               {
@@ -454,7 +454,7 @@
                   "de": "Mein Kind hat etwas verloren — wo finde ich es?"
                 },
                 "answer": {
-                  "de": "<p>Fundsachen sammeln wir beim Hausmeister. Was bis zu den nächsten Ferien nicht abgeholt wird, spenden wir.</p>"
+                  "de": "<p>Fundsachen sammelt der Hausmeister im Erdgeschoss. Sie können sie montags bis freitags bis 15 Uhr abholen. Was bis zu den nächsten Ferien nicht abgeholt wird, spenden wir.</p>"
                 }
               }
             ]
@@ -611,7 +611,7 @@
             },
             "image": "$media:notebook",
             "text": {
-              "de": "<p>Kinder, die bis zum Stichtag sechs Jahre alt werden, kommen im Sommer in die Schule. Die Anmeldung ist meist im Herbst des Jahres davor — den genauen Zeitraum finden Sie unter <a href=\"/termine/\">Termine</a>, außerdem schreibt Ihnen das Schulamt.</p>"
+              "de": "<p>Kinder, die bis zum 30. September sechs Jahre alt werden (Stichtag in Berlin, in anderen Ländern kann er anders sein), kommen im Sommer in die Schule. Das Schulamt schickt Ihnen einen Brief mit dem Zeitraum für die Anmeldung, meist im Herbst des Jahres davor. Die Anmeldung ist im Sekretariat, bitte machen Sie vorher einen Termin und bringen Sie Ihr Kind mit. Den Zeitraum finden Sie auch unter <a href=\"/termine/\">Termine</a>.</p>"
             }
           }
         },
@@ -630,7 +630,7 @@
           "id": "bring",
           "data": {
             "text": {
-              "de": "<ul><li>Geburtsurkunde oder Familienbuch des Kindes</li><li>Ihren Personalausweis</li><li>Nachweis über den Masernschutz (Impfpass)</li><li>bei getrennt lebenden Eltern: Nachweis über das Sorgerecht</li></ul>"
+              "de": "<ul><li>Geburtsurkunde des Kindes</li><li>Ihren Personalausweis</li><li>Nachweis über den Masernschutz (Impfpass)</li><li>bei getrennt lebenden Eltern: Nachweis über das Sorgerecht, zum Beispiel eine Bescheinigung vom Jugendamt oder ein Beschluss des Familiengerichts</li></ul>"
             }
           }
         },
@@ -654,7 +654,7 @@
               "de": "<p>Das Sekretariat hilft Ihnen gern weiter.</p>"
             },
             "buttonLabel": {
-              "de": "Zum Kontakt"
+              "de": "Kontakt zum Sekretariat"
             },
             "buttonLink": "/kontakt/",
             "buttonIcon": "phone"

@@ -81,7 +81,7 @@ public final class AiPageContent {
             if (name.matches("h[1-6]")) {
                 this.line("#".repeat(name.charAt(1) - '0') + " " + element.text());
             } else if (TEXTS.contains(name) && !this.holdsTexts(element) && !element.text().isBlank()) {
-                this.line(element.text());
+                this.line(this.marker(element) + element.text());
             } else if ("a".equals(name) && element.hasAttr("href")) {
                 this.line("[link: \"" + element.text() + "\" -> " + element.attr("href") + "]");
             } else if ("img".equals(name)) {
@@ -98,6 +98,20 @@ public final class AiPageContent {
         if (media.find()) {
             this.images.add(new Image(UUID.fromString(media.group(1)), alt));
         }
+    }
+
+    /**
+     * What a reader sees but plain text does not say: a question of an expandable list ({@code summary} — a control
+     * screen readers announce) and the items of a list.
+     */
+    private String marker(final Element element) {
+        if ("summary".equals(element.normalName())) {
+            return "[question] ";
+        }
+        if (element.closest("li") != null) {
+            return "- ";
+        }
+        return "";
     }
 
     private boolean holdsTexts(final Element element) {

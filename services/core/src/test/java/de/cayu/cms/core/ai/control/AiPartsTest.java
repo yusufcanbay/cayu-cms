@@ -19,11 +19,12 @@ class AiPartsTest {
         final UUID photo = UUID.randomUUID();
         final String html = "<main><h1>Termine</h1>"
                 + "<section data-cayu-block=\"b1\"><h2>Elternabend</h2><ul><li><p>Aula</p></li></ul>"
+                + "<details><summary>Gibt es Hort?</summary><p>Ja.</p></details>"
                 + "<img src=\"/api/admin/preview/media/" + photo + "/a-960.jpg\" alt=\"Aula mit Stühlen\">"
                 + "<img src=\"/x.png\" alt=\"\"><a href=\"/kontakt/\">Kontakt</a>"
                 + "<div class=\"cayu-hero__part--hidden\"><p>Ausgeblendet</p></div></section></main>";
         final AiPageContent content = AiPageContent.of(html);
-        assertThat(content.text()).contains("# Termine", "[block b1]", "## Elternabend", "Aula\n",
+        assertThat(content.text()).contains("# Termine", "[block b1]", "## Elternabend", "- Aula\n", "[question] Gibt es Hort?",
                 "[image 1: description \"Aula mit Stühlen\"]", "[image 2: description \"\" (marked as decorative)]",
                 "[link: \"Kontakt\" -> /kontakt/]").doesNotContain("Ausgeblendet");
         assertThat(content.images()).containsExactly(new AiPageContent.Image(photo, "Aula mit Stühlen"));
@@ -49,13 +50,23 @@ class AiPartsTest {
 
         final StringBuilder many = new StringBuilder("{\"hints\": [");
         for (int index = 0; index < 15; index++) {
-            many.append(index == 0 ? "" : ",").append("{\"problem\": \"p").append(index).append("\"}");
+            many.append(index == 0 ? "" : ",").append("{\"text\": \"t").append(index).append("\", \"problem\": \"p").append(index).append("\"}");
         }
         assertThat(AiPrompt.hints(many.append("]}").toString(), List.of(), JSON)).hasSize(AiPrompt.MAX_HINTS);
 
         assertThatThrownBy(() -> AiPrompt.hints(null, List.of(), JSON)).isInstanceOf(AiPrompt.Unreadable.class);
         assertThatThrownBy(() -> AiPrompt.hints("{kaputt}", List.of(), JSON)).isInstanceOf(AiPrompt.Unreadable.class);
         assertThatThrownBy(() -> AiPrompt.hints("{\"other\": 1}", List.of(), JSON)).isInstanceOf(AiPrompt.Unreadable.class);
+    }
+
+    @Test
+    void theSameWordsTwiceBecomeOneHint() {
+        final String answer = "{\"hints\": [{\"block\": \"b1\", \"text\": \"rechtzeitig\", \"problem\": \"Wie früh?\", \"suggestion\": \"Zwei Wochen.\"},"
+                + " {\"block\": \"b1\", \"text\": \"rechtzeitig\", \"problem\": \"Bei wem?\", \"suggestion\": \"\"},"
+                + " {\"block\": \"b1\", \"text\": \"Hort\", \"problem\": \"Wann?\", \"suggestion\": \"\"}]}";
+        final List<AiHint> hints = AiPrompt.hints(answer, List.of("b1"), JSON);
+        assertThat(hints).containsExactly(new AiHint("b1", "rechtzeitig", "Wie früh? Bei wem?", "Zwei Wochen."),
+                new AiHint("b1", "Hort", "Wann?", ""));
     }
 
     @Test

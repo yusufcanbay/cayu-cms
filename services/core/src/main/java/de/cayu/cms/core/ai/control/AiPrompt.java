@@ -8,8 +8,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The instruction for the AI (resources/ai/prompt.txt, the easy-language part in prompt-easy.txt) and the reading of
@@ -57,16 +58,34 @@ public final class AiPrompt {
         if (!found.path("hints").isArray()) {
             throw new Unreadable("answer without hints");
         }
-        final List<AiHint> hints = new ArrayList<>();
+        // the same words twice (models do that now and then): one hint saying both
+        final Map<String, AiHint> hints = new LinkedHashMap<>();
         for (final JsonNode hint : found.path("hints")) {
-            final String problem = cut(hint.path("problem").asText(""), ADVICE_LENGTH);
-            if (hints.size() < MAX_HINTS && !problem.isEmpty()) {
-                final String block = hint.path("block").asText(null);
-                hints.add(new AiHint(block != null && blockIds.contains(block) ? block : null, cut(hint.path("text").asText(""), TEXT_LENGTH),
-                        problem, cut(hint.path("suggestion").asText(""), ADVICE_LENGTH)));
+            final String problem = hint.path("problem").asText("").strip();
+            if (problem.isEmpty()) {
+                continue;
+            }
+            final String block = hint.path("block").asText(null);
+            final String known = block != null && blockIds.contains(block) ? block : null;
+            final String text = hint.path("text").asText("").strip();
+            final String suggestion = hint.path("suggestion").asText("").strip();
+            final String key = known + "\n" + text;
+            final AiHint before = hints.get(key);
+            if (before != null) {
+                hints.put(key, new AiHint(known, before.text(), joined(before.problem(), problem),
+                        joined(before.suggestion(), suggestion)));
+            } else if (hints.size() < MAX_HINTS) {
+                hints.put(key, new AiHint(known, text, problem, suggestion));
             }
         }
-        return hints;
+        return hints.values().stream()
+                .map(hint -> new AiHint(hint.blockId(), cut(hint.text(), TEXT_LENGTH), cut(hint.problem(), ADVICE_LENGTH),
+                        cut(hint.suggestion(), ADVICE_LENGTH)))
+                .toList();
+    }
+
+    private static String joined(final String first, final String second) {
+        return first.isEmpty() ? second : second.isEmpty() ? first : first + " " + second;
     }
 
     private static String cut(final String text, final int length) {

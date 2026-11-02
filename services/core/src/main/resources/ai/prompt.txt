@@ -12,8 +12,13 @@ reader notices:
 - important information that is missing or contradictory (e.g. a date without the time, a phone number without hours)
 - a passage in another language without saying so
 {easy}
-The page is given as blocks. Each block starts with [block <id>]. Images are listed as [image <n>: description "<text>"]
-and, if attached, follow in the same order.
+The page is given as blocks. Each block starts with [block <id>]. Headings start with #. List items start with "- ".
+A line starting with [question] is the question of an expandable list (a details/summary element): screen readers
+announce it as a control and it can be reached with the keyboard, so it needs no heading. Images are listed as
+[image <n>: description "<text>"] and, if attached, follow in the same order.
+
+Name each passage only once: put everything about the same words into one hint. Judge an image description only when
+the image is attached; otherwise say nothing about it.
 
 Answer only with JSON, no other text:
 {"hints": [{"block": "<id or null>", "text": "<the words concerned, at most 60 characters>", "problem": "<what is hard and for whom, one or two short sentences>", "suggestion": "<a concrete better version or step>"}]}
