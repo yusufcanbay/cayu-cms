@@ -90,4 +90,12 @@ public class AccessibilityAdminResource {
     public Uni<SignLanguageDto> makeSignLanguage() {
         return this.signLanguageService.make().map(SignLanguageDto::new);
     }
+
+    /** Chooses the page in German Sign Language ({@code pageId} null: none) — the page itself stays as it is. */
+    @PUT
+    @Path("/sign-language")
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<SignLanguageDto> chooseSignLanguage(final SignLanguageDto chosen) {
+        return this.signLanguageService.choose(chosen.pageId()).map(SignLanguageDto::new);
+    }
 }

@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
+import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -37,6 +39,12 @@ public class SignLanguageService {
     PageService pageService;
 
     @Inject
+    PageRepository pageRepository;
+
+    @Inject
+    SiteGenerator siteGenerator;
+
+    @Inject
     ObjectMapper objectMapper;
 
     /** The page, if it was made and still exists. */
@@ -58,10 +66,36 @@ public class SignLanguageService {
             if (existing != null) {
                 return Uni.createFrom().item(existing);
             }
-            final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of("de", new TranslationDto(SLUG, TITLE, null)), null, TEMPLATE);
-            return this.pageService.create(page).map(PageDto::id).call(this::remember)
-                    .invoke(id -> Log.infof("sign language page %s made", id));
+            final Uni<String> slug = Panache.withSession(() -> this.freeSlug(1));
+            return slug.flatMap(this::create);
         });
+    }
+
+    /**
+     * Chooses which page is the one in sign language — or none ({@code null}): the page itself stays as it is. The
+     * website is made anew, so the header links the chosen one.
+     */
+    public Uni<UUID> choose(final UUID pageId) {
+        final Uni<Void> chosen = pageId == null
+                ? Panache.withTransaction(() -> this.siteSettingRepository.deleteById(SiteSettingsService.SIGN_LANGUAGE)).replaceWithVoid()
+                : this.pageService.findById(pageId).replaceWithVoid().call(() -> this.remember(pageId));
+        return chosen
+                .invoke(() -> Log.infof("sign language page set to %s", pageId))
+                .call(this.siteGenerator::generate)
+                .flatMap(_ -> this.pageId());
+    }
+
+    private Uni<UUID> create(final String slug) {
+        final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of("de", new TranslationDto(slug, TITLE, null)), null, TEMPLATE);
+        return this.pageService.create(page).map(PageDto::id).call(this::remember)
+                .invoke(id -> Log.infof("sign language page %s made", id));
+    }
+
+    /** {@code gebaerdensprache} — or, if a page has that address already, {@code gebaerdensprache-2} and so on. */
+    private Uni<String> freeSlug(final int number) {
+        final String slug = number == 1 ? SLUG : SLUG + "-" + number;
+        final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, "de", slug, null);
+        return taken.flatMap(isTaken -> isTaken ? this.freeSlug(number + 1) : Uni.createFrom().item(slug));
     }
 
     private Uni<Void> remember(final UUID pageId) {

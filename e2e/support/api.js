@@ -79,6 +79,8 @@ export const loadStatement = () => call('GET', '/api/admin/accessibility/stateme
 
 export const loadSignLanguage = () => call('GET', '/api/admin/accessibility/sign-language');
 
+export const chooseSignLanguage = (pageId) => call('PUT', '/api/admin/accessibility/sign-language', { pageId });
+
 export const saveStatement = (statement) => call('PUT', '/api/admin/accessibility/statement', statement);
 
 export const deleteStatement = () => call('DELETE', '/api/admin/accessibility/statement');

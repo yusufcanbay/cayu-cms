@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { chooseSignLanguage, createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -803,11 +803,14 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
 });
 
 test('pageInSignLanguageIsMadeFromTheOverviewAndLinkedInTheHeaderOnceOnline', async ({ page, request }) => {
-    // a page in sign language made by hand stays untouched — then there is nothing to make here
-    test.skip((await loadSignLanguage()).pageId != null, 'the website already has its page in sign language');
+    // the test makes its own page: the website's own one is put aside meanwhile — untouched — and chosen again after
+    const own = (await loadSignLanguage()).pageId;
     let made = null;
     let video = null;
     try {
+        if (own) {
+            await chooseSignLanguage(null);
+        }
         await page.goto('/admin/accessibility');
         const section = page.getByRole('region', { name: 'Deutsche Gebärdensprache' });
         await section.getByRole('button', { name: 'Seite für Gebärdensprache anlegen' }).click();
@@ -828,7 +831,8 @@ test('pageInSignLanguageIsMadeFromTheOverviewAndLinkedInTheHeaderOnceOnline', as
         await publishPage(made);
         await page.goto('/');
         const link = page.getByRole('link', { name: 'Gebärdensprache' });
-        await expect(link).toHaveAttribute('href', '/gebaerdensprache/');
+        // gebaerdensprache, or the next free address if the website's own page has it
+        await expect(link).toHaveAttribute('href', `/${current.translations.de.slug}/`);
         expect(await violations(page)).toEqual([]);
         await link.click();
         await expect(page.getByRole('heading', { level: 1, name: 'Deutsche Gebärdensprache' })).toBeVisible();
@@ -839,6 +843,9 @@ test('pageInSignLanguageIsMadeFromTheOverviewAndLinkedInTheHeaderOnceOnline', as
         }
         if (video) {
             await deleteMedia(video.id);
+        }
+        if (own) {
+            await chooseSignLanguage(own);
         }
     }
 });

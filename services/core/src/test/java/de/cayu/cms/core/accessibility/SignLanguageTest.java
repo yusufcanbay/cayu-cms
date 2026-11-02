@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -81,9 +82,38 @@ class SignLanguageTest {
     }
 
     @Test
+    void anotherPageIsChosenAndTheOldOneStaysAsItIs() throws IOException {
+        // one made by hand has the address already: the new one gets the next free one
+        final String byHand = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "gebaerdensprache", "title", "Von Hand")),
+                        "content", Map.of("blocks", List.of())))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final String made = given().when().post(SIGN).then().statusCode(200).extract().path("pageId");
+        given().when().get("/api/admin/pages/" + made).then().body("translations.de.slug", is("gebaerdensprache-2"));
+
+        // the one by hand is chosen instead — it is linked in the header, the made one stays as it is
+        given().when().post("/api/admin/pages/" + byHand + "/publish").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(Map.of("pageId", byHand)).when().put(SIGN).then().statusCode(200)
+                .body("pageId", is(byHand));
+        assertThat(this.read("gebaerdensprache")).contains("class=\"cayu-easy-link cayu-sign-link\" href=\"/gebaerdensprache/\"");
+        given().when().get("/api/admin/pages/" + made).then().statusCode(200);
+
+        // none any more: no link, both pages stay
+        final Map<String, Object> none = new HashMap<>();
+        none.put("pageId", null);
+        given().contentType(ContentType.JSON).body(none).when().put(SIGN).then().statusCode(200).body("pageId", is((Object) null));
+        assertThat(this.read("gebaerdensprache")).doesNotContain("cayu-sign-link");
+        given().contentType(ContentType.JSON).body(Map.of("pageId", UUID.randomUUID().toString())).when().put(SIGN).then().statusCode(404);
+
+        given().when().delete("/api/admin/pages/" + made).then().statusCode(204);
+        given().when().delete("/api/admin/pages/" + byHand).then().statusCode(204);
+    }
+
+    @Test
     @TestSecurity(user = "test-editor", roles = "EDITOR")
     void onlyAdminsMakeIt() {
         given().when().post(SIGN).then().statusCode(403);
+        given().contentType(ContentType.JSON).body(Map.of("pageId", UUID.randomUUID().toString())).when().put(SIGN).then().statusCode(403);
     }
 
     /** A published page: its id and its address. */
