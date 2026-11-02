@@ -43,6 +43,13 @@ kümmert sich CaYu.
 
 ## Barrierefrei ab Werk
 
+CaYu prüft die Barrierefreiheit auf drei Ebenen – von der Technik bis zum Sinn der Texte:
+
+1. **Die Gestaltung** – automatisch, bei jeder Änderung an CaYu, mit drei unabhängigen Prüfwerkzeugen.
+2. **Die Inhalte** – feste Regeln prüfen jede Seite beim Schreiben und vor dem Veröffentlichen.
+3. **Die Verständlichkeit** – auf Wunsch liest eine KI die Seite wie ein Mensch und sagt, was schwer zu verstehen
+   ist.
+
 **Die Website** erfüllt in allen Stilen und Farben die WCAG 2.2, Stufe AA. Das wird bei jeder Änderung an CaYu
 automatisch geprüft – mit drei unabhängigen Werkzeugen (axe-core, Siteimprove Alfa nach den ACT-Regeln des W3C,
 IBM Equal Access), bei 320 Pixel Breite und mit der Tastatur. Die Website funktioniert ohne JavaScript.
@@ -73,8 +80,11 @@ Monaten erinnert CaYu an die jährliche Prüfung.
 
 **Übersicht für die ganze Website:** Alle Seiten in allen Sprachen mit ihren Hinweisen auf einen Blick.
 
-**KI-Prüfung (freiwillig):** Auf Wunsch liest eine KI eine Seite wie ein Mensch – passt die Bildbeschreibung zum
-Foto, ist der Linktext verständlich, fehlt etwas Wichtiges? Ab Werk ausgeschaltet. Die Schule wählt den Dienst
+**Barrierefreiheits-Prüfung mit KI (freiwillig):** Regeln erkennen, *dass* ein Bild eine Beschreibung hat – aber
+nicht, ob sie stimmt. Dafür liest auf Wunsch eine KI die Seite wie ein Mensch: Passt die Bildbeschreibung zum Foto?
+Ist der Linktext im Zusammenhang verständlich? Wird nur mit Farbe oder Lage erklärt („der grüne Knopf rechts“)?
+Fehlt etwas Wichtiges, etwa die Uhrzeit eines Termins? Sind Abkürzungen erklärt? Ist die Leichte Sprache wirklich
+leicht? Jeder Hinweis kommt mit einem Vorschlag und führt an die Stelle. Ab Werk ausgeschaltet. Die Schule wählt den Dienst
 selbst (auch einen auf dem eigenen Rechner, bei dem nichts das Haus verlässt) und entscheidet, ob Fotos mitgehen.
 Geprüft wird nur auf Knopfdruck, nichts wird gespeichert, und die KI gibt nur Hinweise – sie ändert nichts.
 
