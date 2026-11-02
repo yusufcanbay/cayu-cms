@@ -114,8 +114,8 @@ Stand: 2026-10-24
 - [x] Termine über mehrere Tage: Uhrzeit steht an ihrem Tag („Fr., 6. November 2026, 18:00 – So., 8. November 2026, 14:00“),
       jeden Tag gleiche Zeit → in den Hinweis; Vorlagen-Daten ab dem Tag des Öffnens (`$date:+21:fri`, Vorlagen-Format 3)
 - [x] Website-Vorlagen mit Leichter Sprache (`"easyLanguage": true`, Texte in `de-x-easy`, `easyTitle` je Seite)
-- [ ] Website-Vorlage „Schule“ — gebaut (Start, Unsere Schule, Für Eltern, Schulessen, Termine mit allen Fällen,
-      Anmeldung, Kontakt, zwei Elternbriefe als Beiträge, Start + Kontakt in Leichter Sprache); offen: CC0-Fotos.
+- [x] Website-Vorlage „Schule“ — fertig (Start, Unsere Schule, Für Eltern, Schulessen, Termine mit allen Fällen,
+      Anmeldung, Kontakt, zwei Elternbriefe als Beiträge, Start + Kontakt in Leichter Sprache, vier CC0-Fotos).
       Ursprünglich geplant: (allgemein, Berlin-Hinweise als Platzhalter): Impressum mit Schulträger („Bezirksamt … von Berlin, vertreten durch …“),
       Schulleitung + Stellvertretung, Kontakt des Datenschutzbeauftragten (Pflicht laut Datenschutzbrief der
       Schul-Datenschutzbeauftragten, Nov. 2022) als Platzhalter [[…]]; Bausteine für Termine, Ausfälle, Elternabende
@@ -129,7 +129,7 @@ Stand: 2026-10-24
 ## Später
 
 - [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
-- [ ] Editor-Hilfe: Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
+- [x] Editor-Hilfe (erledigt mit den Barrierefreiheits-Hinweisen, 01.11.): Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
 - [ ] KI-Hilfe in der Verwaltung (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
       auf der Website (bleibt statisch), Ergebnis immer nur **Entwurf**, den ein Mensch prüft; eigener API-Schlüssel
       oder EU-Anbieter/lokales Modell
