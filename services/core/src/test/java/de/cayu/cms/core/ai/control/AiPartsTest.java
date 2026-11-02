@@ -36,7 +36,7 @@ class AiPartsTest {
 
     @Test
     void instructionSaysWhatTheRulesCannotAndInWhichLanguage() {
-        assertThat(AiPrompt.system(false, "German")).contains("in German", "At most 10").doesNotContain("Leichte Sprache", "{easy}", "{max}", "{language}");
+        assertThat(AiPrompt.system(false, "German")).contains("in German", "At most 15").doesNotContain("Leichte Sprache", "{easy}", "{max}", "{language}");
         assertThat(AiPrompt.system(true, "English")).contains("Leichte Sprache", "in English");
     }
 
@@ -49,7 +49,7 @@ class AiPartsTest {
         assertThat(hints.getFirst().text()).hasSize(120).endsWith("…");
 
         final StringBuilder many = new StringBuilder("{\"hints\": [");
-        for (int index = 0; index < 15; index++) {
+        for (int index = 0; index < 20; index++) {
             many.append(index == 0 ? "" : ",").append("{\"text\": \"t").append(index).append("\", \"problem\": \"p").append(index).append("\"}");
         }
         assertThat(AiPrompt.hints(many.append("]}").toString(), List.of(), JSON)).hasSize(AiPrompt.MAX_HINTS);

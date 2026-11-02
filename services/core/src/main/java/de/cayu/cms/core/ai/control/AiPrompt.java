@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public final class AiPrompt {
 
-    static final int MAX_HINTS = 10;
+    static final int MAX_HINTS = 15;
     private static final int TEXT_LENGTH = 120;
     private static final int ADVICE_LENGTH = 600;
     private static final String PROMPT = read("ai/prompt.txt");
