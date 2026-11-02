@@ -134,6 +134,21 @@ Stand: 2026-10-24
       Anthropic, eigene Adresse — direkt per HTTP, ohne SDK), Schlüssel verschlüsselt, Fotos nur mit eigenem Häkchen;
       auf Knopfdruck je Seite (Übersicht, Editor, vor dem Veröffentlichen), Warnung vor dem Senden, Ergebnis als
       „KI“-Hinweise, nichts gespeichert
+- [ ] **KI-Website-Assistent — großer Punkt (Yusuf, 02.11.2026):** „In 5 Minuten zur fertigen, barrierefreien Website“.
+      Jemand sagt, was er beruflich macht und was er will — die KI baut daraus eine ganze Website als **Entwurf**.
+      - Ablauf: wenige einfache Fragen (Was machen Sie? Wo? Für wen? Was ist wichtig? Wirkung ruhig/kräftig?) →
+        KI erzeugt eine Website-Vorlage im vorhandenen Format (Seiten, Bausteine, Menü, Stil, Farbe, Schrift; auf Wunsch
+        Fassung in Leichter Sprache) → **Vorschau der ganzen Website** (gibt es schon bei den Vorlagen) → übernehmen
+        oder neu erzeugen → im Editor weiterarbeiten
+      - Die KI wählt nur aus geprüften Bausteinen, Stilen und Farben; ihr Ergebnis wird geprüft wie jede Eingabe
+        (Schema, Kontrast, Barrierefreiheits-Hinweise) — sie kann die Barrierefreiheit nicht kaputt machen
+      - **Nichts erfinden:** Telefon, Öffnungszeiten, Jahreszahlen, Abschlüsse, Namen → Platzhalter [[…]]; solche
+        Seiten gehen erst online, wenn ein Mensch sie ausgefüllt hat
+      - Impressum, Datenschutz, Erklärung zur Barrierefreiheit **nie von der KI**, immer aus den Mustern
+      - Fotos: eigene oder neutrale freie Fotos, keine KI-Bilder von „unserem Team“
+      - Ab Werk aus; nur das, was die Person in die Fragen schreibt, geht an den gewählten Dienst (wie KI-Prüfung)
+      - Baut auf: Website-Vorlagen-Format + Vorschau + Prüfung, KI-Anbindung der KI-Prüfung (Claude, Mistral, Ollama)
+      - Aufwand geschätzt 1–2 Wochen; für Vereine, Praxen, Handwerk ein starkes Argument gegenüber Baukästen
 - [ ] KI-Hilfe in der Verwaltung (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
       auf der Website (bleibt statisch), Ergebnis immer nur **Entwurf**, den ein Mensch prüft; eigener API-Schlüssel
       oder EU-Anbieter/lokales Modell
@@ -145,8 +160,7 @@ Stand: 2026-10-24
       1. **Design vorschlagen** (zuerst): aus einer kurzen Beschreibung („Hausarztpraxis, ruhig, freundlich“) Stil,
          Palette, Schrift, Hintergrund, Menü-Variante wählen — nur aus den geprüften Optionen, Barrierefreiheit bleibt
          sicher; Farbe aus dem Logo ableiten geht auch ganz ohne KI (lokal)
-      2. Website aus Beschreibung: KI wählt Website-Vorlage und füllt Texte, Prüfung wie jede Eingabe, Platzhalter
-         [[…]] (Impressum usw.) bleiben für den Menschen
+      2. Website aus Beschreibung → eigener großer Punkt „KI-Website-Assistent“ (oben)
       3. Vorschlag in Leichter Sprache für einen Text (Entwurf)
 - [ ] Mehrere Menüebenen — erst, wenn ein größerer Kunde es verlangt: **eine** Baum-Komponente (ruft sich je Ebene
       selbst auf) für Website (alle Menü-Varianten, Desktop + Handy), Menü-Editor (ein-/ausrücken) und
