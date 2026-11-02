@@ -155,6 +155,9 @@ public class AiService {
         if ("refusal".equals(answer.path("stop_reason").asText())) {
             throw new AiFailure("ai.refused", null);
         }
+        if ("max_tokens".equals(answer.path("stop_reason").asText())) {
+            throw new AiFailure("ai.truncated", null);
+        }
         final StringBuilder text = new StringBuilder();
         for (final JsonNode block : answer.path("content")) {
             if ("text".equals(block.path("type").asText())) {
@@ -164,7 +167,12 @@ public class AiService {
         return text.toString();
     }
 
+    /** The answer's text; cut off (the model's memory was too small, e.g. Ollama's default 4096) is said as such. */
     String chatText(final JsonNode answer) {
-        return answer.path("choices").path(0).path("message").path("content").asText("");
+        final JsonNode choice = answer.path("choices").path(0);
+        if ("length".equals(choice.path("finish_reason").asText())) {
+            throw new AiFailure("ai.truncated", null);
+        }
+        return choice.path("message").path("content").asText("");
     }
 }

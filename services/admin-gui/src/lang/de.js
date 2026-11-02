@@ -167,7 +167,7 @@ export default {
             providers:     { mistral: 'Mistral (EU)', ollama: 'Ollama (eigener Rechner)', openai: 'OpenAI', anthropic: 'Anthropic (Claude)', custom: 'Eigene Adresse' },
             providerHints: {
                 mistral:   'Firma in Frankreich, Server in der EU.',
-                ollama:    'Läuft auf einem Rechner in Ihrem Netz – nichts verlässt das Haus. Die Installation muss dafür ihr eigenes Netz erlauben (CAYU_WEBHOOK_ALLOW_PRIVATE=true).',
+                ollama:    'Läuft auf einem Rechner in Ihrem Netz – nichts verlässt das Haus. Die Installation muss dafür ihr eigenes Netz erlauben (CAYU_WEBHOOK_ALLOW_PRIVATE=true). Ollama braucht genug Gedächtnis für eine ganze Seite: OLLAMA_CONTEXT_LENGTH=16384. Kleine Modelle finden deutlich weniger als große.',
                 openai:    'Firma in den USA.',
                 anthropic: 'Firma in den USA.',
                 custom:    'Jeder Dienst, der das verbreitete Chat-Format versteht (…/chat/completions).',
@@ -1316,6 +1316,7 @@ export default {
             unreachable:       'Der Dienst ist nicht erreichbar oder antwortet nicht rechtzeitig.',
             status:            'Der Dienst hat abgelehnt (Status {{status}}). 401/403: Schlüssel prüfen; 404: Adresse oder Modell prüfen; 429: zu viele Anfragen oder kein Guthaben.',
             answerInvalid:     'Die Antwort der KI war nicht zu verstehen. Bitte noch einmal versuchen – oder ein anderes Modell wählen.',
+            truncated:         'Die Antwort der KI wurde abgeschnitten – das Gedächtnis des Modells (Kontext) ist zu klein für diese Seite. Bei Ollama: OLLAMA_CONTEXT_LENGTH=16384 setzen, oder Fotos nicht mitschicken.',
             refused:           'Die KI hat die Prüfung abgelehnt. Bitte noch einmal versuchen – oder ein anderes Modell wählen.',
         },
         statement: {

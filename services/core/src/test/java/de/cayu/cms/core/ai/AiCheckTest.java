@@ -172,6 +172,9 @@ class AiCheckTest {
         this.answer = "{\"choices\": [{\"message\": {\"content\": \"Die Seite ist gut.\"}}]}";
         given().queryParam("view", "de").when().post(AI + "/pages/" + id).then().statusCode(400).body("code", is("ai.answerInvalid"));
         assertThat(this.sent.has("response_format")).isTrue();
+        // cut off for lack of memory (Ollama's default context): said as such
+        this.answer = "{\"choices\": [{\"finish_reason\": \"length\", \"message\": {\"content\": \"{\\\"hints\\\": [\"}}]}";
+        given().queryParam("view", "de").when().post(AI + "/pages/" + id).then().statusCode(400).body("code", is("ai.truncated"));
         this.answer = "kein JSON";
         given().queryParam("view", "de").when().post(AI + "/pages/" + id).then().statusCode(400).body("code", is("ai.answerInvalid"));
         this.service.stop(0);

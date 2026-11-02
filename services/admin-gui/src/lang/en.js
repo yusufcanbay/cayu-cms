@@ -167,7 +167,7 @@ export default {
             providers:     { mistral: 'Mistral (EU)', ollama: 'Ollama (own computer)', openai: 'OpenAI', anthropic: 'Anthropic (Claude)', custom: 'Own address' },
             providerHints: {
                 mistral:   'Company in France, servers in the EU.',
-                ollama:    'Runs on a computer in your network – nothing leaves the house. The installation must allow its own network for it (CAYU_WEBHOOK_ALLOW_PRIVATE=true).',
+                ollama:    'Runs on a computer in your network – nothing leaves the house. The installation must allow its own network for it (CAYU_WEBHOOK_ALLOW_PRIVATE=true). Ollama needs enough memory for a whole page: OLLAMA_CONTEXT_LENGTH=16384. Small models find much less than large ones.',
                 openai:    'Company in the USA.',
                 anthropic: 'Company in the USA.',
                 custom:    'Any service that speaks the common chat format (…/chat/completions).',
@@ -1316,6 +1316,7 @@ export default {
             unreachable:       'The service cannot be reached or does not answer in time.',
             status:            'The service refused (status {{status}}). 401/403: check the key; 404: check address or model; 429: too many requests or no credit.',
             answerInvalid:     'The AI’s answer could not be understood. Please try again – or choose another model.',
+            truncated:         'The AI’s answer was cut off – the model’s memory (context) is too small for this page. With Ollama: set OLLAMA_CONTEXT_LENGTH=16384, or do not send photos.',
             refused:           'The AI declined the check. Please try again – or choose another model.',
         },
         statement: {
