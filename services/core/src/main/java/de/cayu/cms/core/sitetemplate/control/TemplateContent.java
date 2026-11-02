@@ -12,12 +12,18 @@ import de.cayu.cms.core.setting.boundary.DesignDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * What applying a website template and showing it before have in common: the basics in their {@code [[…]]}, the ids of
@@ -32,6 +38,11 @@ public class TemplateContent {
     /** Fields whose value must be one of a kind (a phone number …): a placeholder left there is dropped, not saved. */
     private static final Set<FieldKind> TYPED = Set.of(FieldKind.PHONE, FieldKind.EMAIL, FieldKind.URL, FieldKind.TIME,
             FieldKind.DATE, FieldKind.NUMBER);
+    /** A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then {@code $date:+21:fri}. */
+    private static final Pattern DATE = Pattern.compile("\\$date:\\+(\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
+    private static final List<String> WEEKDAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
+    /** The day changes in German time, as on the website. */
+    private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
     /** Templates that do not say: written in German. */
     private static final String DEFAULT_LANGUAGE = "de";
 
@@ -62,10 +73,17 @@ public class TemplateContent {
         }
     }
 
-    /** {@code "$media:hero"} → the id of the photo, {@code "$form:contact"} → the id of the form. */
+    /**
+     * {@code "$media:hero"} → the id of the photo, {@code "$form:contact"} → the id of the form, {@code "$date:+21:fri"} →
+     * a day from today (the dates of a template are never past when it is opened).
+     */
     public JsonNode resolved(final JsonNode node, final Map<String, String> ids) {
         if (node.isTextual() && ids.containsKey(node.asText())) {
             return this.objectMapper.getNodeFactory().textNode(ids.get(node.asText()));
+        }
+        if (node.isTextual() && node.asText().startsWith("$date:")) {
+            final LocalDate today = LocalDate.now(ZONE);
+            return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asText(), today));
         }
         if (node.isObject()) {
             final ObjectNode object = (ObjectNode) node;
@@ -94,6 +112,20 @@ public class TemplateContent {
             node.forEach(item -> this.inLanguage(item, from, language));
         }
         return node;
+    }
+
+    /** {@code $date:+21} → the day 21 days after {@code today}, {@code $date:+21:fri} → the first Friday from then; else unchanged. */
+    static String dayFrom(final String token, final LocalDate today) {
+        final Matcher matcher = DATE.matcher(token);
+        if (!matcher.matches()) {
+            return token;
+        }
+        final LocalDate day = today.plusDays(Long.parseLong(matcher.group(1)));
+        if (matcher.group(2) == null) {
+            return day.toString();
+        }
+        final DayOfWeek weekday = DayOfWeek.of(WEEKDAYS.indexOf(matcher.group(2)) + 1);
+        return day.with(TemporalAdjusters.nextOrSame(weekday)).toString();
     }
 
     /** A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". */

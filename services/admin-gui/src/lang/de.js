@@ -819,7 +819,16 @@ export default {
         selection: 'Welche Beiträge', posts: 'Ausgewählte Beiträge', imagePosition: 'Bild', arrangement: 'Anordnung', imageWidth: 'Bildbreite', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
         question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand', count: 'Anzahl', video: 'Video', poster: 'Vorschaubild', captions: 'Untertitel (.vtt)',
         transcript: 'Textfassung', address: 'Adresse', map: 'Kartenbild',
-        events: 'Termine', date: 'Datum', until: 'Bis (Datum, bei mehreren Tagen)', place: 'Ort',
+        events: 'Termine', date: 'Datum', until: 'Bis (letzter Tag)', place: 'Ort',
+    },
+    blockFields: {
+        events: { date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
+    },
+    blockFieldHints: {
+        events: {
+            until: 'Nur bei mehreren Tagen, z. B. Klassenfahrt oder Projektwoche.',
+            to:    'Jeden Tag zur gleichen Zeit, z. B. in einer Projektwoche? Dann Beginn und Ende leer lassen und „täglich 8–13 Uhr“ in den Hinweis schreiben.',
+        },
     },
     fieldHints: {
         imageWidth: 'Sie können das Bild auch im Editor an seinem Rand breiter oder schmaler ziehen. Auf dem Handy ist es immer so breit wie der Bildschirm.',

@@ -2,7 +2,9 @@ package de.cayu.cms.core.publish.control;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,6 +18,10 @@ import java.util.Map;
  * page language. On the website only those not yet past — the site is made anew every night, so a date disappears
  * the day after it ends. The editor shows the past ones too, marked, so they can still be changed or removed; each keeps
  * the position it has in the stored list ({@code index}).
+ * <p>
+ * The times of an event that lasts several days belong to its first and its last day — written at the day they belong
+ * to ("Fr., 6. November 2026, 18:00 – So., 8. November 2026, 14:00"), so nobody reads them as the hours of every day.
+ * The same hours every day go into the note.
  */
 final class EventList {
 
@@ -36,8 +42,9 @@ final class EventList {
     /** The block's data with its events in order of time, dated, the past ones left out — unless {@code editing}. */
     static Map<String, Object> upcoming(final Map<String, Object> data, final LocalDate today, final String htmlLang,
                                         final boolean editing) {
-        final DateTimeFormatter written = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-                .withLocale(Locale.forLanguageTag(htmlLang));
+        final Locale locale = Locale.forLanguageTag(htmlLang);
+        final Written written = new Written(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
+                DateTimeFormatter.ofPattern(shortWeekday(locale), locale));
         final List<?> stored = data.get(EVENTS) instanceof final List<?> list ? list : List.of();
         final List<Map<String, Object>> events = new ArrayList<>();
         for (int index = 0; index < stored.size(); index++) {
@@ -55,21 +62,54 @@ final class EventList {
         return prepared;
     }
 
-    /** One event with {@code start} and {@code end} ({@code {iso, label}}, end only if on another day) and {@code past}. */
-    private static Map<String, Object> dated(final Map<?, ?> entry, final String start, final DateTimeFormatter written,
+    /** How a day is written: in full on its own, with a short weekday where two days and their times share a line. */
+    private record Written(DateTimeFormatter full, DateTimeFormatter shortened) {
+    }
+
+    /** The language's full date with its weekday shortened ("EEEE, d. MMMM y" → "EEE, d. MMMM y"). */
+    private static String shortWeekday(final Locale locale) {
+        final String full = DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.FULL, null,
+                IsoChronology.INSTANCE, locale);
+        return full.replace("EEEE", "EEE");
+    }
+
+    /**
+     * One event with {@code start} and {@code end} ({@code {iso, label}}, end only if on another day — then each with
+     * its time), {@code clock} (one day with a time: shown beside the place) and {@code past}.
+     */
+    private static Map<String, Object> dated(final Map<?, ?> entry, final String start, final Written written,
                                              final LocalDate today) {
         final Map<String, Object> event = new LinkedHashMap<>();
         entry.forEach((key, value) -> event.put(String.valueOf(key), value));
         final LocalDate first = LocalDate.parse(start);
         final LocalDate until = entry.get("until") instanceof final String text ? LocalDate.parse(text) : first;
         final LocalDate last = until.isAfter(first) ? until : first;
-        event.put("start", label(first, written));
-        event.put("end", last.isAfter(first) ? label(last, written) : null);
+        final String from = time(entry.get("from"));
+        final String to = time(entry.get("to"));
+        if (last.isAfter(first)) {
+            event.put("start", label(first, from, written.shortened()));
+            event.put("end", label(last, to, written.shortened()));
+            event.put("clock", false);
+        } else {
+            event.put("start", label(first, null, written.full()));
+            event.put("end", null);
+            event.put("clock", from != null);
+        }
         event.put("past", last.isBefore(today));
         return event;
     }
 
-    private static Map<String, String> label(final LocalDate date, final DateTimeFormatter written) {
-        return Map.of("iso", DateTimeFormatter.ISO_LOCAL_DATE.format(date), "label", written.format(date));
+    private static String time(final Object value) {
+        return value instanceof final String text && !text.isBlank() ? text : null;
+    }
+
+    /** A day ({@code iso} for the time element, {@code label} to read), with its time if it has one. */
+    private static Map<String, String> label(final LocalDate date, final String time, final DateTimeFormatter written) {
+        final String day = DateTimeFormatter.ISO_LOCAL_DATE.format(date);
+        final String text = written.format(date);
+        if (time == null) {
+            return Map.of("iso", day, "label", text);
+        }
+        return Map.of("iso", day + "T" + time, "label", text + ", " + time);
     }
 }

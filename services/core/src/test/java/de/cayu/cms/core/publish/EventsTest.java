@@ -52,13 +52,16 @@ class EventsTest {
     void upcomingDatesInOrderPastOnesOnlyInTheEditor() throws Throwable {
         final LocalDate today = LocalDate.now(ZONE);
         final LocalDate holidays = today.plusDays(10);
+        final LocalDate trip = today.plusDays(40);
         final List<Map<String, Object>> events = List.of(
                 Map.of("title", Map.of("de", "Sommerfest"), "date", today.plusDays(30).toString(),
                         "from", "15:00", "to", "18:00", "place", Map.of("de", "Schulhof")),
                 Map.of("title", Map.of("de", "Elternabend"), "date", today.minusDays(1).toString(), "from", "19:00"),
                 Map.of("title", Map.of("de", "Ferien"), "date", holidays.toString(), "until", holidays.plusDays(13).toString(),
                         "note", Map.of("de", "Kein Unterricht")),
-                Map.of("title", Map.of("de", "Projekttag"), "date", today.minusDays(2).toString(), "until", today.toString()));
+                Map.of("title", Map.of("de", "Projekttag"), "date", today.minusDays(2).toString(), "until", today.toString()),
+                Map.of("title", Map.of("de", "Klassenfahrt"), "date", trip.toString(), "until", trip.plusDays(2).toString(),
+                        "from", "18:00", "to", "14:00", "place", Map.of("de", "Jugendherberge")));
         final String slug = "termine-" + UUID.randomUUID().toString().substring(0, 8);
         final String id = given().contentType(ContentType.JSON)
                 .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Termine")),
@@ -68,12 +71,21 @@ class EventsTest {
         given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
 
         final String german = this.read(slug);
-        final String written = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.GERMAN).format(holidays);
+        final String written = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.GERMAN).format(today.plusDays(30));
+        final DateTimeFormatter shortened = DateTimeFormatter.ofPattern("EEE, d. MMMM y", Locale.GERMAN);
         // in order of time; the one that ends today is still there, the one of yesterday is gone
-        assertThat(german).containsSubsequence("Projekttag", "Ferien", "Sommerfest")
-                .contains("<time datetime=\"" + holidays + "\">" + written + "</time> – <time datetime=\"" + holidays.plusDays(13) + "\">")
-                .contains("<time>15:00</time>–<time>18:00</time> · Schulhof", "Kein Unterricht")
+        assertThat(german).containsSubsequence("Projekttag", "Ferien", "Sommerfest", "Klassenfahrt")
+                .contains("<time datetime=\"" + holidays + "\">" + shortened.format(holidays) + "</time> – <time datetime=\""
+                        + holidays.plusDays(13) + "\">" + shortened.format(holidays.plusDays(13)) + "</time>")
+                .contains("<time datetime=\"" + today.plusDays(30) + "\">" + written + "</time>")
+                .contains("<time datetime=\"" + today.plusDays(30) + "T15:00\">15:00</time>–<time datetime=\"" + today.plusDays(30)
+                        + "T18:00\">18:00</time> · Schulhof", "Kein Unterricht")
                 .doesNotContain("Elternabend", "cayu-events__past");
+        // several days: each time at its own day, so nobody reads "18:00–14:00" as the hours of every day
+        assertThat(german).contains("<time datetime=\"" + trip + "T18:00\">" + shortened.format(trip) + ", 18:00</time> – <time datetime=\""
+                        + trip.plusDays(2) + "T14:00\">" + shortened.format(trip.plusDays(2)) + ", 14:00</time>")
+                .contains("<p class=\"cayu-events__meta\">Jugendherberge</p>")
+                .doesNotContain("18:00</time>–<time");
 
         // the editor shows the past one too, marked — at its place in the stored list
         final String preview = given().when().get(PAGES + "/" + id + "/preview?view=de").then().statusCode(200).extract().asString();

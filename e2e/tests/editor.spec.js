@@ -525,12 +525,20 @@ test('eventsAreAddedInOrderAndPastOnesAreMarked', async ({ page: browserPage }) 
     // a new date below the list, typed in the dialog — it takes its place in time
     await frame.getByRole('button', { name: 'Termin hinzufügen' }).click();
     await dialog.getByLabel('Titel').fill('Ferien');
-    await dialog.getByLabel('Datum', { exact: true }).fill(day(10));
-    await dialog.getByLabel('Bis (Datum, bei mehreren Tagen)').fill(day(20));
-    await dialog.getByLabel('Ort').fill('Ganze Schule');
+    await dialog.getByLabel('Datum (bei mehreren Tagen: erster Tag)').fill(day(10));
+    await dialog.getByLabel('Bis (letzter Tag)').fill(day(12));
+    // the times belong to the first and the last day — the hint says where the same hours every day go
+    await expect(dialog.getByText('„täglich 8–13 Uhr“ in den Hinweis')).toBeVisible();
+    await dialog.getByLabel('Beginn (Uhrzeit am ersten Tag)').fill('18:00');
+    await dialog.getByLabel('Ende (Uhrzeit am letzten Tag)').fill('14:00');
+    await dialog.getByLabel('Ort').fill('Jugendherberge');
     await dialog.getByRole('button', { name: 'Fertig' }).click();
     await expect.poll(async () => (await events()).map(event => event.title.de)).toEqual(['Sommerfest', 'Elternabend', 'Ferien']);
     await expect(frame.locator('.cayu-events__title')).toHaveText(['Elternabend', 'Ferien', 'Sommerfest']);
+    // each time at its own day, not "18:00–14:00" beside the place
+    const trip = frame.locator('[data-cayu-item="events[2]"]');
+    await expect(trip.locator('.cayu-events__date time')).toHaveText([/, 18:00$/, /, 14:00$/]);
+    await expect(trip.locator('.cayu-events__meta')).toHaveText('Jugendherberge');
 
     // the past one removed
     await frame.locator('[data-cayu-item="events[1]"]').click();

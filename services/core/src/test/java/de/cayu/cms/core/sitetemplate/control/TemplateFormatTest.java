@@ -26,7 +26,7 @@ class TemplateFormatTest {
                   "fields": [{"id": "agb", "type": "checkbox", "label": {"de": "Ich akzeptiere die"},
                               "linkPageId": "019a0000-0000-7000-8000-000000000000", "linkLabel": {"de": "Bedingungen"}}]}]}}]}""";
         final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(first));
-        assertThat(read.path("version").asInt()).isEqualTo(2);
+        assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
         final ObjectNode field = (ObjectNode) read.at("/forms/0/definition/steps/0/fields/0");
         assertThat(field.has("linkPageId")).isFalse();
         assertThat(field.has("linkLabel")).isFalse();

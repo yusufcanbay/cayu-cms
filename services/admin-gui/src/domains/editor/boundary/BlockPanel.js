@@ -27,15 +27,27 @@ function choiceLabel(name, value) {
     return text === `[${key}]` ? String(value) : text;
 }
 
+/** The text of a field — a block may say it its own way (blockFields.events.from), else the one for all blocks. */
+function ownText(group, type, name, fallbackKey) {
+    const own = `${group}.${type}.${name}`;
+    const text = get(own);
+    if (text !== `[${own}]`) {
+        return text;
+    }
+    return fallbackKey ? get(fallbackKey) : null;
+}
+
 function control(ctx, path, name, field) {
     const { block, schema, view } = ctx;
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
+    const label = ownText('blockFields', block.type, name, `fields.${name}`);
     const hintId = `${id}-hint`;
     const hintKey = ['alt', 'captions', 'map', 'decorative', 'hideHeading', 'imageWidth'].includes(name)
         ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
-    const hint = get(hintKey);
-    const hasHint = hint !== `[${hintKey}]`;
+    const ownHint = ownText('blockFieldHints', block.type, name, null);
+    const hint = ownHint ?? get(hintKey);
+    const hasHint = ownHint !== null || hint !== `[${hintKey}]`;
     const set = (newValue) => {
         writeValue(block, schema, path, view, newValue);
         ctx.onChange();
@@ -47,7 +59,7 @@ function control(ctx, path, name, field) {
         return html`
             <div class="pf-field">
                 <span class="pf-field__label" id="${id}-label">
-                    ${get(`fields.${name}`)}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
+                    ${label}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
                 </span>
                 ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
                 ${value && kind === 'image' ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
@@ -72,7 +84,7 @@ function control(ctx, path, name, field) {
     if (field.kind === 'icon') {
         return html`
             <div class="pf-field">
-                <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
+                <span class="pf-field__label" id="${id}-label">${label}</span>
                 ${iconField({ labelId: `${id}-label`, set: ctx.icons, value, onChange: set })}
             </div>`;
     }
@@ -82,7 +94,7 @@ function control(ctx, path, name, field) {
     if (field.kind === 'form') {
         return html`
             <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
+                <label class="pf-field__label" for="${id}">${label}</label>
                 <select class="pf-input pf-input--select" id="${id}" @change="${(event) => set(event.target.value || null)}">
                     <option value="" ?selected="${!value}">—</option>
                     ${(ctx.forms ?? []).map(form => html`<option value="${form.id}" ?selected="${form.id === value}">${form.name}</option>`)}
@@ -98,7 +110,7 @@ function control(ctx, path, name, field) {
                         aria-describedby="${hasHint ? hintId : ''}"
                         @change="${(event) => set(event.target.checked ? true : null)}">
                     <span class="pf-checkbox__box" aria-hidden="true"></span>
-                    <span class="pf-checkbox__label">${get(`fields.${name}`)}</span>
+                    <span class="pf-checkbox__label">${label}</span>
                 </label>
                 ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             </div>`;
@@ -107,7 +119,7 @@ function control(ctx, path, name, field) {
         const current = value ?? field.default ?? null;
         return html`
             <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
+                <label class="pf-field__label" for="${id}">${label}</label>
                 <select class="pf-input pf-input--select" id="${id}"
                     @change="${(event) => set(event.target.value === '' ? null : field.choices[Number(event.target.value)])}">
                     ${field.required || field.default != null ? '' : html`<option value="" ?selected="${current == null}">—</option>`}
@@ -123,7 +135,7 @@ function control(ctx, path, name, field) {
     return html`
         <div class="pf-field">
             <label class="pf-field__label" for="${id}">
-                ${get(`fields.${name}`)}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
+                ${label}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
             </label>
             ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             <input class="pf-input" id="${id}" type="${type}" autocomplete="off"

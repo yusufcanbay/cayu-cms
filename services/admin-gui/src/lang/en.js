@@ -819,7 +819,16 @@ export default {
         selection: 'Which posts', posts: 'Chosen posts', imagePosition: 'Image', arrangement: 'Arrangement', imageWidth: 'Image width', style: 'Style', form: 'Form', members: 'People', role: 'Role',
         question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing', count: 'Number', video: 'Video', poster: 'Preview image', captions: 'Subtitles (.vtt)',
         transcript: 'Written version', address: 'Address', map: 'Map picture',
-        events: 'Dates', date: 'Date', until: 'Until (date, for several days)', place: 'Place',
+        events: 'Dates', date: 'Date', until: 'Until (last day)', place: 'Place',
+    },
+    blockFields: {
+        events: { date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
+    },
+    blockFieldHints: {
+        events: {
+            until: 'Only for several days, e.g. a class trip or a project week.',
+            to:    'The same time every day, e.g. in a project week? Then leave start and end empty and write “daily 8 am–1 pm” in the note.',
+        },
     },
     fieldHints: {
         imageWidth: 'You can also drag the image wider or narrower at its edge in the editor. On phones it always takes the full width.',

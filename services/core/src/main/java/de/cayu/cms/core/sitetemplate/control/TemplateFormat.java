@@ -15,10 +15,11 @@ import java.util.function.UnaryOperator;
 public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
-    private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks);
+    private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
+            TemplateFormat::withDaysFromToday);
 
     private TemplateFormat() {
     }
@@ -82,6 +83,15 @@ public final class TemplateFormat {
                 field.remove("linkLabel");
             }
         }
+        return template;
+    }
+
+    /**
+     * 2 → 3: a date may be counted from the day the template is opened ({@code "$date:+21:fri"}), so its events are never
+     * past. Older templates carry only fixed days — nothing to change; an older CaYu refuses the new ones instead of
+     * saving "$date:…" as a day.
+     */
+    private static ObjectNode withDaysFromToday(final ObjectNode template) {
         return template;
     }
 }

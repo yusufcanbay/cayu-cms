@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.not;
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.sitetemplate.control.TemplateFormat;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -230,7 +231,7 @@ class SiteTemplateTest {
         // the details of this website went back to their [[…]] — only the example to show it with keeps them
         final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
         final String withoutExample = saved.substring(0, saved.indexOf("\"example\""));
-        assertThat(saved).contains("\"format\" : \"cayu-site-template\"", "\"version\" : 2", "\"cayuVersion\"");
+        assertThat(saved).contains("\"format\" : \"cayu-site-template\"", "\"version\" : " + TemplateFormat.VERSION, "\"cayuVersion\"");
         assertThat(withoutExample).contains("[[Name]]", "[[Straße und Hausnummer]]", "[[E-Mail]]")
                 .doesNotContain("Lindenweg 3", "praxis@example.org", "Praxis Dr. Sonne");
         given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
@@ -407,7 +408,7 @@ class SiteTemplateTest {
                 .header("Content-Disposition", containsString("cayu-vorlage-arzt-und-therapiepraxis.zip")).extract().asByteArray();
         final Map<String, byte[]> entries = this.unzipped(zip);
         assertThat(entries).containsKeys("site.json", "hero-sprechstunde.jpg", "LIZENZEN.md");
-        assertThat(new String(entries.get("site.json"), StandardCharsets.UTF_8)).contains("\"version\" : 2", "Arzt- und Therapiepraxis");
+        assertThat(new String(entries.get("site.json"), StandardCharsets.UTF_8)).contains("\"version\" : " + TemplateFormat.VERSION, "Arzt- und Therapiepraxis");
 
         final String key = this.uploaded(zip).statusCode(200).body("own", is(true)).body("name", is("Arzt- und Therapiepraxis"))
                 .extract().path("key");

@@ -14,8 +14,9 @@
         <p class="cayu-events__date"><time datetime="{event.start.iso}">{event.start.label}</time>{#if event.end} – <time datetime="{event.end.iso}">{event.end.label}</time>{/if}</p>
         <p class="cayu-events__title">{event.title.or('').tr(view)}</p>
 {#let place=event.place.or('').tr(view) remark=event.note.or('').tr(view)}
-{#if event.from || place}
-        <p class="cayu-events__meta">{#if event.from}<time>{event.from}</time>{#if event.to}–<time>{event.to}</time>{/if}{/if}{#if event.from && place} · {/if}{place}</p>
+{! one day: its times beside the place; several days: the times stand at their day above !}
+{#if event.clock || place}
+        <p class="cayu-events__meta">{#if event.clock}<time datetime="{event.start.iso}T{event.from}">{event.from}</time>{#if event.to}–<time datetime="{event.start.iso}T{event.to}">{event.to}</time>{/if}{/if}{#if event.clock && place} · {/if}{place}</p>
 {/if}
 {#if remark}
         <p class="cayu-events__note">{remark}</p>
