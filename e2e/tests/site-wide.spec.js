@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { chooseSignLanguage, createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { chooseSignLanguage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -1239,5 +1239,46 @@ test('themeIsChosenInTheDesignAndReachesTheWebsite', async ({ page, request }) =
         expect(header).toBe('4px');
     } finally {
         await saveDesign(before);
+    }
+});
+
+// site-wide: switched on, the AI check is offered before every publishing
+test('aiCheckIsOffUntilSwitchedOnAndSaysWhatGoesWhereBeforeAnythingIsSent', async ({ page }) => {
+    const before = await loadAiSettings();
+    const created = await createPageWith(uniqueSlug('ki'), { de: { title: 'KI-Probe' } },
+        [{ type: 'text', id: 't', data: { text: { de: '<p>Bitte bringen Sie das Formular mit.</p>' } } }]);
+    try {
+        await page.goto('/admin/accessibility');
+        const settings = page.getByRole('region', { name: 'KI-Prüfung' });
+        await expect(settings.getByText('Antworten aus Formularen')).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Seiten mit KI prüfen' })).toHaveCount(0);
+        // the service fills in its address and a model to start with
+        await settings.getByLabel('Dienst').selectOption({ label: 'Anthropic (Claude)' });
+        await expect(settings.getByLabel('Adresse')).toHaveValue('https://api.anthropic.com');
+        await expect(settings.getByLabel('Modell')).toHaveValue('claude-opus-5-5');
+        await settings.getByLabel('KI-Prüfung einschalten').check();
+        await settings.getByLabel('Schlüssel (API-Key)').fill('sk-probe');
+        await settings.getByRole('button', { name: 'Speichern' }).click();
+        await expect(settings.getByText('Gespeichert.', { exact: true })).toBeVisible();
+        await expect(settings.getByText('Ein Schlüssel ist gespeichert.')).toBeVisible();
+        await expect(settings.getByLabel('Schlüssel (API-Key)')).toHaveValue('');
+        expect(await violations(page)).toEqual([]);
+
+        // before publishing: offered, and nothing is sent before "Check now"
+        await page.goto(`/admin/pages/${created.id}`);
+        await expect(page.getByRole('button', { name: 'Mit KI prüfen' })).toBeVisible();
+        await page.getByRole('button', { name: 'Veröffentlichen' }).click();
+        const offer = page.getByRole('dialog', { name: 'Bevor die Seite online geht' });
+        await expect(offer).toContainText('Die automatische Prüfung hat nichts gefunden.');
+        await offer.getByRole('button', { name: 'Vorher mit KI prüfen' }).click();
+        const ai = page.getByRole('dialog', { name: 'Mit KI prüfen' });
+        await expect(ai).toContainText('Der Text dieser Seite geht an Anthropic (Claude) (claude-opus-5-5). Fotos gehen nicht mit.');
+        expect(await violations(page)).toEqual([]);
+        await ai.getByRole('button', { name: 'Zurück zur Seite' }).click();
+        await expect(ai).toHaveCount(0);
+        expect((await loadPage(created.id)).status).not.toBe('PUBLISHED');
+    } finally {
+        await saveAiSettings({ ...before, apiKey: '' });
+        await deletePage(created.id);
     }
 });

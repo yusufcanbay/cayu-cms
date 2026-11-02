@@ -1,0 +1,115 @@
+package de.cayu.cms.core.ai.control;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * What the AI gets of a page: its text block by block (headings, paragraphs, links with their target, images with their
+ * description) — from the page as rendered for the check, with the blocks marked. Never forms' answers: a page holds
+ * none. Long pages are cut at {@link #MAX_LETTERS}; at most {@link #MAX_IMAGES} images are named for sending.
+ */
+public final class AiPageContent {
+
+    static final int MAX_LETTERS = 24_000;
+    static final int MAX_IMAGES = 6;
+    private static final Set<String> TEXTS = Set.of("p", "li", "blockquote", "figcaption", "dt", "dd", "summary", "td", "th",
+            "caption", "label", "legend");
+    private static final Pattern MEDIA = Pattern.compile("/media/([0-9a-f-]{36})/");
+
+    /** An image of the page: the medium and its description ("" = marked as decorative). */
+    public record Image(UUID mediaId, String alt) {
+    }
+
+    private final StringBuilder text = new StringBuilder();
+    private final List<Image> images = new ArrayList<>();
+    private final List<String> blockIds = new ArrayList<>();
+
+    private AiPageContent() {
+    }
+
+    /** The page as text for the AI, its images and the ids of its blocks (an answer may only name those). */
+    public static AiPageContent of(final String html) {
+        final AiPageContent content = new AiPageContent();
+        final Document page = Jsoup.parse(html);
+        final Element main = page.selectFirst("main");
+        if (main == null) {
+            return content;
+        }
+        final Element title = main.selectFirst("h1");
+        if (title != null && title.closest("[data-cayu-block]") == null) {
+            content.line("# " + title.text());
+        }
+        for (final Element block : main.select("[data-cayu-block]")) {
+            if (block.parent() != null && block.parent().closest("[data-cayu-block]") != null) {
+                continue;
+            }
+            content.block(block);
+        }
+        return content;
+    }
+
+    public String text() {
+        return this.text.length() > MAX_LETTERS ? this.text.substring(0, MAX_LETTERS) + "\n[…]" : this.text.toString();
+    }
+
+    public List<Image> images() {
+        return this.images;
+    }
+
+    public List<String> blockIds() {
+        return this.blockIds;
+    }
+
+    private void block(final Element block) {
+        final String id = block.attr("data-cayu-block");
+        this.blockIds.add(id);
+        this.line("");
+        this.line("[block " + id + "]");
+        for (final Element element : block.getAllElements()) {
+            if (element.closest(".cayu-hero__part--hidden") != null) {
+                continue;
+            }
+            final String name = element.normalName();
+            if (name.matches("h[1-6]")) {
+                this.line("#".repeat(name.charAt(1) - '0') + " " + element.text());
+            } else if (TEXTS.contains(name) && !this.holdsTexts(element) && !element.text().isBlank()) {
+                this.line(element.text());
+            } else if ("a".equals(name) && element.hasAttr("href")) {
+                this.line("[link: \"" + element.text() + "\" -> " + element.attr("href") + "]");
+            } else if ("img".equals(name)) {
+                this.image(element);
+            }
+        }
+    }
+
+    private void image(final Element image) {
+        final Matcher media = MEDIA.matcher(image.attr("src"));
+        final String alt = image.attr("alt").strip();
+        final int number = this.images.size() + 1;
+        this.line("[image " + number + ": description \"" + alt + "\"" + (alt.isEmpty() ? " (marked as decorative)" : "") + "]");
+        if (media.find()) {
+            this.images.add(new Image(UUID.fromString(media.group(1)), alt));
+        }
+    }
+
+    private boolean holdsTexts(final Element element) {
+        for (final Element inner : element.getAllElements()) {
+            if (inner != element && (TEXTS.contains(inner.normalName()) || inner.normalName().matches("h[1-6]"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void line(final String line) {
+        this.text.append(line).append('\n');
+    }
+}

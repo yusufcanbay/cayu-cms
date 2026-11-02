@@ -130,6 +130,10 @@ Stand: 2026-10-24
 
 - [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
 - [x] Editor-Hilfe (erledigt mit den Barrierefreiheits-Hinweisen, 01.11.): Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
+- [x] KI-Prüfung der Barrierefreiheit (02.11.2026): ab Werk aus, Admins schalten ein (Mistral/EU, Ollama/lokal, OpenAI,
+      Anthropic, eigene Adresse — direkt per HTTP, ohne SDK), Schlüssel verschlüsselt, Fotos nur mit eigenem Häkchen;
+      auf Knopfdruck je Seite (Übersicht, Editor, vor dem Veröffentlichen), Warnung vor dem Senden, Ergebnis als
+      „KI“-Hinweise, nichts gespeichert
 - [ ] KI-Hilfe in der Verwaltung (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
       auf der Website (bleibt statisch), Ergebnis immer nur **Entwurf**, den ein Mensch prüft; eigener API-Schlüssel
       oder EU-Anbieter/lokales Modell

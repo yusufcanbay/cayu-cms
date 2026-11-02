@@ -2508,6 +2508,17 @@ cayu-sidebar {
     color: var(--md-sys-color-on-surface-variant);
 }
 
+/* the AI's view is marked as such — advice of a machine, not a rule */
+.cayu-hints__ai-tag {
+    display: inline-block;
+    margin-right: var(--pf-space-1);
+    padding: 0 var(--pf-space-2);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font: var(--md-sys-typescale-label-medium);
+}
+
 .cayu-hints__summary {
     margin: 0;
     font: var(--md-sys-typescale-body-large);

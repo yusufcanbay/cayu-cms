@@ -3,10 +3,13 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { describeHint, hintHref, loadSiteHints } from '../control/AccessibilityControl.js';
+import { loadAiStatus } from '../control/AiControl.js';
+import { aiCheckDialog } from './AiCheckDialog.js';
 import { hintList, viewName } from './HintList.js';
 import { isAdmin } from '../../../shared/session.js';
 import './StatementSection.js';
 import './SignLanguageSection.js';
+import './AiSettingsSection.js';
 
 /**
  * Accessibility of the whole website: the pages whose content has hints, each hint with the way to its place in the
@@ -15,12 +18,21 @@ import './SignLanguageSection.js';
 class AccessibilityPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, pages: [], error: null };
+        this.state = { loading: true, pages: [], ai: { enabled: false }, error: null };
     }
 
     connectedCallback() {
         super.connectedCallback();
         this._load();
+        loadAiStatus().then(ai => this._set({ ai }));
+    }
+
+    /** The AI's view of one page — on request only; "Show" opens the editor at that place. */
+    async _checkWithAi(page) {
+        const result = await aiCheckDialog({ pageId: page.pageId, views: [page.view], status: this.state.ai });
+        if (result?.blockId) {
+            location.assign(hintHref(page.pageId, result.view, result.blockId));
+        }
     }
 
     async _load() {
@@ -34,7 +46,7 @@ class AccessibilityPage extends BaseElement {
     }
 
     view() {
-        const { loading, pages, error } = this.state;
+        const { loading, pages, ai, error } = this.state;
         const withHints = pages.filter(page => page.hints.length > 0);
         const count = withHints.reduce((sum, page) => sum + page.hints.length, 0);
         const again = html`<button type="button" class="pf-btn pf-btn--tonal" ?disabled="${loading}"
@@ -49,8 +61,27 @@ class AccessibilityPage extends BaseElement {
                 ${!loading && withHints.length > 0 ? html`
                     <p class="cayu-hints__summary" role="status">${get('accessibility.summary', { pages: withHints.length, hints: count })}</p>
                     ${withHints.map(page => this._page(page))}` : ''}
-                ${isAdmin() ? html`<cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language>` : ''}
+                ${ai.enabled && !loading && pages.length ? this._aiPages(pages) : ''}
+                ${isAdmin() ? html`<cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language><cayu-ai-settings></cayu-ai-settings>` : ''}
             </div>`;
+    }
+
+    /** Every page in every view, each to be checked by the AI on request. */
+    _aiPages(pages) {
+        return html`
+            <section class="pf-card pf-section" aria-labelledby="cayu-ai-pages-title">
+                <h2 class="pf-section__title" id="cayu-ai-pages-title">${get('accessibility.ai.pagesTitle')}</h2>
+                <p class="pf-hint">${get('accessibility.ai.pagesIntro', { provider: get(`accessibility.ai.providers.${this.state.ai.provider}`) })}</p>
+                <ul class="cayu-hints">
+                    ${pages.map(page => html`
+                        <li class="cayu-hints__item">
+                            <p class="cayu-hints__title">${page.title} <span class="cayu-hints__view-tag">${viewName(page.view)}</span></p>
+                            <button type="button" class="pf-btn pf-btn--text cayu-hints__show"
+                                aria-label="${get('accessibility.ai.checkPage', { title: page.title, view: viewName(page.view) })}"
+                                @click="${() => this._checkWithAi(page)}">${get('accessibility.ai.check')}</button>
+                        </li>`)}
+                </ul>
+            </section>`;
     }
 
     _page(page) {

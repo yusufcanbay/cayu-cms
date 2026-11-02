@@ -1,0 +1,69 @@
+package de.cayu.cms.core.ai.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
+
+/** The parts of the AI check that need no service: what goes there, and what of the answer is kept. */
+class AiPartsTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Test
+    void pageBecomesTextBlockByBlockWithItsImages() {
+        final UUID photo = UUID.randomUUID();
+        final String html = "<main><h1>Termine</h1>"
+                + "<section data-cayu-block=\"b1\"><h2>Elternabend</h2><ul><li><p>Aula</p></li></ul>"
+                + "<img src=\"/api/admin/preview/media/" + photo + "/a-960.jpg\" alt=\"Aula mit Stühlen\">"
+                + "<img src=\"/x.png\" alt=\"\"><a href=\"/kontakt/\">Kontakt</a>"
+                + "<div class=\"cayu-hero__part--hidden\"><p>Ausgeblendet</p></div></section></main>";
+        final AiPageContent content = AiPageContent.of(html);
+        assertThat(content.text()).contains("# Termine", "[block b1]", "## Elternabend", "Aula\n",
+                "[image 1: description \"Aula mit Stühlen\"]", "[image 2: description \"\" (marked as decorative)]",
+                "[link: \"Kontakt\" -> /kontakt/]").doesNotContain("Ausgeblendet");
+        assertThat(content.images()).containsExactly(new AiPageContent.Image(photo, "Aula mit Stühlen"));
+        assertThat(content.blockIds()).containsExactly("b1");
+        assertThat(AiPageContent.of("<p>ohne main</p>").text()).isEmpty();
+        assertThat(AiPageContent.of("<main><div data-cayu-block=\"b\"><p>" + "x".repeat(30_000) + "</p></div></main>").text())
+                .hasSizeLessThan(AiPageContent.MAX_LETTERS + 10).endsWith("[…]");
+    }
+
+    @Test
+    void instructionSaysWhatTheRulesCannotAndInWhichLanguage() {
+        assertThat(AiPrompt.system(false, "German")).contains("in German", "At most 10").doesNotContain("Leichte Sprache", "{easy}", "{max}", "{language}");
+        assertThat(AiPrompt.system(true, "English")).contains("Leichte Sprache", "in English");
+    }
+
+    @Test
+    void onlyUsableHintsAreKept() {
+        final String answer = "Hier ist meine Einschätzung:\n{\"hints\": [{\"block\": \"b1\", \"text\": \"" + "a".repeat(200)
+                + "\", \"problem\": \"Zu lang\", \"suggestion\": \"Kürzer\"}, {\"block\": \"b1\", \"problem\": \"  \"}]}";
+        final List<AiHint> hints = AiPrompt.hints(answer, List.of("b1"), JSON);
+        assertThat(hints).hasSize(1);
+        assertThat(hints.getFirst().text()).hasSize(120).endsWith("…");
+
+        final StringBuilder many = new StringBuilder("{\"hints\": [");
+        for (int index = 0; index < 15; index++) {
+            many.append(index == 0 ? "" : ",").append("{\"problem\": \"p").append(index).append("\"}");
+        }
+        assertThat(AiPrompt.hints(many.append("]}").toString(), List.of(), JSON)).hasSize(AiPrompt.MAX_HINTS);
+
+        assertThatThrownBy(() -> AiPrompt.hints(null, List.of(), JSON)).isInstanceOf(AiPrompt.Unreadable.class);
+        assertThatThrownBy(() -> AiPrompt.hints("{kaputt}", List.of(), JSON)).isInstanceOf(AiPrompt.Unreadable.class);
+        assertThatThrownBy(() -> AiPrompt.hints("{\"other\": 1}", List.of(), JSON)).isInstanceOf(AiPrompt.Unreadable.class);
+    }
+
+    @Test
+    void photoTypeIsTakenFromItsFirstBytes() {
+        assertThat(AiCheckService.mediaType(new byte[] {(byte) 0xff, (byte) 0xd8, 0, 0, 0})).isEqualTo("image/jpeg");
+        assertThat(AiCheckService.mediaType(new byte[] {(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0, 0, 0})).isEqualTo("image/png");
+        assertThat(AiCheckService.mediaType("RIFF0000WEBPVP8 ".getBytes())).isEqualTo("image/webp");
+        assertThat(AiCheckService.mediaType("GIF89a0".getBytes())).isEqualTo("image/gif");
+        assertThat(AiCheckService.mediaType("<svg></svg>".getBytes())).isNull();
+    }
+}

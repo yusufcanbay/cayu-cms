@@ -6,11 +6,13 @@ import { hintList, viewName } from './HintList.js';
 
 /**
  * Before a page goes online: its accessibility hints, view by view. Resolves 'publish' (publish anyway), { view, hint }
- * (show that place in the page) or null (back to the page). Only hints — publishing stays possible.
+ * (show that place in the page), 'ai' (check with the AI first, if it is switched on) or null (back to the page). Only
+ * hints — publishing stays possible.
  *
- * @param groups [{ view, hints }] — only views with hints
+ * @param groups [{ view, hints }] — only views with hints (none: only the offer of the AI check)
+ * @param ai     the AI check's status — switched on, it is offered before publishing
  */
-export function publishCheckDialog(groups) {
+export function publishCheckDialog(groups, ai = { enabled: false }) {
     const count = groups.reduce((sum, group) => sum + group.hints.length, 0);
     const several = groups.length > 1;
     return openDialog(({ close }) => {
@@ -19,7 +21,8 @@ export function publishCheckDialog(groups) {
                 <div class="pf-dialog cayu-hints-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-hints-title"
                     aria-describedby="cayu-hints-intro">
                     <h2 class="pf-dialog__title" id="cayu-hints-title">${get('accessibility.dialogTitle')}</h2>
-                    <p class="pf-dialog__text" id="cayu-hints-intro">${get('accessibility.dialogIntro', { count })}</p>
+                    <p class="pf-dialog__text" id="cayu-hints-intro">${count
+                        ? get('accessibility.dialogIntro', { count }) : get('accessibility.ai.beforePublishing')}</p>
                     ${groups.map(group => html`
                         ${several ? html`<h3 class="cayu-hints__view">${viewName(group.view)}</h3>` : ''}
                         ${hintList(group.hints, hint => html`
@@ -28,7 +31,10 @@ export function publishCheckDialog(groups) {
                                 @click="${() => close({ view: group.view, hint })}">${get('accessibility.showShort')}</button>`)}`)}
                     <div class="pf-dialog__actions">
                         <button type="button" class="pf-btn pf-btn--text" @click="${() => close(null)}">${get('accessibility.back')}</button>
-                        <button type="button" class="pf-btn pf-btn--filled" @click="${() => close('publish')}">${get('accessibility.publishAnyway')}</button>
+                        ${ai.enabled ? html`
+                            <button type="button" class="pf-btn pf-btn--tonal" @click="${() => close('ai')}">${get('accessibility.ai.checkFirst')}</button>` : ''}
+                        <button type="button" class="pf-btn pf-btn--filled" @click="${() => close('publish')}">
+                            ${get(count ? 'accessibility.publishAnyway' : 'accessibility.ai.publish')}</button>
                     </div>
                 </div>
             </div>`;

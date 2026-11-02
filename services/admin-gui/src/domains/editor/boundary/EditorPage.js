@@ -30,6 +30,8 @@ import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { describeHint, loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
 import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
+import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
+import { loadAiStatus } from '../../accessibility/control/AiControl.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -43,7 +45,7 @@ class EditorPage extends BaseElement {
     constructor() {
         super();
         this.state = {
-            loading: true, page: null, site: null, schemas: {}, view: null, panel: null, selectedId: null, hints: [],
+            loading: true, page: null, site: null, schemas: {}, view: null, panel: null, selectedId: null, hints: [], ai: { enabled: false },
             status: 'saved', message: null, error: null, revisions: null, viewing: null,
         };
         this._saveTimer = null;
@@ -72,6 +74,8 @@ class EditorPage extends BaseElement {
         };
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
         this._load();
+        // the AI check, if an admin switched it on — without it the editor is as before
+        loadAiStatus().then(ai => this._set({ ai }));
     }
 
     disconnectedCallback() {
@@ -750,14 +754,24 @@ class EditorPage extends BaseElement {
         if (this.state.status === 'error') {
             return;
         }
-        // accessibility hints first — only hints: publishing anyway stays possible
+        // accessibility hints first — only hints: publishing anyway stays possible; the AI check is offered, never forced
         const groups = await this._hintsBeforePublishing();
-        if (groups.length > 0) {
-            const choice = await publishCheckDialog(groups);
+        const { ai } = this.state;
+        if (groups.length > 0 || ai.enabled) {
+            const choice = await publishCheckDialog(groups, ai);
             if (choice === null) {
                 return;
             }
-            if (choice !== 'publish') {
+            if (choice === 'ai') {
+                const views = pageViews(this.state.page, this.state.site).filter(view => this.state.page.translations[view]);
+                const result = await aiCheckDialog({ pageId: this.state.page.id, views, status: ai, publishing: true });
+                if (result !== 'publish') {
+                    if (result?.blockId) {
+                        await this._showBlock(result.view, result.blockId);
+                    }
+                    return;
+                }
+            } else if (choice !== 'publish') {
                 await this._showBlock(choice.view, choice.hint.blockId);
                 return;
             }
@@ -784,6 +798,19 @@ class EditorPage extends BaseElement {
             });
         } catch (err) {
             this._set({ error: errorText(err), message: null });
+        }
+    }
+
+    /** The AI's view of this view of the page — saved first, so it sees what is on the screen. */
+    async _checkWithAi() {
+        await this._saveNow();
+        if (this.state.status === 'error') {
+            return;
+        }
+        const { page, view, ai } = this.state;
+        const result = await aiCheckDialog({ pageId: page.id, views: [view], status: ai });
+        if (result?.blockId) {
+            await this._showBlock(result.view, result.blockId);
         }
     }
 
@@ -1003,6 +1030,9 @@ class EditorPage extends BaseElement {
                         @click="${() => this._toggleVersions()}">
                         ${icon('arrow-back-up')} ${get('editor.versions.button')}
                     </button>
+                    ${this.state.ai.enabled ? html`
+                        <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
+                            @click="${() => this._checkWithAi()}">${icon('accessible')} ${get('accessibility.ai.check')}</button>` : ''}
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}"
                         @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
                 </header>
