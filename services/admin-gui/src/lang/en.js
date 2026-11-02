@@ -124,6 +124,7 @@ export default {
             frame:    'Preview of the template “{{name}}”',
         },
         items: {
+            schule:   { name: 'School', description: 'News, dates, information for parents, school meals and enrolment — with easy language. For primary and secondary schools.' },
             praxis: { name: 'Medical or therapy practice', description: 'Services, team, opening hours, appointment request — for GPs, specialists, physio- or psychotherapy.' },
             tierarzt: { name: 'Veterinary practice', description: 'Services, team, emergency service and appointment request — for dogs, cats and small animals.' },
             handwerk: { name: 'Craft business', description: 'Services, process, references and quote request — for electricians, painters, carpenters, plumbers …' },

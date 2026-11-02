@@ -88,8 +88,9 @@ public final class TemplateFormat {
 
     /**
      * 2 → 3: a date may be counted from the day the template is opened ({@code "$date:+21:fri"}), so its events are never
-     * past. Older templates carry only fixed days — nothing to change; an older CaYu refuses the new ones instead of
-     * saving "$date:…" as a day.
+     * past; a template may come with easy language ({@code "easyLanguage": true}, texts in {@code "de-x-easy"}, a page's
+     * {@code "easyTitle"}). Older templates have neither — nothing to change; an older CaYu refuses the new ones instead
+     * of saving "$date:…" as a day.
      */
     private static ObjectNode withDaysFromToday(final ObjectNode template) {
         return template;

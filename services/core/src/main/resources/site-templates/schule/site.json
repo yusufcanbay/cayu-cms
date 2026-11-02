@@ -1,0 +1,952 @@
+{
+  "format": "cayu-site-template",
+  "version": 3,
+  "example": {
+    "Name": "Grundschule am Lindenpark",
+    "Straße und Hausnummer": "Lindenallee 5",
+    "PLZ": "10115",
+    "Ort": "Berlin",
+    "Telefon": "030 987 654",
+    "E-Mail": "sekretariat@beispiel.de"
+  },
+  "easyLanguage": true,
+  "design": {
+    "color": "blue",
+    "scheme": "vivid",
+    "theme": "klar",
+    "font": "atkinson",
+    "corners": "rounded",
+    "nav": "top"
+  },
+  "media": [],
+  "forms": [
+    {
+      "key": "contact",
+      "name": "Kontakt",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "intro",
+            "type": "note",
+            "label": {
+              "de": "<p>Bitte schicken Sie über dieses Formular <strong>keine Krankmeldungen und keine Angaben zur Gesundheit</strong> — dafür rufen Sie bitte im Sekretariat an oder schreiben eine E-Mail.</p>",
+              "de-x-easy": "<p>Ist Ihr Kind krank?</p><p>Dann schreiben Sie das bitte <strong>nicht</strong> hier.</p><p>Rufen Sie lieber an.</p>"
+            },
+            "required": false
+          },
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name",
+              "de-x-easy": "Ihr Name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail",
+              "de-x-easy": "Ihre E-Mail-Adresse"
+            },
+            "required": true,
+            "autocomplete": "email"
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Nachricht",
+              "de-x-easy": "Ihre Nachricht"
+            },
+            "required": true,
+            "maxLength": 3000
+          }
+        ],
+        "successMessage": {
+          "de": "Danke für Ihre Nachricht! Wir melden uns bald.",
+          "de-x-easy": "Danke für Ihre Nachricht. Wir melden uns bald."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "easyTitle": "Willkommen",
+      "description": "[[Name]] in [[Ort]] — Aktuelles, Termine, Infos für Eltern und Kontakt zum Sekretariat.",
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "hero",
+          "data": {
+            "heading": {
+              "de": "[[Name]]",
+              "de-x-easy": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>Lernen, spielen, zusammen wachsen — willkommen an unserer Schule in [[Ort]].</p>",
+              "de-x-easy": "<p>Das ist unsere Schule in [[Ort]].</p><p>Hier lernen und spielen die Kinder.</p>"
+            },
+            "buttonLabel": {
+              "de": "Nächste Termine",
+              "de-x-easy": "Termine ansehen"
+            },
+            "buttonLink": "/termine/",
+            "buttonIcon": "calendar-event"
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "notice",
+          "data": {
+            "heading": {
+              "de": "Ist Ihr Kind krank?",
+              "de-x-easy": "Ist Ihr Kind krank?"
+            },
+            "text": {
+              "de": "<p>Bitte melden Sie es am ersten Tag bis 8:00 Uhr im Sekretariat — per Telefon oder E-Mail.</p>",
+              "de-x-easy": "<p>Dann rufen Sie bitte an.</p><p>Rufen Sie vor 8 Uhr an.</p><p>Oder schreiben Sie eine E-Mail.</p>"
+            },
+            "buttonLabel": {
+              "de": "So melden Sie Ihr Kind krank",
+              "de-x-easy": "So geht die Krank-Meldung"
+            },
+            "buttonLink": "/eltern/",
+            "buttonIcon": "phone"
+          }
+        },
+        {
+          "type": "latest-posts",
+          "id": "news",
+          "data": {
+            "heading": {
+              "de": "Aktuelles und Elternbriefe",
+              "de-x-easy": "Neues von der Schule"
+            },
+            "selection": "latest"
+          }
+        },
+        {
+          "type": "cards",
+          "id": "quick",
+          "data": {
+            "heading": {
+              "de": "Schnell gefunden",
+              "de-x-easy": "Hier finden Sie mehr"
+            },
+            "items": [
+              {
+                "icon": "calendar-event",
+                "title": {
+                  "de": "Termine",
+                  "de-x-easy": "Termine"
+                },
+                "text": {
+                  "de": "<p>Ferien, Elternabende, Ausflüge und Feste.</p>",
+                  "de-x-easy": "<p>Wann ist etwas los?</p><p>Wann sind Ferien?</p>"
+                },
+                "link": "/termine/",
+                "linkLabel": {
+                  "de": "Alle Termine",
+                  "de-x-easy": "Zu den Terminen"
+                }
+              },
+              {
+                "icon": "users",
+                "title": {
+                  "de": "Für Eltern",
+                  "de-x-easy": "Für Eltern"
+                },
+                "text": {
+                  "de": "<p>Krankmeldung, Sprechzeiten, Klingelzeiten und Stundenplan.</p>",
+                  "de-x-easy": "<p>Das ist wichtig für Eltern.</p>"
+                },
+                "link": "/eltern/",
+                "linkLabel": {
+                  "de": "Zu den Infos für Eltern",
+                  "de-x-easy": "Zu den Eltern-Infos"
+                }
+              },
+              {
+                "icon": "tools-kitchen-2",
+                "title": {
+                  "de": "Schulessen",
+                  "de-x-easy": "Essen in der Schule"
+                },
+                "text": {
+                  "de": "<p>Der Speiseplan dieser Woche.</p>",
+                  "de-x-easy": "<p>Das gibt es diese Woche zu essen.</p>"
+                },
+                "link": "/schulessen/",
+                "linkLabel": {
+                  "de": "Zum Speiseplan",
+                  "de-x-easy": "Zum Essens-Plan"
+                }
+              },
+              {
+                "icon": "school",
+                "title": {
+                  "de": "Anmeldung",
+                  "de-x-easy": "Anmeldung"
+                },
+                "text": {
+                  "de": "<p>So melden Sie Ihr Kind für die 1. Klasse an.</p>",
+                  "de-x-easy": "<p>So kommt Ihr Kind an unsere Schule.</p>"
+                },
+                "link": "/anmeldung/",
+                "linkLabel": {
+                  "de": "Zur Anmeldung",
+                  "de-x-easy": "Zur Anmeldung"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 4
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "office",
+          "data": {
+            "heading": {
+              "de": "Sekretariat",
+              "de-x-easy": "So erreichen Sie uns"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]"
+          }
+        }
+      ]
+    },
+    {
+      "key": "unsere-schule",
+      "slug": "unsere-schule",
+      "title": "Unsere Schule",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "about",
+          "data": {
+            "text": {
+              "de": "<p>[[Kurz über Ihre Schule: Schulform, Zahl der Klassen und Kinder, Ganztag oder Hort, Schwerpunkte (z. B. Musik, Sport, Lesen), Förderverein.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "team",
+          "id": "lead",
+          "data": {
+            "heading": {
+              "de": "Schulleitung und Sekretariat"
+            },
+            "members": [
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "Schulleitung"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "Stellvertretende Schulleitung"
+                }
+              },
+              {
+                "name": "[[Name]]",
+                "role": {
+                  "de": "Sekretariat"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "id": "consent",
+          "data": {
+            "text": {
+              "de": "<p>[[Namen und Fotos von Lehrkräften und anderen Beschäftigten nur mit deren schriftlichem Einverständnis veröffentlichen — Fotos von Kindern am besten gar nicht. Danach diesen Hinweis löschen.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "faq",
+          "id": "facts",
+          "data": {
+            "heading": {
+              "de": "Gut zu wissen"
+            },
+            "items": [
+              {
+                "question": {
+                  "de": "Gibt es eine Betreuung nach dem Unterricht?"
+                },
+                "answer": {
+                  "de": "<p>[[Ganztag, Hort oder Betreuung: Zeiten, Träger, Anmeldung.]]</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Gibt es einen Förderverein?"
+                },
+                "answer": {
+                  "de": "<p>[[Name des Fördervereins, was er unterstützt, Kontakt oder Link.]]</p>"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "eltern",
+      "slug": "eltern",
+      "title": "Für Eltern",
+      "description": "Krankmeldung, Sprechzeiten, Klingelzeiten und Stundenplan.",
+      "blocks": [
+        {
+          "type": "heading",
+          "id": "sick-heading",
+          "data": {
+            "text": {
+              "de": "Krankmeldung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "sick",
+          "data": {
+            "text": {
+              "de": "<p>Ist Ihr Kind krank, melden Sie es bitte <strong>am ersten Tag bis 8:00 Uhr</strong> im Sekretariat: telefonisch unter [[Telefon]] oder per E-Mail an [[E-Mail]].</p><p>Bitte nennen Sie nur Namen, Klasse und wie lange Ihr Kind voraussichtlich fehlt — Angaben zur Krankheit brauchen wir nicht. Ab dem dritten Tag bringt Ihr Kind bitte eine schriftliche Entschuldigung mit.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "talk-heading",
+          "data": {
+            "text": {
+              "de": "Sprechzeiten der Lehrkräfte"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "talk",
+          "data": {
+            "text": {
+              "de": "<p>Jede Lehrkraft hat eine Sprechstunde in der Woche. Einen Termin vereinbaren Sie bitte über das Mitteilungsheft Ihres Kindes oder über das Sekretariat.</p><p>Elternsprechtage stehen unter <a href=\"/termine/\">Termine</a>.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "bell-heading",
+          "data": {
+            "text": {
+              "de": "Klingelzeiten"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "bells",
+          "data": {
+            "text": {
+              "de": "<ul><li>1. Stunde: 8:00–8:45 Uhr</li><li>2. Stunde: 8:50–9:35 Uhr</li><li>Hofpause: 9:35–9:55 Uhr</li><li>3. Stunde: 9:55–10:40 Uhr</li><li>4. Stunde: 10:45–11:30 Uhr</li><li>Hofpause: 11:30–11:45 Uhr</li><li>5. Stunde: 11:45–12:30 Uhr</li><li>6. Stunde: 12:35–13:20 Uhr</li></ul>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "plan-heading",
+          "data": {
+            "text": {
+              "de": "Stundenplan und Vertretungsplan"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "plan",
+          "data": {
+            "text": {
+              "de": "<p>Den Stundenplan und den Vertretungsplan Ihres Kindes sehen Sie in der Schul-App (zum Beispiel WebUntis). Die Zugangsdaten bekommen Sie von der Klassenleitung.</p>"
+            }
+          }
+        },
+        {
+          "type": "faq",
+          "id": "faq",
+          "data": {
+            "heading": {
+              "de": "Häufige Fragen"
+            },
+            "items": [
+              {
+                "question": {
+                  "de": "Was passiert, wenn Unterricht ausfällt?"
+                },
+                "answer": {
+                  "de": "<p>Kinder der Klassen 1 und 2 werden bis zum Ende der regulären Unterrichtszeit betreut. Fällt Unterricht vorher fest aus, steht es im Vertretungsplan.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Kann ich mein Kind vom Unterricht befreien lassen?"
+                },
+                "answer": {
+                  "de": "<p>Nur aus wichtigem Grund. Bitte stellen Sie den Antrag rechtzeitig vorher schriftlich bei der Klassenleitung, für Tage direkt vor oder nach den Ferien bei der Schulleitung.</p>"
+                }
+              },
+              {
+                "question": {
+                  "de": "Mein Kind hat etwas verloren — wo finde ich es?"
+                },
+                "answer": {
+                  "de": "<p>Fundsachen sammeln wir beim Hausmeister. Was bis zu den nächsten Ferien nicht abgeholt wird, spenden wir.</p>"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "schulessen",
+      "slug": "schulessen",
+      "title": "Schulessen",
+      "description": "Der Speiseplan dieser Woche und wie Sie das Essen bestellen.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "intro",
+          "data": {
+            "text": {
+              "de": "<p>Mittags gibt es ein warmes Essen, jeden Tag auch vegetarisch. Anmelden und bezahlen Sie das Essen direkt beim Caterer; die Zugangsdaten bekommen Sie im Sekretariat.</p><p>Welche Allergene in einem Gericht sind, steht im Speiseplan des Caterers. Braucht Ihr Kind besonderes Essen, sprechen Sie uns bitte an.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "week-heading",
+          "data": {
+            "text": {
+              "de": "Speiseplan dieser Woche"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "week",
+          "data": {
+            "text": {
+              "de": "<ul><li><strong>Montag:</strong> Nudeln mit Tomatensoße, dazu Gurkensalat</li><li><strong>Dienstag:</strong> Gemüsereis mit Hähnchen oder mit Tofu</li><li><strong>Mittwoch:</strong> Kartoffelsuppe mit Brötchen, Obst</li><li><strong>Donnerstag:</strong> Fischstäbchen oder Gemüsebratlinge mit Kartoffelpüree</li><li><strong>Freitag:</strong> Milchreis mit Apfelmus</li></ul><p>Den Plan der nächsten Woche schreiben wir jeden Freitag hier hin.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "termine",
+      "slug": "termine",
+      "title": "Termine",
+      "description": "Ferien, Elternabende, Ausflüge und Feste.",
+      "blocks": [
+        {
+          "type": "events",
+          "id": "events",
+          "data": {
+            "events": [
+              {
+                "title": {
+                  "de": "Elternabend der 1. Klassen"
+                },
+                "date": "$date:+9:tue",
+                "from": "19:00",
+                "to": "20:30",
+                "place": {
+                  "de": "Aula"
+                },
+                "note": {
+                  "de": "Für alle Eltern der neuen 1. Klassen."
+                }
+              },
+              {
+                "title": {
+                  "de": "Sportfest"
+                },
+                "date": "$date:+16:thu",
+                "place": {
+                  "de": "Sportplatz"
+                },
+                "note": {
+                  "de": "Bei Regen am Freitag. Bitte Sportsachen und etwas zu trinken mitgeben."
+                }
+              },
+              {
+                "title": {
+                  "de": "Klassenfahrt der 4. Klassen"
+                },
+                "date": "$date:+23:mon",
+                "until": "$date:+25:wed",
+                "from": "08:00",
+                "to": "15:30",
+                "place": {
+                  "de": "Jugendherberge am See"
+                },
+                "note": {
+                  "de": "Abfahrt und Rückkehr am Schulhof."
+                }
+              },
+              {
+                "title": {
+                  "de": "Projektwoche „Unsere Umwelt“"
+                },
+                "date": "$date:+30:mon",
+                "until": "$date:+34:fri",
+                "note": {
+                  "de": "Täglich 8:00–12:30 Uhr, danach wie immer Ganztag und Hort."
+                }
+              },
+              {
+                "title": {
+                  "de": "Schulfest"
+                },
+                "date": "$date:+40:sat",
+                "from": "10:00",
+                "to": "14:00",
+                "place": {
+                  "de": "Schulhof"
+                },
+                "note": {
+                  "de": "Mit den Ergebnissen der Projektwoche."
+                }
+              },
+              {
+                "title": {
+                  "de": "Ferien"
+                },
+                "date": "$date:+44:mon",
+                "until": "$date:+55:fri",
+                "note": {
+                  "de": "Kein Unterricht."
+                }
+              }
+            ],
+            "note": {
+              "de": "<p>Kurzfristige Änderungen stehen unter Aktuelles auf der Startseite. Die Ferientermine gibt das Land vor.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "anmeldung",
+      "slug": "anmeldung",
+      "title": "Anmeldung",
+      "description": "So melden Sie Ihr Kind für die 1. Klasse an.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "intro",
+          "data": {
+            "text": {
+              "de": "<p>Kinder, die bis zum Stichtag sechs Jahre alt werden, kommen im Sommer in die Schule. Die Anmeldung ist meist im Herbst des Jahres davor — den genauen Zeitraum finden Sie unter <a href=\"/termine/\">Termine</a>, außerdem schreibt Ihnen das Schulamt.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "bring-heading",
+          "data": {
+            "text": {
+              "de": "Was Sie zur Anmeldung mitbringen"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "bring",
+          "data": {
+            "text": {
+              "de": "<ul><li>Geburtsurkunde oder Familienbuch des Kindes</li><li>Ihren Personalausweis</li><li>Nachweis über den Masernschutz (Impfpass)</li><li>bei getrennt lebenden Eltern: Nachweis über das Sorgerecht</li></ul>"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "id": "later",
+          "data": {
+            "text": {
+              "de": "<p>Ziehen Sie während des Schuljahres zu? Dann rufen Sie uns bitte an — wir finden gemeinsam einen Termin.</p>"
+            }
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "call",
+          "data": {
+            "heading": {
+              "de": "Fragen zur Anmeldung?"
+            },
+            "text": {
+              "de": "<p>Das Sekretariat hilft Ihnen gern weiter.</p>"
+            },
+            "buttonLabel": {
+              "de": "Zum Kontakt"
+            },
+            "buttonLink": "/kontakt/",
+            "buttonIcon": "phone"
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "easyTitle": "Kontakt",
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "office",
+          "data": {
+            "heading": {
+              "de": "Sekretariat",
+              "de-x-easy": "Sekretariat"
+            },
+            "name": "[[Name]]",
+            "street": "[[Straße und Hausnummer]]",
+            "postalCode": "[[PLZ]]",
+            "city": "[[Ort]]",
+            "phone": "[[Telefon]]",
+            "email": "[[E-Mail]]",
+            "note": {
+              "de": "<p>Krankmeldungen bitte bis 8:00 Uhr per Telefon oder E-Mail.</p>",
+              "de-x-easy": "<p>Ist Ihr Kind krank?</p><p>Bitte rufen Sie bis 8 Uhr an.</p>"
+            }
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "hours",
+          "data": {
+            "heading": {
+              "de": "Das Sekretariat ist besetzt",
+              "de-x-easy": "Wann ist jemand da?"
+            },
+            "days": [
+              {
+                "day": "mon",
+                "from": "07:30",
+                "to": "13:00"
+              },
+              {
+                "day": "tue",
+                "from": "07:30",
+                "to": "13:00"
+              },
+              {
+                "day": "wed",
+                "from": "07:30",
+                "to": "13:00"
+              },
+              {
+                "day": "thu",
+                "from": "07:30",
+                "to": "13:00"
+              },
+              {
+                "day": "fri",
+                "from": "07:30",
+                "to": "13:00"
+              }
+            ],
+            "note": {
+              "de": "<p>In den Ferien nur an einzelnen Tagen — sie stehen unter Termine.</p>",
+              "de-x-easy": "<p>In den Ferien ist das Büro oft zu.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "form",
+          "data": {
+            "heading": {
+              "de": "Schreiben Sie uns",
+              "de-x-easy": "Schreiben Sie uns"
+            },
+            "form": "$form:contact"
+          }
+        }
+      ]
+    },
+    {
+      "key": "post-schuljahr",
+      "type": "POST",
+      "slug": "willkommen-im-neuen-schuljahr",
+      "title": "Willkommen im neuen Schuljahr",
+      "description": "Ein Gruß der Schulleitung und das Wichtigste für die ersten Wochen.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>Liebe Eltern, liebe Kinder,</p><p>wir freuen uns auf das neue Schuljahr! Alle Termine der nächsten Wochen finden Sie unter <a href=\"/termine/\">Termine</a> — dort stehen auch die Elternabende.</p><p>Bitte denken Sie daran: Ist Ihr Kind krank, melden Sie es bis 8:00 Uhr im Sekretariat.</p><p>Herzliche Grüße<br>Ihre Schulleitung</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "post-projektwoche",
+      "type": "POST",
+      "slug": "elternbrief-projektwoche",
+      "title": "Elternbrief: Projektwoche „Unsere Umwelt“",
+      "description": "In der Projektwoche ist jeden Tag von 8:00 bis 12:30 Uhr Unterricht in Projekten.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>Liebe Eltern,</p><p>in der Projektwoche lernen die Kinder in gemischten Gruppen rund um das Thema Umwelt. Der Unterricht geht jeden Tag von 8:00 bis 12:30 Uhr, Ganztag und Hort wie immer.</p><p>Bitte geben Sie Ihrem Kind wetterfeste Kleidung mit — einige Gruppen sind draußen. Die Ergebnisse zeigen wir beim Schulfest.</p><p>Herzliche Grüße<br>Ihr Kollegium</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "legal": true,
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Muster: Bitte füllen Sie alle markierten Stellen aus. Dieser Mustertext kann nicht jeden Fall abdecken und ist keine Rechtsberatung — Sie sind selbst für ihn verantwortlich; lassen Sie ihn im Zweifel prüfen, z. B. von einer Anwältin, einem Anwalt oder Ihrer Kammer. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch die Schulleitung: [[Name der Schulleiterin / des Schulleiters]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "contact",
+          "data": {
+            "text": {
+              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Umsatzsteuer-Identifikationsnummer, falls vorhanden – sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Schulträger und Schulaufsicht"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>Schulträger: [[Name und Anschrift, z. B. Stadt Musterstadt, Schulverwaltungsamt – in Berlin: Bezirksamt … von Berlin, vertreten durch …]]<br>Zuständige Schulaufsicht: [[z. B. Schulamt / Regionale Schulaufsicht mit Anschrift]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dpo-heading",
+          "data": {
+            "text": {
+              "de": "Datenschutzbeauftragte"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dpo",
+          "data": {
+            "text": {
+              "de": "<p>[[Name und Kontakt der oder des Datenschutzbeauftragten für Ihre Schule – oft zentral beim Schulträger oder bei der Schulaufsicht]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "legal": true,
+      "template": "privacy"
+    },
+    {
+      "key": "barrierefreiheit",
+      "slug": "barrierefreiheit",
+      "title": "Barrierefreiheit",
+      "template": "accessibility"
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": "Start"
+      },
+      {
+        "page": "unsere-schule",
+        "label": "Unsere Schule"
+      },
+      {
+        "page": "eltern",
+        "label": "Für Eltern"
+      },
+      {
+        "page": "schulessen",
+        "label": "Schulessen"
+      },
+      {
+        "page": "termine",
+        "label": "Termine"
+      },
+      {
+        "page": "anmeldung",
+        "label": "Anmeldung"
+      },
+      {
+        "page": "kontakt",
+        "label": "Kontakt"
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": "Impressum"
+      },
+      {
+        "page": "datenschutz",
+        "label": "Datenschutz"
+      },
+      {
+        "page": "barrierefreiheit",
+        "label": "Barrierefreiheit"
+      }
+    ]
+  }
+}

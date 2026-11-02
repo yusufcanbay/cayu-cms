@@ -25,6 +25,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -64,7 +66,7 @@ class SiteTemplateTest {
     void everyTemplateMakesAWebsiteWhoseStartPageIsOnlineAtOnce() throws IOException {
         TestSettings.siteWithLanguages();
         final List<String> keys = given().when().get("/api/admin/site-templates").then().statusCode(200).extract().path("templates.key");
-        assertThat(keys).containsExactly("praxis", "tierarzt", "handwerk", "verein", "cafe");
+        assertThat(keys).containsExactly("schule", "praxis", "tierarzt", "handwerk", "verein", "cafe");
         for (final String key : keys) {
             this.emptied();
             final Map<String, String> basics = Map.of("name", "Muster " + key, "street", "Hauptstraße 1", "postalCode", "12345",
@@ -84,6 +86,51 @@ class SiteTemplateTest {
             }
         }
         this.emptied();
+    }
+
+    @Test
+    void schoolTemplateComesWithUpcomingDatesParentLettersAndEasyLanguage() throws IOException {
+        TestSettings.put("site", """
+                {"name": "Schule", "defaultLanguage": "de", "languages": ["de"], "easyLanguages": []}""");
+        this.emptied();
+        try {
+            final Map<String, String> basics = Map.of("name", "Grundschule am Park", "street", "Parkweg 1", "postalCode", "12345",
+                    "city", "Musterstadt", "phone", "030 123456", "email", "schule@example.org");
+            given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/schule/apply").then().statusCode(200);
+            this.launched();
+
+            // the dates are counted from today: every case of the events block is there and none is past
+            final String dates = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/termine/index.html"));
+            assertThat(dates).contains("Elternabend der 1. Klassen", "Sportfest", "Klassenfahrt der 4. Klassen", "Projektwoche", "Schulfest",
+                            "Ferien", "Täglich 8:00–12:30 Uhr")
+                    .doesNotContain("$date", "Zurzeit sind keine Termine geplant.");
+            final Matcher days = Pattern.compile("datetime=\"(\\d{4}-\\d{2}-\\d{2})").matcher(dates);
+            final LocalDate today = LocalDate.now(ZoneId.of("Europe/Berlin"));
+            int count = 0;
+            while (days.find()) {
+                assertThat(LocalDate.parse(days.group(1))).isAfterOrEqualTo(today);
+                count++;
+            }
+            assertThat(count).isGreaterThanOrEqualTo(6);
+
+            // the parent letters are posts, shown on the start page
+            given().when().get("/api/admin/pages?type=POST").then().statusCode(200)
+                    .body("size()", is(2));
+            final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
+            assertThat(home).contains("Willkommen im neuen Schuljahr", "Grundschule am Park");
+
+            // easy language switched on, start and contact written in it
+            given().when().get("/api/admin/settings/site").then().body("easyLanguages", hasItem("de"));
+            final String easy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leichte-sprache/index.html"));
+            assertThat(easy).contains("Hier lernen und spielen die Kinder.", "Rufen Sie vor 8 Uhr an.").doesNotContain("[[");
+
+            // a template to learn from: no hint on accessibility in any of its pages
+            final List<Object> hints = given().when().get("/api/admin/accessibility").then().statusCode(200).extract().path("hints.flatten()");
+            assertThat(hints).isEmpty();
+        } finally {
+            this.emptied();
+            TestSettings.siteWithLanguages();
+        }
     }
 
     @Test

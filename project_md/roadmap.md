@@ -111,7 +111,12 @@ Stand: 2026-10-24
       nötig, sobald CaYu für Schulen/Vereine gehostet wird (kein Code, Dokument)
 - [x] Baustein „Termine“: Datum (auch mehrtägig), Uhrzeit, Ort, Hinweis; nach Zeit sortiert, Vergangenes verschwindet
       (Website wird jede Nacht neu erzeugt), im Editor bleibt es mit „Vorbei“ markiert
-- [ ] Website-Vorlage „Schule“ (allgemein, Berlin-Hinweise als Platzhalter): Impressum mit Schulträger („Bezirksamt … von Berlin, vertreten durch …“),
+- [x] Termine über mehrere Tage: Uhrzeit steht an ihrem Tag („Fr., 6. November 2026, 18:00 – So., 8. November 2026, 14:00“),
+      jeden Tag gleiche Zeit → in den Hinweis; Vorlagen-Daten ab dem Tag des Öffnens (`$date:+21:fri`, Vorlagen-Format 3)
+- [x] Website-Vorlagen mit Leichter Sprache (`"easyLanguage": true`, Texte in `de-x-easy`, `easyTitle` je Seite)
+- [ ] Website-Vorlage „Schule“ — gebaut (Start, Unsere Schule, Für Eltern, Schulessen, Termine mit allen Fällen,
+      Anmeldung, Kontakt, zwei Elternbriefe als Beiträge, Start + Kontakt in Leichter Sprache); offen: CC0-Fotos.
+      Ursprünglich geplant: (allgemein, Berlin-Hinweise als Platzhalter): Impressum mit Schulträger („Bezirksamt … von Berlin, vertreten durch …“),
       Schulleitung + Stellvertretung, Kontakt des Datenschutzbeauftragten (Pflicht laut Datenschutzbrief der
       Schul-Datenschutzbeauftragten, Nov. 2022) als Platzhalter [[…]]; Bausteine für Termine, Ausfälle, Elternabende
       (= „wesentliche Informationen“, die nach BIKTG Bln § 4 auch bei Schulen barrierefrei sein müssen); passt zur AVV-Vorlage

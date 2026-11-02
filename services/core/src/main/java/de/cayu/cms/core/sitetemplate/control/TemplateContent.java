@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
@@ -97,15 +98,25 @@ public class TemplateContent {
         return node;
     }
 
-    /** Texts written in the template's language ({@code {"de": …}}); a website with another main language gets them there. */
+    /**
+     * Texts written in the template's language ({@code {"de": …}}, with its easy language {@code "de-x-easy"}); a website
+     * with another main language gets them there.
+     */
     public JsonNode inLanguage(final JsonNode node, final String from, final String language) {
         if (language.equals(from)) {
             return node;
         }
         if (node.isObject()) {
             final ObjectNode object = (ObjectNode) node;
-            if (object.size() == 1 && object.has(from)) {
+            final String fromEasy = Languages.easy(from);
+            final boolean text = object.has(from) && (object.size() == 1 || object.size() == 2 && object.has(fromEasy));
+            if (text) {
                 object.set(language, object.remove(from));
+                // a language without easy language (Leichte Sprache, Easy Read) leaves those texts out
+                final JsonNode easy = object.remove(fromEasy);
+                if (easy != null && Languages.EASY_SUPPORTED.contains(language)) {
+                    object.set(Languages.easy(language), easy);
+                }
             }
             object.properties().forEach(entry -> this.inLanguage(entry.getValue(), from, language));
         } else if (node.isArray()) {

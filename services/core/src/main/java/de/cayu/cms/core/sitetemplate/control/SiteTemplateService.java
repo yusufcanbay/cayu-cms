@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
@@ -126,14 +127,17 @@ public class SiteTemplateService {
                         toFillIn.add(page.path("title").asText());
                     }
                 }));
-        return media
+        // the name, and the easy language switched on before the forms and pages that are written in it
+        final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, site.languages(),
+                this.easyLanguages(template, site, language), null);
+        return this.siteSettingsService.saveSite(settings)
+                .chain(() -> media)
                 .chain(() -> forms)
                 .chain(() -> created)
                 .chain(() -> this.formPageLinks(template, ids, pages, language))
                 .chain(() -> this.menu(Menu.MAIN, template, pages, language))
                 .chain(() -> this.menu(Menu.FOOTER, template, pages, language))
                 .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path("home").asText()))))
-                .chain(() -> this.siteSettingsService.saveSite(new SiteSettingsDto(basics.name().strip(), language, site.languages(), site.easyLanguages(), null)))
                 .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path("design"))))
                 .chain(() -> this.siteLaunch.waitFor(legal))
                 // an own template: saving the website later can bring it up to date
@@ -148,21 +152,38 @@ public class SiteTemplateService {
 
     /** A page of the template — its own blocks, or one of the page templates (legal notice, privacy …). */
     private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final String from, final String language) {
-        final TranslationDto title = new TranslationDto(page.path("slug").asText(), page.path("title").asText(),
-                page.path("description").asText(null));
+        final Map<String, TranslationDto> translations = this.translations(page, language);
         final PageType kind = PageType.valueOf(page.path("type").asText("PAGE"));
         if (page.hasNonNull("template")) {
-            return this.pageService.create(new PageCreateDto(kind, Map.of(language, title), null, page.path("template").asText()));
+            return this.pageService.create(new PageCreateDto(kind, translations, null, page.path("template").asText()));
         }
         final JsonNode resolved = this.templateContent.resolved(page.path("blocks").deepCopy(), ids);
         final ArrayNode blocks = (ArrayNode) this.templateContent.inLanguage(resolved, from, language);
         blocks.forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
-        final TranslationDto translation = new TranslationDto(page.path("slug").asText(), page.path("title").asText(),
-                page.path("description").asText(null));
         final ObjectNode content = JsonNodeFactory.instance.objectNode();
         content.set("blocks", blocks);
-        final PageType type = PageType.valueOf(page.path("type").asText("PAGE"));
-        return this.pageService.create(new PageCreateDto(type, Map.of(language, translation), content, null));
+        return this.pageService.create(new PageCreateDto(kind, translations, content, null));
+    }
+
+    /** The page in the main language — and in its easy language, if the template has the page there ({@code "easyTitle"}). */
+    private Map<String, TranslationDto> translations(final JsonNode page, final String language) {
+        final Map<String, TranslationDto> translations = new LinkedHashMap<>();
+        translations.put(language, new TranslationDto(page.path("slug").asText(), page.path("title").asText(),
+                page.path("description").asText(null)));
+        if (page.hasNonNull("easyTitle") && Languages.EASY_SUPPORTED.contains(language)) {
+            translations.put(Languages.easy(language), new TranslationDto(null, page.path("easyTitle").asText(), null));
+        }
+        return translations;
+    }
+
+    /** The easy languages of the website — with its main language, if the template comes with easy language. */
+    private List<String> easyLanguages(final JsonNode template, final SiteSettingsDto site, final String language) {
+        final List<String> easy = new ArrayList<>(site.easyLanguages() == null ? List.of() : site.easyLanguages());
+        final boolean wanted = template.path("easyLanguage").asBoolean(false) && Languages.EASY_SUPPORTED.contains(language);
+        if (wanted && !easy.contains(language)) {
+            easy.add(language);
+        }
+        return easy;
     }
 
     /**

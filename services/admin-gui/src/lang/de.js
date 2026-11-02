@@ -124,6 +124,7 @@ export default {
             frame:    'Vorschau der Vorlage „{{name}}“',
         },
         items: {
+            schule:   { name: 'Schule', description: 'Aktuelles, Termine, Infos für Eltern, Schulessen und Anmeldung — mit Leichter Sprache. Für Grund- und weiterführende Schulen.' },
             praxis: { name: 'Arzt- und Therapiepraxis', description: 'Leistungen, Team, Sprechzeiten, Terminanfrage — für Hausarzt, Fachärztin, Physio- oder Psychotherapie.' },
             tierarzt: { name: 'Tierarztpraxis', description: 'Leistungen, Team, Notdienst und Terminanfrage — für Hund, Katze und Kleintier.' },
             handwerk: { name: 'Handwerksbetrieb', description: 'Leistungen, Ablauf, Referenzen und Angebotsanfrage — für Elektro, Maler, Schreiner, Sanitär …' },
