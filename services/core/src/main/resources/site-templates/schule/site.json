@@ -833,25 +833,6 @@
         },
         {
           "type": "heading",
-          "id": "register-heading",
-          "data": {
-            "text": {
-              "de": "Register und Umsatzsteuer"
-            },
-            "level": 2
-          }
-        },
-        {
-          "type": "text",
-          "id": "register",
-          "data": {
-            "text": {
-              "de": "<p>[[Umsatzsteuer-Identifikationsnummer, falls vorhanden – sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
-            }
-          }
-        },
-        {
-          "type": "heading",
           "id": "profession-heading",
           "data": {
             "text": {
@@ -904,25 +885,6 @@
           "data": {
             "text": {
               "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
-            }
-          }
-        },
-        {
-          "type": "heading",
-          "id": "dispute-heading",
-          "data": {
-            "text": {
-              "de": "Verbraucherstreitbeilegung"
-            },
-            "level": 2
-          }
-        },
-        {
-          "type": "text",
-          "id": "dispute",
-          "data": {
-            "text": {
-              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
             }
           }
         }
