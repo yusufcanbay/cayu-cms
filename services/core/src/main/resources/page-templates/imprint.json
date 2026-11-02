@@ -26,8 +26,8 @@
       "id": "provider",
       "data": {
         "text": {
-          "de": "<p>[[Name der Praxis bzw. des Unternehmens, ggf. Rechtsform]]<br>[[Straße und Hausnummer]]<br>[[Postleitzahl und Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>",
-          "en": "<p>[[Name of the practice or company, legal form if any]]<br>[[Street and number]]<br>[[Postcode and town]]</p><p>Represented by: [[owner or authorised representatives]]</p>"
+          "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>",
+          "en": "<p>[[Name of your organisation, legal form if any]]<br>[[Street and number]]<br>[[Postcode and town]]</p><p>Represented by: [[owner or authorised representatives]]</p>"
         }
       }
     },
@@ -47,7 +47,7 @@
       "id": "contact",
       "data": {
         "text": {
-          "de": "<p>Telefon: [[Telefonnummer]]<br>E-Mail: [[E-Mail-Adresse]]</p>",
+          "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>",
           "en": "<p>Phone: [[phone number]]<br>Email: [[email address]]</p>"
         }
       }

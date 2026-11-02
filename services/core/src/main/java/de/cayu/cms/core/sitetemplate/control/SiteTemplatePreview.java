@@ -120,7 +120,7 @@ public class SiteTemplatePreview {
         final List<JsonNode> pageList = new ArrayList<>();
         template.path("pages").forEach(pageList::add);
         final Uni<List<PageView>> views = Multi.createFrom().iterable(pageList)
-                .onItem().transformToUniAndConcatenate(page -> this.blocks(page, ids, language)
+                .onItem().transformToUniAndConcatenate(page -> this.blocks(page, ids, language, example)
                         .map(blocks -> this.view(page, blocks, page.path("key").asText().equals(home), language, paths)))
                 .collect().asList();
         return views.map(pages -> {
@@ -134,10 +134,12 @@ public class SiteTemplatePreview {
         });
     }
 
-    /** The page's own blocks, or those of the page template it names (legal notice, privacy …). */
-    private Uni<JsonNode> blocks(final JsonNode page, final Map<String, String> ids, final String language) {
+    /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */
+    private Uni<JsonNode> blocks(final JsonNode page, final Map<String, String> ids, final String language,
+                                 final Map<String, String> example) {
         final Uni<JsonNode> blocks = page.hasNonNull("template")
-                ? this.pageTemplateService.contentFor(page.path("template").asText(), List.of(language)).map(content -> content.path("blocks"))
+                ? this.pageTemplateService.contentFor(page.path("template").asText(), List.of(language))
+                        .map(content -> this.templateContent.filledIn(content, example).path("blocks"))
                 : Uni.createFrom().item(page.path("blocks"));
         return blocks.map(found -> {
             // shown in the template's own language: its texts need no moving

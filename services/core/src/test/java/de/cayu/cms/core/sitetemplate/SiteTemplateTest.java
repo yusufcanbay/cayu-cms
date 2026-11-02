@@ -124,6 +124,10 @@ class SiteTemplateTest {
             final String easy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leichte-sprache/index.html"));
             assertThat(easy).contains("Hier lernen und spielen die Kinder.", "Rufen Sie vor 8 Uhr an.").doesNotContain("[[");
 
+            // the legal page templates speak of no practice: the typed basics are filled in there too
+            final String privacy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/datenschutz/index.html"));
+            assertThat(privacy).contains("Grundschule am Park", "Parkweg 1", "12345 Musterstadt").doesNotContain("Praxis");
+
             // a template to learn from: no hint on accessibility in any of its pages
             final List<Object> hints = given().when().get("/api/admin/accessibility").then().statusCode(200).extract().path("hints.flatten()");
             assertThat(hints).isEmpty();

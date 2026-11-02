@@ -105,7 +105,7 @@ test('legalNoticeFromTheTemplateStaysOfflineUntilThePlaceholdersAreFilledIn', as
     // every text with a [[…]] spot is marked like a missing text, and the page cannot go online
     await page.goto(`/admin/pages/${created.id}`);
     const frame = page.frameLocator('.cayu-editor__frame');
-    await expect(frame.locator('.cayu-missing').filter({ hasText: '[[Name der Praxis' }).first()).toBeVisible();
+    await expect(frame.locator('.cayu-missing').filter({ hasText: '[[Name]]' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Veröffentlichen' }).click();
     await expect(page.getByRole('alert')).toContainText('nicht veröffentlicht werden');
     expect(await violations(page)).toEqual([]);

@@ -23,6 +23,7 @@ import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.boundary.SiteBasicsDto;
+import de.cayu.cms.core.template.control.PageTemplateService;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
@@ -60,6 +61,9 @@ public class SiteTemplateService {
 
     @Inject
     PageService pageService;
+
+    @Inject
+    PageTemplateService pageTemplateService;
 
     @Inject
     MediaService mediaService;
@@ -113,11 +117,12 @@ public class SiteTemplateService {
                 .create(new FormSaveDto(form.path("name").asText(), basics.email().strip(),
                         this.templateContent.inLanguage(form.path("definition").deepCopy(), from, language)))
                 .invoke(created -> ids.put("$form:" + form.path("key").asText(), created.id().toString())));
+        final Map<String, String> typed = this.basics(basics);
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
         // nothing goes online yet: first the legal notice and the privacy policy (SiteLaunch)
         final List<UUID> legal = new ArrayList<>();
-        final Uni<Void> created = this.inOrder(template.path("pages"), page -> this.page(page, ids, from, language)
+        final Uni<Void> created = this.inOrder(template.path("pages"), page -> this.page(page, ids, from, language, typed)
                 .invoke(saved -> {
                     pages.put(page.path("key").asText(), saved.id());
                     if (page.path("legal").asBoolean(false)) {
@@ -150,18 +155,30 @@ public class SiteTemplateService {
         return view != null && view.missing().isEmpty();
     }
 
-    /** A page of the template — its own blocks, or one of the page templates (legal notice, privacy …). */
-    private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final String from, final String language) {
+    /**
+     * A page of the template — its own blocks, or one of the page templates (legal notice, privacy …), both with the
+     * typed basics in their {@code [[…]]}.
+     */
+    private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final String from, final String language,
+                              final Map<String, String> typed) {
         final Map<String, TranslationDto> translations = this.translations(page, language);
         final PageType kind = PageType.valueOf(page.path("type").asText("PAGE"));
         if (page.hasNonNull("template")) {
-            return this.pageService.create(new PageCreateDto(kind, translations, null, page.path("template").asText()));
+            final Uni<JsonNode> content = this.pageTemplateService.contentFor(page.path("template").asText(), translations.keySet());
+            return content.flatMap(found -> this.fromPageTemplate(kind, translations, found, typed));
         }
         final JsonNode resolved = this.templateContent.resolved(page.path("blocks").deepCopy(), ids);
         final ArrayNode blocks = (ArrayNode) this.templateContent.inLanguage(resolved, from, language);
         blocks.forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
         final ObjectNode content = JsonNodeFactory.instance.objectNode();
         content.set("blocks", blocks);
+        return this.pageService.create(new PageCreateDto(kind, translations, content, null));
+    }
+
+    private Uni<PageDto> fromPageTemplate(final PageType kind, final Map<String, TranslationDto> translations,
+                                          final JsonNode found, final Map<String, String> typed) {
+        final JsonNode content = this.templateContent.filledIn(found, typed);
+        content.path("blocks").forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
         return this.pageService.create(new PageCreateDto(kind, translations, content, null));
     }
 

@@ -15,7 +15,7 @@
       "id": "scope",
       "data": {
         "text": {
-          "de": "<p>Wir möchten, dass alle Menschen unsere Website nutzen können. Diese Erklärung gilt für [[Adresse der Website, z. B. www.praxis-muster.de]].</p>",
+          "de": "<p>Wir möchten, dass alle Menschen unsere Website nutzen können. Diese Erklärung gilt für [[Adresse der Website, z. B. www.beispiel.de]].</p>",
           "en": "<p>We want everyone to be able to use our website. This statement applies to [[address of the website, e.g. www.example.com]].</p>"
         }
       }
@@ -87,7 +87,10 @@
       "type": "contact-box",
       "id": "feedback-contact",
       "data": {
-        "name": "[[Name der Praxis bzw. des Unternehmens]]"
+        "name": "[[Name]]",
+        "street": "[[Straße und Hausnummer]]",
+        "postalCode": "[[PLZ]]",
+        "city": "[[Ort]]"
       }
     },
     {

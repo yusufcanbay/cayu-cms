@@ -57,6 +57,13 @@ class SiteTemplates extends BaseElement {
         }
     }
 
+    /** An example name that fits the chosen template ("Grundschule am Lindenpark"); own templates get the general hint. */
+    _nameHint(chosen) {
+        const key = `siteTemplates.items.${chosen.key}.example`;
+        const example = get(key);
+        return example === `[${key}]` ? get('siteTemplates.hints.name') : get('siteTemplates.hints.nameExample', { example });
+    }
+
     _field(name, type, extra = {}) {
         const { form } = this.state;
         return html`
@@ -76,7 +83,7 @@ class SiteTemplates extends BaseElement {
                 <h2 class="pf-section__title" id="cayu-st-basics">${get('siteTemplates.basicsTitle', { name: siteTemplateName(chosen, get) })}</h2>
                 <p class="pf-hint">${get('siteTemplates.basicsHint')}</p>
                 ${errorBanner(error)}
-                ${this._field('name', 'text', { required: true, maxlength: 100, autocomplete: 'organization', hint: get('siteTemplates.hints.name') })}
+                ${this._field('name', 'text', { required: true, maxlength: 100, autocomplete: 'organization', hint: this._nameHint(chosen) })}
                 ${this._field('street', 'text', { maxlength: 200, autocomplete: 'street-address' })}
                 <div class="cayu-site-templates__row">
                     ${this._field('postalCode', 'text', { maxlength: 20, autocomplete: 'postal-code' })}

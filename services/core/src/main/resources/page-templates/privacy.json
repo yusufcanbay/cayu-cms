@@ -26,8 +26,8 @@
       "id": "controller",
       "data": {
         "text": {
-          "de": "<p>[[Name der Praxis bzw. des Unternehmens]]<br>[[Anschrift]]<br>Telefon: [[Telefonnummer]]<br>E-Mail: [[E-Mail-Adresse]]</p><p>[[Datenschutzbeauftragte/r mit Kontakt – oder diesen Absatz löschen, wenn Sie keine/n benennen müssen]]</p>",
-          "en": "<p>[[Name of the practice or company]]<br>[[Address]]<br>Phone: [[phone number]]<br>Email: [[email address]]</p><p>[[Data protection officer with contact – or delete this paragraph if you do not need to appoint one]]</p>"
+          "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]<br>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p><p>[[Datenschutzbeauftragte/r mit Kontakt – oder diesen Absatz löschen, wenn Sie keine/n benennen müssen]]</p>",
+          "en": "<p>[[Name of your organisation]]<br>[[Address]]<br>Phone: [[phone number]]<br>Email: [[email address]]</p><p>[[Data protection officer with contact – or delete this paragraph if you do not need to appoint one]]</p>"
         }
       }
     },
