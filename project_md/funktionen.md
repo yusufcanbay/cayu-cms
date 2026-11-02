@@ -33,6 +33,9 @@ kümmert sich CaYu.
   Trennlinie.
 - **Termine:** nach Zeit sortiert; Vergangenes verschwindet nachts von selbst von der Website. Termine über mehrere
   Tage werden eindeutig angezeigt.
+- **Fotos einfach hochladen:** direkt vom Handy oder von der Kamera, bis 50 MB. CaYu macht sie automatisch fit für
+  das Web – richtig herum gedreht, verkleinert, in mehreren Größen und im sparsamen Format WebP. Jedes Gerät lädt nur
+  die Größe, die es braucht; die Website bleibt auch im Mobilfunknetz schnell.
 - **Beiträge** für Neuigkeiten und Elternbriefe, mit Übersicht und Suche.
 - **Versionen:** Jede Änderung lässt sich zurückholen. Ein Protokoll zeigt, wer wann was geändert hat.
 - **Formulare nach Wunsch:** Mit dem Formular-Baukasten entstehen beliebige Formulare – Anmeldung, Anfrage,
@@ -104,6 +107,7 @@ Geprüft wird nur auf Knopfdruck, nichts wird gespeichert, und die KI gibt nur H
   außen. Darum braucht die Website keinen Cookie-Banner.
 - **Formulare ohne Captcha:** Spam wird unsichtbar abgewehrt, so bleiben die Formulare auch für blinde und ältere
   Menschen nutzbar. Antworten werden nicht gespeichert, sondern per E-Mail (oder an ein eigenes System) weitergegeben.
+- **Fotos ohne versteckte Angaben:** Beim Hochladen entfernt CaYu Ortsdaten (GPS) und Kameradaten aus jedem Foto.
 - **Muster für Impressum und Datenschutz**, passend zu dem, was CaYu tatsächlich tut.
 - **Das Protokoll** wird nach einem Jahr automatisch gelöscht.
 
