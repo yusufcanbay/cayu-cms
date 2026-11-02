@@ -1437,6 +1437,47 @@ img.cayu-text-image__image {
     margin: var(--pf-space-4) 0 0;
 }
 
+/* Events: dates in order of time */
+.cayu-events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cayu-events__item {
+    display: grid;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-4) 0;
+    border-bottom: var(--pf-border);
+}
+
+.cayu-events__item > p {
+    margin: 0;
+}
+
+.cayu-events__date {
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-events__title {
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-events__meta,
+.cayu-events__note {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* only in the editor: past dates are no longer on the website */
+.cayu-events__past {
+    font: var(--md-sys-typescale-label-medium);
+}
+
+.cayu-events__remark {
+    margin: var(--pf-space-4) 0 0;
+}
+
 /* Contact box */
 .cayu-contact {
     display: grid;

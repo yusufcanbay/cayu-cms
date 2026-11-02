@@ -575,8 +575,8 @@ public class SiteRenderer {
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get("data"));
                 this.resolveMedia(schema.get().fields(), data, page.view(), model, usedMedia, mode);
-                final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode,
-                        this.objectMapper.convertValue(data, MAP),
+                final Map<String, Object> values = this.blockValues(type, data, page.htmlLang(), mode);
+                final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP),
                         first, false).render();
                 rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(html));
@@ -587,6 +587,16 @@ public class SiteRenderer {
             }
         }
         return rendered;
+    }
+
+    /** The data of a block for its template; the dates of an events block in order, the past ones left out. */
+    private Map<String, Object> blockValues(final String type, final ObjectNode data, final String htmlLang, final Mode mode) {
+        final Map<String, Object> values = this.objectMapper.convertValue(data, MAP);
+        if (!EventList.TYPE.equals(type)) {
+            return values;
+        }
+        final LocalDate today = LocalDate.now(EventList.ZONE);
+        return EventList.upcoming(values, today, htmlLang, mode.edit().isActive());
     }
 
     /**

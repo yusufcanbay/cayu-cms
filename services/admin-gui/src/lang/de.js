@@ -321,8 +321,8 @@ export default {
             footerText: 'Kurzer Text in der Fußzeile — gilt für alle Seiten dieser Sprache', footerTextPlaceholder: 'Kurzer Text, z. B. was Sie anbieten' },
         item: {
             edit:   '{{name}} bearbeiten',
-            add:    { days: 'Tag hinzufügen' },
-            title:  { days: 'Öffnungszeit' },
+            add:    { days: 'Tag hinzufügen', events: 'Termin hinzufügen' },
+            title:  { days: 'Öffnungszeit', events: 'Termin' },
             remove: 'Zeile löschen',
             done:   'Fertig',
         },
@@ -481,14 +481,14 @@ export default {
     },
     components: {
         heading: 'Überschrift', text: 'Text', image: 'Bild', 'text-image': 'Text und Bild', cards: 'Kacheln',
-        button: 'Button', hero: 'Hero', 'opening-hours': 'Öffnungszeiten', 'contact-box': 'Kontakt-Box',
+        button: 'Button', hero: 'Hero', 'opening-hours': 'Öffnungszeiten', events: 'Termine', 'contact-box': 'Kontakt-Box',
         'call-to-action': 'Kontakt-Aufruf', form: 'Formular', team: 'Team', faq: 'Fragen und Antworten',
         quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie', 'latest-posts': 'Neueste Beiträge', video: 'Video', map: 'Landkarte',
     },
     componentHints: {
         heading: 'Zwischenüberschrift', text: 'Absätze, Listen, Links', image: 'Ein Bild mit Bildunterschrift',
         'text-image': 'Text neben einem Bild', cards: 'Mehrere Kästen nebeneinander', button: 'Ein auffälliger Link',
-        hero: 'Großer Einstieg oben auf der Seite', 'opening-hours': 'Wochentage mit Zeiten',
+        hero: 'Großer Einstieg oben auf der Seite', 'opening-hours': 'Wochentage mit Zeiten', events: 'Datum, Uhrzeit und Ort — Vergangenes verschwindet von selbst',
         'contact-box': 'Adresse, Telefon, E-Mail', 'call-to-action': 'Farbiger Kasten mit Aufforderung', form: 'Kontakt- oder Anfrageformular',
         team: 'Personen mit Foto und Aufgabe', faq: 'Häufige Fragen zum Aufklappen', quote: 'Stimme oder Bewertung mit Sternen',
         gallery: 'Mehrere Bilder im Raster', divider: 'Linie oder Abstand zwischen Abschnitten',
@@ -819,6 +819,7 @@ export default {
         selection: 'Welche Beiträge', posts: 'Ausgewählte Beiträge', imagePosition: 'Bild', arrangement: 'Anordnung', imageWidth: 'Bildbreite', style: 'Stil', form: 'Formular', members: 'Personen', role: 'Aufgabe',
         question: 'Frage', answer: 'Antwort', author: 'Wer sagt das?', rating: 'Sterne', images: 'Bilder', spacing: 'Abstand', count: 'Anzahl', video: 'Video', poster: 'Vorschaubild', captions: 'Untertitel (.vtt)',
         transcript: 'Textfassung', address: 'Adresse', map: 'Kartenbild',
+        events: 'Termine', date: 'Datum', until: 'Bis (Datum, bei mehreren Tagen)', place: 'Ort',
     },
     fieldHints: {
         imageWidth: 'Sie können das Bild auch im Editor an seinem Rand breiter oder schmaler ziehen. Auf dem Handy ist es immer so breit wie der Bildschirm.',

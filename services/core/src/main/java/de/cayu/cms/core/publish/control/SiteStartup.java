@@ -2,6 +2,8 @@ package de.cayu.cms.core.publish.control;
 
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
+import io.quarkus.scheduler.Scheduled;
+import io.smallrye.mutiny.Uni;
 import io.quarkus.vertx.VertxContextSupport;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -11,7 +13,8 @@ import java.nio.file.Files;
 
 /**
  * Builds the website at every start: a fresh installation has none yet, and after an update the new theme
- * templates and scripts must reach the published pages (until now only publishing did that).
+ * templates and scripts must reach the published pages (until now only publishing did that). And every night just
+ * after midnight (German time), so dates of the day before disappear from the events blocks.
  */
 @ApplicationScoped
 public class SiteStartup {
@@ -30,5 +33,15 @@ public class SiteStartup {
         } catch (final Throwable exception) {
             Log.error("website could not be generated at start", exception);
         }
+    }
+
+    @Scheduled(cron = "0 1 0 * * ?", timeZone = "Europe/Berlin")
+    public Uni<Void> nightly() {
+        final Uni<Void> generated = this.siteGenerator.generate();
+        return generated
+                .invoke(() -> Log.info("website generated for the new day"))
+                .onFailure().invoke(exception -> Log.warnf("website could not be generated for the new day: %s",
+                        exception.getMessage()))
+                .onFailure().recoverWithNull();
     }
 }

@@ -4,7 +4,7 @@ export const COMPONENT_GROUPS = [
     { key: 'media', types: ['image', 'gallery', 'video', 'hero'] },
     { key: 'highlight', types: ['cards', 'button', 'call-to-action'] },
     { key: 'people', types: ['team', 'quote', 'latest-posts'] },
-    { key: 'contact', types: ['contact-box', 'opening-hours', 'map', 'form'] },
+    { key: 'contact', types: ['contact-box', 'opening-hours', 'events', 'map', 'form'] },
 ];
 
 /** The components that exist, by group; empty groups are left out. */

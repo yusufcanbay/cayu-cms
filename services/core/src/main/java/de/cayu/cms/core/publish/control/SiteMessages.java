@@ -40,6 +40,14 @@ public interface SiteMessages {
     @Message
     String normalLanguage();
 
+    /** Events block whose dates are all past. */
+    @Message
+    String noEvents();
+
+    /** In the editor only: an event that is past and no longer shown on the website. */
+    @Message
+    String eventPast();
+
     /** URL segment of the easy-language variant, e.g. "leichte-sprache". */
     @Message
     String easyLanguagePath();

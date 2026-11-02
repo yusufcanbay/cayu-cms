@@ -1,0 +1,40 @@
+{#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view)}
+<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{! the dates come in order of time; past ones are left out on the website (it is made anew every night) !}
+{#if data.events.isEmpty}
+    <p class="cayu-events__none">{site:noEvents}</p>
+{#else}
+    <ul class="cayu-events">
+{#for event in data.events}
+      <li class="cayu-events__item"{edit.item('events', event.index)}>
+        <p class="cayu-events__date"><time datetime="{event.start.iso}">{event.start.label}</time>{#if event.end} – <time datetime="{event.end.iso}">{event.end.label}</time>{/if}</p>
+        <p class="cayu-events__title">{event.title.or('').tr(view)}</p>
+{#let place=event.place.or('').tr(view) remark=event.note.or('').tr(view)}
+{#if event.from || place}
+        <p class="cayu-events__meta">{#if event.from}<time>{event.from}</time>{#if event.to}–<time>{event.to}</time>{/if}{/if}{#if event.from && place} · {/if}{place}</p>
+{/if}
+{#if remark}
+        <p class="cayu-events__note">{remark}</p>
+{/if}
+{/let}
+{#if event.past}
+        <p class="cayu-events__past">{site:eventPast}</p>
+{/if}
+      </li>
+{/for}
+    </ul>
+{/if}
+{! in the editor: a click on a date edits it, below the list a date is added !}
+{#if edit.active}
+    <p{edit.itemAdd('events')}></p>
+{/if}
+{#if note || edit.active}
+    <div class="cayu-events__remark cayu-text"{edit.field('note')}>{note.raw}</div>
+{/if}
+  </div>
+</section>
+{/let}

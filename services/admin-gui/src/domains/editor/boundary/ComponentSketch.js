@@ -46,6 +46,7 @@ const SKETCHES = {
     hero: () => svg`${strong(4, 4, 112, 64, 4)}${on(16, 20, 70, 8)}${on(16, 34, 52)}
         <rect class="cayu-sketch__soft" x="16" y="46" width="32" height="12" rx="6"/>`,
     'opening-hours': () => svg`${[10, 22, 34, 46, 58].map((top, row) => svg`${line(10, top, 26)}${row === 4 ? line(70, top, 24) : line(70, top, 40)}`)}`,
+    events: () => svg`${[8, 30, 52].map(top => svg`${soft(8, top, 20, 16)}${line(34, top + 2, 50, 3)}${line(34, top + 9, 70)}`)}`,
     'contact-box': () => svg`${soft(8, 8, 104, 56)}${[22, 36, 50].map(top => svg`${circle('strong', 22, top + 2, 4)}${line(32, top, 58)}`)}`,
     'call-to-action': () => svg`${strong(8, 12, 104, 48, 6)}${on(18, 22, 62, 7)}${on(18, 34, 46)}
         <rect class="cayu-sketch__soft" x="18" y="44" width="34" height="10" rx="5"/>`,

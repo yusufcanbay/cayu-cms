@@ -89,8 +89,8 @@ test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browser
         'Personen und Beiträge', 'Kontakt und Anfahrt']);
     await expect(dialog.getByRole('region', { name: 'Personen und Beiträge' }).getByRole('button')).toHaveCount(3);
     // every component drawn, none with the empty frame of an unknown one
-    await expect(dialog.locator('.cayu-add-block__choice')).toHaveCount(19);
-    await expect(dialog.locator('.cayu-add-block__choice svg.cayu-sketch')).toHaveCount(19);
+    await expect(dialog.locator('.cayu-add-block__choice')).toHaveCount(20);
+    await expect(dialog.locator('.cayu-add-block__choice svg.cayu-sketch')).toHaveCount(20);
     await expect(dialog.locator('.cayu-sketch--none')).toHaveCount(0);
     await browserPage.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -509,6 +509,33 @@ test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) =
     await frame.locator('[data-cayu-block="h"]').hover();
     await frame.getByRole('button', { name: /Einstellungen/ }).click();
     await expect(browserPage.getByRole('complementary').getByRole('button', { name: /Eintrag hinzufügen/ })).toHaveCount(0);
+});
+
+test('eventsAreAddedInOrderAndPastOnesAreMarked', async ({ page: browserPage }) => {
+    const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const frame = await openEditor(browserPage, { de: { title: 'Termine' } }, [{ type: 'events', id: 'e', data: { events: [
+        { title: { de: 'Sommerfest' }, date: day(30) }, { title: { de: 'Elternabend' }, date: day(-3) }] } }]);
+    const events = async () => (await loadPage(page.id)).content.blocks[0].data.events;
+    const dialog = browserPage.getByRole('dialog', { name: 'Termin' });
+
+    // in order of time; the past one stays in the editor, marked
+    await expect(frame.locator('.cayu-events__title')).toHaveText(['Elternabend', 'Sommerfest']);
+    await expect(frame.locator('[data-cayu-item="events[1]"]')).toContainText('Vorbei – nicht mehr auf der Website');
+
+    // a new date below the list, typed in the dialog — it takes its place in time
+    await frame.getByRole('button', { name: 'Termin hinzufügen' }).click();
+    await dialog.getByLabel('Titel').fill('Ferien');
+    await dialog.getByLabel('Datum', { exact: true }).fill(day(10));
+    await dialog.getByLabel('Bis (Datum, bei mehreren Tagen)').fill(day(20));
+    await dialog.getByLabel('Ort').fill('Ganze Schule');
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect.poll(async () => (await events()).map(event => event.title.de)).toEqual(['Sommerfest', 'Elternabend', 'Ferien']);
+    await expect(frame.locator('.cayu-events__title')).toHaveText(['Elternabend', 'Ferien', 'Sommerfest']);
+
+    // the past one removed
+    await frame.locator('[data-cayu-item="events[1]"]').click();
+    await dialog.getByRole('button', { name: 'Zeile löschen' }).click();
+    await expect.poll(async () => (await events()).map(event => event.title.de)).toEqual(['Sommerfest', 'Ferien']);
 });
 
 test('iconIsChangedByClickingItInThePage', async ({ page: browserPage }) => {

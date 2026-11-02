@@ -77,6 +77,8 @@ export const deleteForm = (id) => call('DELETE', `/api/admin/forms/${id}`);
 
 export const loadStatement = () => call('GET', '/api/admin/accessibility/statement');
 
+export const loadSignLanguage = () => call('GET', '/api/admin/accessibility/sign-language');
+
 export const saveStatement = (statement) => call('PUT', '/api/admin/accessibility/statement', statement);
 
 export const deleteStatement = () => call('DELETE', '/api/admin/accessibility/statement');

@@ -321,8 +321,8 @@ export default {
             footerText: 'Short text in the footer — applies to every page of this language', footerTextPlaceholder: 'Short text, e.g. what you offer' },
         item: {
             edit:   'Edit {{name}}',
-            add:    { days: 'Add a day' },
-            title:  { days: 'Opening time' },
+            add:    { days: 'Add a day', events: 'Add a date' },
+            title:  { days: 'Opening time', events: 'Date' },
             remove: 'Delete row',
             done:   'Done',
         },
@@ -481,14 +481,14 @@ export default {
     },
     components: {
         heading: 'Heading', text: 'Text', image: 'Image', 'text-image': 'Text and image', cards: 'Cards',
-        button: 'Button', hero: 'Hero', 'opening-hours': 'Opening hours', 'contact-box': 'Contact box',
+        button: 'Button', hero: 'Hero', 'opening-hours': 'Opening hours', events: 'Dates', 'contact-box': 'Contact box',
         'call-to-action': 'Call to action', form: 'Form', team: 'Team', faq: 'Questions and answers',
         quote: 'Quote', gallery: 'Gallery', divider: 'Divider', 'latest-posts': 'Latest posts', video: 'Video', map: 'Map',
     },
     componentHints: {
         heading: 'Section heading', text: 'Paragraphs, lists, links', image: 'An image with caption',
         'text-image': 'Text next to an image', cards: 'Several boxes side by side', button: 'A prominent link',
-        hero: 'Large opening at the top of the page', 'opening-hours': 'Weekdays with times',
+        hero: 'Large opening at the top of the page', 'opening-hours': 'Weekdays with times', events: 'Date, time and place — past ones disappear by themselves',
         'contact-box': 'Address, phone, email', 'call-to-action': 'Coloured box with a call to action', form: 'Contact or request form',
         team: 'People with photo and role', faq: 'Frequent questions that open on click', quote: 'Testimonial or review with stars',
         gallery: 'Several images in a grid', divider: 'Line or space between sections',
@@ -819,6 +819,7 @@ export default {
         selection: 'Which posts', posts: 'Chosen posts', imagePosition: 'Image', arrangement: 'Arrangement', imageWidth: 'Image width', style: 'Style', form: 'Form', members: 'People', role: 'Role',
         question: 'Question', answer: 'Answer', author: 'Who says this?', rating: 'Stars', images: 'Images', spacing: 'Spacing', count: 'Number', video: 'Video', poster: 'Preview image', captions: 'Subtitles (.vtt)',
         transcript: 'Written version', address: 'Address', map: 'Map picture',
+        events: 'Dates', date: 'Date', until: 'Until (date, for several days)', place: 'Place',
     },
     fieldHints: {
         imageWidth: 'You can also drag the image wider or narrower at its edge in the editor. On phones it always takes the full width.',

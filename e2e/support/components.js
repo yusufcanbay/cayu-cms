@@ -9,6 +9,8 @@ import { adminToken } from './token.js';
 
 const BASE = process.env.E2E_URL ?? 'http://localhost:8480';
 const de = (text) => ({ de: text });
+/** The day in that many days, as {@code 2026-11-09}. */
+const inDays = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 /** Blocks per component type; a component missing here makes the tests fail until it is added. */
 function samples({ image, video, captions, form }) {
@@ -50,6 +52,11 @@ function samples({ image, video, captions, form }) {
         'opening-hours': [{ data: { heading: de('Sprechzeiten'), days: [
             { day: 'mon', from: '08:00', to: '12:00', from2: '14:00', to2: '18:00' }, { day: 'fri', from: '08:00', to: '12:00' }],
             note: de('Termine nach Vereinbarung.') } }],
+        // dates from today on, so they stay on the website (past ones disappear)
+        'events': [{ data: { heading: de('Termine'), events: [
+            { title: de('Elternabend'), date: inDays(7), from: '19:00', to: '20:30', place: de('Aula') },
+            { title: de('Herbstferien'), date: inDays(20), until: inDays(31), note: de('Kein Unterricht.') }],
+            note: de('Alle Termine ohne Gewähr.') } }],
         'divider': [{ options: { style: 'line', spacing: 'medium' } }, { options: { style: 'space', spacing: 'large' } }],
         'faq': [
             { data: { heading: de('Häufige Fragen'), items: [{ question: de('Brauche ich einen Termin?'), answer: de('Ja, bitte.') }] }, options: { background: 'surface' } },

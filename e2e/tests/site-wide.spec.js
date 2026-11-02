@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { createPageWith, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -803,6 +803,8 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
 });
 
 test('pageInSignLanguageIsMadeFromTheOverviewAndLinkedInTheHeaderOnceOnline', async ({ page, request }) => {
+    // a page in sign language made by hand stays untouched — then there is nothing to make here
+    test.skip((await loadSignLanguage()).pageId != null, 'the website already has its page in sign language');
     let made = null;
     let video = null;
     try {

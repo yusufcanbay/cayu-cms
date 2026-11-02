@@ -1,0 +1,20 @@
+{
+  "type": "events",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "events": {
+      "kind": "list", "required": true, "max": 100,
+      "fields": {
+        "title": { "kind": "text", "translatable": true, "required": true, "maxLength": 200 },
+        "date": { "kind": "date", "required": true },
+        "until": { "kind": "date" },
+        "from": { "kind": "time" },
+        "to": { "kind": "time" },
+        "place": { "kind": "text", "translatable": true, "maxLength": 200 },
+        "note": { "kind": "text", "translatable": true, "maxLength": 500 }
+      }
+    },
+    "note": { "kind": "richtext", "translatable": true, "maxLength": 1000 }
+  }
+}
