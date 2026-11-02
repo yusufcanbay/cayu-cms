@@ -123,6 +123,9 @@ Stand: 2026-10-24
 - [x] WCAG 2.2 (axe-Tags `wcag22aa`) und 320 px Breite (WCAG 1.4.10) in die E2E-Tests, gefundene Fehler beheben
 - [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
+- [ ] **Update-Strategie umsetzen** (vor v0.1, Yusuf 02.11.2026: „sonst gibt alles keinen Sinn“) — siehe
+      `update-strategie.md`: Formatversion für Seiteninhalte, sicherer Update-Ablauf (Sicherung → neues Image →
+      Gesundheitsprüfung → automatischer Rückweg), fertige Images statt Bauen auf dem Server, Update-Test im Test-Lauf
 - [ ] README, Installationsanleitung, CLA, öffentliches Repo
 - [ ] v0.1 veröffentlichen
 

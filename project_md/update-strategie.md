@@ -1,0 +1,79 @@
+# CaYu – Update-Strategie
+
+Stand: 2. November 2026 · Entwurf, vor Version 0.1 umzusetzen
+
+## Ziel
+
+Jede CaYu-Installation bekommt neue Versionen **sicher, ohne Technikwissen und ohne dass Inhalte verloren gehen**.
+Eine Schule darf nie vor der Wahl stehen „Update mit Risiko“ oder „alte Version mit Sicherheitslücken“.
+
+## Was es heute schon gibt
+
+- `scripts/docker.sh update`: holt den neuen Code (`git pull`) und baut auf dem Server neu
+- Datenbank-Umstellung mit Flyway beim Start (bisher nur `V1__init.sql`, bis zur ersten Version wird sie direkt geändert)
+- Formatversionen für Website-Vorlagen (`TemplateFormat`) und den Export, mit Umstellungsschritten
+- Sicherung jede Nacht und auf Befehl (`backup`/`restore`)
+- Die Website besteht aus fertigen Dateien: Sie bleibt erreichbar, auch wenn die Verwaltung gerade neu startet
+
+## Die fünf Teile
+
+### 1. Versionen und fertige Pakete
+
+- Versionen nach **Semantic Versioning**: `1.4.2` = Hauptversion . neue Funktionen . Fehlerkorrektur
+- Zu jeder Version ein **fertiges Docker-Image** in einer öffentlichen Registry (GitHub oder Codeberg), signiert —
+  der Server baut nichts mehr selbst, er lädt nur das fertige Image
+- Zu jeder Version ein **Änderungsprotokoll in einfacher Sprache**: Was ist neu, was muss ich tun (meist: nichts)
+- Ab Version 0.1 wird `V1__init.sql` nie mehr geändert; jede Änderung an der Datenbank ist eine neue Datei
+  (`V2__…`, `V3__…`)
+
+### 2. Ein sicherer Update-Ablauf
+
+`scripts/docker.sh update` (und später automatisch) macht immer dasselbe:
+
+1. Prüfen, ob es eine neue Version gibt, und das Änderungsprotokoll zeigen
+2. **Automatisch sichern** (Datenbank und Medien), bevor irgendetwas geändert wird
+3. Neues Image laden und starten — die Datenbank stellt sich selbst um (Flyway), alte Inhalte werden umgestellt
+4. **Gesundheitsprüfung**: Startet CaYu, ist die Verwaltung erreichbar, lässt sich die Website erzeugen?
+5. Klappt etwas nicht: **automatisch zurück** auf das alte Image und die Sicherung von Schritt 2, mit verständlicher
+   Meldung
+
+Die öffentliche Website bleibt währenddessen erreichbar (fertige Dateien).
+
+### 3. Alte Inhalte bleiben gültig
+
+- **Seiteninhalte bekommen eine eigene Formatversion** (wie die Vorlagen): Wird ein Baustein geändert (Option
+  umbenannt, Feld aufgeteilt), gibt es einen Umstellungsschritt, der beim Start alle Seiten umstellt — nie stilles
+  Weglassen (siehe auch die Regel „Optionen umstellen“)
+- Export- und Vorlagenformat bleiben versioniert; eine ältere Datei lässt sich immer in einer neueren Version öffnen
+- Nach jedem Update wird die Website einmal neu erzeugt, damit neue Stile und Korrekturen ankommen
+- **Von jeder Version direkt auf die neueste** — kein Zwang, Zwischenversionen einzuspielen
+
+### 4. Automatische Updates und Benachrichtigung
+
+- **Fehlerkorrekturen und Sicherheitsupdates** (`1.4.1` → `1.4.2`): auf Wunsch automatisch nachts, mit Sicherung und
+  Rückweg wie oben — für Schulen ohne IT der Normalfall
+- **Neue Funktionen und Hauptversionen**: nur nach Bestätigung durch eine Admin-Person
+- In der Verwaltung: Hinweis „Neue Version verfügbar“ mit dem Änderungsprotokoll. Die Prüfung macht der Server, nicht
+  der Browser der Besucher; abschaltbar, ohne Zähler und ohne Kennung der Installation (Datenschutz)
+- Das Betriebssystem des Servers bekommt automatische Sicherheitsupdates (`install.sh`, steht schon auf der Roadmap)
+
+### 5. Tests und Zusagen
+
+- **Update-Test vor jeder Version**: eine Datenbank der vorigen Version (mit Demo- und Schul-Inhalten) laden, neue
+  Version starten, alle Browser-Tests laufen lassen. So fällt eine kaputte Umstellung auf, bevor sie eine Schule trifft
+- **Unterstützte Versionen**: die neueste Version und Sicherheitskorrekturen für die vorige noch [[X]] Monate
+- Für den Betrieb vieler Websites (unser Hosting): **gestaffelt** — erst die eigenen Test-Installationen, dann ein
+  kleiner Teil, dann alle; mit dem täglichen Prüf-Skript (Erreichbarkeit, Zertifikat, Sicherung, Fehler im Log)
+
+## Reihenfolge
+
+1. Vor Version 0.1: Formatversion für Seiteninhalte, Update-Ablauf mit Sicherung, Gesundheitsprüfung und Rückweg,
+   fertige Images in einer Registry, Update-Test im Test-Lauf
+2. Mit Version 0.1: Änderungsprotokoll, Regel „V1 wird nicht mehr geändert“
+3. Danach: Hinweis in der Verwaltung, automatische Fehlerkorrekturen, gestaffeltes Ausrollen im Hosting
+
+## Offene Fragen
+
+- Wo liegen die Images und Versionen — GitHub oder Codeberg? (hängt an der offenen Repo-Entscheidung)
+- Wie lange bekommt eine ältere Version Sicherheitskorrekturen?
+- Automatische Fehlerkorrekturen ab Werk an oder aus?
