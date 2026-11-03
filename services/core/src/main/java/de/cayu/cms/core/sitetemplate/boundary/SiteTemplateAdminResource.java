@@ -3,6 +3,7 @@ package de.cayu.cms.core.sitetemplate.boundary;
 import com.fasterxml.jackson.databind.JsonNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.publish.control.PreviewAssets;
@@ -65,7 +66,6 @@ import java.util.Optional;
 public class SiteTemplateAdminResource {
 
     private static final String KEY = "{key: [a-z0-9-]{1,40}}";
-    private static final String AUDIT_TYPE = "SiteTemplate";
     private static final String CACHE_CONTROL = "Cache-Control";
     /** The stylesheet of the preview made from the template's design (theme.css: its theme). */
     private static final String DESIGN_CSS = "design.css";
@@ -131,7 +131,7 @@ public class SiteTemplateAdminResource {
     public Uni<TemplateDto> save(@NotNull @Valid final TemplateSaveDto dto) {
         final Uni<String> saved = this.siteTemplateExport.save(dto.name(), dto.description());
         return saved
-                .call(key -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key, dto.name().strip()))
+                .call(key -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_TEMPLATE, key, dto.name().strip()))
                 .map(this::savedDto);
     }
 
@@ -145,7 +145,7 @@ public class SiteTemplateAdminResource {
         final Uni<String> updated = this.siteTemplateExport.update(key, dto.name(), dto.description());
         return updated
                 .invoke(this.siteTemplatePreview::forget)
-                .call(ignored -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, key, dto.name().strip()))
+                .call(ignored -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_TEMPLATE, key, dto.name().strip()))
                 .map(this::savedDto);
     }
 
@@ -179,7 +179,7 @@ public class SiteTemplateAdminResource {
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
         return read
-                .call(key -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key,
+                .call(key -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_TEMPLATE, key,
                         this.siteTemplates.find(key).map(found -> found.path(TemplateJson.NAME).asText()).orElse(key)))
                 .map(this::savedDto);
     }
@@ -197,7 +197,7 @@ public class SiteTemplateAdminResource {
         return deleted
                 .invoke(ignored -> this.siteTemplatePreview.forget(key))
                 .invoke(ignored -> Log.infof("site template %s deleted", key))
-                .call(ignored -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, key, name))
+                .call(ignored -> this.auditService.record(AuditAction.DELETED, AuditEntity.SITE_TEMPLATE, key, name))
                 .replaceWithVoid();
     }
 

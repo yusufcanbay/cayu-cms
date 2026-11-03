@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageRepository;
@@ -290,7 +291,7 @@ public class SiteSettingsService {
                     setting.setValue(value);
                     return this.siteSettingRepository.persist(setting);
                 })
-                .call(_ -> this.auditService.record(AuditAction.UPDATED, SiteSetting.AUDIT_TYPE, key));
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, key));
     }
 
     private SiteSettingsDto toSiteDto(final SiteSetting setting) {

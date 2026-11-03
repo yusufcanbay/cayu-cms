@@ -1,6 +1,7 @@
 package de.cayu.cms.core.audit.boundary;
 
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -12,7 +13,7 @@ import java.util.UUID;
 public record AuditEventDto(
         UUID id,
         AuditAction action,
-        String entityType,
+        AuditEntity entityType,
         String entityId,
         String label,
         UUID userId,

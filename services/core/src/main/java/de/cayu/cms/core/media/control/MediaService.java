@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.f4b6a3.uuid.UuidCreator;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.boundary.MediaDto;
@@ -41,7 +42,6 @@ import java.util.function.Supplier;
 @ApplicationScoped
 public class MediaService {
 
-    private static final String AUDIT_TYPE = "Media";
 
     @Inject
     MediaRepository mediaRepository;
@@ -121,7 +121,7 @@ public class MediaService {
         media.setVariants(this.variantsJson(prepared));
         media.setAltTexts(this.objectMapper.valueToTree(altTexts));
         return this.mediaRepository.persist(media)
-                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id, saved.getFileName()));
+                .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.MEDIA, id, saved.getFileName()));
     }
 
     /** Removes place of recording, device etc. from a stored MP4; a broken file is refused. */
@@ -170,7 +170,7 @@ public class MediaService {
                     });
                     media.setAltTexts(altTexts);
                 })
-                .call(media -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, media.getFileName()))
+                .call(media -> this.auditService.record(AuditAction.UPDATED, AuditEntity.MEDIA, id, media.getFileName()))
                 .invoke(media -> Log.infof("medium %s updated (alt texts: %s)", id, media.getAltTexts().properties().size()))
                 .map(this::toDto);
     }
@@ -182,7 +182,7 @@ public class MediaService {
         return this.find(id)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "media.inUse"))
                 .call(_ -> this.mediaRepository.deleteRow(id))
-                .call(media -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, media.getFileName()))
+                .call(media -> this.auditService.record(AuditAction.DELETED, AuditEntity.MEDIA, id, media.getFileName()))
                 .invoke(_ -> Log.infof("medium %s deleted", id))
                 .replaceWithVoid();
     }

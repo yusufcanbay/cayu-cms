@@ -2,6 +2,7 @@ package de.cayu.cms.core.audit.entity;
 
 import com.github.f4b6a3.uuid.UuidCreator;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -26,9 +27,10 @@ public class AuditEvent {
     @Column(length = 30, nullable = false)
     private AuditAction action;
 
-    /** Simple entity name, e.g. {@code "Page"}. */
+    /** What kind of thing it is about (stored as its key, e.g. {@code "Page"}). */
+    @Convert(converter = AuditEntity.Column.class)
     @Column(name = "entity_type", length = 30, nullable = false)
-    private String entityType;
+    private AuditEntity entityType;
 
     /** Id of the entity as text, so non-UUID keys (e.g. site settings) fit too. */
     @Column(name = "entity_id", length = 100, nullable = false)
@@ -44,11 +46,11 @@ public class AuditEvent {
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
-    public static AuditEvent of(final AuditAction action, final String entityType, final String entityId, final UUID userId) {
+    public static AuditEvent of(final AuditAction action, final AuditEntity entityType, final String entityId, final UUID userId) {
         return of(action, entityType, entityId, null, userId);
     }
 
-    public static AuditEvent of(final AuditAction action, final String entityType, final String entityId, final String label,
+    public static AuditEvent of(final AuditAction action, final AuditEntity entityType, final String entityId, final String label,
                                 final UUID userId) {
         final AuditEvent event = new AuditEvent();
         event.action = action;
@@ -69,7 +71,7 @@ public class AuditEvent {
 
     public UUID getId() { return this.id; }
     public AuditAction getAction() { return this.action; }
-    public String getEntityType() { return this.entityType; }
+    public AuditEntity getEntityType() { return this.entityType; }
     public String getEntityId() { return this.entityId; }
     public String getLabel() { return this.label; }
     public UUID getUserId() { return this.userId; }

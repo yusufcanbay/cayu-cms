@@ -3,6 +3,7 @@ package de.cayu.cms.core.audit.control;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.audit.entity.AuditEvent;
 import io.quarkus.test.hibernate.reactive.panache.TransactionalUniAsserter;
 import io.quarkus.test.junit.QuarkusTest;
@@ -25,10 +26,10 @@ class AuditEventRepositoryTest {
     @Test
     @RunOnVertxContext
     void findByEntityReturnsNewestFirst(final TransactionalUniAsserter asserter) {
-        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "p-1", null)));
-        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.PUBLISHED, "Page", "p-1", null)));
-        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "p-2", null)));
-        asserter.assertThat(() -> this.auditEventRepository.findByEntity("Page", "p-1"), events -> {
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, AuditEntity.PAGE, "p-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.PUBLISHED, AuditEntity.PAGE, "p-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, AuditEntity.PAGE, "p-2", null)));
+        asserter.assertThat(() -> this.auditEventRepository.findByEntity(AuditEntity.PAGE, "p-1"), events -> {
             assertThat(events).extracting(AuditEvent::getAction).containsExactly(AuditAction.PUBLISHED, AuditAction.CREATED);
             assertThat(events.get(0).getOccurredAt()).isNotNull();
         });
@@ -37,12 +38,12 @@ class AuditEventRepositoryTest {
     @Test
     @RunOnVertxContext
     void entriesOlderThanAYearAreDeleted(final TransactionalUniAsserter asserter) {
-        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "alt-1", null)));
-        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, "Page", "neu-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, AuditEntity.PAGE, "alt-1", null)));
+        asserter.execute(() -> this.auditEventRepository.persist(AuditEvent.of(AuditAction.CREATED, AuditEntity.PAGE, "neu-1", null)));
         asserter.execute(() -> this.auditEventRepository.update("occurredAt = ?1 where entityId = ?2",
                 Instant.now().minus(Duration.ofDays(366)), "alt-1"));
         asserter.execute(() -> this.auditRetention.deleteOld());
-        asserter.assertThat(() -> this.auditEventRepository.findByEntity("Page", "alt-1"), events -> assertThat(events).isEmpty());
-        asserter.assertThat(() -> this.auditEventRepository.findByEntity("Page", "neu-1"), events -> assertThat(events).hasSize(1));
+        asserter.assertThat(() -> this.auditEventRepository.findByEntity(AuditEntity.PAGE, "alt-1"), events -> assertThat(events).isEmpty());
+        asserter.assertThat(() -> this.auditEventRepository.findByEntity(AuditEntity.PAGE, "neu-1"), events -> assertThat(events).hasSize(1));
     }
 }

@@ -7,6 +7,7 @@ import de.cayu.cms.core.ai.boundary.AiSettingsDto;
 import de.cayu.cms.core.ai.boundary.AiStatusDto;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.form.control.WebhookSender;
 import de.cayu.cms.core.mail.control.SecretBox;
@@ -123,7 +124,7 @@ public class AiSettingsService {
                     setting.setValue(value);
                     final Uni<SiteSetting> saved = existing != null ? Uni.createFrom().item(setting)
                             : this.siteSettingRepository.persist(setting);
-                    return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, SiteSetting.AUDIT_TYPE, KEY));
+                    return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY));
                 })
                 .invoke(_ -> Log.infof("ai check saved: %s, provider %s, model %s, photos %s",
                         given.enabled() ? "on" : "off", given.provider(), model, given.images()))

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -127,7 +128,7 @@ public class MailSettingsService {
                     setting.setValue(value);
                     final Uni<SiteSetting> saved = existing != null ? Uni.createFrom().item(setting)
                             : this.siteSettingRepository.persist(setting);
-                    return saved.call(ignored -> this.auditService.record(AuditAction.UPDATED, SiteSetting.AUDIT_TYPE, KEY));
+                    return saved.call(ignored -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY));
                 })
                 .invoke(_ -> Log.infof("mail server saved: %s:%s (%s)", given.host(), given.port(), given.security()))
                 .map(this::toDto);
@@ -137,7 +138,7 @@ public class MailSettingsService {
     @WithTransaction
     public Uni<MailSettingsDto> reset() {
         return this.siteSettingRepository.deleteById(KEY)
-                .call(deleted -> deleted ? this.auditService.record(AuditAction.DELETED, SiteSetting.AUDIT_TYPE, KEY) : Uni.createFrom().voidItem())
+                .call(deleted -> deleted ? this.auditService.record(AuditAction.DELETED, AuditEntity.SITE_SETTING, KEY) : Uni.createFrom().voidItem())
                 .invoke(_ -> Log.infof("mail server: back to the one of the installation"))
                 .map(ignored -> this.toDto(null));
     }

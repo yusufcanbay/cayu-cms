@@ -2,10 +2,11 @@ package de.cayu.cms.core.form.control;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.control.PageRepository;
-import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.boundary.FormTargetDto;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.mail.control.SecretBox;
@@ -31,7 +32,6 @@ public class FormTargetService {
     /** A delivery by webhook without a target to send to. */
     private static final String WEBHOOK_MISSING = "form.webhookMissing";
 
-    private static final String AUDIT_TYPE = "FormTarget";
 
     @Inject
     FormRepository formRepository;
@@ -72,7 +72,7 @@ public class FormTargetService {
                     this.apply(target, dto, url);
                     return this.formTargetRepository.persist(target);
                 }))
-                .call(target -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, target.getId(), target.getName()))
+                .call(target -> this.auditService.record(AuditAction.CREATED, AuditEntity.FORM_TARGET, target.getId(), target.getName()))
                 .invoke(target -> Log.infof("form %s: target %s created", formId, target.getId()))
                 .map(this::toDto);
     }
@@ -81,7 +81,7 @@ public class FormTargetService {
     public Uni<FormTargetDto> update(final UUID formId, final UUID targetId, final FormTargetDto dto) {
         return this.checked(dto)
                 .flatMap(url -> this.target(formId, targetId).invoke(target -> this.apply(target, dto, url)))
-                .call(target -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, targetId, target.getName()))
+                .call(target -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM_TARGET, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s updated", formId, targetId))
                 .map(this::toDto);
     }
@@ -93,7 +93,7 @@ public class FormTargetService {
         return this.target(formId, targetId)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.targetInUse"))
                 .call(_ -> this.formTargetRepository.deleteRow(targetId))
-                .call(target -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, targetId, target.getName()))
+                .call(target -> this.auditService.record(AuditAction.DELETED, AuditEntity.FORM_TARGET, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s deleted", formId, targetId))
                 .replaceWithVoid();
     }

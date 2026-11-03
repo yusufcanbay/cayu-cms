@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
@@ -113,7 +114,7 @@ public class SiteLaunch {
     @WithTransaction
     Uni<Void> launched() {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
-        return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, SiteSetting.AUDIT_TYPE, KEY));
+        return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, KEY));
     }
 
     /**

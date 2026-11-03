@@ -3,6 +3,7 @@ package de.cayu.cms.core.auth.control;
 import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.boundary.UserCreateDto;
 import de.cayu.cms.core.auth.boundary.UserDto;
 import de.cayu.cms.core.auth.entity.AppUser;
@@ -30,7 +31,6 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class UserService {
 
-    private static final String AUDIT_TYPE = "User";
 
     @Inject
     AppUserRepository appUserRepository;
@@ -121,7 +121,7 @@ public class UserService {
                     user.setName(dto.name().strip());
                     user.setRole(dto.role());
                 })
-                .call(user -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, user.getName()))
+                .call(user -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s updated (role %s)", id, dto.role()))
                 .flatMap(user -> this.credentialRepository.findByUser(id).map(credentials -> this.toDto(user, credentials, me)));
     }
@@ -134,7 +134,7 @@ public class UserService {
         return this.find(id)
                 .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
                 .call(_ -> this.appUserRepository.deleteRow(id))
-                .call(user -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, user.getName()))
+                .call(user -> this.auditService.record(AuditAction.DELETED, AuditEntity.USER, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s deleted", id))
                 .replaceWithVoid();
     }
@@ -144,7 +144,7 @@ public class UserService {
         user.setName(name.strip());
         user.setRole(role);
         return this.appUserRepository.persist(user)
-                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, saved.getId(), saved.getName()))
+                .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.USER, saved.getId(), saved.getName()))
                 .flatMap(saved -> this.inviteService.create(saved)
                         .map(token -> new Invited(this.toDto(saved, List.of(), me), token)));
     }

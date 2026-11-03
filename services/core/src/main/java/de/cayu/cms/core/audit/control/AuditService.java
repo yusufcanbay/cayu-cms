@@ -2,6 +2,7 @@ package de.cayu.cms.core.audit.control;
 
 import de.cayu.cms.core.audit.boundary.AuditEventDto;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.audit.entity.AuditEvent;
 import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
@@ -35,7 +36,7 @@ public class AuditService {
     AppUserRepository appUserRepository;
 
     /** Records who did it: the signed-in person (null for the admin token and outside of requests). */
-    public Uni<Void> record(final AuditAction action, final String entityType, final Object entityId) {
+    public Uni<Void> record(final AuditAction action, final AuditEntity entityType, final Object entityId) {
         return this.record(action, entityType, entityId, null);
     }
 
@@ -44,7 +45,7 @@ public class AuditService {
      * transaction, or in its own (e.g. after files were written).
      */
     @WithTransaction
-    public Uni<Void> record(final AuditAction action, final String entityType, final Object entityId, final String label) {
+    public Uni<Void> record(final AuditAction action, final AuditEntity entityType, final Object entityId, final String label) {
         return this.currentUser.id()
                 .flatMap(userId -> this.auditEventRepository.persist(
                         AuditEvent.of(action, entityType, String.valueOf(entityId), label, userId)))

@@ -2,9 +2,10 @@ package de.cayu.cms.core.form.control;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.boundary.FormDeliveryDto;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -29,7 +30,6 @@ public class FormDeliveryService {
     /** A delivery by webhook without a target to send to. */
     private static final String WEBHOOK_MISSING = "form.webhookMissing";
 
-    private static final String AUDIT_TYPE = "Form";
 
     @Inject
     FormRepository formRepository;
@@ -78,7 +78,7 @@ public class FormDeliveryService {
                         form.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
                     }
                 })
-                .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
+                .call(form -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM, id, form.getName()))
                 .invoke(form -> Log.infof("form %s: answers go %s", id, url == null ? "by mail"
                         : form.getWebhookAuth() == null ? "to a webhook" : "to a webhook, with sign-in"))
                 .map(this::toDto);
@@ -94,7 +94,7 @@ public class FormDeliveryService {
                     }
                     form.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
                 })
-                .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
+                .call(form -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM, id, form.getName()))
                 .invoke(_ -> Log.infof("form %s: new webhook key", id))
                 .map(this::toDto);
     }

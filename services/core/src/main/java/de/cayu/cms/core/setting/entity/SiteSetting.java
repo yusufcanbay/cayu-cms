@@ -16,9 +16,6 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "site_setting")
 public class SiteSetting extends MainEntity {
 
-    /** What the audit log names as the changed thing. */
-    public static final String AUDIT_TYPE = "SiteSetting";
-
     @Id
     @Column(length = 100)
     private String key;

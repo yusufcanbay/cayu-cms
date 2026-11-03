@@ -1,5 +1,6 @@
 package de.cayu.cms.core.audit.control;
 
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.audit.entity.AuditEvent;
 import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
@@ -13,7 +14,7 @@ import java.util.UUID;
 public class AuditEventRepository implements PanacheRepositoryBase<AuditEvent, UUID> {
 
     /** Newest first. */
-    public Uni<List<AuditEvent>> findByEntity(final String entityType, final String entityId) {
+    public Uni<List<AuditEvent>> findByEntity(final AuditEntity entityType, final String entityId) {
         return this.find("entityType = ?1 and entityId = ?2 order by occurredAt desc, id desc", entityType, entityId).list();
     }
 

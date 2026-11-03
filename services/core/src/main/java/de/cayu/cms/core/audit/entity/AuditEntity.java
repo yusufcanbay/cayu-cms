@@ -1,0 +1,58 @@
+package de.cayu.cms.core.audit.entity;
+
+import com.fasterxml.jackson.annotation.JsonValue;
+import jakarta.persistence.AttributeConverter;
+import jakarta.persistence.Converter;
+
+import java.util.Arrays;
+
+/**
+ * What kind of thing an entry of the log is about. {@code key} is how it is stored and sent ("Page", "SiteSetting") — the admin names it with
+ * {@code audit.types.<key>}; AuditEntityTest checks that every kind has its name there.
+ */
+public enum AuditEntity {
+
+    PAGE("Page"),
+    PAGE_TEMPLATE("PageTemplate"),
+    MEDIA("Media"),
+    MENU("Menu"),
+    FORM("Form"),
+    FORM_TARGET("FormTarget"),
+    SITE_SETTING("SiteSetting"),
+    SITE_TEMPLATE("SiteTemplate"),
+    ACCESSIBILITY_WORDS("AccessibilityWords"),
+    USER("User"),
+    PASSKEY("Passkey"),
+    RECOVERY("Recovery");
+
+    private final String key;
+
+    AuditEntity(final String key) {
+        this.key = key;
+    }
+
+    @JsonValue
+    public String key() {
+        return this.key;
+    }
+
+    /** The kind with this key, null for one this version does not know (an entry written by an older or newer CaYu). */
+    public static AuditEntity of(final String key) {
+        return Arrays.stream(values()).filter(kind -> kind.key.equals(key)).findFirst().orElse(null);
+    }
+
+    /** Stores the key, so the entries stay readable in the database and an enum constant can be renamed. */
+    @Converter
+    public static class Column implements AttributeConverter<AuditEntity, String> {
+
+        @Override
+        public String convertToDatabaseColumn(final AuditEntity kind) {
+            return kind == null ? null : kind.key;
+        }
+
+        @Override
+        public AuditEntity convertToEntityAttribute(final String key) {
+            return AuditEntity.of(key);
+        }
+    }
+}

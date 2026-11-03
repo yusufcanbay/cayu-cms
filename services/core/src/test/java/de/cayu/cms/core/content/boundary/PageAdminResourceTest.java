@@ -14,6 +14,7 @@ import static org.hamcrest.Matchers.nullValue;
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.audit.control.AuditEventRepository;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.audit.entity.AuditEvent;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
@@ -347,7 +348,7 @@ class PageAdminResourceTest {
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
 
         final List<AuditEvent> events = VertxContextSupport.subscribeAndAwait(
-                () -> Panache.withSession(() -> this.auditEventRepository.findByEntity("Page", id)));
+                () -> Panache.withSession(() -> this.auditEventRepository.findByEntity(AuditEntity.PAGE, id)));
         assertThat(events).extracting(AuditEvent::getAction).containsExactly(
                 AuditAction.DELETED, AuditAction.UNPUBLISHED, AuditAction.PUBLISHED, AuditAction.UPDATED, AuditAction.CREATED);
         // the name stays readable after deleting

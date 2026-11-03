@@ -3,6 +3,7 @@ package de.cayu.cms.core.form.control;
 import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormDto;
@@ -26,7 +27,6 @@ import java.util.UUID;
 @ApplicationScoped
 public class FormService {
 
-    private static final String AUDIT_TYPE = "Form";
 
     @Inject
     FormRepository formRepository;
@@ -62,7 +62,7 @@ public class FormService {
     public Uni<FormDto> create(final FormSaveDto dto) {
         return this.validated(dto)
                 .flatMap(form -> this.formRepository.persist(form))
-                .call(form -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, form.getId(), form.getName()))
+                .call(form -> this.auditService.record(AuditAction.CREATED, AuditEntity.FORM, form.getId(), form.getName()))
                 .invoke(form -> Log.infof("form %s created", form.getId()))
                 .flatMap(this::withTargets);
     }
@@ -79,7 +79,7 @@ public class FormService {
                             form.setRecipientEmail(valid.getRecipientEmail());
                             form.setDefinition(valid.getDefinition());
                         }))
-                .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
+                .call(form -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM, id, form.getName()))
                 .call(_ -> this.formRepository.flush())
                 .invoke(_ -> Log.infof("form %s updated", id))
                 .flatMap(this::withTargets);
@@ -91,7 +91,7 @@ public class FormService {
         return this.find(id)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.inUse"))
                 .call(_ -> this.formRepository.deleteRow(id))
-                .call(form -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, form.getName()))
+                .call(form -> this.auditService.record(AuditAction.DELETED, AuditEntity.FORM, id, form.getName()))
                 .invoke(_ -> Log.infof("form %s deleted", id))
                 .replaceWithVoid();
     }

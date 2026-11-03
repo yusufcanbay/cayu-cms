@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.common.ApiErrors;
@@ -61,7 +62,6 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class PageService {
 
-    private static final String AUDIT_TYPE = "Page";
     /** A view that is not switched on for the site. */
     private static final String INVALID_VIEW = "preview.invalidView";
     /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts, search). */
@@ -277,7 +277,7 @@ public class PageService {
                     page.setPublishedAt(null);
                     page.setStatus(PageStatus.DRAFT);
                 })
-                .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.UNPUBLISHED, AUDIT_TYPE, page.getId(), label)))
+                .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.UNPUBLISHED, AuditEntity.PAGE, page.getId(), label)))
                 .call(_ -> this.pageRepository.flush())
                 .invoke(_ -> Log.infof("page %s unpublished", id))
                 .flatMap(this::toDto);
@@ -286,7 +286,7 @@ public class PageService {
     @WithTransaction
     public Uni<Void> delete(final UUID id) {
         return this.findPage(id)
-                .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, label)))
+                .call(page -> this.pageLabel(page).flatMap(label -> this.auditService.record(AuditAction.DELETED, AuditEntity.PAGE, id, label)))
                 // translations and revisions go along (ON DELETE in the database)
                 .call(_ -> this.pageRepository.deleteRow(id))
                 .invoke(_ -> Log.infof("page %s deleted", id))
@@ -433,7 +433,7 @@ public class PageService {
         return this.pageRepository.flush()
                 .chain(() -> this.currentUser.id().flatMap(userId -> this.writeRevision(page, reason, userId)))
                 .call(started -> started
-                        ? this.pageLabel(page).flatMap(label -> this.auditService.record(action, AUDIT_TYPE, page.getId(), label))
+                        ? this.pageLabel(page).flatMap(label -> this.auditService.record(action, AuditEntity.PAGE, page.getId(), label))
                         : Uni.createFrom().voidItem())
                 .call(() -> this.pageRepository.flush())
                 .replaceWithVoid();

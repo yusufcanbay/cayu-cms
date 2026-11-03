@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentRegistry;
@@ -37,7 +38,6 @@ import java.util.stream.StreamSupport;
 @ApplicationScoped
 public class PageTemplateService {
 
-    private static final String AUDIT_TYPE = "PageTemplate";
 
     @Inject
     BuiltInTemplates builtInTemplates;
@@ -78,7 +78,7 @@ public class PageTemplateService {
                     template.setContent(page.getContent().deepCopy());
                     return this.pageTemplateRepository.persist(template);
                 })
-                .call(template -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, template.getId(), template.getName()))
+                .call(template -> this.auditService.record(AuditAction.CREATED, AuditEntity.PAGE_TEMPLATE, template.getId(), template.getName()))
                 .invoke(template -> Log.infof("page template %s saved", template.getId()))
                 .map(this::toDto);
     }
@@ -89,7 +89,7 @@ public class PageTemplateService {
         return this.pageTemplateRepository.findById(id)
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .call(_ -> this.pageTemplateRepository.deleteRow(id))
-                .call(template -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, id, template.getName()))
+                .call(template -> this.auditService.record(AuditAction.DELETED, AuditEntity.PAGE_TEMPLATE, id, template.getName()))
                 .replaceWithVoid();
     }
 

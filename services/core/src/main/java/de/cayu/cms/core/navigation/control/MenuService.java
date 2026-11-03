@@ -4,6 +4,7 @@ import io.quarkus.logging.Log;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
@@ -106,7 +107,7 @@ public class MenuService {
                             // an empty menu: nothing to insert (persisting an empty list fails)
                             return entities.isEmpty() ? Uni.createFrom().voidItem() : this.menuItemRepository.persist(entities);
                         }))
-                .call(() -> this.auditService.record(AuditAction.UPDATED, "Menu", menu.name()))
+                .call(() -> this.auditService.record(AuditAction.UPDATED, AuditEntity.MENU, menu.name()))
                 .invoke(() -> Log.infof("menu %s saved: %d entries", menu, items.size()))
                 .replaceWith(items);
     }

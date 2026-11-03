@@ -2,6 +2,7 @@ package de.cayu.cms.core.auth.control;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.boundary.PasskeyDto;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Invite;
@@ -37,7 +38,6 @@ public class PasskeyService {
     private static final String INVALID_PASSKEY = "auth.invalidPasskey";
     private static final String INVITE_INVALID = "auth.inviteInvalid";
 
-    private static final String AUDIT_TYPE = "Passkey";
 
     @Inject
     WebAuthnCredentialRepository credentialRepository;
@@ -103,7 +103,7 @@ public class PasskeyService {
                 .onItem().ifNull().failWith(() -> ApiErrors.badRequest(INVITE_INVALID))
                 .call(usable -> this.credentialRepository.persist(WebAuthnCredential.of(record, usable.getUser())))
                 .invoke(Invite::markUsed)
-                .call(usable -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, usable.getUser().getId(), usable.getUser().getName()))
+                .call(usable -> this.auditService.record(AuditAction.CREATED, AuditEntity.PASSKEY, usable.getUser().getId(), usable.getUser().getName()))
                 .invoke(usable -> Log.infof("user %s: passkey set up with an invitation", usable.getUser().getId()))
                 .map(Invite::getUser);
     }
@@ -119,7 +119,7 @@ public class PasskeyService {
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .call(found -> this.requireAnotherWayIn(found.getUser(), me))
                 .call(_ -> this.credentialRepository.deleteRow(credentialId))
-                .call(found -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, userId, found.getUser().getName()))
+                .call(found -> this.auditService.record(AuditAction.DELETED, AuditEntity.PASSKEY, userId, found.getUser().getName()))
                 .invoke(found -> found.getUser().endSessions())
                 .invoke(_ -> Log.infof("user %s: passkey removed, sessions ended", userId))
                 .map(found -> found.getUser().getSessionGeneration());
@@ -131,7 +131,7 @@ public class PasskeyService {
         final UUID userId = UserIds.parse(record.getUsername());
         return this.findUser(userId)
                 .flatMap(user -> this.credentialRepository.persist(WebAuthnCredential.of(record, user)))
-                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, userId, saved.getUser().getName()))
+                .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.PASSKEY, userId, saved.getUser().getName()))
                 .invoke(_ -> Log.infof("user %s: another passkey added", userId))
                 .map(PasskeyService::toDto);
     }
