@@ -24,6 +24,9 @@ import java.util.Optional;
 @ApplicationScoped
 public class ThemeRegistry {
 
+    /** The theme a theme builds on, in its theme.json. */
+    private static final String BASE = "base";
+
     public static final String DEFAULT_THEME = "klar";
     private static final String DIRECTORY = "themes/";
 
@@ -37,7 +40,7 @@ public class ThemeRegistry {
         })) {
             final JsonNode theme = Resources.readJson(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
             });
-            this.themes.put(id, theme.hasNonNull("base") ? theme.get("base").asText() : null);
+            this.themes.put(id, theme.hasNonNull(BASE) ? theme.get(BASE).asText() : null);
         }
         this.themes.forEach((id, base) -> {
             if (base != null && (!this.themes.containsKey(base) || this.themes.get(base) != null)) {

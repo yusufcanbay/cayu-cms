@@ -1,0 +1,102 @@
+package de.cayu.cms.core.publish.control;
+
+/**
+ * The names the theme templates read ({@code {title}}, {@code {image.src}}, {@code {field.label}}) — what SiteRenderer hands them, written once. A theme can use all of them; a
+ * name renamed here must be renamed in the templates ({@code services/themes/klar/}) too.
+ */
+public final class TemplateData {
+
+    // every page (layout.html)
+    public static final String TITLE = "title";
+    public static final String DESCRIPTION = "description";
+    public static final String LEAD = "lead";
+    public static final String CANONICAL = "canonical";
+    public static final String ALTERNATES = "alternates";
+    public static final String LANGUAGE_LINKS = "languageLinks";
+    public static final String EASY_HREF = "easyHref";
+    public static final String NORMAL_HREF = "normalHref";
+    public static final String SIGN_HREF = "signHref";
+    public static final String SEARCH_HREF = "searchHref";
+    public static final String HOME_HREF = "homeHref";
+    public static final String CURRENT_PATH = "currentPath";
+    public static final String SCRIPTS = "scripts";
+    public static final String BLOCKS = "blocks";
+    public static final String NOTICE = "notice";
+    public static final String IS_POST = "isPost";
+    public static final String POST_DATE = "postDate";
+    public static final String HERO_FIRST = "heroFirst";
+    public static final String EDIT = "edit";
+    public static final String LANG = "lang";
+    public static final String VIEW = "view";
+    public static final String ASSET_BASE = "assetBase";
+    public static final String ASSET_VERSION = "assetVersion";
+    public static final String SITE_NAME = "siteName";
+    public static final String LOGO = "logo";
+    public static final String SHOW_NAME = "showName";
+    public static final String NAV = "nav";
+    public static final String SURFACE = "surface";
+    public static final String PORTRAITS = "portraits";
+    public static final String STICKY_HEADER = "stickyHeader";
+    public static final String MAIN_MENU = "mainMenu";
+    public static final String FOOTER_MENU = "footerMenu";
+    public static final String FOOTER_COLUMNS = "footerColumns";
+    public static final String FOOTER_TEXT = "footerText";
+    public static final String FOOTER_CONTACT = "footerContact";
+    public static final String FOOTER_HOURS = "footerHours";
+
+    // a block (blocks/<type>.html)
+    public static final String DATA = "data";
+    public static final String OPTIONS = "options";
+    public static final String FIRST = "first";
+    public static final String INDEX = "index";
+    public static final String POSTS = "posts";
+    public static final String BLOG_HREF = "blogHref";
+
+    // search page (search.html) and sitemap (sitemap.xml)
+    public static final String PAGES = "pages";
+    public static final String INDEX_URL = "indexUrl";
+    public static final String ENTRIES = "entries";
+    public static final String LOC = "loc";
+    public static final String LAST_MODIFIED = "lastModified";
+
+    // a link to another language, a post, a search entry, a notice, a date
+    public static final String HREFLANG = "hreflang";
+    public static final String HREF = "href";
+    public static final String URL = "url";
+    public static final String TEXT = "text";
+    public static final String PAGE_ID = "pageId";
+    public static final String DATE = "date";
+    public static final String ISO = "iso";
+    public static final String LABEL = "label";
+
+    // an image or other medium
+    public static final String SRC = "src";
+    public static final String SRCSET = "srcset";
+    public static final String WEBP = "webp";
+    public static final String FULL = "full";
+    public static final String ALT = "alt";
+    public static final String WIDTH = "width";
+    public static final String HEIGHT = "height";
+    public static final String TYPE = "type";
+
+    // a form (blocks/form.html): the definition's names for its parts, plus what the website needs
+    public static final String ID = "id";
+    public static final String ACTION = "action";
+    public static final String UID = "uid";
+    public static final String SUBMIT_LABEL = "submitLabel";
+    public static final String CONSENT_HREF = "consentHref";
+    public static final String MULTI_STEP = "multiStep";
+    public static final String NEEDS_SCRIPT = "needsScript";
+    public static final String STEPS = "steps";
+    public static final String FIELDS = "fields";
+    public static final String REQUIRED = "required";
+    public static final String HINT = "hint";
+    public static final String LINK = "link";
+    public static final String MAX_LENGTH = "maxLength";
+    public static final String AUTOCOMPLETE = "autocomplete";
+    public static final String VALUE = "value";
+    public static final String CONDITION = "condition";
+
+    private TemplateData() {
+    }
+}

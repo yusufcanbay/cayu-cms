@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.SiteIcons;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.Page;
@@ -15,17 +17,17 @@ import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.entity.Media;
-import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.publish.control.SiteModel.Alternate;
-import de.cayu.cms.core.publish.control.SiteModel.LanguageLink;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
+import de.cayu.cms.core.publish.control.SiteModel.LanguageLink;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteModel.PostLink;
+import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -155,10 +157,10 @@ public class SiteModelLoader {
                 language -> SiteTexts.messages(language).easyLanguagePath());
         final PageTranslation translation = translations.get(view);
         final PageTranslation base = translations.get(Languages.base(view));
-        final boolean isHome = page.getId().toString().equals(this.text(home, "pageId"));
+        final boolean isHome = page.getId().toString().equals(this.text(home, SiteJson.PAGE_ID));
         final String path = isHome || base == null || base.getSlug() == null
                 ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
-        final JsonNode blocks = this.blocksFor(content.path("blocks"), Languages.isEasy(view));
+        final JsonNode blocks = this.blocksFor(content.path(BlockJson.BLOCKS), view);
         final String lead = this.lead(page.getType(), translation.getDescription());
         return new PageView(page.getId().toString(), page.getType(), view, Languages.base(view), path,
                 translation.getTitle(), lead, this.description(lead, blocks, view), blocks, page.getPublishedAt(),
@@ -173,7 +175,7 @@ public class SiteModelLoader {
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
         final SitePaths paths = new SitePaths(languages.defaultLanguage(),
                 language -> SiteTexts.messages(language).easyLanguagePath());
-        final String homePageId = this.text(home, "pageId");
+        final String homePageId = this.text(home, SiteJson.PAGE_ID);
 
         // page id → view → path, only for views the page is published in
         final Map<UUID, Map<String, String>> pagePaths = new LinkedHashMap<>();
@@ -227,7 +229,7 @@ public class SiteModelLoader {
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */
     private String signLanguagePage(final SiteSetting setting) {
-        return setting == null || setting.getValue() == null ? null : setting.getValue().path("pageId").asText(null);
+        return setting == null || setting.getValue() == null ? null : setting.getValue().path(SiteJson.PAGE_ID).asText(null);
     }
 
     /** The footer text of each view — the easy-language view falls back to its language. */
@@ -331,7 +333,7 @@ public class SiteModelLoader {
         final String easyHref = easy ? null : published.get(Languages.easy(language));
         final String normalHref = easy ? published.get(language) : null;
 
-        final JsonNode blocks = this.blocksFor(page.getPublishedContent().path("blocks"), easy);
+        final JsonNode blocks = this.blocksFor(page.getPublishedContent().path(BlockJson.BLOCKS), view);
         final String lead = this.lead(page.getType(), translation.getPublishedDescription());
         return new PageView(page.getId().toString(), page.getType(), view, language, path,
                 translation.getPublishedTitle(), lead, this.description(lead, blocks, view), blocks, page.getPublishedAt(),
@@ -348,12 +350,11 @@ public class SiteModelLoader {
         return lead != null ? lead : TextSummary.of(blocks, view);
     }
 
-    /** Blocks with {@code show = normal} only in the normal view, {@code show = easy} only in the easy view. */
-    private JsonNode blocksFor(final JsonNode blocks, final boolean easy) {
+    /** The blocks shown in this view (see BlockJson.isShownIn). */
+    private JsonNode blocksFor(final JsonNode blocks, final String view) {
         final ArrayNode result = JsonNodeFactory.instance.arrayNode();
         for (final JsonNode block : blocks) {
-            final String show = block.path("show").asText("all");
-            if (show.equals("all") || show.equals(easy ? "easy" : "normal")) {
+            if (BlockJson.isShownIn(block, view)) {
                 result.add(block.deepCopy());
             }
         }

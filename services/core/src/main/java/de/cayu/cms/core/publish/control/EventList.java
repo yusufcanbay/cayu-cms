@@ -31,6 +31,11 @@ final class EventList {
     static final String TYPE = "events";
 
     private static final String EVENTS = "events";
+    /** What the template gets per event: start and end ({@code {iso, label}}), whether a time is shown, whether it is over. */
+    private static final String START = "start";
+    private static final String END = "end";
+    private static final String CLOCK = "clock";
+    private static final String PAST = "past";
 
     private static final Comparator<Map<String, Object>> BY_TIME = Comparator
             .comparing((final Map<String, Object> event) -> String.valueOf(event.get("date")))
@@ -51,7 +56,7 @@ final class EventList {
             if (stored.get(index) instanceof final Map<?, ?> entry && entry.get("date") instanceof final String start) {
                 final Map<String, Object> event = dated(entry, start, written, today);
                 event.put("index", index);
-                if (editing || !Boolean.TRUE.equals(event.get("past"))) {
+                if (editing || !Boolean.TRUE.equals(event.get(PAST))) {
                     events.add(event);
                 }
             }
@@ -87,15 +92,15 @@ final class EventList {
         final String from = time(entry.get("from"));
         final String to = time(entry.get("to"));
         if (last.isAfter(first)) {
-            event.put("start", label(first, from, written.shortened()));
-            event.put("end", label(last, to, written.shortened()));
-            event.put("clock", false);
+            event.put(START, label(first, from, written.shortened()));
+            event.put(END, label(last, to, written.shortened()));
+            event.put(CLOCK, false);
         } else {
-            event.put("start", label(first, null, written.full()));
-            event.put("end", null);
-            event.put("clock", from != null);
+            event.put(START, label(first, null, written.full()));
+            event.put(END, null);
+            event.put(CLOCK, from != null);
         }
-        event.put("past", last.isBefore(today));
+        event.put(PAST, last.isBefore(today));
         return event;
     }
 
@@ -108,8 +113,8 @@ final class EventList {
         final String day = DateTimeFormatter.ISO_LOCAL_DATE.format(date);
         final String text = written.format(date);
         if (time == null) {
-            return Map.of("iso", day, "label", text);
+            return Map.of(TemplateData.ISO, day, TemplateData.LABEL, text);
         }
-        return Map.of("iso", day + "T" + time, "label", text + ", " + time);
+        return Map.of(TemplateData.ISO, day + "T" + time, TemplateData.LABEL, text + ", " + time);
     }
 }

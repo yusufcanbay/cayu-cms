@@ -32,8 +32,9 @@ import java.util.regex.Pattern;
 public class ComponentValidator {
 
     /** Fields next to an image: its description, and the mark that it is only decorative. */
-    private static final String ALT = "alt";
-    private static final String DECORATIVE = "decorative";
+    /** The description of an image field and its "decorative" switch ({@code <field>Alt} in lists: see altOf). */
+    public static final String ALT = "alt";
+    public static final String DECORATIVE = "decorative";
     /** The field of a block in error messages ({@code {{field}}}, beside {@code {{blockId}}}). */
     private static final String FIELD = "field";
     /**

@@ -13,14 +13,16 @@ import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.FieldKind;
-import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
+import de.cayu.cms.core.component.control.SiteIcons;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.control.FormDefinition;
-import de.cayu.cms.core.media.control.ImageCrops;
+import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
+import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
@@ -94,6 +96,32 @@ public class SiteRenderer {
 
     /** Block type that lists posts — the blog index of each view is rendered with it. */
     private static final String LATEST_POSTS = "latest-posts";
+    /** Files and folders of the website and of the theme. */
+    private static final String INDEX_HTML = "index.html";
+    private static final String INDEX_JSON = "index.json";
+    private static final String ASSETS = "assets/";
+    private static final String MEDIA_FILES = "media/";
+    private static final String THEMES = "themes/";
+    private static final String THEME_CSS = "/theme.css";
+    private static final String TOKENS_CSS = "design-system/css/tokens.css";
+    private static final String FONT_FILES = "design-system/fonts/";
+    private static final String NORMAL_WOFF2 = "-normal.woff2";
+    private static final String WEBP_ENDING = ".webp";
+    /** Templates of a theme: the page around everything, one per block type ("blocks/text"), the search page. */
+    private static final String LAYOUT = "layout";
+    private static final String BLOCK_TEMPLATES = "blocks/";
+    private static final String SEARCH_TEMPLATE = "search";
+    /** The form block and its field with the form's id. */
+    private static final String FORM_BLOCK = "form";
+    private static final String FORM_FIELD = "form";
+    /** Latest posts: the posts chosen by hand (ids). */
+    private static final String CHOSEN_POSTS = "posts";
+    /** An entry of the opening hours: weekday, from, to — handed on to the footer with the same names. */
+    private static final String DAY = "day";
+    private static final String FROM = "from";
+    private static final String TO = "to";
+    /** The zoom of a chosen section of an image ({@code <field>CropZoom}, beside CropX and CropY). */
+    private static final String CROP_ZOOM = "CropZoom";
     /** Blog index: every post (the block itself offers 3, 6 or 9). */
     private static final int ALL_POSTS = 10_000;
     /** Type of a block, used as the name of its template file: small letters, digits, "-". "text-image" ✓, "../x" ✗. */
@@ -182,11 +210,11 @@ public class SiteRenderer {
 
     public SiteFiles render(final SiteModel model) {
         final String theme = this.themeOf(model);
-        final Template layout = this.template(theme, "layout");
+        final Template layout = this.template(theme, LAYOUT);
         final Set<String> usedMedia = new LinkedHashSet<>();
         final Map<String, byte[]> files = new LinkedHashMap<>();
         for (final PageView page : model.pages()) {
-            final String file = page.path().substring(1) + "index.html";
+            final String file = page.path().substring(1) + INDEX_HTML;
             if (files.containsKey(file)) {
                 Log.warnf("page path %s used twice, second page skipped", page.path());
                 continue;
@@ -201,11 +229,11 @@ public class SiteRenderer {
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
         files.put("robots.txt", this.utf8("User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n"));
         for (final String asset : DESIGN_SYSTEM_ASSETS) {
-            files.put("assets/" + asset, this.readAsset(asset));
+            files.put(ASSETS + asset, this.readAsset(asset));
         }
         files.put("assets/theme.css", this.themeCss(theme));
-        files.put("assets/" + SEARCH_SCRIPT, this.readAsset(SEARCH_SCRIPT));
-        files.put("assets/" + FORMS_SCRIPT, this.readAsset(FORMS_SCRIPT));
+        files.put(ASSETS + SEARCH_SCRIPT, this.readAsset(SEARCH_SCRIPT));
+        files.put(ASSETS + FORMS_SCRIPT, this.readAsset(FORMS_SCRIPT));
         files.put("assets/design.css", this.utf8(this.designCss(model.design())));
         final MediaFile logo = this.logo(model);
         if (logo != null) {
@@ -235,18 +263,18 @@ public class SiteRenderer {
 
     /** tokens.css with the font files it names and their licences — a visitor's browser loads only the font in use. */
     private static List<String> designSystemAssets() {
-        final List<String> assets = new ArrayList<>(List.of("design-system/css/tokens.css", "design-system/fonts/OFL.txt",
+        final List<String> assets = new ArrayList<>(List.of(TOKENS_CSS, "design-system/fonts/OFL.txt",
                 "design-system/fonts/roboto-latin-wght-normal.woff2", "design-system/fonts/roboto-latin-ext-wght-normal.woff2",
                 "design-system/fonts/roboto-cyrillic-wght-normal.woff2"));
         for (final String family : List.of("atkinson-hyperlegible-next", "inter", "nunito", "playfair-display", "source-sans-3",
                 "source-serif-4")) {
-            assets.add("design-system/fonts/" + family + "-latin-wght-normal.woff2");
-            assets.add("design-system/fonts/" + family + "-latin-ext-wght-normal.woff2");
+            assets.add(FONT_FILES + family + "-latin-wght-normal.woff2");
+            assets.add(FONT_FILES + family + "-latin-ext-wght-normal.woff2");
             assets.add("design-system/fonts/OFL-" + family + ".txt");
         }
         for (final String weight : List.of("400", "500", "700")) {
-            assets.add("design-system/fonts/barlow-latin-" + weight + "-normal.woff2");
-            assets.add("design-system/fonts/barlow-latin-ext-" + weight + "-normal.woff2");
+            assets.add("design-system/fonts/barlow-latin-" + weight + NORMAL_WOFF2);
+            assets.add("design-system/fonts/barlow-latin-ext-" + weight + NORMAL_WOFF2);
         }
         assets.add("design-system/fonts/OFL-barlow.txt");
         return List.copyOf(assets);
@@ -286,7 +314,7 @@ public class SiteRenderer {
     private String assetVersion(final SiteModel model) {
         final String theme = this.themeOf(model);
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
-                this.readAsset("design-system/css/tokens.css"), this.themeCss(key),
+                this.readAsset(TOKENS_CSS), this.themeCss(key),
                 this.readAsset(SEARCH_SCRIPT), this.readAsset(FORMS_SCRIPT)));
         return this.sha256(this.utf8(themeHash), this.utf8(this.designCss(model.design()))).substring(0, 12);
     }
@@ -313,14 +341,14 @@ public class SiteRenderer {
     /** One page as the editor shows it: same theme and templates, with edit markers, also for empty fields. */
     public String renderPreview(final SiteModel model, final PageView page) {
         final String theme = this.themeOf(model);
-        return this.renderPage(model, theme, this.template(theme, "layout"), page,
+        return this.renderPage(model, theme, this.template(theme, LAYOUT), page,
                 new LinkedHashSet<>(), PREVIEW);
     }
 
     /** One page with the blocks marked as in the editor and its links as on the website — for the accessibility check. */
     public String renderForCheck(final SiteModel model, final PageView page) {
         final String theme = this.themeOf(model);
-        return this.renderPage(model, theme, this.template(theme, "layout"), page, new LinkedHashSet<>(), CHECK);
+        return this.renderPage(model, theme, this.template(theme, LAYOUT), page, new LinkedHashSet<>(), CHECK);
     }
 
     /**
@@ -330,7 +358,7 @@ public class SiteRenderer {
     public String renderTemplatePreview(final SiteModel model, final PageView page, final String base) {
         final String theme = this.themeOf(model);
         final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/", false);
-        return this.renderPage(model, theme, this.template(theme, "layout"), page, new LinkedHashSet<>(), mode);
+        return this.renderPage(model, theme, this.template(theme, LAYOUT), page, new LinkedHashSet<>(), mode);
     }
 
     /** Theme from the settings if it exists, otherwise the default theme. */
@@ -345,21 +373,21 @@ public class SiteRenderer {
 
     /** {@code themes/<theme>/<name>}, else the same template of the theme it builds on; null if neither has it. */
     private Template template(final String theme, final String name) {
-        final Template own = this.engine.getTemplate("themes/" + theme + "/" + name);
+        final Template own = this.engine.getTemplate(THEMES + theme + "/" + name);
         if (own != null) {
             return own;
         }
-        return this.themeRegistry.base(theme).map(base -> this.engine.getTemplate("themes/" + base + "/" + name)).orElse(null);
+        return this.themeRegistry.base(theme).map(base -> this.engine.getTemplate(THEMES + base + "/" + name)).orElse(null);
     }
 
     /** The theme's stylesheet — after the one of the theme it builds on, so it only needs to say what differs. */
     public byte[] themeCss(final String theme) {
-        final byte[] own = this.readAsset("themes/" + theme + "/theme.css");
+        final byte[] own = this.readAsset(THEMES + theme + THEME_CSS);
         final Optional<String> base = this.themeRegistry.base(theme);
         if (base.isEmpty()) {
             return own;
         }
-        final byte[] parent = this.readAsset("themes/" + base.get() + "/theme.css");
+        final byte[] parent = this.readAsset(THEMES + base.get() + THEME_CSS);
         final byte[] combined = new byte[parent.length + 1 + own.length];
         System.arraycopy(parent, 0, combined, 0, parent.length);
         combined[parent.length] = '\n';
@@ -370,25 +398,25 @@ public class SiteRenderer {
     private String renderPage(final SiteModel model, final String theme, final Template layout, final PageView page,
                               final Set<String> usedMedia, final Mode mode) {
         final List<Map<String, String>> alternates = page.alternates().stream()
-                .map(alternate -> Map.of("hreflang", alternate.hreflang(), "href", this.baseUrl() + alternate.path()))
+                .map(alternate -> Map.of(TemplateData.HREFLANG, alternate.hreflang(), TemplateData.HREF, this.baseUrl() + alternate.path()))
                 .toList();
         final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
         return this.layoutInstance(layout, model, page.view(), page.path(), mode)
-                .data("postDate", page.type() == PageType.POST && page.postDate() != null
+                .data(TemplateData.POST_DATE, page.type() == PageType.POST && page.postDate() != null
                         ? this.dateData(page.postDate(), page.htmlLang()) : null)
-                .data("heroFirst", this.startsWithHero(page))
-                .data("title", page.title())
-                .data("lead", page.lead())
-                .data("isPost", page.type() == PageType.POST)
-                .data("description", page.description())
-                .data("canonical", this.baseUrl() + page.path())
-                .data("alternates", alternates)
-                .data("languageLinks", page.languageLinks())
-                .data("easyHref", page.easyHref())
-                .data("normalHref", page.normalHref())
+                .data(TemplateData.HERO_FIRST, this.startsWithHero(page))
+                .data(TemplateData.TITLE, page.title())
+                .data(TemplateData.LEAD, page.lead())
+                .data(TemplateData.IS_POST, page.type() == PageType.POST)
+                .data(TemplateData.DESCRIPTION, page.description())
+                .data(TemplateData.CANONICAL, this.baseUrl() + page.path())
+                .data(TemplateData.ALTERNATES, alternates)
+                .data(TemplateData.LANGUAGE_LINKS, page.languageLinks())
+                .data(TemplateData.EASY_HREF, page.easyHref())
+                .data(TemplateData.NORMAL_HREF, page.normalHref())
                 // the editor preview shows every step and field, so it needs no script
-                .data("scripts", !mode.edit().isActive() && this.needsFormScript(model, page) ? List.of(FORMS_SCRIPT) : List.of())
-                .data("blocks", blocks)
+                .data(TemplateData.SCRIPTS, !mode.edit().isActive() && this.needsFormScript(model, page) ? List.of(FORMS_SCRIPT) : List.of())
+                .data(TemplateData.BLOCKS, blocks)
                 .render();
     }
 
@@ -413,10 +441,10 @@ public class SiteRenderer {
     /** A form on the page has several steps or conditions. */
     private boolean needsFormScript(final SiteModel model, final PageView page) {
         for (final JsonNode block : page.blocks()) {
-            final SiteModel.FormData form = "form".equals(block.path("type").asText())
-                    ? model.forms().get(block.path("data").path("form").asText()) : null;
+            final SiteModel.FormData form = FORM_BLOCK.equals(block.path(BlockJson.TYPE).asText())
+                    ? model.forms().get(block.path(BlockJson.DATA).path(FORM_FIELD).asText()) : null;
             if (form != null && (FormDefinition.stepsOf(form.definition()).size() > 1
-                    || FormDefinition.fields(form.definition()).stream().anyMatch(field -> field.has("condition")))) {
+                    || FormDefinition.fields(form.definition()).stream().anyMatch(field -> field.has(FormJson.CONDITION)))) {
                 return true;
             }
         }
@@ -438,10 +466,10 @@ public class SiteRenderer {
             for (final String view : model.homeHrefs().keySet()) {
                 final SiteMessages texts = SiteTexts.messages(Languages.base(view));
                 final UUID id = UUID.fromString(form.id());
-                final String own = this.textIn(form.definition().get("successMessage"), view);
-                files.put(paths.formResult(id, view, true).substring(1) + "index.html", this.utf8(this.renderNotice(model, layout, view,
+                final String own = this.textIn(form.definition().get(FormJson.SUCCESS_MESSAGE), view);
+                files.put(paths.formResult(id, view, true).substring(1) + INDEX_HTML, this.utf8(this.renderNotice(model, layout, view,
                         texts.formSentTitle(), own.isEmpty() ? texts.formSentText() : own)));
-                files.put(paths.formResult(id, view, false).substring(1) + "index.html", this.utf8(this.renderNotice(model, layout, view,
+                files.put(paths.formResult(id, view, false).substring(1) + INDEX_HTML, this.utf8(this.renderNotice(model, layout, view,
                         texts.formFailedTitle(), texts.formFailedText())));
             }
         }
@@ -451,7 +479,7 @@ public class SiteRenderer {
     private String renderNotice(final SiteModel model, final Template layout, final String view, final String title,
                                 final String text) {
         return this.layoutInstance(layout, model, view, null, PUBLIC)
-                .data("notice", Map.of("title", title, "text", text))
+                .data(TemplateData.NOTICE, Map.of(TemplateData.TITLE, title, TemplateData.TEXT, text))
                 .render();
     }
 
@@ -460,46 +488,46 @@ public class SiteRenderer {
         final String language = Languages.base(view);
         final MediaFile logo = this.logo(model);
         final TemplateInstance instance = layout.instance()
-                .data("assetBase", mode.assetBase())
-                .data("assetVersion", this.assetVersion(model))
+                .data(TemplateData.ASSET_BASE, mode.assetBase())
+                .data(TemplateData.ASSET_VERSION, this.assetVersion(model))
                 // scripts only where needed: search page, forms with steps or conditions
-                .data("scripts", List.of())
-                .data("searchHref", this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
-                .data("edit", mode.edit())
-                .data("nav", model.design().nav())
-                .data("surface", model.design().background() != null ? model.design().background() : "tinted")
-                .data("portraits", model.design().portraits() != null ? model.design().portraits() : "theme")
-                .data("stickyHeader", model.design().stickyHeader())
-                .data("showName", model.design().showName() || logo == null)
-                .data("logo", logo == null ? null : Map.of(
-                        "src", this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
-                        "width", String.valueOf(logo.width()),
-                        "height", String.valueOf(logo.height())))
-                .data("lang", language)
-                .data("siteName", model.siteName())
-                .data("homeHref", model.homeHrefs().getOrDefault(view, "/"))
-                .data("currentPath", currentPath)
-                .data("mainMenu", model.mainMenus().getOrDefault(view, List.of()))
-                .data("footerMenu", model.footerMenus().getOrDefault(view, List.of()))
-                .data("footerColumns", "columns".equals(model.design().footer()))
-                .data("footerText", model.footerTexts().get(view))
-                .data("footerContact", this.footerContact(model, view))
-                .data("footerHours", this.footerHours(model, view))
-                .data("signHref", this.signLanguageHref(model, view))
+                .data(TemplateData.SCRIPTS, List.of())
+                .data(TemplateData.SEARCH_HREF, this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
+                .data(TemplateData.EDIT, mode.edit())
+                .data(TemplateData.NAV, model.design().nav())
+                .data(TemplateData.SURFACE, model.design().background() != null ? model.design().background() : "tinted")
+                .data(TemplateData.PORTRAITS, model.design().portraits() != null ? model.design().portraits() : "theme")
+                .data(TemplateData.STICKY_HEADER, model.design().stickyHeader())
+                .data(TemplateData.SHOW_NAME, model.design().showName() || logo == null)
+                .data(TemplateData.LOGO, logo == null ? null : Map.of(
+                        TemplateData.SRC, this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
+                        TemplateData.WIDTH, String.valueOf(logo.width()),
+                        TemplateData.HEIGHT, String.valueOf(logo.height())))
+                .data(TemplateData.LANG, language)
+                .data(TemplateData.SITE_NAME, model.siteName())
+                .data(TemplateData.HOME_HREF, model.homeHrefs().getOrDefault(view, "/"))
+                .data(TemplateData.CURRENT_PATH, currentPath)
+                .data(TemplateData.MAIN_MENU, model.mainMenus().getOrDefault(view, List.of()))
+                .data(TemplateData.FOOTER_MENU, model.footerMenus().getOrDefault(view, List.of()))
+                .data(TemplateData.FOOTER_COLUMNS, "columns".equals(model.design().footer()))
+                .data(TemplateData.FOOTER_TEXT, model.footerTexts().get(view))
+                .data(TemplateData.FOOTER_CONTACT, this.footerContact(model, view))
+                .data(TemplateData.FOOTER_HOURS, this.footerHours(model, view))
+                .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view))
                 // what a page sets; the callers only override what they have (a later data() wins)
-                .data("notice", null)
-                .data("postDate", null)
-                .data("heroFirst", false)
-                .data("title", null)
-                .data("lead", null)
-                .data("isPost", false)
-                .data("description", null)
-                .data("canonical", null)
-                .data("alternates", List.of())
-                .data("languageLinks", List.of())
-                .data("easyHref", null)
-                .data("normalHref", null)
-                .data("blocks", List.of());
+                .data(TemplateData.NOTICE, null)
+                .data(TemplateData.POST_DATE, null)
+                .data(TemplateData.HERO_FIRST, false)
+                .data(TemplateData.TITLE, null)
+                .data(TemplateData.LEAD, null)
+                .data(TemplateData.IS_POST, false)
+                .data(TemplateData.DESCRIPTION, null)
+                .data(TemplateData.CANONICAL, null)
+                .data(TemplateData.ALTERNATES, List.of())
+                .data(TemplateData.LANGUAGE_LINKS, List.of())
+                .data(TemplateData.EASY_HREF, null)
+                .data(TemplateData.NORMAL_HREF, null)
+                .data(TemplateData.BLOCKS, List.of());
         instance.setLocale(Locale.forLanguageTag(language));
         return instance;
     }
@@ -539,10 +567,10 @@ public class SiteRenderer {
         }
         for (final JsonNode entry : data.path("days")) {
             final Map<String, String> day = new LinkedHashMap<>();
-            for (final String field : List.of("day", "from", "to", "from2", "to2")) {
+            for (final String field : List.of(DAY, FROM, TO, "from2", "to2")) {
                 day.put(field, entry.path(field).asText(""));
             }
-            if (!day.get("day").isEmpty() && !day.get("from").isEmpty() && !day.get("to").isEmpty()) {
+            if (!day.get(DAY).isEmpty() && !day.get(FROM).isEmpty() && !day.get(TO).isEmpty()) {
                 days.add(day);
             }
         }
@@ -556,14 +584,14 @@ public class SiteRenderer {
                 .filter(page -> page.view().equals(view))
                 .sorted(Comparator.comparing((PageView page) -> !page.path().equals(home)).thenComparing(PageView::path))
                 .flatMap(page -> StreamSupport.stream(page.blocks().spliterator(), false))
-                .filter(block -> type.equals(block.path("type").asText()))
-                .map(block -> block.path("data"))
+                .filter(block -> type.equals(block.path(BlockJson.TYPE).asText()))
+                .map(block -> block.path(BlockJson.DATA))
                 .findFirst().orElse(null);
     }
 
     /** A hero at the top carries the page's h1 — the layout then leaves out its own title (only one h1). */
     private boolean startsWithHero(final PageView page) {
-        return !page.blocks().isEmpty() && "hero".equals(page.blocks().get(0).path("type").asText());
+        return !page.blocks().isEmpty() && "hero".equals(page.blocks().get(0).path(BlockJson.TYPE).asText());
     }
 
     /**
@@ -575,10 +603,10 @@ public class SiteRenderer {
         final List<RawString> rendered = new ArrayList<>();
         boolean first = true;
         for (final JsonNode block : page.blocks()) {
-            final String type = block.path("type").asText();
+            final String type = block.path(BlockJson.TYPE).asText();
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
             final Template template = schema.isPresent() && BLOCK_TYPE.matcher(type).matches()
-                    ? this.template(theme, "blocks/" + type) : null;
+                    ? this.template(theme, BLOCK_TEMPLATES + type) : null;
             if (template == null) {
                 Log.warnf("block type '%s' unknown or not supported by theme '%s', skipped (page %s)", type, theme,
                         page.path());
@@ -589,17 +617,17 @@ public class SiteRenderer {
                 continue;
             }
             try {
-                final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get("data"));
+                final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
                 this.resolveMedia(schema.get().fields(), data, page.view(), model, usedMedia, mode);
                 final Map<String, Object> values = this.blockValues(type, data, page.htmlLang(), mode);
                 final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
-                        this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get("options")), MAP),
+                        this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), MAP),
                         first, false).render();
                 rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(this.withEasyNotes(html, model, page)));
                 first = false;
             } catch (final RuntimeException exception) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
-                        block.path("id").asText(), type, page.path(), exception.getMessage());
+                        block.path(BlockJson.ID).asText(), type, page.path(), exception.getMessage());
             }
         }
         return rendered;
@@ -624,15 +652,15 @@ public class SiteRenderer {
                                            final String htmlLang, final Mode mode, final Map<String, Object> data,
                                            final Map<String, Object> options, final boolean first, final boolean index) {
         final TemplateInstance instance = template.instance()
-                .data("edit", mode.edit())
-                .data("data", data)
-                .data("options", options)
-                .data("view", view)
-                .data("lang", htmlLang)
-                .data("first", first)
-                .data("posts", this.postsFor(model, view, htmlLang, data))
-                .data("blogHref", this.paths(model).blog(view))
-                .data("index", index);
+                .data(TemplateData.EDIT, mode.edit())
+                .data(TemplateData.DATA, data)
+                .data(TemplateData.OPTIONS, options)
+                .data(TemplateData.VIEW, view)
+                .data(TemplateData.LANG, htmlLang)
+                .data(TemplateData.FIRST, first)
+                .data(TemplateData.POSTS, this.postsFor(model, view, htmlLang, data))
+                .data(TemplateData.BLOG_HREF, this.paths(model).blog(view))
+                .data(TemplateData.INDEX, index);
         instance.setLocale(Locale.forLanguageTag(htmlLang));
         return instance;
     }
@@ -647,9 +675,9 @@ public class SiteRenderer {
         if (data == null || !"chosen".equals(data.get("selection"))) {
             return all;
         }
-        final List<?> chosen = data.get("posts") instanceof final List<?> ids ? ids : List.of();
+        final List<?> chosen = data.get(CHOSEN_POSTS) instanceof final List<?> ids ? ids : List.of();
         final Map<Object, Map<String, Object>> byId = new HashMap<>();
-        all.forEach(post -> byId.put(String.valueOf(post.get("pageId")), post));
+        all.forEach(post -> byId.put(String.valueOf(post.get(TemplateData.PAGE_ID)), post));
         return chosen.stream().map(id -> byId.get(String.valueOf(id))).filter(java.util.Objects::nonNull).toList();
     }
 
@@ -658,11 +686,11 @@ public class SiteRenderer {
         return model.posts().getOrDefault(view, List.of()).stream()
                 .map(post -> {
                     final Map<String, Object> entry = new LinkedHashMap<>();
-                    entry.put("pageId", post.pageId());
-                    entry.put("title", post.title());
-                    entry.put("description", post.description());
-                    entry.put("href", post.href());
-                    entry.put("date", post.date() != null ? this.dateData(post.date(), htmlLang) : null);
+                    entry.put(TemplateData.PAGE_ID, post.pageId());
+                    entry.put(TemplateData.TITLE, post.title());
+                    entry.put(TemplateData.DESCRIPTION, post.description());
+                    entry.put(TemplateData.HREF, post.href());
+                    entry.put(TemplateData.DATE, post.date() != null ? this.dateData(post.date(), htmlLang) : null);
                     return entry;
                 })
                 .toList();
@@ -670,8 +698,8 @@ public class SiteRenderer {
 
     /** {@code {iso: "2026-10-24", label: "24. Oktober 2026"}} — the label in the page language. */
     private Map<String, String> dateData(final LocalDate date, final String htmlLang) {
-        return Map.of("iso", DateTimeFormatter.ISO_LOCAL_DATE.format(date),
-                "label", DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(htmlLang)).format(date));
+        return Map.of(TemplateData.ISO, DateTimeFormatter.ISO_LOCAL_DATE.format(date),
+                TemplateData.LABEL, DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(htmlLang)).format(date));
     }
 
     /**
@@ -681,7 +709,7 @@ public class SiteRenderer {
      */
     private void renderBlogIndexes(final SiteModel model, final String theme, final Template layout,
                                    final Map<String, byte[]> files) {
-        final Template list = this.template(theme, "blocks/" + LATEST_POSTS);
+        final Template list = this.template(theme, BLOCK_TEMPLATES + LATEST_POSTS);
         if (list == null) {
             return;
         }
@@ -696,13 +724,13 @@ public class SiteRenderer {
             if (languages.size() > 1) {
                 for (final String other : languages) {
                     final String otherPath = this.paths(model).blog(other);
-                    alternates.add(Map.of("hreflang", other, "href", this.baseUrl() + otherPath));
+                    alternates.add(Map.of(TemplateData.HREFLANG, other, TemplateData.HREF, this.baseUrl() + otherPath));
                     languageLinks.add(new SiteModel.LanguageLink(other, SiteTexts.languageName(other), otherPath,
                             other.equals(language)));
                 }
                 if (languages.contains(model.defaultLanguage())) {
-                    alternates.add(Map.of("hreflang", "x-default",
-                            "href", this.baseUrl() + this.paths(model).blog(model.defaultLanguage())));
+                    alternates.add(Map.of(TemplateData.HREFLANG, "x-default",
+                            TemplateData.HREF, this.baseUrl() + this.paths(model).blog(model.defaultLanguage())));
                 }
             }
             final boolean easy = Languages.isEasy(view);
@@ -713,22 +741,22 @@ public class SiteRenderer {
             data.put("heading", null);
             final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true).render();
             final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
-                    .data("title", SiteTexts.messages(language).posts())
-                    .data("canonical", this.baseUrl() + path)
+                    .data(TemplateData.TITLE, SiteTexts.messages(language).posts())
+                    .data(TemplateData.CANONICAL, this.baseUrl() + path)
                     // hreflang only between real language versions; the easy variant shares its language
-                    .data("alternates", easy ? List.of() : alternates)
-                    .data("languageLinks", languageLinks)
-                    .data("easyHref", !easy && views.contains(Languages.easy(language))
+                    .data(TemplateData.ALTERNATES, easy ? List.of() : alternates)
+                    .data(TemplateData.LANGUAGE_LINKS, languageLinks)
+                    .data(TemplateData.EASY_HREF, !easy && views.contains(Languages.easy(language))
                             ? this.paths(model).blog(Languages.easy(language)) : null)
-                    .data("normalHref", easy && views.contains(language) ? this.paths(model).blog(language) : null)
-                    .data("blocks", List.of(new RawString(block)))
+                    .data(TemplateData.NORMAL_HREF, easy && views.contains(language) ? this.paths(model).blog(language) : null)
+                    .data(TemplateData.BLOCKS, List.of(new RawString(block)))
                     .render();
-            files.put(path.substring(1) + "index.html", this.utf8(html));
+            files.put(path.substring(1) + INDEX_HTML, this.utf8(html));
         }
     }
 
     private boolean hasSearch(final String theme) {
-        return this.template(theme, "search") != null;
+        return this.template(theme, SEARCH_TEMPLATE) != null;
     }
 
     /**
@@ -740,42 +768,42 @@ public class SiteRenderer {
         if (!this.hasSearch(theme)) {
             return;
         }
-        final Template search = this.template(theme, "search");
+        final Template search = this.template(theme, SEARCH_TEMPLATE);
         for (final String view : model.homeHrefs().keySet()) {
             final String language = Languages.base(view);
             final String path = this.paths(model).search(view);
             final List<Map<String, String>> entries = new ArrayList<>();
             for (final PageView page : model.pages()) {
-                final byte[] html = page.view().equals(view) ? files.get(page.path().substring(1) + "index.html") : null;
+                final byte[] html = page.view().equals(view) ? files.get(page.path().substring(1) + INDEX_HTML) : null;
                 final Element main = html == null ? null : Jsoup.parse(new String(html, StandardCharsets.UTF_8)).selectFirst("main");
                 if (main != null) {
                     // the title is in the entry already — the text starts below it
                     main.select("h1").remove();
                     final String text = main.text();
-                    entries.add(Map.of("title", page.title(), "url", page.path(),
-                            "description", page.description() == null ? "" : page.description(),
-                            "text", text.length() <= SEARCH_TEXT_LENGTH ? text : text.substring(0, SEARCH_TEXT_LENGTH)));
+                    entries.add(Map.of(TemplateData.TITLE, page.title(), TemplateData.URL, page.path(),
+                            TemplateData.DESCRIPTION, page.description() == null ? "" : page.description(),
+                            TemplateData.TEXT, text.length() <= SEARCH_TEXT_LENGTH ? text : text.substring(0, SEARCH_TEXT_LENGTH)));
                 }
             }
             final Collator collator = Collator.getInstance(Locale.forLanguageTag(language));
             entries.sort(Comparator.comparing(entry -> entry.get("title"), collator));
             try {
-                files.put(path.substring(1) + "index.json", this.objectMapper.writeValueAsBytes(entries));
+                files.put(path.substring(1) + INDEX_JSON, this.objectMapper.writeValueAsBytes(entries));
             } catch (final JsonProcessingException exception) {
                 throw new IllegalStateException(exception);
             }
             final TemplateInstance body = search.instance()
-                    .data("searchHref", path)
-                    .data("indexUrl", path + "index.json")
-                    .data("pages", entries);
+                    .data(TemplateData.SEARCH_HREF, path)
+                    .data(TemplateData.INDEX_URL, path + INDEX_JSON)
+                    .data(TemplateData.PAGES, entries);
             body.setLocale(Locale.forLanguageTag(language));
             final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
-                    .data("title", SiteTexts.messages(language).search())
-                    .data("canonical", this.baseUrl() + path)
-                    .data("scripts", List.of(SEARCH_SCRIPT))
-                    .data("blocks", List.of(new RawString(body.render())))
+                    .data(TemplateData.TITLE, SiteTexts.messages(language).search())
+                    .data(TemplateData.CANONICAL, this.baseUrl() + path)
+                    .data(TemplateData.SCRIPTS, List.of(SEARCH_SCRIPT))
+                    .data(TemplateData.BLOCKS, List.of(new RawString(body.render())))
                     .render();
-            files.put(path.substring(1) + "index.html", this.utf8(html));
+            files.put(path.substring(1) + INDEX_HTML, this.utf8(html));
         }
     }
 
@@ -847,34 +875,34 @@ public class SiteRenderer {
                 usedMedia.add(file.id());
                 // video or subtitles: just the file
                 data.putObject(name)
-                        .put("src", this.mediaUrl(mode, file, null))
-                        .put("type", file.mimeType());
+                        .put(TemplateData.SRC, this.mediaUrl(mode, file, null))
+                        .put(TemplateData.TYPE, file.mimeType());
                 return;
             }
             // a decorative image gets alt="" — screen readers skip it
-            String alt = data.path("decorative").asBoolean(false) ? "" : this.textIn(data.get("alt"), view);
-            if (alt.isEmpty() && !data.path("decorative").asBoolean(false)) {
+            String alt = data.path(ComponentValidator.DECORATIVE).asBoolean(false) ? "" : this.textIn(data.get(ComponentValidator.ALT), view);
+            if (alt.isEmpty() && !data.path(ComponentValidator.DECORATIVE).asBoolean(false)) {
                 alt = this.textIn(file.altTexts(), view);
             }
             final ObjectNode resolved = data.putObject(name);
             // the whole image: the editor draws a new section from it while it is dragged (unused on the website)
-            resolved.put("full", this.mediaUrl(mode, file, this.srcWidth(file)));
+            resolved.put(TemplateData.FULL, this.mediaUrl(mode, file, this.srcWidth(file)));
             if (this.resolveCrop(fields, data, name, file, resolved, usedMedia, mode)) {
-                resolved.put("alt", alt);
+                resolved.put(TemplateData.ALT, alt);
                 return;
             }
             usedMedia.add(file.id());
-            resolved.put("src", this.mediaUrl(mode, file, this.srcWidth(file)));
-            resolved.put("srcset", this.srcset(mode, file));
+            resolved.put(TemplateData.SRC, this.mediaUrl(mode, file, this.srcWidth(file)));
+            resolved.put(TemplateData.SRCSET, this.srcset(mode, file));
             // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
-            resolved.put("webp", mode.edit() == EditMarks.OFF ? this.webpSrcset(mode, file) : null);
-            resolved.put("alt", alt);
+            resolved.put(TemplateData.WEBP, mode.edit() == EditMarks.OFF ? this.webpSrcset(mode, file) : null);
+            resolved.put(TemplateData.ALT, alt);
             if (file.width() != null && file.height() != null) {
-                resolved.put("width", file.width());
-                resolved.put("height", file.height());
+                resolved.put(TemplateData.WIDTH, file.width());
+                resolved.put(TemplateData.HEIGHT, file.height());
             } else {
-                resolved.putNull("width");
-                resolved.putNull("height");
+                resolved.putNull(TemplateData.WIDTH);
+                resolved.putNull(TemplateData.HEIGHT);
             }
         });
     }
@@ -887,12 +915,12 @@ public class SiteRenderer {
     private boolean resolveCrop(final Map<String, FieldSchema> fields, final ObjectNode data, final String name,
                                 final MediaFile file, final ObjectNode resolved, final Set<String> usedMedia,
                                 final Mode mode) {
-        if (!fields.containsKey(name + "CropZoom") || file.width() == null || file.height() == null) {
+        if (!fields.containsKey(name + CROP_ZOOM) || file.width() == null || file.height() == null) {
             return false;
         }
         final JsonNode cropX = data.get(name + "CropX");
         final JsonNode cropY = data.get(name + "CropY");
-        final JsonNode zoom = data.get(name + "CropZoom");
+        final JsonNode zoom = data.get(name + CROP_ZOOM);
         if (cropX == null && cropY == null && zoom == null) {
             return false;
         }
@@ -908,13 +936,13 @@ public class SiteRenderer {
         usedMedia.add(file.id() + crop.suffix());
         final int side = ImageCrops.side(file.width(), file.height(), crop);
         final String src = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, false);
-        resolved.put("src", src);
-        resolved.put("srcset", src + " " + side + "w");
-        resolved.put("webp", mode.edit() == EditMarks.OFF && made.webp() != null
+        resolved.put(TemplateData.SRC, src);
+        resolved.put(TemplateData.SRCSET, src + " " + side + "w");
+        resolved.put(TemplateData.WEBP, mode.edit() == EditMarks.OFF && made.webp() != null
                 ? mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, true) + " " + side + "w"
                 : null);
-        resolved.put("width", side);
-        resolved.put("height", side);
+        resolved.put(TemplateData.WIDTH, side);
+        resolved.put(TemplateData.HEIGHT, side);
         return true;
     }
 
@@ -923,7 +951,7 @@ public class SiteRenderer {
         final String safe = this.safeFileName(file.fileName());
         final int dot = safe.lastIndexOf('.');
         final String base = dot < 0 ? safe : safe.substring(0, dot);
-        return base + crop.suffix() + (webp ? ".webp" : dot < 0 ? "" : safe.substring(dot));
+        return base + crop.suffix() + (webp ? WEBP_ENDING : dot < 0 ? "" : safe.substring(dot));
     }
 
     /** A section of a used medium and its WebP (made when the page was rendered). */
@@ -933,9 +961,9 @@ public class SiteRenderer {
             Log.warnf("section %s of medium %s missing, not copied", crop.suffix(), file.id());
             return;
         }
-        media.put("media/" + file.id() + "/" + this.cropFileName(file, crop, false), made.file());
+        media.put(MEDIA_FILES + file.id() + "/" + this.cropFileName(file, crop, false), made.file());
         if (made.webp() != null) {
-            media.put("media/" + file.id() + "/" + this.cropFileName(file, crop, true), made.webp());
+            media.put(MEDIA_FILES + file.id() + "/" + this.cropFileName(file, crop, true), made.webp());
         }
     }
 
@@ -1006,72 +1034,72 @@ public class SiteRenderer {
         }
         final SiteMessages texts = SiteTexts.messages(Languages.base(view));
         final ObjectNode resolved = data.putObject(name);
-        resolved.put("id", form.id());
-        resolved.put("action", "/api/form/" + form.id());
+        resolved.put(TemplateData.ID, form.id());
+        resolved.put(TemplateData.ACTION, "/api/form/" + form.id());
         // the end of the id (a UUID; in the preview of a template its key, which may be shorter)
-        resolved.put("uid", "f" + form.id().substring(Math.max(0, form.id().length() - 8)));
-        final String submit = this.textIn(form.definition().get("submitLabel"), view);
-        resolved.put("submitLabel", submit.isEmpty() ? texts.formSubmit() : submit);
-        final String consentPage = form.definition().path("consentPageId").asText(null);
+        resolved.put(TemplateData.UID, "f" + form.id().substring(Math.max(0, form.id().length() - 8)));
+        final String submit = this.textIn(form.definition().get(FormJson.SUBMIT_LABEL), view);
+        resolved.put(TemplateData.SUBMIT_LABEL, submit.isEmpty() ? texts.formSubmit() : submit);
+        final String consentPage = form.definition().path(FormJson.CONSENT_PAGE_ID).asText(null);
         final PageView consent = consentPage == null ? null : this.pageIn(model, consentPage, view);
-        resolved.put("consentHref", consent == null ? null : consent.path());
+        resolved.put(TemplateData.CONSENT_HREF, consent == null ? null : consent.path());
         final List<JsonNode> definitionSteps = FormDefinition.stepsOf(form.definition());
         // several steps: the script of the form shows them one after another (without it: one below the other)
-        resolved.put("multiStep", definitionSteps.size() > 1);
+        resolved.put(TemplateData.MULTI_STEP, definitionSteps.size() > 1);
         boolean conditions = false;
-        final ArrayNode steps = resolved.putArray("steps");
+        final ArrayNode steps = resolved.putArray(TemplateData.STEPS);
         for (final JsonNode definitionStep : definitionSteps) {
             final ObjectNode step = steps.addObject();
-            step.put("id", definitionStep.path("id").asText());
-            final String title = this.textIn(definitionStep.get("title"), view);
-            step.put("title", title.isEmpty() ? null : title);
-            final ArrayNode fields = step.putArray("fields");
-            for (final JsonNode field : definitionStep.path("fields")) {
+            step.put(TemplateData.ID, definitionStep.path(FormJson.ID).asText());
+            final String title = this.textIn(definitionStep.get(FormJson.TITLE), view);
+            step.put(TemplateData.TITLE, title.isEmpty() ? null : title);
+            final ArrayNode fields = step.putArray(TemplateData.FIELDS);
+            for (final JsonNode field : definitionStep.path(FormJson.FIELDS)) {
                 final ObjectNode item = fields.addObject();
-                item.put("id", field.path("id").asText());
-                item.put("type", field.path("type").asText());
+                item.put(TemplateData.ID, field.path(FormJson.ID).asText());
+                item.put(TemplateData.TYPE, field.path(FormJson.TYPE).asText());
                 // a note is formatted text — sanitized again before it reaches the page
-                final String label = this.textIn(field.get("label"), view);
-                item.put("label", "note".equals(field.path("type").asText())
+                final String label = this.textIn(field.get(FormJson.LABEL), view);
+                item.put(TemplateData.LABEL, "note".equals(field.path(FormJson.TYPE).asText())
                         ? this.withPageAddresses(RichTextSanitizer.sanitize(label), view, model) : label);
-                item.put("required", field.path("required").asBoolean(false));
+                item.put(TemplateData.REQUIRED, field.path(FormJson.REQUIRED).asBoolean(false));
                 // formatted hint below the label (described-by the input)
-                final String hintText = field.has("hint") ? RichTextSanitizer.sanitize(this.textIn(field.get("hint"), view)) : "";
+                final String hintText = field.has(FormJson.HINT) ? RichTextSanitizer.sanitize(this.textIn(field.get(FormJson.HINT), view)) : "";
                 final String hint = this.withPageAddresses(hintText, view, model);
-                item.put("hint", hint.isBlank() ? null : hint);
-                final String linkPage = field.path("linkPageId").asText(null);
+                item.put(TemplateData.HINT, hint.isBlank() ? null : hint);
+                final String linkPage = field.path(FormJson.LINK_PAGE_ID).asText(null);
                 final PageView linked = linkPage == null ? null : this.pageIn(model, linkPage, view);
                 if (linked != null) {
-                    final String linkLabel = this.textIn(field.get("linkLabel"), view);
-                    item.putObject("link").put("href", linked.path()).put("label", linkLabel.isEmpty() ? linked.title() : linkLabel);
+                    final String linkLabel = this.textIn(field.get(FormJson.LINK_LABEL), view);
+                    item.putObject(TemplateData.LINK).put(TemplateData.HREF, linked.path()).put(TemplateData.LABEL, linkLabel.isEmpty() ? linked.title() : linkLabel);
                 } else {
-                    item.putNull("link");
+                    item.putNull(TemplateData.LINK);
                 }
-                item.set("maxLength", field.has("maxLength") ? field.get("maxLength") : null);
-                item.set("autocomplete", field.has("autocomplete") ? field.get("autocomplete") : null);
-                final ArrayNode options = item.putArray("options");
-                field.path("options").forEach(option -> options.addObject()
-                        .put("value", option.path("value").asText())
-                        .put("label", this.textIn(option.get("label"), view)));
+                item.set(TemplateData.MAX_LENGTH, field.has(FormJson.MAX_LENGTH) ? field.get(FormJson.MAX_LENGTH) : null);
+                item.set(TemplateData.AUTOCOMPLETE, field.has(FormJson.AUTOCOMPLETE) ? field.get(FormJson.AUTOCOMPLETE) : null);
+                final ArrayNode options = item.putArray(TemplateData.OPTIONS);
+                field.path(FormJson.OPTIONS).forEach(option -> options.addObject()
+                        .put(TemplateData.VALUE, option.path(FormJson.VALUE).asText())
+                        .put(TemplateData.LABEL, this.textIn(option.get(FormJson.LABEL), view)));
                 // shown only when an earlier answer fits: data attributes for the script, which also sets "required"
-                final JsonNode condition = field.get("condition");
+                final JsonNode condition = field.get(FormJson.CONDITION);
                 if (condition != null) {
                     conditions = true;
                     final List<String> values = new ArrayList<>();
-                    condition.path("values").forEach(value -> values.add(value.asText()));
-                    if (condition.hasNonNull("value")) {
-                        values.add(condition.get("value").asText());
+                    condition.path(FormJson.VALUES).forEach(value -> values.add(value.asText()));
+                    if (condition.hasNonNull(FormJson.VALUE)) {
+                        values.add(condition.get(FormJson.VALUE).asText());
                     }
-                    item.putObject("condition")
-                            .put("field", condition.path("field").asText())
-                            .put("type", condition.path("type").asText())
+                    item.putObject(TemplateData.CONDITION)
+                            .put("field", condition.path(FormJson.CONDITION_FIELD).asText())
+                            .put(TemplateData.TYPE, condition.path(FormJson.TYPE).asText())
                             .put("match", String.join(" ", values));
                 } else {
-                    item.putNull("condition");
+                    item.putNull(TemplateData.CONDITION);
                 }
             }
         }
-        resolved.put("needsScript", definitionSteps.size() > 1 || conditions);
+        resolved.put(TemplateData.NEEDS_SCRIPT, definitionSteps.size() > 1 || conditions);
     }
 
     /** Width used for {@code src}: the largest version up to 1600 px (null = the original). */
@@ -1117,7 +1145,7 @@ public class SiteRenderer {
     private String webpFileName(final MediaFile file, final Integer width) {
         final String safe = this.safeFileName(file.fileName());
         final int dot = safe.lastIndexOf('.');
-        return (dot < 0 ? safe : safe.substring(0, dot)) + (width == null ? "" : "-" + width) + ".webp";
+        return (dot < 0 ? safe : safe.substring(0, dot)) + (width == null ? "" : "-" + width) + WEBP_ENDING;
     }
 
     /** {@code /media/<id>/<name>.jpg} or {@code /media/<id>/<name>-960.jpg} */
@@ -1136,8 +1164,8 @@ public class SiteRenderer {
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
     private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
-        return new RawString("<div class=\"cayu-edit-block\" " + EditMarks.BLOCK + "=\"" + attr(block.path("id").asText())
-                + "\" data-cayu-type=\"" + attr(block.path("type").asText()) + "\""
+        return new RawString("<div class=\"cayu-edit-block\" " + EditMarks.BLOCK + "=\"" + attr(block.path(BlockJson.ID).asText())
+                + "\" data-cayu-type=\"" + attr(block.path(BlockJson.TYPE).asText()) + "\""
                 + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
     }
 
@@ -1167,7 +1195,7 @@ public class SiteRenderer {
         for (final Integer width : widths) {
             final Path source = dir.resolve(width == null ? file.id() : file.id() + "-" + width);
             if (Files.isRegularFile(source)) {
-                media.put("media/" + file.id() + "/" + this.fileName(file, width), source);
+                media.put(MEDIA_FILES + file.id() + "/" + this.fileName(file, width), source);
             } else {
                 Log.warnf("file of medium %s missing (%s), not copied", file.id(), source);
             }
@@ -1176,7 +1204,7 @@ public class SiteRenderer {
             for (final Integer width : this.webpWidths(file)) {
                 final Path source = dir.resolve(MediaStorage.webpName(file.id(), width));
                 if (Files.isRegularFile(source)) {
-                    media.put("media/" + file.id() + "/" + this.webpFileName(file, width), source);
+                    media.put(MEDIA_FILES + file.id() + "/" + this.webpFileName(file, width), source);
                 } else {
                     Log.warnf("WebP of medium %s missing (%s), not copied", file.id(), source);
                 }
@@ -1193,19 +1221,19 @@ public class SiteRenderer {
         final List<Map<String, String>> entries = new ArrayList<>(model.pages().stream()
                 .map(page -> {
                     final Map<String, String> entry = new LinkedHashMap<>();
-                    entry.put("loc", this.baseUrl() + page.path());
-                    entry.put("lastModified", page.publishedAt() == null ? null
+                    entry.put(TemplateData.LOC, this.baseUrl() + page.path());
+                    entry.put(TemplateData.LAST_MODIFIED, page.publishedAt() == null ? null
                             : DateTimeFormatter.ISO_LOCAL_DATE.format(page.publishedAt().atZone(ZoneOffset.UTC)));
                     return entry;
                 })
                 .toList());
         for (final String view : model.posts().keySet()) {
             final Map<String, String> entry = new LinkedHashMap<>();
-            entry.put("loc", this.baseUrl() + this.paths(model).blog(view));
-            entry.put("lastModified", null);
+            entry.put(TemplateData.LOC, this.baseUrl() + this.paths(model).blog(view));
+            entry.put(TemplateData.LAST_MODIFIED, null);
             entries.add(entry);
         }
-        return this.sitemap.data("entries", entries).render();
+        return this.sitemap.data(TemplateData.ENTRIES, entries).render();
     }
 
     private String baseUrl() {
