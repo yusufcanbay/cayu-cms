@@ -47,7 +47,7 @@ public class SessionService {
     }
 
     /** A session for this person in this browser, with the current generation. */
-    public Uni<Void> start(final UUID userId, final RoutingContext context) {
+    private Uni<Void> start(final UUID userId, final RoutingContext context) {
         final Uni<AppUser> user = this.userService.findForSession(userId);
         return user
                 .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.signInFailed"))
