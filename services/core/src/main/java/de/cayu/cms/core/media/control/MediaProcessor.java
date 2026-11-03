@@ -31,7 +31,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -49,15 +48,9 @@ public final class MediaProcessor {
     private static final String UNREADABLE = "media.unreadable";
     /** Image format for pictures with see-through parts (ending and ImageIO name); the others become JPEG. */
     private static final String PNG = "png";
-    /** WebM: the ending of a video, and the word its header names its kind with (EBML DocType). */
-    private static final String WEBM = "webm";
     public static final long MAX_BYTES = 50L * 1024 * 1024;
     public static final long MAX_VIDEO_BYTES = 100L * 1024 * 1024;
     public static final long MAX_CAPTIONS_BYTES = 512L * 1024;
-    /** MP4 brands of videos; image brands of the same container (HEIC, AVIF) are not among them. */
-    private static final Set<String> VIDEO_BRANDS = Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42",
-            "avc1", "M4V ", "M4VH", "M4VP", "mmp4", "dash", "qt  ");
-    private static final int HEAD_BYTES = 64;
     /**
      * More pixels are refused before decoding ("pixel bomb"). Up to here large photos (phones: 50–200 megapixels)
      * are read coarser right away, so memory stays small (see decode).
@@ -81,8 +74,6 @@ public final class MediaProcessor {
         ImageIO.scanForPlugins();
         ImageIO.setUseCache(false);
     }
-
-    enum Kind { JPEG, PNG, WEBP, PDF, MP4, WEBM, VTT }
 
     /** A prepared variant, e.g. 960 px wide. */
     public record Variant(int width, int height, byte[] bytes) {
@@ -114,20 +105,20 @@ public final class MediaProcessor {
     public static Prepared prepare(final Path upload) {
         try {
             final long size = Files.size(upload);
-            final byte[] head = new byte[(int) Math.min(HEAD_BYTES, size)];
+            final byte[] head = new byte[(int) Math.min(FileKind.HEAD_BYTES, size)];
             try (InputStream in = Files.newInputStream(upload)) {
                 in.readNBytes(head, 0, head.length);
             }
-            final Kind kind = size == 0 ? null : detect(head);
-            if (kind == Kind.MP4 || kind == Kind.WEBM) {
+            final FileKind kind = size == 0 ? null : FileKind.of(head);
+            if (kind == FileKind.MP4 || kind == FileKind.WEBM) {
                 if (size > MAX_VIDEO_BYTES) {
                     throw ApiErrors.badRequest(TOO_LARGE);
                 }
-                return kind == Kind.MP4
-                        ? new Prepared("video/mp4", "mp4", null, null, null, List.of(), List.of(), upload)
-                        : new Prepared("video/" + WEBM, WEBM, null, null, null, List.of(), List.of(), upload);
+                return kind == FileKind.MP4
+                        ? new Prepared(FileKind.MP4.mimeType(), "mp4", null, null, null, List.of(), List.of(), upload)
+                        : new Prepared(FileKind.WEBM.mimeType(), "webm", null, null, null, List.of(), List.of(), upload);
             }
-            if (kind == Kind.VTT) {
+            if (kind == FileKind.VTT) {
                 if (size > MAX_CAPTIONS_BYTES) {
                     throw ApiErrors.badRequest(TOO_LARGE);
                 }
@@ -157,28 +148,28 @@ public final class MediaProcessor {
         if (CONTROL.matcher(clean).find()) {
             throw ApiErrors.badRequest(UNREADABLE);
         }
-        return new Prepared("text/vtt", "vtt", null, null, clean.getBytes(StandardCharsets.UTF_8), List.of());
+        return new Prepared(FileKind.VTT.mimeType(), "vtt", null, null, clean.getBytes(StandardCharsets.UTF_8), List.of());
     }
 
     public static Prepared prepare(final byte[] upload) {
         if (upload.length == 0 || upload.length > MAX_BYTES) {
             throw ApiErrors.badRequest(TOO_LARGE);
         }
-        final Kind kind = detect(upload);
-        if (kind == null || kind == Kind.MP4 || kind == Kind.WEBM) {
+        final FileKind kind = FileKind.of(upload);
+        if (kind == null || kind == FileKind.GIF || kind == FileKind.MP4 || kind == FileKind.WEBM) {
             throw ApiErrors.badRequest("media.unsupportedType");
         }
-        if (kind == Kind.PDF) {
-            return new Prepared("application/pdf", "pdf", null, null, upload, List.of());
+        if (kind == FileKind.PDF) {
+            return new Prepared(FileKind.PDF.mimeType(), "pdf", null, null, upload, List.of());
         }
-        if (kind == Kind.VTT) {
+        if (kind == FileKind.VTT) {
             if (upload.length > MAX_CAPTIONS_BYTES) {
                 throw ApiErrors.badRequest(TOO_LARGE);
             }
             return captions(upload);
         }
         try {
-            final BufferedImage image = limited(upright(decode(upload), kind == Kind.JPEG ? exifOrientation(upload) : 1));
+            final BufferedImage image = limited(upright(decode(upload), kind == FileKind.JPEG ? exifOrientation(upload) : 1));
             final boolean alpha = image.getColorModel().hasAlpha();
             final String format = alpha ? PNG : "jpg";
             final List<Variant> variants = new ArrayList<>();
@@ -193,53 +184,11 @@ public final class MediaProcessor {
             if (image.getWidth() <= WEBP_MAX_WIDTH) {
                 forWebp.add(image);
             }
-            return new Prepared(alpha ? "image/png" : "image/jpeg", format, image.getWidth(), image.getHeight(),
+            return new Prepared(alpha ? FileKind.PNG.mimeType() : FileKind.JPEG.mimeType(), format, image.getWidth(), image.getHeight(),
                     encode(image, alpha), variants, webp(forWebp, alpha), null);
         } catch (final IOException _) {
             throw ApiErrors.badRequest(UNREADABLE);
         }
-    }
-
-    /** File type from the first bytes. */
-    static Kind detect(final byte[] bytes) {
-        if (startsWith(bytes, 0, 0xFF, 0xD8, 0xFF)) {
-            return Kind.JPEG;
-        }
-        if (startsWith(bytes, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
-            return Kind.PNG;
-        }
-        if (startsWith(bytes, 0, 'R', 'I', 'F', 'F') && startsWith(bytes, 8, 'W', 'E', 'B', 'P')) {
-            return Kind.WEBP;
-        }
-        if (startsWith(bytes, 0, '%', 'P', 'D', 'F', '-')) {
-            return Kind.PDF;
-        }
-        if (startsWith(bytes, 4, 'f', 't', 'y', 'p') && bytes.length >= 12
-                && VIDEO_BRANDS.contains(new String(bytes, 8, 4, StandardCharsets.ISO_8859_1))) {
-            return Kind.MP4;
-        }
-        if (startsWith(bytes, 0, 0x1A, 0x45, 0xDF, 0xA3)
-                && new String(bytes, 0, Math.min(bytes.length, HEAD_BYTES), StandardCharsets.ISO_8859_1).contains(WEBM)) {
-            return Kind.WEBM;
-        }
-        final int bom = startsWith(bytes, 0, 0xEF, 0xBB, 0xBF) ? 3 : 0;
-        if (startsWith(bytes, bom, 'W', 'E', 'B', 'V', 'T', 'T')
-                && (bytes.length == bom + 6 || " \t\r\n".indexOf(bytes[bom + 6]) >= 0)) {
-            return Kind.VTT;
-        }
-        return null;
-    }
-
-    private static boolean startsWith(final byte[] bytes, final int offset, final int... expected) {
-        if (bytes.length < offset + expected.length) {
-            return false;
-        }
-        for (int index = 0; index < expected.length; index++) {
-            if ((bytes[offset + index] & 0xFF) != expected[index]) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static BufferedImage decode(final byte[] bytes) throws IOException {
@@ -273,15 +222,21 @@ public final class MediaProcessor {
     /**
      * EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → IFD0 → tag 0x0112.
      */
+    /** JPEG markers (after an FF): APP1 holds the EXIF data, "start of scan" begins the picture itself — no EXIF after it. */
+    private static final int APP1 = 0xE1;
+    private static final int START_OF_SCAN = 0xDA;
+    /** The start of the EXIF data in APP1: "Exif" and two zero bytes. */
+    private static final int[] EXIF = {'E', 'x', 'i', 'f', 0, 0};
+
     static int exifOrientation(final byte[] jpeg) {
         int position = 2;
         while (position + 4 < jpeg.length && (jpeg[position] & 0xFF) == 0xFF) {
             final int marker = jpeg[position + 1] & 0xFF;
             final int length = ((jpeg[position + 2] & 0xFF) << 8) | (jpeg[position + 3] & 0xFF);
-            if (marker == 0xE1 && startsWith(jpeg, position + 4, 'E', 'x', 'i', 'f', 0, 0)) {
+            if (marker == APP1 && FileKind.startsWith(jpeg, position + 4, EXIF)) {
                 return orientationFromTiff(jpeg, position + 10, Math.min(jpeg.length, position + 2 + length));
             }
-            if (marker == 0xDA) {
+            if (marker == START_OF_SCAN) {
                 break;
             }
             position += 2 + length;

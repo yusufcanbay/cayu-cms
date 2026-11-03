@@ -59,7 +59,7 @@ class MediaProcessorOrientationTest {
 
     @Test
     void contentTellsTheKindOfFile() {
-        assertThat(MediaProcessor.detect(this.ascii("RIFF\0\0\0\0WEBPVP8 "))).isEqualTo(MediaProcessor.Kind.WEBP);
+        assertThat(FileKind.of(this.ascii("RIFF\0\0\0\0WEBPVP8 "))).isEqualTo(FileKind.WEBP);
         // subtitles, also with the byte order mark some editors write first
         final byte[] subtitles = this.ascii("WEBVTT\n\n00:00.000 --> 00:01.000\nHallo");
         final byte[] marked = new byte[subtitles.length + 3];
@@ -67,8 +67,13 @@ class MediaProcessorOrientationTest {
         marked[1] = (byte) 0xBB;
         marked[2] = (byte) 0xBF;
         System.arraycopy(subtitles, 0, marked, 3, subtitles.length);
-        assertThat(MediaProcessor.detect(marked)).isEqualTo(MediaProcessor.Kind.VTT);
-        assertThat(MediaProcessor.detect(new byte[]{'R', 'I'})).isNull();
+        assertThat(FileKind.of(marked)).isEqualTo(FileKind.VTT);
+        assertThat(FileKind.of(new byte[]{'R', 'I'})).isNull();
+        assertThat(FileKind.of(this.ascii("GIF89a\1\0"))).isEqualTo(FileKind.GIF);
+        assertThat(FileKind.of(this.ascii("%PDF-1.7"))).isEqualTo(FileKind.PDF);
+        assertThat(FileKind.of(this.ascii("\0\0\0\u0018ftypisom"))).isEqualTo(FileKind.MP4);
+        // the same container, but a photo (HEIC): no video
+        assertThat(FileKind.of(this.ascii("\0\0\0\u0018ftypheic"))).isNull();
     }
 
     /** Where the pixel shown at column/row comes from in the stored image — as EXIF defines the eight orientations. */

@@ -5,6 +5,7 @@ import de.cayu.cms.core.ai.boundary.AiCheckDto;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageService;
+import de.cayu.cms.core.media.control.FileKind;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import io.quarkus.logging.Log;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -109,21 +111,12 @@ public class AiCheckService {
         }
     }
 
-    /** The type by the first bytes — never by the file name. */
+    /** The kinds of photo the AI services take. */
+    private static final Set<FileKind> PHOTO_KINDS = Set.of(FileKind.JPEG, FileKind.PNG, FileKind.WEBP, FileKind.GIF);
+
+    /** The type of a photo by its first bytes (see FileKind) — null if it is no photo an AI service takes. */
     static String mediaType(final byte[] bytes) {
-        if (bytes.length > 3 && (bytes[0] & 0xff) == 0xff && (bytes[1] & 0xff) == 0xd8) {
-            return "image/jpeg";
-        }
-        if (bytes.length > 8 && (bytes[0] & 0xff) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
-            return "image/png";
-        }
-        if (bytes.length > 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
-                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') {
-            return "image/webp";
-        }
-        if (bytes.length > 6 && bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F') {
-            return "image/gif";
-        }
-        return null;
+        final FileKind kind = FileKind.of(bytes);
+        return kind != null && PHOTO_KINDS.contains(kind) ? kind.mimeType() : null;
     }
 }

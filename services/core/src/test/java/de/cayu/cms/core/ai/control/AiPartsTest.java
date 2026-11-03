@@ -71,10 +71,12 @@ class AiPartsTest {
 
     @Test
     void photoTypeIsTakenFromItsFirstBytes() {
-        assertThat(AiCheckService.mediaType(new byte[] {(byte) 0xff, (byte) 0xd8, 0, 0, 0})).isEqualTo("image/jpeg");
-        assertThat(AiCheckService.mediaType(new byte[] {(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0, 0, 0})).isEqualTo("image/png");
+        assertThat(AiCheckService.mediaType(new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0, 0})).isEqualTo("image/jpeg");
+        assertThat(AiCheckService.mediaType(new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0})).isEqualTo("image/png");
         assertThat(AiCheckService.mediaType("RIFF0000WEBPVP8 ".getBytes())).isEqualTo("image/webp");
         assertThat(AiCheckService.mediaType("GIF89a0".getBytes())).isEqualTo("image/gif");
         assertThat(AiCheckService.mediaType("<svg></svg>".getBytes())).isNull();
+        // a PDF is known, but no photo
+        assertThat(AiCheckService.mediaType("%PDF-1.7".getBytes())).isNull();
     }
 }
