@@ -8,7 +8,7 @@ import de.cayu.cms.core.ai.boundary.AiStatusDto;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.form.control.WebhookTarget;
+import de.cayu.cms.core.form.control.WebhookSender;
 import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -16,10 +16,8 @@ import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
-import io.vertx.mutiny.core.Vertx;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Optional;
 
@@ -55,10 +53,7 @@ public class AiSettingsService {
     ObjectMapper objectMapper;
 
     @Inject
-    Vertx vertx;
-
-    @ConfigProperty(name = "cayu.webhook.allow-private", defaultValue = "false")
-    boolean allowPrivate;
+    WebhookSender webhookSender;
 
     /** The check as switched on, with its key in plain — only for sending, never handed out. */
     public record Active(String provider, String url, String model, String apiKey, boolean images) {
@@ -100,7 +95,7 @@ public class AiSettingsService {
             return Uni.createFrom().failure(ApiErrors.badRequest("ai.incomplete"));
         }
         final Uni<String> problem = url.isEmpty() ? Uni.createFrom().nullItem()
-                : this.vertx.executeBlocking(Uni.createFrom().item(() -> WebhookTarget.problem(url, this.allowPrivate)));
+                : this.webhookSender.problem(url);
         return problem.flatMap(found -> {
             if (found != null) {
                 return Uni.createFrom().failure(ApiErrors.badRequest(found.replace("form.webhook", "ai.address")));

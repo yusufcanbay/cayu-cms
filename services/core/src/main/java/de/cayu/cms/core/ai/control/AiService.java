@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.form.control.WebhookTarget;
+import de.cayu.cms.core.form.control.WebhookSender;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpClientOptions;
@@ -20,7 +20,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
@@ -63,8 +62,8 @@ public class AiService {
     @Inject
     ObjectMapper objectMapper;
 
-    @ConfigProperty(name = "cayu.webhook.allow-private", defaultValue = "false")
-    boolean allowPrivate;
+    @Inject
+    WebhookSender webhookSender;
 
     private HttpClient client;
 
@@ -85,7 +84,7 @@ public class AiService {
         final boolean anthropic = AiSettingsService.ANTHROPIC.equals(settings.provider());
         final String base = TextRules.stripTrailing(settings.url().strip(), '/');
         final String url = anthropic ? base + "/v1/messages" : base + "/chat/completions";
-        final Uni<String> problem = this.vertx.executeBlocking(Uni.createFrom().item(() -> WebhookTarget.problem(url, this.allowPrivate)));
+        final Uni<String> problem = this.webhookSender.problem(url);
         return problem.flatMap(found -> {
             if (found != null) {
                 return Uni.createFrom().failure(new AiFailure(found.replace("form.webhook", "ai.address"), null));
