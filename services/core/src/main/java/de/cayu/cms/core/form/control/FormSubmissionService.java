@@ -5,10 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.mail.control.MailSender;
-import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
+import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
@@ -73,6 +73,18 @@ public class FormSubmissionService {
     public static final String CONSENT = "consent";
     /** The target the page chose at its form block (one of the form's, else the form's own). */
     public static final String TARGET = "target";
+    /** What a ticked checkbox sends. */
+    private static final String CHECKBOX_ON = "on";
+    /**
+     * Names in the JSON a webhook gets — a published format, receivers read it: {@code {"version": 1, "id", "sentAt",
+     * "language", "form": {"id", "name"}, "fields": [{"id", "label", "type", "value", "text"}]}}.
+     */
+    private static final String HOOK_ID = "id";
+    private static final String HOOK_FIELDS = "fields";
+    private static final String HOOK_LABEL = "label";
+    private static final String HOOK_TYPE = "type";
+    private static final String HOOK_VALUE = "value";
+    private static final String HOOK_TEXT = "text";
     /**
      * A number as people type it: optional "-", up to 12 digits, optionally "." or "," and up to 6 more digits.
      * "42" ✓, "-3,5" ✓, "1.25" ✓, "1.000,50" ✗ (no thousands), "3e5" ✗.
@@ -200,14 +212,14 @@ public class FormSubmissionService {
     public String payload(final Form form, final List<Answer> answers, final String language, final String view, final UUID delivery) {
         final ObjectNode root = this.objectMapper.createObjectNode()
                 .put("version", 1)
-                .put("id", delivery.toString())
+                .put(HOOK_ID, delivery.toString())
                 .put("sentAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString())
                 .put("language", view == null || view.isEmpty() ? language : view);
-        root.putObject("form").put("id", form.getId().toString()).put("name", form.getName());
-        final ArrayNode fields = root.putArray("fields");
+        root.putObject("form").put(HOOK_ID, form.getId().toString()).put("name", form.getName());
+        final ArrayNode fields = root.putArray(HOOK_FIELDS);
         for (final Answer answer : answers) {
-            fields.addObject().put("id", answer.id()).put("label", answer.label()).put("type", answer.type())
-                    .put("value", answer.value()).put("text", answer.text());
+            fields.addObject().put(HOOK_ID, answer.id()).put(HOOK_LABEL, answer.label()).put(HOOK_TYPE, answer.type())
+                    .put(HOOK_VALUE, answer.value()).put(HOOK_TEXT, answer.text());
         }
         return root.toString();
     }
@@ -216,14 +228,14 @@ public class FormSubmissionService {
     public List<Answer> sampleAnswers(final Form form, final String language) {
         final SiteMessages texts = SiteTexts.messages(language);
         return this.inputs(form).stream().map(field -> {
-            final String type = field.path("type").asText();
+            final String type = field.path(FormJson.TYPE).asText();
             final String value = switch (type) {
-                case "email" -> "name@example.org";
-                case "phone" -> "+49 30 1234567";
-                case "number" -> "42";
-                case "date" -> LocalDate.now().toString();
-                case "checkbox" -> "on";
-                case "select" -> field.path("options").path(0).path("value").asText("");
+                case FormJson.TYPE_EMAIL -> "name@example.org";
+                case FormJson.TYPE_PHONE -> "+49 30 1234567";
+                case FormJson.TYPE_NUMBER -> "42";
+                case FormJson.TYPE_DATE -> LocalDate.now().toString();
+                case FormJson.TYPE_CHECKBOX -> CHECKBOX_ON;
+                case FormJson.TYPE_SELECT -> field.path(FormJson.OPTIONS).path(0).path(FormJson.VALUE).asText("");
                 default -> "Beispiel";
             };
             return this.answer(field, value, language, texts);
@@ -237,7 +249,7 @@ public class FormSubmissionService {
     Outcome check(final Form form, final MultivaluedMap<String, String> params) {
         final List<JsonNode> fields = this.inputs(form);
         final Set<String> allowed = new HashSet<>(Set.of(HONEYPOT, VIEW, CONSENT, TARGET));
-        fields.forEach(field -> allowed.add(field.path("id").asText()));
+        fields.forEach(field -> allowed.add(field.path(FormJson.ID).asText()));
         for (final Map.Entry<String, List<String>> param : params.entrySet()) {
             if (!allowed.contains(param.getKey()) || param.getValue().size() != 1) {
                 return Outcome.INVALID;
@@ -248,19 +260,19 @@ public class FormSubmissionService {
         }
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
         for (final JsonNode field : fields) {
-            final String id = field.path("id").asText();
+            final String id = field.path(FormJson.ID).asText();
             if (visible.contains(id) && !this.fieldOk(field, this.value(params, id))) {
                 return Outcome.INVALID;
             }
         }
-        return "on".equals(this.value(params, CONSENT)) ? null : Outcome.INVALID;
+        return CHECKBOX_ON.equals(this.value(params, CONSENT)) ? null : Outcome.INVALID;
     }
 
     /** Web addresses in all answers together. */
     private int links(final List<JsonNode> fields, final MultivaluedMap<String, String> params) {
         int count = 0;
         for (final JsonNode field : fields) {
-            final Matcher address = WEB_ADDRESS.matcher(this.value(params, field.path("id").asText()));
+            final Matcher address = WEB_ADDRESS.matcher(this.value(params, field.path(FormJson.ID).asText()));
             while (address.find()) {
                 count++;
             }
@@ -270,21 +282,21 @@ public class FormSubmissionService {
 
     private boolean fieldOk(final JsonNode field, final String value) {
         if (value.isEmpty()) {
-            return !field.path("required").asBoolean(false);
+            return !field.path(FormJson.REQUIRED).asBoolean(false);
         }
-        final String type = field.path("type").asText();
+        final String type = field.path(FormJson.TYPE).asText();
         // line feed only in text areas
-        if (TextRules.CONTROL_CHARACTERS.matcher(value).find() || (!type.equals("textarea") && value.indexOf('\n') >= 0)) {
+        if (TextRules.CONTROL_CHARACTERS.matcher(value).find() || (!type.equals(FormJson.TYPE_TEXTAREA) && value.indexOf('\n') >= 0)) {
             return false;
         }
         return switch (type) {
-            case "text", "textarea" -> value.length() <= field.path("maxLength").asInt(200);
-            case "email" -> value.length() <= 254 && TextRules.EMAIL_PATTERN.matcher(value).matches();
-            case "phone" -> TextRules.PHONE_PATTERN.matcher(value).matches();
-            case "number" -> NUMBER.matcher(value).matches();
-            case "checkbox" -> value.equals("on");
-            case "date" -> this.isDate(value);
-            case "select" -> this.isOption(field, value);
+            case FormJson.TYPE_TEXT, FormJson.TYPE_TEXTAREA -> value.length() <= field.path(FormJson.MAX_LENGTH).asInt(200);
+            case FormJson.TYPE_EMAIL -> value.length() <= 254 && TextRules.EMAIL_PATTERN.matcher(value).matches();
+            case FormJson.TYPE_PHONE -> TextRules.PHONE_PATTERN.matcher(value).matches();
+            case FormJson.TYPE_NUMBER -> NUMBER.matcher(value).matches();
+            case FormJson.TYPE_CHECKBOX -> value.equals(CHECKBOX_ON);
+            case FormJson.TYPE_DATE -> this.isDate(value);
+            case FormJson.TYPE_SELECT -> this.isOption(field, value);
             default -> false;
         };
     }
@@ -312,19 +324,19 @@ public class FormSubmissionService {
         final SiteMessages texts = SiteTexts.messages(language);
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
         return this.inputs(form).stream()
-                .filter(field -> visible.contains(field.path("id").asText()))
-                .map(field -> this.answer(field, this.value(params, field.path("id").asText()), language, texts))
+                .filter(field -> visible.contains(field.path(FormJson.ID).asText()))
+                .map(field -> this.answer(field, this.value(params, field.path(FormJson.ID).asText()), language, texts))
                 .toList();
     }
 
     private Answer answer(final JsonNode field, final String value, final String language, final SiteMessages texts) {
-        final String type = field.path("type").asText();
+        final String type = field.path(FormJson.TYPE).asText();
         final String text = switch (type) {
-            case "checkbox" -> value.isEmpty() ? texts.mailNo() : texts.mailYes();
-            case "select" -> value.isEmpty() ? "–" : this.optionLabel(field, value, language);
+            case FormJson.TYPE_CHECKBOX -> value.isEmpty() ? texts.mailNo() : texts.mailYes();
+            case FormJson.TYPE_SELECT -> value.isEmpty() ? "–" : this.optionLabel(field, value, language);
             default -> value.isEmpty() ? "–" : value;
         };
-        return new Answer(field.path("id").asText(), this.text(field.path("label"), language), type, value, text);
+        return new Answer(field.path(FormJson.ID).asText(), this.text(field.path(FormJson.LABEL), language), type, value, text);
     }
 
     /** The mail of the answers — with a note above them when they were meant for the webhook. */
@@ -338,7 +350,7 @@ public class FormSubmissionService {
         String replyTo = null;
         for (final Answer answer : answers) {
             body.append(answer.label()).append(":\n").append(answer.text()).append("\n\n");
-            if (replyTo == null && answer.type().equals("email") && !answer.value().isEmpty()) {
+            if (replyTo == null && answer.type().equals(FormJson.TYPE_EMAIL) && !answer.value().isEmpty()) {
                 replyTo = answer.value();
             }
         }
@@ -353,7 +365,7 @@ public class FormSubmissionService {
     /** Fields with an answer — all of all steps, without the notes. */
     private List<JsonNode> inputs(final Form form) {
         return FormDefinition.fields(form.getDefinition()).stream()
-                .filter(field -> !"note".equals(field.path("type").asText()))
+                .filter(field -> !"note".equals(field.path(FormJson.TYPE).asText()))
                 .toList();
     }
 
@@ -372,8 +384,8 @@ public class FormSubmissionService {
     }
 
     private boolean isOption(final JsonNode field, final String value) {
-        for (final JsonNode option : field.path("options")) {
-            if (option.path("value").asText().equals(value)) {
+        for (final JsonNode option : field.path(FormJson.OPTIONS)) {
+            if (option.path(FormJson.VALUE).asText().equals(value)) {
                 return true;
             }
         }
@@ -381,9 +393,9 @@ public class FormSubmissionService {
     }
 
     private String optionLabel(final JsonNode field, final String value, final String language) {
-        for (final JsonNode option : field.path("options")) {
-            if (option.path("value").asText().equals(value)) {
-                return this.text(option.path("label"), language);
+        for (final JsonNode option : field.path(FormJson.OPTIONS)) {
+            if (option.path(FormJson.VALUE).asText().equals(value)) {
+                return this.text(option.path(FormJson.LABEL), language);
             }
         }
         return value;

@@ -13,6 +13,10 @@ import java.net.UnknownHostException;
  */
 public final class WebhookTarget {
 
+    /** The address is not a usable web address. */
+    private static final String INVALID = "form.webhookInvalid";
+    private static final String HTTP = "http";
+
     private WebhookTarget() {
     }
 
@@ -22,12 +26,12 @@ public final class WebhookTarget {
         try {
             uri = new URI(url.strip());
         } catch (final URISyntaxException _) {
-            return "form.webhookInvalid";
+            return INVALID;
         }
         final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         final boolean secure = scheme.equals("https");
-        if ((!secure && !(allowPrivate && scheme.equals("http"))) || uri.getHost() == null || uri.getUserInfo() != null) {
-            return secure || allowPrivate || !scheme.equals("http") ? "form.webhookInvalid" : "form.webhookHttps";
+        if ((!secure && !(allowPrivate && scheme.equals(HTTP))) || uri.getHost() == null || uri.getUserInfo() != null) {
+            return secure || allowPrivate || !scheme.equals(HTTP) ? INVALID : "form.webhookHttps";
         }
         if (allowPrivate) {
             return null;

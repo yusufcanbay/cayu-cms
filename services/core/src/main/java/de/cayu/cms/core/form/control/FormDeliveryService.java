@@ -26,6 +26,9 @@ import java.util.UUID;
 @ApplicationScoped
 public class FormDeliveryService {
 
+    /** A delivery by webhook without a target to send to. */
+    private static final String WEBHOOK_MISSING = "form.webhookMissing";
+
     private static final String AUDIT_TYPE = "Form";
 
     @Inject
@@ -87,7 +90,7 @@ public class FormDeliveryService {
         return this.find(id)
                 .invoke(form -> {
                     if (form.getWebhookUrl() == null) {
-                        throw ApiErrors.badRequest("form.webhookMissing");
+                        throw ApiErrors.badRequest(WEBHOOK_MISSING);
                     }
                     form.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
                 })
@@ -102,7 +105,7 @@ public class FormDeliveryService {
         return this.siteSettingsService.languages().flatMap(languages -> this.find(id).flatMap(form -> {
             final String secret = this.secretBox.open(form.getWebhookSecret());
             if (form.getWebhookUrl() == null || secret == null) {
-                return Uni.createFrom().failure(ApiErrors.badRequest("form.webhookMissing"));
+                return Uni.createFrom().failure(ApiErrors.badRequest(WEBHOOK_MISSING));
             }
             final String language = languages.defaultLanguage();
             final List<FormSubmissionService.Answer> answers = this.formSubmissionService.sampleAnswers(form, language);

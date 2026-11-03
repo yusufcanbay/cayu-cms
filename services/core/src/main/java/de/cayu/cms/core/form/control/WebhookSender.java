@@ -38,6 +38,11 @@ import java.util.UUID;
 public class WebhookSender {
 
     private static final int TIMEOUT_MS = 10_000;
+    /** The target answered, but not with 2xx — or refused the sign-in (401/403). */
+    static final String STATUS = "form.webhookStatus";
+    static final String AUTH = "form.webhookAuth";
+    /** How the body is signed (header X-CaYu-Signature). */
+    private static final String SIGNATURE = "HmacSHA256";
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Inject
@@ -63,7 +68,7 @@ public class WebhookSender {
 
         /** The answer for the admin; a refused status or sign-in also says what the receiver answered. */
         public RuntimeException toApiError() {
-            final boolean answered = "form.webhookStatus".equals(this.code) || "form.webhookAuth".equals(this.code);
+            final boolean answered = STATUS.equals(this.code) || AUTH.equals(this.code);
             return answered ? ApiErrors.badRequest(this.code, Map.of("status", this.getMessage())) : ApiErrors.badRequest(this.code);
         }
     }
@@ -155,14 +160,14 @@ public class WebhookSender {
     /** 401/403: the endpoint did not take the sign-in (or wants one) — the admin knows what to look at. */
     private Refused refusedFor(final int status) {
         final boolean signIn = status == 401 || status == 403;
-        return new Refused(signIn ? "form.webhookAuth" : "form.webhookStatus", String.valueOf(status));
+        return new Refused(signIn ? AUTH : STATUS, String.valueOf(status));
     }
 
     /** Hex of HMAC-SHA256 — the receiver computes the same over "timestamp.body" with its copy of the key. */
     static String signature(final String secret, final String content) {
         try {
-            final Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            final Mac mac = Mac.getInstance(SIGNATURE);
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), SIGNATURE));
             return HexFormat.of().formatHex(mac.doFinal(content.getBytes(StandardCharsets.UTF_8)));
         } catch (final GeneralSecurityException exception) {
             throw new IllegalStateException(exception);

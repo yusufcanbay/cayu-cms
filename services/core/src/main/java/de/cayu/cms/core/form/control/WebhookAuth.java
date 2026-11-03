@@ -22,6 +22,13 @@ import java.util.regex.Pattern;
 public record WebhookAuth(String kind, String headerName, String username, String secret) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    /** The way to sign in at the target is not complete or not known. */
+    private static final String INVALID = "form.authInvalid";
+    /** Kinds of signing in: a token ("Bearer …") or a header of its own (name and value). */
+    private static final String TOKEN = "token";
+    private static final String HEADER_KIND = "header";
+    /** The header for "Bearer …" and "Basic …". */
+    private static final String AUTHORIZATION = "Authorization";
     /** Name of an HTTP header: 1 to 60 letters, digits or "-". "X-API-Key" ✓, "X API Key" ✗, "X-Key:" ✗. */
     private static final Pattern HEADER = Pattern.compile("^[A-Za-z0-9-]{1,60}$");
     /**
@@ -62,11 +69,11 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
             throw ApiErrors.badRequest("form.authSecretMissing");
         }
         if (!ONE_LINE.matcher(secret).matches()) {
-            throw ApiErrors.badRequest("form.authInvalid");
+            throw ApiErrors.badRequest(INVALID);
         }
         return switch (kind) {
-            case "token" -> new WebhookAuth(kind, null, null, secret.strip());
-            case "header" -> {
+            case TOKEN -> new WebhookAuth(kind, null, null, secret.strip());
+            case HEADER_KIND -> {
                 final String header = given.headerName() == null ? "" : given.headerName().strip();
                 if (!HEADER.matcher(header).matches() || TAKEN.contains(header.toLowerCase(Locale.ROOT))) {
                     throw ApiErrors.badRequest("form.authHeaderInvalid");
@@ -80,7 +87,7 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
                 }
                 yield new WebhookAuth(kind, null, user, secret);
             }
-            default -> throw ApiErrors.badRequest("form.authInvalid");
+            default -> throw ApiErrors.badRequest(INVALID);
         };
     }
 
@@ -96,11 +103,11 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
     /** The header that signs in. */
     public Map<String, String> header() {
         return switch (this.kind) {
-            case "token" -> Map.of("Authorization", "Bearer " + this.secret);
-            case "header" -> Map.of(this.headerName, this.secret);
+            case TOKEN -> Map.of(AUTHORIZATION, "Bearer " + this.secret);
+            case HEADER_KIND -> Map.of(this.headerName, this.secret);
             default -> {
                 final byte[] credentials = (this.username + ":" + this.secret).getBytes(StandardCharsets.UTF_8);
-                yield Map.of("Authorization", "Basic " + Base64.getEncoder().encodeToString(credentials));
+                yield Map.of(AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString(credentials));
             }
         };
     }
