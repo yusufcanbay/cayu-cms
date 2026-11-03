@@ -185,7 +185,7 @@ public class ComponentValidator {
             case PHONE -> this.matching(blockId, path, value, 30, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, 5, text -> TIME.matcher(text).matches());
             case DATE -> this.matching(blockId, path, value, 10, this::isDate);
-            case MEDIA, FORM, TARGET -> this.matching(blockId, path, value, 36, this::isUuid);
+            case MEDIA, FORM, TARGET -> this.matching(blockId, path, value, 36, TextRules::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
             case POSTS -> this.postIds(blockId, path, value);
         };
@@ -199,7 +199,7 @@ public class ComponentValidator {
         final ArrayNode ids = JsonNodeFactory.instance.arrayNode();
         final Set<String> seen = new HashSet<>();
         for (final JsonNode id : value) {
-            if (!id.isTextual() || !this.isUuid(id.asText()) || !seen.add(id.asText())) {
+            if (!id.isTextual() || !TextRules.isUuid(id.asText()) || !seen.add(id.asText())) {
                 throw this.invalid(blockId, path);
             }
             ids.add(id.asText());
@@ -371,15 +371,6 @@ public class ComponentValidator {
         }
     }
 
-    private boolean isUuid(final String text) {
-        try {
-            UUID.fromString(text);
-            return text.length() == 36;
-        } catch (final IllegalArgumentException _) {
-            // not an id: the value is invalid, the editor is told so
-            return false;
-        }
-    }
 
     private RuntimeException invalid(final String blockId, final String path) {
         return ApiErrors.badRequest("block.invalidValue", Map.of(BlockJson.BLOCK_ID, blockId, FIELD, path));

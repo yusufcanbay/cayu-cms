@@ -160,13 +160,8 @@ public class FormSubmissionService {
 
     /** The target the page chose — only one of this form's; anything else means the form's own. */
     private Uni<Delivery> delivery(final Form form, final String target) {
-        final UUID targetId;
-        try {
-            targetId = target.isEmpty() ? null : UUID.fromString(target);
-        } catch (final IllegalArgumentException _) {
-            // sent with the form, so anyone can change it: no id → the form's own recipient, as for an unknown target
-            return Uni.createFrom().item(Delivery.of(form));
-        }
+        // sent with the form, so anyone can change it: no id or a broken one → the form's own recipient, as for an unknown target
+        final UUID targetId = TextRules.uuidOrNull(target);
         if (targetId == null) {
             return Uni.createFrom().item(Delivery.of(form));
         }

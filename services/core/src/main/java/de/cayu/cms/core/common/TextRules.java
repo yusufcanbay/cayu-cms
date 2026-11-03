@@ -92,6 +92,14 @@ public final class TextRules {
         }
     }
 
+    /**
+     * The id written in the text, null if the text is none ({@link #isUuid}): for ids from the database, a setting or a request, where a broken one means "none"
+     * and the caller goes on as if nothing were there.
+     */
+    public static UUID uuidOrNull(final String text) {
+        return isUuid(text) ? UUID.fromString(text) : null;
+    }
+
     /** A heading tag: "h1" to "h6" ✓, "h7" ✗, "hr" ✗, "header" ✗. */
     public static boolean isHeadingTag(final String tag) {
         return tag != null && tag.length() == 2 && tag.charAt(0) == 'h'

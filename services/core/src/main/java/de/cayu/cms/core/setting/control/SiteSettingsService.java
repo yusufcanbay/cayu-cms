@@ -10,6 +10,7 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.ThemeRegistry;
@@ -193,13 +194,8 @@ public class SiteSettingsService {
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
         final String accentColor = customPalettes != null && CustomPalette.isColor(value.path(SiteJson.ACCENT_COLOR).asText(null))
                 ? value.get(SiteJson.ACCENT_COLOR).asText() : null;
-        UUID logoId;
-        try {
-            logoId = value.hasNonNull(SiteJson.LOGO_ID) ? UUID.fromString(value.get(SiteJson.LOGO_ID).asText()) : null;
-        } catch (final IllegalArgumentException _) {
-            // a broken logo id in the setting: no logo, the name is shown instead
-            logoId = null;
-        }
+        // no logo or a broken id: the name is shown instead
+        final UUID logoId = TextRules.uuidOrNull(value.path(SiteJson.LOGO_ID).asText(null));
         return new DesignDto(
                 paletteExists(color) || customUsable ? color : fallback.color(),
                 this.choice(value, "scheme", "^(calm|vivid|brand)$", fallback.scheme()),
@@ -319,15 +315,8 @@ public class SiteSettingsService {
     }
 
     private UUID homePageId(final SiteSetting setting) {
-        if (setting == null || !setting.getValue().hasNonNull(SiteJson.PAGE_ID)) {
-            return null;
-        }
-        try {
-            return UUID.fromString(setting.getValue().get(SiteJson.PAGE_ID).asText());
-        } catch (final IllegalArgumentException _) {
-            // a broken page id in the setting: no home page chosen, the first page is it
-            return null;
-        }
+        // none chosen or a broken id: the first page is the home page
+        return setting == null ? null : TextRules.uuidOrNull(setting.getValue().path(SiteJson.PAGE_ID).asText(null));
     }
 
     private List<String> languageList(final JsonNode node) {

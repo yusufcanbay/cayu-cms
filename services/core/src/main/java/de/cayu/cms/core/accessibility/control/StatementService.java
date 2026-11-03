@@ -7,12 +7,13 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.accessibility.boundary.BarrierDto;
 import de.cayu.cms.core.accessibility.boundary.PageHintsDto;
-import de.cayu.cms.core.accessibility.boundary.StatementDto;
 import de.cayu.cms.core.accessibility.boundary.StatementDto.Jurisdiction;
 import de.cayu.cms.core.accessibility.boundary.StatementDto.Status;
+import de.cayu.cms.core.accessibility.boundary.StatementDto;
 import de.cayu.cms.core.accessibility.boundary.StatementStateDto;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.PageUpdateDto;
@@ -199,8 +200,8 @@ public class StatementService {
             return new Saved(today, null, null);
         }
         final LocalDate created = LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
-        final UUID pageId = this.uuid(stored.path(SAVED_PAGE_ID).asText(null));
-        final UUID formId = this.uuid(stored.path(SAVED_FORM_ID).asText(null));
+        final UUID pageId = TextRules.uuidOrNull(stored.path(SAVED_PAGE_ID).asText(null));
+        final UUID formId = TextRules.uuidOrNull(stored.path(SAVED_FORM_ID).asText(null));
         return new Saved(created, pageId, formId);
     }
 
@@ -454,12 +455,4 @@ public class StatementService {
         return value.name().toLowerCase(Locale.ROOT);
     }
 
-    private UUID uuid(final String text) {
-        try {
-            return text == null ? null : UUID.fromString(text);
-        } catch (final IllegalArgumentException _) {
-            // a broken id in the saved statement: as if there were none, a new page or form is made
-            return null;
-        }
-    }
 }

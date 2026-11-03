@@ -14,6 +14,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
@@ -62,11 +63,11 @@ public class SignLanguageService {
             if (found == null) {
                 return Uni.createFrom().nullItem();
             }
-            final String id = found.getValue().path(SiteJson.PAGE_ID).asText(null);
+            final UUID id = TextRules.uuidOrNull(found.getValue().path(SiteJson.PAGE_ID).asText(null));
             if (id == null) {
                 return Uni.createFrom().nullItem();
             }
-            final Uni<PageDto> page = this.pageService.findById(UUID.fromString(id)).onFailure().recoverWithNull();
+            final Uni<PageDto> page = this.pageService.findById(id).onFailure().recoverWithNull();
             return page.map(existing -> existing == null ? null : existing.id());
         });
     }

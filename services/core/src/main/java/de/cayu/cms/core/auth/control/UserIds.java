@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import de.cayu.cms.core.common.TextRules;
 import java.util.UUID;
 
 /**
@@ -28,12 +29,8 @@ public final class UserIds {
         if (name.length() > ID_LENGTH && name.charAt(ID_LENGTH) != SEPARATOR) {
             return null;
         }
-        try {
-            return UUID.fromString(name.substring(0, ID_LENGTH));
-        } catch (final IllegalArgumentException _) {
-            // not a person's id (another kind of principal): no person
-            return null;
-        }
+        // not a person's id (another kind of principal): no person
+        return TextRules.uuidOrNull(name.substring(0, ID_LENGTH));
     }
 
     /** Session generation from a principal name; -1 when there is none (a plain id is no session). */

@@ -7,6 +7,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
 import de.cayu.cms.core.content.control.PageRepository;
@@ -167,7 +168,12 @@ public class SiteLaunch {
 
     private List<UUID> ids(final JsonNode value) {
         final List<UUID> ids = new ArrayList<>();
-        value.path(LEGAL_PAGES).forEach(id -> ids.add(UUID.fromString(id.asText())));
+        for (final JsonNode id : value.path(LEGAL_PAGES)) {
+            final UUID page = TextRules.uuidOrNull(id.asText());
+            if (page != null) {
+                ids.add(page);
+            }
+        }
         return ids;
     }
 }

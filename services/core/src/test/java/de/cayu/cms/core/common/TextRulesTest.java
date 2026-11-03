@@ -19,6 +19,14 @@ class TextRulesTest {
     }
 
     @Test
+    void uuidOrNullForBrokenOrMissingIds() {
+        assertThat(TextRules.uuidOrNull("0190f5c4-1234-7000-8000-000000000001")).isEqualTo(java.util.UUID.fromString("0190f5c4-1234-7000-8000-000000000001"));
+        assertThat(TextRules.uuidOrNull("1-2-3-4-5")).isNull();
+        assertThat(TextRules.uuidOrNull("")).isNull();
+        assertThat(TextRules.uuidOrNull(null)).isNull();
+    }
+
+    @Test
     void slugFromAnyText() {
         assertThat(TextRules.slug("Schöne Grüße!", 80)).isEqualTo("schoene-gruesse");
         assertThat(TextRules.slug("Café Élysée", 80)).isEqualTo("cafe-elysee");

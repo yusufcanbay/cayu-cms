@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
@@ -370,7 +371,7 @@ public class SiteTemplateExport {
             return value;
         }
         if (kind == FieldKind.MEDIA) {
-            final UUID id = this.uuid(value.asText());
+            final UUID id = TextRules.uuidOrNull(value.asText());
             if (id == null || !refs.images.containsKey(id)) {
                 return null;
             }
@@ -380,7 +381,7 @@ public class SiteTemplateExport {
             return this.objectMapper.getNodeFactory().textNode(TemplateJson.MEDIA_REF + this.mediaKey(id, refs));
         }
         if (kind == FieldKind.FORM) {
-            final UUID id = this.uuid(value.asText());
+            final UUID id = TextRules.uuidOrNull(value.asText());
             if (id == null || !refs.forms.containsKey(id)) {
                 return null;
             }
@@ -463,7 +464,7 @@ public class SiteTemplateExport {
             entry.put(TemplateJson.KEY, this.formKey(id, refs));
             entry.put(TemplateJson.NAME, form.name());
             final ObjectNode definition = form.definition().deepCopy();
-            final UUID consent = this.uuid(definition.path("consentPageId").asText(null));
+            final UUID consent = TextRules.uuidOrNull(definition.path(FormJson.CONSENT_PAGE_ID).asText(null));
             definition.remove(FormJson.CONSENT_PAGE_ID);
             if (consent != null && pageKeys.containsKey(consent)) {
                 entry.put(TemplateJson.CONSENT_PAGE, pageKeys.get(consent));
@@ -485,7 +486,7 @@ public class SiteTemplateExport {
     private ArrayNode pageLinksOf(final ObjectNode definition, final Map<UUID, String> pageKeys, final String language) {
         final ArrayNode links = this.objectMapper.createArrayNode();
         for (final ObjectNode field : FormDefinition.fields(definition)) {
-            final UUID page = this.uuid(field.path("linkPageId").asText(null));
+            final UUID page = TextRules.uuidOrNull(field.path(FormJson.LINK_PAGE_ID).asText(null));
             final JsonNode label = field.path(FormJson.LINK_LABEL);
             field.remove(FormJson.LINK_PAGE_ID);
             field.remove(FormJson.LINK_LABEL);
@@ -599,15 +600,4 @@ public class SiteTemplateExport {
         }
     }
 
-    private UUID uuid(final String text) {
-        if (text == null) {
-            return null;
-        }
-        try {
-            return UUID.fromString(text);
-        } catch (final IllegalArgumentException _) {
-            // not an id (a link typed by hand, an old value): it points to no page of the website
-            return null;
-        }
-    }
 }
