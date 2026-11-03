@@ -51,12 +51,14 @@ public final class AccessibilityCheck {
     private static final Pattern NOT_A_LETTER = Pattern.compile("[^\\p{L}]");
     /** Like NOT_A_LETTER, but "-" and "·" stay — they split long words in Leichte Sprache ("Kranken-Kasse"). */
     private static final Pattern NOT_A_LETTER_OR_SPLIT = Pattern.compile("[^\\p{L}·-]");
+    private static final String PARAGRAPH = "p";
+    private static final String ALT = "alt";
     /**
      * Where the check reads running text (sentences, words, capitals): paragraphs, list items, headings, quotes,
      * captions, definition lists and the titles of folding boxes. Only for this check — not the tags a text may
      * contain (RichTextSanitizer) or the ones a WordPress import turns into blocks (HtmlToBlocks).
      */
-    private static final List<String> TEXT_TAGS = List.of("p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
+    private static final List<String> TEXT_TAGS = List.of(PARAGRAPH, "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
             "dt", "dd", "summary");
     private static final String TEXTS = String.join(", ", TEXT_TAGS);
     /** Selects a block, as the renderer marks it in the editor: "[data-cayu-block]". */
@@ -115,13 +117,13 @@ public final class AccessibilityCheck {
     /** An image description that is a file name or just "Bild". */
     private void images(final Element main) {
         for (final Element image : main.select(BLOCK + " img[alt]")) {
-            final String alt = image.attr("alt").strip();
+            final String alt = image.attr(ALT).strip();
             final String word = WordKind.EMPTY_ALTS.normalize(alt);
             if (alt.isEmpty()) {
                 continue;
             }
             if (this.words.emptyAlts().contains(word)) {
-                this.add(AccessibilityRule.ALT_MEANINGLESS, image, alt, Map.of("word", word));
+                this.add(AccessibilityRule.ALT_MEANINGLESS, image, alt, Map.of(AccessibilityHint.WORD, word));
             } else if (FILE_NAME.matcher(alt).matches() || CAMERA_NAME.matcher(alt).matches()) {
                 this.add(AccessibilityRule.ALT_MEANINGLESS, image, alt, Map.of());
             }
@@ -141,7 +143,7 @@ public final class AccessibilityCheck {
                 continue;
             }
             if (this.words.vagueLinks().contains(key)) {
-                this.add(AccessibilityRule.LINK_VAGUE, link, name, Map.of("word", key));
+                this.add(AccessibilityRule.LINK_VAGUE, link, name, Map.of(AccessibilityHint.WORD, key));
             } else if (ADDRESS.matcher(name).matches()) {
                 this.add(AccessibilityRule.LINK_ADDRESS, link, name, Map.of());
             }
@@ -156,7 +158,7 @@ public final class AccessibilityCheck {
             final int count = targets.get(key).size();
             if (count > 1 && !this.words.vagueLinks().contains(key)) {
                 final String name = this.nameOf(link);
-                this.add(AccessibilityRule.LINK_SAME_TEXT, link, name, Map.of("count", String.valueOf(count)));
+                this.add(AccessibilityRule.LINK_SAME_TEXT, link, name, Map.of(AccessibilityHint.COUNT, String.valueOf(count)));
             }
         });
     }
@@ -180,7 +182,7 @@ public final class AccessibilityCheck {
             return text;
         }
         final Element image = link.selectFirst("img[alt]");
-        return image == null ? "" : image.attr("alt").strip();
+        return image == null ? "" : image.attr(ALT).strip();
     }
 
     /** A heading that skips a level (h2 → h4): the outline a screen reader offers has a gap. */
@@ -192,7 +194,7 @@ public final class AccessibilityCheck {
             }
             final int level = heading.normalName().charAt(1) - '0';
             if (level > previous + 1) {
-                final Map<String, String> levels = Map.of("from", String.valueOf(previous), "to", String.valueOf(level));
+                final Map<String, String> levels = Map.of(AccessibilityHint.FROM, String.valueOf(previous), AccessibilityHint.TO, String.valueOf(level));
                 this.add(AccessibilityRule.HEADING_JUMP, heading, heading.text(), levels);
             }
             previous = level;
@@ -251,7 +253,7 @@ public final class AccessibilityCheck {
 
     /** A short paragraph of formatted text that is bold as a whole and ends without a full stop. */
     private boolean isBoldHeading(final Element element, final String text) {
-        if (!"p".equals(element.normalName()) || element.closest(ThemeClasses.selector(ThemeClasses.TEXT)) == null || text.length() > BOLD_HEADING_LENGTH
+        if (!PARAGRAPH.equals(element.normalName()) || element.closest(ThemeClasses.selector(ThemeClasses.TEXT)) == null || text.length() > BOLD_HEADING_LENGTH
                 || text.endsWith(".") || element.children().size() != 1) {
             return false;
         }
@@ -263,14 +265,14 @@ public final class AccessibilityCheck {
         for (final String sentence : SENTENCE_END.split(text)) {
             final String[] words = WORD_SPLIT.split(sentence.strip());
             if (words.length > EASY_SENTENCE_WORDS) {
-                final Map<String, String> counts = Map.of("words", String.valueOf(words.length), "max", String.valueOf(EASY_SENTENCE_WORDS));
+                final Map<String, String> counts = Map.of(AccessibilityHint.WORDS, String.valueOf(words.length), AccessibilityHint.MAX, String.valueOf(EASY_SENTENCE_WORDS));
                 this.add(AccessibilityRule.EASY_SENTENCE_LONG, element, sentence, counts);
             }
             for (final String word : words) {
                 final String letters = NOT_A_LETTER_OR_SPLIT.matcher(word).replaceAll("");
                 final boolean split = letters.contains("-") || letters.contains("·");
                 if (!split && letters.length() > EASY_WORD_LETTERS) {
-                    this.add(AccessibilityRule.EASY_WORD_LONG, element, letters, Map.of("max", String.valueOf(EASY_WORD_LETTERS)));
+                    this.add(AccessibilityRule.EASY_WORD_LONG, element, letters, Map.of(AccessibilityHint.MAX, String.valueOf(EASY_WORD_LETTERS)));
                 }
             }
         }
@@ -295,7 +297,7 @@ public final class AccessibilityCheck {
         for (final Element lead : main.select(COVER_LEAD)) {
             final String text = lead.text().strip();
             if (text.length() > HERO_TEXT_LENGTH && !lead.hasClass(ThemeClasses.HERO_HIDDEN)) {
-                this.add(AccessibilityRule.HERO_TEXT_LONG, lead, text, Map.of("max", String.valueOf(HERO_TEXT_LENGTH)));
+                this.add(AccessibilityRule.HERO_TEXT_LONG, lead, text, Map.of(AccessibilityHint.MAX, String.valueOf(HERO_TEXT_LENGTH)));
             }
         }
     }

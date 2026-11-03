@@ -12,4 +12,12 @@ import java.util.Map;
  * @param values  numbers for the explanation ({@code from}/{@code to} of a heading jump, {@code words} of a sentence)
  */
 public record AccessibilityHint(AccessibilityRule rule, String blockId, String field, String text, Map<String, String> values) {
+
+    /** Names of the {@code values}, the placeholders of the explanations in the admin ({@code {{max}}}). */
+    public static final String WORD = "word";
+    public static final String COUNT = "count";
+    public static final String FROM = "from";
+    public static final String TO = "to";
+    public static final String WORDS = "words";
+    public static final String MAX = "max";
 }

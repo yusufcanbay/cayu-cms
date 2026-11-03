@@ -1,6 +1,7 @@
 package de.cayu.cms.core.accessibility.control;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
@@ -32,6 +33,8 @@ public class SignLanguageService {
     private static final String TEMPLATE = "signlanguage";
     private static final String SLUG = "gebaerdensprache";
     private static final String TITLE = "Deutsche Gebärdensprache";
+    /** Where the setting keeps the page that was made. */
+    private static final String PAGE_ID = "pageId";
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -55,7 +58,7 @@ public class SignLanguageService {
     public Uni<UUID> pageId() {
         final Uni<SiteSetting> setting = this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE);
         return setting.flatMap(found -> {
-            final String id = found == null ? null : found.getValue().path("pageId").asText(null);
+            final String id = found == null ? null : found.getValue().path(PAGE_ID).asText(null);
             if (id == null) {
                 return Uni.createFrom().nullItem();
             }
@@ -90,7 +93,7 @@ public class SignLanguageService {
     }
 
     private Uni<UUID> create(final String slug) {
-        final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of("de", new TranslationDto(slug, TITLE, null)), null, TEMPLATE);
+        final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(slug, TITLE, null)), null, TEMPLATE);
         return this.pageService.create(page).map(PageDto::id).call(this::remember)
                 .invoke(id -> Log.infof("sign language page %s made", id));
     }
@@ -105,7 +108,7 @@ public class SignLanguageService {
     @WithSession
     Uni<String> freeSlug(final int number) {
         final String slug = number == 1 ? SLUG : SLUG + "-" + number;
-        final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, "de", slug, null);
+        final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, Languages.GERMAN, slug, null);
         return taken.flatMap(isTaken -> isTaken ? this.freeSlug(number + 1) : Uni.createFrom().item(slug));
     }
 
@@ -114,7 +117,7 @@ public class SignLanguageService {
         return this.siteSettingRepository.findById(SiteSettingsService.SIGN_LANGUAGE).flatMap(setting -> {
             final SiteSetting kept = setting != null ? setting : new SiteSetting();
             kept.setKey(SiteSettingsService.SIGN_LANGUAGE);
-            kept.setValue(this.objectMapper.createObjectNode().put("pageId", pageId.toString()));
+            kept.setValue(this.objectMapper.createObjectNode().put(PAGE_ID, pageId.toString()));
             return setting != null ? Uni.createFrom().voidItem() : this.siteSettingRepository.persist(kept).replaceWithVoid();
         });
     }

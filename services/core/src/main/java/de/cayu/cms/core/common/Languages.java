@@ -21,10 +21,12 @@ public final class Languages {
     private static final String EASY_SUFFIX = "-x-easy";
 
     /** Languages with website texts ({@code messages/site_<language>.properties}) — only these can be switched on. */
-    public static final List<String> SUPPORTED = List.of("de", "en", "tr", "fr", "es", "it", "pl");
+    /** German — the language of the accessibility statement and of the sign-language page. */
+    public static final String GERMAN = "de";
+    public static final List<String> SUPPORTED = List.of(GERMAN, "en", "tr", "fr", "es", "it", "pl");
 
     /** Languages with an easy-language variant: Leichte Sprache, Easy Read. */
-    public static final List<String> EASY_SUPPORTED = List.of("de", "en");
+    public static final List<String> EASY_SUPPORTED = List.of(GERMAN, "en");
 
     private Languages() {
     }

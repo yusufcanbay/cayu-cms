@@ -43,6 +43,8 @@ public class AccessibilityWords {
     static final String KEY = "accessibilityWords";
     private static final String DIRECTORY = "/accessibility-words/";
     /** Words of every language ("img"). */
+    /** What the audit log names as the changed thing. */
+    private static final String AUDIT_TYPE = "AccessibilityWords";
     private static final String ALL = "all";
     private static final String ADD = "add";
     private static final String IGNORE = "ignore";
@@ -107,7 +109,7 @@ public class AccessibilityWords {
                     lists.set(WordKind.VAGUE_LINKS.key(), this.listsJson(WordKind.VAGUE_LINKS, given.vagueLinks()));
                     lists.set(WordKind.EMPTY_ALTS.key(), this.listsJson(WordKind.EMPTY_ALTS, given.emptyAlts()));
                 }))
-                .call(_ -> this.auditService.record(AuditAction.UPDATED, "AccessibilityWords", language, language))
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, language, language))
                 .invoke(_ -> Log.infof("accessibility words of language %s saved", language))
                 .map(own -> this.toDto(language, own));
     }
@@ -125,7 +127,7 @@ public class AccessibilityWords {
                     list.set(ADD, list.has(ADD) ? list.get(ADD) : this.objectMapper.createArrayNode());
                     list.set(IGNORE, this.array(ignored));
                 }))
-                .call(_ -> this.auditService.record(AuditAction.UPDATED, "AccessibilityWords", language, language))
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, language, language))
                 .invoke(_ -> Log.infof("accessibility word ignored in language %s (%s)", language, kind.key()))
                 .map(own -> this.toDto(language, own));
     }

@@ -17,10 +17,12 @@ import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.PageUpdateDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
+import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
@@ -63,7 +65,38 @@ import java.util.stream.Collectors;
 public class StatementService {
 
     static final String KEY = "accessibilityStatement";
-    private static final String GERMAN = "de";
+    private static final String GERMAN = Languages.GERMAN;
+    /** Saved with the answers (setting {@value #KEY}): when the statement was first made, its page and its form. */
+    private static final String SAVED_CREATED = "created";
+    private static final String SAVED_PAGE_ID = "pageId";
+    private static final String SAVED_FORM_ID = "formId";
+    /** Placeholders in the texts (accessibility-statement/de.json); an empty answer becomes the text "missing/<name>". */
+    private static final String CREATED = "created";
+    private static final String REVIEWED = "reviewed";
+    private static final String CONTACT_NAME = "contactName";
+    private static final String PHONE = "phone";
+    private static final String EMAIL = "email";
+    private static final String MEASURE = "measure";
+    private static final String SCHEDULE = "schedule";
+    private static final String ALTERNATIVE = "alternative";
+    /** Texts of a barrier the check found: "auto/<rule>/title" and "auto/<rule>/description". */
+    private static final String AUTO = "auto/";
+    /** The block ids of a barrier: "barrier-0-h" (its heading), "barrier-0" (its text). */
+    private static final String BARRIER = "barrier-";
+    /** A block that is a text and its text: id "scope", text "scope" (after the law). */
+    private static final String SCOPE = "scope";
+    private static final String FEEDBACK = "feedback";
+    /** Components of the page and their fields. */
+    private static final String HEADING_BLOCK = "heading";
+    private static final String TEXT_BLOCK = "text";
+    private static final String TEXT_FIELD = "text";
+    private static final String FORM_BLOCK = "form";
+    private static final String FORM_FIELD = "form";
+    /** Fields of the form "report a barrier" — their id is also what the browser may fill in. */
+    private static final String FIELD_NAME = "name";
+    private static final String FIELD_EMAIL = "email";
+    /** The text of the page title (and of the easy view's title). */
+    private static final String TITLE = "title";
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN);
 
@@ -142,9 +175,9 @@ public class StatementService {
     private Uni<UUID> writtenWith(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site,
                                   final JsonNode stored) {
         final LocalDate today = LocalDate.now(ZONE);
-        final LocalDate created = stored == null ? today : LocalDate.parse(stored.path("created").asText(today.toString()));
-        final UUID storedPage = stored == null ? null : this.uuid(stored.path("pageId").asText(null));
-        final UUID storedForm = stored == null ? null : this.uuid(stored.path("formId").asText(null));
+        final LocalDate created = stored == null ? today : LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
+        final UUID storedPage = stored == null ? null : this.uuid(stored.path(SAVED_PAGE_ID).asText(null));
+        final UUID storedForm = stored == null ? null : this.uuid(stored.path(SAVED_FORM_ID).asText(null));
         final boolean easy = site.easyLanguages().contains(GERMAN);
         final Uni<UUID> formId = this.feedbackForm(storedForm, given.email());
         return formId.flatMap(form -> this.signLanguageService.pageId().flatMap(sign -> this.existingPage(storedPage).flatMap(page -> {
@@ -180,8 +213,8 @@ public class StatementService {
             final Set<String> affected = pagesByRule.get(rule);
             if (rule.inStatement() && affected != null) {
                 final String where = this.texts.text("affected").replace("{pages}", String.join(", ", affected));
-                final String description = this.texts.text("auto/" + rule.key() + "/description") + " " + where;
-                barriers.add(new BarrierDto(this.texts.text("auto/" + rule.key() + "/title"), description, null, null, null));
+                final String description = this.texts.text(AUTO + rule.key() + "/description") + " " + where;
+                barriers.add(new BarrierDto(this.texts.text(AUTO + rule.key() + "/title"), description, null, null, null));
             }
         }
         return barriers;
@@ -191,7 +224,7 @@ public class StatementService {
         final StatementDto given = content.given();
         final List<ObjectNode> blocks = new ArrayList<>();
         // with easy language the full statement is for the normal view, a short one for the easy view
-        final String normal = content.easy() ? "normal" : null;
+        final String normal = content.easy() ? BlockJson.SHOW_NORMAL : null;
         // the other forms of the statement first (Berlin template): easy language, German Sign Language
         final String easyLink = content.easy() ? this.texts.text("easyLink", Map.of(), Map.of("easyPath", content.easyPath())) : "";
         final String signLink = content.signPageId() == null ? ""
@@ -202,26 +235,26 @@ public class StatementService {
         final String scopeHeading = given.jurisdiction() == Jurisdiction.VOLUNTARY ? "headings/scopeVoluntary" : "headings/scope";
         blocks.add(this.heading("scope-h", this.texts.text(scopeHeading), 2, normal));
         final String law = this.texts.text("law/" + this.key(given.jurisdiction()), Map.of("organisation", given.organisation()), Map.of());
-        final String scope = this.texts.text("scope", Map.of("address", this.siteConfig.baseUrl().strip()), Map.of());
-        blocks.add(this.text("scope", law + scope, normal));
+        final String scope = this.texts.text(SCOPE, Map.of("address", this.siteConfig.baseUrl().strip()), Map.of());
+        blocks.add(this.text(SCOPE, law + scope, normal));
         blocks.add(this.heading("created-h", this.texts.text("headings/created"), 2, normal));
-        final Map<String, String> dates = Map.of("created", DATE.format(content.created()), "reviewed", DATE.format(content.reviewed()));
-        blocks.add(this.text("created", this.texts.text("created", dates, Map.of()), normal));
+        final Map<String, String> dates = Map.of(CREATED, DATE.format(content.created()), REVIEWED, DATE.format(content.reviewed()));
+        blocks.add(this.text(CREATED, this.texts.text(CREATED, dates, Map.of()), normal));
         blocks.add(this.heading("status-h", this.texts.text("headings/status"), 2, normal));
         blocks.add(this.text("status", this.texts.text("status/" + this.key(given.status())), normal));
         blocks.add(this.heading("barriers-h", this.texts.text("headings/barriers"), 2, normal));
         blocks.add(this.text("barriers", this.texts.text(content.barriers().isEmpty() ? "noBarriers" : "barriersIntro"), normal));
         for (int index = 0; index < content.barriers().size(); index++) {
             final BarrierDto barrier = content.barriers().get(index);
-            blocks.add(this.heading("barrier-" + index + "-h", barrier.title(), 3, normal));
-            blocks.add(this.text("barrier-" + index, this.barrierText(barrier), normal));
+            blocks.add(this.heading(BARRIER + index + "-h", barrier.title(), 3, normal));
+            blocks.add(this.text(BARRIER + index, this.barrierText(barrier), normal));
         }
         if (given.jurisdiction() == Jurisdiction.BERLIN && given.school()) {
             blocks.add(this.heading("exempt-h", this.texts.text("headings/exempt"), 2, normal));
             blocks.add(this.text("exempt", this.texts.text("exemptSchool"), normal));
         }
         blocks.add(this.heading("feedback-h", this.texts.text("headings/feedback"), 2, normal));
-        blocks.add(this.text("feedback", this.texts.text("feedback", this.contact(given), Map.of()), normal));
+        blocks.add(this.text(FEEDBACK, this.texts.text(FEEDBACK, this.contact(given), Map.of()), normal));
         if (given.jurisdiction() != Jurisdiction.VOLUNTARY) {
             final String heading = given.jurisdiction() == Jurisdiction.BERLIN ? "headings/enforcementBerlin" : "headings/enforcement";
             blocks.add(this.heading("enforcement-h", this.texts.text(heading), 2, normal));
@@ -231,21 +264,21 @@ public class StatementService {
             blocks.addAll(this.easyBlocks(content));
         }
         if (content.formId() != null) {
-            final ObjectNode form = this.objectMapper.createObjectNode().put("type", "form").put("id", "feedback-form");
-            form.putObject("data").put("form", content.formId().toString());
+            final ObjectNode form = this.objectMapper.createObjectNode().put(BlockJson.TYPE, FORM_BLOCK).put(BlockJson.ID, "feedback-form");
+            form.putObject(BlockJson.DATA).put(FORM_FIELD, content.formId().toString());
             blocks.add(form);
         }
         final ObjectNode result = this.objectMapper.createObjectNode();
-        result.putArray("blocks").addAll(blocks);
+        result.putArray(BlockJson.BLOCKS).addAll(blocks);
         return result;
     }
 
     /** The statement in easy language: the same in short sentences — the details stay in the full one. */
     private List<ObjectNode> easyBlocks(final Content content) {
         final List<ObjectNode> blocks = new ArrayList<>();
-        final String easy = "easy";
+        final String easy = BlockJson.SHOW_EASY;
         blocks.add(this.text("easy-law", this.texts.text("easy/law"), easy));
-        final Map<String, String> reviewed = Map.of("reviewed", DATE.format(content.reviewed()));
+        final Map<String, String> reviewed = Map.of(REVIEWED, DATE.format(content.reviewed()));
         blocks.add(this.text("easy-created", this.texts.text("easy/created", reviewed, Map.of()), easy));
         blocks.add(this.text("easy-status", this.texts.text("easy/status/" + this.key(content.given().status())), easy));
         if (!content.barriers().isEmpty()) {
@@ -262,17 +295,17 @@ public class StatementService {
 
     /** Phone and e-mail — two ways to get in touch; missing ones stay to be filled in. */
     private Map<String, String> contact(final StatementDto given) {
-        return Map.of("contactName", this.orMissing(given.contactName(), "contactName"),
-                "phone", this.orMissing(given.phone(), "phone"),
-                "email", this.orMissing(given.email(), "email"));
+        return Map.of(CONTACT_NAME, this.orMissing(given.contactName(), CONTACT_NAME),
+                PHONE, this.orMissing(given.phone(), PHONE),
+                EMAIL, this.orMissing(given.email(), EMAIL));
     }
 
     private String barrierText(final BarrierDto barrier) {
         final Map<String, String> values = Map.of(
                 "description", barrier.description() == null ? "" : barrier.description(),
-                "measure", this.orMissing(barrier.measure(), "measure"),
-                "schedule", this.orMissing(barrier.schedule(), "schedule"),
-                "alternative", this.orMissing(barrier.alternative(), "alternative"));
+                MEASURE, this.orMissing(barrier.measure(), MEASURE),
+                SCHEDULE, this.orMissing(barrier.schedule(), SCHEDULE),
+                ALTERNATIVE, this.orMissing(barrier.alternative(), ALTERNATIVE));
         return this.texts.text("barrier", values, Map.of());
     }
 
@@ -282,24 +315,24 @@ public class StatementService {
     }
 
     private ObjectNode heading(final String id, final String text, final int level, final String show) {
-        final ObjectNode block = this.block("heading", id, show);
-        final ObjectNode data = block.putObject("data");
-        data.putObject("text").put(show == null || "normal".equals(show) ? GERMAN : Languages.easy(GERMAN), text);
+        final ObjectNode block = this.block(HEADING_BLOCK, id, show);
+        final ObjectNode data = block.putObject(BlockJson.DATA);
+        data.putObject(TEXT_FIELD).put(show == null || BlockJson.SHOW_NORMAL.equals(show) ? GERMAN : Languages.easy(GERMAN), text);
         data.put("level", level);
         return block;
     }
 
     private ObjectNode text(final String id, final String html, final String show) {
-        final ObjectNode block = this.block("text", id, show);
-        final String view = "easy".equals(show) ? Languages.easy(GERMAN) : GERMAN;
-        block.putObject("data").putObject("text").put(view, html);
+        final ObjectNode block = this.block(TEXT_BLOCK, id, show);
+        final String view = BlockJson.SHOW_EASY.equals(show) ? Languages.easy(GERMAN) : GERMAN;
+        block.putObject(BlockJson.DATA).putObject(TEXT_FIELD).put(view, html);
         return block;
     }
 
     private ObjectNode block(final String type, final String id, final String show) {
-        final ObjectNode block = this.objectMapper.createObjectNode().put("type", type).put("id", "statement-" + id);
+        final ObjectNode block = this.objectMapper.createObjectNode().put(BlockJson.TYPE, type).put(BlockJson.ID, "statement-" + id);
         if (show != null) {
-            block.put("show", show);
+            block.put(BlockJson.SHOW, show);
         }
         return block;
     }
@@ -323,14 +356,14 @@ public class StatementService {
 
     private ObjectNode formDefinition() {
         final ObjectNode definition = this.objectMapper.createObjectNode();
-        final ArrayNode fields = definition.putArray("fields");
-        fields.addObject().put("id", "name").put("type", "text").put("autocomplete", "name")
-                .putObject("label").put(GERMAN, this.texts.text("form/nameLabel"));
-        fields.addObject().put("id", "email").put("type", "email").put("required", true).put("autocomplete", "email")
-                .putObject("label").put(GERMAN, this.texts.text("form/emailLabel"));
-        fields.addObject().put("id", "message").put("type", "textarea").put("required", true)
-                .putObject("label").put(GERMAN, this.texts.text("form/messageLabel"));
-        definition.putObject("submitLabel").put(GERMAN, this.texts.text("form/submit"));
+        final ArrayNode fields = definition.putArray(FormJson.FIELDS);
+        fields.addObject().put(FormJson.ID, FIELD_NAME).put(FormJson.TYPE, FormJson.TYPE_TEXT).put(FormJson.AUTOCOMPLETE, FIELD_NAME)
+                .putObject(FormJson.LABEL).put(GERMAN, this.texts.text("form/nameLabel"));
+        fields.addObject().put(FormJson.ID, FIELD_EMAIL).put(FormJson.TYPE, FormJson.TYPE_EMAIL).put(FormJson.REQUIRED, true)
+                .put(FormJson.AUTOCOMPLETE, FIELD_EMAIL).putObject(FormJson.LABEL).put(GERMAN, this.texts.text("form/emailLabel"));
+        fields.addObject().put(FormJson.ID, "message").put(FormJson.TYPE, FormJson.TYPE_TEXTAREA).put(FormJson.REQUIRED, true)
+                .putObject(FormJson.LABEL).put(GERMAN, this.texts.text("form/messageLabel"));
+        definition.putObject(FormJson.SUBMIT_LABEL).put(GERMAN, this.texts.text("form/submit"));
         return definition;
     }
 
@@ -345,9 +378,9 @@ public class StatementService {
     /** A new draft page, or the one made before with its new content (its former state stays as a version). */
     private Uni<UUID> savedPage(final PageDto page, final String slug, final ObjectNode content, final boolean easy) {
         final Map<String, TranslationDto> translations = new LinkedHashMap<>(page == null ? Map.of() : page.translations());
-        translations.put(GERMAN, new TranslationDto(slug, this.texts.text("title"), null));
+        translations.put(GERMAN, new TranslationDto(slug, this.texts.text(TITLE), null));
         if (easy) {
-            translations.put(Languages.easy(GERMAN), new TranslationDto(null, this.texts.text("title"), null));
+            translations.put(Languages.easy(GERMAN), new TranslationDto(null, this.texts.text(TITLE), null));
         }
         if (page == null) {
             return this.pageService.create(new PageCreateDto(PageType.PAGE, translations, content, null)).map(PageDto::id);
@@ -374,7 +407,7 @@ public class StatementService {
                 given.contactName(), given.phone(), given.email(), given.school(), given.barriers(), created, reviewed, pageId);
         final ObjectNode value = this.objectMapper.valueToTree(kept);
         if (formId != null) {
-            value.put("formId", formId.toString());
+            value.put(SAVED_FORM_ID, formId.toString());
         }
         return this.siteSettingRepository.findById(KEY).flatMap(setting -> {
             if (setting != null) {
@@ -396,7 +429,7 @@ public class StatementService {
     private StatementDto toDto(final JsonNode stored) {
         try {
             final ObjectNode copy = stored.deepCopy();
-            copy.remove("formId");
+            copy.remove(SAVED_FORM_ID);
             return this.objectMapper.treeToValue(copy, StatementDto.class);
         } catch (final JsonProcessingException exception) {
             Log.warnf("saved accessibility statement not readable: %s", exception.getMessage());
