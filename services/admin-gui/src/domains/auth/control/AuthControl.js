@@ -1,4 +1,5 @@
-import { get, post } from '../../../shared/services/Action.js';
+import { get, post, remove } from '../../../shared/services/Action.js';
+import { me } from '../../../shared/session.js';
 
 export const loadMe     = ()               => get('/api/auth/me').then(response => response.data);
 export const loadStatus = ()               => get('/api/auth/status').then(response => response.data);
@@ -17,4 +18,25 @@ export async function registerPasskey(token, invite) {
 /** Signs in with a passkey of this device (the device offers the matching ones). */
 export async function signIn() {
     await new WebAuthn().login({});
+}
+
+/** Confirms with a passkey of the signed-in person (for protected actions, holds 15 minutes). */
+export async function confirmWithPasskey() {
+    const assertion = await new WebAuthn().loginClientSteps({ username: me().id });
+    await post('/api/auth/confirm', assertion);
+}
+
+/** Whether protected actions would ask for the passkey right now. */
+export const loadConfirmed = () => get('/api/auth/confirm').then(response => response.data.confirmed);
+
+export const loadMyPasskeys    = ()   => get('/api/admin/account/passkeys').then(response => response.data);
+export const removeMyPasskey   = (id) => remove(`/api/admin/account/passkeys/${encodeURIComponent(id)}`);
+export const loadPasskeysOf    = (userId) => get(`/api/admin/users/${userId}/passkeys`).then(response => response.data);
+export const removePasskeyOf   = (userId, id) => remove(`/api/admin/users/${userId}/passkeys/${encodeURIComponent(id)}`);
+
+/** Another device for the signed-in person: the browser asks where to keep the passkey. Needs a confirmation first. */
+export async function addPasskey() {
+    const person = me();
+    const credential = await new WebAuthn().registerClientSteps({ username: person.id, displayName: person.name });
+    return post('/api/admin/account/passkeys', credential).then(response => response.data);
 }

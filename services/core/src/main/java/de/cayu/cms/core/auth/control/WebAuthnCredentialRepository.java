@@ -28,4 +28,15 @@ public class WebAuthnCredentialRepository implements PanacheRepositoryBase<WebAu
     public Uni<Long> countByUser(final UUID userId) {
         return this.count("user.id", userId);
     }
+
+    /** This passkey, only if it belongs to this person (with the person). */
+    public Uni<WebAuthnCredential> findOfUser(final UUID userId, final String credentialId) {
+        return this.find("from WebAuthnCredential c join fetch c.user where c.credentialId = ?1 and c.user.id = ?2",
+                credentialId, userId).firstResult();
+    }
+
+    /** Deleted by a statement, like RowDelete (the id is a string here). */
+    public Uni<Long> deleteRow(final String credentialId) {
+        return this.delete("credentialId = ?1", credentialId);
+    }
 }

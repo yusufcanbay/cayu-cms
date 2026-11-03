@@ -1,9 +1,12 @@
 /*
  * The real passkey flow in the browser (Chrome's virtual authenticator): invitation → set up passkey → signed in →
- * sign out → sign in again. Runs without the admin token.
+ * sign out → sign in again; own devices (add after a passkey confirmation, remove a lost one). Runs without the admin
+ * token.
  */
 import { test, expect } from '@playwright/test';
 import { createUser, deleteUser } from '../support/api.js';
+import { violations } from '../support/axe.js';
+import { adminToken } from '../support/token.js';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'virtual authenticator only in Chrome');
 test.use({ extraHTTPHeaders: {} });
@@ -53,4 +56,87 @@ test('withoutSignInOnlyTheLoginIsShown', async ({ page, request }) => {
     await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
     const response = await request.get('/api/admin/pages', { headers: { Authorization: '' } });
     expect(response.status()).toBe(401);
+});
+
+/** A passkey "device" in Chrome: built in, with fingerprint (always confirmed). */
+async function addAuthenticator(cdp) {
+    const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
+    });
+    return authenticatorId;
+}
+
+test('ownDevicesAreAddedAfterConfirmationAndALostOneIsRemoved', async ({ page, context, browser }, testInfo) => {
+    const name = `E2E Geräte ${Math.random().toString(36).slice(2, 7)}`;
+    const { user, inviteToken } = await createUser(name, 'EDITOR');
+    try {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('WebAuthn.enable');
+        const laptop = await addAuthenticator(cdp);
+        await page.goto(`/admin/invite#${inviteToken}`);
+        // help for computers without a fingerprint reader, folded away
+        await page.getByText('Kein Fingerabdruck am Rechner? So geht es trotzdem').click();
+        await expect(page.getByText(/^Windows-PIN:/)).toBeVisible();
+        await page.getByRole('button', { name: 'Passkey einrichten' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
+
+        await page.getByRole('button', { name }).click();
+        await page.getByRole('menuitem', { name: 'Meine Anmeldung' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Meine Anmeldung' })).toBeVisible();
+        const devices = page.getByRole('table', { name: 'Meine Geräte' }).getByRole('row');
+        await expect(devices).toHaveCount(2);
+        await expect(page.getByText(/^Tipp: Richten Sie ein zweites Gerät ein/)).toBeVisible();
+        // the only device cannot be removed
+        await expect(page.getByRole('button', { name: /entfernen$/ })).toHaveCount(0);
+        expect(await violations(page, { minPasses: 10 })).toEqual([]);
+
+        // adding needs the passkey once more — in a dialog first (browsers want a click right before)
+        await page.getByRole('button', { name: 'Gerät hinzufügen' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Kurz bestätigen' });
+        await expect(dialog).toBeVisible();
+        expect(await violations(page, { minPasses: 10 })).toEqual([]);
+        await dialog.getByRole('button', { name: 'Mit Passkey bestätigen' }).click();
+        await expect(dialog).toHaveCount(0);
+        // the laptop already holds this person's passkey → choose another device
+        await expect(page.getByText(/^Auf diesem Gerät ist schon ein Passkey von Ihnen/)).toBeVisible();
+
+        // a second device (the phone); confirmed already, so no dialog this time
+        await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: laptop });
+        await addAuthenticator(cdp);
+        await page.getByRole('button', { name: 'Gerät hinzufügen' }).click();
+        await expect(page.getByText('Das Gerät ist eingerichtet. Sie können sich ab jetzt auch damit anmelden.')).toBeVisible();
+        await expect(devices).toHaveCount(3);
+
+        // the laptop is lost: remove it (the first one) — still confirmed, only the usual "are you sure"
+        await page.getByRole('button', { name: /^Passkey, eingerichtet am .* entfernen$/ }).first().click();
+        await page.getByRole('alertdialog', { name: 'Gerät entfernen?' }).getByRole('button', { name: 'Entfernen' }).click();
+        await expect(page.getByText('Das Gerät ist entfernt.')).toBeVisible();
+        await expect(devices).toHaveCount(2);
+
+        // an admin sees the remaining device of this person
+        const admin = await browser.newContext({
+            baseURL: testInfo.project.use.baseURL,
+            extraHTTPHeaders: { Authorization: `Bearer ${adminToken()}` },
+        });
+        try {
+            const adminPage = await admin.newPage();
+            await adminPage.goto('/admin/users');
+            await adminPage.getByRole('button', { name: `Geräte von ${name} ansehen` }).click();
+            const list = adminPage.getByRole('dialog', { name: `Geräte von ${name}` });
+            await expect(list.getByRole('row')).toHaveCount(2);
+            expect(await violations(adminPage, { minPasses: 10 })).toEqual([]);
+            await list.getByRole('button', { name: 'Schließen' }).click();
+            await expect(list).toHaveCount(0);
+        } finally {
+            await admin.close();
+        }
+
+        // signing in goes on with the phone
+        await page.getByRole('button', { name }).click();
+        await page.getByRole('menuitem', { name: 'Abmelden' }).click();
+        await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
+    } finally {
+        await deleteUser(user.id);
+    }
 });

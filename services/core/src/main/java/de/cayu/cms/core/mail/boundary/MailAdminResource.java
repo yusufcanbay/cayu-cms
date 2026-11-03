@@ -1,5 +1,6 @@
 package de.cayu.cms.core.mail.boundary;
 
+import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.mail.control.MailSender;
@@ -49,12 +50,14 @@ public class MailAdminResource {
     }
 
     @PUT
+    @Confirmed
     public Uni<MailSettingsDto> save(@NotNull @Valid final MailSettingsDto dto) {
         return this.mailSettingsService.save(dto);
     }
 
     /** Back to the mail server of the installation (CAYU_SMTP_*). */
     @DELETE
+    @Confirmed
     public Uni<MailSettingsDto> reset() {
         return this.mailSettingsService.reset();
     }

@@ -3,6 +3,7 @@ package de.cayu.cms.core.form.control;
 import io.quarkus.logging.Log;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
@@ -16,6 +17,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -28,6 +30,9 @@ public class FormService {
 
     @Inject
     FormRepository formRepository;
+
+    @Inject
+    PasskeyConfirmation confirmation;
 
     @Inject
     FormTargetRepository formTargetRepository;
@@ -65,11 +70,15 @@ public class FormService {
     @WithTransaction
     public Uni<FormDto> update(final UUID id, final FormSaveDto dto) {
         return this.validated(dto)
-                .flatMap(valid -> this.find(id).invoke(form -> {
-                    form.setName(valid.getName());
-                    form.setRecipientEmail(valid.getRecipientEmail());
-                    form.setDefinition(valid.getDefinition());
-                }))
+                .flatMap(valid -> this.find(id)
+                        // where the answers go is protected like the delivery: a new recipient needs a confirmation
+                        .call(form -> Objects.equals(form.getRecipientEmail(), valid.getRecipientEmail())
+                                ? Uni.createFrom().voidItem() : this.confirmation.require())
+                        .invoke(form -> {
+                            form.setName(valid.getName());
+                            form.setRecipientEmail(valid.getRecipientEmail());
+                            form.setDefinition(valid.getDefinition());
+                        }))
                 .call(form -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, id, form.getName()))
                 .call(_ -> this.formRepository.flush())
                 .invoke(_ -> Log.infof("form %s updated", id))

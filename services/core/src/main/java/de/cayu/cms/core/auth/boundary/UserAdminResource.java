@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.boundary;
 
+import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.Role;
@@ -25,7 +26,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * People who may sign in, with invitation links. Admins only.
+ * People who may sign in, with invitation links and their devices. Admins only; every change needs a fresh passkey
+ * confirmation.
  */
 @Path("/api/admin/users")
 @Produces(MediaType.APPLICATION_JSON)
@@ -37,6 +39,9 @@ public class UserAdminResource {
     UserService userService;
 
     @Inject
+    PasskeyService passkeyService;
+
+    @Inject
     SecurityIdentity identity;
 
     @GET
@@ -46,6 +51,7 @@ public class UserAdminResource {
 
     /** New person; the invitation token is returned only here, once. */
     @POST
+    @Confirmed
     public Uni<Response> create(@NotNull @Valid final UserCreateDto dto) {
         return this.userService.create(dto, this.me())
                 .map(invited -> Response.status(Response.Status.CREATED)
@@ -53,6 +59,7 @@ public class UserAdminResource {
     }
 
     @POST
+    @Confirmed
     @Path("/{id}/invite")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, String>> invite(@PathParam("id") final UUID id) {
@@ -60,15 +67,31 @@ public class UserAdminResource {
     }
 
     @PUT
+    @Confirmed
     @Path("/{id}")
     public Uni<UserDto> update(@PathParam("id") final UUID id, @NotNull @Valid final UserCreateDto dto) {
         return this.userService.update(id, dto, this.me());
     }
 
     @DELETE
+    @Confirmed
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
         return this.userService.delete(id, this.me()).map(ignored -> Response.noContent().build());
+    }
+
+    @GET
+    @Path("/{id}/passkeys")
+    public Uni<List<PasskeyDto>> getPasskeys(@PathParam("id") final UUID id) {
+        return this.passkeyService.list(id);
+    }
+
+    /** E.g. a lost phone: that device cannot sign in any more. */
+    @DELETE
+    @Confirmed
+    @Path("/{id}/passkeys/{credentialId}")
+    public Uni<Response> removePasskey(@PathParam("id") final UUID id, @PathParam("credentialId") final String credentialId) {
+        return this.passkeyService.remove(id, credentialId, this.me()).map(_ -> Response.noContent().build());
     }
 
     private UUID me() {

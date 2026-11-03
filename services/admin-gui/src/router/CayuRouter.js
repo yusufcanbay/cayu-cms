@@ -12,6 +12,7 @@ import '../domains/audit/boundary/AuditPage.js';
 import '../domains/accessibility/boundary/AccessibilityPage.js';
 import '../domains/pages/boundary/SiteTemplatesPage.js';
 import '../domains/pages/boundary/SiteTemplatePreviewPage.js';
+import '../domains/auth/boundary/AccountPage.js';
 import { isAdmin } from '../shared/session.js';
 
 export class CayuRouter extends Router {
@@ -25,6 +26,7 @@ export class CayuRouter extends Router {
             { path: '/admin/pages/:id', component: 'cayu-editor-page' },
             { path: '/admin/media',     component: 'cayu-media-page' },
             { path: '/admin/accessibility', component: 'cayu-accessibility-page' },
+            { path: '/admin/account',   component: 'cayu-account-page' },
             { path: '/admin/menu',      component: 'cayu-menu-page', action: admin },
             { path: '/admin/settings',  component: 'cayu-settings-page', action: admin },
             { path: '/admin/design',    component: 'cayu-design-page', action: admin },

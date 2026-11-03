@@ -6,11 +6,13 @@ import { get as apiGet, post, put, remove } from '../../../shared/services/Actio
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { devicesDialog } from './DevicesDialog.js';
 
 const ROLES = ['ADMIN', 'EDITOR'];
 
 /**
- * People who may sign in: invite (link valid 7 days, once), new link for another device, role, remove.
+ * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
+ * one), role, remove.
  */
 class UsersPage extends BaseElement {
     constructor() {
@@ -46,8 +48,17 @@ class UsersPage extends BaseElement {
     }
 
     async _reinvite(user) {
-        const { data } = await post(`/api/admin/users/${user.id}/invite`);
-        this._set({ link: this._linkFor(data.inviteToken, user.name), error: null, message: null });
+        try {
+            const { data } = await post(`/api/admin/users/${user.id}/invite`);
+            this._set({ link: this._linkFor(data.inviteToken, user.name), error: null, message: null });
+        } catch (err) {
+            this._set({ error: errorText(err) });
+        }
+    }
+
+    async _devices(user) {
+        await devicesDialog(user);
+        await this._load();
     }
 
     async _changeRole(user, role) {
@@ -141,7 +152,8 @@ class UsersPage extends BaseElement {
                                         </td>
                                         <td>${user.passkeys === 0
                                             ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending')}</span>`
-                                            : get('users.passkeyCount', { count: user.passkeys })}</td>
+                                            : html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
+                                                aria-label="${get('users.devicesLabel', { name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>`}</td>
                                         <td>
                                             <div class="cayu-row-actions">
                                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._reinvite(user)}"

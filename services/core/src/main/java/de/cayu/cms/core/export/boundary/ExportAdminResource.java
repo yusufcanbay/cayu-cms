@@ -1,5 +1,6 @@
 package de.cayu.cms.core.export.boundary;
 
+import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.export.control.ExportService;
 import io.smallrye.mutiny.Uni;
@@ -28,6 +29,7 @@ public class ExportAdminResource {
     ExportService exportService;
 
     @GET
+    @Confirmed
     @Produces("application/zip")
     public Uni<Response> download() {
         return this.exportService.export().map(file -> {

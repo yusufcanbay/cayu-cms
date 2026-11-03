@@ -63,7 +63,10 @@ public class WebAuthnCredential {
                 username, this.credentialId, this.aaguid, this.publicKey, this.publicKeyAlgorithm, this.counter));
     }
 
+    public String getCredentialId() { return this.credentialId; }
     public AppUser getUser() { return this.user; }
+    public UUID getAaguid() { return this.aaguid; }
+    public Instant getDateCreated() { return this.dateCreated; }
     public long getCounter() { return this.counter; }
     public void setCounter(final long counter) { this.counter = counter; }
     public Instant getLastUsedAt() { return this.lastUsedAt; }

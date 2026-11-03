@@ -119,6 +119,13 @@ class AuthTest {
     @Test
     @Order(6)
     void invitedEditorMayEditPagesButNotSettings() {
+        // inviting is protected: first the passkey once more
+        given().filter(ADMIN_SESSION).contentType(ContentType.JSON).body(Map.of("name", "Frau Redaktion", "role", "EDITOR"))
+                .when().post("/api/admin/users").then().statusCode(403).body("code", is("auth.confirmRequired"));
+        given().filter(ADMIN_SESSION).when().get("/api/auth/confirm").then().statusCode(200).body("confirmed", is(false));
+        confirm(ADMIN_DEVICE, ADMIN_SESSION);
+        given().filter(ADMIN_SESSION).when().get("/api/auth/confirm").then().statusCode(200).body("confirmed", is(true));
+
         final String token = given().filter(ADMIN_SESSION).contentType(ContentType.JSON)
                 .body(Map.of("name", "Frau Redaktion", "role", "EDITOR"))
                 .when().post("/api/admin/users")
@@ -201,6 +208,176 @@ class AuthTest {
                 .when().get("/api/admin/users").then().statusCode(200);
         given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyX")
                 .when().get("/api/admin/users").then().statusCode(401);
+    }
+
+    @Test
+    @Order(10)
+    void newFormRecipientNeedsConfirmation() {
+        final Map<String, Object> form = new java.util.HashMap<>(Map.of("name", "Kontakt", "recipientEmail", "praxis@example.org",
+                "definition", Map.of("fields", java.util.List.of(Map.of("id", "a", "type", "text", "label", Map.of("de", "A"))))));
+        final CookieFilter session = this.signIn(ADMIN_DEVICE);
+        given().filter(session).contentType(ContentType.JSON).body(form)
+                .when().post("/api/admin/forms").then().statusCode(403).body("code", is("auth.confirmRequired"));
+        final String formId = given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz")
+                .contentType(ContentType.JSON).body(form)
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+
+        // changing the questions is everyday work: no passkey
+        form.put("name", "Kontakt neu");
+        given().filter(session).contentType(ContentType.JSON).body(form)
+                .when().put("/api/admin/forms/" + formId).then().statusCode(200);
+        // the answers going somewhere else is not
+        form.put("recipientEmail", "fremd@example.org");
+        given().filter(session).contentType(ContentType.JSON).body(form)
+                .when().put("/api/admin/forms/" + formId).then().statusCode(403).body("code", is("auth.confirmRequired"));
+        confirm(ADMIN_DEVICE, session);
+        given().filter(session).contentType(ContentType.JSON).body(form)
+                .when().put("/api/admin/forms/" + formId).then().statusCode(200);
+    }
+
+    @Test
+    @Order(11)
+    void confirmationCountsOnlyWithTheOwnPasskey() {
+        final CookieFilter editor = new CookieFilter();
+        final WebAuthnHardware editorDevice = newDevice();
+        final String token = given().filter(ADMIN_SESSION).contentType(ContentType.JSON)
+                .body(Map.of("name", "Frau Fremd", "role", "EDITOR"))
+                .when().post("/api/admin/users").then().statusCode(201).extract().path("inviteToken");
+        this.registerPasskey(token, editorDevice, editor, "Frau Fremd");
+
+        // the editor's passkey does not confirm for the admin's session
+        final CookieFilter fresh = this.signIn(ADMIN_DEVICE);
+        final String challenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, fresh);
+        final JsonObject foreign = editorDevice.makeLoginJson(challenge);
+        given().filter(fresh).contentType(ContentType.JSON).body(foreign.encode())
+                .when().post("/api/auth/confirm").then().statusCode(400).body("code", is("auth.confirmOtherPerson"));
+        given().filter(fresh).when().get("/api/auth/confirm").then().body("confirmed", is(false));
+        given().filter(fresh).contentType(ContentType.JSON).body("kein json")
+                .when().post("/api/auth/confirm").then().statusCode(400).body("code", is("auth.confirmFailed"));
+        given().filter(fresh).contentType(ContentType.JSON).body("{}")
+                .when().post("/api/auth/confirm").then().statusCode(400).body("code", is("auth.confirmFailed"));
+
+        // signing out ends the confirmation
+        confirm(ADMIN_DEVICE, fresh);
+        given().filter(fresh).when().post("/api/auth/logout").then().statusCode(204);
+        given().filter(fresh).when().get("/api/auth/confirm").then().statusCode(401);
+        // the admin token is never asked; it is nobody with devices
+        given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz")
+                .when().get("/api/auth/confirm").then().statusCode(200).body("confirmed", is(true));
+        given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz")
+                .contentType(ContentType.JSON).body("{}").when().post("/api/auth/confirm").then().statusCode(404);
+        given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz")
+                .when().get("/api/admin/account/passkeys").then().statusCode(404);
+    }
+
+    @Test
+    @Order(12)
+    void addAnotherDeviceAndRemoveIt() {
+        final CookieFilter session = this.signIn(ADMIN_DEVICE);
+        final String me = given().filter(session).when().get("/api/auth/me").then().extract().path("id");
+        final WebAuthnHardware phone = newDevice();
+
+        // a stolen session cannot bring its own device
+        final String refusedChallenge = WebAuthnEndpointHelper.obtainRegistrationChallenge(me, session);
+        given().filter(session).contentType(ContentType.JSON).body(phone.makeRegistrationJson(refusedChallenge).encode())
+                .when().post("/api/admin/account/passkeys").then().statusCode(403).body("code", is("auth.confirmRequired"));
+
+        confirm(ADMIN_DEVICE, session);
+        given().filter(session).contentType(ContentType.JSON).body("kein json")
+                .when().post("/api/admin/account/passkeys").then().statusCode(400).body("code", is("auth.invalidPasskey"));
+        given().filter(session).contentType(ContentType.JSON).body("{}")
+                .when().post("/api/admin/account/passkeys").then().statusCode(400).body("code", is("auth.invalidPasskey"));
+        final String challenge = WebAuthnEndpointHelper.obtainRegistrationChallenge(me, session);
+        final String phoneId = given().filter(session).contentType(ContentType.JSON).body(phone.makeRegistrationJson(challenge).encode())
+                .when().post("/api/admin/account/passkeys")
+                .then().statusCode(201).body("kind", is("other")).body("createdAt", notNullValue()).extract().path("id");
+        given().filter(session).when().get("/api/admin/account/passkeys").then().statusCode(200).body("size()", is(2));
+
+        // the new device signs in
+        final CookieFilter onPhone = this.signIn(phone);
+        given().filter(onPhone).when().get("/api/auth/me").then().statusCode(200).body("id", is(me));
+
+        // lost: removed, it cannot sign in any more
+        given().filter(session).when().delete("/api/admin/account/passkeys/" + phoneId).then().statusCode(204);
+        given().filter(session).when().get("/api/admin/account/passkeys").then().body("size()", is(1));
+        final CookieFilter thief = new CookieFilter();
+        final String thiefChallenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, thief);
+        given().filter(thief).contentType(ContentType.JSON).body(phone.makeLoginJson(thiefChallenge).encode())
+                .when().post("/q/webauthn/login").then().statusCode(org.hamcrest.Matchers.not(204));
+        given().filter(session).when().delete("/api/admin/account/passkeys/" + phoneId).then().statusCode(404);
+
+        // the own last passkey stays
+        final String last = given().filter(session).when().get("/api/admin/account/passkeys").then().extract().path("[0].id");
+        given().filter(session).when().delete("/api/admin/account/passkeys/" + last).then().statusCode(409).body("code", is("passkeys.last"));
+        given().filter(session).when().delete("/api/admin/users/" + me + "/passkeys/" + last).then().statusCode(409).body("code", is("passkeys.last"));
+    }
+
+    @Test
+    @Order(13)
+    void adminLocksOutTheLostDeviceOfAnotherPerson() {
+        final CookieFilter session = this.signIn(ADMIN_DEVICE);
+        confirm(ADMIN_DEVICE, session);
+        final WebAuthnHardware editorDevice = newDevice();
+        final String token = given().filter(session).contentType(ContentType.JSON)
+                .body(Map.of("name", "Herr Verloren", "role", "EDITOR"))
+                .when().post("/api/admin/users").then().statusCode(201).extract().path("inviteToken");
+        this.registerPasskey(token, editorDevice, new CookieFilter(), "Herr Verloren");
+        final String editorId = given().filter(session).when().get("/api/admin/users")
+                .then().extract().path("find { it.name == 'Herr Verloren' }.id");
+
+        final String passkey = given().filter(session).when().get("/api/admin/users/" + editorId + "/passkeys")
+                .then().statusCode(200).body("size()", is(1)).extract().path("[0].id");
+        given().filter(session).when().get("/api/admin/users/" + java.util.UUID.randomUUID() + "/passkeys").then().statusCode(404);
+        // an editor's only passkey may go: the admin invites again
+        given().filter(session).when().delete("/api/admin/users/" + editorId + "/passkeys/" + passkey).then().statusCode(204);
+        given().filter(session).when().get("/api/admin/users").then().body("find { it.name == 'Herr Verloren' }.passkeys", is(0));
+        given().filter(session).when().get("/api/admin/audit").then().statusCode(200);
+
+        // an admin's only passkey only while another admin can sign in
+        final WebAuthnHardware secondAdminDevice = newDevice();
+        final String adminToken = given().filter(session).contentType(ContentType.JSON)
+                .body(Map.of("name", "Frau Zweit", "role", "ADMIN"))
+                .when().post("/api/admin/users").then().statusCode(201).extract().path("inviteToken");
+        this.registerPasskey(adminToken, secondAdminDevice, new CookieFilter(), "Frau Zweit");
+        final String secondId = given().filter(session).when().get("/api/admin/users")
+                .then().extract().path("find { it.name == 'Frau Zweit' }.id");
+        final String secondPasskey = given().filter(session).when().get("/api/admin/users/" + secondId + "/passkeys")
+                .then().extract().path("[0].id");
+        given().filter(session).when().delete("/api/admin/users/" + secondId + "/passkeys/" + secondPasskey).then().statusCode(204);
+
+        // the second admin signs in with another device; the first admin's only passkey then is the last way in
+        final String newToken = given().filter(session).when().post("/api/admin/users/" + secondId + "/invite")
+                .then().statusCode(200).extract().path("inviteToken");
+        final CookieFilter second = new CookieFilter();
+        this.registerPasskey(newToken, secondAdminDevice, second, "Frau Zweit");
+        final String me = given().filter(session).when().get("/api/auth/me").then().extract().path("id");
+        final String myPasskey = given().filter(second).when().get("/api/admin/users/" + me + "/passkeys")
+                .then().extract().path("[0].id");
+        confirm(secondAdminDevice, second);
+        given().filter(second).when().delete("/api/admin/users/" + secondId).then().statusCode(409).body("code", is("users.self"));
+        // Frau Zweit removes her own passkey via the person list: refused, it is her last one
+        final String hers = given().filter(second).when().get("/api/admin/account/passkeys").then().extract().path("[0].id");
+        given().filter(second).when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers).then().statusCode(409);
+        // the first admin's passkey may go (Frau Zweit can still sign in) — after that, hers is the last way in
+        given().filter(second).when().delete("/api/admin/users/" + me + "/passkeys/" + myPasskey).then().statusCode(204);
+        given().filter(session).when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers)
+                .then().statusCode(409).body("code", is("users.lastAdmin"));
+    }
+
+    /** Passkey once more in this session (for protected actions). */
+    private static void confirm(final WebAuthnHardware device, final CookieFilter session) {
+        final String challenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, session);
+        final JsonObject assertion = device.makeLoginJson(challenge);
+        given().filter(session).contentType(ContentType.JSON).body(assertion.encode())
+                .when().post("/api/auth/confirm").then().statusCode(204);
+    }
+
+    private CookieFilter signIn(final WebAuthnHardware device) {
+        final CookieFilter session = new CookieFilter();
+        final String challenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, session);
+        final JsonObject login = device.makeLoginJson(challenge);
+        WebAuthnEndpointHelper.invokeLogin(login, session);
+        return session;
     }
 
     private void registerPasskey(final String token, final WebAuthnHardware device, final CookieFilter session, final String name) {

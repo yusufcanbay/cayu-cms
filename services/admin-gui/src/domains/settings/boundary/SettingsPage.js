@@ -8,6 +8,7 @@ import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '.
 import './MailSettings.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
 
 /**
  * Website settings: name, languages (default, further ones, easy language) and home page — and, apart from them, the
@@ -48,6 +49,13 @@ class SettingsPage extends BaseElement {
             form.easyLanguages = form.easyLanguages.filter(language => language !== value);
         }
         this.triggerViewUpdate();
+    }
+
+    /** The whole website as a ZIP — protected like other dangerous actions: passkey once more, then the download. */
+    async _export() {
+        if (await ensureConfirmed()) {
+            location.assign('/api/admin/export');
+        }
     }
 
     async _save(event) {
@@ -146,9 +154,9 @@ class SettingsPage extends BaseElement {
                     <h2 class="pf-section__title" id="cayu-settings-export">${get('settings.export.title')}</h2>
                     <p class="pf-hint" id="cayu-settings-export-hint">${get('settings.export.hint')}</p>
                     <div class="pf-section__actions">
-                        <a class="pf-btn pf-btn--outlined" href="/api/admin/export" download aria-describedby="cayu-settings-export-hint">
+                        <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._export()}" aria-describedby="cayu-settings-export-hint">
                             ${icon('download')} ${get('settings.export.button')}
-                        </a>
+                        </button>
                     </div>
                 </section>
             </div>

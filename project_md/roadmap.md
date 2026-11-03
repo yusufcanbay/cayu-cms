@@ -59,6 +59,14 @@ Stand: 2026-10-24
 
 - [x] Login mit Passkeys (WebAuthn), Einrichtungs-Code, Einladungen, Rollen ADMIN/EDITOR, Benutzerverwaltung, Admin-Token für Skripte
 - [x] Notfallzugang (verlorener Passkey der einzigen Admin-Person) per Kommandozeile
+- [x] Endpunkte ohne Zugriffsregel sind zu statt offen (`deny-unannotated-endpoints`); Test findet alle Endpunkte selbst
+      und prüft 401/403, nur bekannte sind öffentlich
+- [x] „Meine Anmeldung“: eigene Geräte sehen, selbst hinzufügen, verlorenes entfernen (nie das letzte); Admins sperren
+      einzelne Geräte anderer; Hilfe für Rechner ohne Fingerabdruck; Anleitung `anleitung-anmeldung.md`
+- [x] Erneute Passkey-Bestätigung bei seltenen, gefährlichen Aktionen (Personen, Rollen, Geräte, Export, Mail-Server,
+      KI-Zugang, Formular-Empfänger und -Ziele), gilt 15 Minuten im selben Browser; bewusst nicht abschaltbar
+- [ ] Überall abmelden: offene Sitzungen einer Person beenden (beim Sperren eines Geräts automatisch) — braucht eine
+      Spalte in `app_user` (Sitzungen gültig ab), also `docker.sh fresh` bzw. nach v0.1 eine Migration
 - [x] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
       Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
 - [x] Spam-Schutz ohne Captcha-Dienst: Honeypot, Origin-Prüfung, Rate-Limit pro IP und Formular (ohne Zeitprüfung, s. §10)

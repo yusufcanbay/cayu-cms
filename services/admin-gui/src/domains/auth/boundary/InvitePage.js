@@ -5,6 +5,7 @@ import { icon } from '../../../shared/icons.js';
 import { loadInvite, registerPasskey } from '../control/AuthControl.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { passkeyHelp } from './PasskeyHelp.js';
 
 /**
  * Invitation link /admin/invite#<token> (the token is in the fragment, so it never reaches server logs):
@@ -50,7 +51,8 @@ class InvitePage extends BaseElement {
                         ${errorBanner(error)}
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._register()}">
                             ${icon('key')} ${get('auth.createPasskey')}
-                        </button>`}
+                        </button>
+                        ${passkeyHelp()}`}
                 </div>
             </main>
         `;

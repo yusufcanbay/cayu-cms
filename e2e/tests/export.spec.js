@@ -1,14 +1,13 @@
 /*
  * Export: all content as a ZIP from the settings page. The file is fetched over the API — Chromium sends the test's
- * sign-in header (admin token) with page requests, but not with downloads; real people are signed in by cookie.
+ * sign-in header (admin token) with page requests, but not with downloads; real people are signed in by cookie (and
+ * confirm with their passkey first, see passkey.spec.js).
  */
 import { test, expect } from '@playwright/test';
 
 test('allContentIsDownloadedAsZip', async ({ page, request }) => {
     await page.goto('/admin/settings');
-    const link = page.getByRole('link', { name: 'Export herunterladen' });
-    await expect(link).toHaveAttribute('href', '/api/admin/export');
-    await expect(link).toHaveAttribute('download', '');
+    await expect(page.getByRole('button', { name: 'Export herunterladen' })).toBeVisible();
 
     const response = await request.get('/api/admin/export');
     expect(response.status()).toBe(200);

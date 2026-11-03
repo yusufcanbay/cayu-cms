@@ -9,6 +9,8 @@ import './domains/auth/boundary/UserMenu.js';
 import { CayuRouter } from './router/CayuRouter.js';
 import { loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
 import { setMe } from './shared/session.js';
+import { setConfirmHandler } from './shared/services/Action.js';
+import { confirmPasskey } from './domains/auth/boundary/ConfirmPasskeyDialog.js';
 
 /**
  * Starts the admin: invitation links work without sign-in; otherwise the person must be signed in (passkey) —
@@ -27,6 +29,8 @@ class AdminRoot extends HTMLElement {
             render(html`<cayu-login-page .setupRequired="${setupRequired}"></cayu-login-page>`, this);
             return;
         }
+        // protected actions (people, devices, export …) ask for the passkey once more, then go on
+        setConfirmHandler(confirmPasskey);
         // A session that ends while working (expired, person removed) leads back to the login
         window.addEventListener('cayu-unauthorized', () => location.reload(), { once: true });
         render(html`

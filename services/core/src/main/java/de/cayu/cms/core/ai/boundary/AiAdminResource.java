@@ -1,5 +1,6 @@
 package de.cayu.cms.core.ai.boundary;
 
+import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.ai.control.AiCheckService;
 import de.cayu.cms.core.ai.control.AiFailure;
 import de.cayu.cms.core.ai.control.AiSettingsService;
@@ -43,6 +44,7 @@ public class AiAdminResource {
     }
 
     @PUT
+    @Confirmed
     @Path("/settings")
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<AiSettingsDto> saveSettings(@NotNull @Valid final AiSettingsDto settings) {

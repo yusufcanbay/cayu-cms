@@ -1,0 +1,127 @@
+package de.cayu.cms.core.auth.control;
+
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.auth.boundary.PasskeyDto;
+import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.auth.entity.WebAuthnCredential;
+import de.cayu.cms.core.common.ApiErrors;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.quarkus.logging.Log;
+import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
+import io.quarkus.security.webauthn.WebAuthnSecurity;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * The devices (passkeys) of a person: list, add another one while signed in, remove one — e.g. a lost phone.
+ * Nobody removes their own last passkey (they could not sign in any more), and the last admin who can sign in keeps
+ * theirs.
+ */
+@ApplicationScoped
+public class PasskeyService {
+
+    private static final String AUDIT_TYPE = "Passkey";
+
+    @Inject
+    WebAuthnCredentialRepository credentialRepository;
+
+    @Inject
+    AppUserRepository appUserRepository;
+
+    @Inject
+    WebAuthnSecurity webAuthnSecurity;
+
+    @Inject
+    AuditService auditService;
+
+    @WithTransaction
+    public Uni<List<PasskeyDto>> list(final UUID userId) {
+        final Uni<AppUser> user = this.findUser(userId);
+        return user.flatMap(_ -> this.credentialRepository.findByUser(userId))
+                .map(credentials -> credentials.stream()
+                        .sorted(Comparator.comparing(WebAuthnCredential::getDateCreated))
+                        .map(PasskeyService::toDto)
+                        .toList());
+    }
+
+    /** Another device for the signed-in person; body = JSON of webauthn.js registerClientSteps(). */
+    public Uni<PasskeyDto> add(final UUID userId, final JsonObject credential, final RoutingContext context) {
+        final Uni<AppUser> user = Panache.withSession(() -> this.findUser(userId));
+        return user.flatMap(_ -> this.webAuthnSecurity.register(userId.toString(), credential, context))
+                .onFailure(failure -> !(failure instanceof NotFoundException)).transform(failure -> {
+                    Log.infof("passkey registration refused: %s", failure.getMessage());
+                    return ApiErrors.badRequest("auth.invalidPasskey");
+                })
+                .flatMap(this::store);
+    }
+
+    /** Removes a passkey of the person; {@code me} = who is asking (their own last passkey always stays). */
+    @WithTransaction
+    public Uni<Void> remove(final UUID userId, final String credentialId, final UUID me) {
+        final Uni<WebAuthnCredential> credential = this.credentialRepository.findOfUser(userId, credentialId);
+        return credential
+                .onItem().ifNull().failWith(NotFoundException::new)
+                .call(found -> this.requireAnotherWayIn(found.getUser(), me))
+                .call(_ -> this.credentialRepository.deleteRow(credentialId))
+                .call(found -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, userId, found.getUser().getName()))
+                .invoke(_ -> Log.infof("user %s: passkey removed", userId))
+                .replaceWithVoid();
+    }
+
+    private Uni<PasskeyDto> store(final WebAuthnCredentialRecord record) {
+        final UUID userId = UserIds.parse(record.getUsername());
+        return Panache.withTransaction(() -> this.findUser(userId)
+                .flatMap(user -> this.credentialRepository.persist(WebAuthnCredential.of(record, user)))
+                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, userId, saved.getUser().getName()))
+                .invoke(_ -> Log.infof("user %s: another passkey added", userId))
+                .map(PasskeyService::toDto));
+    }
+
+    /** The last passkey goes only if the person is not the one asking and no admin who can sign in is lost. */
+    private Uni<Void> requireAnotherWayIn(final AppUser user, final UUID me) {
+        final Uni<Long> passkeys = this.credentialRepository.countByUser(user.getId());
+        return passkeys.flatMap(count -> {
+            if (count > 1) {
+                return Uni.createFrom().voidItem();
+            }
+            if (Objects.equals(user.getId(), me)) {
+                return Uni.createFrom().failure(ApiErrors.conflict("passkeys.last"));
+            }
+            if (user.getRole() != Role.ADMIN) {
+                return Uni.createFrom().voidItem();
+            }
+            return this.appUserRepository.countOtherAdminsWithPasskey(user.getId())
+                    .invoke(admins -> {
+                        if (admins == 0) {
+                            throw ApiErrors.conflict("users.lastAdmin");
+                        }
+                    })
+                    .replaceWithVoid();
+        });
+    }
+
+    private Uni<AppUser> findUser(final UUID userId) {
+        if (userId == null) {
+            // the admin token is nobody with devices
+            return Uni.createFrom().failure(new NotFoundException());
+        }
+        return this.appUserRepository.findById(userId).onItem().ifNull().failWith(NotFoundException::new);
+    }
+
+    private static PasskeyDto toDto(final WebAuthnCredential credential) {
+        final String kind = PasskeyKinds.of(credential.getAaguid());
+        return new PasskeyDto(credential.getCredentialId(), kind, credential.getDateCreated(), credential.getLastUsedAt());
+    }
+}

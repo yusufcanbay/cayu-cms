@@ -97,7 +97,9 @@ Geprüft wird nur auf Knopfdruck, nichts wird gespeichert, und die KI gibt nur H
   oder aktualisieren müsste.
 - **Die Verwaltung ist getrennt** und auf Wunsch nur aus dem eigenen Netz erreichbar.
 - **Anmeldung mit Passkey** statt Passwort – nichts zu erraten, nichts abzufischen. Rollen für Admins und
-  Redakteurinnen bzw. Redakteure.
+  Redakteurinnen bzw. Redakteure. Jede Person sieht ihre Geräte und kann ein verlorenes selbst sperren.
+- **Wichtige Änderungen nur mit Bestätigung:** Wer Personen einlädt, den Export herunterlädt oder ändert, wohin
+  Formulare gehen, bestätigt noch einmal mit dem Passkey. Wer nur kurz an einem offenen Rechner sitzt, kann das nicht.
 - **Keine Erweiterungen von Dritten** im Kern – die häufigste Ursache für Sicherheitslücken bei anderen Systemen.
 - **Hochgeladene Dateien** werden geprüft und neu erzeugt; ausführbare Dateien sind nicht möglich.
 

@@ -20,6 +20,8 @@ import java.util.UUID;
 public class RoleAugmentor implements SecurityIdentityAugmentor {
 
     public static final String NAME_ATTRIBUTE = "cayu.name";
+    /** Set for people signed in with a passkey (not for the admin token or tests) — see PasskeyConfirmation. */
+    public static final String PASSKEY_ATTRIBUTE = "cayu.passkey";
 
     @Inject
     AppUserRepository appUserRepository;
@@ -38,6 +40,7 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
                 .map(user -> user == null ? identity : QuarkusSecurityIdentity.builder(identity)
                         .addRole(user.getRole().name())
                         .addAttribute(NAME_ATTRIBUTE, user.getName())
+                        .addAttribute(PASSKEY_ATTRIBUTE, Boolean.TRUE)
                         .build());
     }
 }

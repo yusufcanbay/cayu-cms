@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.boundary;
 
+import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.form.control.FormBlockedService;
 import de.cayu.cms.core.form.control.FormDeliveryService;
@@ -70,7 +71,9 @@ public class FormAdminResource {
         return this.formService.findById(id);
     }
 
+    /** A new form sets where its answers go → confirmation; changing it later only when the recipient changes. */
     @POST
+    @Confirmed
     public Uni<Response> create(@NotNull @Valid final FormSaveDto dto) {
         return this.formService.create(dto).map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
@@ -96,6 +99,7 @@ public class FormAdminResource {
     }
 
     @PUT
+    @Confirmed
     @Path("/{id}/delivery")
     public Uni<FormDeliveryDto> saveDelivery(@PathParam("id") final UUID id, @NotNull @Valid final FormDeliveryDto dto) {
         return this.formDeliveryService.save(id, dto);
@@ -103,6 +107,7 @@ public class FormAdminResource {
 
     /** A new key for the signature of the webhook. */
     @POST
+    @Confirmed
     @Path("/{id}/delivery/secret")
     @Consumes(MediaType.WILDCARD)
     public Uni<FormDeliveryDto> newSecret(@PathParam("id") final UUID id) {
@@ -125,12 +130,14 @@ public class FormAdminResource {
     }
 
     @POST
+    @Confirmed
     @Path("/{id}/targets")
     public Uni<Response> createTarget(@PathParam("id") final UUID id, @NotNull @Valid final FormTargetDto dto) {
         return this.formTargetService.create(id, dto).map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
 
     @PUT
+    @Confirmed
     @Path("/{id}/targets/{targetId}")
     public Uni<FormTargetDto> updateTarget(@PathParam("id") final UUID id, @PathParam("targetId") final UUID targetId,
                                            @NotNull @Valid final FormTargetDto dto) {
@@ -144,6 +151,7 @@ public class FormAdminResource {
     }
 
     @POST
+    @Confirmed
     @Path("/{id}/targets/{targetId}/secret")
     @Consumes(MediaType.WILDCARD)
     public Uni<FormTargetDto> newTargetSecret(@PathParam("id") final UUID id, @PathParam("targetId") final UUID targetId) {

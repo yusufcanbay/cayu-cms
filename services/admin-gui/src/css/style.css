@@ -2559,3 +2559,30 @@ cayu-sidebar {
     cursor: not-allowed;
 }
 
+
+/* fold-out help where passkeys are set up (invitation, "my sign-in") */
+.cayu-help {
+    border: var(--pf-border);
+    border-radius: var(--md-sys-shape-corner-medium);
+    padding: var(--pf-space-2) var(--pf-space-4);
+}
+
+.cayu-help__summary {
+    cursor: pointer;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-primary);
+    padding: var(--pf-space-2) 0;
+}
+
+.cayu-help__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    margin: var(--pf-space-2) 0;
+    padding-left: var(--pf-space-5);
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.cayu-devices-dialog {
+    max-width: 640px;
+}

@@ -1,0 +1,63 @@
+# So richten Sie Ihre Anmeldung bei CaYu ein
+
+CaYu hat kein Passwort. Sie melden sich mit einem Passkey an. Das ist ein Schlüssel, der auf Ihrem Gerät liegt und
+nur zusammen mit Ihrem Fingerabdruck, Ihrem Gesicht oder Ihrer Geräte-PIN funktioniert. Niemand kann ihn erraten,
+und auf einer falschen Internetseite funktioniert er nicht.
+
+## Der erste Schritt
+
+Sie bekommen von der Admin-Person Ihrer Einrichtung einen Einladungslink. Er gilt 7 Tage und nur einmal.
+
+1. Öffnen Sie den Link auf dem Gerät, mit dem Sie arbeiten wollen.
+2. Klicken Sie auf „Passkey einrichten“.
+3. Bestätigen Sie mit Fingerabdruck, Gesicht oder PIN.
+
+Danach sind Sie angemeldet. Beim nächsten Mal klicken Sie auf „Mit Passkey anmelden“.
+
+## Mein Rechner hat keinen Fingerabdruck
+
+Das ist kein Problem. Es gibt drei Wege.
+
+Windows-PIN: Jeder Rechner mit Windows 10 oder 11 kann das. Windows fragt beim Einrichten nach einer PIN, falls noch
+keine da ist. Die PIN gilt nur auf diesem einen Rechner. Wer sie kennt, aber nicht an Ihrem Rechner sitzt, kann
+damit nichts anfangen.
+
+Mit dem Handy: Wählen Sie beim Einrichten „anderes Gerät“ oder „Handy“. Der Browser zeigt einen QR-Code. Scannen Sie
+ihn mit der Kamera Ihres Handys und bestätigen Sie dort. Der Passkey liegt dann auf dem Handy. Der Rechner braucht
+dafür Bluetooth. Fast alle Laptops haben das, manche ältere Büro-PCs nicht.
+
+Sicherheitsschlüssel: Das ist ein kleiner USB-Stick, zum Beispiel ein YubiKey (etwa 25 bis 60 Euro). Sie stecken ihn
+ein und bestätigen mit seiner PIN. Gut für Rechner ohne Bluetooth.
+
+## Am gemeinsamen Rechner, zum Beispiel im Sekretariat
+
+Legen Sie den Passkey nicht auf dem gemeinsamen Rechner an, sondern auf Ihrem Handy oder einem Sicherheitsschlüssel.
+So kann sich niemand anderes an diesem Rechner als Sie anmelden.
+
+## Ein zweites Gerät einrichten
+
+Wir empfehlen zwei Geräte, zum Beispiel Laptop und Handy. Geht eines verloren, kommen Sie trotzdem hinein.
+
+1. Klicken Sie oben rechts auf Ihren Namen und dann auf „Meine Anmeldung“.
+2. Klicken Sie auf „Gerät hinzufügen“.
+3. CaYu fragt einmal nach Ihrem bisherigen Passkey. Danach fragt der Browser, wo der neue Passkey liegen soll.
+
+## Ein Gerät ist verloren
+
+Gehen Sie auf „Meine Anmeldung“ und entfernen Sie das verlorene Gerät. Mit dem Passkey darauf kommt dann niemand mehr
+hinein. Ihr letztes Gerät können Sie nicht entfernen, sonst kämen Sie selbst nicht mehr hinein.
+
+Haben Sie kein anderes Gerät mehr? Dann bitten Sie Ihre Admin-Person. Sie kann unter „Benutzer“ das verlorene Gerät
+entfernen und Ihnen einen neuen Einladungslink schicken.
+
+Ist die einzige Admin-Person ausgesperrt, hilft die Person, die den Server betreut. Sie kann auf dem Server einen
+Notfall-Link erzeugen (`scripts/docker.sh recovery "Name"`).
+
+## Warum CaYu manchmal noch einmal nach dem Passkey fragt
+
+Bei wenigen, besonders wichtigen Änderungen fragt CaYu noch einmal nach Ihrem Passkey, auch wenn Sie schon angemeldet
+sind. Das sind: Personen einladen oder entfernen, Rollen ändern, Geräte hinzufügen oder entfernen, den Export der
+ganzen Website, den Mail-Server, den Zugang zur KI-Prüfung und wohin die Antworten eines Formulars gehen.
+
+So kann niemand diese Dinge ändern, der nur kurz an Ihrem offenen Rechner sitzt. Nach der Bestätigung fragt CaYu 15
+Minuten lang nicht mehr. Seiten bearbeiten und veröffentlichen geht immer ohne diese Frage.

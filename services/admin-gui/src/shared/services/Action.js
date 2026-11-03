@@ -3,10 +3,29 @@ import axios from '../../libs/axios.min.js';
 // Same origin: the admin is served by core (or through Caddy) next to /api/admin
 const api = axios.create({ headers: { 'Content-Type': 'application/json' } });
 
+// Asks for the passkey once more (set by AdminRoot); resolves true when confirmed
+let confirmHandler = null;
+let pendingConfirmation = null;
+
+/** Who answers "this action needs the passkey once more" — the admin's confirmation dialog. */
+export const setConfirmHandler = (handler) => { confirmHandler = handler; };
+
+/** One dialog for requests refused at the same time; all of them are sent again after it. */
+function askForConfirmation() {
+    pendingConfirmation ??= Promise.resolve(confirmHandler()).finally(() => { pendingConfirmation = null; });
+    return pendingConfirmation;
+}
+
 // 401 = not (or no longer) signed in → AdminRoot shows the login
-api.interceptors.response.use((res) => res, (err) => {
+// 403 auth.confirmRequired = a protected action → passkey once more, then the same request again
+api.interceptors.response.use((res) => res, async (err) => {
     if (err.response?.status === 401 && !err.config?.url?.startsWith('/api/auth/')) {
         window.dispatchEvent(new Event('cayu-unauthorized'));
+    }
+    if (err.response?.status === 403 && errorCode(err) === 'auth.confirmRequired' && confirmHandler && !err.config.cayuConfirmed) {
+        if (await askForConfirmation()) {
+            return api.request({ ...err.config, cayuConfirmed: true });
+        }
     }
     return Promise.reject(err);
 });

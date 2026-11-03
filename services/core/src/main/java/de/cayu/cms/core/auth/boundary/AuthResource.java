@@ -2,7 +2,9 @@ package de.cayu.cms.core.auth.boundary;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
+import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
 import de.cayu.cms.core.auth.control.SetupCode;
 import de.cayu.cms.core.auth.control.UserIds;
@@ -18,6 +20,7 @@ import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.webauthn.WebAuthnSecurity;
 import io.smallrye.mutiny.Uni;
+import io.vertx.core.http.Cookie;
 import io.vertx.core.json.DecodeException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
@@ -37,6 +40,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Signing in with passkeys. Login itself is the WebAuthn extension's endpoint ({@code /q/webauthn/login});
@@ -66,6 +70,12 @@ public class AuthResource {
 
     @Inject
     SecurityIdentity identity;
+
+    @Inject
+    PasskeyConfirmation confirmation;
+
+    @Inject
+    CayuWebAuthnUserProvider userProvider;
 
     @GET
     @Path("/status")
@@ -147,10 +157,56 @@ public class AuthResource {
                 this.identity.getAttribute(RoleAugmentor.NAME_ATTRIBUTE), role);
     }
 
+    /** Whether a dangerous action would ask for the passkey right now (the admin asks before a plain download). */
+    @GET
+    @Path("/confirm")
+    @Authenticated
+    public Map<String, Boolean> confirmStatus(final RoutingContext context) {
+        final Cookie cookie = context.request().getCookie(PasskeyConfirmation.COOKIE);
+        final String token = cookie == null ? null : cookie.getValue();
+        return Map.of("confirmed", this.confirmation.isConfirmed(this.identity, token));
+    }
+
+    /**
+     * Confirming with the passkey once more (body = JSON of webauthn.js loginClientSteps()); holds for 15 minutes in
+     * this browser. Only a passkey of the signed-in person counts.
+     */
+    @POST
+    @Path("/confirm")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Response> confirm(final String body, final RoutingContext context) {
+        final UUID me = UserIds.parse(this.identity.getPrincipal().getName());
+        if (me == null) {
+            throw new NotFoundException();
+        }
+        final JsonObject assertion;
+        try {
+            assertion = new JsonObject(body);
+        } catch (final DecodeException | NullPointerException _) {
+            throw ApiErrors.badRequest("auth.confirmFailed");
+        }
+        return this.webAuthnSecurity.login(assertion, context)
+                .onFailure().transform(failure -> {
+                    Log.infof("passkey confirmation refused: %s", failure.getMessage());
+                    return ApiErrors.badRequest("auth.confirmFailed");
+                })
+                .call(record -> {
+                    if (!me.equals(UserIds.parse(record.getUsername()))) {
+                        Log.warnf("passkey confirmation with a passkey of someone else: user %s", me);
+                        return Uni.createFrom().failure(ApiErrors.badRequest("auth.confirmOtherPerson"));
+                    }
+                    return this.userProvider.update(record.getCredentialID(), record.getCounter());
+                })
+                .invoke(_ -> this.confirmation.confirm(me, context))
+                .map(_ -> Response.noContent().build());
+    }
+
     @POST
     @Path("/logout")
     @PermitAll
     public Response logout(final RoutingContext context) {
+        this.confirmation.forget(context);
         this.webAuthnSecurity.logout(context);
         return Response.noContent().build();
     }
