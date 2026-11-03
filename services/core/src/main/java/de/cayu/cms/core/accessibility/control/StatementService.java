@@ -66,9 +66,6 @@ public class StatementService {
     private static final String GERMAN = "de";
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN);
-    /** Rules that are requirements of the BITV (EN 301 549); capitals and easy language are advice, no barriers. */
-    private static final List<String> BARRIER_RULES = List.of("altMeaningless", "linkVague", "linkAddress", "linkSameText",
-            "linkPdf", "boldParagraph", "headingJump", "videoWithoutCaptions");
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -172,19 +169,19 @@ public class StatementService {
     }
 
     private List<BarrierDto> barriersOf(final List<PageHintsDto> pages) {
-        final Map<String, Set<String>> pagesByRule = new LinkedHashMap<>();
+        final Map<AccessibilityRule, Set<String>> pagesByRule = new LinkedHashMap<>();
         for (final PageHintsDto page : pages) {
             for (final AccessibilityHint hint : page.hints()) {
                 pagesByRule.computeIfAbsent(hint.rule(), _ -> new LinkedHashSet<>()).add(page.title());
             }
         }
         final List<BarrierDto> barriers = new ArrayList<>();
-        for (final String rule : BARRIER_RULES) {
+        for (final AccessibilityRule rule : AccessibilityRule.values()) {
             final Set<String> affected = pagesByRule.get(rule);
-            if (affected != null) {
+            if (rule.inStatement() && affected != null) {
                 final String where = this.texts.text("affected").replace("{pages}", String.join(", ", affected));
-                final String description = this.texts.text("auto/" + rule + "/description") + " " + where;
-                barriers.add(new BarrierDto(this.texts.text("auto/" + rule + "/title"), description, null, null, null));
+                final String description = this.texts.text("auto/" + rule.key() + "/description") + " " + where;
+                barriers.add(new BarrierDto(this.texts.text("auto/" + rule.key() + "/title"), description, null, null, null));
             }
         }
         return barriers;

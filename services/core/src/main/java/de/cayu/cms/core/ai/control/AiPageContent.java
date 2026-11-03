@@ -1,6 +1,8 @@
 package de.cayu.cms.core.ai.control;
 
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.publish.control.EditMarks;
+import de.cayu.cms.core.publish.control.ThemeClasses;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -23,6 +25,10 @@ public final class AiPageContent {
     static final int MAX_IMAGES = 6;
     private static final Set<String> TEXTS = Set.of("p", "li", "blockquote", "figcaption", "dt", "dd", "summary", "td", "th",
             "caption", "label", "legend");
+    /** Selects a block, as the renderer marks it in the editor: "[data-cayu-block]". */
+    private static final String IN_BLOCK = "[" + EditMarks.BLOCK + "]";
+    /** A part of a hero the editor hid — not shown, so not sent to the AI. */
+    private static final String HIDDEN = ThemeClasses.selector(ThemeClasses.HERO_HIDDEN);
     /** The id of a medium in an image address (group 1): "/media/0190f5c4-…-000000000001/foto-480.webp" → the id. */
     private static final Pattern MEDIA = Pattern.compile("/media/([0-9a-f-]{36})/");
 
@@ -46,11 +52,11 @@ public final class AiPageContent {
             return content;
         }
         final Element title = main.selectFirst("h1");
-        if (title != null && title.closest("[data-cayu-block]") == null) {
+        if (title != null && title.closest(IN_BLOCK) == null) {
             content.line("# " + title.text());
         }
-        for (final Element block : main.select("[data-cayu-block]")) {
-            if (block.parent() != null && block.parent().closest("[data-cayu-block]") != null) {
+        for (final Element block : main.select(IN_BLOCK)) {
+            if (block.parent() != null && block.parent().closest(IN_BLOCK) != null) {
                 continue;
             }
             content.block(block);
@@ -71,12 +77,12 @@ public final class AiPageContent {
     }
 
     private void block(final Element block) {
-        final String id = block.attr("data-cayu-block");
+        final String id = block.attr(EditMarks.BLOCK);
         this.blockIds.add(id);
         this.line("");
         this.line("[block " + id + "]");
         for (final Element element : block.getAllElements()) {
-            if (element.closest(".cayu-hero__part--hidden") != null) {
+            if (element.closest(HIDDEN) != null) {
                 continue;
             }
             final String name = element.normalName();

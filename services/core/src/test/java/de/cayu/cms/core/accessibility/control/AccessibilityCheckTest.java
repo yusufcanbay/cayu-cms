@@ -25,7 +25,7 @@ class AccessibilityCheckTest {
                 <img src="d.jpg" alt="Wartezimmer mit hellen Stühlen">
                 <img src="e.jpg" alt="">""");
         assertThat(this.rules(hints)).containsExactly("altMeaningless", "altMeaningless", "altMeaningless");
-        assertThat(hints.getFirst()).isEqualTo(new AccessibilityHint("altMeaningless", "b1", "image", "IMG_2034.JPG", Map.of()));
+        assertThat(hints.getFirst()).isEqualTo(new AccessibilityHint(AccessibilityRule.ALT_MEANINGLESS, "b1", "image", "IMG_2034.JPG", Map.of()));
     }
 
     @Test
@@ -48,7 +48,7 @@ class AccessibilityCheckTest {
         final List<AccessibilityHint> hints = this.check("""
                 <p><a href="/impfen/">Termin</a> <a href="/vorsorge/">Termin</a> <a href="/impfen/">Termin</a></p>
                 <p><a href="/kontakt/">Kontakt</a> <a href="/kontakt/">Kontakt</a></p>""");
-        assertThat(hints).containsExactly(new AccessibilityHint("linkSameText", "b1", null, "Termin", Map.of("count", "2")));
+        assertThat(hints).containsExactly(new AccessibilityHint(AccessibilityRule.LINK_SAME_TEXT, "b1", null, "Termin", Map.of("count", "2")));
     }
 
     @Test
@@ -56,7 +56,7 @@ class AccessibilityCheckTest {
         final String html = "<main><h1>Seite</h1>"
                 + "<div data-cayu-block=\"b1\"><h2>Leistungen</h2><h4>Impfungen</h4><h3>Vorsorge</h3><h4> </h4></div></main>";
         assertThat(AccessibilityCheck.of(html, "de", GERMAN))
-                .containsExactly(new AccessibilityHint("headingJump", "b1", null, "Impfungen", Map.of("from", "2", "to", "4")));
+                .containsExactly(new AccessibilityHint(AccessibilityRule.HEADING_JUMP, "b1", null, "Impfungen", Map.of("from", "2", "to", "4")));
     }
 
     @Test
@@ -66,7 +66,7 @@ class AccessibilityCheckTest {
                 <a class="cayu-button" href="/kontakt/"><span class="cayu-button__label">Kontakt</span></a>
                 <a class="cayu-button" href="#"><span class="cayu-button__label"></span></a>
                 <a class="cayu-hero__part--hidden cayu-button" href="#"><span class="cayu-button__label">Ausgeblendet</span></a>""");
-        assertThat(hints).containsExactly(new AccessibilityHint("buttonWithoutTarget", "b1", "buttonLabel", "Termin anfragen", Map.of()));
+        assertThat(hints).containsExactly(new AccessibilityHint(AccessibilityRule.BUTTON_WITHOUT_TARGET, "b1", "buttonLabel", "Termin anfragen", Map.of()));
     }
 
     @Test
@@ -146,6 +146,6 @@ class AccessibilityCheckTest {
     }
 
     private List<String> rules(final List<AccessibilityHint> hints) {
-        return hints.stream().map(AccessibilityHint::rule).toList();
+        return hints.stream().map(hint -> hint.rule().key()).toList();
     }
 }

@@ -1136,7 +1136,7 @@ public class SiteRenderer {
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
     private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
-        return new RawString("<div class=\"cayu-edit-block\" data-cayu-block=\"" + attr(block.path("id").asText())
+        return new RawString("<div class=\"cayu-edit-block\" " + EditMarks.BLOCK + "=\"" + attr(block.path("id").asText())
                 + "\" data-cayu-type=\"" + attr(block.path("type").asText()) + "\""
                 + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
     }

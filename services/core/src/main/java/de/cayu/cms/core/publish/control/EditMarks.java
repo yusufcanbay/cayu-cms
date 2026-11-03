@@ -11,6 +11,13 @@ import io.quarkus.qute.TemplateData;
 @TemplateData
 public final class EditMarks {
 
+    /** Start of every mark: {@code data-cayu-field}, {@code data-cayu-link} … */
+    private static final String PREFIX = "data-cayu-";
+    /** The attribute around a block in the editor, its id as value (written by SiteRenderer). */
+    public static final String BLOCK = PREFIX + "block";
+    /** The attribute of an editable element, the name of its field as value ({@code text}, {@code items[2].title}). */
+    public static final String FIELD = PREFIX + "field";
+
     public static final EditMarks OFF = new EditMarks(false);
     public static final EditMarks ON = new EditMarks(true);
     private static final RawString NONE = new RawString("");
@@ -26,7 +33,7 @@ public final class EditMarks {
     }
 
     public RawString field(final String name) {
-        return this.mark("field", name);
+        return this.attribute(FIELD, name);
     }
 
     /**
@@ -145,10 +152,15 @@ public final class EditMarks {
 
     /** {@code data-cayu-<name>="<value>"} in the editor, nothing on the website. */
     private RawString mark(final String name, final Object value) {
+        return this.attribute(PREFIX + name, value);
+    }
+
+    /** {@code <attribute>="<value>"} in the editor, nothing on the website. */
+    private RawString attribute(final String attribute, final Object value) {
         if (!this.active) {
             return NONE;
         }
         final String escaped = SiteRenderer.attr(String.valueOf(value));
-        return new RawString(" data-cayu-" + name + "=\"" + escaped + "\"");
+        return new RawString(" " + attribute + "=\"" + escaped + "\"");
     }
 }

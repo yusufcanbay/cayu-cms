@@ -1,6 +1,8 @@
 package de.cayu.cms.core.accessibility.control;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.publish.control.EditMarks;
+import de.cayu.cms.core.publish.control.ThemeClasses;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -57,7 +59,11 @@ public final class AccessibilityCheck {
     private static final List<String> TEXT_TAGS = List.of("p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
             "dt", "dd", "summary");
     private static final String TEXTS = String.join(", ", TEXT_TAGS);
-    private static final String TEXTS_IN_BLOCKS = String.join(", ", TEXT_TAGS.stream().map(tag -> "[data-cayu-block] " + tag).toList());
+    /** Selects a block, as the renderer marks it in the editor: "[data-cayu-block]". */
+    private static final String BLOCK = "[" + EditMarks.BLOCK + "]";
+    private static final String TEXTS_IN_BLOCKS = String.join(", ", TEXT_TAGS.stream().map(tag -> BLOCK + " " + tag).toList());
+    /** The text of a hero with its photo behind it. */
+    private static final String COVER_LEAD = ThemeClasses.selector(ThemeClasses.HERO_COVER) + " " + ThemeClasses.selector(ThemeClasses.HERO_LEAD);
     /** Leichte Sprache: short sentences, short words (long ones split with a hyphen or a middle dot). */
     static final int EASY_SENTENCE_WORDS = 15;
     static final int EASY_WORD_LETTERS = 20;
@@ -108,16 +114,16 @@ public final class AccessibilityCheck {
 
     /** An image description that is a file name or just "Bild". */
     private void images(final Element main) {
-        for (final Element image : main.select("[data-cayu-block] img[alt]")) {
+        for (final Element image : main.select(BLOCK + " img[alt]")) {
             final String alt = image.attr("alt").strip();
             final String word = WordKind.EMPTY_ALTS.normalize(alt);
             if (alt.isEmpty()) {
                 continue;
             }
             if (this.words.emptyAlts().contains(word)) {
-                this.add("altMeaningless", image, alt, Map.of("word", word));
+                this.add(AccessibilityRule.ALT_MEANINGLESS, image, alt, Map.of("word", word));
             } else if (FILE_NAME.matcher(alt).matches() || CAMERA_NAME.matcher(alt).matches()) {
-                this.add("altMeaningless", image, alt, Map.of());
+                this.add(AccessibilityRule.ALT_MEANINGLESS, image, alt, Map.of());
             }
         }
     }
@@ -126,7 +132,7 @@ public final class AccessibilityCheck {
     private void links(final Element main) {
         final Map<String, Set<String>> targets = new HashMap<>();
         final Map<String, Element> first = new LinkedHashMap<>();
-        for (final Element link : main.select("[data-cayu-block] a[href]")) {
+        for (final Element link : main.select(BLOCK + " a[href]")) {
             final String name = this.nameOf(link);
             final String key = WordKind.VAGUE_LINKS.normalize(name);
             final String href = link.attr("href").strip();
@@ -135,12 +141,12 @@ public final class AccessibilityCheck {
                 continue;
             }
             if (this.words.vagueLinks().contains(key)) {
-                this.add("linkVague", link, name, Map.of("word", key));
+                this.add(AccessibilityRule.LINK_VAGUE, link, name, Map.of("word", key));
             } else if (ADDRESS.matcher(name).matches()) {
-                this.add("linkAddress", link, name, Map.of());
+                this.add(AccessibilityRule.LINK_ADDRESS, link, name, Map.of());
             }
             if (path.endsWith(".pdf")) {
-                this.add("linkPdf", link, name, Map.of());
+                this.add(AccessibilityRule.LINK_PDF, link, name, Map.of());
             }
             targets.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(href);
             first.putIfAbsent(key, link);
@@ -150,7 +156,7 @@ public final class AccessibilityCheck {
             final int count = targets.get(key).size();
             if (count > 1 && !this.words.vagueLinks().contains(key)) {
                 final String name = this.nameOf(link);
-                this.add("linkSameText", link, name, Map.of("count", String.valueOf(count)));
+                this.add(AccessibilityRule.LINK_SAME_TEXT, link, name, Map.of("count", String.valueOf(count)));
             }
         });
     }
@@ -187,16 +193,16 @@ public final class AccessibilityCheck {
             final int level = heading.normalName().charAt(1) - '0';
             if (level > previous + 1) {
                 final Map<String, String> levels = Map.of("from", String.valueOf(previous), "to", String.valueOf(level));
-                this.add("headingJump", heading, heading.text(), levels);
+                this.add(AccessibilityRule.HEADING_JUMP, heading, heading.text(), levels);
             }
             previous = level;
         }
     }
 
     private void videos(final Element main) {
-        for (final Element video : main.select("[data-cayu-block] video")) {
+        for (final Element video : main.select(BLOCK + " video")) {
             if (video.select("track[kind=captions], track[kind=subtitles]").isEmpty()) {
-                this.add("videoWithoutCaptions", video, "", Map.of());
+                this.add(AccessibilityRule.VIDEO_WITHOUT_CAPTIONS, video, "", Map.of());
             }
         }
     }
@@ -215,10 +221,10 @@ public final class AccessibilityCheck {
                 continue;
             }
             if (this.isShouted(text)) {
-                this.add("capitals", element, text, Map.of());
+                this.add(AccessibilityRule.CAPITALS, element, text, Map.of());
             }
             if (this.isBoldHeading(element, text)) {
-                this.add("boldParagraph", element, text, Map.of());
+                this.add(AccessibilityRule.BOLD_PARAGRAPH, element, text, Map.of());
             }
             if (easy) {
                 this.easyLanguage(element, text);
@@ -245,7 +251,7 @@ public final class AccessibilityCheck {
 
     /** A short paragraph of formatted text that is bold as a whole and ends without a full stop. */
     private boolean isBoldHeading(final Element element, final String text) {
-        if (!"p".equals(element.normalName()) || element.closest(".cayu-text") == null || text.length() > BOLD_HEADING_LENGTH
+        if (!"p".equals(element.normalName()) || element.closest(ThemeClasses.selector(ThemeClasses.TEXT)) == null || text.length() > BOLD_HEADING_LENGTH
                 || text.endsWith(".") || element.children().size() != 1) {
             return false;
         }
@@ -258,13 +264,13 @@ public final class AccessibilityCheck {
             final String[] words = WORD_SPLIT.split(sentence.strip());
             if (words.length > EASY_SENTENCE_WORDS) {
                 final Map<String, String> counts = Map.of("words", String.valueOf(words.length), "max", String.valueOf(EASY_SENTENCE_WORDS));
-                this.add("easySentenceLong", element, sentence, counts);
+                this.add(AccessibilityRule.EASY_SENTENCE_LONG, element, sentence, counts);
             }
             for (final String word : words) {
                 final String letters = NOT_A_LETTER_OR_SPLIT.matcher(word).replaceAll("");
                 final boolean split = letters.contains("-") || letters.contains("·");
                 if (!split && letters.length() > EASY_WORD_LETTERS) {
-                    this.add("easyWordLong", element, letters, Map.of("max", String.valueOf(EASY_WORD_LETTERS)));
+                    this.add(AccessibilityRule.EASY_WORD_LONG, element, letters, Map.of("max", String.valueOf(EASY_WORD_LETTERS)));
                 }
             }
         }
@@ -275,36 +281,36 @@ public final class AccessibilityCheck {
      * without a word.
      */
     private void buttons(final Element main) {
-        for (final Element button : main.select("a.cayu-button[href=#]")) {
-            final Element label = button.selectFirst(".cayu-button__label");
+        for (final Element button : main.select("a" + ThemeClasses.selector(ThemeClasses.BUTTON) + "[href=#]")) {
+            final Element label = button.selectFirst(ThemeClasses.selector(ThemeClasses.BUTTON_LABEL));
             final String text = label == null ? "" : label.text().strip();
-            if (!text.isEmpty() && !button.hasClass("cayu-hero__part--hidden")) {
-                this.add("buttonWithoutTarget", label, text, Map.of());
+            if (!text.isEmpty() && !button.hasClass(ThemeClasses.HERO_HIDDEN)) {
+                this.add(AccessibilityRule.BUTTON_WITHOUT_TARGET, label, text, Map.of());
             }
         }
     }
 
     /** Much text on a photo is hard to read — the image behind it shows through, the lines are long. */
     private void heroText(final Element main) {
-        for (final Element lead : main.select(".cayu-hero--cover .cayu-hero__lead")) {
+        for (final Element lead : main.select(COVER_LEAD)) {
             final String text = lead.text().strip();
-            if (text.length() > HERO_TEXT_LENGTH && !lead.hasClass("cayu-hero__part--hidden")) {
-                this.add("heroTextLong", lead, text, Map.of("max", String.valueOf(HERO_TEXT_LENGTH)));
+            if (text.length() > HERO_TEXT_LENGTH && !lead.hasClass(ThemeClasses.HERO_HIDDEN)) {
+                this.add(AccessibilityRule.HERO_TEXT_LONG, lead, text, Map.of("max", String.valueOf(HERO_TEXT_LENGTH)));
             }
         }
     }
 
     /** One hint per rule, block and text — the same link twice in one block is told once. */
-    private void add(final String rule, final Element element, final String text, final Map<String, String> values) {
-        final Element block = element.closest("[data-cayu-block]");
+    private void add(final AccessibilityRule rule, final Element element, final String text, final Map<String, String> values) {
+        final Element block = element.closest(BLOCK);
         if (block == null) {
             return;
         }
-        final String blockId = block.attr("data-cayu-block");
-        final Element field = element.closest("[data-cayu-field]");
+        final String blockId = block.attr(EditMarks.BLOCK);
+        final Element field = element.closest("[" + EditMarks.FIELD + "]");
         final String shown = text.length() > SHOWN_LENGTH ? text.substring(0, SHOWN_LENGTH - 1).strip() + "…" : text;
         if (this.seen.add(rule + "\n" + blockId + "\n" + shown)) {
-            final String fieldName = field == null ? null : field.attr("data-cayu-field");
+            final String fieldName = field == null ? null : field.attr(EditMarks.FIELD);
             final AccessibilityHint hint = new AccessibilityHint(rule, blockId, fieldName, shown, values);
             this.hints.add(Map.entry(this.places.getOrDefault(element, 0), hint));
         }
