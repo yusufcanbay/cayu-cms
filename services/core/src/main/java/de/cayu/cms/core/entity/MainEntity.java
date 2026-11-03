@@ -1,4 +1,4 @@
-package de.cayu.cms.core.common;
+package de.cayu.cms.core.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;

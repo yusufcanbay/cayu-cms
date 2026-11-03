@@ -1,7 +1,7 @@
 package de.cayu.cms.core.form.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.common.UuidEntity;
+import de.cayu.cms.core.entity.UuidEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

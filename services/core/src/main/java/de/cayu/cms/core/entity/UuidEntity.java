@@ -1,4 +1,4 @@
-package de.cayu.cms.core.common;
+package de.cayu.cms.core.entity;
 
 import com.github.f4b6a3.uuid.UuidCreator;
 import jakarta.persistence.Id;
