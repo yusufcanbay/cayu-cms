@@ -8,10 +8,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.publish.control.ThemeRegistry;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.publish.control.ThemeRegistry;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
@@ -45,7 +45,9 @@ public class SiteSettingsService {
     /** The page in German Sign Language (§ 4 BITV 2.0), linked in the header of every page. */
     public static final String SIGN_LANGUAGE = "signLanguage";
     public static final String DESIGN = "design";
-    private static final String FALLBACK_LANGUAGE = "de";
+    private static final String FALLBACK_LANGUAGE = Languages.GERMAN;
+    /** A colour that is no {@code #rrggbb}, or palettes not made from it. */
+    private static final String INVALID_COLOR = "design.invalidColor";
     private static final String FALLBACK_NAME = "CaYu CMS";
 
     @Inject
@@ -100,16 +102,16 @@ public class SiteSettingsService {
             throw ApiErrors.badRequest("settings.easyLanguageNotSupported");
         }
         final ObjectNode value = this.objectMapper.createObjectNode();
-        value.put("name", dto.name().strip());
-        value.put("defaultLanguage", dto.defaultLanguage());
-        value.set("languages", this.objectMapper.valueToTree(languages));
-        value.set("easyLanguages", this.objectMapper.valueToTree(easy));
+        value.put(SiteJson.NAME, dto.name().strip());
+        value.put(SiteJson.DEFAULT_LANGUAGE, dto.defaultLanguage());
+        value.set(SiteJson.LANGUAGES, this.objectMapper.valueToTree(languages));
+        value.set(SiteJson.EASY_LANGUAGES, this.objectMapper.valueToTree(easy));
         // the footer text is typed in the footer — a save without it (the settings page) keeps the one there is
         final Uni<SiteSetting> saved = this.siteSettingRepository.findById(SITE).flatMap(existing -> {
             final JsonNode footerText = dto.footerText() != null ? this.footerText(dto.footerText())
-                    : existing != null ? existing.getValue().get("footerText") : null;
+                    : existing != null ? existing.getValue().get(SiteJson.FOOTER_TEXT) : null;
             if (footerText != null) {
-                value.set("footerText", footerText);
+                value.set(SiteJson.FOOTER_TEXT, footerText);
             }
             return this.save(SITE, value);
         });
@@ -152,13 +154,13 @@ public class SiteSettingsService {
         // an accent colour needs the palettes the admin computed with it, like an own colour
         final boolean custom = CustomPalette.KEY.equals(given.color());
         if (custom && given.customColor() == null) {
-            throw ApiErrors.badRequest("design.invalidColor");
+            throw ApiErrors.badRequest(INVALID_COLOR);
         }
         // "customPalettes": null comes as a JSON null — no palettes, like a missing field
         final boolean hasPalettes = given.customPalettes() != null && !given.customPalettes().isNull();
         final JsonNode palettes = hasPalettes ? CustomPalette.validate(given.customPalettes()) : null;
         if ((custom || given.accentColor() != null) && palettes == null) {
-            throw ApiErrors.badRequest("design.invalidColor");
+            throw ApiErrors.badRequest(INVALID_COLOR);
         }
         final String customColor = given.customColor() == null ? null : given.customColor().toLowerCase();
         final String accentColor = given.accentColor() == null ? null : given.accentColor().toLowerCase();
@@ -185,14 +187,14 @@ public class SiteSettingsService {
             return fallback;
         }
         final String color = this.choice(value, "color", null, fallback.color());
-        final String customColor = CustomPalette.isColor(value.path("customColor").asText(null)) ? value.get("customColor").asText() : null;
-        final JsonNode customPalettes = CustomPalette.isValid(value.get("customPalettes")) ? value.get("customPalettes") : null;
+        final String customColor = CustomPalette.isColor(value.path(SiteJson.CUSTOM_COLOR).asText(null)) ? value.get(SiteJson.CUSTOM_COLOR).asText() : null;
+        final JsonNode customPalettes = CustomPalette.isValid(value.get(SiteJson.CUSTOM_PALETTES)) ? value.get(SiteJson.CUSTOM_PALETTES) : null;
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
-        final String accentColor = customPalettes != null && CustomPalette.isColor(value.path("accentColor").asText(null))
-                ? value.get("accentColor").asText() : null;
+        final String accentColor = customPalettes != null && CustomPalette.isColor(value.path(SiteJson.ACCENT_COLOR).asText(null))
+                ? value.get(SiteJson.ACCENT_COLOR).asText() : null;
         UUID logoId;
         try {
-            logoId = value.hasNonNull("logoId") ? UUID.fromString(value.get("logoId").asText()) : null;
+            logoId = value.hasNonNull(SiteJson.LOGO_ID) ? UUID.fromString(value.get(SiteJson.LOGO_ID).asText()) : null;
         } catch (final IllegalArgumentException _) {
             logoId = null;
         }
@@ -203,13 +205,13 @@ public class SiteSettingsService {
                 this.choice(value, "font", "^(roboto|system|atkinson|nunito|inter|source|elegant|barlow)$", fallback.font()),
                 this.choice(value, "nav", "^(top|centered|side|hamburger)$", fallback.nav()),
                 logoId,
-                value.has("showName") ? value.get("showName").asBoolean(true) : fallback.showName(),
-                this.themeRegistry.exists(this.choice(value, "theme", null, fallback.theme()))
-                        ? this.choice(value, "theme", null, fallback.theme()) : fallback.theme(),
+                value.has(SiteJson.SHOW_NAME) ? value.get(SiteJson.SHOW_NAME).asBoolean(true) : fallback.showName(),
+                this.themeRegistry.exists(this.choice(value, SiteJson.THEME, null, fallback.theme()))
+                        ? this.choice(value, SiteJson.THEME, null, fallback.theme()) : fallback.theme(),
                 customColor, customPalettes,
                 this.choice(value, "background", "^(tinted|white|colored)$", fallback.background()), accentColor,
                 this.choice(value, "portraits", "^(theme|round|rounded|square)$", fallback.portraits()),
-                value.path("stickyHeader").asBoolean(fallback.stickyHeader()),
+                value.path(SiteJson.STICKY_HEADER).asBoolean(fallback.stickyHeader()),
                 this.choice(value, "footer", "^(simple|columns)$", fallback.footer()));
     }
 
@@ -257,7 +259,7 @@ public class SiteSettingsService {
                         .replaceWithVoid();
         final ObjectNode value = this.objectMapper.createObjectNode();
         if (dto.pageId() != null) {
-            value.put("pageId", dto.pageId().toString());
+            value.put(SiteJson.PAGE_ID, dto.pageId().toString());
         }
         return check
                 .flatMap(ignored -> this.save(HOME_PAGE, value))
@@ -267,11 +269,11 @@ public class SiteSettingsService {
 
     public SiteLanguages toLanguages(final SiteSetting site) {
         final JsonNode value = site != null ? site.getValue() : null;
-        final String defaultLanguage = this.language(value != null ? value.get("defaultLanguage") : null, FALLBACK_LANGUAGE);
+        final String defaultLanguage = this.language(value != null ? value.get(SiteJson.DEFAULT_LANGUAGE) : null, FALLBACK_LANGUAGE);
         final Set<String> languages = new LinkedHashSet<>();
         languages.add(defaultLanguage);
-        languages.addAll(this.languageList(value != null ? value.get("languages") : null));
-        final Set<String> easy = new LinkedHashSet<>(this.languageList(value != null ? value.get("easyLanguages") : null));
+        languages.addAll(this.languageList(value != null ? value.get(SiteJson.LANGUAGES) : null));
+        final Set<String> easy = new LinkedHashSet<>(this.languageList(value != null ? value.get(SiteJson.EASY_LANGUAGES) : null));
         easy.retainAll(languages);
         return new SiteLanguages(defaultLanguage, List.copyOf(languages), Set.copyOf(easy));
     }
@@ -288,16 +290,16 @@ public class SiteSettingsService {
                     setting.setValue(value);
                     return this.siteSettingRepository.persist(setting);
                 })
-                .call(_ -> this.auditService.record(AuditAction.UPDATED, "SiteSetting", key));
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, SiteSetting.AUDIT_TYPE, key));
     }
 
     private SiteSettingsDto toSiteDto(final SiteSetting setting) {
         final SiteLanguages languages = this.toLanguages(setting);
         final JsonNode value = setting != null ? setting.getValue() : null;
-        final String name = value != null && value.hasNonNull("name") ? value.get("name").asText() : FALLBACK_NAME;
+        final String name = value != null && value.hasNonNull(SiteJson.NAME) ? value.get(SiteJson.NAME).asText() : FALLBACK_NAME;
         final Map<String, String> footerText = new LinkedHashMap<>();
         if (value != null) {
-            value.path("footerText").properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asText()));
+            value.path(SiteJson.FOOTER_TEXT).properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asText()));
         }
         return new SiteSettingsDto(name, languages.defaultLanguage(), languages.languages(),
                 languages.languages().stream().filter(languages.easyLanguages()::contains).toList(), footerText);
@@ -315,11 +317,11 @@ public class SiteSettingsService {
     }
 
     private UUID homePageId(final SiteSetting setting) {
-        if (setting == null || !setting.getValue().hasNonNull("pageId")) {
+        if (setting == null || !setting.getValue().hasNonNull(SiteJson.PAGE_ID)) {
             return null;
         }
         try {
-            return UUID.fromString(setting.getValue().get("pageId").asText());
+            return UUID.fromString(setting.getValue().get(SiteJson.PAGE_ID).asText());
         } catch (final IllegalArgumentException _) {
             return null;
         }

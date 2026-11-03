@@ -128,7 +128,7 @@ public class AiSettingsService {
                     setting.setValue(value);
                     final Uni<SiteSetting> saved = existing != null ? Uni.createFrom().item(setting)
                             : this.siteSettingRepository.persist(setting);
-                    return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, "SiteSetting", KEY));
+                    return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, SiteSetting.AUDIT_TYPE, KEY));
                 })
                 .invoke(_ -> Log.infof("ai check saved: %s, provider %s, model %s, photos %s",
                         given.enabled() ? "on" : "off", given.provider(), model, given.images()))

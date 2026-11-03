@@ -11,8 +11,11 @@ import java.util.UUID;
 @ApplicationScoped
 public class WebAuthnCredentialRepository implements PanacheRepositoryBase<WebAuthnCredential, String> {
 
+    /** The passkeys of one person. */
+    private static final String OF_USER = "user.id";
+
     public Uni<List<WebAuthnCredential>> findByUser(final UUID userId) {
-        return this.find("user.id", userId).list();
+        return this.find(OF_USER, userId).list();
     }
 
     /** The passkey with its person — for signing in. */
@@ -26,7 +29,7 @@ public class WebAuthnCredentialRepository implements PanacheRepositoryBase<WebAu
     }
 
     public Uni<Long> countByUser(final UUID userId) {
-        return this.count("user.id", userId);
+        return this.count(OF_USER, userId);
     }
 
     /** This passkey, only if it belongs to this person (with the person). */

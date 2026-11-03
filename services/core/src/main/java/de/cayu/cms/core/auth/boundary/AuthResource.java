@@ -49,6 +49,9 @@ import java.util.UUID;
 @Produces(MediaType.APPLICATION_JSON)
 public class AuthResource {
 
+    /** The passkey could not be confirmed again. */
+    private static final String CONFIRM_FAILED = "auth.confirmFailed";
+
     @Inject
     UserService userService;
 
@@ -186,12 +189,12 @@ public class AuthResource {
         try {
             assertion = new JsonObject(body);
         } catch (final DecodeException | NullPointerException _) {
-            throw ApiErrors.badRequest("auth.confirmFailed");
+            throw ApiErrors.badRequest(CONFIRM_FAILED);
         }
         return this.webAuthnSecurity.login(assertion, context)
                 .onFailure().transform(failure -> {
                     Log.infof("passkey confirmation refused: %s", failure.getMessage());
-                    return ApiErrors.badRequest("auth.confirmFailed");
+                    return ApiErrors.badRequest(CONFIRM_FAILED);
                 })
                 .call(record -> {
                     if (!me.equals(UserIds.parse(record.getUsername()))) {

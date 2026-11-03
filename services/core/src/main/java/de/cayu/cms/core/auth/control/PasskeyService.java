@@ -33,6 +33,10 @@ import java.util.UUID;
 @ApplicationScoped
 public class PasskeyService {
 
+    /** The passkey the browser sent is not valid; the invitation is unknown, used or too old. */
+    private static final String INVALID_PASSKEY = "auth.invalidPasskey";
+    private static final String INVITE_INVALID = "auth.inviteInvalid";
+
     private static final String AUDIT_TYPE = "Passkey";
 
     @Inject
@@ -70,7 +74,7 @@ public class PasskeyService {
                 .flatMap(_ -> this.webAuthnSecurity.register(userId.toString(), credential, context))
                 .onFailure(failure -> !(failure instanceof NotFoundException)).transform(failure -> {
                     Log.infof("passkey registration refused: %s", failure.getMessage());
-                    return ApiErrors.badRequest("auth.invalidPasskey");
+                    return ApiErrors.badRequest(INVALID_PASSKEY);
                 })
                 .flatMap(this::store);
     }
@@ -82,11 +86,11 @@ public class PasskeyService {
     public Uni<AppUser> addWithInvite(final String token, final JsonObject credential, final RoutingContext context) {
         final Uni<Invite> invite = this.inviteService.findUsable(token);
         return invite
-                .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
+                .onItem().ifNull().failWith(() -> ApiErrors.badRequest(INVITE_INVALID))
                 .flatMap(found -> this.webAuthnSecurity.register(found.getUser().getId().toString(), credential, context))
                 .onFailure(failure -> !(failure instanceof BadRequestException)).transform(failure -> {
                     Log.infof("passkey registration refused: %s", failure.getMessage());
-                    return ApiErrors.badRequest("auth.invalidPasskey");
+                    return ApiErrors.badRequest(INVALID_PASSKEY);
                 })
                 .flatMap(record -> this.redeem(token, record));
     }
@@ -96,7 +100,7 @@ public class PasskeyService {
     Uni<AppUser> redeem(final String token, final WebAuthnCredentialRecord record) {
         final Uni<Invite> invite = this.inviteService.findUsable(token);
         return invite
-                .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
+                .onItem().ifNull().failWith(() -> ApiErrors.badRequest(INVITE_INVALID))
                 .call(usable -> this.credentialRepository.persist(WebAuthnCredential.of(record, usable.getUser())))
                 .invoke(Invite::markUsed)
                 .call(usable -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, usable.getUser().getId(), usable.getUser().getName()))

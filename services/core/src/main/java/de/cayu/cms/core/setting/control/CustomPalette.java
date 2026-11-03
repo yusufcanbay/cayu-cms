@@ -30,6 +30,10 @@ public final class CustomPalette {
     /** Own colours saved before "brand" existed have only these two — still fine, "brand" then shows "calm". */
     private static final List<String> REQUIRED = List.of("calm", "vivid");
     private static final String HIGH = "High";
+    /** The colours of the page itself, in CSS. */
+    private static final String ROOT = ":root";
+    /** A colour that is no {@code #rrggbb}, or palettes not made from it. */
+    private static final String INVALID_COLOR = "design.invalidColor";
     /** A colour as #rrggbb (see TextRules.HEX_COLOR). */
     private static final Pattern HEX = Pattern.compile(TextRules.HEX_COLOR);
     private static final Check CHECK = load();
@@ -51,7 +55,7 @@ public final class CustomPalette {
     /** Both variants, checked and normalised (lower-case, only the known roles) — or a bad request. */
     public static ObjectNode validate(final JsonNode palettes) {
         if (palettes == null || !palettes.isObject()) {
-            throw ApiErrors.badRequest("design.invalidColor");
+            throw ApiErrors.badRequest(INVALID_COLOR);
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         for (final String variant : VARIANTS) {
@@ -88,7 +92,7 @@ public final class CustomPalette {
             for (final String role : CHECK.surfaceRoles()) {
                 final String value = surfaces.path(role).asText(null);
                 if (!isColor(value)) {
-                    throw ApiErrors.badRequest("design.invalidColor");
+                    throw ApiErrors.badRequest(INVALID_COLOR);
                 }
                 normalized.put(role, value.toLowerCase());
                 merged.put(role, value.toLowerCase());
@@ -104,7 +108,7 @@ public final class CustomPalette {
         for (final String role : CHECK.roles()) {
             final String value = colors == null ? null : colors.path(role).asText(null);
             if (!isColor(value)) {
-                throw ApiErrors.badRequest("design.invalidColor");
+                throw ApiErrors.badRequest(INVALID_COLOR);
             }
             normalized.put(role, value.toLowerCase());
         }
@@ -139,12 +143,12 @@ public final class CustomPalette {
         final ObjectNode checked = validate(palettes);
         final String key = checked.has(variant) ? variant : VARIANTS.getFirst();
         final StringBuilder css = new StringBuilder("/* Own colour of the website, Material 3, WCAG AA checked. */\n");
-        appendBlock(css, ":root", checked.get(key), CHECK.roles(), "");
+        appendBlock(css, ROOT, checked.get(key), CHECK.roles(), "");
         appendBackgrounds(css, checked, key, "");
         final JsonNode high = checked.get(key + HIGH);
         if (high != null) {
             css.append("\n@media (prefers-contrast: more) {\n");
-            appendBlock(css, ":root", high, CHECK.roles(), "    ");
+            appendBlock(css, ROOT, high, CHECK.roles(), "    ");
             appendBackgrounds(css, checked, key + HIGH, "    ");
             css.append("}\n");
         }

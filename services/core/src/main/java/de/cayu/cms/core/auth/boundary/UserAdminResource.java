@@ -37,6 +37,9 @@ import java.util.UUID;
 @RolesAllowed(Role.ADMIN_NAME)
 public class UserAdminResource {
 
+    /** The code of an invitation in the answer (the admin passes the link on). */
+    private static final String INVITE_TOKEN = "inviteToken";
+
     @Inject
     UserService userService;
 
@@ -60,7 +63,7 @@ public class UserAdminResource {
     public Uni<Response> create(@NotNull @Valid final UserCreateDto dto) {
         return this.userService.create(dto, this.me())
                 .map(invited -> Response.status(Response.Status.CREATED)
-                        .entity(Map.of("user", invited.user(), "inviteToken", invited.inviteToken())).build());
+                        .entity(Map.of("user", invited.user(), INVITE_TOKEN, invited.inviteToken())).build());
     }
 
     @POST
@@ -68,7 +71,7 @@ public class UserAdminResource {
     @Path("/{id}/invite")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, String>> invite(@PathParam("id") final UUID id) {
-        return this.userService.invite(id).map(token -> Map.of("inviteToken", token));
+        return this.userService.invite(id).map(token -> Map.of(INVITE_TOKEN, token));
     }
 
     @PUT

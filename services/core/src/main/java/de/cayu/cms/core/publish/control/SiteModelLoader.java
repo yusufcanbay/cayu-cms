@@ -212,14 +212,9 @@ public class SiteModelLoader {
         }
         final Map<String, MediaFile> mediaFiles = new LinkedHashMap<>();
         for (final Media medium : media) {
-            final List<Integer> widths = new ArrayList<>();
-            if (medium.getVariants() != null) {
-                medium.getVariants().path("sizes").forEach(variant -> widths.add(variant.path("width").asInt()));
-            }
+            final List<Integer> widths = medium.variantWidths();
             mediaFiles.put(medium.getId().toString(), new MediaFile(medium.getId().toString(), medium.getFileName(),
-                    medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths,
-                    medium.getVariants() != null && medium.getVariants().path("webp").asBoolean(false),
-                    medium.getAltTexts()));
+                    medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths, medium.hasWebp(), medium.getAltTexts()));
         }
         final String name = this.text(site, "name");
         return new SiteModel(sequence, this.siteSettingsService.toDesign(settings.design()).theme(), name != null ? name : FALLBACK_NAME,

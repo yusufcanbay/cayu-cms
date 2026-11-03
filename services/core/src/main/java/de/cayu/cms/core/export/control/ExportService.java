@@ -48,6 +48,10 @@ import java.util.zip.ZipOutputStream;
 public class ExportService {
 
     static final int FORMAT_VERSION = 1;
+    /** Names in content.json that pages, forms, templates and media share (the format: see the README below). */
+    private static final String ID = "id";
+    private static final String NAME = "name";
+    private static final String CONTENT = "content";
 
     private static final String README = """
             Export aus CaYu CMS
@@ -131,7 +135,7 @@ public class ExportService {
                 for (final Media medium : data.media()) {
                     final Optional<Path> stored = this.mediaStorage.file(medium.getId(), null);
                     if (stored.isPresent()) {
-                        zip.putNextEntry(new ZipEntry("media/" + medium.getId() + "/" + medium.getFileName()));
+                        zip.putNextEntry(new ZipEntry(this.fileOf(medium)));
                         Files.copy(stored.get(), zip);
                         zip.closeEntry();
                     } else {
@@ -159,7 +163,7 @@ public class ExportService {
         final ArrayNode pages = root.putArray("pages");
         for (final Page page : data.pages()) {
             final ObjectNode node = pages.addObject();
-            node.put("id", page.getId().toString());
+            node.put(ID, page.getId().toString());
             node.put("type", page.getType().name());
             node.put("status", page.getStatus().name());
             node.put("postDate", page.getPostDate() == null ? null : page.getPostDate().toString());
@@ -171,7 +175,7 @@ public class ExportService {
                     .put("description", translation.getDescription())
                     .put("publishedTitle", translation.getPublishedTitle())
                     .put("publishedDescription", translation.getPublishedDescription()));
-            node.set("content", page.getContent());
+            node.set(CONTENT, page.getContent());
             node.set("publishedContent", page.getPublishedContent());
         }
         final ArrayNode menus = root.putArray("menuItems");
@@ -185,25 +189,30 @@ public class ExportService {
                 .set("labels", item.getLabels()));
         final ArrayNode forms = root.putArray("forms");
         data.forms().forEach(form -> forms.addObject()
-                .put("id", form.getId().toString())
-                .put("name", form.getName())
+                .put(ID, form.getId().toString())
+                .put(NAME, form.getName())
                 .put("recipientEmail", form.getRecipientEmail())
                 // where the answers go — without the key of the signature, which belongs to this installation
                 .put("webhookUrl", form.getWebhookUrl())
                 .set("definition", form.getDefinition()));
         final ArrayNode templates = root.putArray("pageTemplates");
         data.templates().forEach(template -> templates.addObject()
-                .put("id", template.getId().toString())
-                .put("name", template.getName())
-                .set("content", template.getContent()));
+                .put(ID, template.getId().toString())
+                .put(NAME, template.getName())
+                .set(CONTENT, template.getContent()));
         final ArrayNode media = root.putArray("media");
         data.media().forEach(medium -> media.addObject()
-                .put("id", medium.getId().toString())
-                .put("file", "media/" + medium.getId() + "/" + medium.getFileName())
+                .put(ID, medium.getId().toString())
+                .put("file", this.fileOf(medium))
                 .put("mimeType", medium.getMimeType())
                 .put("width", medium.getWidth())
                 .put("height", medium.getHeight())
                 .set("altTexts", medium.getAltTexts()));
         return root;
+    }
+
+    /** Where a medium lies in the ZIP: "media/<id>/<file name>". */
+    private String fileOf(final Media medium) {
+        return "media/" + medium.getId() + "/" + medium.getFileName();
     }
 }

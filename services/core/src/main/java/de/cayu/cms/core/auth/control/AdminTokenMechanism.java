@@ -29,6 +29,9 @@ import java.util.Set;
 @Priority(2000)
 public class AdminTokenMechanism implements HttpAuthenticationMechanism {
 
+    /** How the admin token comes: "Authorization: Bearer <token>". */
+    private static final String BEARER = "Bearer ";
+
     public static final String PRINCIPAL = "admin-token";
     private static final int MIN_LENGTH = 32;
 
@@ -45,10 +48,10 @@ public class AdminTokenMechanism implements HttpAuthenticationMechanism {
     @Override
     public Uni<SecurityIdentity> authenticate(final RoutingContext context, final IdentityProviderManager identityProviderManager) {
         final String header = context.request().getHeader("Authorization");
-        if (this.token == null || header == null || !header.startsWith("Bearer ")) {
+        if (this.token == null || header == null || !header.startsWith(BEARER)) {
             return Uni.createFrom().nullItem();
         }
-        final byte[] given = header.substring("Bearer ".length()).strip().getBytes(StandardCharsets.UTF_8);
+        final byte[] given = header.substring(BEARER.length()).strip().getBytes(StandardCharsets.UTF_8);
         // constant time: the comparison must not reveal how many characters were right
         if (!MessageDigest.isEqual(this.token, given)) {
             return Uni.createFrom().failure(new AuthenticationFailedException("invalid admin token"));

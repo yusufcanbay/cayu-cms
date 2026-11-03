@@ -26,6 +26,9 @@ import java.util.Optional;
 @ApplicationScoped
 public class SecretBox {
 
+    /** AES in GCM mode: encrypted and protected against changes. */
+    private static final String CIPHER = "AES/GCM/NoPadding";
+
     private static final String PREFIX = "v1:";
     private static final int NONCE_LENGTH = 12;
     private static final int TAG_BITS = 128;
@@ -43,7 +46,7 @@ public class SecretBox {
         try {
             final byte[] nonce = new byte[NONCE_LENGTH];
             RANDOM.nextBytes(nonce);
-            final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            final Cipher cipher = Cipher.getInstance(CIPHER);
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
             final byte[] sealed = cipher.doFinal(secret.getBytes(StandardCharsets.UTF_8));
             final byte[] joined = ByteBuffer.allocate(nonce.length + sealed.length).put(nonce).put(sealed).array();
@@ -61,7 +64,7 @@ public class SecretBox {
         }
         try {
             final byte[] joined = Base64.getDecoder().decode(sealed.substring(PREFIX.length()));
-            final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            final Cipher cipher = Cipher.getInstance(CIPHER);
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, joined, 0, NONCE_LENGTH));
             final byte[] secret = cipher.doFinal(joined, NONCE_LENGTH, joined.length - NONCE_LENGTH);
             return new String(secret, StandardCharsets.UTF_8);

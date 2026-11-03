@@ -22,6 +22,9 @@ import java.util.UUID;
 @ApplicationScoped
 public class SessionService {
 
+    /** Signing in did not work — the same answer whatever the reason, so nobody learns which passkeys exist. */
+    private static final String SIGN_IN_FAILED = "auth.signInFailed";
+
     @Inject
     WebAuthnSecurity webAuthnSecurity;
 
@@ -40,7 +43,7 @@ public class SessionService {
         return checked
                 .onFailure().transform(failure -> {
                     Log.infof("sign-in refused: %s", failure.getMessage());
-                    return ApiErrors.badRequest("auth.signInFailed");
+                    return ApiErrors.badRequest(SIGN_IN_FAILED);
                 })
                 .call(record -> this.userProvider.update(record.getCredentialID(), record.getCounter()))
                 .flatMap(record -> this.start(UserIds.parse(record.getUsername()), context));
@@ -50,7 +53,7 @@ public class SessionService {
     private Uni<Void> start(final UUID userId, final RoutingContext context) {
         final Uni<AppUser> user = this.userService.findForSession(userId);
         return user
-                .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.signInFailed"))
+                .onItem().ifNull().failWith(() -> ApiErrors.badRequest(SIGN_IN_FAILED))
                 .invoke(found -> this.keep(found.getId(), found.getSessionGeneration(), context))
                 .replaceWithVoid();
     }

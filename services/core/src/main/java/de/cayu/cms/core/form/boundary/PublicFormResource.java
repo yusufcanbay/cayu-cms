@@ -1,9 +1,10 @@
 package de.cayu.cms.core.form.boundary;
 
-import de.cayu.cms.core.form.control.FormSubmissionService;
 import de.cayu.cms.core.form.control.FormSubmissionService.Outcome;
+import de.cayu.cms.core.form.control.FormSubmissionService;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -31,9 +32,6 @@ import java.util.UUID;
 @PermitAll
 public class PublicFormResource {
 
-    /** The name of the website in its setting. */
-    private static final String SITE_NAME = "name";
-
     static final int MAX_BODY = 64 * 1024;
 
     @Inject
@@ -52,7 +50,7 @@ public class PublicFormResource {
         return setting
                 .flatMap(site -> {
                     final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
-                    final String name = site != null && site.getValue().hasNonNull(SITE_NAME) ? site.getValue().get(SITE_NAME).asText() : "";
+                    final String name = site != null && site.getValue().hasNonNull(SiteJson.NAME) ? site.getValue().get(SiteJson.NAME).asText() : "";
                     final String requested = params.getFirst(FormSubmissionService.VIEW);
                     final String view = requested != null && languages.allows(requested) ? requested : languages.defaultLanguage();
                     final Uni<Outcome> outcome = length != null && length > MAX_BODY

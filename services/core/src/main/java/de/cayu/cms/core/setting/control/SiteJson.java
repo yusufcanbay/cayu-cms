@@ -1,0 +1,34 @@
+package de.cayu.cms.core.setting.control;
+
+/**
+ * The names in the settings of a website, written once — what SiteSettingsService stores and the renderer, the
+ * templates, the export and the forms read.
+ */
+public final class SiteJson {
+
+    /** Setting "site": the name of the website. */
+    public static final String NAME = "name";
+    /** Setting "site": the language of the website's main address, the languages it has, those with Leichte Sprache. */
+    public static final String DEFAULT_LANGUAGE = "defaultLanguage";
+    public static final String LANGUAGES = "languages";
+    public static final String EASY_LANGUAGES = "easyLanguages";
+    /** Setting "site": the text in the footer, per view. */
+    public static final String FOOTER_TEXT = "footerText";
+
+    /** Setting "design": an own colour {@code #rrggbb}, the palettes made from it and their accent colour. */
+    public static final String CUSTOM_COLOR = "customColor";
+    public static final String CUSTOM_PALETTES = "customPalettes";
+    public static final String ACCENT_COLOR = "accentColor";
+    /** Setting "design": the logo (a medium) and whether the name is shown beside it. */
+    public static final String LOGO_ID = "logoId";
+    public static final String SHOW_NAME = "showName";
+    /** Setting "design": the style (theme) and whether the header stays on top when scrolling. */
+    public static final String THEME = "theme";
+    public static final String STICKY_HEADER = "stickyHeader";
+
+    /** Settings "homePage" and "signLanguage": the page they point to. */
+    public static final String PAGE_ID = "pageId";
+
+    private SiteJson() {
+    }
+}

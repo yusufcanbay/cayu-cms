@@ -44,6 +44,13 @@ import java.util.regex.Pattern;
  */
 public final class MediaProcessor {
 
+    /** The file is bigger than allowed for its kind; the file is no image, video or subtitles CaYu can read. */
+    private static final String TOO_LARGE = "media.tooLarge";
+    private static final String UNREADABLE = "media.unreadable";
+    /** Image format for pictures with see-through parts (ending and ImageIO name); the others become JPEG. */
+    private static final String PNG = "png";
+    /** WebM: the ending of a video, and the word its header names its kind with (EBML DocType). */
+    private static final String WEBM = "webm";
     public static final long MAX_BYTES = 50L * 1024 * 1024;
     public static final long MAX_VIDEO_BYTES = 100L * 1024 * 1024;
     public static final long MAX_CAPTIONS_BYTES = 512L * 1024;
@@ -114,20 +121,20 @@ public final class MediaProcessor {
             final Kind kind = size == 0 ? null : detect(head);
             if (kind == Kind.MP4 || kind == Kind.WEBM) {
                 if (size > MAX_VIDEO_BYTES) {
-                    throw ApiErrors.badRequest("media.tooLarge");
+                    throw ApiErrors.badRequest(TOO_LARGE);
                 }
                 return kind == Kind.MP4
                         ? new Prepared("video/mp4", "mp4", null, null, null, List.of(), List.of(), upload)
-                        : new Prepared("video/webm", "webm", null, null, null, List.of(), List.of(), upload);
+                        : new Prepared("video/" + WEBM, WEBM, null, null, null, List.of(), List.of(), upload);
             }
             if (kind == Kind.VTT) {
                 if (size > MAX_CAPTIONS_BYTES) {
-                    throw ApiErrors.badRequest("media.tooLarge");
+                    throw ApiErrors.badRequest(TOO_LARGE);
                 }
                 return captions(Files.readAllBytes(upload));
             }
             if (size > MAX_BYTES) {
-                throw ApiErrors.badRequest("media.tooLarge");
+                throw ApiErrors.badRequest(TOO_LARGE);
             }
             return prepare(Files.readAllBytes(upload));
         } catch (final IOException exception) {
@@ -144,18 +151,18 @@ public final class MediaProcessor {
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(upload)).toString();
         } catch (final CharacterCodingException _) {
-            throw ApiErrors.badRequest("media.unreadable");
+            throw ApiErrors.badRequest(UNREADABLE);
         }
         final String clean = text.startsWith("\uFEFF") ? text.substring(1) : text;
         if (CONTROL.matcher(clean).find()) {
-            throw ApiErrors.badRequest("media.unreadable");
+            throw ApiErrors.badRequest(UNREADABLE);
         }
         return new Prepared("text/vtt", "vtt", null, null, clean.getBytes(StandardCharsets.UTF_8), List.of());
     }
 
     public static Prepared prepare(final byte[] upload) {
         if (upload.length == 0 || upload.length > MAX_BYTES) {
-            throw ApiErrors.badRequest("media.tooLarge");
+            throw ApiErrors.badRequest(TOO_LARGE);
         }
         final Kind kind = detect(upload);
         if (kind == null || kind == Kind.MP4 || kind == Kind.WEBM) {
@@ -166,14 +173,14 @@ public final class MediaProcessor {
         }
         if (kind == Kind.VTT) {
             if (upload.length > MAX_CAPTIONS_BYTES) {
-                throw ApiErrors.badRequest("media.tooLarge");
+                throw ApiErrors.badRequest(TOO_LARGE);
             }
             return captions(upload);
         }
         try {
             final BufferedImage image = limited(upright(decode(upload), kind == Kind.JPEG ? exifOrientation(upload) : 1));
             final boolean alpha = image.getColorModel().hasAlpha();
-            final String format = alpha ? "png" : "jpg";
+            final String format = alpha ? PNG : "jpg";
             final List<Variant> variants = new ArrayList<>();
             final List<BufferedImage> forWebp = new ArrayList<>();
             for (final int width : WIDTHS) {
@@ -189,7 +196,7 @@ public final class MediaProcessor {
             return new Prepared(alpha ? "image/png" : "image/jpeg", format, image.getWidth(), image.getHeight(),
                     encode(image, alpha), variants, webp(forWebp, alpha), null);
         } catch (final IOException _) {
-            throw ApiErrors.badRequest("media.unreadable");
+            throw ApiErrors.badRequest(UNREADABLE);
         }
     }
 
@@ -212,7 +219,7 @@ public final class MediaProcessor {
             return Kind.MP4;
         }
         if (startsWith(bytes, 0, 0x1A, 0x45, 0xDF, 0xA3)
-                && new String(bytes, 0, Math.min(bytes.length, HEAD_BYTES), StandardCharsets.ISO_8859_1).contains("webm")) {
+                && new String(bytes, 0, Math.min(bytes.length, HEAD_BYTES), StandardCharsets.ISO_8859_1).contains(WEBM)) {
             return Kind.WEBM;
         }
         final int bom = startsWith(bytes, 0, 0xEF, 0xBB, 0xBF) ? 3 : 0;
@@ -376,7 +383,7 @@ public final class MediaProcessor {
     static byte[] encode(final BufferedImage image, final boolean alpha) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             if (alpha) {
-                ImageIO.write(image, "png", out);
+                ImageIO.write(image, PNG, out);
                 return out.toByteArray();
             }
             final BufferedImage rgb = toRgb(image);

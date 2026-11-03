@@ -26,7 +26,6 @@ import jakarta.ws.rs.NotFoundException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -206,19 +205,16 @@ public class MediaService {
      */
     private JsonNode variantsJson(final MediaProcessor.Prepared prepared) {
         final ObjectNode variants = this.objectMapper.createObjectNode();
-        final ArrayNode sizes = variants.putArray("sizes");
+        final ArrayNode sizes = variants.putArray(Media.SIZES);
         prepared.variants().forEach(variant -> sizes.addObject()
-                .put("width", variant.width())
-                .put("height", variant.height()));
-        variants.put("webp", !prepared.webp().isEmpty());
+                .put(Media.WIDTH, variant.width())
+                .put(Media.HEIGHT, variant.height()));
+        variants.put(Media.WEBP, !prepared.webp().isEmpty());
         return variants;
     }
 
     private MediaDto toDto(final Media media) {
-        final List<Integer> variants = new ArrayList<>();
-        if (media.getVariants() != null) {
-            media.getVariants().path("sizes").forEach(variant -> variants.add(variant.path("width").asInt()));
-        }
+        final List<Integer> variants = media.variantWidths();
         final Map<String, String> altTexts = new LinkedHashMap<>();
         if (media.getAltTexts() != null) {
             media.getAltTexts().properties().forEach(entry -> altTexts.put(entry.getKey(), entry.getValue().asText()));

@@ -111,7 +111,7 @@ public class SiteLaunch {
     @WithTransaction
     Uni<Void> launched() {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
-        return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, "SiteSetting", KEY));
+        return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, SiteSetting.AUDIT_TYPE, KEY));
     }
 
     /**
