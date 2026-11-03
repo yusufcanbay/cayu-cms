@@ -22,6 +22,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
@@ -39,6 +40,22 @@ public class AiService {
     private static final long MAX_TOKENS = 16_000;
     /** Services known to keep to JSON when asked (JSON mode) — small models otherwise break it now and then. */
     private static final Set<String> JSON_MODE = Set.of("ollama", "mistral", "openai");
+    /** Names in the requests and answers of the two kinds of AI service (Anthropic Messages, OpenAI chat). */
+    private static final String MODEL = "model";
+    private static final String MESSAGES = "messages";
+    private static final String ROLE = "role";
+    private static final String CONTENT = "content";
+    private static final String TYPE = "type";
+    private static final String TEXT = "text";
+    private static final String SYSTEM = "system";
+    private static final String USER = "user";
+    private static final String IMAGE_URL = "image_url";
+    /** Anthropic: the most tokens of the answer (request), and the reason "it stopped there" (answer). */
+    private static final String MAX_TOKENS_KEY = "max_tokens";
+    private static final String STOP_REASON = "stop_reason";
+    private static final String STOPPED_AT_MAX = "max_tokens";
+    /** The answer was cut off — the page is too long for the model's limit. */
+    private static final String TRUNCATED = "ai.truncated";
 
     @Inject
     Vertx vertx;
@@ -82,30 +99,30 @@ public class AiService {
     /** Messages API: the photos first, then the page; the instruction as system. */
     ObjectNode anthropicBody(final AiSettingsService.Active settings, final AiRequest request) {
         final ObjectNode body = this.objectMapper.createObjectNode()
-                .put("model", settings.model())
-                .put("max_tokens", MAX_TOKENS)
-                .put("system", request.system());
-        final ArrayNode content = body.putArray("messages").addObject().put("role", "user").putArray("content");
+                .put(MODEL, settings.model())
+                .put(MAX_TOKENS_KEY, MAX_TOKENS)
+                .put(SYSTEM, request.system());
+        final ArrayNode content = body.putArray(MESSAGES).addObject().put(ROLE, USER).putArray(CONTENT);
         for (final AiRequest.Photo photo : request.photos()) {
-            content.addObject().put("type", "image").putObject("source")
-                    .put("type", "base64").put("media_type", photo.mediaType()).put("data", photo.base64());
+            content.addObject().put(TYPE, "image").putObject("source")
+                    .put(TYPE, "base64").put("media_type", photo.mediaType()).put("data", photo.base64());
         }
-        content.addObject().put("type", "text").put("text", request.page());
+        content.addObject().put(TYPE, TEXT).put(TEXT, request.page());
         return body;
     }
 
     /** Chat format: system and user message, the photos as data: addresses; JSON mode where the service has it. */
     ObjectNode chatBody(final AiSettingsService.Active settings, final AiRequest request) {
-        final ObjectNode body = this.objectMapper.createObjectNode().put("model", settings.model());
+        final ObjectNode body = this.objectMapper.createObjectNode().put(MODEL, settings.model());
         if (JSON_MODE.contains(settings.provider())) {
-            body.putObject("response_format").put("type", "json_object");
+            body.putObject("response_format").put(TYPE, "json_object");
         }
-        final ArrayNode messages = body.putArray("messages");
-        messages.addObject().put("role", "system").put("content", request.system());
-        final ArrayNode content = messages.addObject().put("role", "user").putArray("content");
-        content.addObject().put("type", "text").put("text", request.page());
+        final ArrayNode messages = body.putArray(MESSAGES);
+        messages.addObject().put(ROLE, SYSTEM).put(CONTENT, request.system());
+        final ArrayNode content = messages.addObject().put(ROLE, USER).putArray(CONTENT);
+        content.addObject().put(TYPE, TEXT).put(TEXT, request.page());
         for (final AiRequest.Photo photo : request.photos()) {
-            content.addObject().put("type", "image_url").putObject("image_url")
+            content.addObject().put(TYPE, IMAGE_URL).putObject(IMAGE_URL)
                     .put("url", "data:" + photo.mediaType() + ";base64," + photo.base64());
         }
         return body;
@@ -130,9 +147,9 @@ public class AiService {
             options.putHeader("Authorization", "Bearer " + key);
         }
         final Uni<HttpClientResponse> response = this.client.request(options)
-                .flatMap(sent -> sent.send(Buffer.buffer(body.toString(), "UTF-8")));
+                .flatMap(sent -> sent.send(Buffer.buffer(body.toString(), StandardCharsets.UTF_8.name())));
         return response
-                .flatMap(answer -> answer.body().map(content -> this.read(answer.statusCode(), content.toString("UTF-8"))))
+                .flatMap(answer -> answer.body().map(content -> this.read(answer.statusCode(), content.toString(StandardCharsets.UTF_8.name()))))
                 .onFailure(error -> !(error instanceof AiFailure)).transform(error -> {
                     Log.debugf("ai service %s: %s", url, error.toString());
                     return new AiFailure("ai.unreachable", null);
@@ -153,16 +170,16 @@ public class AiService {
 
     /** The text blocks of a Messages API answer; a refusal says so instead of giving an empty answer. */
     String anthropicText(final JsonNode answer) {
-        if ("refusal".equals(answer.path("stop_reason").asText())) {
+        if ("refusal".equals(answer.path(STOP_REASON).asText())) {
             throw new AiFailure("ai.refused", null);
         }
-        if ("max_tokens".equals(answer.path("stop_reason").asText())) {
-            throw new AiFailure("ai.truncated", null);
+        if (STOPPED_AT_MAX.equals(answer.path(STOP_REASON).asText())) {
+            throw new AiFailure(TRUNCATED, null);
         }
         final StringBuilder text = new StringBuilder();
-        for (final JsonNode block : answer.path("content")) {
-            if ("text".equals(block.path("type").asText())) {
-                text.append(block.path("text").asText());
+        for (final JsonNode block : answer.path(CONTENT)) {
+            if (TEXT.equals(block.path(TYPE).asText())) {
+                text.append(block.path(TEXT).asText());
             }
         }
         return text.toString();
@@ -172,8 +189,8 @@ public class AiService {
     String chatText(final JsonNode answer) {
         final JsonNode choice = answer.path("choices").path(0);
         if ("length".equals(choice.path("finish_reason").asText())) {
-            throw new AiFailure("ai.truncated", null);
+            throw new AiFailure(TRUNCATED, null);
         }
-        return choice.path("message").path("content").asText("");
+        return choice.path("message").path(CONTENT).asText("");
     }
 }

@@ -34,6 +34,13 @@ public class AiSettingsService {
     public static final String KEY = "ai";
     static final String ANTHROPIC = "anthropic";
     private static final String DEFAULT_PROVIDER = "mistral";
+    /** Names in the setting {@value #KEY}; the key is kept sealed (SecretBox). */
+    private static final String ENABLED = "enabled";
+    private static final String PROVIDER = "provider";
+    private static final String URL = "url";
+    private static final String MODEL = "model";
+    private static final String API_KEY = "apiKey";
+    private static final String IMAGES = "images";
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -77,11 +84,11 @@ public class AiSettingsService {
     public Uni<Optional<Active>> active() {
         return this.siteSettingRepository.findById(KEY).map(setting -> {
             final JsonNode value = setting == null ? null : setting.getValue();
-            if (value == null || !value.path("enabled").asBoolean(false)) {
+            if (value == null || !value.path(ENABLED).asBoolean(false)) {
                 return Optional.empty();
             }
-            return Optional.of(new Active(value.path("provider").asText(), value.path("url").asText(), value.path("model").asText(),
-                    this.secretBox.open(value.path("apiKey").asText(null)), value.path("images").asBoolean(false)));
+            return Optional.of(new Active(value.path(PROVIDER).asText(), value.path(URL).asText(), value.path(MODEL).asText(),
+                    this.secretBox.open(value.path(API_KEY).asText(null)), value.path(IMAGES).asBoolean(false)));
         });
     }
 
@@ -107,14 +114,14 @@ public class AiSettingsService {
         return this.siteSettingRepository.findById(KEY)
                 .flatMap(existing -> {
                     final ObjectNode value = this.objectMapper.createObjectNode()
-                            .put("enabled", given.enabled())
-                            .put("provider", given.provider())
-                            .put("url", url)
-                            .put("model", model)
-                            .put("images", given.images());
+                            .put(ENABLED, given.enabled())
+                            .put(PROVIDER, given.provider())
+                            .put(URL, url)
+                            .put(MODEL, model)
+                            .put(IMAGES, given.images());
                     final String sealed = this.sealedKey(given.apiKey(), existing);
                     if (sealed != null) {
-                        value.put("apiKey", sealed);
+                        value.put(API_KEY, sealed);
                     }
                     final SiteSetting setting = existing != null ? existing : new SiteSetting();
                     setting.setKey(KEY);
@@ -131,7 +138,7 @@ public class AiSettingsService {
     /** null keeps the stored key, "" removes it, anything else is sealed anew. */
     private String sealedKey(final String given, final SiteSetting existing) {
         if (given == null) {
-            return existing == null || existing.getValue() == null ? null : existing.getValue().path("apiKey").asText(null);
+            return existing == null || existing.getValue() == null ? null : existing.getValue().path(API_KEY).asText(null);
         }
         return given.isBlank() ? null : this.secretBox.seal(given.strip());
     }
@@ -141,8 +148,8 @@ public class AiSettingsService {
         if (value == null) {
             return new AiSettingsDto(false, DEFAULT_PROVIDER, null, null, null, false, false);
         }
-        return new AiSettingsDto(value.path("enabled").asBoolean(false), value.path("provider").asText(DEFAULT_PROVIDER),
-                value.path("url").asText(null), value.path("model").asText(null), null, value.hasNonNull("apiKey"),
-                value.path("images").asBoolean(false));
+        return new AiSettingsDto(value.path(ENABLED).asBoolean(false), value.path(PROVIDER).asText(DEFAULT_PROVIDER),
+                value.path(URL).asText(null), value.path(MODEL).asText(null), null, value.hasNonNull(API_KEY),
+                value.path(IMAGES).asBoolean(false));
     }
 }

@@ -19,6 +19,9 @@ import java.util.Map;
  */
 public final class AiPrompt {
 
+    /** The list of hints in the answer of the AI. */
+    private static final String HINTS = "hints";
+
     static final int MAX_HINTS = 15;
     private static final int TEXT_LENGTH = 120;
     private static final int ADVICE_LENGTH = 600;
@@ -55,12 +58,12 @@ public final class AiPrompt {
         } catch (final JsonProcessingException exception) {
             throw new Unreadable("answer is no valid JSON");
         }
-        if (!found.path("hints").isArray()) {
+        if (!found.path(HINTS).isArray()) {
             throw new Unreadable("answer without hints");
         }
         // the same words twice (models do that now and then): one hint saying both
         final Map<String, AiHint> hints = new LinkedHashMap<>();
-        for (final JsonNode hint : found.path("hints")) {
+        for (final JsonNode hint : found.path(HINTS)) {
             final String problem = hint.path("problem").asText("").strip();
             if (problem.isEmpty()) {
                 continue;

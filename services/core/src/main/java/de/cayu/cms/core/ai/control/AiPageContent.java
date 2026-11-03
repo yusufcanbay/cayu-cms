@@ -25,6 +25,7 @@ public final class AiPageContent {
     static final int MAX_IMAGES = 6;
     private static final Set<String> TEXTS = Set.of("p", "li", "blockquote", "figcaption", "dt", "dd", "summary", "td", "th",
             "caption", "label", "legend");
+    private static final String HREF = "href";
     /** Selects a block, as the renderer marks it in the editor: "[data-cayu-block]". */
     private static final String IN_BLOCK = "[" + EditMarks.BLOCK + "]";
     /** A part of a hero the editor hid — not shown, so not sent to the AI. */
@@ -90,8 +91,8 @@ public final class AiPageContent {
                 this.line("#".repeat(name.charAt(1) - '0') + " " + element.text());
             } else if (TEXTS.contains(name) && !this.holdsTexts(element) && !element.text().isBlank()) {
                 this.line(this.marker(element) + element.text());
-            } else if ("a".equals(name) && element.hasAttr("href")) {
-                this.line("[link: \"" + element.text() + "\" -> " + element.attr("href") + "]");
+            } else if ("a".equals(name) && element.hasAttr(HREF)) {
+                this.line("[link: \"" + element.text() + "\" -> " + element.attr(HREF) + "]");
             } else if ("img".equals(name)) {
                 this.image(element);
             }
