@@ -73,8 +73,8 @@ CaYuCms/
 
 - Java 25, Quarkus, Hibernate Reactive + Mutiny
 - Formatierung nach Yusufs IntelliJ-Schema `IntelliJ-Schema`: Zeilen bis 180 Zeichen (auch Javadoc), Imports in
-  Blöcken `java` → `javax`/`jakarta` → `org`/`io` → `de`, je Block eine Leerzeile; bestehende Dateien werden beim
-  nächsten Bearbeiten angepasst, nicht alle auf einmal
+  Blöcken andere (`com` …) + `java` → `javax`/`jakarta` → `org`/`io` → `de` → statische, je Block eine Leerzeile;
+  reine Formatierungs-Commits in `.git-blame-ignore-revs` eintragen
 - `this.` für alle Instanzmethoden/-felder
 - `final` für alle Object-Parameter
 - Immer `if () {}` mit Klammern
