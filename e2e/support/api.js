@@ -85,6 +85,16 @@ export const saveStatement = (statement) => call('PUT', '/api/admin/accessibilit
 
 export const deleteStatement = () => call('DELETE', '/api/admin/accessibility/statement');
 
+export const loadWords = () => call('GET', '/api/admin/accessibility/words');
+
+/** Puts the own words of the checks back as they were (from loadWords). */
+export async function restoreWords(languages) {
+    for (const { language, vagueLinks, emptyAlts } of languages) {
+        await call('PUT', '/api/admin/accessibility/words', { language,
+            vagueLinks: { add: vagueLinks.add, ignore: vagueLinks.ignore }, emptyAlts: { add: emptyAlts.add, ignore: emptyAlts.ignore } });
+    }
+}
+
 export const loadAiSettings = () => call('GET', '/api/admin/accessibility/ai/settings');
 
 export const saveAiSettings = (settings) => call('PUT', '/api/admin/accessibility/ai/settings', settings);

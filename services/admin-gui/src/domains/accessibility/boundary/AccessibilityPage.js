@@ -2,7 +2,8 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
-import { describeHint, hintHref, loadSiteHints } from '../control/AccessibilityControl.js';
+import { errorText } from '../../../shared/utils/errorText.js';
+import { describeHint, hintHref, hintWord, ignoreHintWord, loadSiteHints } from '../control/AccessibilityControl.js';
 import { loadAiStatus } from '../control/AiControl.js';
 import { aiCheckDialog } from './AiCheckDialog.js';
 import { hintList, viewName } from './HintList.js';
@@ -10,6 +11,7 @@ import { isAdmin } from '../../../shared/session.js';
 import './StatementSection.js';
 import './SignLanguageSection.js';
 import './AiSettingsSection.js';
+import './WordsSection.js';
 
 /**
  * Accessibility of the whole website: the pages whose content has hints, each hint with the way to its place in the
@@ -18,7 +20,7 @@ import './AiSettingsSection.js';
 class AccessibilityPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, pages: [], ai: { enabled: false }, error: null };
+        this.state = { loading: true, pages: [], ai: { enabled: false }, message: null, error: null };
     }
 
     connectedCallback() {
@@ -35,6 +37,18 @@ class AccessibilityPage extends BaseElement {
         }
     }
 
+    /** The word is not reported on this website any more: the pages are checked again, the own words shown anew. */
+    async _ignore(hint, view) {
+        try {
+            await ignoreHintWord(hint, view);
+            this._set({ message: get('accessibility.wordIgnored', { word: hintWord(hint) }) });
+            this.querySelector('cayu-accessibility-words')?.reload();
+            await this._load();
+        } catch (err) {
+            this._set({ error: errorText(err) });
+        }
+    }
+
     async _load() {
         this._set({ loading: true, error: null });
         try {
@@ -46,7 +60,7 @@ class AccessibilityPage extends BaseElement {
     }
 
     view() {
-        const { loading, pages, ai, error } = this.state;
+        const { loading, pages, ai, message, error } = this.state;
         const withHints = pages.filter(page => page.hints.length > 0);
         const count = withHints.reduce((sum, page) => sum + page.hints.length, 0);
         const again = html`<button type="button" class="pf-btn pf-btn--tonal" ?disabled="${loading}"
@@ -54,6 +68,7 @@ class AccessibilityPage extends BaseElement {
         return html`
             <div class="pf-page">
                 ${pageHeader(get('accessibility.title'), get('accessibility.subtitle'), again)}
+                <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
                 ${loading ? spinner() : ''}
                 ${!loading && !error && withHints.length === 0 ? html`
@@ -62,7 +77,8 @@ class AccessibilityPage extends BaseElement {
                     <p class="cayu-hints__summary" role="status">${get('accessibility.summary', { pages: withHints.length, hints: count })}</p>
                     ${withHints.map(page => this._page(page))}` : ''}
                 ${ai.enabled && !loading && pages.length ? this._aiPages(pages) : ''}
-                ${isAdmin() ? html`<cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language><cayu-ai-settings></cayu-ai-settings>` : ''}
+                ${isAdmin() ? html`<cayu-accessibility-words @cayu-words-saved="${() => this._load()}"></cayu-accessibility-words>
+                    <cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language><cayu-ai-settings></cayu-ai-settings>` : ''}
             </div>`;
     }
 
@@ -91,7 +107,8 @@ class AccessibilityPage extends BaseElement {
                 <h2 class="pf-section__title" id="${headingId}">${page.title} <span class="cayu-hints__view-tag">${viewName(page.view)}</span></h2>
                 ${hintList(page.hints, hint => html`
                     <a class="pf-btn pf-btn--text cayu-hints__show" href="${hintHref(page.pageId, page.view, hint.blockId)}"
-                        aria-label="${get('accessibility.show')}: ${describeHint(hint).title}">${get('accessibility.show')}</a>`)}
+                        aria-label="${get('accessibility.show')}: ${describeHint(hint).title}">${get('accessibility.show')}</a>`,
+                    hint => this._ignore(hint, page.view))}
             </section>`;
     }
 }

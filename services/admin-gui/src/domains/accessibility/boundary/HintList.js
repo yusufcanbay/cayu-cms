@@ -1,12 +1,13 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { describeHint } from '../control/AccessibilityControl.js';
+import { describeHint, hintWord } from '../control/AccessibilityControl.js';
 
 /**
  * Hints as a list: what, why it matters, what is better — and a way to the place. show(hint) gives the button or link
- * that leads there (the dialog closes and the editor selects the block; the overview opens the editor).
+ * that leads there (the dialog closes and the editor selects the block; the overview opens the editor). With
+ * ignore(hint), a hint about a word of the lists ("hier", "Bild") offers "do not report on this website any more".
  */
-export function hintList(hints, show) {
+export function hintList(hints, show, ignore = null) {
     return html`
         <ul class="cayu-hints">
             ${hints.map((hint) => {
@@ -17,7 +18,13 @@ export function hintList(hints, show) {
                             <p class="cayu-hints__title">${text.title}</p>
                             <p class="cayu-hints__why">${text.why} ${text.better}</p>
                         </div>
-                        ${show(hint)}
+                        <div class="cayu-hints__actions">
+                            ${show(hint)}
+                            ${ignore && hintWord(hint) ? html`
+                                <button type="button" class="pf-btn pf-btn--text cayu-hints__show"
+                                    aria-label="${get('accessibility.ignoreWordLabel', { word: hintWord(hint) })}"
+                                    @click="${() => ignore(hint)}">${get('accessibility.ignoreWord')}</button>` : ''}
+                        </div>
                     </li>`;
             })}
         </ul>`;

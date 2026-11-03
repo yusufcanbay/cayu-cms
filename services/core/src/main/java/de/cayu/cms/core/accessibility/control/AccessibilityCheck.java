@@ -24,24 +24,10 @@ import java.util.regex.Pattern;
  */
 public final class AccessibilityCheck {
 
-    /** Link texts that do not say where they lead, per language (also with "!" or "…" — those are cut off). */
-    private static final Set<String> VAGUE_LINKS = Set.of(
-            "hier", "hier klicken", "klicken sie hier", "bitte hier klicken", "mehr", "mehr dazu", "mehr infos", "weiter",
-            "weiterlesen", "link", "dieser link", "details", "klick", "info",
-            "here", "click here", "more", "read more", "more info", "this link", "continue",
-            "burada", "buraya tıklayın", "daha fazla", "devamını oku",
-            "ici", "cliquez ici", "plus", "en savoir plus", "lire la suite",
-            "aquí", "haga clic aquí", "más", "leer más",
-            "qui", "clicca qui", "di più", "leggi tutto",
-            "tutaj", "kliknij tutaj", "więcej", "czytaj dalej");
-    /** Image descriptions that describe nothing. */
-    private static final Set<String> EMPTY_ALTS = Set.of("bild", "foto", "image", "photo", "picture", "grafik", "abbildung",
-            "unbenannt", "untitled", "img", "pic", "bild 1", "foto 1", "resim", "fotoğraf", "imagen", "immagine", "zdjęcie");
     private static final Pattern FILE_NAME = Pattern.compile("^[\\w .()-]+\\.(jpe?g|png|webp|gif|heic|tiff?)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern CAMERA_NAME = Pattern.compile("^(img|dsc|dscn|dcim|pxl|photo|image|whatsapp image)[-_ ]?\\d[\\w -]*$",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern ADDRESS = Pattern.compile("^(https?://|www\\.)\\S+$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern TRAILING = Pattern.compile("[\\s.:!?…»›→>]+$");
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
     private static final Pattern WORD_SPLIT = Pattern.compile("[\\s/]+");
     private static final List<String> TEXT_TAGS = List.of("p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
@@ -60,18 +46,24 @@ public final class AccessibilityCheck {
     private static final int SHOWN_LENGTH = 60;
 
     private final String view;
+    /** "hier", "Bild" … in the language of the page (CaYu's words and the website's own, see AccessibilityWords). */
+    private final AccessibilityWords.Words words;
     /** Each hint with the place of its element in the page, to give them in the order of the page. */
     private final List<Map.Entry<Integer, AccessibilityHint>> hints = new ArrayList<>();
     private final Set<String> seen = new LinkedHashSet<>();
     private final Map<Element, Integer> places = new IdentityHashMap<>();
 
-    private AccessibilityCheck(final String view) {
+    private AccessibilityCheck(final String view, final AccessibilityWords.Words words) {
         this.view = view;
+        this.words = words;
     }
 
-    /** The hints for one page in one view, in the order of the page. */
-    public static List<AccessibilityHint> of(final String html, final String view) {
-        final AccessibilityCheck check = new AccessibilityCheck(view);
+    /**
+     * The hints for one page in one view, in the order of the page. A hint about a word of the lists carries it as
+     * {@code values.word} — the website can choose not to hear about it any more.
+     */
+    public static List<AccessibilityHint> of(final String html, final String view, final AccessibilityWords.Words words) {
+        final AccessibilityCheck check = new AccessibilityCheck(view, words);
         final Document page = Jsoup.parse(html);
         final Element main = page.selectFirst("main");
         if (main == null) {
@@ -94,9 +86,13 @@ public final class AccessibilityCheck {
     private void images(final Element main) {
         for (final Element image : main.select("[data-cayu-block] img[alt]")) {
             final String alt = image.attr("alt").strip();
-            final String lower = alt.toLowerCase(Locale.ROOT);
-            final boolean says = !EMPTY_ALTS.contains(lower) && !FILE_NAME.matcher(alt).matches() && !CAMERA_NAME.matcher(alt).matches();
-            if (!alt.isEmpty() && !says) {
+            final String word = WordKind.EMPTY_ALTS.normalize(alt);
+            if (alt.isEmpty()) {
+                continue;
+            }
+            if (this.words.emptyAlts().contains(word)) {
+                this.add("altMeaningless", image, alt, Map.of("word", word));
+            } else if (FILE_NAME.matcher(alt).matches() || CAMERA_NAME.matcher(alt).matches()) {
                 this.add("altMeaningless", image, alt, Map.of());
             }
         }
@@ -108,14 +104,14 @@ public final class AccessibilityCheck {
         final Map<String, Element> first = new LinkedHashMap<>();
         for (final Element link : main.select("[data-cayu-block] a[href]")) {
             final String name = this.nameOf(link);
-            final String key = TRAILING.matcher(name.toLowerCase(Locale.ROOT)).replaceAll("");
+            final String key = WordKind.VAGUE_LINKS.normalize(name);
             final String href = link.attr("href").strip();
             final String path = href.toLowerCase(Locale.ROOT).replaceAll("[?#].*$", "");
             if (key.isEmpty()) {
                 continue;
             }
-            if (VAGUE_LINKS.contains(key)) {
-                this.add("linkVague", link, name, Map.of());
+            if (this.words.vagueLinks().contains(key)) {
+                this.add("linkVague", link, name, Map.of("word", key));
             } else if (ADDRESS.matcher(name).matches()) {
                 this.add("linkAddress", link, name, Map.of());
             }
@@ -128,7 +124,7 @@ public final class AccessibilityCheck {
         // a vague text is told already; the same words for different targets are a problem of their own
         first.forEach((key, link) -> {
             final int count = targets.get(key).size();
-            if (count > 1 && !VAGUE_LINKS.contains(key)) {
+            if (count > 1 && !this.words.vagueLinks().contains(key)) {
                 final String name = this.nameOf(link);
                 this.add("linkSameText", link, name, Map.of("count", String.valueOf(count)));
             }

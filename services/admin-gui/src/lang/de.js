@@ -205,6 +205,21 @@ export default {
             advice:        'Eine KI kann sich irren. Entscheiden Sie selbst, was Sie ändern.',
             failed:        'Die KI-Prüfung hat nicht geklappt.',
         },
+        ignoreWord:      'Auf dieser Website nicht mehr melden',
+        ignoreWordLabel: '„{{word}}“ auf dieser Website nicht mehr melden',
+        wordIgnored:     '„{{word}}“ wird auf dieser Website nicht mehr gemeldet. Rückgängig unter „Eigene Wörter“ unten.',
+        words: {
+            title:      'Eigene Wörter',
+            intro:      'CaYu kennt Linktexte, die nicht sagen, wohin sie führen („hier“, „mehr“), und Bildbeschreibungen, die nichts beschreiben („Bild“, „Foto“). Hier ergänzen Sie eigene Wörter – oder nehmen welche heraus, die auf Ihrer Website etwas bedeuten, zum Beispiel einen Tarif „Plus“.',
+            vagueLinks: 'Linktexte ohne Aussage',
+            emptyAlts:  'Bildbeschreibungen ohne Aussage',
+            known:      'Diese Wörter kennt CaYu ({{count}})',
+            add:        'Weitere Wörter',
+            ignore:     'Nicht melden',
+            perLine:    'Ein Wort oder eine Wortgruppe pro Zeile.',
+            save:       'Wörter für {{language}} speichern',
+            saved:      'Die Wörter für {{language}} sind gespeichert.',
+        },
         signLanguage: {
             title:   'Deutsche Gebärdensprache',
             intro:   'Öffentliche Stellen müssen auf der Startseite Informationen in Deutscher Gebärdensprache (DGS) anbieten: worum es auf der Website geht, wie man sich zurechtfindet und was in der Erklärung zur Barrierefreiheit steht (§ 4 BITV 2.0). CaYu legt dafür eine Seite an – das Video machen Gebärdensprachdolmetscherinnen und -dolmetscher.',
@@ -1405,6 +1420,9 @@ export default {
         generic: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
         load:    'Die Seiten konnten nicht geladen werden.',
         invalidInput: 'Bitte prüfen Sie die Eingaben.',
+        accessibility: {
+            wordsLanguage: 'Diese Sprache gibt es auf der Website nicht.',
+        },
         auth: {
             setupInvalid:  'Der Einrichtungs-Code stimmt nicht.',
             inviteInvalid: 'Die Einladung ist abgelaufen oder wurde schon benutzt.',

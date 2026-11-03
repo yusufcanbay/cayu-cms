@@ -1,7 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
-import { describeHint } from '../control/AccessibilityControl.js';
+import { describeHint, hintWord, ignoreHintWord } from '../control/AccessibilityControl.js';
 import { hintList, viewName } from './HintList.js';
 
 /**
@@ -13,10 +13,22 @@ import { hintList, viewName } from './HintList.js';
  * @param ai     the AI check's status — switched on, it is offered before publishing
  */
 export function publishCheckDialog(groups, ai = { enabled: false }) {
-    const count = groups.reduce((sum, group) => sum + group.hints.length, 0);
     const several = groups.length > 1;
-    return openDialog(({ close }) => {
-        const view = () => html`
+    return openDialog(({ close, draw }) => {
+        // "not on this website": the word's hints go from every view of its language at once
+        const ignore = async (hint, view) => {
+            await ignoreHintWord(hint, view);
+            const language = view.split('-')[0];
+            groups.forEach(group => {
+                if (group.view.split('-')[0] === language) {
+                    group.hints = group.hints.filter(other => other.rule !== hint.rule || hintWord(other) !== hintWord(hint));
+                }
+            });
+            draw();
+        };
+        const view = () => {
+            const count = groups.reduce((sum, group) => sum + group.hints.length, 0);
+            return html`
             <div class="pf-dialog-scrim">
                 <div class="pf-dialog cayu-hints-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-hints-title"
                     aria-describedby="cayu-hints-intro">
@@ -28,7 +40,8 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
                         ${hintList(group.hints, hint => html`
                             <button type="button" class="pf-btn pf-btn--text cayu-hints__show"
                                 aria-label="${get('accessibility.show')}: ${describeHint(hint).title}"
-                                @click="${() => close({ view: group.view, hint })}">${get('accessibility.showShort')}</button>`)}`)}
+                                @click="${() => close({ view: group.view, hint })}">${get('accessibility.showShort')}</button>`,
+                            hint => ignore(hint, group.view))}`)}
                     <div class="pf-dialog__actions">
                         <button type="button" class="pf-btn pf-btn--text" @click="${() => close(null)}">${get('accessibility.back')}</button>
                         ${ai.enabled ? html`
@@ -38,6 +51,7 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
                     </div>
                 </div>
             </div>`;
+        };
         // the safe way first: Enter by mistake does not publish
         return { view, focus: '.cayu-hints-dialog .pf-dialog__actions .pf-btn--text' };
     });

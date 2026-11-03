@@ -26,6 +26,23 @@ export function describeHint(hint) {
 }
 
 
+/** The words of the checks per language of the website: [{ language, vagueLinks, emptyAlts }], each { defaults, add, ignore }. */
+export const loadWords = () => apiGet('/api/admin/accessibility/words').then(response => response.data);
+
+/** Saves what the website adds and ignores in one language (admins). */
+export const saveWords = (words) => apiPut('/api/admin/accessibility/words', words).then(response => response.data);
+
+/** The word of a hint ("hier", "Bild") — only hints about a word of the lists have one. */
+export const hintWord = (hint) => hint.values?.word ?? null;
+
+/** "Do not report this word on this website any more", straight from a hint (everybody who writes). */
+export function ignoreHintWord(hint, view) {
+    const kind = hint.rule === 'altMeaningless' ? 'EMPTY_ALTS' : 'VAGUE_LINKS';
+    const language = view.split('-')[0];
+    return apiPost(`/api/admin/accessibility/words/${encodeURIComponent(language)}/ignore`, { kind, word: hintWord(hint) })
+        .then(response => response.data);
+}
+
 /** The accessibility statement as saved (null: none yet) and the barriers found now: { statement, automatic }. */
 export const loadStatement = () => apiGet('/api/admin/accessibility/statement').then(response => response.data);
 

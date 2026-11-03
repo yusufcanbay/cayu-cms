@@ -2,6 +2,7 @@ package de.cayu.cms.core.accessibility.boundary;
 
 import de.cayu.cms.core.accessibility.control.AccessibilityHint;
 import de.cayu.cms.core.accessibility.control.AccessibilityService;
+import de.cayu.cms.core.accessibility.control.AccessibilityWords;
 import de.cayu.cms.core.accessibility.control.SignLanguageService;
 import de.cayu.cms.core.accessibility.control.StatementService;
 import de.cayu.cms.core.auth.entity.Role;
@@ -38,6 +39,9 @@ public class AccessibilityAdminResource {
 
     @Inject
     SignLanguageService signLanguageService;
+
+    @Inject
+    AccessibilityWords accessibilityWords;
 
     @GET
     public Uni<List<PageHintsDto>> getForSite() {
@@ -97,5 +101,29 @@ public class AccessibilityAdminResource {
     @RolesAllowed(Role.ADMIN_NAME)
     public Uni<SignLanguageDto> chooseSignLanguage(final SignLanguageDto chosen) {
         return this.signLanguageService.choose(chosen.pageId()).map(SignLanguageDto::new);
+    }
+
+    /** The words of the checks per language of the website: CaYu's and the website's own. */
+    @GET
+    @Path("/words")
+    public Uni<List<LanguageWordsDto>> getWords() {
+        return this.accessibilityWords.forSite();
+    }
+
+    /** What the website adds to the lists of one language, and what it does not want to hear about. */
+    @PUT
+    @Path("/words")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<LanguageWordsDto> saveWords(@NotNull @Valid final LanguageWordsDto words) {
+        return this.accessibilityWords.save(words);
+    }
+
+    /** "Not on this website": straight from a hint, for everybody who writes. */
+    @POST
+    @Path("/words/{language}/ignore")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<LanguageWordsDto> ignoreWord(@PathParam("language") final String language, @NotNull @Valid final IgnoredWordDto word) {
+        return this.accessibilityWords.ignore(language, word.kind(), word.word());
     }
 }

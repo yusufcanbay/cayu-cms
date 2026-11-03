@@ -6,9 +6,15 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Every rule: what it finds, and what it leaves alone — a hint that cries wolf is soon ignored. */
 class AccessibilityCheckTest {
+
+    /** A few of CaYu's German words — the lists themselves are tested in AccessibilityWordsTest. */
+    private static final AccessibilityWords.Words GERMAN = new AccessibilityWords.Words(
+            Set.of("hier", "mehr", "weiter"), Set.of("bild", "foto"));
+
 
     @Test
     void imageDescriptionThatIsAFileNameOrJustImage() {
@@ -49,7 +55,7 @@ class AccessibilityCheckTest {
     void headingThatSkipsALevel() {
         final String html = "<main><h1>Seite</h1>"
                 + "<div data-cayu-block=\"b1\"><h2>Leistungen</h2><h4>Impfungen</h4><h3>Vorsorge</h3><h4> </h4></div></main>";
-        assertThat(AccessibilityCheck.of(html, "de"))
+        assertThat(AccessibilityCheck.of(html, "de", GERMAN))
                 .containsExactly(new AccessibilityHint("headingJump", "b1", null, "Impfungen", Map.of("from", "2", "to", "4")));
     }
 
@@ -118,8 +124,8 @@ class AccessibilityCheckTest {
     @Test
     void onlyTheBlocksAreChecked() {
         final String html = "<header><a href=\"/\">hier</a></header><main><h1>Seite</h1><p><a href=\"/x/\">hier</a></p></main>";
-        assertThat(AccessibilityCheck.of(html, "de")).isEmpty();
-        assertThat(AccessibilityCheck.of("<p>ohne main</p>", "de")).isEmpty();
+        assertThat(AccessibilityCheck.of(html, "de", GERMAN)).isEmpty();
+        assertThat(AccessibilityCheck.of("<p>ohne main</p>", "de", GERMAN)).isEmpty();
     }
 
     @Test
@@ -136,7 +142,7 @@ class AccessibilityCheckTest {
     }
 
     private List<AccessibilityHint> check(final String content, final String view) {
-        return AccessibilityCheck.of("<main><h1>Seite</h1><div data-cayu-block=\"b1\">" + content + "</div></main>", view);
+        return AccessibilityCheck.of("<main><h1>Seite</h1><div data-cayu-block=\"b1\">" + content + "</div></main>", view, GERMAN);
     }
 
     private List<String> rules(final List<AccessibilityHint> hints) {

@@ -1,9 +1,10 @@
 /*
  * Accessibility hints on the content: marked in the editor, asked about before publishing (publishing anyway stays
- * possible), and listed for the whole website — each one leads to its place in the editor.
+ * possible), and listed for the whole website — each one leads to its place in the editor. A word ("hier") can be
+ * left out for the website, and taken back under "Eigene Wörter".
  */
 import { test, expect } from '@playwright/test';
-import { createPageWith, deletePage, uniqueSlug } from '../support/api.js';
+import { createPageWith, deletePage, loadWords, restoreWords, uniqueSlug } from '../support/api.js';
 import { violations } from '../support/axe.js';
 
 const VAGUE = { type: 'text', id: 'vage', data: { text: { de: '<p>Den Anmeldebogen gibt es <a href="/anmeldung/">hier</a>.</p>' } } };
@@ -11,7 +12,9 @@ const SHOUTED = { type: 'heading', id: 'laut', data: { text: { de: 'BITTE VORHER
 const FINE = { type: 'text', id: 'gut', data: { text: { de: '<p>Den <a href="/anmeldung/">Anmeldebogen</a> bitte mitbringen.</p>' } } };
 
 test('hintsAreMarkedAskedBeforePublishingAndLeadToTheirPlace', async ({ page: browserPage }) => {
-    const page = await createPageWith(uniqueSlug('e2e-hinweise'), { de: { title: 'E2E Hinweise' } }, [SHOUTED, VAGUE]);
+    // own title per run: Chrome and Firefox run at the same time
+    const title = uniqueSlug('E2E Hinweise');
+    const page = await createPageWith(uniqueSlug('e2e-hinweise'), { de: { title } }, [SHOUTED, VAGUE]);
     try {
         await browserPage.goto(`/admin/pages/${page.id}`);
         const frame = browserPage.frameLocator('.cayu-editor__frame');
@@ -37,7 +40,7 @@ test('hintsAreMarkedAskedBeforePublishingAndLeadToTheirPlace', async ({ page: br
 
         // the overview of the website names the page; its hint opens the editor at the block
         await browserPage.goto('/admin/accessibility');
-        const section = browserPage.getByRole('region', { name: /E2E Hinweise/ });
+        const section = browserPage.getByRole('region', { name: new RegExp(title) });
         await expect(section).toContainText('Link „hier“');
         expect(await violations(browserPage)).toEqual([]);
         await section.getByRole('link', { name: 'In der Seite zeigen: Link „hier“' }).click();
@@ -57,6 +60,36 @@ test('pageWithoutHintsGoesOnlineWithoutAQuestion', async ({ page: browserPage })
         await expect(browserPage.getByText(/^Veröffentlicht: /)).toBeVisible();
         await expect(browserPage.getByRole('dialog')).toHaveCount(0);
     } finally {
+        await deletePage(page.id);
+    }
+});
+
+test('aWordIsLeftOutAtItsHintAndTheOwnWordsTakeItBack', async ({ page: browserPage, browserName }) => {
+    // the own words are one setting of the website: in one browser only, Chrome and Firefox run at the same time
+    test.skip(browserName !== 'chromium', 'changes a setting of the whole website');
+    const before = await loadWords();
+    const title = uniqueSlug('E2E Eigene Wörter');
+    const page = await createPageWith(uniqueSlug('e2e-woerter'), { de: { title } }, [VAGUE]);
+    try {
+        await browserPage.goto('/admin/accessibility');
+        const section = browserPage.getByRole('region', { name: new RegExp(title) });
+        await expect(section).toContainText('Link „hier“');
+        await section.getByRole('button', { name: '„hier“ auf dieser Website nicht mehr melden' }).click();
+        await expect(browserPage.getByText(/^„hier“ wird auf dieser Website nicht mehr gemeldet/)).toBeVisible();
+        // checked again: the page has nothing left to do
+        await expect(section).toHaveCount(0);
+
+        // the own words show it — and take it back
+        const german = browserPage.getByRole('region', { name: 'Eigene Wörter' }).getByRole('form', { name: 'Deutsch' });
+        const ignored = german.getByRole('group', { name: 'Linktexte ohne Aussage' }).getByLabel('Nicht melden');
+        await expect(ignored).toHaveValue('hier');
+        expect(await violations(browserPage, { minPasses: 10 })).toEqual([]);
+        await ignored.fill('');
+        await german.getByRole('button', { name: 'Wörter für Deutsch speichern' }).click();
+        await expect(browserPage.getByText('Die Wörter für Deutsch sind gespeichert.')).toBeVisible();
+        await expect(section).toContainText('Link „hier“');
+    } finally {
+        await restoreWords(before);
         await deletePage(page.id);
     }
 });

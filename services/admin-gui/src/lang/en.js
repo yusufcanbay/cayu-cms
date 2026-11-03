@@ -205,6 +205,21 @@ export default {
             advice:        'An AI can be wrong. Decide yourself what you change.',
             failed:        'The AI check did not work.',
         },
+        ignoreWord:      'Do not report on this website any more',
+        ignoreWordLabel: 'Do not report “{{word}}” on this website any more',
+        wordIgnored:     '“{{word}}” is no longer reported on this website. Undo under “Own words” below.',
+        words: {
+            title:      'Own words',
+            intro:      'CaYu knows link texts that do not say where they lead (“here”, “more”) and image descriptions that describe nothing (“image”, “photo”). Add your own words here – or take out some that mean something on your website, for example a plan called “Plus”.',
+            vagueLinks: 'Link texts that say nothing',
+            emptyAlts:  'Image descriptions that say nothing',
+            known:      'Words CaYu knows ({{count}})',
+            add:        'More words',
+            ignore:     'Do not report',
+            perLine:    'One word or phrase per line.',
+            save:       'Save the words for {{language}}',
+            saved:      'The words for {{language}} are saved.',
+        },
         signLanguage: {
             title:   'German Sign Language',
             intro:   'Public bodies have to offer information in German Sign Language (DGS) on the home page: what the website is about, how to find one’s way and what the accessibility statement says (§ 4 BITV 2.0). CaYu makes a page for it – the video is made by sign language interpreters.',
@@ -1405,6 +1420,9 @@ export default {
         generic: 'That did not work. Please try again.',
         load:    'The pages could not be loaded.',
         invalidInput: 'Please check your input.',
+        accessibility: {
+            wordsLanguage: 'The website does not have this language.',
+        },
         auth: {
             setupInvalid:  'The setup code is not right.',
             inviteInvalid: 'The invitation has expired or was already used.',

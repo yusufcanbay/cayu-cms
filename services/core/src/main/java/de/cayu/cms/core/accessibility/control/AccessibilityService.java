@@ -29,21 +29,26 @@ public class AccessibilityService {
     @Inject
     SiteSettingsService siteSettingsService;
 
+    @Inject
+    AccessibilityWords accessibilityWords;
+
     /** The hints of the draft of one page in one view — the view must be one of the page's. */
     public Uni<List<AccessibilityHint>> forPage(final UUID pageId, final String view) {
         final Uni<String> html = this.pageService.requireView(pageId, view)
                 .flatMap(_ -> this.siteGenerator.forCheck(pageId, view));
-        return html.map(rendered -> rendered == null ? List.of() : AccessibilityCheck.of(rendered, view));
+        return html.flatMap(rendered -> this.accessibilityWords.forViews(List.of(view))
+                .map(words -> rendered == null ? List.of() : AccessibilityCheck.of(rendered, view, words.get(view))));
     }
 
     /** Every page in every view switched on for the website — also those without hints, so the overview is complete. */
     @WithSession
     public Uni<List<PageHintsDto>> forSite() {
         final Uni<List<String>> views = this.siteSettingsService.languages().map(languages -> languages.views());
-        return views.flatMap(switchedOn -> this.pageService.findAll(null)
-                .flatMap(pages -> Multi.createFrom().iterable(this.pageViews(pages, switchedOn))
-                        .onItem().transformToUniAndConcatenate(this::hintsOf)
-                        .collect().asList()));
+        return views.flatMap(switchedOn -> this.accessibilityWords.forViews(switchedOn)
+                .flatMap(words -> this.pageService.findAll(null)
+                        .flatMap(pages -> Multi.createFrom().iterable(this.pageViews(pages, switchedOn))
+                                .onItem().transformToUniAndConcatenate(page -> this.hintsOf(page, words.get(page.view())))
+                                .collect().asList())));
     }
 
     private List<PageHintsDto> pageViews(final List<PageSummaryDto> pages, final List<String> switchedOn) {
@@ -59,10 +64,10 @@ public class AccessibilityService {
         return pageViews;
     }
 
-    private Uni<PageHintsDto> hintsOf(final PageHintsDto page) {
+    private Uni<PageHintsDto> hintsOf(final PageHintsDto page, final AccessibilityWords.Words words) {
         final Uni<String> html = this.siteGenerator.forCheck(page.pageId(), page.view());
         return html.map(rendered -> {
-            final List<AccessibilityHint> hints = rendered == null ? List.of() : AccessibilityCheck.of(rendered, page.view());
+            final List<AccessibilityHint> hints = rendered == null ? List.of() : AccessibilityCheck.of(rendered, page.view(), words);
             return new PageHintsDto(page.pageId(), page.type(), page.view(), page.title(), page.slug(), hints);
         });
     }

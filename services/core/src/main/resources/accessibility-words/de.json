@@ -1,0 +1,5 @@
+{
+  "vagueLinks": ["hier", "hier klicken", "klicken sie hier", "bitte hier klicken", "mehr", "mehr dazu", "mehr infos",
+    "weiter", "weiterlesen", "link", "dieser link", "details", "klick", "info"],
+  "emptyAlts": ["bild", "foto", "grafik", "abbildung", "unbenannt", "bild 1", "foto 1"]
+}
