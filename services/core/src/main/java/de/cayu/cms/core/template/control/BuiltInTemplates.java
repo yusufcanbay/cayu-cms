@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.content.control.BlockJson;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
 import jakarta.annotation.PostConstruct;
@@ -38,9 +39,9 @@ public class BuiltInTemplates {
         })) {
             final JsonNode content = Resources.readJson(mapper, DIRECTORY + id + ".json", new TypeReference<>() {
             });
-            for (final JsonNode block : content.path("blocks")) {
-                if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {
-                    throw new IllegalStateException("page template " + id + ": unknown component " + block.path("type"));
+            for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
+                if (this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).isEmpty()) {
+                    throw new IllegalStateException("page template " + id + ": unknown component " + block.path(BlockJson.TYPE));
                 }
             }
             this.templates.put(id, content);

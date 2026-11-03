@@ -9,6 +9,7 @@ import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.template.boundary.PageTemplateCreateDto;
 import de.cayu.cms.core.template.boundary.PageTemplateDto;
@@ -106,8 +107,8 @@ public class PageTemplateService {
                 throw ApiErrors.badRequest("page.templateNotFound");
             }
             final JsonNode copy = found.deepCopy();
-            for (final JsonNode block : copy.path("blocks")) {
-                this.componentRegistry.find(block.path("type").asText())
+            for (final JsonNode block : copy.path(BlockJson.BLOCKS)) {
+                this.componentRegistry.find(block.path(BlockJson.TYPE).asText())
                         .ifPresent(schema -> this.onlyViews(schema.fields(), block.get("data"), views));
             }
             return copy;
@@ -143,8 +144,8 @@ public class PageTemplateService {
     }
 
     private List<String> types(final JsonNode content) {
-        return StreamSupport.stream(content.path("blocks").spliterator(), false)
-                .map(block -> block.path("type").asText())
+        return StreamSupport.stream(content.path(BlockJson.BLOCKS).spliterator(), false)
+                .map(block -> block.path(BlockJson.TYPE).asText())
                 .toList();
     }
 }

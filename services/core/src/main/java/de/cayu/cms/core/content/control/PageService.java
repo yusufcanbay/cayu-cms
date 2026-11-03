@@ -6,7 +6,6 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
-import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
@@ -29,6 +28,7 @@ import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.template.control.PageTemplateService;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
@@ -62,6 +62,8 @@ import java.util.stream.Collectors;
 public class PageService {
 
     private static final String AUDIT_TYPE = "Page";
+    /** A view that is not switched on for the site. */
+    private static final String INVALID_VIEW = "preview.invalidView";
     /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts, search). */
     private static final Set<String> RESERVED_PAGE_SLUGS = Set.of("assets", "blog", "search");
     /** Saves of one person within this time go into one revision (autosave saves every few seconds). */
@@ -209,7 +211,7 @@ public class PageService {
         if (content == null) {
             return targets;
         }
-        for (final JsonNode block : content.path("blocks")) {
+        for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
             if ("form".equals(block.path("type").asText())) {
                 final JsonNode target = block.path("data").get("target");
                 targets.put(block.path("id").asText(), target == null || target.isNull() ? null : target.asText());
@@ -295,12 +297,12 @@ public class PageService {
     @WithTransaction
     public Uni<Void> requireView(final UUID id, final String view) {
         if (view == null || !view.matches(Languages.KEY_PATTERN)) {
-            return Uni.createFrom().failure(ApiErrors.badRequest("preview.invalidView"));
+            return Uni.createFrom().failure(ApiErrors.badRequest(INVALID_VIEW));
         }
         return this.findPage(id)
                 .invoke(page -> {
                     if (!page.getTranslations().containsKey(view)) {
-                        throw ApiErrors.badRequest("preview.invalidView");
+                        throw ApiErrors.badRequest(INVALID_VIEW);
                     }
                 })
                 .replaceWithVoid();
@@ -464,9 +466,9 @@ public class PageService {
     private Map<String, TranslationDto> translationsFromJson(final JsonNode json) {
         final Map<String, TranslationDto> translations = new LinkedHashMap<>();
         json.properties().forEach(entry -> translations.put(entry.getKey(), new TranslationDto(
-                entry.getValue().path("slug").textValue(),
-                entry.getValue().path("title").asText(),
-                entry.getValue().path("description").textValue())));
+                entry.getValue().path(PageRevision.SLUG).textValue(),
+                entry.getValue().path(PageRevision.TITLE).asText(),
+                entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
         return translations;
     }
 
@@ -482,7 +484,7 @@ public class PageService {
     }
 
     private JsonNode emptyContent() {
-        return this.objectMapper.createObjectNode().set("blocks", this.objectMapper.createArrayNode());
+        return this.objectMapper.createObjectNode().set(BlockJson.BLOCKS, this.objectMapper.createArrayNode());
     }
 
     private String blankToNull(final String value) {
@@ -526,7 +528,7 @@ public class PageService {
     private RevisionSummaryDto toRevisionSummaryDto(final PageRevision revision, final Map<UUID, String> userNames) {
         final Map<String, String> titles = new TreeMap<>();
         revision.getTranslations().properties()
-                .forEach(entry -> titles.put(entry.getKey(), entry.getValue().path("title").asText()));
+                .forEach(entry -> titles.put(entry.getKey(), entry.getValue().path(PageRevision.TITLE).asText()));
         return new RevisionSummaryDto(revision.getId(), revision.getReason(), titles, revision.getUserId(),
                 revision.getUserId() == null ? null : userNames.get(revision.getUserId()),
                 revision.getDateCreated(), revision.getDateModified());

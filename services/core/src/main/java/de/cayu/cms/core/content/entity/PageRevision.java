@@ -33,6 +33,11 @@ import java.util.UUID;
 @Table(name = "page_revision")
 public class PageRevision {
 
+    /** The fields of a translation in {@code translations} — written here, read by PageService. */
+    public static final String SLUG = "slug";
+    public static final String TITLE = "title";
+    public static final String DESCRIPTION = "description";
+
     @Id
     private UUID id;
 
@@ -88,9 +93,9 @@ public class PageRevision {
     private static JsonNode translationsToJson(final Map<String, PageTranslation> translations) {
         final ObjectNode json = JsonNodeFactory.instance.objectNode();
         new TreeMap<>(translations).forEach((language, translation) -> json.putObject(language)
-                .put("slug", translation.getSlug())
-                .put("title", translation.getTitle())
-                .put("description", translation.getDescription()));
+                .put(SLUG, translation.getSlug())
+                .put(TITLE, translation.getTitle())
+                .put(DESCRIPTION, translation.getDescription()));
         return json;
     }
 

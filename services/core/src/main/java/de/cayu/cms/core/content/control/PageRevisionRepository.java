@@ -11,13 +11,16 @@ import java.util.UUID;
 @ApplicationScoped
 public class PageRevisionRepository implements PanacheRepositoryBase<PageRevision, UUID> {
 
+    /** The versions of one page, newest first (the same time: the later id first). */
+    private static final String OF_PAGE_NEWEST_FIRST = "page.id = ?1 order by dateCreated desc, id desc";
+
     /** Newest first. */
     public Uni<List<PageRevision>> findByPage(final UUID pageId) {
-        return this.find("page.id = ?1 order by dateCreated desc, id desc", pageId).list();
+        return this.find(OF_PAGE_NEWEST_FIRST, pageId).list();
     }
 
     public Uni<PageRevision> findNewest(final UUID pageId) {
-        return this.find("page.id = ?1 order by dateCreated desc, id desc", pageId).firstResult();
+        return this.find(OF_PAGE_NEWEST_FIRST, pageId).firstResult();
     }
 
     /** The revision only if it belongs to the page, with the page loaded; null otherwise. */

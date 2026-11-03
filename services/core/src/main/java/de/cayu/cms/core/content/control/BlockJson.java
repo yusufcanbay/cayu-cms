@@ -1,5 +1,8 @@
 package de.cayu.cms.core.content.control;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.common.Languages;
+
 /**
  * The names in the content of a page, written once — what PageContentValidator checks and the renderer, the
  * templates and the statement read and write:
@@ -25,7 +28,15 @@ public final class BlockJson {
     public static final String SHOW_NORMAL = "normal";
     /** Only in the views in Leichte Sprache. */
     public static final String SHOW_EASY = "easy";
+    /** The name of a block in error messages ({@code {{blockId}}}). */
+    public static final String BLOCK_ID = "blockId";
 
     private BlockJson() {
+    }
+
+    /** Whether the block is shown in this view: "all" (or no "show") everywhere, "easy" / "normal" in those views. */
+    public static boolean isShownIn(final JsonNode block, final String view) {
+        final String show = block.path(SHOW).asText(SHOW_ALL);
+        return show.equals(SHOW_ALL) || show.equals(Languages.isEasy(view) ? SHOW_EASY : SHOW_NORMAL);
     }
 }
