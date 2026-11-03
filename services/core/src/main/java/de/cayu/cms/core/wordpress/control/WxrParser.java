@@ -130,6 +130,7 @@ public final class WxrParser {
         try {
             return text == null ? 0 : Long.parseLong(text.strip());
         } catch (final NumberFormatException _) {
+            // a broken number in the export: no id, the item is matched by nothing
             return 0;
         }
     }
@@ -142,6 +143,7 @@ public final class WxrParser {
         try {
             return LocalDate.parse(text.strip().substring(0, 10));
         } catch (final DateTimeParseException _) {
+            // a broken date in the export: the post gets no date, like one never published
             return null;
         }
     }

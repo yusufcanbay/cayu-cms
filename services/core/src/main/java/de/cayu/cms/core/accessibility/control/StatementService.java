@@ -458,6 +458,7 @@ public class StatementService {
         try {
             return text == null ? null : UUID.fromString(text);
         } catch (final IllegalArgumentException _) {
+            // a broken id in the saved statement: as if there were none, a new page or form is made
             return null;
         }
     }

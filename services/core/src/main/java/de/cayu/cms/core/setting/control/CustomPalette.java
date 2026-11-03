@@ -131,6 +131,7 @@ public final class CustomPalette {
             validate(palettes);
             return true;
         } catch (final RuntimeException _) {
+            // what validate refuses (with its reason for the admin when saving) — here only: not usable, the design takes a preset colour
             return false;
         }
     }

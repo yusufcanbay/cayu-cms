@@ -26,6 +26,7 @@ public class CurrentUser {
                             ? null : UserIds.parse(identity.getPrincipal().getName()))
                     .onFailure().recoverWithNull();
         } catch (final RuntimeException _) {
+            // outside a request (startup, a background job) there is no signed-in person
             return Uni.createFrom().nullItem();
         }
     }
@@ -37,6 +38,7 @@ public class CurrentUser {
                     .map(identity -> !identity.isAnonymous() && identity.hasRole(Role.ADMIN_NAME))
                     .onFailure().recoverWithItem(false);
         } catch (final RuntimeException _) {
+            // outside a request (startup, a background job) there is no signed-in person
             return Uni.createFrom().item(false);
         }
     }

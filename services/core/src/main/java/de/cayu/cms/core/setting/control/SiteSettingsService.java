@@ -197,6 +197,7 @@ public class SiteSettingsService {
         try {
             logoId = value.hasNonNull(SiteJson.LOGO_ID) ? UUID.fromString(value.get(SiteJson.LOGO_ID).asText()) : null;
         } catch (final IllegalArgumentException _) {
+            // a broken logo id in the setting: no logo, the name is shown instead
             logoId = null;
         }
         return new DesignDto(
@@ -324,6 +325,7 @@ public class SiteSettingsService {
         try {
             return UUID.fromString(setting.getValue().get(SiteJson.PAGE_ID).asText());
         } catch (final IllegalArgumentException _) {
+            // a broken page id in the setting: no home page chosen, the first page is it
             return null;
         }
     }

@@ -45,6 +45,7 @@ public class CayuMain implements QuarkusApplication {
             System.out.println();
             return 0;
         } catch (final Throwable exception) {
+            // a command at the terminal (emergency access): the message goes to the person there, no server log
             System.err.println("Notfallzugang fehlgeschlagen: " + exception.getMessage());
             return 1;
         }

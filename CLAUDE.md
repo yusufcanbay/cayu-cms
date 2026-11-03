@@ -101,6 +101,9 @@ CaYuCms/
   Seiteninhalt `BlockJson`, Formular `FormJson`, Website-Einstellungen `SiteJson`, Vorlagen-Format `TemplateJson`,
   Namen für die Theme-Vorlagen `TemplateData`, Sprache `Languages.GERMAN`. Ausgenommen: `""`/Satzzeichen, Annotationen,
   Log- und Exception-Meldungen. Prüft `ArchitectureTest`
+- Keine Exception still schlucken: der `catch` loggt, wirft weiter oder sagt in einem Kommentar, warum keins von
+  beiden nötig ist („kein Datum: die Antwort ist ungültig“). Nie Geheimnisse loggen — auch nicht über die Meldung
+  einer Exception, die den gelesenen Wert zitieren kann. Prüft `ArchitectureTest`
 - Abfragen (HQL, Bedingungen wie `"id in ?1"`, Sortierungen) nur im Repository als benannte Methode — Dienste rufen
   `findWithUser(id)`, `listByName()` …, nie `find("from …")`; gelöscht wird per `deleteRow(id)` (`common/RowDelete`)
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad

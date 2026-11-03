@@ -292,6 +292,7 @@ public final class HtmlToBlocks {
         try {
             return url == null || url.isBlank() ? null : URI.create(url.strip());
         } catch (final IllegalArgumentException _) {
+            // a broken address in the post: the link is kept as it is
             return null;
         }
     }

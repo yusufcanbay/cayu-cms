@@ -64,6 +64,7 @@ public class ImageDownloader {
             Log.debugf("import: %s not loaded: %s", url, exception.getMessage());
             return null;
         } catch (final InterruptedException exception) {
+            // the server is shutting down: stop here, the interrupt stays set for whoever waits
             Thread.currentThread().interrupt();
             return null;
         }

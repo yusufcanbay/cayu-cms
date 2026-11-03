@@ -123,6 +123,7 @@ public class WebhookSender {
             return first.getScheme() != null && first.getHost() != null && first.getScheme().equalsIgnoreCase(second.getScheme())
                     && first.getHost().equalsIgnoreCase(second.getHost()) && first.getPort() == second.getPort();
         } catch (final URISyntaxException _) {
+            // one of them is no address: they are not the same
             return false;
         }
     }

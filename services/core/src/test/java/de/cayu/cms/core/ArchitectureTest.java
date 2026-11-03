@@ -217,6 +217,40 @@ class ArchitectureTest {
     /** The start of an enum: its constants follow. */
     private static final java.util.regex.Pattern ENUM_START = java.util.regex.Pattern.compile("\\benum\\s+\\w+");
 
+    /**
+     * A caught exception is not swallowed in silence: the catch logs it, throws on, or says in a comment why neither is needed ("not a date: the answer is invalid").
+     */
+    @Test
+    void everyCaughtExceptionIsLoggedOrExplained() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final List<String> lines = read(file).lines().toList();
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).contains("catch (") && !handled(lines, i)) {
+                    found.add(SOURCES.relativize(file) + ":" + (i + 1));
+                }
+            }
+        }
+        assertThat(found).as("catch without a log, a throw or a comment why").isEmpty();
+    }
+
+    /** The block of the catch in line {@code start} (up to its closing bracket) logs, throws or has a comment. */
+    private static boolean handled(final List<String> lines, final int start) {
+        int depth = 1;
+        for (int i = start + 1; i < lines.size() && depth > 0; i++) {
+            final String line = lines.get(i);
+            depth += count(line, '{') - count(line, '}');
+            if (line.contains("Log.") || line.contains("throw ") || line.strip().startsWith("//")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int count(final String line, final char character) {
+        return (int) line.chars().filter(c -> c == character).count();
+    }
+
     /** A regular expression as a string in the code: {@code .replaceAll("}, {@code .matches("}, {@code .split("}, {@code regexp = "}. */
     private static final java.util.regex.Pattern INLINE_REGEX =
             java.util.regex.Pattern.compile("\\.(replaceAll|replaceFirst|matches|split)\\(\"|regexp = \"");

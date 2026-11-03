@@ -299,6 +299,7 @@ public class WordPressImportService {
         try {
             return url == null ? null : URI.create(url).getHost();
         } catch (final IllegalArgumentException _) {
+            // a broken address in the export: no host, so the image is not taken as one of the old website
             return null;
         }
     }

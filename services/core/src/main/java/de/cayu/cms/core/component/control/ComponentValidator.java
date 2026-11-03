@@ -366,6 +366,7 @@ public class ComponentValidator {
             LocalDate.parse(text);
             return true;
         } catch (final DateTimeParseException _) {
+            // not a date: the value is invalid, the editor is told so
             return false;
         }
     }
@@ -375,6 +376,7 @@ public class ComponentValidator {
             UUID.fromString(text);
             return text.length() == 36;
         } catch (final IllegalArgumentException _) {
+            // not an id: the value is invalid, the editor is told so
             return false;
         }
     }

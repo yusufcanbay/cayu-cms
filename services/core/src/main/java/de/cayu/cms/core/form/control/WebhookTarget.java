@@ -26,6 +26,7 @@ public final class WebhookTarget {
         try {
             uri = new URI(url.strip());
         } catch (final URISyntaxException _) {
+            // not an address at all: that is the problem the admin is told
             return INVALID;
         }
         final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
@@ -43,6 +44,7 @@ public final class WebhookTarget {
                 }
             }
         } catch (final UnknownHostException _) {
+            // the name does not exist: that is the problem the admin is told
             return "form.webhookUnknownHost";
         }
         return null;

@@ -18,6 +18,7 @@ public final class SiteTexts {
         try {
             return MessageBundles.get(SiteMessages.class, Localized.Literal.of(language));
         } catch (final RuntimeException _) {
+            // no texts in this language (not translated yet): the default ones
             return MessageBundles.get(SiteMessages.class);
         }
     }

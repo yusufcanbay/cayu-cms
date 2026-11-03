@@ -87,6 +87,7 @@ public final class TextRules {
         try {
             return UUID.fromString(text).toString().equals(text);
         } catch (final IllegalArgumentException _) {
+            // not of the form of an id: that is the answer
             return false;
         }
     }

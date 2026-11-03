@@ -164,6 +164,7 @@ public class FormSubmissionService {
         try {
             targetId = target.isEmpty() ? null : UUID.fromString(target);
         } catch (final IllegalArgumentException _) {
+            // sent with the form, so anyone can change it: no id → the form's own recipient, as for an unknown target
             return Uni.createFrom().item(Delivery.of(form));
         }
         if (targetId == null) {
@@ -315,6 +316,7 @@ public class FormSubmissionService {
             final URI uri = URI.create(url.strip());
             return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() > 0 ? ":" + uri.getPort() : "");
         } catch (final IllegalArgumentException _) {
+            // no web address (a broken Origin or Referer header): it matches no origin, the request counts as from elsewhere
             return "";
         }
     }
@@ -381,6 +383,7 @@ public class FormSubmissionService {
             LocalDate.parse(value);
             return true;
         } catch (final DateTimeParseException _) {
+            // not a date: the answer is invalid, the person is told so
             return false;
         }
     }

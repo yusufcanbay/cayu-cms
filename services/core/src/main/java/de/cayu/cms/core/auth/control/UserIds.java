@@ -31,6 +31,7 @@ public final class UserIds {
         try {
             return UUID.fromString(name.substring(0, ID_LENGTH));
         } catch (final IllegalArgumentException _) {
+            // not a person's id (another kind of principal): no person
             return null;
         }
     }
@@ -43,6 +44,7 @@ public final class UserIds {
         try {
             return Integer.parseInt(name.substring(ID_LENGTH + 1));
         } catch (final NumberFormatException _) {
+            // no number after the separator: no session generation, like a plain id
             return -1;
         }
     }

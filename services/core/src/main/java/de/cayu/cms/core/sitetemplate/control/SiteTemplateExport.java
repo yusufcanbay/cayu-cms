@@ -606,6 +606,7 @@ public class SiteTemplateExport {
         try {
             return UUID.fromString(text);
         } catch (final IllegalArgumentException _) {
+            // not an id (a link typed by hand, an old value): it points to no page of the website
             return null;
         }
     }

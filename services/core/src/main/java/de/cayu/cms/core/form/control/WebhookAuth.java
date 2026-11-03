@@ -2,6 +2,7 @@ package de.cayu.cms.core.form.control;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.logging.Log;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.mail.control.SecretBox;
@@ -48,7 +49,10 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
         }
         try {
             return JSON.readValue(json, WebhookAuth.class);
-        } catch (final JsonProcessingException _) {
+        } catch (final JsonProcessingException exception) {
+            // opened, but not readable: the stored value is damaged — the webhook then goes without signing in, the target will refuse it
+            // only the kind of error: its message may quote the value, and that holds the secret
+            Log.warnf("the sign-in of a webhook could not be read (%s)", exception.getClass().getSimpleName());
             return null;
         }
     }
