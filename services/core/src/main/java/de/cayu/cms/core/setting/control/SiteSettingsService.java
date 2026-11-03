@@ -1,5 +1,6 @@
 package de.cayu.cms.core.setting.control;
 
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +70,8 @@ public class SiteSettingsService {
         return this.siteSettingRepository.findById(SITE).map(this::toLanguages);
     }
 
+    /** The setting, or null — in the caller's session, or in its own (e.g. for a form sent from the website). */
+    @WithSession
     public Uni<SiteSetting> find(final String key) {
         return this.siteSettingRepository.findById(key);
     }

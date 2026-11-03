@@ -1,6 +1,5 @@
 package de.cayu.cms.core.auth.control;
 
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.vertx.VertxContextSupport;
@@ -25,12 +24,12 @@ public class SetupCode {
     private volatile String code;
 
     @Inject
-    AppUserRepository appUserRepository;
+    UserService userService;
 
     void onStart(@Observes final StartupEvent event) {
         try {
             final long admins = VertxContextSupport.subscribeAndAwait(
-                    () -> Panache.withSession(() -> this.appUserRepository.countAdminsWithPasskey()));
+                    () -> this.userService.adminsWithPasskey());
             if (admins == 0) {
                 this.code = this.generate();
                 Log.warnf("""

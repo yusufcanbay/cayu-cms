@@ -11,7 +11,8 @@ import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -36,6 +37,9 @@ public class SignLanguageService {
     SiteSettingRepository siteSettingRepository;
 
     @Inject
+    SiteSettingsService siteSettingsService;
+
+    @Inject
     PageService pageService;
 
     @Inject
@@ -49,7 +53,7 @@ public class SignLanguageService {
 
     /** The page, if it was made and still exists. */
     public Uni<UUID> pageId() {
-        final Uni<SiteSetting> setting = Panache.withSession(() -> this.siteSettingRepository.findById(SiteSettingsService.SIGN_LANGUAGE));
+        final Uni<SiteSetting> setting = this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE);
         return setting.flatMap(found -> {
             final String id = found == null ? null : found.getValue().path("pageId").asText(null);
             if (id == null) {
@@ -66,7 +70,7 @@ public class SignLanguageService {
             if (existing != null) {
                 return Uni.createFrom().item(existing);
             }
-            final Uni<String> slug = Panache.withSession(() -> this.freeSlug(1));
+            final Uni<String> slug = this.freeSlug(1);
             return slug.flatMap(this::create);
         });
     }
@@ -77,7 +81,7 @@ public class SignLanguageService {
      */
     public Uni<UUID> choose(final UUID pageId) {
         final Uni<Void> chosen = pageId == null
-                ? Panache.withTransaction(() -> this.siteSettingRepository.deleteById(SiteSettingsService.SIGN_LANGUAGE)).replaceWithVoid()
+                ? this.forgetChoice()
                 : this.pageService.findById(pageId).replaceWithVoid().call(() -> this.remember(pageId));
         return chosen
                 .invoke(() -> Log.infof("sign language page set to %s", pageId))
@@ -91,19 +95,27 @@ public class SignLanguageService {
                 .invoke(id -> Log.infof("sign language page %s made", id));
     }
 
+    /** No page in sign language any more (the page itself stays). */
+    @WithTransaction
+    Uni<Void> forgetChoice() {
+        return this.siteSettingRepository.deleteById(SiteSettingsService.SIGN_LANGUAGE).replaceWithVoid();
+    }
+
     /** {@code gebaerdensprache} — or, if a page has that address already, {@code gebaerdensprache-2} and so on. */
-    private Uni<String> freeSlug(final int number) {
+    @WithSession
+    Uni<String> freeSlug(final int number) {
         final String slug = number == 1 ? SLUG : SLUG + "-" + number;
         final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, "de", slug, null);
         return taken.flatMap(isTaken -> isTaken ? this.freeSlug(number + 1) : Uni.createFrom().item(slug));
     }
 
-    private Uni<Void> remember(final UUID pageId) {
-        return Panache.withTransaction(() -> this.siteSettingRepository.findById(SiteSettingsService.SIGN_LANGUAGE).flatMap(setting -> {
+    @WithTransaction
+    Uni<Void> remember(final UUID pageId) {
+        return this.siteSettingRepository.findById(SiteSettingsService.SIGN_LANGUAGE).flatMap(setting -> {
             final SiteSetting kept = setting != null ? setting : new SiteSetting();
             kept.setKey(SiteSettingsService.SIGN_LANGUAGE);
             kept.setValue(this.objectMapper.createObjectNode().put("pageId", pageId.toString()));
             return setting != null ? Uni.createFrom().voidItem() : this.siteSettingRepository.persist(kept).replaceWithVoid();
-        }));
+        });
     }
 }

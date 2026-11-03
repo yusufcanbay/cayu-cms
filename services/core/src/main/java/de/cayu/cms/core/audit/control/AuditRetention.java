@@ -1,6 +1,6 @@
 package de.cayu.cms.core.audit.control;
 
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.quarkus.scheduler.Scheduled;
 import io.smallrye.mutiny.Uni;
@@ -25,12 +25,17 @@ public class AuditRetention {
 
     @Scheduled(every = "24h", delay = 1, delayUnit = TimeUnit.MINUTES)
     Uni<Void> deleteOld() {
-        return Panache.withTransaction(() -> this.auditEventRepository.deleteOlderThan(Instant.now().minus(KEEP)))
+        return this.deleteOlderThan(Instant.now().minus(KEEP))
                 .invoke(deleted -> {
                     if (deleted > 0) {
                         Log.infof("log: %d entries older than %d days deleted", deleted, KEEP.toDays());
                     }
                 })
                 .replaceWithVoid();
+    }
+
+    @WithTransaction
+    Uni<Long> deleteOlderThan(final Instant limit) {
+        return this.auditEventRepository.deleteOlderThan(limit);
     }
 }

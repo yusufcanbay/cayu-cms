@@ -29,7 +29,7 @@ import de.cayu.cms.core.publish.control.SiteModel.PostLink;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -86,15 +86,16 @@ public class SiteModelLoader {
      * {@code drafts}: for the editor preview — the menus also lead to pages that are not online yet (a website from a
      * template has none online before its legal pages), so the menu is there while the website is made.
      */
-    private Uni<SiteModel> load(final long sequence, final boolean drafts) {
-        return Panache.withSession(() -> this.loadSettings()
+    @WithSession
+    Uni<SiteModel> load(final long sequence, final boolean drafts) {
+        return this.loadSettings()
                 .flatMap(settings -> this.pageRepository.findWithTranslations(drafts)
                         .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
                                 .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
                                         .flatMap(footer -> this.mediaRepository.listAll()
                                                 .flatMap(media -> this.formRepository.listAll()
                                                         .map(forms -> this.toModel(sequence, settings, pages, main, footer,
-                                                                media, forms, drafts))))))));
+                                                                media, forms, drafts)))))));
     }
 
     private Uni<Settings> loadSettings() {
@@ -110,16 +111,26 @@ public class SiteModelLoader {
     }
 
     public Uni<Preview> loadPreview(final UUID pageId, final String view) {
-        return this.load(0, true).flatMap(model -> Panache.withSession(() -> this.pageRepository.findById(pageId)
+        return this.load(0, true).flatMap(model -> this.draftPreview(model, pageId, view));
+    }
+
+    @WithSession
+    Uni<Preview> draftPreview(final SiteModel model, final UUID pageId, final String view) {
+        return this.pageRepository.findById(pageId)
                 .flatMap(page -> this.siteSettingsService.find(SiteSettingsService.SITE)
                         .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
                                 .map(home -> page == null ? null : new Preview(model,
-                                        this.draftView(page, page.getTranslations(), page.getContent(), view, site, home)))))));
+                                        this.draftView(page, page.getTranslations(), page.getContent(), view, site, home)))));
     }
 
     /** Like {@link #loadPreview}, but with the texts and structure of an earlier revision; null if it has no such view. */
     public Uni<Preview> loadRevisionPreview(final UUID pageId, final UUID revisionId, final String view) {
-        return this.load(0, true).flatMap(model -> Panache.withSession(() -> this.pageRevisionRepository.findOfPage(pageId, revisionId)
+        return this.load(0, true).flatMap(model -> this.revisionPreview(model, pageId, revisionId, view));
+    }
+
+    @WithSession
+    Uni<Preview> revisionPreview(final SiteModel model, final UUID pageId, final UUID revisionId, final String view) {
+        return this.pageRevisionRepository.findOfPage(pageId, revisionId)
                 .flatMap(revision -> this.siteSettingsService.find(SiteSettingsService.SITE)
                         .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
                                 .map(home -> {
@@ -133,7 +144,7 @@ public class SiteModelLoader {
                                                     entry.getValue().path("description").textValue())));
                                     return new Preview(model, this.draftView(revision.getPage(), translations,
                                             revision.getContent(), view, site, home));
-                                })))));
+                                })));
     }
 
     /** The draft of a page in one view: draft texts and structure, blocks filtered by "show". */

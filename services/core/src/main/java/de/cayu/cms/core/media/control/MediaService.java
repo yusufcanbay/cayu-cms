@@ -13,7 +13,6 @@ import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 import de.cayu.cms.core.media.entity.Media;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -101,25 +100,29 @@ public class MediaService {
                 })
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
-                .flatMap(prepared -> Panache.withTransaction(() -> {
-                    final Media media = new Media();
-                    media.setId(id);
-                    media.setFileName(MediaProcessor.baseName(fileName) + "." + prepared.extension());
-                    media.setMimeType(prepared.mimeType());
-                    media.setSizeBytes(this.size(prepared));
-                    media.setWidth(prepared.width());
-                    media.setHeight(prepared.height());
-                    media.setVariants(this.variantsJson(prepared));
-                    media.setAltTexts(this.objectMapper.valueToTree(altTexts));
-                    return this.mediaRepository.persist(media)
-                            .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id, saved.getFileName()));
-                }))
+                .flatMap(prepared -> this.saved(id, fileName, prepared, altTexts))
                 .onFailure().call(_ -> Uni.createFrom().item(() -> {
                     this.mediaStorage.delete(id);
                     return null;
                 }).runSubscriptionOn(Infrastructure.getDefaultWorkerPool()))
                 .invoke(media -> Log.infof("medium %s uploaded (%s)", id, media.getMimeType()))
                 .map(this::toDto);
+    }
+
+    /** The medium into the database — after its files were written (on a worker thread, without a session). */
+    @WithTransaction
+    Uni<Media> saved(final UUID id, final String fileName, final MediaProcessor.Prepared prepared, final Map<String, String> altTexts) {
+        final Media media = new Media();
+        media.setId(id);
+        media.setFileName(MediaProcessor.baseName(fileName) + "." + prepared.extension());
+        media.setMimeType(prepared.mimeType());
+        media.setSizeBytes(this.size(prepared));
+        media.setWidth(prepared.width());
+        media.setHeight(prepared.height());
+        media.setVariants(this.variantsJson(prepared));
+        media.setAltTexts(this.objectMapper.valueToTree(altTexts));
+        return this.mediaRepository.persist(media)
+                .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, id, saved.getFileName()));
     }
 
     /** Removes place of recording, device etc. from a stored MP4; a broken file is refused. */

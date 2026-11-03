@@ -32,7 +32,7 @@ import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.annotation.PostConstruct;
@@ -113,18 +113,21 @@ public class StatementService {
     /** Saves the statement and makes its page (a draft) from it; the page goes into the footer of every page. */
     public Uni<StatementStateDto> write(final StatementDto given) {
         final Uni<List<BarrierDto>> automatic = this.automatic();
-        final Uni<UUID> pageId = automatic.flatMap(found -> Panache.withTransaction(() -> this.written(given, found)));
+        final Uni<UUID> pageId = automatic.flatMap(found -> this.written(given, found));
         return pageId.invoke(id -> Log.infof("accessibility statement written, page %s", id)).flatMap(_ -> this.get());
     }
 
     /** Forgets the answers (the page made from them stays). */
+    @WithTransaction
     public Uni<Void> forget() {
-        return Panache.withTransaction(() -> this.siteSettingRepository.deleteById(KEY))
+        return this.siteSettingRepository.deleteById(KEY)
                 .invoke(_ -> Log.infof("accessibility statement settings removed"))
                 .replaceWithVoid();
     }
 
-    private Uni<UUID> written(final StatementDto given, final List<BarrierDto> automatic) {
+    /** The page and the answers — in one transaction, after the barriers were found (which needs the website). */
+    @WithTransaction
+    Uni<UUID> written(final StatementDto given, final List<BarrierDto> automatic) {
         final List<BarrierDto> barriers = new ArrayList<>(automatic);
         barriers.addAll(given.barriers() == null ? List.of() : given.barriers());
         if (!barriers.isEmpty() && given.status() == Status.FULL) {
@@ -389,7 +392,7 @@ public class StatementService {
     }
 
     private Uni<JsonNode> stored() {
-        final Uni<SiteSetting> setting = Panache.withSession(() -> this.siteSettingRepository.findById(KEY));
+        final Uni<SiteSetting> setting = this.siteSettingsService.find(KEY);
         return setting.map(found -> found == null ? null : found.getValue());
     }
 

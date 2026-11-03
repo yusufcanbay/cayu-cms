@@ -1,12 +1,12 @@
 package de.cayu.cms.core.publish.boundary;
 
+import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.control.ImageCrops;
+import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
-import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
@@ -37,7 +37,7 @@ public class PreviewAdminResource {
     SiteSettingsService siteSettingsService;
 
     @Inject
-    MediaRepository mediaRepository;
+    MediaService mediaService;
 
     @Inject
     MediaStorage mediaStorage;
@@ -79,21 +79,20 @@ public class PreviewAdminResource {
         }
         final Matcher variant = VARIANT.matcher(name);
         final Integer width = variant.matches() ? Integer.valueOf(variant.group(1)) : null;
-        // the session is closed before the file is looked up on a worker thread (a reactive session must close on
-        // the thread that opened it)
-        return Panache.withSession(() -> this.mediaRepository.findById(id))
-                .onItem().ifNull().failWith(NotFoundException::new)
+        // the medium is found first (its session closes on this thread), then the file is looked up on a worker thread
+        final Uni<MediaDto> found = this.mediaService.findById(id);
+        return found
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(medium -> this.mediaStorage.file(id, width)
-                        .map(stored -> Response.ok(stored.toFile(), medium.getMimeType()).build())
+                        .map(stored -> Response.ok(stored.toFile(), medium.mimeType()).build())
                         .orElseThrow(NotFoundException::new));
     }
 
     private Uni<Response> crop(final UUID id, final ImageCrops.Crop crop, final boolean webp) {
-        return Panache.withSession(() -> this.mediaRepository.findById(id))
-                .onItem().ifNull().failWith(NotFoundException::new)
+        final Uni<MediaDto> found = this.mediaService.findById(id);
+        return found
                 .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(medium -> this.cropResponse(id, crop, webp, medium.getMimeType()));
+                .map(medium -> this.cropResponse(id, crop, webp, medium.mimeType()));
     }
 
     private Response cropResponse(final UUID id, final ImageCrops.Crop crop, final boolean webp, final String mimeType) {

@@ -4,6 +4,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.boundary.PasskeyDto;
 import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.Invite;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
@@ -16,6 +17,7 @@ import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 
 import java.util.Comparator;
@@ -48,6 +50,9 @@ public class PasskeyService {
     @Inject
     UserService userService;
 
+    @Inject
+    InviteService inviteService;
+
     @WithTransaction
     public Uni<List<PasskeyDto>> list(final UUID userId) {
         final Uni<AppUser> user = this.findUser(userId);
@@ -68,6 +73,35 @@ public class PasskeyService {
                     return ApiErrors.badRequest("auth.invalidPasskey");
                 })
                 .flatMap(this::store);
+    }
+
+    /**
+     * The first (or a new) passkey of the person invited; body = JSON of webauthn.js registerClientSteps(). The
+     * invitation is used up with it. Returns the person (to sign them in).
+     */
+    public Uni<AppUser> addWithInvite(final String token, final JsonObject credential, final RoutingContext context) {
+        final Uni<Invite> invite = this.inviteService.findUsable(token);
+        return invite
+                .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
+                .flatMap(found -> this.webAuthnSecurity.register(found.getUser().getId().toString(), credential, context))
+                .onFailure(failure -> !(failure instanceof BadRequestException)).transform(failure -> {
+                    Log.infof("passkey registration refused: %s", failure.getMessage());
+                    return ApiErrors.badRequest("auth.invalidPasskey");
+                })
+                .flatMap(record -> this.redeem(token, record));
+    }
+
+    /** Checked passkey and invitation: stored, and the invitation used — once (checked again in the transaction). */
+    @WithTransaction
+    Uni<AppUser> redeem(final String token, final WebAuthnCredentialRecord record) {
+        final Uni<Invite> invite = this.inviteService.findUsable(token);
+        return invite
+                .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
+                .call(usable -> this.credentialRepository.persist(WebAuthnCredential.of(record, usable.getUser())))
+                .invoke(Invite::markUsed)
+                .call(usable -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, usable.getUser().getId(), usable.getUser().getName()))
+                .invoke(usable -> Log.infof("user %s: passkey set up with an invitation", usable.getUser().getId()))
+                .map(Invite::getUser);
     }
 
     /**

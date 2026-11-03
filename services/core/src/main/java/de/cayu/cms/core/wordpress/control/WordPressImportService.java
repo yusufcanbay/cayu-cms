@@ -14,7 +14,7 @@ import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
@@ -89,12 +89,18 @@ public class WordPressImportService {
                 })
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
-                .flatMap(export -> Panache.withSession(() -> this.siteSettingsService.find(SiteSettingsService.SITE)
-                                .flatMap(site -> this.pageRepository.findAllSorted(null)
-                                        .map(pages -> new Run(export, this.siteSettingsService.toLanguages(site).defaultLanguage(),
-                                                takenSlugs(pages), context))))
-                        // outside that session: pages and media open their own transactions
-                        .flatMap(Run::start));
+                .flatMap(export -> this.prepare(export, context))
+                // outside that session: pages and media open their own transactions
+                .flatMap(Run::start);
+    }
+
+    /** Language and the addresses already used — in one session, closed before pages and media are made. */
+    @WithSession
+    Uni<Run> prepare(final WxrExport export, final Context context) {
+        return this.siteSettingsService.find(SiteSettingsService.SITE)
+                .flatMap(site -> this.pageRepository.findAllSorted(null)
+                        .map(pages -> new Run(export, this.siteSettingsService.toLanguages(site).defaultLanguage(),
+                                takenSlugs(pages), context)));
     }
 
     /** Addresses already used per kind (pages and posts live in different paths). */
@@ -113,7 +119,7 @@ public class WordPressImportService {
     }
 
     /** One import: images first (each once), then pages and posts in the order of the export. */
-    private final class Run {
+    final class Run {
 
         private final WxrExport export;
         private final String language;

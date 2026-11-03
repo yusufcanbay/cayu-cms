@@ -24,7 +24,8 @@ import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.boundary.SiteBasicsDto;
 import de.cayu.cms.core.template.control.PageTemplateService;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
@@ -88,20 +89,22 @@ public class SiteTemplateService {
     }
 
     /** A website can start from a template while it has no page yet. */
+    @WithSession
     public Uni<Boolean> available() {
-        return Panache.withSession(() -> this.pageRepository.count()).map(count -> count == 0);
+        return this.pageRepository.count().map(count -> count == 0);
     }
 
+    @WithTransaction
     public Uni<Applied> apply(final String key, final SiteBasicsDto basics) {
         final JsonNode template = this.siteTemplates.find(key).orElseThrow(NotFoundException::new);
-        return Panache.withTransaction(() -> this.pageRepository.count()
+        return this.pageRepository.count()
                 .invoke(count -> {
                     if (count > 0) {
                         throw ApiErrors.conflict("siteTemplate.notEmpty");
                     }
                 })
                 .flatMap(ignored -> this.siteSettingsService.getSite())
-                .flatMap(site -> this.build(key, this.templateContent.filledIn(template, this.basics(basics)), basics, site)))
+                .flatMap(site -> this.build(key, this.templateContent.filledIn(template, this.basics(basics)), basics, site))
                 .invoke(applied -> Log.infof("site template %s applied: %d pages, %d to fill in", key, applied.pages(), applied.toFillIn().size()));
     }
 

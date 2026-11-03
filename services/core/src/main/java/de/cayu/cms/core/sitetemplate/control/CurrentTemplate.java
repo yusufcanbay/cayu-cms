@@ -3,7 +3,8 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -29,14 +30,16 @@ public class CurrentTemplate {
     ObjectMapper objectMapper;
 
     /** The key of the website's own template, if it still exists. */
+    @WithSession
     public Uni<Optional<String>> find() {
-        final Uni<SiteSetting> setting = Panache.withSession(() -> this.siteSettingRepository.findById(KEY));
+        final Uni<SiteSetting> setting = this.siteSettingRepository.findById(KEY);
         return setting.map(found -> Optional.ofNullable(found)
                 .map(value -> value.getValue().path("key").asText(null))
                 .filter(key -> this.siteTemplates.isOwn(key) && this.siteTemplates.find(key).isPresent()));
     }
 
-    /** Remembers the template (null: none — e.g. a website from a built-in one). In the caller's transaction. */
+    /** Remembers the template (null: none — e.g. a website from a built-in one). In the caller's transaction or its own. */
+    @WithTransaction
     public Uni<Void> remember(final String key) {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
         if (key == null) {

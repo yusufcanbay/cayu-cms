@@ -60,6 +60,12 @@ public class UserService {
         return this.appUserRepository.findById(id);
     }
 
+    /** How many admins can sign in (have a passkey). */
+    @WithSession
+    public Uni<Long> adminsWithPasskey() {
+        return this.appUserRepository.countAdminsWithPasskey();
+    }
+
     /** Setup stays open until an admin can sign in (has a passkey) — an aborted setup locks nobody out. */
     @WithTransaction
     public Uni<Boolean> setupRequired() {

@@ -12,7 +12,7 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteLanguages;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.quarkus.mailer.Mail;
 import io.smallrye.mutiny.Uni;
@@ -112,7 +112,8 @@ public class FormSubmissionService {
         if (!this.rateLimiter.allow(formId.toString(), client)) {
             return this.done(formId, Outcome.RATE_LIMITED);
         }
-        return Panache.withSession(() -> this.formRepository.findById(formId))
+        final Uni<Form> found = this.findForm(formId);
+        return found
                 .flatMap(form -> {
                     if (form == null) {
                         return this.done(formId, Outcome.UNKNOWN_FORM);
@@ -131,6 +132,18 @@ public class FormSubmissionService {
                 });
     }
 
+    /** The form, or null — its session closes before anything is sent (mail and webhook take their time). */
+    @WithSession
+    Uni<Form> findForm(final UUID formId) {
+        return this.formRepository.findById(formId);
+    }
+
+    /** This target of the form, or null. */
+    @WithSession
+    Uni<FormTarget> findTarget(final UUID formId, final UUID targetId) {
+        return this.formTargetRepository.ofForm(formId, targetId);
+    }
+
     /** The target the page chose — only one of this form's; anything else means the form's own. */
     private Uni<Delivery> delivery(final Form form, final String target) {
         final UUID targetId;
@@ -142,7 +155,8 @@ public class FormSubmissionService {
         if (targetId == null) {
             return Uni.createFrom().item(Delivery.of(form));
         }
-        return Panache.withSession(() -> this.formTargetRepository.ofForm(form.getId(), targetId))
+        final Uni<FormTarget> chosen = this.findTarget(form.getId(), targetId);
+        return chosen
                 .map(found -> found == null ? Delivery.of(form) : Delivery.of(found));
     }
 

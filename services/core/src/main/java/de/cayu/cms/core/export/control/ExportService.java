@@ -18,7 +18,7 @@ import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 import de.cayu.cms.core.template.control.PageTemplateRepository;
 import de.cayu.cms.core.template.entity.PageTemplate;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
@@ -95,7 +95,7 @@ public class ExportService {
     @Inject
     ObjectMapper objectMapper;
 
-    private record Data(List<Page> pages, List<MenuItem> menuItems, List<Form> forms, List<SiteSetting> settings,
+    record Data(List<Page> pages, List<MenuItem> menuItems, List<Form> forms, List<SiteSetting> settings,
                         List<PageTemplate> templates, List<Media> media) {
     }
 
@@ -106,14 +106,16 @@ public class ExportService {
                 .map(this::write);
     }
 
-    private Uni<Data> load() {
-        return Panache.withSession(() -> this.pageRepository.findAllSorted(null)
+    /** Everything to export — in one session, closed before the file is written on a worker thread. */
+    @WithSession
+    Uni<Data> load() {
+        return this.pageRepository.findAllSorted(null)
                 .flatMap(pages -> this.menuItemRepository.listWithPages()
                         .flatMap(menuItems -> this.formRepository.listAll()
                                 .flatMap(forms -> this.siteSettingRepository.listAll()
                                         .flatMap(settings -> this.pageTemplateRepository.listAll()
                                                 .flatMap(templates -> this.mediaRepository.listAll()
-                                                        .map(media -> new Data(pages, menuItems, forms, settings, templates, media))))))));
+                                                        .map(media -> new Data(pages, menuItems, forms, settings, templates, media)))))));
     }
 
     private Path write(final Data data) {

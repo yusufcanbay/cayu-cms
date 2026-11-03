@@ -6,7 +6,7 @@ import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import de.cayu.cms.core.setting.entity.SiteSetting;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpServerRequest;
 import jakarta.annotation.security.PermitAll;
@@ -45,7 +45,8 @@ public class PublicFormResource {
     public Uni<Response> submit(@PathParam("id") final UUID id, final MultivaluedMap<String, String> params,
                                 @HeaderParam("Origin") final String origin, @HeaderParam("Referer") final String referer,
                                 @HeaderParam("Content-Length") final Long length, final HttpServerRequest request) {
-        return Panache.withSession(() -> this.siteSettingsService.find(SiteSettingsService.SITE))
+        final Uni<SiteSetting> setting = this.siteSettingsService.find(SiteSettingsService.SITE);
+        return setting
                 .flatMap(site -> {
                     final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
                     final String name = site != null && site.getValue().hasNonNull("name") ? site.getValue().get("name").asText() : "";

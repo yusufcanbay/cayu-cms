@@ -17,7 +17,6 @@ import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
 import de.cayu.cms.core.sitetemplate.control.TemplateArchive;
 import de.cayu.cms.core.sitetemplate.control.TemplateEditing;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
@@ -127,7 +126,7 @@ public class SiteTemplateAdminResource {
     public Uni<TemplateDto> save(@NotNull @Valid final TemplateSaveDto dto) {
         final Uni<String> saved = this.siteTemplateExport.save(dto.name(), dto.description());
         return saved
-                .call(key -> Panache.withTransaction(() -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key, dto.name().strip())))
+                .call(key -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key, dto.name().strip()))
                 .map(this::savedDto);
     }
 
@@ -141,7 +140,7 @@ public class SiteTemplateAdminResource {
         final Uni<String> updated = this.siteTemplateExport.update(key, dto.name(), dto.description());
         return updated
                 .invoke(this.siteTemplatePreview::forget)
-                .call(ignored -> Panache.withTransaction(() -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, key, dto.name().strip())))
+                .call(ignored -> this.auditService.record(AuditAction.UPDATED, AUDIT_TYPE, key, dto.name().strip()))
                 .map(this::savedDto);
     }
 
@@ -175,8 +174,8 @@ public class SiteTemplateAdminResource {
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
         return read
-                .call(key -> Panache.withTransaction(() -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key,
-                        this.siteTemplates.find(key).map(found -> found.path("name").asText()).orElse(key))))
+                .call(key -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key,
+                        this.siteTemplates.find(key).map(found -> found.path("name").asText()).orElse(key)))
                 .map(this::savedDto);
     }
 
@@ -193,7 +192,7 @@ public class SiteTemplateAdminResource {
         return deleted
                 .invoke(ignored -> this.siteTemplatePreview.forget(key))
                 .invoke(ignored -> Log.infof("site template %s deleted", key))
-                .call(ignored -> Panache.withTransaction(() -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, key, name)))
+                .call(ignored -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, key, name))
                 .replaceWithVoid();
     }
 

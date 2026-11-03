@@ -29,7 +29,7 @@ import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
@@ -110,7 +110,7 @@ public class SiteTemplateExport {
     ObjectMapper objectMapper;
 
     /** Everything the template is made of, loaded in one session. */
-    private record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
+    record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
                            List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media) {
     }
 
@@ -139,16 +139,18 @@ public class SiteTemplateExport {
      */
     private Uni<String> kept(final String name, final String description, final String created, final Function<Made, String> write) {
         final Context context = Vertx.currentContext();
-        final Uni<Website> website = Panache.withSession(this::load);
+        final Uni<Website> website = this.load();
         return website
                 .map(loaded -> this.made(loaded, name, description, created))
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(write)
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
-                .call(key -> Panache.withTransaction(() -> this.currentTemplate.remember(key)));
+                .call(this.currentTemplate::remember);
     }
 
-    private Uni<Website> load() {
+    /** The website as it is now — in its own session, closed before the files are written. */
+    @WithSession
+    Uni<Website> load() {
         return this.siteSettingsService.getSite()
                 .flatMap(site -> this.siteSettingsService.getDesign()
                         .flatMap(design -> this.siteSettingsService.getHomePage()

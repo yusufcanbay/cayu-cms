@@ -6,6 +6,7 @@ import de.cayu.cms.core.audit.entity.AuditEvent;
 import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -38,7 +39,11 @@ public class AuditService {
         return this.record(action, entityType, entityId, null);
     }
 
-    /** Same, with a readable name of the entity at the time (shown in the log, also after deleting). */
+    /**
+     * Same, with a readable name of the entity at the time (shown in the log, also after deleting). In the caller's
+     * transaction, or in its own (e.g. after files were written).
+     */
+    @WithTransaction
     public Uni<Void> record(final AuditAction action, final String entityType, final Object entityId, final String label) {
         return this.currentUser.id()
                 .flatMap(userId -> this.auditEventRepository.persist(

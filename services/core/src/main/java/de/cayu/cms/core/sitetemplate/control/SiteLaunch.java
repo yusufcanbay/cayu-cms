@@ -14,7 +14,8 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
@@ -75,8 +76,9 @@ public class SiteLaunch {
                 .replaceWithVoid();
     }
 
+    @WithSession
     public Uni<Status> status() {
-        return Panache.withSession(() -> this.siteSettingRepository.findById(KEY))
+        return this.siteSettingRepository.findById(KEY)
                 .flatMap(setting -> setting == null ? Uni.createFrom().item(new Status(false, false, List.of())) : this.status(setting.getValue()));
     }
 
@@ -97,16 +99,17 @@ public class SiteLaunch {
             final Uni<Void> legalOnline = Multi.createFrom().iterable(legal)
                     .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id)).collect().last().replaceWithVoid();
             return legalOnline
-                    .chain(() -> Panache.withTransaction(this::launched))
-                    .chain(() -> Panache.withSession(() -> this.pageRepository.listAll()))
-                    .flatMap(pages -> this.publishComplete(pages.stream().map(Page::getId).filter(id -> !legal.contains(id)).toList()))
+                    .chain(this::launched)
+                    .chain(this::pageIds)
+                    .flatMap(ids -> this.publishComplete(ids.stream().filter(id -> !legal.contains(id)).toList()))
                     .map(others -> others + legal.size())
                     .invoke(published -> Log.infof("website launched: %d pages online", published));
         });
     }
 
     /** No more waiting; the log keeps who confirmed the legal pages. */
-    private Uni<Void> launched() {
+    @WithTransaction
+    Uni<Void> launched() {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
         return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, "SiteSetting", KEY));
     }
@@ -115,14 +118,21 @@ public class SiteLaunch {
      * Whether a page may be published now: always without a pending launch — else only the legal pages themselves (so
      * nothing else is online before them).
      */
+    @WithSession
     public Uni<Boolean> allows(final UUID pageId) {
-        return Panache.withSession(() -> this.siteSettingRepository.findById(KEY).flatMap(setting -> {
+        return this.siteSettingRepository.findById(KEY).flatMap(setting -> {
             if (setting == null || this.ids(setting.getValue()).contains(pageId)) {
                 return Uni.createFrom().item(true);
             }
             // the legal pages were deleted: nothing to wait for any more
             return this.pageRepository.countByIds(this.ids(setting.getValue())).map(count -> count == 0);
-        }));
+        });
+    }
+
+    /** All pages, by id — each is published in its own transaction afterwards. */
+    @WithSession
+    Uni<List<UUID>> pageIds() {
+        return this.pageRepository.listAll().map(pages -> pages.stream().map(Page::getId).toList());
     }
 
     private Uni<Status> status(final JsonNode value) {

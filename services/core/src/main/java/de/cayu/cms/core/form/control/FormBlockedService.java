@@ -1,7 +1,8 @@
 package de.cayu.cms.core.form.control;
 
 import de.cayu.cms.core.form.entity.FormBlocked;
-import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -31,19 +32,26 @@ public class FormBlockedService {
     public Uni<Void> record(final UUID formId) {
         final LocalDate today = LocalDate.now(ZONE);
         final LocalDate first = today.minusDays(DAYS - 1L);
-        final Uni<Void> counted = Panache.withTransaction(() -> this.formBlockedRepository.countUp(formId, today)
-                .flatMap(updated -> updated > 0 ? Uni.createFrom().voidItem() : this.firstOfDay(formId, today))
-                .call(() -> this.formBlockedRepository.deleteBefore(first)));
+        final Uni<Void> counted = this.countUp(formId, today, first);
         return counted.onFailure().recoverWithUni(failure -> {
             Log.debugf("spam count of form %s not saved: %s", formId, failure.getMessage());
             return Uni.createFrom().voidItem();
         });
     }
 
+    /** Today's count up by one (or the day's first row); days before {@code first} go. */
+    @WithTransaction
+    Uni<Void> countUp(final UUID formId, final LocalDate today, final LocalDate first) {
+        return this.formBlockedRepository.countUp(formId, today)
+                .flatMap(updated -> updated > 0 ? Uni.createFrom().voidItem() : this.firstOfDay(formId, today))
+                .call(() -> this.formBlockedRepository.deleteBefore(first));
+    }
+
     /** Held off in the last {@link #DAYS} days, per form (forms without any are left out). */
+    @WithSession
     public Uni<Map<UUID, Integer>> lastDays() {
         final LocalDate first = LocalDate.now(ZONE).minusDays(DAYS - 1L);
-        final Uni<List<FormBlocked>> rows = Panache.withSession(() -> this.formBlockedRepository.since(first));
+        final Uni<List<FormBlocked>> rows = this.formBlockedRepository.since(first);
         return rows.map(this::perForm);
     }
 

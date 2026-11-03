@@ -2,6 +2,7 @@ package de.cayu.cms.core.auth.control;
 
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Invite;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -35,7 +36,8 @@ public class InviteService {
         return this.inviteRepository.persist(Invite.of(hash(token), user, Instant.now().plus(VALIDITY))).replaceWith(token);
     }
 
-    /** The usable invitation for a token (not used, not expired), or null. */
+    /** The usable invitation for a token (not used, not expired), or null — in the caller's session or its own. */
+    @WithSession
     public Uni<Invite> findUsable(final String token) {
         if (token == null || token.length() < 20 || token.length() > 100) {
             return Uni.createFrom().nullItem();

@@ -1,21 +1,18 @@
 package de.cayu.cms.core.auth.boundary;
 
-import de.cayu.cms.core.audit.control.AuditService;
-import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.SetupCode;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.control.UserService;
-import de.cayu.cms.core.auth.control.WebAuthnCredentialRepository;
+import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Invite;
 import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -62,13 +59,7 @@ public class AuthResource {
     SetupCode setupCode;
 
     @Inject
-    WebAuthnCredentialRepository credentialRepository;
-
-    @Inject
     WebAuthnSecurity webAuthnSecurity;
-
-    @Inject
-    AuditService auditService;
 
     @Inject
     SecurityIdentity identity;
@@ -81,6 +72,9 @@ public class AuthResource {
 
     @Inject
     SessionService sessionService;
+
+    @Inject
+    PasskeyService passkeyService;
 
     @GET
     @Path("/status")
@@ -105,9 +99,10 @@ public class AuthResource {
     @Path("/invite/{token}")
     @PermitAll
     public Uni<Map<String, String>> invite(@PathParam("token") final String token) {
-        return Panache.withSession(() -> this.inviteService.findUsable(token))
+        final Uni<Invite> invite = this.inviteService.findUsable(token);
+        return invite
                 .onItem().ifNull().failWith(NotFoundException::new)
-                .map(invite -> Map.of("username", invite.getUser().getId().toString(), "name", invite.getUser().getName()));
+                .map(found -> Map.of("username", found.getUser().getId().toString(), "name", found.getUser().getName()));
     }
 
     /**
@@ -125,26 +120,13 @@ public class AuthResource {
         } catch (final DecodeException | NullPointerException _) {
             throw ApiErrors.badRequest("auth.invalidPasskey");
         }
-        return Panache.withSession(() -> this.inviteService.findUsable(token))
-                .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
-                .flatMap(invite -> {
-                    final String username = invite.getUser().getId().toString();
-                    return this.webAuthnSecurity.register(username, credential, context)
-                            .onFailure().transform(failure -> {
-                                Log.infof("passkey registration refused: %s", failure.getMessage());
-                                return ApiErrors.badRequest("auth.invalidPasskey");
-                            })
-                            .flatMap(record -> Panache.withTransaction(() -> this.inviteService.findUsable(token)
-                                    .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.inviteInvalid"))
-                                    .call(usable -> this.credentialRepository.persist(WebAuthnCredential.of(record, usable.getUser())))
-                                    .invoke(Invite::markUsed)
-                                    .call(usable -> this.auditService.record(AuditAction.CREATED, "Passkey", usable.getUser().getId(), usable.getUser().getName()))))
-                            .invoke(usable -> {
-                                if (usable.getUser().getRole() == Role.ADMIN) {
-                                    this.setupCode.close();
-                                }
-                                this.sessionService.keep(usable.getUser().getId(), usable.getUser().getSessionGeneration(), context);
-                            });
+        final Uni<AppUser> registered = this.passkeyService.addWithInvite(token, credential, context);
+        return registered
+                .invoke(user -> {
+                    if (user.getRole() == Role.ADMIN) {
+                        this.setupCode.close();
+                    }
+                    this.sessionService.keep(user.getId(), user.getSessionGeneration(), context);
                 })
                 .map(ignored -> Response.noContent().build());
     }
