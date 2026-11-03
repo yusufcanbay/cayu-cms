@@ -17,6 +17,7 @@ import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
 import de.cayu.cms.core.sitetemplate.control.TemplateArchive;
 import de.cayu.cms.core.sitetemplate.control.TemplateEditing;
+import de.cayu.cms.core.sitetemplate.control.TemplatePhotos;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
@@ -203,7 +204,7 @@ public class SiteTemplateAdminResource {
     public Response photo(@PathParam("key") final String key) {
         final String file = this.siteTemplates.find(key).map(template -> template.path("photo").asText(""))
                 .filter(name -> !name.isEmpty()).orElseThrow(NotFoundException::new);
-        final String type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
+        final String type = TemplatePhotos.mimeType(file);
         final byte[] bytes = this.siteTemplates.bytes(key, file);
         return Response.ok(bytes, type).header("Cache-Control", "private, max-age=86400").build();
     }

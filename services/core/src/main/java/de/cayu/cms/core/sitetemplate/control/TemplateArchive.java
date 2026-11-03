@@ -62,8 +62,6 @@ public class TemplateArchive {
      * ".md" or ".txt". "QUELLEN.md" ✓, "fotos_quellen.txt" ✓, "../x.md" ✗, "notiz.pdf" ✗.
      */
     private static final Pattern NOTE = Pattern.compile("^[A-Za-z0-9_-]{1,40}\\.(md|txt)$");
-    /** A photo of the template: small letters, digits, "-", then a picture ending. "hero.jpg" ✓, "Hero.JPG" ✗, "a/b.png" ✗. */
-    private static final Pattern PHOTO = Pattern.compile("^[a-z0-9-]{1,60}\\.(jpg|jpeg|png|webp)$");
     /** Key of a page, form or photo in the template: small letters, digits, "-". "kontakt" ✓, "Kontakt" ✗, "a b" ✗. */
     private static final Pattern KEY = Pattern.compile("^[a-z0-9-]{1,40}$");
     /** The address of a page, as typed in the editor (see PageConstraints.SLUG). */
@@ -182,7 +180,7 @@ public class TemplateArchive {
                 if (entry.isDirectory() || NOTE.matcher(name).matches()) {
                     continue;
                 }
-                if (!SITE.equals(name) && !PHOTO.matcher(name).matches()) {
+                if (!SITE.equals(name) && !TemplatePhotos.isFileName(name)) {
                     throw ApiErrors.badRequest("siteTemplate.badZip");
                 }
                 final long limit = SITE.equals(name) ? MAX_SITE_BYTES : MediaProcessor.MAX_BYTES;

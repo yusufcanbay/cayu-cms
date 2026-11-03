@@ -95,7 +95,7 @@ public class SiteTemplatePreview {
             for (final JsonNode photo : template.path("media")) {
                 if (photo.path("key").asText().equals(mediaKey)) {
                     final String file = photo.path("file").asText();
-                    return Optional.of(new Photo(this.siteTemplates.bytes(key, file), this.mimeType(file)));
+                    return Optional.of(new Photo(this.siteTemplates.bytes(key, file), TemplatePhotos.mimeType(file)));
                 }
             }
             return Optional.empty();
@@ -191,7 +191,7 @@ public class SiteTemplatePreview {
             final String file = photo.path("file").asText();
             final int[] size = this.sizes.computeIfAbsent(key + "/" + file, ignored -> this.size(key, file));
             final ObjectNode alt = JsonNodeFactory.instance.objectNode().put(language, photo.path("alt").asText(""));
-            media.put(mediaKey, new MediaFile(mediaKey, file, this.mimeType(file), size[0] > 0 ? size[0] : null,
+            media.put(mediaKey, new MediaFile(mediaKey, file, TemplatePhotos.mimeType(file), size[0] > 0 ? size[0] : null,
                     size[1] > 0 ? size[1] : null, List.of(), false, alt));
         }
         return media;
@@ -246,15 +246,5 @@ public class SiteTemplatePreview {
             Log.warnf("size of %s in site template %s unknown: %s", file, key, exception.getMessage());
             return new int[]{0, 0};
         }
-    }
-
-    private String mimeType(final String file) {
-        if (file.endsWith(".png")) {
-            return "image/png";
-        }
-        if (file.endsWith(".webp")) {
-            return "image/webp";
-        }
-        return "image/jpeg";
     }
 }

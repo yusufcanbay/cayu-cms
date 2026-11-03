@@ -26,7 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -44,8 +43,6 @@ import java.util.stream.Stream;
 public class SiteTemplates {
 
     static final String DIRECTORY = "site-templates/";
-    /** A photo of a template: small letters, digits, "-", then a picture ending. "hero.jpg" ✓, "Hero.JPG" ✗, "../a.png" ✗. */
-    private static final Pattern FILE = Pattern.compile("^[a-z0-9-]+\\.(jpg|jpeg|png|webp)$");
     private static final String SITE = "site.json";
 
     @Inject
@@ -100,7 +97,7 @@ public class SiteTemplates {
 
     /** A photo of a template (only names from its site.json — never a path from outside). */
     public byte[] bytes(final String key, final String file) {
-        if (!FILE.matcher(file).matches()) {
+        if (!TemplatePhotos.isFileName(file)) {
             throw new IllegalStateException("site template " + key + ": bad file name " + file);
         }
         if (this.isOwn(key)) {
@@ -165,7 +162,7 @@ public class SiteTemplates {
             this.deleteDirectory(temporary);
             Files.createDirectories(temporary);
             for (final Map.Entry<String, byte[]> photo : photos.entrySet()) {
-                if (!FILE.matcher(photo.getKey()).matches()) {
+                if (!TemplatePhotos.isFileName(photo.getKey())) {
                     throw new IllegalStateException("bad file name " + photo.getKey());
                 }
                 Files.write(temporary.resolve(photo.getKey()), photo.getValue());

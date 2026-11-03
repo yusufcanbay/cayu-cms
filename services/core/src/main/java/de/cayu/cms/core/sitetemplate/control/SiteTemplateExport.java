@@ -70,7 +70,6 @@ public class SiteTemplateExport {
     /** Addresses of a legal notice or privacy policy — those pages must be checked before a new website goes online. */
     private static final Set<String> LEGAL_SLUGS = Set.of("impressum", "imprint", "legal-notice", "datenschutz",
             "datenschutzerklaerung", "privacy", "privacy-policy");
-    private static final Map<String, String> EXTENSIONS = Map.of("image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
     /** A language key ("de", "de-x-easy"), see Languages.KEY_PATTERN. */
     private static final Pattern LANGUAGE_KEY = Pattern.compile(Languages.KEY_PATTERN);
     /** Shorter values (a house number …) would replace too much. */
@@ -199,7 +198,7 @@ public class SiteTemplateExport {
                     ? paths.home(language) : paths.of(page.getType(), translation.getSlug(), language));
         }
         final Map<UUID, MediaDto> images = new LinkedHashMap<>();
-        website.media().stream().filter(medium -> EXTENSIONS.containsKey(medium.mimeType()))
+        website.media().stream().filter(medium -> TemplatePhotos.ending(medium.mimeType()).isPresent())
                 .forEach(medium -> images.put(medium.id(), medium));
         final Map<UUID, FormDto> forms = new LinkedHashMap<>();
         website.forms().forEach(form -> forms.put(form.id(), form));
@@ -435,7 +434,9 @@ public class SiteTemplateExport {
     }
 
     private String fileOf(final UUID id, final Refs refs) {
-        return this.mediaKey(id, refs) + "." + EXTENSIONS.get(refs.images.get(id).mimeType());
+        final String mimeType = refs.images.get(id).mimeType();
+        final String ending = TemplatePhotos.ending(mimeType).orElseThrow();
+        return this.mediaKey(id, refs) + "." + ending;
     }
 
     private ArrayNode media(final Refs refs) {

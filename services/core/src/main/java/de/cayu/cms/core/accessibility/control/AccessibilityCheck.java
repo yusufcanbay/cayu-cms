@@ -49,6 +49,11 @@ public final class AccessibilityCheck {
     private static final Pattern NOT_A_LETTER = Pattern.compile("[^\\p{L}]");
     /** Like NOT_A_LETTER, but "-" and "·" stay — they split long words in Leichte Sprache ("Kranken-Kasse"). */
     private static final Pattern NOT_A_LETTER_OR_SPLIT = Pattern.compile("[^\\p{L}·-]");
+    /**
+     * Where the check reads running text (sentences, words, capitals): paragraphs, list items, headings, quotes,
+     * captions, definition lists and the titles of folding boxes. Only for this check — not the tags a text may
+     * contain (RichTextSanitizer) or the ones a WordPress import turns into blocks (HtmlToBlocks).
+     */
     private static final List<String> TEXT_TAGS = List.of("p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
             "dt", "dd", "summary");
     private static final String TEXTS = String.join(", ", TEXT_TAGS);
