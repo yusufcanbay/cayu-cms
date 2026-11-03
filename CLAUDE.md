@@ -72,6 +72,9 @@ CaYuCms/
 ## Coding-Konventionen (identisch zu Praxisflow)
 
 - Java 25, Quarkus, Hibernate Reactive + Mutiny
+- Formatierung nach Yusufs IntelliJ-Schema `IntelliJ-Schema`: Zeilen bis 180 Zeichen (auch Javadoc), Imports in
+  Blöcken `java` → `javax`/`jakarta` → `org`/`io` → `de`, je Block eine Leerzeile; bestehende Dateien werden beim
+  nächsten Bearbeiten angepasst, nicht alle auf einmal
 - `this.` für alle Instanzmethoden/-felder
 - `final` für alle Object-Parameter
 - Immer `if () {}` mit Klammern
