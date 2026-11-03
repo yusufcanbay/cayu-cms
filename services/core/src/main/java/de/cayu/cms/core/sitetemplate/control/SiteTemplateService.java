@@ -10,10 +10,12 @@ import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
+import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
@@ -112,27 +114,27 @@ public class SiteTemplateService {
         final String language = site.defaultLanguage();
         final String from = this.templateContent.language(template);
         final Map<String, String> ids = new HashMap<>();
-        final Uni<Void> media = this.inOrder(template.path("media"), photo -> this.mediaService
-                .create(this.siteTemplates.bytes(key, photo.path("file").asText()), photo.path("file").asText(),
-                        Map.of(language, photo.path("alt").asText()))
-                .invoke(created -> ids.put("$media:" + photo.path("key").asText(), created.id().toString())));
-        final Uni<Void> forms = this.inOrder(template.path("forms"), form -> this.formService
-                .create(new FormSaveDto(form.path("name").asText(), basics.email().strip(),
-                        this.templateContent.inLanguage(form.path("definition").deepCopy(), from, language)))
-                .invoke(created -> ids.put("$form:" + form.path("key").asText(), created.id().toString())));
+        final Uni<Void> media = this.inOrder(template.path(TemplateJson.MEDIA), photo -> this.mediaService
+                .create(this.siteTemplates.bytes(key, photo.path(TemplateJson.FILE).asText()), photo.path(TemplateJson.FILE).asText(),
+                        Map.of(language, photo.path(TemplateJson.ALT).asText()))
+                .invoke(created -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), created.id().toString())));
+        final Uni<Void> forms = this.inOrder(template.path(TemplateJson.FORMS), form -> this.formService
+                .create(new FormSaveDto(form.path(TemplateJson.NAME).asText(), basics.email().strip(),
+                        this.templateContent.inLanguage(form.path(TemplateJson.DEFINITION).deepCopy(), from, language)))
+                .invoke(created -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), created.id().toString())));
         final Map<String, String> typed = this.basics(basics);
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
         // nothing goes online yet: first the legal notice and the privacy policy (SiteLaunch)
         final List<UUID> legal = new ArrayList<>();
-        final Uni<Void> created = this.inOrder(template.path("pages"), page -> this.page(page, ids, from, language, typed)
+        final Uni<Void> created = this.inOrder(template.path(TemplateJson.PAGES), page -> this.page(page, ids, from, language, typed)
                 .invoke(saved -> {
-                    pages.put(page.path("key").asText(), saved.id());
-                    if (page.path("legal").asBoolean(false)) {
+                    pages.put(page.path(TemplateJson.KEY).asText(), saved.id());
+                    if (page.path(TemplateJson.LEGAL).asBoolean(false)) {
                         legal.add(saved.id());
                     }
                     if (!this.complete(saved, language)) {
-                        toFillIn.add(page.path("title").asText());
+                        toFillIn.add(page.path(TemplateJson.TITLE).asText());
                     }
                 }));
         // the name, and the easy language switched on before the forms and pages that are written in it
@@ -145,8 +147,8 @@ public class SiteTemplateService {
                 .chain(() -> this.formPageLinks(template, ids, pages, language))
                 .chain(() -> this.menu(Menu.MAIN, template, pages, language))
                 .chain(() -> this.menu(Menu.FOOTER, template, pages, language))
-                .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path("home").asText()))))
-                .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path("design"))))
+                .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path(TemplateJson.HOME).asText()))))
+                .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path(TemplateJson.DESIGN))))
                 .chain(() -> this.siteLaunch.waitFor(legal))
                 // an own template: saving the website later can bring it up to date
                 .chain(() -> this.currentTemplate.remember(this.siteTemplates.isOwn(key) ? key : null))
@@ -165,33 +167,33 @@ public class SiteTemplateService {
     private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final String from, final String language,
                               final Map<String, String> typed) {
         final Map<String, TranslationDto> translations = this.translations(page, language);
-        final PageType kind = PageType.valueOf(page.path("type").asText("PAGE"));
-        if (page.hasNonNull("template")) {
-            final Uni<JsonNode> content = this.pageTemplateService.contentFor(page.path("template").asText(), translations.keySet());
+        final PageType kind = PageType.valueOf(page.path(TemplateJson.TYPE).asText("PAGE"));
+        if (page.hasNonNull(TemplateJson.TEMPLATE)) {
+            final Uni<JsonNode> content = this.pageTemplateService.contentFor(page.path(TemplateJson.TEMPLATE).asText(), translations.keySet());
             return content.flatMap(found -> this.fromPageTemplate(kind, translations, found, typed));
         }
-        final JsonNode resolved = this.templateContent.resolved(page.path("blocks").deepCopy(), ids);
+        final JsonNode resolved = this.templateContent.resolved(page.path(BlockJson.BLOCKS).deepCopy(), ids);
         final ArrayNode blocks = (ArrayNode) this.templateContent.inLanguage(resolved, from, language);
         blocks.forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
         final ObjectNode content = JsonNodeFactory.instance.objectNode();
-        content.set("blocks", blocks);
+        content.set(BlockJson.BLOCKS, blocks);
         return this.pageService.create(new PageCreateDto(kind, translations, content, null));
     }
 
     private Uni<PageDto> fromPageTemplate(final PageType kind, final Map<String, TranslationDto> translations,
                                           final JsonNode found, final Map<String, String> typed) {
         final JsonNode content = this.templateContent.filledIn(found, typed);
-        content.path("blocks").forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
+        content.path(BlockJson.BLOCKS).forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
         return this.pageService.create(new PageCreateDto(kind, translations, content, null));
     }
 
     /** The page in the main language — and in its easy language, if the template has the page there ({@code "easyTitle"}). */
     private Map<String, TranslationDto> translations(final JsonNode page, final String language) {
         final Map<String, TranslationDto> translations = new LinkedHashMap<>();
-        translations.put(language, new TranslationDto(page.path("slug").asText(), page.path("title").asText(),
-                page.path("description").asText(null)));
-        if (page.hasNonNull("easyTitle") && Languages.EASY_SUPPORTED.contains(language)) {
-            translations.put(Languages.easy(language), new TranslationDto(null, page.path("easyTitle").asText(), null));
+        translations.put(language, new TranslationDto(page.path(TemplateJson.SLUG).asText(), page.path(TemplateJson.TITLE).asText(),
+                page.path(TemplateJson.DESCRIPTION).asText(null)));
+        if (page.hasNonNull(TemplateJson.EASY_TITLE) && Languages.EASY_SUPPORTED.contains(language)) {
+            translations.put(Languages.easy(language), new TranslationDto(null, page.path(TemplateJson.EASY_TITLE).asText(), null));
         }
         return translations;
     }
@@ -212,20 +214,20 @@ public class SiteTemplateService {
      */
     private Uni<Void> formPageLinks(final JsonNode template, final Map<String, String> ids, final Map<String, UUID> pages,
                                     final String language) {
-        return this.inOrder(template.path("forms"), form -> this.withPageLinks(form, ids, pages, language));
+        return this.inOrder(template.path(TemplateJson.FORMS), form -> this.withPageLinks(form, ids, pages, language));
     }
 
     private Uni<?> withPageLinks(final JsonNode form, final Map<String, String> ids, final Map<String, UUID> pages,
                                  final String language) {
-        final UUID privacy = pages.get(form.path("consentPage").asText());
+        final UUID privacy = pages.get(form.path(TemplateJson.CONSENT_PAGE).asText());
         boolean linksPage = false;
-        for (final JsonNode link : form.path("links")) {
-            linksPage = linksPage || pages.containsKey(link.path("page").asText());
+        for (final JsonNode link : form.path(TemplateJson.LINKS)) {
+            linksPage = linksPage || pages.containsKey(link.path(TemplateJson.PAGE).asText());
         }
         if (privacy == null && !linksPage) {
             return Uni.createFrom().voidItem();
         }
-        final UUID formId = UUID.fromString(ids.get("$form:" + form.path("key").asText()));
+        final UUID formId = UUID.fromString(ids.get(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText()));
         return this.formService.findById(formId).flatMap(saved -> {
             final ObjectNode definition = this.linked(saved.definition(), form, privacy, pages, language);
             return this.formService.update(formId, new FormSaveDto(saved.name(), saved.recipientEmail(), definition));
@@ -236,18 +238,18 @@ public class SiteTemplateService {
                               final String language) {
         final ObjectNode definition = saved.deepCopy();
         if (privacy != null) {
-            definition.put("consentPageId", privacy.toString());
+            definition.put(FormJson.CONSENT_PAGE_ID, privacy.toString());
         }
-        for (final JsonNode link : form.path("links")) {
-            final UUID page = pages.get(link.path("page").asText());
-            final ObjectNode field = TemplateContent.formField(definition, link.path("field").asText());
+        for (final JsonNode link : form.path(TemplateJson.LINKS)) {
+            final UUID page = pages.get(link.path(TemplateJson.PAGE).asText());
+            final ObjectNode field = TemplateContent.formField(definition, link.path(TemplateJson.FIELD).asText());
             if (page == null || field == null) {
                 continue;
             }
-            field.put("linkPageId", page.toString());
-            final String label = link.path("label").asText("");
+            field.put(FormJson.LINK_PAGE_ID, page.toString());
+            final String label = link.path(TemplateJson.LABEL).asText("");
             if (!label.isBlank()) {
-                field.putObject("linkLabel").put(language, label);
+                field.putObject(FormJson.LINK_LABEL).put(language, label);
             }
         }
         return definition;
@@ -255,13 +257,13 @@ public class SiteTemplateService {
 
     private Uni<Void> menu(final Menu menu, final JsonNode template, final Map<String, UUID> pages, final String language) {
         final List<MenuItemDto> items = new ArrayList<>();
-        for (final JsonNode entry : template.path("menus").path(menu.name())) {
-            final UUID pageId = pages.get(entry.path("page").asText());
-            final String url = entry.path("url").asText(null);
+        for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
+            final UUID pageId = pages.get(entry.path(TemplateJson.PAGE).asText());
+            final String url = entry.path(TemplateJson.URL).asText(null);
             // a page of the template, or an address (the link of an own template to somewhere else)
             if (pageId != null || url != null) {
-                items.add(new MenuItemDto(Map.of(language, entry.path("label").asText()), pageId, pageId != null ? null : url,
-                        entry.path("sub").asBoolean(false), entry.path("icon").asText(null), entry.path("button").asBoolean(false)));
+                items.add(new MenuItemDto(Map.of(language, entry.path(TemplateJson.LABEL).asText()), pageId, pageId != null ? null : url,
+                        entry.path(TemplateJson.SUB).asBoolean(false), entry.path(TemplateJson.ICON).asText(null), entry.path(TemplateJson.BUTTON).asBoolean(false)));
             }
         }
         return this.menuService.replace(menu, items).replaceWithVoid();

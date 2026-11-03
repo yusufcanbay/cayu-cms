@@ -2,9 +2,10 @@ package de.cayu.cms.core.sitetemplate.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import java.util.List;
 import java.util.function.UnaryOperator;
+
+import de.cayu.cms.core.form.control.FormJson;
 
 /**
  * The format of a website template ({@code "format": "cayu-site-template", "version": n}) — templates are passed on and
@@ -42,8 +43,8 @@ public final class TemplateFormat {
 
     /** Marks a template as one of this version. */
     public static ObjectNode stamped(final ObjectNode template) {
-        template.put("format", FORMAT);
-        template.put("version", VERSION);
+        template.put(TemplateJson.FORMAT, FORMAT);
+        template.put(TemplateJson.VERSION, VERSION);
         return template;
     }
 
@@ -55,10 +56,10 @@ public final class TemplateFormat {
         if (!template.isObject()) {
             throw new UnknownFormatException("not a site template", false);
         }
-        if (template.has("format") && !FORMAT.equals(template.path("format").asText())) {
-            throw new UnknownFormatException("not a site template: " + template.path("format").asText(), false);
+        if (template.has(TemplateJson.FORMAT) && !FORMAT.equals(template.path(TemplateJson.FORMAT).asText())) {
+            throw new UnknownFormatException("not a site template: " + template.path(TemplateJson.FORMAT).asText(), false);
         }
-        final int version = template.path("version").asInt(1);
+        final int version = template.path(TemplateJson.VERSION).asInt(1);
         if (version > VERSION) {
             throw new UnknownFormatException("site template of version " + version + ", this CaYu reads up to " + VERSION, true);
         }
@@ -77,10 +78,10 @@ public final class TemplateFormat {
      * template. Version 1 carried the id of the website it was made of — it means nothing elsewhere, so the link goes.
      */
     private static ObjectNode withoutForeignPageLinks(final ObjectNode template) {
-        for (final JsonNode form : template.path("forms")) {
-            for (final ObjectNode field : TemplateContent.formFields(form.path("definition"))) {
-                field.remove("linkPageId");
-                field.remove("linkLabel");
+        for (final JsonNode form : template.path(TemplateJson.FORMS)) {
+            for (final ObjectNode field : TemplateContent.formFields(form.path(TemplateJson.DEFINITION))) {
+                field.remove(FormJson.LINK_PAGE_ID);
+                field.remove(FormJson.LINK_LABEL);
             }
         }
         return template;

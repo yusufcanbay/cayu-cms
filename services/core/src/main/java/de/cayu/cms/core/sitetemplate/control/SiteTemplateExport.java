@@ -11,11 +11,13 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.boundary.FormDto;
+import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.control.MediaService;
@@ -126,7 +128,7 @@ public class SiteTemplateExport {
 
     /** Brings the own template up to date with the website as it is now. */
     public Uni<String> update(final String key, final String name, final String description) {
-        final String created = this.siteTemplates.find(key).map(template -> template.path("created").asText(null)).orElse(null);
+        final String created = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.CREATED).asText(null)).orElse(null);
         return this.kept(name, description, created, made -> {
             this.siteTemplates.replace(key, made.template(), this.photos(made));
             return key;
@@ -206,13 +208,13 @@ public class SiteTemplateExport {
 
         final ObjectNode template = TemplateFormat.stamped(this.objectMapper.createObjectNode());
         // only to know later which CaYu made it — what is read depends on the format's version
-        template.put("cayuVersion", this.cayuVersion);
-        template.put("name", name.strip());
-        template.put("description", description == null ? "" : description.strip());
-        template.put("language", language);
-        template.put("created", created != null ? created : Instant.now().toString());
+        template.put(TemplateJson.CAYU_VERSION, this.cayuVersion);
+        template.put(TemplateJson.NAME, name.strip());
+        template.put(TemplateJson.DESCRIPTION, description == null ? "" : description.strip());
+        template.put(TemplateJson.LANGUAGE, language);
+        template.put(TemplateJson.CREATED, created != null ? created : Instant.now().toString());
         if (created != null) {
-            template.put("updated", Instant.now().toString());
+            template.put(TemplateJson.UPDATED, Instant.now().toString());
         }
         final ArrayNode pageList = this.objectMapper.createArrayNode();
         for (final Page page : pages) {
@@ -223,23 +225,23 @@ public class SiteTemplateExport {
         final JsonNode design = this.design(website.design());
         final ArrayNode media = this.media(refs);
         final ArrayNode formList = this.forms(refs, pageKeys);
-        template.set("design", design);
-        template.set("media", media);
-        template.set("forms", formList);
-        template.put("home", home != null && pageKeys.containsKey(home) ? pageKeys.get(home) : pageKeys.values().iterator().next());
-        template.set("pages", pageList);
-        final ObjectNode menus = template.putObject("menus");
+        template.set(TemplateJson.DESIGN, design);
+        template.set(TemplateJson.MEDIA, media);
+        template.set(TemplateJson.FORMS, formList);
+        template.put(TemplateJson.HOME, home != null && pageKeys.containsKey(home) ? pageKeys.get(home) : pageKeys.values().iterator().next());
+        template.set(TemplateJson.PAGES, pageList);
+        final ObjectNode menus = template.putObject(TemplateJson.MENUS);
         final ArrayNode main = this.menu(website.main(), language, pageKeys);
         final ArrayNode footer = this.menu(website.footer(), language, pageKeys);
         menus.set(Menu.MAIN.name(), main);
         menus.set(Menu.FOOTER.name(), footer);
         if (!refs.usedImages.isEmpty()) {
-            template.put("photo", this.fileOf(refs.usedImages.getFirst(), refs));
+            template.put(TemplateJson.PHOTO, this.fileOf(refs.usedImages.getFirst(), refs));
         }
         final Map<String, String> basics = this.basics(website, pages);
         final JsonNode withPlaceholders = this.withPlaceholders(template, basics);
         final JsonNode example = this.objectMapper.valueToTree(basics);
-        ((ObjectNode) withPlaceholders).set("example", example);
+        ((ObjectNode) withPlaceholders).set(TemplateJson.EXAMPLE, example);
         final Map<String, UUID> photos = new LinkedHashMap<>();
         refs.usedImages.forEach(id -> photos.put(this.fileOf(id, refs), id));
         return new Made(withPlaceholders, photos);
@@ -294,29 +296,29 @@ public class SiteTemplateExport {
     private ObjectNode page(final Page page, final String key, final String language, final Refs refs) {
         final PageTranslation translation = page.getTranslations().get(language);
         final ObjectNode result = this.objectMapper.createObjectNode();
-        result.put("key", key);
+        result.put(TemplateJson.KEY, key);
         if (page.getType() != PageType.PAGE) {
-            result.put("type", page.getType().name());
+            result.put(TemplateJson.TYPE, page.getType().name());
         }
-        result.put("slug", translation.getSlug() == null ? key : translation.getSlug());
-        result.put("title", translation.getTitle());
+        result.put(TemplateJson.SLUG, translation.getSlug() == null ? key : translation.getSlug());
+        result.put(TemplateJson.TITLE, translation.getTitle());
         if (translation.getDescription() != null && !translation.getDescription().isBlank()) {
-            result.put("description", translation.getDescription());
+            result.put(TemplateJson.DESCRIPTION, translation.getDescription());
         }
         if (translation.getSlug() != null && LEGAL_SLUGS.contains(translation.getSlug())) {
-            result.put("legal", true);
+            result.put(TemplateJson.LEGAL, true);
         }
-        final ArrayNode blocks = result.putArray("blocks");
-        for (final JsonNode block : page.getContent().path("blocks")) {
+        final ArrayNode blocks = result.putArray(BlockJson.BLOCKS);
+        for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
             // the easy-language blocks belong to a language view a template does not have
             if ("easy".equals(block.path("show").asText())) {
                 continue;
             }
             final ObjectNode copy = block.deepCopy();
-            copy.remove("show");
-            this.componentRegistry.find(copy.path("type").asText()).ifPresent(schema -> {
+            copy.remove(BlockJson.SHOW);
+            this.componentRegistry.find(copy.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
                 if (copy.path("data").isObject()) {
-                    this.fields(schema.fields(), (ObjectNode) copy.path("data"), refs);
+                    this.fields(schema.fields(), (ObjectNode) copy.path(BlockJson.DATA), refs);
                 }
             });
             blocks.add(copy);
@@ -374,7 +376,7 @@ public class SiteTemplateExport {
             if (!refs.usedImages.contains(id)) {
                 refs.usedImages.add(id);
             }
-            return this.objectMapper.getNodeFactory().textNode("$media:" + this.mediaKey(id, refs));
+            return this.objectMapper.getNodeFactory().textNode(TemplateJson.MEDIA_REF + this.mediaKey(id, refs));
         }
         if (kind == FieldKind.FORM) {
             final UUID id = this.uuid(value.asText());
@@ -384,7 +386,7 @@ public class SiteTemplateExport {
             if (!refs.usedForms.contains(id)) {
                 refs.usedForms.add(id);
             }
-            return this.objectMapper.getNodeFactory().textNode("$form:" + this.formKey(id, refs));
+            return this.objectMapper.getNodeFactory().textNode(TemplateJson.FORM_REF + this.formKey(id, refs));
         }
         if (kind == FieldKind.TARGET || kind == FieldKind.POSTS) {
             // further targets of a form stay with the website (addresses, secrets); posts chosen by hand by their id
@@ -443,10 +445,10 @@ public class SiteTemplateExport {
         final ArrayNode media = this.objectMapper.createArrayNode();
         for (final UUID id : refs.usedImages) {
             final ObjectNode photo = media.addObject();
-            photo.put("key", this.mediaKey(id, refs));
-            photo.put("file", this.fileOf(id, refs));
+            photo.put(TemplateJson.KEY, this.mediaKey(id, refs));
+            photo.put(TemplateJson.FILE, this.fileOf(id, refs));
             final Map<String, String> alt = refs.images.get(id).altTexts();
-            photo.put("alt", alt == null ? "" : alt.getOrDefault(refs.language, ""));
+            photo.put(TemplateJson.ALT, alt == null ? "" : alt.getOrDefault(refs.language, ""));
         }
         return media;
     }
@@ -457,20 +459,20 @@ public class SiteTemplateExport {
         for (final UUID id : refs.usedForms) {
             final FormDto form = refs.forms.get(id);
             final ObjectNode entry = forms.addObject();
-            entry.put("key", this.formKey(id, refs));
-            entry.put("name", form.name());
+            entry.put(TemplateJson.KEY, this.formKey(id, refs));
+            entry.put(TemplateJson.NAME, form.name());
             final ObjectNode definition = form.definition().deepCopy();
             final UUID consent = this.uuid(definition.path("consentPageId").asText(null));
-            definition.remove("consentPageId");
+            definition.remove(FormJson.CONSENT_PAGE_ID);
             if (consent != null && pageKeys.containsKey(consent)) {
-                entry.put("consentPage", pageKeys.get(consent));
+                entry.put(TemplateJson.CONSENT_PAGE, pageKeys.get(consent));
             }
             final ArrayNode links = this.pageLinksOf(definition, pageKeys, refs.language);
             if (!links.isEmpty()) {
-                entry.set("links", links);
+                entry.set(TemplateJson.LINKS, links);
             }
             final JsonNode texts = this.onlyLanguage(definition, refs.language);
-            entry.set("definition", this.withAddresses(texts, refs));
+            entry.set(TemplateJson.DEFINITION, this.withAddresses(texts, refs));
         }
         return forms;
     }
@@ -483,13 +485,13 @@ public class SiteTemplateExport {
         final ArrayNode links = this.objectMapper.createArrayNode();
         for (final ObjectNode field : TemplateContent.formFields(definition)) {
             final UUID page = this.uuid(field.path("linkPageId").asText(null));
-            final JsonNode label = field.path("linkLabel");
-            field.remove("linkPageId");
-            field.remove("linkLabel");
+            final JsonNode label = field.path(FormJson.LINK_LABEL);
+            field.remove(FormJson.LINK_PAGE_ID);
+            field.remove(FormJson.LINK_LABEL);
             if (page != null && pageKeys.containsKey(page)) {
-                final ObjectNode link = links.addObject().put("field", field.path("id").asText()).put("page", pageKeys.get(page));
+                final ObjectNode link = links.addObject().put("field", field.path(FormJson.ID).asText()).put("page", pageKeys.get(page));
                 if (label.hasNonNull(language)) {
-                    link.put("label", label.get(language).asText());
+                    link.put(TemplateJson.LABEL, label.get(language).asText());
                 }
             }
         }
@@ -526,19 +528,19 @@ public class SiteTemplateExport {
             }
             final ObjectNode entry = menu.addObject();
             if (page) {
-                entry.put("page", pageKeys.get(item.pageId()));
+                entry.put(TemplateJson.PAGE, pageKeys.get(item.pageId()));
             } else {
-                entry.put("url", item.url());
+                entry.put(TemplateJson.URL, item.url());
             }
-            entry.put("label", label);
+            entry.put(TemplateJson.LABEL, label);
             if (item.sub()) {
-                entry.put("sub", true);
+                entry.put(TemplateJson.SUB, true);
             }
             if (item.icon() != null) {
-                entry.put("icon", item.icon());
+                entry.put(TemplateJson.ICON, item.icon());
             }
             if (item.button()) {
-                entry.put("button", true);
+                entry.put(TemplateJson.BUTTON, true);
             }
         }
         return menu;
@@ -561,10 +563,10 @@ public class SiteTemplateExport {
         basics.put(TemplateContent.BASICS.getFirst(), website.site().name());
         final List<String> fields = List.of("street", "postalCode", "city", "phone", "email");
         for (final Page page : pages) {
-            for (final JsonNode block : page.getContent().path("blocks")) {
-                if ("contact-box".equals(block.path("type").asText())) {
+            for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
+                if ("contact-box".equals(block.path(BlockJson.TYPE).asText())) {
                     for (int index = 0; index < fields.size(); index++) {
-                        final String value = block.path("data").path(fields.get(index)).asText(null);
+                        final String value = block.path(BlockJson.DATA).path(fields.get(index)).asText(null);
                         if (value != null && !value.isBlank()) {
                             basics.put(TemplateContent.BASICS.get(index + 1), value.strip());
                         }

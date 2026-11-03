@@ -1,0 +1,77 @@
+package de.cayu.cms.core.sitetemplate.control;
+
+/**
+ * The names in a website template ({@code site.json}), written once — what the export writes and the templates, the preview, the archive (ZIP) and making a website read. The
+ * blocks of its pages are in the format of a page's content (BlockJson), the definitions of its forms in that of a form (FormJson). A change here is a change of the format: see
+ * {@link TemplateFormat}.
+ */
+public final class TemplateJson {
+
+    // the template as a whole
+    /** Which format and version it is ({@code "cayu-site-template"}, see TemplateFormat). */
+    public static final String FORMAT = "format";
+    public static final String VERSION = "version";
+    /** The CaYu that wrote it. */
+    public static final String CAYU_VERSION = "cayuVersion";
+    public static final String NAME = "name";
+    public static final String DESCRIPTION = "description";
+    /** The language of its texts. */
+    public static final String LANGUAGE = "language";
+    public static final String CREATED = "created";
+    public static final String UPDATED = "updated";
+    /** The design settings of the website (setting "design"). */
+    public static final String DESIGN = "design";
+    /** The photos it brings, the forms, the pages, the menus. */
+    public static final String MEDIA = "media";
+    public static final String FORMS = "forms";
+    public static final String PAGES = "pages";
+    public static final String MENUS = "menus";
+    /** The key of the home page. */
+    public static final String HOME = "home";
+    /** The photo on its tile in the collection. */
+    public static final String PHOTO = "photo";
+    /** Name, address, phone and mail of the website it was made from — shown in its preview instead of {@code [[…]]}. */
+    public static final String EXAMPLE = "example";
+    /** A built-in page template the page is made from (instead of its own blocks). */
+    public static final String TEMPLATE = "template";
+
+    // a page, photo or form of the template
+    /** Its name within the template; pages, photos and forms point to each other by it. */
+    public static final String KEY = "key";
+    /** A page: PAGE or POST. */
+    public static final String TYPE = "type";
+    public static final String SLUG = "slug";
+    public static final String TITLE = "title";
+    /** The title of the page's view in Leichte Sprache. */
+    public static final String EASY_TITLE = "easyTitle";
+    /** A legal notice or privacy policy: the new website waits for it to be checked (SiteLaunch). */
+    public static final String LEGAL = "legal";
+    /** A photo: its file in the template and its description. */
+    public static final String FILE = "file";
+    public static final String ALT = "alt";
+    /** A form: the page of its consent, its links to pages (checkbox → page) and its definition (FormJson). */
+    public static final String CONSENT_PAGE = "consentPage";
+    public static final String LINKS = "links";
+    public static final String DEFINITION = "definition";
+    /** A link of a form: which field links which page, with which text. */
+    public static final String FIELD = "field";
+
+    // an entry of a menu
+    /** The key of the page it leads to — or {@link #URL} elsewhere. */
+    public static final String PAGE = "page";
+    public static final String URL = "url";
+    public static final String LABEL = "label";
+    /** Below the entry before it; with an icon; shown as a button. */
+    public static final String SUB = "sub";
+    public static final String ICON = "icon";
+    public static final String BUTTON = "button";
+
+    // values that stand for something of the new website
+    /** {@code $media:m1} — the photo with key m1. */
+    public static final String MEDIA_REF = "$media:";
+    /** {@code $form:f1} — the form with key f1. */
+    public static final String FORM_REF = "$form:";
+
+    private TemplateJson() {
+    }
+}

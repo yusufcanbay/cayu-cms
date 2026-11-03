@@ -17,6 +17,7 @@ import de.cayu.cms.core.sitetemplate.control.SiteTemplateService;
 import de.cayu.cms.core.sitetemplate.control.SiteTemplates;
 import de.cayu.cms.core.sitetemplate.control.TemplateArchive;
 import de.cayu.cms.core.sitetemplate.control.TemplateEditing;
+import de.cayu.cms.core.sitetemplate.control.TemplateJson;
 import de.cayu.cms.core.sitetemplate.control.TemplatePhotos;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -65,6 +66,9 @@ public class SiteTemplateAdminResource {
 
     private static final String KEY = "{key: [a-z0-9-]{1,40}}";
     private static final String AUDIT_TYPE = "SiteTemplate";
+    private static final String CACHE_CONTROL = "Cache-Control";
+    /** The stylesheet of the preview made from the template's design (theme.css: its theme). */
+    private static final String DESIGN_CSS = "design.css";
 
     @Inject
     SiteTemplates siteTemplates;
@@ -176,7 +180,7 @@ public class SiteTemplateAdminResource {
                 .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
         return read
                 .call(key -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, key,
-                        this.siteTemplates.find(key).map(found -> found.path("name").asText()).orElse(key)))
+                        this.siteTemplates.find(key).map(found -> found.path(TemplateJson.NAME).asText()).orElse(key)))
                 .map(this::savedDto);
     }
 
@@ -185,7 +189,7 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY)
     public Uni<Void> delete(@PathParam("key") final String key) {
         final String name = this.siteTemplates.find(key).filter(_ -> this.siteTemplates.isOwn(key))
-                .map(found -> found.path("name").asText()).orElseThrow(NotFoundException::new);
+                .map(found -> found.path(TemplateJson.NAME).asText()).orElseThrow(NotFoundException::new);
         final Context context = Vertx.currentContext();
         final Uni<Boolean> deleted = Uni.createFrom().item(() -> this.siteTemplates.delete(key))
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
@@ -202,11 +206,11 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY + "/photo")
     @Produces({"image/jpeg", "image/png", "image/webp"})
     public Response photo(@PathParam("key") final String key) {
-        final String file = this.siteTemplates.find(key).map(template -> template.path("photo").asText(""))
+        final String file = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.PHOTO).asText(""))
                 .filter(name -> !name.isEmpty()).orElseThrow(NotFoundException::new);
         final String type = TemplatePhotos.mimeType(file);
         final byte[] bytes = this.siteTemplates.bytes(key, file);
-        return Response.ok(bytes, type).header("Cache-Control", "private, max-age=86400").build();
+        return Response.ok(bytes, type).header(CACHE_CONTROL, "private, max-age=86400").build();
     }
 
     /** The pages of the preview, in the order of the template. */
@@ -231,9 +235,9 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY + "/preview/assets/{path: .+}")
     @Produces({"text/css", "font/woff2", "text/javascript"})
     public Response previewAsset(@PathParam("key") final String key, @PathParam("path") final String path) {
-        if ("design.css".equals(path) || "theme.css".equals(path)) {
+        if (DESIGN_CSS.equals(path) || "theme.css".equals(path)) {
             final DesignDto design = this.siteTemplatePreview.design(key).orElseThrow(NotFoundException::new);
-            final Object css = "design.css".equals(path) ? this.siteRenderer.designCss(design) : this.siteRenderer.themeCss(design.theme());
+            final Object css = DESIGN_CSS.equals(path) ? this.siteRenderer.designCss(design) : this.siteRenderer.themeCss(design.theme());
             return Response.ok(css, PreviewAssets.css()).build();
         }
         return PreviewAssets.asset(path);
@@ -245,7 +249,7 @@ public class SiteTemplateAdminResource {
     @Produces({"image/jpeg", "image/png", "image/webp"})
     public Response previewMedia(@PathParam("key") final String key, @PathParam("media") final String media) {
         final SiteTemplatePreview.Photo photo = this.siteTemplatePreview.photo(key, media).orElseThrow(NotFoundException::new);
-        return Response.ok(photo.bytes(), photo.mimeType()).header("Cache-Control", "private, max-age=3600").build();
+        return Response.ok(photo.bytes(), photo.mimeType()).header(CACHE_CONTROL, "private, max-age=3600").build();
     }
 
     /** Builds the website from the template — only while it has no page yet. */
@@ -291,7 +295,7 @@ public class SiteTemplateAdminResource {
             final InputStream in = Files.newInputStream(archive.file(), StandardOpenOption.DELETE_ON_CLOSE);
             return Response.ok(in, "application/zip")
                     .header("Content-Disposition", "attachment; filename=\"" + archive.fileName() + "\"")
-                    .header("Cache-Control", "no-store")
+                    .header(CACHE_CONTROL, "no-store")
                     .build();
         } catch (final IOException exception) {
             throw new UncheckedIOException(exception);
@@ -305,7 +309,7 @@ public class SiteTemplateAdminResource {
 
     private TemplateDto toDto(final String key, final JsonNode template) {
         final boolean own = this.siteTemplates.isOwn(key);
-        return new TemplateDto(key, own, own ? template.path("name").asText() : null,
-                own ? template.path("description").asText("") : null, !template.path("photo").asText("").isEmpty());
+        return new TemplateDto(key, own, own ? template.path(TemplateJson.NAME).asText() : null,
+                own ? template.path(TemplateJson.DESCRIPTION).asText("") : null, !template.path(TemplateJson.PHOTO).asText("").isEmpty());
     }
 }

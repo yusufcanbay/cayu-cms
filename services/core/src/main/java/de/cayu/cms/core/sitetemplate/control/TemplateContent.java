@@ -9,6 +9,8 @@ import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -146,8 +148,8 @@ public class TemplateContent {
     /** A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". */
     public void withoutTypedPlaceholders(final JsonNode block) {
         this.componentRegistry.find(block.path("type").asText()).ifPresent(schema -> {
-            if (block.path("data").isObject()) {
-                this.withoutTypedPlaceholders(schema.fields(), (ObjectNode) block.path("data"));
+            if (block.path(BlockJson.DATA).isObject()) {
+                this.withoutTypedPlaceholders(schema.fields(), (ObjectNode) block.path(BlockJson.DATA));
             }
         });
     }
@@ -199,8 +201,8 @@ public class TemplateContent {
     /** The fields of a form definition — of every step, or of the older shape without steps. */
     public static List<ObjectNode> formFields(final JsonNode definition) {
         final List<ObjectNode> fields = new ArrayList<>();
-        definition.path("steps").forEach(step -> step.path("fields").forEach(field -> fields.add((ObjectNode) field)));
-        definition.path("fields").forEach(field -> fields.add((ObjectNode) field));
+        definition.path(FormJson.STEPS).forEach(step -> step.path(FormJson.FIELDS).forEach(field -> fields.add((ObjectNode) field)));
+        definition.path(FormJson.FIELDS).forEach(field -> fields.add((ObjectNode) field));
         return fields;
     }
 

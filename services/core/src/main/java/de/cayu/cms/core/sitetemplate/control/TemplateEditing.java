@@ -70,7 +70,7 @@ public class TemplateEditing {
         return current.flatMap(key -> {
             if (key.isPresent()) {
                 final JsonNode own = this.siteTemplates.find(key.get()).orElseThrow();
-                return this.siteTemplateExport.update(key.get(), own.path("name").asText(), own.path("description").asText(""));
+                return this.siteTemplateExport.update(key.get(), own.path(TemplateJson.NAME).asText(), own.path(TemplateJson.DESCRIPTION).asText(""));
             }
             if (backupName == null || backupName.isBlank()) {
                 return Uni.createFrom().failure(ApiErrors.badRequest("siteTemplate.backupNameMissing"));
@@ -93,7 +93,7 @@ public class TemplateEditing {
     private Uni<SiteTemplateService.Applied> applied(final String key, final JsonNode template) {
         final Map<String, String> example = this.templateContent.example(template);
         final List<String> names = TemplateContent.BASICS;
-        final String name = example.getOrDefault(names.get(0), template.path("name").asText(key));
+        final String name = example.getOrDefault(names.get(0), template.path(TemplateJson.NAME).asText(key));
         // forms need someone to send to: the example's address, else one that cannot be anybody's
         final String email = example.getOrDefault(names.get(5), "vorlage@example.org");
         final SiteBasicsDto basics = new SiteBasicsDto(name, example.get(names.get(1)), example.get(names.get(2)),

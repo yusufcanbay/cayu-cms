@@ -34,7 +34,7 @@ public class CurrentTemplate {
     public Uni<Optional<String>> find() {
         final Uni<SiteSetting> setting = this.siteSettingRepository.findById(KEY);
         return setting.map(found -> Optional.ofNullable(found)
-                .map(value -> value.getValue().path("key").asText(null))
+                .map(value -> value.getValue().path(TemplateJson.KEY).asText(null))
                 .filter(key -> this.siteTemplates.isOwn(key) && this.siteTemplates.find(key).isPresent()));
     }
 
@@ -47,7 +47,7 @@ public class CurrentTemplate {
         }
         final SiteSetting setting = new SiteSetting();
         setting.setKey(KEY);
-        setting.setValue(this.objectMapper.createObjectNode().put("key", key));
+        setting.setValue(this.objectMapper.createObjectNode().put(TemplateJson.KEY, key));
         return deleted.chain(() -> this.siteSettingRepository.persist(setting)).replaceWithVoid();
     }
 }

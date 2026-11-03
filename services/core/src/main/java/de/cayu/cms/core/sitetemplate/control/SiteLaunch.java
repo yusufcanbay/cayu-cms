@@ -37,6 +37,8 @@ import java.util.stream.Collectors;
 public class SiteLaunch {
 
     public static final String KEY = "launch";
+    /** The legal notice and privacy policy still to be checked (ids), in the setting {@value #KEY}. */
+    private static final String LEGAL_PAGES = "legal";
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -70,7 +72,7 @@ public class SiteLaunch {
         legal.forEach(id -> ids.add(id.toString()));
         final SiteSetting setting = new SiteSetting();
         setting.setKey(KEY);
-        setting.setValue(this.objectMapper.createObjectNode().set("legal", ids));
+        setting.setValue(this.objectMapper.createObjectNode().set(LEGAL_PAGES, ids));
         return this.siteSettingRepository.deleteById(KEY)
                 .chain(() -> this.siteSettingRepository.persist(setting))
                 .replaceWithVoid();
@@ -164,7 +166,7 @@ public class SiteLaunch {
 
     private List<UUID> ids(final JsonNode value) {
         final List<UUID> ids = new ArrayList<>();
-        value.path("legal").forEach(id -> ids.add(UUID.fromString(id.asText())));
+        value.path(LEGAL_PAGES).forEach(id -> ids.add(UUID.fromString(id.asText())));
         return ids;
     }
 }
