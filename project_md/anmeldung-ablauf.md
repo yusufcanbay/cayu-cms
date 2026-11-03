@@ -1,0 +1,124 @@
+# Anmeldung — wie es abläuft
+
+Stand 03.11.2026. Es gibt kein Passwort. Der private Schlüssel bleibt immer auf dem Gerät, der Server kennt nur den
+öffentlichen (`webauthn_credential.public_key`). Siehe auch `entitaeten.md` und `anleitung-anmeldung.md`.
+
+## Die Bausteine
+
+| Teil | Wo | Aufgabe |
+|---|---|---|
+| `webauthn.js` | Quarkus-Erweiterung, `/q/webauthn/webauthn.js` | spricht im Browser mit dem Gerät |
+| Challenge-Endpunkte | `/q/webauthn/register-options-challenge`, `/login-options-challenge` | Zufallszahl erzeugen, im Cookie merken |
+| `AuthResource` | `/api/auth/register`, `/login`, `/confirm`, `/logout` | prüfen, Sitzung starten |
+| `SessionService` | core | Anmeldung, Sitzung mit Generation, überall abmelden |
+| `RoleAugmentor` | core | bei **jeder** Anfrage: Person, Rolle, Generation aus der Datenbank |
+| `PasskeyConfirmation` + `@Confirmed` | core | erneute Bestätigung bei gefährlichen Aktionen |
+| `PasskeyService` | core | Geräte auflisten, hinzufügen, entfernen |
+
+Abgeschaltet sind die Endpunkte `/q/webauthn/register` und `/q/webauthn/login` der Erweiterung: Registrieren geht nur
+mit Einladung, und die Sitzung soll die Generation tragen.
+
+## 1. Einladung und erster Passkey
+
+```mermaid
+sequenceDiagram
+    actor A as Admin
+    participant S as core
+    actor P as Person (Browser + Gerät)
+    A->>S: POST /api/admin/users {name, role}  (@Confirmed)
+    S-->>A: Einladungslink /admin/invite#token (7 Tage, einmal; gespeichert nur als SHA-256)
+    A-->>P: Link weitergeben
+    P->>S: GET /api/auth/invite/{token}
+    S-->>P: username = user-id, Name
+    P->>S: GET /q/webauthn/register-options-challenge
+    S-->>P: Challenge (+ Challenge-Cookie)
+    P->>P: Gerät erzeugt Schlüsselpaar, Fingerabdruck / PIN
+    P->>S: POST /api/auth/register?token=… (öffentlicher Schlüssel, Signatur)
+    S->>S: Challenge + Herkunft prüfen, Einladung verbrauchen, Passkey speichern
+    S-->>P: Sitzungs-Cookie "<user-id>.<generation>" (verschlüsselt mit CAYU_SESSION_KEY)
+```
+
+## 2. Anmelden
+
+```mermaid
+sequenceDiagram
+    actor P as Person
+    participant S as core
+    participant DB as Datenbank
+    P->>S: GET /q/webauthn/login-options-challenge
+    S-->>P: Challenge (+ Challenge-Cookie)
+    P->>P: Gerät signiert die Challenge (Fingerabdruck / PIN)
+    P->>S: POST /api/auth/login (Signatur)
+    S->>DB: Passkey zur credential_id, öffentlichen Schlüssel holen
+    S->>S: Signatur, Challenge, Herkunft, Zähler prüfen
+    S->>DB: Zähler + last_used_at speichern, session_generation lesen
+    S-->>P: Sitzungs-Cookie "<user-id>.<generation>"
+```
+
+## 3. Jede Anfrage danach
+
+```mermaid
+flowchart TD
+    R[Anfrage mit Sitzungs-Cookie] --> C{Cookie entschlüsselbar<br/>und nicht abgelaufen?<br/>8 h ohne Aktivität}
+    C -- nein --> U[nicht angemeldet → 401]
+    C -- ja --> A[RoleAugmentor: Person aus der Datenbank]
+    A --> E{Person da und<br/>Generation gleich?}
+    E -- nein --> U
+    E -- ja --> G[Rolle + Name aus der Datenbank, nicht aus dem Cookie]
+    G --> Z{@RolesAllowed passt?}
+    Z -- nein --> F[403]
+    Z -- ja --> K{@Confirmed?}
+    K -- nein --> OK[Aktion]
+    K -- ja --> B{Bestätigung &lt; 15 Min.<br/>in diesem Browser?}
+    B -- ja --> OK
+    B -- nein --> CR["403 auth.confirmRequired"]
+    U --> L[Verwaltung zeigt die Anmeldung]
+```
+
+Darum wirkt alles sofort: Rolle geändert, Person entfernt oder überall abgemeldet — die nächste Anfrage merkt es,
+egal was im Cookie steht. Endpunkte ohne Zugriffsregel sind zu (`deny-unannotated-endpoints`, `EndpointAccessTest`).
+
+## 4. Erneute Bestätigung
+
+```mermaid
+sequenceDiagram
+    actor P as Admin
+    participant V as Verwaltung (Action.js)
+    participant S as core
+    P->>V: z. B. Person einladen
+    V->>S: POST /api/admin/users
+    S-->>V: 403 auth.confirmRequired
+    V->>P: Dialog „Kurz bestätigen“
+    P->>V: Klick „Mit Passkey bestätigen“ (Browser braucht den Klick)
+    V->>S: login-options-challenge, dann POST /api/auth/confirm (Signatur)
+    S->>S: Signatur prüfen — und: Passkey gehört genau dieser Person?
+    S-->>V: Cookie cayu-confirmed (Zufallswert, nur /api, 15 Min.; Rest nur im Speicher)
+    V->>S: dieselbe Anfrage noch einmal
+    S-->>V: 201
+```
+
+Admin-Token und Tests werden nie gefragt (keine Passkey-Sitzung). Formular-Empfänger: nur wenn er sich ändert
+(`FormService.update`), sonst als `@Confirmed` am Endpunkt. Export ist ein Download: die Verwaltung fragt vorher
+`GET /api/auth/confirm`.
+
+## 5. Gerät entfernen und überall abmelden
+
+```mermaid
+flowchart LR
+    subgraph vorher
+      D1[Laptop: Sitzung .3]
+      D2[Handy verloren: Sitzung .3]
+      DB1[(session_generation = 3)]
+    end
+    X[„Gerät entfernen“ oder<br/>„Auf allen anderen Geräten abmelden“] --> DB2[(session_generation = 4)]
+    X --> N[dieser Browser bekommt<br/>neues Cookie .4]
+    subgraph nachher
+      L[Laptop: .4 → angemeldet]
+      H[Handy: .3 ≠ 4 → 401]
+    end
+```
+
+- Gerät entfernen: Passkey-Zeile weg (Anmelden damit unmöglich) **und** Generation +1 (offene Sitzungen enden).
+- Selbst entfernt: dieser Browser bleibt angemeldet. Admin entfernt bei jemand anderem: diese Person ist überall
+  abgemeldet.
+- Das eigene letzte Gerät bleibt immer (`passkeys.last`), die letzte Admin-Person mit Passkey auch (`users.lastAdmin`).
