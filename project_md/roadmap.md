@@ -174,6 +174,17 @@ Stand: 2026-10-24
          sicher; Farbe aus dem Logo ableiten geht auch ganz ohne KI (lokal)
       2. Website aus Beschreibung → eigener großer Punkt „KI-Website-Assistent“ (oben)
       3. Vorschlag in Leichter Sprache für einen Text (Entwurf)
+- [ ] **Land einstellbar statt fest Deutschland (Yusuf, 03.11.2026)** — damit CaYu auch in Österreich, der Schweiz,
+      der Türkei … passt. Heute ist das Recht fest deutsch: `SignLanguageService` legt nur eine Seite „Deutsche
+      Gebärdensprache“ an (Titel und Adresse im Code), die Erklärung zur Barrierefreiheit kennt nur Bund, Berlin und
+      freiwillig (`StatementDto.Jurisdiction`) und nur deutsche Texte (`accessibility-statement/de.json`).
+      - Eine Einstellung „Land“ der Website; daraus die Gebärdensprache (DGS, ÖGS, DSGS, TİD … mit Seitentitel,
+        Adresse, Link-Text) und die Texte der Erklärung (je Land eine Datei: Gesetz, Beschwerdestelle, Muster)
+      - Neue Länder über Textdateien, nicht über Code — wie die Wörterlisten der Prüfung
+      - Zuerst Österreich (gleiche Sprache, gleiche EU-Grundlage EN 301 549; neu: Web-Zugänglichkeits-Gesetz,
+        Beschwerdestelle, ÖGS); Türkei braucht mehr (Verwaltung auf Türkisch, Recht ohne EU-Richtlinie, TİD)
+      - Rechtslage je Land vor dem Bau genau prüfen
+      - Bis dahin: an Erklärung und Gebärdensprache nichts noch fester an Deutschland binden
 - [ ] Mehrere Menüebenen — erst, wenn ein größerer Kunde es verlangt: **eine** Baum-Komponente (ruft sich je Ebene
       selbst auf) für Website (alle Menü-Varianten, Desktop + Handy), Menü-Editor (ein-/ausrücken) und
       Brotkrumen-Navigation (Weg nach oben im Baum); Hauptarbeit: barrierefreie Untermenüs in allen Stilen
