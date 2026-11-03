@@ -6,10 +6,12 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.content.boundary.PageConstraints;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.navigation.entity.Menu;
@@ -55,15 +57,25 @@ import java.util.zip.ZipOutputStream;
 public class TemplateArchive {
 
     static final String SITE = "site.json";
-    /** Notes beside the files (sources of the photos …) — taken along, never read. */
+    /**
+     * Notes beside the files (sources of the photos …) — taken along, never read: letters, digits, "_" or "-", then
+     * ".md" or ".txt". "QUELLEN.md" ✓, "fotos_quellen.txt" ✓, "../x.md" ✗, "notiz.pdf" ✗.
+     */
     private static final Pattern NOTE = Pattern.compile("^[A-Za-z0-9_-]{1,40}\\.(md|txt)$");
+    /** A photo of the template: small letters, digits, "-", then a picture ending. "hero.jpg" ✓, "Hero.JPG" ✗, "a/b.png" ✗. */
     private static final Pattern PHOTO = Pattern.compile("^[a-z0-9-]{1,60}\\.(jpg|jpeg|png|webp)$");
+    /** Key of a page, form or photo in the template: small letters, digits, "-". "kontakt" ✓, "Kontakt" ✗, "a b" ✗. */
     private static final Pattern KEY = Pattern.compile("^[a-z0-9-]{1,40}$");
-    private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
+    /** The address of a page, as typed in the editor (see PageConstraints.SLUG). */
+    private static final Pattern SLUG = Pattern.compile(PageConstraints.SLUG);
+    /** A name: 1 to 80 characters on one line, without [ ] < > (see TextRules.PLAIN_ONE_LINE). */
     private static final Pattern NAME = Pattern.compile("^[^\\r\\n\\[\\]<>]{1,80}$");
+    /** An example value for a placeholder: like NAME, but up to 200 characters and possibly empty. */
     private static final Pattern EXAMPLE = Pattern.compile("^[^\\r\\n\\[\\]<>]{0,200}$");
+    /** A page template that comes with CaYu: 1 to 30 small letters. "kontakt" ✓, "mein-template" ✗. */
     private static final Pattern BUILT_IN_PAGE_TEMPLATE = Pattern.compile("^[a-z]{1,30}$");
     private static final int MAX_ENTRIES = 100;
+    private static final int FILE_NAME_LENGTH = 80;
     private static final long MAX_SITE_BYTES = 5L * 1024 * 1024;
     private static final long MAX_TOTAL_BYTES = 200L * 1024 * 1024;
     private static final String LICENCES = "LIZENZEN.md";
@@ -354,9 +366,7 @@ public class TemplateArchive {
 
     /** A file name from the template's name ({@code praxis-modern}), else its key. */
     private String fileNameOf(final String key, final JsonNode template) {
-        final String name = template.path("name").asText(key).toLowerCase(Locale.ROOT)
-                .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-                .replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+        final String name = TextRules.slug(template.path("name").asText(key), FILE_NAME_LENGTH);
         return name.isEmpty() ? key : name;
     }
 }

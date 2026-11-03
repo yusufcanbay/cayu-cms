@@ -1,5 +1,6 @@
 package de.cayu.cms.core.ai.control;
 
+import de.cayu.cms.core.common.TextRules;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -22,6 +23,7 @@ public final class AiPageContent {
     static final int MAX_IMAGES = 6;
     private static final Set<String> TEXTS = Set.of("p", "li", "blockquote", "figcaption", "dt", "dd", "summary", "td", "th",
             "caption", "label", "legend");
+    /** The id of a medium in an image address (group 1): "/media/0190f5c4-…-000000000001/foto-480.webp" → the id. */
     private static final Pattern MEDIA = Pattern.compile("/media/([0-9a-f-]{36})/");
 
     /** An image of the page: the medium and its description ("" = marked as decorative). */
@@ -78,7 +80,7 @@ public final class AiPageContent {
                 continue;
             }
             final String name = element.normalName();
-            if (name.matches("h[1-6]")) {
+            if (TextRules.isHeadingTag(name)) {
                 this.line("#".repeat(name.charAt(1) - '0') + " " + element.text());
             } else if (TEXTS.contains(name) && !this.holdsTexts(element) && !element.text().isBlank()) {
                 this.line(this.marker(element) + element.text());
@@ -116,7 +118,7 @@ public final class AiPageContent {
 
     private boolean holdsTexts(final Element element) {
         for (final Element inner : element.getAllElements()) {
-            if (inner != element && (TEXTS.contains(inner.normalName()) || inner.normalName().matches("h[1-6]"))) {
+            if (inner != element && (TEXTS.contains(inner.normalName()) || TextRules.isHeadingTag(inner.normalName()))) {
                 return true;
             }
         }

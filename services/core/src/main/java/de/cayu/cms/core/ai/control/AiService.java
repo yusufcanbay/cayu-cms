@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.form.control.WebhookTarget;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -65,7 +66,7 @@ public class AiService {
     /** The text the AI answered; fails with {@link AiFailure} if it cannot be reached or gives no answer. */
     public Uni<String> ask(final AiSettingsService.Active settings, final AiRequest request) {
         final boolean anthropic = AiSettingsService.ANTHROPIC.equals(settings.provider());
-        final String base = settings.url().strip().replaceAll("/+$", "");
+        final String base = TextRules.stripTrailing(settings.url().strip(), '/');
         final String url = anthropic ? base + "/v1/messages" : base + "/chat/completions";
         final Uni<String> problem = this.vertx.executeBlocking(Uni.createFrom().item(() -> WebhookTarget.problem(url, this.allowPrivate)));
         return problem.flatMap(found -> {

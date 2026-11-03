@@ -2,8 +2,8 @@ package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import de.cayu.cms.core.common.Languages;
+import org.jsoup.Jsoup;
 
-import java.util.regex.Pattern;
 
 /**
  * The beginning of a page's text as a short description — for search engines, the search and the list of posts, so
@@ -13,8 +13,6 @@ import java.util.regex.Pattern;
 public final class TextSummary {
 
     private static final int LENGTH = 160;
-    private static final Pattern TAG = Pattern.compile("<[^>]*>");
-    private static final Pattern SPACE = Pattern.compile("\\s+");
 
     private TextSummary() {
     }
@@ -41,8 +39,8 @@ public final class TextSummary {
         if (!value.isTextual()) {
             return null;
         }
-        final String withoutTags = TAG.matcher(value.asText()).replaceAll(" ");
-        final String plain = SPACE.matcher(unescape(withoutTags)).replaceAll(" ").strip();
+        // the text as a browser shows it: without tags, entities read, spaces between paragraphs, no double spaces
+        final String plain = Jsoup.parseBodyFragment(value.asText()).text().replace('\u00a0', ' ').strip();
         return plain.isEmpty() ? null : plain;
     }
 
@@ -53,10 +51,5 @@ public final class TextSummary {
         final int space = text.lastIndexOf(' ', LENGTH);
         final String start = text.substring(0, space > LENGTH / 2 ? space : LENGTH).strip();
         return start + " …";
-    }
-
-    private static String unescape(final String text) {
-        return text.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
-                .replace("&#39;", "'").replace("&amp;", "&");
     }
 }

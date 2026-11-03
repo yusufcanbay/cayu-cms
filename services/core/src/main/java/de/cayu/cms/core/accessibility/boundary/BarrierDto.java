@@ -1,5 +1,6 @@
 package de.cayu.cms.core.accessibility.boundary;
 
+import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -9,7 +10,7 @@ import jakarta.validation.constraints.Size;
  * how to get the information otherwise. Empty measure, schedule or alternative stay to be filled in on the page.
  */
 public record BarrierDto(
-        @NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]*$") String title,
+        @NotBlank @Size(max = 120) @Pattern(regexp = TextRules.ONE_LINE) String title,
         @Size(max = 1000) String description,
         @Size(max = 500) String measure,
         @Size(max = 200) String schedule,

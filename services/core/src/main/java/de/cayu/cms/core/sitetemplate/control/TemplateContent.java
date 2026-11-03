@@ -39,7 +39,11 @@ public class TemplateContent {
     /** Fields whose value must be one of a kind (a phone number …): a placeholder left there is dropped, not saved. */
     private static final Set<FieldKind> TYPED = Set.of(FieldKind.PHONE, FieldKind.EMAIL, FieldKind.URL, FieldKind.TIME,
             FieldKind.DATE, FieldKind.NUMBER);
-    /** A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then {@code $date:+21:fri}. */
+    /**
+     * A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then
+     * {@code $date:+21:fri}. "$date:", "+", 1 to 3 digits (group 1), optionally ":" and a weekday (group 2).
+     * "$date:+7" ✓, "$date:+21:fri" ✓, "$date:-7" ✗, "$date:+21:friday" ✗ (only the first three letters).
+     */
     private static final Pattern DATE = Pattern.compile("\\$date:\\+(\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
     private static final List<String> WEEKDAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
     /** The day changes in German time, as on the website. */

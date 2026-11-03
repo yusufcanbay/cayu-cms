@@ -1,5 +1,6 @@
 package de.cayu.cms.core.mail.boundary;
 
+import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -13,12 +14,14 @@ import jakarta.validation.constraints.Size;
  * {@code installation} = from the installation, CAYU_SMTP_*) and {@code testMode} (CAYU_MAIL_MOCK: mails only in the log).
  */
 public record MailSettingsDto(
+        // a host name: letters, digits, "." and "-", not starting or ending with "." or "-", at most 253 characters —
+        // "smtp.example.de" ✓, "localhost" ✓, "-smtp.de" ✗, "smtp.de;rm" ✗
         @NotNull @Pattern(regexp = "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$") String host,
         @Min(1) @Max(65535) int port,
         @NotNull @Pattern(regexp = "^(starttls|tls)$") String security,
         @Size(max = 254) String username,
         @Size(max = 500) String password,
-        @NotNull @Pattern(regexp = "^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$") String from,
+        @NotNull @Pattern(regexp = TextRules.EMAIL) String from,
         boolean hasPassword,
         String source,
         boolean testMode

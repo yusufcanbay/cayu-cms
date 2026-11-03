@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,7 +30,8 @@ public final class CustomPalette {
     /** Own colours saved before "brand" existed have only these two — still fine, "brand" then shows "calm". */
     private static final List<String> REQUIRED = List.of("calm", "vivid");
     private static final String HIGH = "High";
-    private static final Pattern HEX = Pattern.compile("^#[0-9a-fA-F]{6}$");
+    /** A colour as #rrggbb (see TextRules.HEX_COLOR). */
+    private static final Pattern HEX = Pattern.compile(TextRules.HEX_COLOR);
     private static final Check CHECK = load();
 
     private record Pair(String foreground, String background, double minimum) {
@@ -163,6 +165,7 @@ public final class CustomPalette {
                                     final String indent) {
         css.append(indent).append(selector).append(" {\n");
         for (final String role : roles) {
+            // "onPrimaryContainer" → "on-primary-container": "-" before each capital
             css.append(indent).append("    --md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
                     .append(colors.get(role).asText()).append(";\n");
         }

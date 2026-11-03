@@ -64,4 +64,59 @@ class ArchitectureTest {
                 .toList();
         assertThat(found).as("resources using a repository").isEmpty();
     }
+
+    /**
+     * Regular expressions are hard to read: every Pattern constant has a comment right above it (what it lets through,
+     * an example that passes and one that does not), every one written straight into the code
+     * ({@code replaceAll("…")}, {@code regexp = "…"} …) a comment in the three lines before. Only a plain list of choices
+     * ({@code "^(calm|vivid)$"}) explains itself.
+     */
+    @Test
+    void everyRegularExpressionIsExplained() {
+        final List<String> unexplained = new java.util.ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final List<String> lines = read(file).lines().toList();
+            for (int i = 0; i < lines.size(); i++) {
+                final String line = lines.get(i);
+                if (line.contains("Pattern.compile(")) {
+                    // the declaration may start on the line before ("… Pattern NAME =" ⏎ "Pattern.compile(…)")
+                    final int declaration = line.contains("static final Pattern") || i == 0 ? i : i - 1;
+                    if (!isCommentEnd(lines, declaration - 1)) {
+                        unexplained.add(file.getFileName() + ":" + (i + 1));
+                    }
+                } else if (INLINE_REGEX.matcher(line).find() && !line.contains(".matcher(") && !CHOICES.matcher(line).find()
+                        && !commentBefore(lines, i)) {
+                    // ".matcher(…).replaceAll("…")" uses a named Pattern, the string is only what replaces
+                    unexplained.add(file.getFileName() + ":" + (i + 1));
+                }
+            }
+        }
+        assertThat(unexplained).as("regular expressions without a comment").isEmpty();
+    }
+
+    /** A regular expression as a string in the code: {@code .replaceAll("}, {@code .matches("}, {@code .split("}, {@code regexp = "}. */
+    private static final java.util.regex.Pattern INLINE_REGEX =
+            java.util.regex.Pattern.compile("\\.(replaceAll|replaceFirst|matches|split)\\(\"|regexp = \"");
+    /** A plain list of choices: {@code regexp = "^(a|b|c)$"} — letters and "|" only. */
+    private static final java.util.regex.Pattern CHOICES = java.util.regex.Pattern.compile("regexp = \"\\^?\\(?[a-z|]+\\)?\\$?\"");
+
+    private static boolean isCommentEnd(final List<String> lines, final int index) {
+        if (index < 0) {
+            return false;
+        }
+        final String line = lines.get(index).strip();
+        return line.endsWith("*/") || line.startsWith("//");
+    }
+
+    private static boolean commentBefore(final List<String> lines, final int index) {
+        if (lines.get(index).contains("//")) {
+            return true;
+        }
+        for (int before = index - 1; before >= Math.max(0, index - 3); before--) {
+            if (isCommentEnd(lines, before)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

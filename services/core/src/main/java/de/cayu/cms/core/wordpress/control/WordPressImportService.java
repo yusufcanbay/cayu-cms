@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ErrorDto;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.PageRepository;
@@ -56,8 +57,12 @@ import java.util.regex.Pattern;
 public class WordPressImportService {
 
     /** Statuses of content worth taking over — not trash, auto-drafts or revisions. */
+    private static final int SLUG_LENGTH = 200;
     private static final Set<String> STATUSES = Set.of("publish", "draft", "pending", "future", "private");
-    /** WordPress' scaled copies: praxis-1024x683.png → praxis.png */
+    /**
+     * WordPress' scaled copies: "-", width "x" height, then the ending (group 1) at the end of the address.
+     * "praxis-1024x683.png" → "praxis.png", "team-2024.png" ✗ (no "x").
+     */
     private static final Pattern SIZE_SUFFIX = Pattern.compile("-\\d+x\\d+(\\.[A-Za-z0-9]+)$");
     private static final Set<String> RESERVED_SLUGS = Set.of("assets", "blog", "search", "media", "admin", "api");
     private static final int MAX_WARNINGS = 200;
@@ -274,12 +279,7 @@ public class WordPressImportService {
 
     /** "Über uns!" → "ueber-uns" — the address rule of CaYu (a-z, 0-9, single hyphens); may be empty. */
     static String slugify(final String text) {
-        final String slug = Normalizer.normalize(text.toLowerCase(Locale.ROOT)
-                        .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss"), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-+|-+$", "");
-        return cut(slug, 200).replaceAll("-+$", "");
+        return TextRules.slug(text, SLUG_LENGTH);
     }
 
     private static String fileName(final String url) {

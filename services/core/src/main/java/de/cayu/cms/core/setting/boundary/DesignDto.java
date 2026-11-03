@@ -1,6 +1,7 @@
 package de.cayu.cms.core.setting.boundary;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
@@ -21,6 +22,7 @@ import java.util.UUID;
  * (name with a short text, contact and opening hours of the website, the links).
  */
 public record DesignDto(
+        // name of a colour palette (a file of that name): 2 to 20 small letters — "ocean" ✓, "Ocean" ✗, "../x" ✗
         @NotNull @Pattern(regexp = "^[a-z]{2,20}$") String color,
         @Pattern(regexp = "^(calm|vivid|brand)$") String scheme,
         @NotNull @Pattern(regexp = "^(rounded|soft|square)$") String corners,
@@ -28,11 +30,12 @@ public record DesignDto(
         @NotNull @Pattern(regexp = "^(top|centered|side|hamburger)$") String nav,
         UUID logoId,
         boolean showName,
+        // name of a style (a folder of that name): small letters, digits, "-" — "klar" ✓, "../klar" ✗
         @Pattern(regexp = "^[a-z0-9-]{1,50}$") String theme,
-        @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String customColor,
+        @Pattern(regexp = TextRules.HEX_COLOR) String customColor,
         JsonNode customPalettes,
         @Pattern(regexp = "^(tinted|white|colored)$") String background,
-        @Pattern(regexp = "^#[0-9a-fA-F]{6}$") String accentColor,
+        @Pattern(regexp = TextRules.HEX_COLOR) String accentColor,
         @Pattern(regexp = "^(theme|round|rounded|square)$") String portraits,
         boolean stickyHeader,
         @Pattern(regexp = "^(simple|columns)$") String footer

@@ -234,6 +234,7 @@ public class SiteSettingsService {
 
     /** Palettes are generated files ({@code design-system/css/colors/<key>.css}, WCAG AA checked). */
     public static boolean paletteExists(final String key) {
+        // 2 to 20 small letters, so the key can only ever name a file in that folder ("ocean" ✓, "../x" ✗)
         return key != null && key.matches("^[a-z]{2,20}$")
                 && Thread.currentThread().getContextClassLoader()
                         .getResource("site-assets/design-system/css/colors/" + key + ".css") != null;

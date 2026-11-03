@@ -71,6 +71,7 @@ public class SiteTemplateExport {
     private static final Set<String> LEGAL_SLUGS = Set.of("impressum", "imprint", "legal-notice", "datenschutz",
             "datenschutzerklaerung", "privacy", "privacy-policy");
     private static final Map<String, String> EXTENSIONS = Map.of("image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
+    /** A language key ("de", "de-x-easy"), see Languages.KEY_PATTERN. */
     private static final Pattern LANGUAGE_KEY = Pattern.compile(Languages.KEY_PATTERN);
     /** Shorter values (a house number …) would replace too much. */
     private static final int MIN_BASIC_LENGTH = 3;

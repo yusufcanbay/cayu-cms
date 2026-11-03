@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.form.entity.Form;
@@ -64,6 +65,7 @@ public class FormSubmissionService {
     public static final String HONEYPOT = "website";
     /** More web addresses than this in one submission: spam (people write a question, not a list of links). */
     static final int MAX_LINKS = 2;
+    /** The start of a web address anywhere in a text, any case: "http://", "https://" or "www.". Counted per answer. */
     private static final Pattern WEB_ADDRESS = Pattern.compile("(?i)(https?://|www\\.)");
     /** Held off without a word — counted, so the admin sees whether the protection is enough. */
     private static final Set<Outcome> BLOCKED = EnumSet.of(Outcome.SPAM, Outcome.RATE_LIMITED, Outcome.FOREIGN_ORIGIN);
@@ -71,11 +73,11 @@ public class FormSubmissionService {
     public static final String CONSENT = "consent";
     /** The target the page chose at its form block (one of the form's, else the form's own). */
     public static final String TARGET = "target";
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$");
-    private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()/-]{3,30}$");
+    /**
+     * A number as people type it: optional "-", up to 12 digits, optionally "." or "," and up to 6 more digits.
+     * "42" ✓, "-3,5" ✓, "1.25" ✓, "1.000,50" ✗ (no thousands), "3e5" ✗.
+     */
     private static final Pattern NUMBER = Pattern.compile("^-?[0-9]{1,12}([.,][0-9]{1,6})?$");
-    /** Control characters except tab and line feed (line feed only in text areas). */
-    private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B-\\x1F\\x7F]");
 
     @Inject
     FormRepository formRepository;
@@ -271,13 +273,14 @@ public class FormSubmissionService {
             return !field.path("required").asBoolean(false);
         }
         final String type = field.path("type").asText();
-        if (CONTROL.matcher(value).find() || (!type.equals("textarea") && value.indexOf('\n') >= 0)) {
+        // line feed only in text areas
+        if (TextRules.CONTROL_CHARACTERS.matcher(value).find() || (!type.equals("textarea") && value.indexOf('\n') >= 0)) {
             return false;
         }
         return switch (type) {
             case "text", "textarea" -> value.length() <= field.path("maxLength").asInt(200);
-            case "email" -> value.length() <= 254 && EMAIL.matcher(value).matches();
-            case "phone" -> PHONE.matcher(value).matches();
+            case "email" -> value.length() <= 254 && TextRules.EMAIL_PATTERN.matcher(value).matches();
+            case "phone" -> TextRules.PHONE_PATTERN.matcher(value).matches();
             case "number" -> NUMBER.matcher(value).matches();
             case "checkbox" -> value.equals("on");
             case "date" -> this.isDate(value);

@@ -26,6 +26,10 @@ public class ImageCrops {
     /** Side of a section in pixels: twice the 12rem the team shows, sharp on high-resolution screens. */
     public static final int SIDE = 480;
 
+    /**
+     * The name of a section of an image: "-crop-", x and y of the focus in percent (groups 1, 2: up to 3 digits), the
+     * zoom (group 3: 3 digits), then optionally the ending (group 4). "foto-crop-50-30-150.webp" ✓, "foto-480.webp" ✗.
+     */
     private static final Pattern NAME = Pattern.compile("^.+-crop-(\\d{1,3})-(\\d{1,3})-(\\d{3})(\\.[a-z]{3,4})?$");
 
     @Inject

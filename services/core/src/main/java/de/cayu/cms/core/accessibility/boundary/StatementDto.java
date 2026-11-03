@@ -1,5 +1,6 @@
 package de.cayu.cms.core.accessibility.boundary;
 
+import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -18,11 +19,12 @@ import java.util.UUID;
  */
 public record StatementDto(
         @NotNull Jurisdiction jurisdiction,
-        @NotBlank @Size(max = 200) @Pattern(regexp = "^[^\\r\\n]*$") String organisation,
+        @NotBlank @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String organisation,
         @NotNull Status status,
-        @Size(max = 200) @Pattern(regexp = "^[^\\r\\n]*$") String contactName,
+        @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String contactName,
+        // a phone number or nothing: digits, spaces, "+", brackets, "/" and "-" — "030 123 45-67" ✓, "030 abc" ✗
         @Size(max = 40) @Pattern(regexp = "^[0-9 +()/-]*$") String phone,
-        @Size(max = 254) @Email @Pattern(regexp = "^\\S*$") String email,
+        @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String email,
         boolean school,
         @Size(max = 30) List<@NotNull @Valid BarrierDto> barriers,
         LocalDate created,

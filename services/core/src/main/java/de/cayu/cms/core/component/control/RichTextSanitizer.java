@@ -21,11 +21,19 @@ public final class RichTextSanitizer {
             .allowAttributes("href").onElements("a")
             .requireRelsOnLinks("noopener")
             .toFactory();
-    /** A tag this text may contain — "a < b" or "<anrufen>" in plain text is no HTML. */
+    /**
+     * A tag this text may contain — "a < b" or "<anrufen>" in plain text is no HTML. "<", optional "/", one of the
+     * allowed tag names as a whole word, anything up to ">". "<p>" ✓, "</strong>" ✓, "<a href=…>" ✓, "<anrufen>" ✗,
+     * "a < b" ✗.
+     */
     private static final Pattern TAG = Pattern.compile("</?(p|br|strong|em|b|i|ul|ol|li|a|h[1-6])\\b[^>]*>", Pattern.CASE_INSENSITIVE);
-    /** A heading tag as the policy writes it — without attributes. */
+    /** A heading tag as the policy writes it, without attributes; group 1 is "/" for a closing one. "<h2>" ✓, "</h4>" ✓. */
     private static final Pattern HEADING = Pattern.compile("<(/?)h[1-6]>");
-    /** An empty paragraph — pressed Enter for space; a screen reader says "empty" for each. */
+    /**
+     * An empty paragraph — pressed Enter for space; a screen reader says "empty" for each. "<p>", then only spaces,
+     * non-breaking spaces (as character or entity) or line breaks, "</p>". "<p></p>" ✓, "<p>&nbsp;<br></p>" ✓,
+     * "<p>a</p>" ✗.
+     */
     private static final Pattern EMPTY_PARAGRAPH = Pattern.compile("<p>(?:\\s|&nbsp;|&#160;|\u00a0|<br\\s*/?>)*</p>");
 
     private RichTextSanitizer() {
@@ -53,6 +61,7 @@ public final class RichTextSanitizer {
         if (text == null || TAG.matcher(text).find()) {
             return text;
         }
+        // \R is any line break (\n, \r\n …): a blank line (two breaks, maybe spaces between) separates paragraphs
         return Arrays.stream(text.strip().split("\\R\\s*\\R"))
                 .filter(paragraph -> !paragraph.isBlank())
                 .map(paragraph -> "<p>" + escape(paragraph.strip()).replaceAll("\\R", "<br>") + "</p>")

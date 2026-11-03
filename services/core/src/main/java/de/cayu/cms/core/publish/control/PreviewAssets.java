@@ -15,6 +15,11 @@ import java.util.regex.Pattern;
  */
 public final class PreviewAssets {
 
+    /**
+     * The files the preview may serve from the design system, nothing else: "forms.js", "design-system/css/tokens.css"
+     * or a font "design-system/fonts/<name>.woff2" (name: letters, digits, ".", "_", "-").
+     * "design-system/fonts/Roboto-Regular.woff2" ✓, "design-system/fonts/../x.woff2" ✗ ("/" not allowed in the name).
+     */
     private static final Pattern DESIGN_SYSTEM_ASSET =
             Pattern.compile("^(forms\\.js|design-system/(css/tokens\\.css|fonts/[A-Za-z0-9._-]+\\.woff2))$");
     private static final Map<String, String> CONTENT_TYPES = Map.of(

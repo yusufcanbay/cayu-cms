@@ -90,6 +90,9 @@ CaYuCms/
   `Panache.withSession(...)` im Code; Resources rufen Services, nie Repositories. Braucht ein Ablauf zwischendurch
   keine Sitzung (Dateien, Passkey-Prüfung, Mail), bekommt der Datenbank-Teil eine eigene annotierte Methode
   (nicht `private`). Prüft `ArchitectureTest`
+- Reguläre Ausdrücke nur mit Kommentar: was sie durchlassen, je ein Beispiel ✓ und ✗. Gemeinsame Regeln (eine
+  Zeile, E-Mail, Telefon, Farbe, Steuerzeichen, UUID, Adresse aus einem Namen) stehen einmal in `common/TextRules`;
+  wo einfacher Code klarer ist (`startsWith`, `UUID.fromString`), kein Regex. Prüft `ArchitectureTest`
 - Abfragen (HQL, Bedingungen wie `"id in ?1"`, Sortierungen) nur im Repository als benannte Methode — Dienste rufen
   `findWithUser(id)`, `listByName()` …, nie `find("from …")`; gelöscht wird per `deleteRow(id)` (`common/RowDelete`)
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad

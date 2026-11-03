@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
@@ -36,7 +37,6 @@ import java.util.stream.StreamSupport;
 public class PageTemplateService {
 
     private static final String AUDIT_TYPE = "PageTemplate";
-    private static final Pattern UUID_PATTERN = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
 
     @Inject
     BuiltInTemplates builtInTemplates;
@@ -97,7 +97,8 @@ public class PageTemplateService {
      * Not inside its own transaction — called from the page's.
      */
     public Uni<JsonNode> contentFor(final String id, final Collection<String> views) {
-        final Uni<JsonNode> content = UUID_PATTERN.matcher(id).matches()
+        // own templates have an id, the built-in ones a name ("kontakt")
+        final Uni<JsonNode> content = TextRules.isUuid(id)
                 ? this.pageTemplateRepository.findById(UUID.fromString(id)).map(template -> template != null ? template.getContent() : null)
                 : Uni.createFrom().item(this.builtInTemplates.find(id).orElse(null));
         return content.map(found -> {

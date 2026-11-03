@@ -96,9 +96,15 @@ public class SiteRenderer {
     private static final String LATEST_POSTS = "latest-posts";
     /** Blog index: every post (the block itself offers 3, 6 or 9). */
     private static final int ALL_POSTS = 10_000;
+    /** Type of a block, used as the name of its template file: small letters, digits, "-". "text-image" ✓, "../x" ✗. */
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
-    /** A link to a page in sanitized formatted text: the opening tag around the id, the linked text. */
+    /**
+     * A link to a page in sanitized formatted text, as the sanitizer writes it: group 1 {@code <a href="}, group 2 the
+     * id after "page:", group 3 the rest of the opening tag, group 4 the linked text (shortest, over line breaks).
+     * {@code <a href="page:0190…" rel="noopener">Kontakt</a>} ✓.
+     */
     private static final Pattern PAGE_LINK_TAG = Pattern.compile("(<a href=\")page:([0-9a-f-]{36})(\"[^>]*>)(.*?)</a>", Pattern.DOTALL);
+    /** Characters not safe in a file name of a download: all but letters, digits, ".", "_", "-" (each becomes "-"). */
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
     /** Length of a UUID — what comes after it in the used media is a section ({@code -crop-…}). */

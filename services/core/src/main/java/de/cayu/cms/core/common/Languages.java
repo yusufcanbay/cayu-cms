@@ -9,10 +9,13 @@ import java.util.List;
  */
 public final class Languages {
 
-    /** Language, optional region, optional easy-language suffix. */
+    /**
+     * Language (2 or 3 small letters), optional region ("-" and 2 capitals), optional easy-language suffix:
+     * "de" ✓, "pt-BR" ✓, "de-x-easy" ✓, "DE" ✗, "de-de" ✗, "deutsch" ✗.
+     */
     public static final String KEY_PATTERN = "^[a-z]{2,3}(-[A-Z]{2})?(-x-easy)?$";
 
-    /** Language without the easy-language suffix (used for site languages). */
+    /** Like {@link #KEY_PATTERN}, but without the easy-language suffix (the languages of a site): "de" ✓, "de-x-easy" ✗. */
     public static final String LANGUAGE_PATTERN = "^[a-z]{2,3}(-[A-Z]{2})?$";
 
     private static final String EASY_SUFFIX = "-x-easy";

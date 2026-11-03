@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.f4b6a3.uuid.UuidCreator;
 import de.cayu.cms.core.common.Resources;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.media.control.MediaConfig;
 import io.quarkus.logging.Log;
@@ -43,7 +44,7 @@ import java.util.stream.Stream;
 public class SiteTemplates {
 
     static final String DIRECTORY = "site-templates/";
-    private static final Pattern OWN_KEY = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+    /** A photo of a template: small letters, digits, "-", then a picture ending. "hero.jpg" ✓, "Hero.JPG" ✗, "../a.png" ✗. */
     private static final Pattern FILE = Pattern.compile("^[a-z0-9-]+\\.(jpg|jpeg|png|webp)$");
     private static final String SITE = "site.json";
 
@@ -93,7 +94,8 @@ public class SiteTemplates {
 
     /** A website saved as a template — not one of those that come with CaYu. */
     public boolean isOwn(final String key) {
-        return OWN_KEY.matcher(key).matches();
+        // own templates are kept under an id, the built-in ones under a name ("schule")
+        return TextRules.isUuid(key);
     }
 
     /** A photo of a template (only names from its site.json — never a path from outside). */
@@ -215,7 +217,7 @@ public class SiteTemplates {
         }
         try (Stream<Path> entries = Files.list(directory)) {
             final List<String> keys = new ArrayList<>(entries.map(entry -> entry.getFileName().toString())
-                    .filter(name -> OWN_KEY.matcher(name).matches()).toList());
+                    .filter(TextRules::isUuid).toList());
             keys.sort(Comparator.reverseOrder());
             return keys;
         } catch (final IOException exception) {

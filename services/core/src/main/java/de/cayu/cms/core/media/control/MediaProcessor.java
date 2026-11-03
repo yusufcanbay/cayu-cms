@@ -2,6 +2,7 @@ package de.cayu.cms.core.media.control;
 
 import de.cayu.cms.core.common.ApiErrors;
 
+import de.cayu.cms.core.common.TextRules;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -61,7 +62,11 @@ public final class MediaProcessor {
     /** WebP is made for every stored size up to this width — the website's {@code src} never uses a larger one. */
     public static final int WEBP_MAX_WIDTH = 1600;
     private static final float JPEG_QUALITY = 0.85f;
-    /** Control characters except tab, line feed and carriage return. */
+    private static final int BASE_NAME_LENGTH = 80;
+    /**
+     * Control characters in a text of a file (SVG, metadata): code 0 to 31 except tab (9), line feed (10) and carriage
+     * return (13), and DEL (127). Unlike TextRules.CONTROL_CHARACTERS, a file may have Windows line ends.
+     */
     private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]");
 
     static {
@@ -417,12 +422,22 @@ public final class MediaProcessor {
         return rgb;
     }
 
-    /** Safe base name for the website: "Mein Foto (1).HEIC" → "mein-foto-1". */
+    /** Safe base name for the website: "Mein Foto (1).HEIC" → "mein-foto-1", "!!!.jpg" → "datei". */
     public static String baseName(final String fileName) {
-        final String name = fileName == null ? "" : fileName.replaceAll("\\.[A-Za-z0-9]{1,5}$", "");
-        final String safe = name.toLowerCase(Locale.ROOT)
-                .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-                .replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
-        return safe.isEmpty() ? "datei" : safe.substring(0, Math.min(safe.length(), 80)).replaceAll("-+$", "");
+        final String name = fileName == null ? "" : withoutEnding(fileName);
+        final String safe = TextRules.slug(name, BASE_NAME_LENGTH);
+        return safe.isEmpty() ? "datei" : safe;
+    }
+
+    private static boolean isAsciiLetterOrDigit(final int character) {
+        return character < 128 && Character.isLetterOrDigit(character);
+    }
+
+    /** Without the ending after the last ".", if it is one (1 to 5 letters or digits): "a.b.jpg" → "a.b", "Version 2.0" → "Version 2". */
+    private static String withoutEnding(final String fileName) {
+        final int dot = fileName.lastIndexOf('.');
+        final String ending = dot < 0 ? "" : fileName.substring(dot + 1);
+        final boolean isEnding = !ending.isEmpty() && ending.length() <= 5 && ending.chars().allMatch(MediaProcessor::isAsciiLetterOrDigit);
+        return isEnding ? fileName.substring(0, dot) : fileName;
     }
 }

@@ -24,12 +24,31 @@ import java.util.regex.Pattern;
  */
 public final class AccessibilityCheck {
 
+    /**
+     * An image description that is a file name: letters, digits, spaces, ".", "(", ")", "-", then a picture ending,
+     * any case. "Wartezimmer 2.JPG" ✓ (reported), "Das Wartezimmer." ✗ (no ending).
+     */
     private static final Pattern FILE_NAME = Pattern.compile("^[\\w .()-]+\\.(jpe?g|png|webp|gif|heic|tiff?)$", Pattern.CASE_INSENSITIVE);
+    /**
+     * An image description that is the name a camera or phone gave the photo: "IMG", "DSC", "PXL", "WhatsApp Image" …,
+     * maybe "-", "_" or a space, then a digit and more of the same, any case.
+     * "IMG_2034" ✓, "DSC-0012" ✓, "WhatsApp Image 2024-05-01" ✓, "Image of our team" ✗ (no digit after the word).
+     */
     private static final Pattern CAMERA_NAME = Pattern.compile("^(img|dsc|dscn|dcim|pxl|photo|image|whatsapp image)[-_ ]?\\d[\\w -]*$",
             Pattern.CASE_INSENSITIVE);
+    /** A link text that is only a web address: "http://", "https://" or "www.", then no space. "www.example.de" ✓, "Zur Website" ✗. */
     private static final Pattern ADDRESS = Pattern.compile("^(https?://|www\\.)\\S+$", Pattern.CASE_INSENSITIVE);
+    /**
+     * Where a sentence ends: the spaces after ".", "!" or "?" (the mark itself stays with the sentence).
+     * "Kommen Sie. Wir warten!" → "Kommen Sie." and "Wir warten!".
+     */
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
+    /** Between words: spaces and "/" ("Eltern/Kinder" are two words). */
     private static final Pattern WORD_SPLIT = Pattern.compile("[\\s/]+");
+    /** Everything that is not a letter (any language): "AOK," → "AOK", "3x" → "x". */
+    private static final Pattern NOT_A_LETTER = Pattern.compile("[^\\p{L}]");
+    /** Like NOT_A_LETTER, but "-" and "·" stay — they split long words in Leichte Sprache ("Kranken-Kasse"). */
+    private static final Pattern NOT_A_LETTER_OR_SPLIT = Pattern.compile("[^\\p{L}·-]");
     private static final List<String> TEXT_TAGS = List.of("p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figcaption",
             "dt", "dd", "summary");
     private static final String TEXTS = String.join(", ", TEXT_TAGS);
@@ -106,7 +125,7 @@ public final class AccessibilityCheck {
             final String name = this.nameOf(link);
             final String key = WordKind.VAGUE_LINKS.normalize(name);
             final String href = link.attr("href").strip();
-            final String path = href.toLowerCase(Locale.ROOT).replaceAll("[?#].*$", "");
+            final String path = withoutQuery(href.toLowerCase(Locale.ROOT));
             if (key.isEmpty()) {
                 continue;
             }
@@ -129,6 +148,14 @@ public final class AccessibilityCheck {
                 this.add("linkSameText", link, name, Map.of("count", String.valueOf(count)));
             }
         });
+    }
+
+    /** The address without "?…" and "#…": "/brief.pdf?v=2" → "/brief.pdf". */
+    private static String withoutQuery(final String href) {
+        final int question = href.indexOf('?');
+        final int hash = href.indexOf('#');
+        final int end = question < 0 ? hash : hash < 0 ? question : Math.min(question, hash);
+        return end < 0 ? href : href.substring(0, end);
     }
 
     /** What a screen reader says for the link: its label, else its text, else the description of its image. */
@@ -198,7 +225,7 @@ public final class AccessibilityCheck {
     private boolean isShouted(final String text) {
         int inRow = 0;
         for (final String word : WORD_SPLIT.split(text)) {
-            final String letters = word.replaceAll("[^\\p{L}]", "");
+            final String letters = NOT_A_LETTER.matcher(word).replaceAll("");
             if (letters.length() >= 2 && letters.equals(letters.toUpperCase(Locale.ROOT)) && !letters.equals(letters.toLowerCase(Locale.ROOT))) {
                 inRow++;
                 if (inRow > CAPITAL_WORDS) {
@@ -229,7 +256,7 @@ public final class AccessibilityCheck {
                 this.add("easySentenceLong", element, sentence, counts);
             }
             for (final String word : words) {
-                final String letters = word.replaceAll("[^\\p{L}·-]", "");
+                final String letters = NOT_A_LETTER_OR_SPLIT.matcher(word).replaceAll("");
                 final boolean split = letters.contains("-") || letters.contains("·");
                 if (!split && letters.length() > EASY_WORD_LETTERS) {
                     this.add("easyWordLong", element, letters, Map.of("max", String.valueOf(EASY_WORD_LETTERS)));

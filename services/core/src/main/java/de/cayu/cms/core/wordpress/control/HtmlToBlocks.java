@@ -3,6 +3,7 @@ package de.cayu.cms.core.wordpress.control;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cayu.cms.core.common.TextRules;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -31,7 +32,16 @@ public final class HtmlToBlocks {
     private static final int TEXT_BLOCK_LENGTH = 15_000;
     private static final int HEADING_LENGTH = 200;
     private static final int ALT_LENGTH = 300;
+    /**
+     * A WordPress shortcode: "[", optional "/" (group 1, a closing one), its name (group 2: a letter, then letters,
+     * digits, "_" or "-"), optionally a space and anything up to "]". "[gallery ids=1,2]" ✓, "[/caption]" ✓,
+     * "[1]" ✗ (name must start with a letter), "[[Name]]" ✗.
+     */
     private static final Pattern SHORTCODE = Pattern.compile("\\[(/?)([a-zA-Z][\\w-]*)(?:\\s[^\\]]*)?]");
+    /**
+     * An opening block tag anywhere — then WordPress' text has its paragraphs already. "<", one of the names, then a
+     * space, ">" or "/" (so "<p>" ✓, "<p class=…>" ✓, "<pre>" ✓, but "<picture>" ✗ and "<hr/>" ✓). Any case.
+     */
     private static final Pattern BLOCK_TAG = Pattern.compile("<(p|h[1-6]|ul|ol|div|figure|blockquote|table|hr|pre)[\\s>/]",
             Pattern.CASE_INSENSITIVE);
     private static final Set<String> TEXT_ELEMENTS = Set.of("p", "ul", "ol", "blockquote", "pre", "address");
@@ -83,8 +93,10 @@ public final class HtmlToBlocks {
             return html;
         }
         final StringBuilder result = new StringBuilder();
+        // a blank line (two line breaks, maybe spaces between) separates paragraphs, as in WordPress' wpautop
         for (final String paragraph : html.strip().split("\\r?\\n\\s*\\r?\\n")) {
             if (!paragraph.isBlank()) {
+                // a single line break inside a paragraph (\n or \r\n) stays a line break
                 result.append("<p>").append(paragraph.strip().replaceAll("\\r?\\n", "<br>")).append("</p>\n");
             }
         }
@@ -120,7 +132,7 @@ public final class HtmlToBlocks {
         final String tag = element.normalName();
         if (DROPPED.contains(tag)) {
             this.warn(this.describeDropped(element));
-        } else if (tag.matches("h[1-6]")) {
+        } else if (TextRules.isHeadingTag(tag)) {
             this.heading(element, Math.clamp(tag.charAt(1) - '0', 2, 4));
         } else if ("hr".equals(tag)) {
             this.flushText();

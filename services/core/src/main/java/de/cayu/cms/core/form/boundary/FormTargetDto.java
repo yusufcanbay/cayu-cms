@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.boundary;
 
+import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -14,8 +15,8 @@ import java.util.UUID;
  */
 public record FormTargetDto(
         UUID id,
-        @NotBlank @Size(max = 100) @Pattern(regexp = "^[^\\r\\n]*$") String name,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^\\S+$") String recipientEmail,
+        @NotBlank @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String name,
+        @NotBlank @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE) String recipientEmail,
         @Size(max = 1000) String webhookUrl,
         @Valid WebhookAuthDto auth,
         String secret,

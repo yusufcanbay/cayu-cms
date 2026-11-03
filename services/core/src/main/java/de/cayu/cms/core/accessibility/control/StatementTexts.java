@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
  */
 final class StatementTexts {
 
+    /** A value to fill in: "{", its name (group 1: letters, digits, "_"), "}". "{organisation}" ✓, "{ x }" ✗. */
     private static final Pattern VALUE = Pattern.compile("\\{(\\w+)}");
 
     private final JsonNode texts;

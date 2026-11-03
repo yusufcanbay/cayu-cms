@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
 @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class PreviewAdminResource {
 
+    /** A stored size of an image: name, "-", width (group 1: 2 to 5 digits), ending. "foto-480.webp" → 480, "foto.jpg" ✗. */
     private static final Pattern VARIANT = Pattern.compile("^.+-(\\d{2,5})\\.[a-z]{3,4}$");
 
     @Inject

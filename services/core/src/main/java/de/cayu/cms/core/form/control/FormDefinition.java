@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.JsonFields;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
+import org.jsoup.Jsoup;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -52,9 +53,14 @@ public final class FormDefinition {
     static final int MAX_STEPS = 10;
     static final int MAX_OPTIONS = 30;
     static final int MAX_TEXT = 10000;
+    /**
+     * Id of a field (the name in the mail and the webhook): a small letter, then up to 30 small letters, digits or "-".
+     * "e-mail" ✓, "anliegen2" ✓, "2te" ✗ (digit first), "E-Mail" ✗, "e mail" ✗.
+     */
     private static final Pattern FIELD_ID = Pattern.compile("^[a-z][a-z0-9-]{0,30}$");
+    /** Value of an option (what is sent), and id of a step: 1 to 40 small letters, digits or "-". "termin" ✓, "Termin" ✗. */
     private static final Pattern OPTION_VALUE = Pattern.compile("^[a-z0-9-]{1,40}$");
-    private static final Pattern STEP_ID = Pattern.compile("^[a-z0-9-]{1,40}$");
+    private static final Pattern STEP_ID = OPTION_VALUE;
     private static final Set<String> KEYS = Set.of("steps", "fields", "consentPageId", "submitLabel", "successMessage");
     private static final Set<String> STEP_KEYS = Set.of("id", "title", "fields");
     private static final Set<String> FIELD_KEYS = Set.of("id", "type", "label", "required", "maxLength", "autocomplete", "options",
@@ -356,7 +362,8 @@ public final class FormDefinition {
         if (html.length() > maxLength) {
             throw invalid(name);
         }
-        return html.replaceAll("<[^>]*>", "").isBlank() ? "" : html;
+        // only tags, no text ("<p><br></p>"): nothing was written
+        return Jsoup.parseBodyFragment(html).text().isBlank() ? "" : html;
     }
 
     private static String plainText(final String text, final String name, final int maxLength) {

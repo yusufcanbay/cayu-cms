@@ -22,8 +22,12 @@ import java.util.regex.Pattern;
 public record WebhookAuth(String kind, String headerName, String username, String secret) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    /** Name of an HTTP header: 1 to 60 letters, digits or "-". "X-API-Key" ✓, "X API Key" ✗, "X-Key:" ✗. */
     private static final Pattern HEADER = Pattern.compile("^[A-Za-z0-9-]{1,60}$");
-    /** No line breaks — a value must never make a header of its own. */
+    /**
+     * No line break and no NUL byte anywhere — a value must never make a header of its own. "geheim123" ✓,
+     * "geheim⏎X-Admin: 1" ✗.
+     */
     private static final Pattern ONE_LINE = Pattern.compile("^[^\\r\\n\\x00]*$");
     /** Headers CaYu sets itself or the connection needs. */
     private static final Set<String> TAKEN = Set.of("host", "content-type", "content-length", "transfer-encoding", "connection",

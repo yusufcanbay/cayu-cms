@@ -19,7 +19,8 @@ public class RequestErrorLog {
         if (status < 400) {
             return;
         }
-        final String path = request.getUriInfo().getPath().replaceFirst("^/", "");
+        final String fullPath = request.getUriInfo().getPath();
+        final String path = fullPath.startsWith("/") ? fullPath.substring(1) : fullPath;
         final String call = request.getMethod() + " /" + path;
         final String reason = response.getEntity() instanceof ErrorDto error ? reason(error) : "";
         if (status >= 500) {

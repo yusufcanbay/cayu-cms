@@ -1,5 +1,6 @@
 package de.cayu.cms.core.sitetemplate.boundary;
 
+import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -10,11 +11,11 @@ import jakarta.validation.constraints.Size;
  * website), the address, phone and the mail address the forms send to. Everything else is filled in later.
  */
 public record SiteBasicsDto(
-        @NotBlank @Size(max = 100) @Pattern(regexp = "^[^\\r\\n\\[\\]<>]*$") String name,
-        @Size(max = 200) @Pattern(regexp = "^[^\\r\\n\\[\\]<>]*$") String street,
-        @Size(max = 20) @Pattern(regexp = "^[^\\r\\n\\[\\]<>]*$") String postalCode,
-        @Size(max = 100) @Pattern(regexp = "^[^\\r\\n\\[\\]<>]*$") String city,
-        @Size(max = 30) @Pattern(regexp = "^(\\+?[0-9 ()/-]{3,30})?$") String phone,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^\\S+$") String email
+        @NotBlank @Size(max = 100) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String name,
+        @Size(max = 200) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String street,
+        @Size(max = 20) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String postalCode,
+        @Size(max = 100) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String city,
+        @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
+        @NotBlank @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE) String email
 ) {
 }

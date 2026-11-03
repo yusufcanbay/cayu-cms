@@ -11,6 +11,7 @@ public enum WordKind {
     /** Image descriptions that describe nothing ("Bild", "Foto"). */
     EMPTY_ALTS("emptyAlts");
 
+    /** Spaces, punctuation and arrows at the end, however many: "Weiter →" → "Weiter", "Mehr …" → "Mehr", "Hier!" → "Hier". */
     private static final Pattern TRAILING = Pattern.compile("[\\s.:!?…»›→>]+$");
 
     private final String key;

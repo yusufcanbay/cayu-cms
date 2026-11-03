@@ -11,6 +11,11 @@ import java.util.regex.Pattern;
  */
 final class EasyLinks {
 
+    /**
+     * A link to an address of this website: group 1 the opening tag ({@code <a … href="/…" …>}), group 2 the address
+     * (starts with "/"), group 3 the linked text (shortest, over line breaks), group 4 {@code </a>}.
+     * {@code <a href="/kontakt/">Kontakt</a>} ✓, {@code <a href="https://x.de">x</a>} ✗.
+     */
     private static final Pattern LINK = Pattern.compile("(<a\\b[^>]*\\bhref=\"(/[^\"]*)\"[^>]*>)(.*?)(</a>)", Pattern.DOTALL);
     private static final String MEDIA = "/media/";
 

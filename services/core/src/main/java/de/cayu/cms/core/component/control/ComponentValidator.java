@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -32,7 +33,10 @@ public class ComponentValidator {
     /** Fields next to an image: its description, and the mark that it is only decorative. */
     private static final String ALT = "alt";
     private static final String DECORATIVE = "decorative";
-    /** {@code [[…]]} in a text: a spot of a template still to be filled in (e.g. the name in the legal notice). */
+    /**
+     * {@code [[…]]} in a text: a spot of a template still to be filled in (e.g. the name in the legal notice). "[[",
+     * at least one character that is not "]", "]]". "Inhaber: [[Name]]" ✓ (found), "[[]]" ✗, "[Name]" ✗.
+     */
     private static final Pattern PLACEHOLDER = Pattern.compile("\\[\\[[^\\]]+]]");
     private static final Set<FieldKind> TEXT_KINDS = Set.of(FieldKind.TEXT, FieldKind.MULTILINE, FieldKind.RICHTEXT);
 
@@ -42,11 +46,8 @@ public class ComponentValidator {
     private static final int DEFAULT_LIST_SIZE = 50;
     private static final int URL_LENGTH = 1000;
     private static final int MAX_POSTS = 24;
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$");
-    private static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()/-]{3,30}$");
+    /** A time of day as hh:mm, 00:00 to 23:59: "08:30" ✓, "8:30" ✗ (two digits), "24:00" ✗, "12:60" ✗. */
     private static final Pattern TIME = Pattern.compile("^([01][0-9]|2[0-3]):[0-5][0-9]$");
-    /** Control characters except tab and line feed. */
-    private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B-\\x1F\\x7F]");
 
     public ObjectNode validateData(final String blockId, final ComponentSchema schema, final JsonNode data,
                                    final Collection<String> views) {
@@ -176,8 +177,8 @@ public class ComponentValidator {
             }
             case ICON -> this.matching(blockId, path, value, 40, SiteIcons::exists);
             case URL -> this.matching(blockId, path, value, URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text));
-            case EMAIL -> this.matching(blockId, path, value, 254, text -> EMAIL.matcher(text).matches());
-            case PHONE -> this.matching(blockId, path, value, 30, text -> PHONE.matcher(text).matches());
+            case EMAIL -> this.matching(blockId, path, value, 254, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
+            case PHONE -> this.matching(blockId, path, value, 30, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, 5, text -> TIME.matcher(text).matches());
             case DATE -> this.matching(blockId, path, value, 10, this::isDate);
             case MEDIA, FORM, TARGET -> this.matching(blockId, path, value, 36, this::isUuid);
@@ -208,7 +209,7 @@ public class ComponentValidator {
             throw this.invalid(blockId, path);
         }
         final String text = value.asText().replace("\r\n", "\n");
-        if (text.length() > maxLength || CONTROL.matcher(text).find() || (!lineBreaks && text.indexOf('\n') >= 0)) {
+        if (text.length() > maxLength || TextRules.CONTROL_CHARACTERS.matcher(text).find() || (!lineBreaks && text.indexOf('\n') >= 0)) {
             throw this.invalid(blockId, path);
         }
         return text.isBlank() ? null : TextNode.valueOf(text);
