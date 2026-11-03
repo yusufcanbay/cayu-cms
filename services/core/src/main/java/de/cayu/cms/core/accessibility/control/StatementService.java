@@ -175,12 +175,11 @@ public class StatementService {
     private Uni<UUID> writtenWith(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site,
                                   final JsonNode stored) {
         final LocalDate today = LocalDate.now(ZONE);
-        final LocalDate created = stored == null ? today : LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
-        final UUID storedPage = stored == null ? null : this.uuid(stored.path(SAVED_PAGE_ID).asText(null));
-        final UUID storedForm = stored == null ? null : this.uuid(stored.path(SAVED_FORM_ID).asText(null));
+        final Saved before = this.saved(stored, today);
+        final LocalDate created = before.created();
         final boolean easy = site.easyLanguages().contains(GERMAN);
-        final Uni<UUID> formId = this.feedbackForm(storedForm, given.email());
-        return formId.flatMap(form -> this.signLanguageService.pageId().flatMap(sign -> this.existingPage(storedPage).flatMap(page -> {
+        final Uni<UUID> formId = this.feedbackForm(before.formId(), given.email());
+        return formId.flatMap(form -> this.signLanguageService.pageId().flatMap(sign -> this.existingPage(before.pageId()).flatMap(page -> {
             final String slug = page == null ? this.texts.text("slug") : page.translations().get(GERMAN).slug();
             final SitePaths paths = new SitePaths(site.defaultLanguage(), view -> SiteTexts.messages(view).easyLanguagePath());
             final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
@@ -189,6 +188,20 @@ public class StatementService {
             final Uni<UUID> saved = this.savedPage(page, slug, blocks, easy);
             return saved.call(this::inFooter).call(id -> this.remember(given, created, today, id, form));
         })));
+    }
+
+    /** What was kept of the statement made before (see remember): when it was first made, its page and its form — or "today, none, none". */
+    private record Saved(LocalDate created, UUID pageId, UUID formId) {
+    }
+
+    private Saved saved(final JsonNode stored, final LocalDate today) {
+        if (stored == null) {
+            return new Saved(today, null, null);
+        }
+        final LocalDate created = LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
+        final UUID pageId = this.uuid(stored.path(SAVED_PAGE_ID).asText(null));
+        final UUID formId = this.uuid(stored.path(SAVED_FORM_ID).asText(null));
+        return new Saved(created, pageId, formId);
     }
 
     /** What the page is made of — the person's answers and what CaYu found. */
