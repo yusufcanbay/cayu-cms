@@ -30,8 +30,10 @@ CREATE TABLE invite (
     token_hash   VARCHAR(64)  PRIMARY KEY,
     user_id      UUID         NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
     expires_at   TIMESTAMPTZ  NOT NULL,
-    used_at      TIMESTAMPTZ,
-    date_created TIMESTAMPTZ  NOT NULL
+    used_at       TIMESTAMPTZ,
+    date_created  TIMESTAMPTZ  NOT NULL,
+    date_modified TIMESTAMPTZ,
+    version       BIGINT       NOT NULL DEFAULT 0
 );
 
 -- Pages and blog posts. The structure (content) exists once; texts per view live in page_translation and
@@ -79,7 +81,8 @@ CREATE TABLE page_revision (
     -- Author (kept as null when the user is removed)
     user_id       UUID         REFERENCES app_user(id) ON DELETE SET NULL,
     date_created  TIMESTAMPTZ  NOT NULL,
-    date_modified TIMESTAMPTZ  NOT NULL
+    date_modified TIMESTAMPTZ  NOT NULL,
+    version       BIGINT       NOT NULL DEFAULT 0
 );
 
 CREATE INDEX ix_page_revision_page ON page_revision (page_id, date_created DESC);

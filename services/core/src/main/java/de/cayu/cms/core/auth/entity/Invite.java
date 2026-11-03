@@ -10,13 +10,15 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
+import de.cayu.cms.core.common.MainEntity;
+
 /**
- * One-time invitation to set up a passkey. Only the SHA-256 hash of the token is stored — a database leak gives no
+ * One-time invitation to set up a passkey — one-time also when two requests redeem it at once: the version of MainEntity lets only the first mark it used. Only the SHA-256 hash of the token is stored — a database leak gives no
  * usable links.
  */
 @Entity
 @Table(name = "invite")
-public class Invite {
+public class Invite extends MainEntity {
 
     @Id
     @Column(name = "token_hash", length = 64)
@@ -32,15 +34,11 @@ public class Invite {
     @Column(name = "used_at")
     private Instant usedAt;
 
-    @Column(name = "date_created", nullable = false)
-    private Instant dateCreated;
-
     public static Invite of(final String tokenHash, final AppUser user, final Instant expiresAt) {
         final Invite invite = new Invite();
         invite.tokenHash = tokenHash;
         invite.user = user;
         invite.expiresAt = expiresAt;
-        invite.dateCreated = Instant.now();
         return invite;
     }
 
