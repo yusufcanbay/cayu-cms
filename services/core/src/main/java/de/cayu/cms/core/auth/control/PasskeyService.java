@@ -67,17 +67,21 @@ public class PasskeyService {
                 .flatMap(this::store);
     }
 
-    /** Removes a passkey of the person; {@code me} = who is asking (their own last passkey always stays). */
+    /**
+     * Removes a passkey of the person; {@code me} = who is asking (their own last passkey always stays). All sessions of
+     * the person end — one may be open on the lost device; returns the new session generation.
+     */
     @WithTransaction
-    public Uni<Void> remove(final UUID userId, final String credentialId, final UUID me) {
+    public Uni<Integer> remove(final UUID userId, final String credentialId, final UUID me) {
         final Uni<WebAuthnCredential> credential = this.credentialRepository.findOfUser(userId, credentialId);
         return credential
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .call(found -> this.requireAnotherWayIn(found.getUser(), me))
                 .call(_ -> this.credentialRepository.deleteRow(credentialId))
                 .call(found -> this.auditService.record(AuditAction.DELETED, AUDIT_TYPE, userId, found.getUser().getName()))
-                .invoke(_ -> Log.infof("user %s: passkey removed", userId))
-                .replaceWithVoid();
+                .invoke(found -> found.getUser().endSessions())
+                .invoke(_ -> Log.infof("user %s: passkey removed, sessions ended", userId))
+                .map(found -> found.getUser().getSessionGeneration());
     }
 
     private Uni<PasskeyDto> store(final WebAuthnCredentialRecord record) {

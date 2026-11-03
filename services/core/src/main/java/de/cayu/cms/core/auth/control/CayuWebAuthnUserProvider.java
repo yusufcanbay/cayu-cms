@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Passkey storage for the WebAuthn extension (login). Registration does not go through here — it is only possible
+ * Passkey storage for the WebAuthn extension (sign-in at AuthResource). Registration does not go through here — it is only possible
  * with an invitation ({@code AuthResource}), the extension's own registration endpoint is switched off.
  * The WebAuthn user name is the user's id.
  */
@@ -42,7 +42,7 @@ public class CayuWebAuthnUserProvider implements WebAuthnUserProvider {
                 .map(credential -> credential.toRecord(credential.getUser().getId().toString()));
     }
 
-    /** After each login: the signature counter (detects cloned authenticators) and when it was last used. */
+    /** After each sign-in or confirmation: the signature counter (detects cloned authenticators) and when it was last used. */
     @Override
     @WithTransaction
     public Uni<Void> update(final String credentialId, final long counter) {
@@ -51,7 +51,7 @@ public class CayuWebAuthnUserProvider implements WebAuthnUserProvider {
                     if (credential != null) {
                         credential.setCounter(counter);
                         credential.setLastUsedAt(Instant.now());
-                        Log.infof("signed in with a passkey: user %s", credential.getUser().getId());
+                        Log.infof("passkey used: user %s", credential.getUser().getId());
                     } else {
                         Log.warnf("sign-in with an unknown passkey");
                     }

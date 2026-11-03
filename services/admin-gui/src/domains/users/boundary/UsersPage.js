@@ -153,7 +153,7 @@ class UsersPage extends BaseElement {
                                         <td>${user.passkeys === 0
                                             ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending')}</span>`
                                             : html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
-                                                aria-label="${get('users.devicesLabel', { name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>`}</td>
+                                                aria-label="${get('users.devicesLabel', { count: user.passkeys, name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>`}</td>
                                         <td>
                                             <div class="cayu-row-actions">
                                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._reinvite(user)}"

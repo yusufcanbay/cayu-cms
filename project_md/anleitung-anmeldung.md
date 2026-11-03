@@ -45,7 +45,11 @@ Wir empfehlen zwei Geräte, zum Beispiel Laptop und Handy. Geht eines verloren, 
 ## Ein Gerät ist verloren
 
 Gehen Sie auf „Meine Anmeldung“ und entfernen Sie das verlorene Gerät. Mit dem Passkey darauf kommt dann niemand mehr
-hinein. Ihr letztes Gerät können Sie nicht entfernen, sonst kämen Sie selbst nicht mehr hinein.
+hinein. War auf dem Gerät noch jemand angemeldet, ist diese Anmeldung sofort beendet. Auf Ihren anderen Geräten melden
+Sie sich einmal neu an. Ihr letztes Gerät können Sie nicht entfernen, sonst kämen Sie selbst nicht mehr hinein.
+
+Waren Sie an einem fremden Rechner angemeldet und haben vergessen, sich abzumelden? Klicken Sie in „Meine Anmeldung“
+auf „Auf allen anderen Geräten abmelden“. Dort, wo Sie gerade sind, bleiben Sie angemeldet.
 
 Haben Sie kein anderes Gerät mehr? Dann bitten Sie Ihre Admin-Person. Sie kann unter „Benutzer“ das verlorene Gerät
 entfernen und Ihnen einen neuen Einladungslink schicken.

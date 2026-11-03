@@ -4,6 +4,8 @@ CREATE TABLE app_user (
     id            UUID          PRIMARY KEY,
     name          VARCHAR(100)  NOT NULL,
     role          VARCHAR(10)   NOT NULL,
+    -- "sign out everywhere": sessions carry this number, counting it up ends them all
+    session_generation INTEGER  NOT NULL DEFAULT 0,
     date_created  TIMESTAMPTZ,
     date_modified TIMESTAMPTZ,
     version       BIGINT        NOT NULL DEFAULT 0

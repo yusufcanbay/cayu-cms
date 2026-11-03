@@ -59,6 +59,8 @@ class AuthTest {
     @Order(2)
     void extensionRegistrationEndpointIsSwitchedOff() {
         given().contentType(ContentType.JSON).body("{}").when().post("/q/webauthn/register").then().statusCode(404);
+        // signing in only at /api/auth/login (the session carries the session generation)
+        given().contentType(ContentType.JSON).body("{}").when().post("/q/webauthn/login").then().statusCode(404);
     }
 
     @Test
@@ -107,9 +109,9 @@ class AuthTest {
         given().filter(ADMIN_SESSION).when().post("/api/auth/logout").then().statusCode(204);
         given().filter(ADMIN_SESSION).when().get("/api/auth/me").then().statusCode(401);
 
-        final String challenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, ADMIN_SESSION);
-        final JsonObject login = ADMIN_DEVICE.makeLoginJson(challenge);
-        WebAuthnEndpointHelper.invokeLogin(login, ADMIN_SESSION);
+        login(ADMIN_DEVICE, ADMIN_SESSION);
+        given().contentType(ContentType.JSON).body("kein json").when().post("/api/auth/login")
+                .then().statusCode(400).body("code", is("auth.signInFailed"));
 
         given().filter(ADMIN_SESSION).when().get("/api/auth/me").then().statusCode(200).body("name", is("Dr. Muster"));
         given().filter(ADMIN_SESSION).when().get("/api/admin/users")
@@ -147,8 +149,8 @@ class AuthTest {
         final String editorId = given().filter(ADMIN_SESSION).when().get("/api/admin/users")
                 .then().extract().path("find { it.name == 'Frau Redaktion' }.id");
         given().filter(ADMIN_SESSION).when().delete("/api/admin/users/" + editorId).then().statusCode(204);
-        given().filter(editor).when().get("/api/admin/pages").then().statusCode(403);
-        given().filter(editor).when().get("/api/auth/me").then().statusCode(404);
+        given().filter(editor).when().get("/api/admin/pages").then().statusCode(401);
+        given().filter(editor).when().get("/api/auth/me").then().statusCode(401);
 
         // and the old session cookie does not get in the way: the next person signs up in the same browser
         // (before, the log entry named the removed person and the database refused it)
@@ -303,7 +305,10 @@ class AuthTest {
         final CookieFilter thief = new CookieFilter();
         final String thiefChallenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, thief);
         given().filter(thief).contentType(ContentType.JSON).body(phone.makeLoginJson(thiefChallenge).encode())
-                .when().post("/q/webauthn/login").then().statusCode(org.hamcrest.Matchers.not(204));
+                .when().post("/api/auth/login").then().statusCode(400).body("code", is("auth.signInFailed"));
+        // and the session that was open on it has ended; this one goes on
+        given().filter(onPhone).when().get("/api/auth/me").then().statusCode(401);
+        given().filter(session).when().get("/api/auth/me").then().statusCode(200);
         given().filter(session).when().delete("/api/admin/account/passkeys/" + phoneId).then().statusCode(404);
 
         // the own last passkey stays
@@ -360,8 +365,46 @@ class AuthTest {
         given().filter(second).when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers).then().statusCode(409);
         // the first admin's passkey may go (Frau Zweit can still sign in) — after that, hers is the last way in
         given().filter(second).when().delete("/api/admin/users/" + me + "/passkeys/" + myPasskey).then().statusCode(204);
-        given().filter(session).when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers)
+        // his open session ended with it
+        given().filter(session).when().get("/api/auth/me").then().statusCode(401);
+        given().filter(second).when().get("/api/auth/me").then().statusCode(200);
+        given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz")
+                .when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers)
                 .then().statusCode(409).body("code", is("users.lastAdmin"));
+    }
+
+    @Test
+    @Order(14)
+    void sessionsOnOtherDevicesEnd() {
+        final String adminToken = "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz";
+        final WebAuthnHardware laptop = newDevice();
+        final CookieFilter here = new CookieFilter();
+        final String token = given().header("Authorization", adminToken).contentType(ContentType.JSON)
+                .body(Map.of("name", "Frau Unterwegs", "role", "EDITOR"))
+                .when().post("/api/admin/users").then().statusCode(201).extract().path("inviteToken");
+        this.registerPasskey(token, laptop, here, "Frau Unterwegs");
+        final String me = given().filter(here).when().get("/api/auth/me").then().extract().path("id");
+
+        // signed in elsewhere too (with the same passkey, e.g. synced to the phone): only this browser stays
+        final CookieFilter elsewhere = this.signIn(laptop);
+        given().filter(elsewhere).when().get("/api/admin/pages").then().statusCode(200);
+        given().filter(here).when().post("/api/admin/account/sign-out-others").then().statusCode(204);
+        given().filter(here).when().get("/api/admin/pages").then().statusCode(200);
+        given().filter(elsewhere).when().get("/api/admin/pages").then().statusCode(401);
+        // signing in again works as usual
+        final CookieFilter again = this.signIn(laptop);
+        given().filter(again).when().get("/api/auth/me").then().statusCode(200).body("id", is(me));
+
+        // an admin removes the person's only device (lost): every session of the person ends
+        final String passkey = given().header("Authorization", adminToken).when().get("/api/admin/users/" + me + "/passkeys")
+                .then().extract().path("[0].id");
+        given().header("Authorization", adminToken).when().delete("/api/admin/users/" + me + "/passkeys/" + passkey)
+                .then().statusCode(204);
+        given().filter(here).when().get("/api/auth/me").then().statusCode(401);
+        given().filter(again).when().get("/api/auth/me").then().statusCode(401);
+
+        // the admin token is nobody with sessions
+        given().header("Authorization", adminToken).when().post("/api/admin/account/sign-out-others").then().statusCode(404);
     }
 
     /** Passkey once more in this session (for protected actions). */
@@ -374,10 +417,15 @@ class AuthTest {
 
     private CookieFilter signIn(final WebAuthnHardware device) {
         final CookieFilter session = new CookieFilter();
-        final String challenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, session);
-        final JsonObject login = device.makeLoginJson(challenge);
-        WebAuthnEndpointHelper.invokeLogin(login, session);
+        login(device, session);
         return session;
+    }
+
+    private static void login(final WebAuthnHardware device, final CookieFilter session) {
+        final String challenge = WebAuthnEndpointHelper.obtainLoginChallenge(null, session);
+        final JsonObject assertion = device.makeLoginJson(challenge);
+        given().filter(session).contentType(ContentType.JSON).body(assertion.encode())
+                .when().post("/api/auth/login").then().statusCode(204);
     }
 
     private void registerPasskey(final String token, final WebAuthnHardware device, final CookieFilter session, final String name) {

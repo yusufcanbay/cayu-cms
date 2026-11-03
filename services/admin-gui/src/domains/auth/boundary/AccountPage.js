@@ -5,14 +5,15 @@ import { icon } from '../../../shared/icons.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
-import { addPasskey, loadMyPasskeys, removeMyPasskey } from '../control/AuthControl.js';
+import { addPasskey, loadMyPasskeys, removeMyPasskey, signOutOthers } from '../control/AuthControl.js';
 import { ensureConfirmed } from './ConfirmPasskeyDialog.js';
 import { deviceTable } from './DeviceTable.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { passkeyHelp } from './PasskeyHelp.js';
 
 /**
- * "Meine Anmeldung" for everybody: the own devices, add another one, remove a lost one (never the last).
+ * "Meine Anmeldung" for everybody: the own devices, add another one, remove a lost one (never the last), sign out on
+ * all other devices.
  */
 class AccountPage extends BaseElement {
     constructor() {
@@ -64,6 +65,19 @@ class AccountPage extends BaseElement {
         }
     }
 
+    async _signOutOthers() {
+        if (!await confirmDialog({ title: get('account.signOutOthersTitle'), text: get('account.signOutOthersText'),
+            confirmLabel: get('account.signOutOthersButton') })) {
+            return;
+        }
+        try {
+            await signOutOthers();
+            this._set({ message: get('account.signedOutOthers'), error: null });
+        } catch (err) {
+            this._set({ error: errorText(err) });
+        }
+    }
+
     view() {
         const { loading, devices, busy, message, error } = this.state;
         const onlyOne = devices.length === 1;
@@ -87,6 +101,16 @@ class AccountPage extends BaseElement {
                     <div class="pf-section__actions">
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._add()}">
                             ${icon('key')} ${get('account.addButton')}
+                        </button>
+                    </div>
+                </section>
+
+                <section class="pf-card pf-section" aria-labelledby="cayu-account-sessions">
+                    <h2 class="pf-section__title" id="cayu-account-sessions">${get('account.sessions')}</h2>
+                    <p class="pf-hint">${get('account.sessionsText')}</p>
+                    <div class="pf-section__actions">
+                        <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._signOutOthers()}">
+                            ${icon('logout')} ${get('account.signOutOthersButton')}
                         </button>
                     </div>
                 </section>

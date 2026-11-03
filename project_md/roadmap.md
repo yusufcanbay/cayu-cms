@@ -65,8 +65,9 @@ Stand: 2026-10-24
       einzelne Geräte anderer; Hilfe für Rechner ohne Fingerabdruck; Anleitung `anleitung-anmeldung.md`
 - [x] Erneute Passkey-Bestätigung bei seltenen, gefährlichen Aktionen (Personen, Rollen, Geräte, Export, Mail-Server,
       KI-Zugang, Formular-Empfänger und -Ziele), gilt 15 Minuten im selben Browser; bewusst nicht abschaltbar
-- [ ] Überall abmelden: offene Sitzungen einer Person beenden (beim Sperren eines Geräts automatisch) — braucht eine
-      Spalte in `app_user` (Sitzungen gültig ab), also `docker.sh fresh` bzw. nach v0.1 eine Migration
+- [x] Überall abmelden: Sitzungen tragen eine Generation (`app_user.session_generation`); „Auf allen anderen Geräten
+      abmelden“ und jedes gesperrte Gerät zählen sie hoch → alte Sitzungen sofort ungültig (401); Anmeldung über
+      `/api/auth/login` statt des Endpunkts der Erweiterung
 - [x] Formulare MVP (concept.md §10): Formular-Editor, Feldtypen, Pflichtfelder, Empfänger pro Formular,
       Pflicht-Einwilligung, Mailversand, alle Backend-Prüfungen mit je eigenem Test
 - [x] Spam-Schutz ohne Captcha-Dienst: Honeypot, Origin-Prüfung, Rate-Limit pro IP und Formular (ohne Zeitprüfung, s. §10)

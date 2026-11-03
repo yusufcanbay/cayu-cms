@@ -17,7 +17,8 @@ export async function registerPasskey(token, invite) {
 
 /** Signs in with a passkey of this device (the device offers the matching ones). */
 export async function signIn() {
-    await new WebAuthn().login({});
+    const assertion = await new WebAuthn().loginClientSteps({});
+    await post('/api/auth/login', assertion);
 }
 
 /** Confirms with a passkey of the signed-in person (for protected actions, holds 15 minutes). */
@@ -33,6 +34,9 @@ export const loadMyPasskeys    = ()   => get('/api/admin/account/passkeys').then
 export const removeMyPasskey   = (id) => remove(`/api/admin/account/passkeys/${encodeURIComponent(id)}`);
 export const loadPasskeysOf    = (userId) => get(`/api/admin/users/${userId}/passkeys`).then(response => response.data);
 export const removePasskeyOf   = (userId, id) => remove(`/api/admin/users/${userId}/passkeys/${encodeURIComponent(id)}`);
+
+/** Ends the sessions of the signed-in person on all other devices; this one stays signed in. */
+export const signOutOthers     = () => post('/api/admin/account/sign-out-others');
 
 /** Another device for the signed-in person: the browser asks where to keep the passkey. Needs a confirmation first. */
 export async function addPasskey() {

@@ -1,11 +1,13 @@
 package de.cayu.cms.core.auth.boundary;
 
 import de.cayu.cms.core.auth.control.PasskeyService;
+import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.Role;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -40,6 +42,9 @@ public class UserAdminResource {
 
     @Inject
     PasskeyService passkeyService;
+
+    @Inject
+    SessionService sessionService;
 
     @Inject
     SecurityIdentity identity;
@@ -90,8 +95,17 @@ public class UserAdminResource {
     @DELETE
     @Confirmed
     @Path("/{id}/passkeys/{credentialId}")
-    public Uni<Response> removePasskey(@PathParam("id") final UUID id, @PathParam("credentialId") final String credentialId) {
-        return this.passkeyService.remove(id, credentialId, this.me()).map(_ -> Response.noContent().build());
+    public Uni<Response> removePasskey(@PathParam("id") final UUID id, @PathParam("credentialId") final String credentialId,
+                                       final RoutingContext context) {
+        final UUID me = this.me();
+        return this.passkeyService.remove(id, credentialId, me)
+                // the person's sessions end; an admin removing a device of their own stays signed in here
+                .invoke(generation -> {
+                    if (id.equals(me)) {
+                        this.sessionService.keep(me, generation, context);
+                    }
+                })
+                .map(_ -> Response.noContent().build());
     }
 
     private UUID me() {

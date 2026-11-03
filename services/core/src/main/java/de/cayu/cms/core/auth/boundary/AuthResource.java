@@ -6,6 +6,7 @@ import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
+import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.SetupCode;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.control.UserService;
@@ -43,8 +44,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Signing in with passkeys. Login itself is the WebAuthn extension's endpoint ({@code /q/webauthn/login});
- * registering a passkey is only possible here, with a valid invitation (or the setup code for the first admin).
+ * Signing in with passkeys, here and not at the WebAuthn extension's endpoint (switched off): the session carries the
+ * person's session generation, so "sign out everywhere" can end it. Registering a passkey is only possible here, with a
+ * valid invitation (or the setup code for the first admin).
  */
 @Path("/api/auth")
 @Produces(MediaType.APPLICATION_JSON)
@@ -76,6 +78,9 @@ public class AuthResource {
 
     @Inject
     CayuWebAuthnUserProvider userProvider;
+
+    @Inject
+    SessionService sessionService;
 
     @GET
     @Path("/status")
@@ -138,10 +143,25 @@ public class AuthResource {
                                 if (usable.getUser().getRole() == Role.ADMIN) {
                                     this.setupCode.close();
                                 }
-                                this.webAuthnSecurity.rememberUser(username, context);
+                                this.sessionService.keep(usable.getUser().getId(), usable.getUser().getSessionGeneration(), context);
                             });
                 })
                 .map(ignored -> Response.noContent().build());
+    }
+
+    /** Signing in with a passkey of this device; body = JSON of webauthn.js loginClientSteps(). */
+    @POST
+    @Path("/login")
+    @PermitAll
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Response> login(final String body, final RoutingContext context) {
+        final JsonObject assertion;
+        try {
+            assertion = new JsonObject(body);
+        } catch (final DecodeException | NullPointerException _) {
+            throw ApiErrors.badRequest("auth.signInFailed");
+        }
+        return this.sessionService.signIn(assertion, context).map(_ -> Response.noContent().build());
     }
 
     @GET

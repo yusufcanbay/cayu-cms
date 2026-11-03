@@ -97,21 +97,29 @@ test('ownDevicesAreAddedAfterConfirmationAndALostOneIsRemoved', async ({ page, c
         expect(await violations(page, { minPasses: 10 })).toEqual([]);
         await dialog.getByRole('button', { name: 'Mit Passkey bestätigen' }).click();
         await expect(dialog).toHaveCount(0);
-        // the laptop already holds this person's passkey → choose another device
-        await expect(page.getByText(/^Auf diesem Gerät ist schon ein Passkey von Ihnen/)).toBeVisible();
-
-        // a second device (the phone); confirmed already, so no dialog this time
-        await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: laptop });
-        await addAuthenticator(cdp);
-        await page.getByRole('button', { name: 'Gerät hinzufügen' }).click();
+        // the browser then sets up the new passkey (here on the same virtual device)
         await expect(page.getByText('Das Gerät ist eingerichtet. Sie können sich ab jetzt auch damit anmelden.')).toBeVisible();
         await expect(devices).toHaveCount(3);
 
-        // the laptop is lost: remove it (the first one) — still confirmed, only the usual "are you sure"
+        // the first passkey is lost: gone from the device, and removed here — still confirmed, only "are you sure"
+        const { credentials } = await cdp.send('WebAuthn.getCredentials', { authenticatorId: laptop });
+        const used = credentials.reduce((first, credential) => credential.signCount > first.signCount ? credential : first);
+        await cdp.send('WebAuthn.removeCredential', { authenticatorId: laptop, credentialId: used.credentialId });
         await page.getByRole('button', { name: /^Passkey, eingerichtet am .* entfernen$/ }).first().click();
         await page.getByRole('alertdialog', { name: 'Gerät entfernen?' }).getByRole('button', { name: 'Entfernen' }).click();
-        await expect(page.getByText('Das Gerät ist entfernt.')).toBeVisible();
+        await expect(page.getByText(/^Das Gerät ist entfernt\./)).toBeVisible();
         await expect(devices).toHaveCount(2);
+        // still signed in here (the other sessions ended)
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 1, name: 'Meine Anmeldung' })).toBeVisible();
+
+        // sign out everywhere else
+        await page.getByRole('button', { name: 'Auf allen anderen Geräten abmelden' }).click();
+        const ask = page.getByRole('alertdialog', { name: 'Auf allen anderen Geräten abmelden?' });
+        await ask.getByRole('button', { name: 'Auf allen anderen Geräten abmelden' }).click();
+        await expect(page.getByText('Erledigt. Auf allen anderen Geräten sind Sie jetzt abgemeldet.')).toBeVisible();
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 1, name: 'Meine Anmeldung' })).toBeVisible();
 
         // an admin sees the remaining device of this person
         const admin = await browser.newContext({
@@ -121,7 +129,7 @@ test('ownDevicesAreAddedAfterConfirmationAndALostOneIsRemoved', async ({ page, c
         try {
             const adminPage = await admin.newPage();
             await adminPage.goto('/admin/users');
-            await adminPage.getByRole('button', { name: `Geräte von ${name} ansehen` }).click();
+            await adminPage.getByRole('button', { name: `1 Gerät(e) von ${name} ansehen` }).click();
             const list = adminPage.getByRole('dialog', { name: `Geräte von ${name}` });
             await expect(list.getByRole('row')).toHaveCount(2);
             expect(await violations(adminPage, { minPasses: 10 })).toEqual([]);
@@ -131,7 +139,7 @@ test('ownDevicesAreAddedAfterConfirmationAndALostOneIsRemoved', async ({ page, c
             await admin.close();
         }
 
-        // signing in goes on with the phone
+        // signing in goes on with the remaining passkey
         await page.getByRole('button', { name }).click();
         await page.getByRole('menuitem', { name: 'Abmelden' }).click();
         await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();

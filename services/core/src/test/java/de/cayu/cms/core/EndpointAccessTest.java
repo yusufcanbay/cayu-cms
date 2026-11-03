@@ -46,6 +46,7 @@ class EndpointAccessTest {
             "GET /api/status",
             "POST /api/form/{id}",
             "GET /api/auth/status",
+            "POST /api/auth/login",
             "POST /api/auth/setup",
             "GET /api/auth/invite/{token}",
             "POST /api/auth/register",

@@ -21,8 +21,16 @@ public class AppUser extends UuidEntity {
     @Column(length = 10, nullable = false)
     private Role role;
 
+    /** Counted up by "sign out everywhere": sessions carry the number they were started with (see UserIds). */
+    @Column(name = "session_generation", nullable = false)
+    private int sessionGeneration;
+
     public String getName() { return this.name; }
     public void setName(final String name) { this.name = name; }
     public Role getRole() { return this.role; }
     public void setRole(final Role role) { this.role = role; }
+    public int getSessionGeneration() { return this.sessionGeneration; }
+
+    /** All sessions of this person end; the next sign-in starts with the new number. */
+    public void endSessions() { this.sessionGeneration++; }
 }
