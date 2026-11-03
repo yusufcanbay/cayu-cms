@@ -9,6 +9,7 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpServerRequest;
+import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.HeaderParam;
@@ -27,6 +28,7 @@ import java.util.UUID;
  * learn nothing.
  */
 @Path("/api/form")
+@PermitAll
 public class PublicFormResource {
 
     static final int MAX_BODY = 64 * 1024;

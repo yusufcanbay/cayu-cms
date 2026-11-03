@@ -21,6 +21,7 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.core.json.DecodeException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
+import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -68,6 +69,7 @@ public class AuthResource {
 
     @GET
     @Path("/status")
+    @PermitAll
     public Uni<Map<String, Boolean>> status() {
         return this.userService.setupRequired().map(required -> Map.of("setupRequired", required));
     }
@@ -75,6 +77,7 @@ public class AuthResource {
     /** First admin: setup code → person + invitation token for registering the passkey. */
     @POST
     @Path("/setup")
+    @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<Map<String, String>> setup(@NotNull @Valid final SetupDto dto) {
         return this.userService.setup(dto.code(), dto.name())
@@ -85,6 +88,7 @@ public class AuthResource {
     /** Who the invitation is for: WebAuthn user name (= user id) and display name. */
     @GET
     @Path("/invite/{token}")
+    @PermitAll
     public Uni<Map<String, String>> invite(@PathParam("token") final String token) {
         return Panache.withSession(() -> this.inviteService.findUsable(token))
                 .onItem().ifNull().failWith(NotFoundException::new)
@@ -97,6 +101,7 @@ public class AuthResource {
      */
     @POST
     @Path("/register")
+    @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<Response> register(@QueryParam("token") final String token, final String body, final RoutingContext context) {
         final JsonObject credential;
@@ -144,6 +149,7 @@ public class AuthResource {
 
     @POST
     @Path("/logout")
+    @PermitAll
     public Response logout(final RoutingContext context) {
         this.webAuthnSecurity.logout(context);
         return Response.noContent().build();

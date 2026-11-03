@@ -1,5 +1,6 @@
 package de.cayu.cms.core.common;
 
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -12,8 +13,10 @@ import java.io.InputStream;
 /**
  * Serves admin/index.html for all client-side routes under /admin/* (e.g. a reload on /admin/pages).
  * Real files (app.js, css …) are found first as static resources. The REST API lives under /api/admin/*.
+ * Public on purpose: the admin page itself holds no data and shows the login to people who are not signed in.
  */
 @Path("/admin")
+@PermitAll
 public class AdminSpaFallbackResource {
 
     private static final String INDEX = "/META-INF/resources/admin/index.html";
