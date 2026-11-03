@@ -9,6 +9,7 @@ import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -48,6 +49,15 @@ public class UserService {
 
     /** Invitation token, raw — returned once. */
     public record Invited(UserDto user, String inviteToken) {
+    }
+
+    /**
+     * The person behind a session, or null — for every request (RoleAugmentor) and for signing in. Runs before any
+     * resource method, so it opens its own session.
+     */
+    @WithSession
+    public Uni<AppUser> findForSession(final UUID id) {
+        return this.appUserRepository.findById(id);
     }
 
     /** Setup stays open until an admin can sign in (has a passkey) — an aborted setup locks nobody out. */

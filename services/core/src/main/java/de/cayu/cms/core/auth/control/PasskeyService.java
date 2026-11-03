@@ -7,7 +7,6 @@ import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
@@ -46,6 +45,9 @@ public class PasskeyService {
     @Inject
     AuditService auditService;
 
+    @Inject
+    UserService userService;
+
     @WithTransaction
     public Uni<List<PasskeyDto>> list(final UUID userId) {
         final Uni<AppUser> user = this.findUser(userId);
@@ -58,8 +60,9 @@ public class PasskeyService {
 
     /** Another device for the signed-in person; body = JSON of webauthn.js registerClientSteps(). */
     public Uni<PasskeyDto> add(final UUID userId, final JsonObject credential, final RoutingContext context) {
-        final Uni<AppUser> user = Panache.withSession(() -> this.findUser(userId));
-        return user.flatMap(_ -> this.webAuthnSecurity.register(userId.toString(), credential, context))
+        final Uni<AppUser> user = userId == null ? Uni.createFrom().nullItem() : this.userService.findForSession(userId);
+        return user.onItem().ifNull().failWith(NotFoundException::new)
+                .flatMap(_ -> this.webAuthnSecurity.register(userId.toString(), credential, context))
                 .onFailure(failure -> !(failure instanceof NotFoundException)).transform(failure -> {
                     Log.infof("passkey registration refused: %s", failure.getMessage());
                     return ApiErrors.badRequest("auth.invalidPasskey");
@@ -84,13 +87,15 @@ public class PasskeyService {
                 .map(found -> found.getUser().getSessionGeneration());
     }
 
-    private Uni<PasskeyDto> store(final WebAuthnCredentialRecord record) {
+    /** The checked passkey into the database — its own transaction, after the check (which needs none). */
+    @WithTransaction
+    Uni<PasskeyDto> store(final WebAuthnCredentialRecord record) {
         final UUID userId = UserIds.parse(record.getUsername());
-        return Panache.withTransaction(() -> this.findUser(userId)
+        return this.findUser(userId)
                 .flatMap(user -> this.credentialRepository.persist(WebAuthnCredential.of(record, user)))
                 .call(saved -> this.auditService.record(AuditAction.CREATED, AUDIT_TYPE, userId, saved.getUser().getName()))
                 .invoke(_ -> Log.infof("user %s: another passkey added", userId))
-                .map(PasskeyService::toDto));
+                .map(PasskeyService::toDto);
     }
 
     /** The last passkey goes only if the person is not the one asking and no admin who can sign in is lost. */

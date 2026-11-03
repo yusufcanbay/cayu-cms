@@ -1,7 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
 import de.cayu.cms.core.auth.entity.AppUser;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.logging.Log;
 import io.quarkus.security.identity.AuthenticationRequestContext;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -27,7 +26,7 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
     public static final String PASSKEY_ATTRIBUTE = "cayu.passkey";
 
     @Inject
-    AppUserRepository appUserRepository;
+    UserService userService;
 
     @Override
     public Uni<SecurityIdentity> augment(final SecurityIdentity identity, final AuthenticationRequestContext context) {
@@ -40,7 +39,7 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
             return Uni.createFrom().item(identity);
         }
         final int generation = UserIds.generation(principal);
-        final Uni<AppUser> user = Panache.withSession(() -> this.appUserRepository.findById(userId));
+        final Uni<AppUser> user = this.userService.findForSession(userId);
         return user.map(found -> withRole(identity, found, generation, userId));
     }
 

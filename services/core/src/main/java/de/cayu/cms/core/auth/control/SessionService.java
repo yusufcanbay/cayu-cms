@@ -2,7 +2,6 @@ package de.cayu.cms.core.auth.control;
 
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.common.ApiErrors;
-import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
@@ -32,6 +31,9 @@ public class SessionService {
     @Inject
     AppUserRepository appUserRepository;
 
+    @Inject
+    UserService userService;
+
     /** Checks the passkey (body = JSON of webauthn.js loginClientSteps()) and starts a session in this browser. */
     public Uni<Void> signIn(final JsonObject assertion, final RoutingContext context) {
         final Uni<WebAuthnCredentialRecord> checked = this.webAuthnSecurity.login(assertion, context);
@@ -46,7 +48,7 @@ public class SessionService {
 
     /** A session for this person in this browser, with the current generation. */
     public Uni<Void> start(final UUID userId, final RoutingContext context) {
-        final Uni<AppUser> user = Panache.withSession(() -> this.appUserRepository.findById(userId));
+        final Uni<AppUser> user = this.userService.findForSession(userId);
         return user
                 .onItem().ifNull().failWith(() -> ApiErrors.badRequest("auth.signInFailed"))
                 .invoke(found -> this.keep(found.getId(), found.getSessionGeneration(), context))
