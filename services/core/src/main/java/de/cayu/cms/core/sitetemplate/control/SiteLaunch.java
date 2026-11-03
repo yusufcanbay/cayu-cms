@@ -3,6 +3,20 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
@@ -16,18 +30,6 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
-import io.quarkus.logging.Log;
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * A website made from a template goes online only once its legal notice and privacy policy are filled in — they are a

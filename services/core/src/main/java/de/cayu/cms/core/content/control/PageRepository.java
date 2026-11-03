@@ -1,16 +1,18 @@
 package de.cayu.cms.core.content.control;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import io.smallrye.mutiny.Uni;
+
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.RowDelete;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
 
 @ApplicationScoped
 public class PageRepository implements RowDelete<Page> {

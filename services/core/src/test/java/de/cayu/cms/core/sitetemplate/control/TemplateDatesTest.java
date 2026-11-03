@@ -1,9 +1,10 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Dates in a template counted from the day it is opened — so its events are never past. */
 class TemplateDatesTest {

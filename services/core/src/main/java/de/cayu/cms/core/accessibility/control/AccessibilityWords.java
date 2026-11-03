@@ -4,23 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.accessibility.boundary.LanguageWordsDto;
-import de.cayu.cms.core.accessibility.boundary.WordListDto;
-import de.cayu.cms.core.audit.control.AuditService;
-import de.cayu.cms.core.audit.entity.AuditAction;
-import de.cayu.cms.core.audit.entity.AuditEntity;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.setting.control.SiteSettingRepository;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
-import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
-import io.quarkus.logging.Log;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -32,6 +15,25 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.accessibility.boundary.LanguageWordsDto;
+import de.cayu.cms.core.accessibility.boundary.WordListDto;
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.setting.control.SiteSettingRepository;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * The words the accessibility check looks for, per language: CaYu's own lists (files in {@code accessibility-words/},

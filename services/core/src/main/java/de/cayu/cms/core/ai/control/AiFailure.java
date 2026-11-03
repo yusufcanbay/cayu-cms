@@ -1,8 +1,8 @@
 package de.cayu.cms.core.ai.control;
 
-import de.cayu.cms.core.common.ApiErrors;
-
 import java.util.Map;
+
+import de.cayu.cms.core.common.ApiErrors;
 
 /** The AI service did not give an answer that could be used: why, as the code of a message the admin explains. */
 public class AiFailure extends RuntimeException {

@@ -1,9 +1,10 @@
 package de.cayu.cms.core.common;
 
-import io.quarkus.logging.Log;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
+
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
+import io.quarkus.logging.Log;
 
 /**
  * Every refused or failed request in the log, with its reason — so "saving does not work" can be traced:

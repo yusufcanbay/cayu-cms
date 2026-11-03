@@ -1,11 +1,12 @@
 package de.cayu.cms.core.mail.boundary;
 
-import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * The mail server for the mails of the forms. {@code security}: {@code starttls} (usually port 587) or {@code tls}

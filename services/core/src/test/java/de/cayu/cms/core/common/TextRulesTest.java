@@ -1,8 +1,8 @@
 package de.cayu.cms.core.common;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The shared rules for typed text — the examples of their comments.

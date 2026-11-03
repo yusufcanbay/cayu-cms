@@ -3,18 +3,20 @@ package de.cayu.cms.core.template.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.common.Resources;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.content.control.BlockJson;
-import io.quarkus.logging.Log;
-import io.quarkus.runtime.Startup;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
+import io.quarkus.logging.Log;
+import io.quarkus.runtime.Startup;
+
+import de.cayu.cms.core.common.Resources;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.content.control.BlockJson;
 
 /**
  * Templates that come with CaYu CMS: {@code page-templates/index.json} + {@code page-templates/<id>.json}, each

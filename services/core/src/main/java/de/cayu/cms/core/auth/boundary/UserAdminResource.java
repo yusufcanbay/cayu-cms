@@ -1,13 +1,9 @@
 package de.cayu.cms.core.auth.boundary;
 
-import de.cayu.cms.core.auth.control.PasskeyService;
-import de.cayu.cms.core.auth.control.SessionService;
-import de.cayu.cms.core.auth.control.UserIds;
-import de.cayu.cms.core.auth.control.UserService;
-import de.cayu.cms.core.auth.entity.Role;
-import io.quarkus.security.identity.SecurityIdentity;
-import io.smallrye.mutiny.Uni;
-import io.vertx.ext.web.RoutingContext;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -23,9 +19,15 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.smallrye.mutiny.Uni;
+import io.vertx.ext.web.RoutingContext;
+
+import de.cayu.cms.core.auth.control.PasskeyService;
+import de.cayu.cms.core.auth.control.SessionService;
+import de.cayu.cms.core.auth.control.UserIds;
+import de.cayu.cms.core.auth.control.UserService;
+import de.cayu.cms.core.auth.entity.Role;
 
 /**
  * People who may sign in, with invitation links and their devices. Admins only; every change needs a fresh passkey

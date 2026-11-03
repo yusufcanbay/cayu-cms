@@ -2,17 +2,18 @@ package de.cayu.cms.core.form.control;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.quarkus.logging.Log;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.form.boundary.WebhookAuthDto;
-import de.cayu.cms.core.mail.control.SecretBox;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import io.quarkus.logging.Log;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
+import de.cayu.cms.core.mail.control.SecretBox;
 
 /**
  * How CaYu signs in at a webhook — many endpoints take nothing without it: a token ({@code Authorization: Bearer …}), an

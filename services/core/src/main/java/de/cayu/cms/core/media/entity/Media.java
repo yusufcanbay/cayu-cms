@@ -1,15 +1,17 @@
 package de.cayu.cms.core.media.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.entity.UuidEntity;
+import java.util.ArrayList;
+import java.util.List;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.util.ArrayList;
-import java.util.List;
+import de.cayu.cms.core.entity.UuidEntity;
 
 /**
  * An uploaded image or PDF. The file itself lives on disk; {@code variants} lists the generated sizes.

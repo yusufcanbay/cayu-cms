@@ -1,9 +1,9 @@
 package de.cayu.cms.core.content.entity;
 
+import java.util.Objects;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-
-import java.util.Objects;
 
 /**
  * Texts of a page in one language view. {@code slug} is set for languages only — the easy-language variant

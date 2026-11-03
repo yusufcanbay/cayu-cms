@@ -1,18 +1,20 @@
 package de.cayu.cms.core.map;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import de.cayu.cms.core.map.control.Coordinates;
-import de.cayu.cms.core.map.control.MapImage;
-import org.junit.jupiter.api.Test;
-
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.Test;
+
+import de.cayu.cms.core.map.control.Coordinates;
+import de.cayu.cms.core.map.control.MapImage;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class MapImageTest {
 

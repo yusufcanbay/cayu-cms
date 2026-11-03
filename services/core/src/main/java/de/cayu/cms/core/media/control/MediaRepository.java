@@ -1,14 +1,16 @@
 package de.cayu.cms.core.media.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.common.RowDelete;
-import de.cayu.cms.core.media.entity.Media;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.common.RowDelete;
+import de.cayu.cms.core.media.entity.Media;
 
 @ApplicationScoped
 public class MediaRepository implements RowDelete<Media> {

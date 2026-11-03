@@ -1,10 +1,10 @@
 package de.cayu.cms.core.audit.boundary;
 
-import de.cayu.cms.core.audit.entity.AuditAction;
-import de.cayu.cms.core.audit.entity.AuditEntity;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 
 /**
  * One entry of the log. {@code label} = name of the entity at the time; {@code userName} null for the admin token or

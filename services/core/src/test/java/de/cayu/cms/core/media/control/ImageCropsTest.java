@@ -1,13 +1,14 @@
 package de.cayu.cms.core.media.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+
+import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
-import org.junit.jupiter.api.Test;
 
-import java.awt.Color;
-import java.awt.image.BufferedImage;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ImageCropsTest {
 

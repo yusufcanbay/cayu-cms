@@ -1,12 +1,15 @@
 package de.cayu.cms.core.form.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.entity.UuidEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+
+import de.cayu.cms.core.entity.UuidEntity;
 
 /**
  * A form (contact, appointment request …). {@code definition} = fields with texts per view, consent page, button

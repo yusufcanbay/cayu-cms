@@ -1,6 +1,9 @@
 package de.cayu.cms.core.accessibility.boundary;
 
-import de.cayu.cms.core.common.TextRules;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -8,9 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.UUID;
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * What the accessibility statement says that CaYu cannot know: for whom it is (federal law, Berlin, voluntary), who

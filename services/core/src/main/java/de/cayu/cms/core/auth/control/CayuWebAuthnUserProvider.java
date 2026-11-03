@@ -1,16 +1,17 @@
 package de.cayu.cms.core.auth.control;
 
-import io.quarkus.logging.Log;
-import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
-import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
-import io.quarkus.security.webauthn.WebAuthnUserProvider;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.quarkus.logging.Log;
+import io.quarkus.security.webauthn.WebAuthnCredentialRecord;
+import io.quarkus.security.webauthn.WebAuthnUserProvider;
+import io.smallrye.mutiny.Uni;
 
 /**
  * Passkey storage for the WebAuthn extension (sign-in at AuthResource). Registration does not go through here — it is only possible

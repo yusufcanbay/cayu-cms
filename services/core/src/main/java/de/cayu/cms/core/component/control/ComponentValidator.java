@@ -5,13 +5,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.common.Urls;
-import de.cayu.cms.core.content.control.BlockJson;
-import jakarta.enterprise.context.ApplicationScoped;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -22,6 +15,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.content.control.BlockJson;
 
 /**
  * Checks block data and options against the component schema and returns them normalized (formatted text

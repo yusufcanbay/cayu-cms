@@ -1,13 +1,13 @@
 package de.cayu.cms.core.content.boundary;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.content.entity.PageStatus;
-import de.cayu.cms.core.content.entity.PageType;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
+
+import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageType;
 
 /**
  * Full page with its draft, for the editor. {@code views}: per language view whether it is published and which

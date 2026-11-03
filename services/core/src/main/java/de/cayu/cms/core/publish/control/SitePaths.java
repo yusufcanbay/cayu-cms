@@ -1,10 +1,10 @@
 package de.cayu.cms.core.publish.control;
 
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.content.entity.PageType;
-
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.content.entity.PageType;
 
 /**
  * URL rules of the public site. The default language lives at the root, other languages below

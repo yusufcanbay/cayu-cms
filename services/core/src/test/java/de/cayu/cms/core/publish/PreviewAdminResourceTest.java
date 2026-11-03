@@ -1,25 +1,5 @@
 package de.cayu.cms.core.publish;
 
-import static io.restassured.RestAssured.given;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.is;
-
-import de.cayu.cms.core.TestSettings;
-import de.cayu.cms.core.content.entity.Page;
-import de.cayu.cms.core.media.TestImages;
-import de.cayu.cms.core.media.control.WebpEncoder;
-import de.cayu.cms.core.publish.control.SiteConfig;
-import io.quarkus.hibernate.reactive.panache.Panache;
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.security.TestSecurity;
-import io.quarkus.vertx.VertxContextSupport;
-import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
@@ -27,6 +7,28 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import javax.imageio.ImageIO;
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.media.control.WebpEncoder;
+import de.cayu.cms.core.publish.control.SiteConfig;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
 
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")

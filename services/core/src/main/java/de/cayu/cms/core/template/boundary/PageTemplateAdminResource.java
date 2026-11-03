@@ -1,8 +1,8 @@
 package de.cayu.cms.core.template.boundary;
 
-import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.template.control.PageTemplateService;
-import io.smallrye.mutiny.Uni;
+import java.util.List;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -17,8 +17,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.util.List;
-import java.util.UUID;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.template.control.PageTemplateService;
 
 /**
  * Page templates for "Neue Seite": built-in ones and own ones ("save this page as a template").

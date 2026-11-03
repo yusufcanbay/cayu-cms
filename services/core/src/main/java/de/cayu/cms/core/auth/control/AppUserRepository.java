@@ -1,15 +1,17 @@
 package de.cayu.cms.core.auth.control;
 
-import de.cayu.cms.core.auth.entity.AppUser;
-import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.common.RowDelete;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.RowDelete;
 
 @ApplicationScoped
 public class AppUserRepository implements RowDelete<AppUser> {

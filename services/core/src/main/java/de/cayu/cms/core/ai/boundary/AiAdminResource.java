@@ -1,11 +1,7 @@
 package de.cayu.cms.core.ai.boundary;
 
-import de.cayu.cms.core.auth.boundary.Confirmed;
-import de.cayu.cms.core.ai.control.AiCheckService;
-import de.cayu.cms.core.ai.control.AiFailure;
-import de.cayu.cms.core.ai.control.AiSettingsService;
-import de.cayu.cms.core.auth.entity.Role;
-import io.smallrye.mutiny.Uni;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -20,7 +16,13 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
-import java.util.UUID;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.ai.control.AiCheckService;
+import de.cayu.cms.core.ai.control.AiFailure;
+import de.cayu.cms.core.ai.control.AiSettingsService;
+import de.cayu.cms.core.auth.boundary.Confirmed;
+import de.cayu.cms.core.auth.entity.Role;
 
 /**
  * The AI check: switched on and set by admins (it sends pages to another service), used by everyone who edits — only

@@ -1,12 +1,14 @@
 package de.cayu.cms.core.common;
 
-import de.cayu.cms.core.publish.control.SiteGenerationException;
-import io.quarkus.logging.Log;
-import io.quarkus.security.UnauthorizedException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.ws.rs.core.Response;
+
 import org.hibernate.StaleStateException;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
+import io.quarkus.logging.Log;
+import io.quarkus.security.UnauthorizedException;
+
+import de.cayu.cms.core.publish.control.SiteGenerationException;
 
 /**
  * Maps exceptions to client errors (with an {@link ErrorDto} body where there is something to say).

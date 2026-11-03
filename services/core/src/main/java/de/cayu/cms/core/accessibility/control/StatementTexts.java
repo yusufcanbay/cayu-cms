@@ -3,12 +3,13 @@ package de.cayu.cms.core.accessibility.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.common.Resources;
-import org.jsoup.nodes.Entities;
-
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.jsoup.nodes.Entities;
+
+import de.cayu.cms.core.common.Resources;
 
 /**
  * The texts of the accessibility statement (resource {@code accessibility-statement/de.json}) — German, as the laws

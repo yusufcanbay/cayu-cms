@@ -3,6 +3,16 @@ package de.cayu.cms.core.ai.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.Optional;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+
 import de.cayu.cms.core.ai.boundary.AiSettingsDto;
 import de.cayu.cms.core.ai.boundary.AiStatusDto;
 import de.cayu.cms.core.audit.control.AuditService;
@@ -13,14 +23,6 @@ import de.cayu.cms.core.form.control.WebhookSender;
 import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
-import io.quarkus.logging.Log;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
-import java.util.Optional;
 
 /**
  * The AI check (site setting "ai"): off unless an admin switches it on — then the pages checked on request go to the

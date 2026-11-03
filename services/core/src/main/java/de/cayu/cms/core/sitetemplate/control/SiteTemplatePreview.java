@@ -3,35 +3,6 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.Urls;
-import de.cayu.cms.core.component.control.SiteIcons;
-import de.cayu.cms.core.content.control.BlockJson;
-import de.cayu.cms.core.content.entity.PageType;
-import de.cayu.cms.core.form.control.FormDefinition;
-import de.cayu.cms.core.form.control.FormJson;
-import de.cayu.cms.core.navigation.entity.Menu;
-import de.cayu.cms.core.publish.control.SiteModel.FormData;
-import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
-import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
-import de.cayu.cms.core.publish.control.SiteModel.PageView;
-import de.cayu.cms.core.publish.control.SiteModel.PostLink;
-import de.cayu.cms.core.publish.control.SiteModel;
-import de.cayu.cms.core.publish.control.SitePaths;
-import de.cayu.cms.core.publish.control.SiteRenderer;
-import de.cayu.cms.core.publish.control.SiteTexts;
-import de.cayu.cms.core.publish.control.TextSummary;
-import de.cayu.cms.core.setting.boundary.DesignDto;
-import de.cayu.cms.core.template.control.PageTemplateService;
-import io.quarkus.logging.Log;
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.NotFoundException;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -42,6 +13,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.SiteIcons;
+import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.form.control.FormDefinition;
+import de.cayu.cms.core.form.control.FormJson;
+import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.SiteModel;
+import de.cayu.cms.core.publish.control.SiteModel.FormData;
+import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
+import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
+import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.publish.control.SiteModel.PostLink;
+import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.publish.control.SiteRenderer;
+import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.publish.control.TextSummary;
+import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.template.control.PageTemplateService;
 
 /**
  * A website template shown before it is applied — the way the website would look, built in memory from the template

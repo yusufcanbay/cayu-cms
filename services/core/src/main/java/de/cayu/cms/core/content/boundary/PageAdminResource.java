@@ -1,19 +1,16 @@
 package de.cayu.cms.core.content.boundary;
 
-import de.cayu.cms.core.content.control.PageService;
-import de.cayu.cms.core.content.entity.PageStatus;
-import de.cayu.cms.core.publish.control.SiteGenerator;
-import de.cayu.cms.core.content.entity.PageType;
-import io.smallrye.mutiny.Uni;
-import de.cayu.cms.core.auth.entity.Role;
+import java.util.List;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -23,8 +20,13 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.util.List;
-import java.util.UUID;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.content.control.PageService;
+import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 
 /**
  * Admin API for pages and blog posts. Access control follows with the login (phase 3).

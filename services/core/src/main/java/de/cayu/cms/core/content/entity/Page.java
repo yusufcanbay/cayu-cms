@@ -1,7 +1,12 @@
 package de.cayu.cms.core.content.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.entity.UuidEntity;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -12,14 +17,11 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import de.cayu.cms.core.entity.UuidEntity;
 
 /**
  * A page or blog post. The structure ({@code content} = {@code {"blocks": [...]}}) exists once; texts per

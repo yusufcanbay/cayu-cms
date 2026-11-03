@@ -5,15 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.component.control.FieldKind;
-import de.cayu.cms.core.component.control.FieldSchema;
-import de.cayu.cms.core.content.control.BlockJson;
-import de.cayu.cms.core.setting.boundary.DesignDto;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,6 +16,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.FieldKind;
+import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 
 /**
  * What applying a website template and showing it before have in common: the basics in their {@code [[…]]}, the ids of

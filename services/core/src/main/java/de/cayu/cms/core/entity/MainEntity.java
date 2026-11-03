@@ -1,12 +1,12 @@
 package de.cayu.cms.core.entity;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Version;
-
-import java.time.Instant;
 
 /**
  * Common audit columns and optimistic locking for all entities.

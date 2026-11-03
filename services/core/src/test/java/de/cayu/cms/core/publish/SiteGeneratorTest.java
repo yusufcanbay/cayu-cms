@@ -1,24 +1,6 @@
 package de.cayu.cms.core.publish;
 
-import static io.restassured.RestAssured.given;
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.TestSettings;
-import de.cayu.cms.core.content.entity.Page;
-import de.cayu.cms.core.navigation.control.MenuItemRepository;
-import de.cayu.cms.core.navigation.entity.Menu;
-import de.cayu.cms.core.navigation.entity.MenuItem;
-import de.cayu.cms.core.publish.control.SiteConfig;
-import io.quarkus.hibernate.reactive.panache.Panache;
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.security.TestSecurity;
-import io.quarkus.vertx.VertxContextSupport;
-import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -29,6 +11,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
+
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.navigation.control.MenuItemRepository;
+import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.navigation.entity.MenuItem;
+import de.cayu.cms.core.publish.control.SiteConfig;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")

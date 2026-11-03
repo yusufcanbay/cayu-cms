@@ -1,10 +1,7 @@
 package de.cayu.cms.core.navigation.boundary;
 
-import de.cayu.cms.core.navigation.control.MenuService;
-import de.cayu.cms.core.navigation.entity.Menu;
-import de.cayu.cms.core.publish.control.SiteGenerator;
-import io.smallrye.mutiny.Uni;
-import de.cayu.cms.core.auth.entity.Role;
+import java.util.List;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -17,7 +14,12 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-import java.util.List;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.navigation.control.MenuService;
+import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 
 /**
  * Main menu and footer menu, saved as a whole. Every change rebuilds the website.

@@ -3,7 +3,13 @@ package de.cayu.cms.core.content.entity;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.entity.UuidEntity;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.UUID;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,19 +18,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
-import java.util.UUID;
+import de.cayu.cms.core.entity.UuidEntity;
 
 /**
- * Snapshot of a page draft (date_modified = the time of the state held, the last save that went into it), taken on create, save, publish and restore; deleted together with its page. Only a
- * SAVED revision is updated: by further saves of the same person shortly after (see {@link #takesSaveOf}).
+ * Snapshot of a page draft (date_modified = the time of the state held, the last save that went into it), taken on create, save, publish and restore; deleted
+ * together with its page. Only a SAVED revision is updated: by further saves of the same person shortly after (see {@link #takesSaveOf}).
  * {@code translations} = {@code {"de": {"slug", "title", "description"}, ...}}.
  */
 @Entity

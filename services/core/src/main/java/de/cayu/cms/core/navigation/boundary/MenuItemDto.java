@@ -1,14 +1,15 @@
 package de.cayu.cms.core.navigation.boundary;
 
-import de.cayu.cms.core.common.Languages;
+import java.util.Map;
+import java.util.UUID;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.util.Map;
-import java.util.UUID;
+import de.cayu.cms.core.common.Languages;
 
 /**
  * Menu entry: label per language view and either a page or a URL (exactly one). {@code sub}: belongs under the main

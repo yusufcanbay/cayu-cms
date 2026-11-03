@@ -1,9 +1,9 @@
 package de.cayu.cms.core.accessibility.boundary;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-
-import java.util.List;
 
 /**
  * One list of words of a website in one language: what CaYu brings ({@code defaults}, read only), what the website adds

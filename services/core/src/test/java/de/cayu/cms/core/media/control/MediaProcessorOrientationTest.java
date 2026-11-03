@@ -1,13 +1,13 @@
 package de.cayu.cms.core.media.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.awt.image.BufferedImage;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.awt.image.BufferedImage;
-import java.nio.charset.StandardCharsets;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Phones store photos as the sensor saw them and note in EXIF how to turn them (orientation 1–8). Every one of the

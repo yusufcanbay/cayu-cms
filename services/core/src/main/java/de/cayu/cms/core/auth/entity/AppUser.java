@@ -1,11 +1,12 @@
 package de.cayu.cms.core.auth.entity;
 
-import de.cayu.cms.core.entity.UuidEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+
+import de.cayu.cms.core.entity.UuidEntity;
 
 /**
  * A person who may sign in (with passkeys only). The WebAuthn user name is the id — no personal data on devices.

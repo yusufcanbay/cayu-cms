@@ -1,13 +1,14 @@
 package de.cayu.cms.core.setting.boundary;
 
-import de.cayu.cms.core.common.Languages;
+import java.util.List;
+import java.util.Map;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.util.List;
-import java.util.Map;
+import de.cayu.cms.core.common.Languages;
 
 /**
  * Site-wide settings: name, languages (the default is always included; easy language only for enabled

@@ -4,16 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.f4b6a3.uuid.UuidCreator;
-import de.cayu.cms.core.common.Resources;
-import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.media.control.MediaConfig;
-import io.quarkus.logging.Log;
-import io.quarkus.runtime.Startup;
-import jakarta.annotation.PostConstruct;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -27,6 +17,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.logging.Log;
+import io.quarkus.runtime.Startup;
+
+import de.cayu.cms.core.common.Resources;
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.media.control.MediaConfig;
 
 /**
  * Whole websites to start from (a practice, a craft business, a club …): {@code site-templates/index.json} + per template

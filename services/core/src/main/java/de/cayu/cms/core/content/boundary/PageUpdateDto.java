@@ -1,15 +1,16 @@
 package de.cayu.cms.core.content.boundary;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.common.Languages;
+import java.time.LocalDate;
+import java.util.Map;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
-import java.util.Map;
+import de.cayu.cms.core.common.Languages;
 
 /**
  * Saves the draft — the complete set of language views. {@code version} must match the stored version,

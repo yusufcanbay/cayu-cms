@@ -1,12 +1,13 @@
 package de.cayu.cms.core.media;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.zip.CRC32;
+
+import javax.imageio.ImageIO;
 
 /**
  * Small images for tests, built in memory.

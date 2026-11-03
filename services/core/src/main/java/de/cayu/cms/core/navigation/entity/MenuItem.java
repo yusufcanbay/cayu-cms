@@ -1,8 +1,8 @@
 package de.cayu.cms.core.navigation.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.entity.UuidEntity;
-import de.cayu.cms.core.content.entity.Page;
+import java.util.UUID;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,10 +11,12 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.util.UUID;
+import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.entity.UuidEntity;
 
 /**
  * Menu entry that links either to a page or to an external URL (exactly one of both, enforced by the DB).

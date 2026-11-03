@@ -1,8 +1,8 @@
 package de.cayu.cms.core.publish.control;
 
-import io.smallrye.config.ConfigMapping;
-
 import java.nio.file.Path;
+
+import io.smallrye.config.ConfigMapping;
 
 @ConfigMapping(prefix = "cayu.site")
 public interface SiteConfig {

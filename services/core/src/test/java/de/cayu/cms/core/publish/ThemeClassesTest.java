@@ -1,21 +1,22 @@
 package de.cayu.cms.core.publish;
 
-import static io.restassured.RestAssured.given;
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.ai.control.AiPageContent;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.publish.control.ThemeClasses;
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.security.TestSecurity;
-import io.restassured.http.ContentType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The classes of {@link ThemeClasses} as the real theme templates write them: the accessibility check and the AI read

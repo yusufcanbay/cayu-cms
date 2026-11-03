@@ -1,12 +1,12 @@
 package de.cayu.cms.core.form.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The fields of a definition, as the form, the website and the templates find them — with steps, in the older shape without, and in a broken one.

@@ -1,12 +1,8 @@
 package de.cayu.cms.core.accessibility.boundary;
 
-import de.cayu.cms.core.accessibility.control.AccessibilityHint;
-import de.cayu.cms.core.accessibility.control.AccessibilityService;
-import de.cayu.cms.core.accessibility.control.AccessibilityWords;
-import de.cayu.cms.core.accessibility.control.SignLanguageService;
-import de.cayu.cms.core.accessibility.control.StatementService;
-import de.cayu.cms.core.auth.entity.Role;
-import io.smallrye.mutiny.Uni;
+import java.util.List;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -22,8 +18,14 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
-import java.util.List;
-import java.util.UUID;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.accessibility.control.AccessibilityHint;
+import de.cayu.cms.core.accessibility.control.AccessibilityService;
+import de.cayu.cms.core.accessibility.control.AccessibilityWords;
+import de.cayu.cms.core.accessibility.control.SignLanguageService;
+import de.cayu.cms.core.accessibility.control.StatementService;
+import de.cayu.cms.core.auth.entity.Role;
 
 /** Hints on the accessibility of the content — of one page, or of the whole website. Only hints, nothing is refused. */
 @Path("/api/admin/accessibility")

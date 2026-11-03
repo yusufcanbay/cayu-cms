@@ -1,11 +1,11 @@
 package de.cayu.cms.core.entity;
 
 import com.github.f4b6a3.uuid.UuidCreator;
+import java.util.UUID;
+
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
-
-import java.util.UUID;
 
 /**
  * Entity with a time-ordered UUID (v7) as primary key, assigned before the first insert.

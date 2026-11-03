@@ -1,10 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
 import com.github.f4b6a3.uuid.UuidCreator;
-import io.quarkus.logging.Log;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -14,6 +10,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.logging.Log;
 
 /**
  * Writes a complete website into a new folder {@code releases/<id>} and then switches the symlink

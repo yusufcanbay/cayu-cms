@@ -2,10 +2,12 @@ package de.cayu.cms.core;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.setting.entity.SiteSetting;
+
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.vertx.VertxContextSupport;
 import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * Writes site settings for tests (insert or overwrite). All test classes share one database, so every class

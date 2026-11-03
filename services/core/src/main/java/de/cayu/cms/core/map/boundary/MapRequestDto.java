@@ -1,9 +1,10 @@
 package de.cayu.cms.core.map.boundary;
 
-import de.cayu.cms.core.common.Languages;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import de.cayu.cms.core.common.Languages;
 
 /**
  * Address to show on the map, and the language the address search should answer in.

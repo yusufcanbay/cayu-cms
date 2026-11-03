@@ -1,9 +1,10 @@
 package de.cayu.cms.core.sitetemplate.boundary;
 
-import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import de.cayu.cms.core.common.TextRules;
 
 /** The website saved as a template: under this name, with a short description for its tile. */
 public record TemplateSaveDto(

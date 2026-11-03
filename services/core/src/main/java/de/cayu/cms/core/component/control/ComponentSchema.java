@@ -1,7 +1,6 @@
 package de.cayu.cms.core.component.control;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 

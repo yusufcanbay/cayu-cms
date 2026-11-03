@@ -1,18 +1,19 @@
 package de.cayu.cms.core.ai.control;
 
-import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.publish.control.EditMarks;
-import de.cayu.cms.core.publish.control.ThemeClasses;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.publish.control.EditMarks;
+import de.cayu.cms.core.publish.control.ThemeClasses;
 
 /**
  * What the AI gets of a page: its text block by block (headings, paragraphs, links with their target, images with their

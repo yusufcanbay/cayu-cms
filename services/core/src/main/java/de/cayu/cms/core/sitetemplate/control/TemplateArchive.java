@@ -4,27 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.common.Urls;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.component.control.ComponentSchema;
-import de.cayu.cms.core.component.control.ComponentValidator;
-import de.cayu.cms.core.content.boundary.PageConstraints;
-import de.cayu.cms.core.content.control.BlockJson;
-import de.cayu.cms.core.form.control.FormDefinition;
-import de.cayu.cms.core.form.control.FormJson;
-import de.cayu.cms.core.media.control.MediaProcessor;
-import de.cayu.cms.core.navigation.entity.Menu;
-import de.cayu.cms.core.publish.control.SiteMessages;
-import de.cayu.cms.core.publish.control.SiteTexts;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.logging.Log;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.NotFoundException;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -47,6 +26,29 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+
+import io.quarkus.logging.Log;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ComponentSchema;
+import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.content.boundary.PageConstraints;
+import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.form.control.FormDefinition;
+import de.cayu.cms.core.form.control.FormJson;
+import de.cayu.cms.core.media.control.MediaProcessor;
+import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.SiteMessages;
+import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
  * A website template as a ZIP — to take it from one CaYu to another: {@code site.json} and its photos side by side.
@@ -262,7 +264,8 @@ public class TemplateArchive {
         final List<String> views = List.of(language);
         // photos and forms stand in as ids, as when the template is applied
         final Map<String, String> ids = new HashMap<>();
-        template.path(TemplateJson.MEDIA).forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), this.idOf(photo.path(TemplateJson.KEY).asText())));
+        template.path(TemplateJson.MEDIA)
+                .forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), this.idOf(photo.path(TemplateJson.KEY).asText())));
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
             if (!KEY.matcher(form.path(TemplateJson.KEY).asText()).matches() || !NAME.matcher(form.path(TemplateJson.NAME).asText()).matches()) {
                 throw ApiErrors.badRequest(BAD_ZIP);

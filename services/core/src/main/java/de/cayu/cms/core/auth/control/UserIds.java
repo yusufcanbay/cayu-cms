@@ -1,7 +1,8 @@
 package de.cayu.cms.core.auth.control;
 
-import de.cayu.cms.core.common.TextRules;
 import java.util.UUID;
+
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * The principal name of a signed-in person: their user id and the generation of their sessions, {@code <id>.<n>}.

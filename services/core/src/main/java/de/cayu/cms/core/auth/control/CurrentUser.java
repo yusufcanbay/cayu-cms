@@ -1,12 +1,14 @@
 package de.cayu.cms.core.auth.control;
 
-import de.cayu.cms.core.auth.entity.Role;
-import io.quarkus.security.identity.CurrentIdentityAssociation;
-import io.smallrye.mutiny.Uni;
+import java.util.UUID;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.util.UUID;
+import io.quarkus.security.identity.CurrentIdentityAssociation;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.auth.entity.Role;
 
 /**
  * Id of the signed-in person for revisions and the audit log; null for the admin token, tests or no request.

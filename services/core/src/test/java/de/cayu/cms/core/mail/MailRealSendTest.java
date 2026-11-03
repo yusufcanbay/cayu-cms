@@ -1,17 +1,18 @@
 package de.cayu.cms.core.mail;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.is;
+import java.util.Map;
 
-import de.cayu.cms.core.TestSettings;
+import org.junit.jupiter.api.Test;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.Test;
 
-import java.util.Map;
+import de.cayu.cms.core.TestSettings;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.is;
 
 /** Without test mode a test mail really goes out over the typed server — and says why when it cannot. */
 @QuarkusTest

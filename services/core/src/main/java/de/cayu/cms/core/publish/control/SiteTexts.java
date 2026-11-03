@@ -1,9 +1,9 @@
 package de.cayu.cms.core.publish.control;
 
+import java.util.Locale;
+
 import io.quarkus.qute.i18n.Localized;
 import io.quarkus.qute.i18n.MessageBundles;
-
-import java.util.Locale;
 
 /**
  * Texts of the generated website needed in Java (URL segments, language names).

@@ -1,20 +1,22 @@
 package de.cayu.cms.core.accessibility.control;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+
 import de.cayu.cms.core.accessibility.boundary.PageHintsDto;
 import de.cayu.cms.core.content.boundary.PageSummaryDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 /** The accessibility hints of a page (for the editor and before publishing) and of the whole website (overview). */
 @ApplicationScoped

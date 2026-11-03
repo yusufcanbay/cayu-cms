@@ -1,10 +1,8 @@
 package de.cayu.cms.core.component.boundary;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.component.control.ComponentSchema;
-import de.cayu.cms.core.component.control.SiteIcons;
-import de.cayu.cms.core.auth.entity.Role;
+import java.util.List;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
@@ -12,7 +10,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-import java.util.List;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ComponentSchema;
+import de.cayu.cms.core.component.control.SiteIcons;
 
 /**
  * Component schemas for the editor (which fields, which options). Access control follows with the login (phase 3).

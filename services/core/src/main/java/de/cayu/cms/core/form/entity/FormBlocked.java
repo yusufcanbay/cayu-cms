@@ -1,12 +1,13 @@
 package de.cayu.cms.core.form.entity;
 
-import de.cayu.cms.core.entity.UuidEntity;
+import java.time.LocalDate;
+import java.util.UUID;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-import java.time.LocalDate;
-import java.util.UUID;
+import de.cayu.cms.core.entity.UuidEntity;
 
 /** How many submissions of a form were held off as spam on one day — just the number, nothing of the sender. */
 @Entity

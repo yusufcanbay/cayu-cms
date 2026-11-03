@@ -4,23 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.form.entity.Form;
-import de.cayu.cms.core.form.entity.FormTarget;
-import de.cayu.cms.core.mail.control.MailSender;
-import de.cayu.cms.core.mail.control.SecretBox;
-import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.publish.control.SiteMessages;
-import de.cayu.cms.core.publish.control.SiteTexts;
-import de.cayu.cms.core.setting.control.SiteLanguages;
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.quarkus.logging.Log;
-import io.quarkus.mailer.Mail;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.core.MultivaluedMap;
-
 import java.net.URI;
 import java.text.Normalizer;
 import java.time.Instant;
@@ -35,6 +18,25 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.core.MultivaluedMap;
+
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.logging.Log;
+import io.quarkus.mailer.Mail;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.form.entity.Form;
+import de.cayu.cms.core.form.entity.FormTarget;
+import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.SecretBox;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.publish.control.SiteMessages;
+import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.control.SiteLanguages;
 
 /**
  * Checks a submission (everything from the browser is untrusted) and mails it. Order as in concept §10: origin and

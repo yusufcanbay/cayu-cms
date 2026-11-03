@@ -1,11 +1,11 @@
 package de.cayu.cms.core.component.control;
 
-import org.owasp.html.HtmlPolicyBuilder;
-import org.owasp.html.PolicyFactory;
-
 import java.util.Arrays;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
+import org.owasp.html.HtmlPolicyBuilder;
+import org.owasp.html.PolicyFactory;
 
 /**
  * Allowlist for formatted text: paragraphs, line breaks, bold, italic, lists and links (http(s), mailto, tel, and

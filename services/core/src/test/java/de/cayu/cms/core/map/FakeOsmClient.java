@@ -1,11 +1,5 @@
 package de.cayu.cms.core.map;
 
-import de.cayu.cms.core.map.control.Coordinates;
-import de.cayu.cms.core.map.control.OsmClient;
-import io.quarkus.test.Mock;
-import jakarta.enterprise.context.ApplicationScoped;
-
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -14,6 +8,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.imageio.ImageIO;
+import jakarta.enterprise.context.ApplicationScoped;
+
+import io.quarkus.test.Mock;
+
+import de.cayu.cms.core.map.control.Coordinates;
+import de.cayu.cms.core.map.control.OsmClient;
 
 /**
  * Stands in for OpenStreetMap in every test — no test ever talks to an outside server. Knows one address; "Offline"

@@ -1,16 +1,5 @@
 package de.cayu.cms.core.media.control;
 
-import de.cayu.cms.core.common.ApiErrors;
-
-import de.cayu.cms.core.common.TextRules;
-import javax.imageio.IIOImage;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReadParam;
-import javax.imageio.ImageReader;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
-import javax.imageio.stream.ImageInputStream;
-import javax.imageio.stream.ImageOutputStream;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -32,6 +21,18 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.ImageOutputStream;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * Checks and prepares an upload. The type comes from the file's first bytes (magic bytes), never from its name.

@@ -1,18 +1,19 @@
 package de.cayu.cms.core.auth.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import de.cayu.cms.core.auth.entity.Role;
-import io.quarkus.security.identity.SecurityIdentity;
-import io.quarkus.security.runtime.QuarkusPrincipal;
-import io.quarkus.security.runtime.QuarkusSecurityIdentity;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.runtime.QuarkusPrincipal;
+import io.quarkus.security.runtime.QuarkusSecurityIdentity;
+
+import de.cayu.cms.core.auth.entity.Role;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * How long a passkey confirmation holds, and for whom.

@@ -1,12 +1,5 @@
 package de.cayu.cms.core.accessibility.control;
 
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.publish.control.EditMarks;
-import de.cayu.cms.core.publish.control.ThemeClasses;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -17,6 +10,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.publish.control.EditMarks;
+import de.cayu.cms.core.publish.control.ThemeClasses;
 
 /**
  * Checks the content of one page as the website shows it — what an editor can get wrong; the themes and components

@@ -1,14 +1,15 @@
 package de.cayu.cms.core.wordpress;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.wordpress.control.HtmlToBlocks;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
+
+import org.junit.jupiter.api.Test;
+
+import de.cayu.cms.core.wordpress.control.HtmlToBlocks;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class HtmlToBlocksTest {
 

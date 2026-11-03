@@ -1,14 +1,16 @@
 package de.cayu.cms.core;
 
-import de.cayu.cms.core.auth.control.RecoveryService;
+import java.util.List;
+
+import jakarta.inject.Inject;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.runtime.Quarkus;
 import io.quarkus.runtime.QuarkusApplication;
 import io.quarkus.runtime.annotations.QuarkusMain;
 import io.quarkus.vertx.VertxContextSupport;
-import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import java.util.List;
+import de.cayu.cms.core.auth.control.RecoveryService;
 
 /**
  * Normally runs the server. {@code recovery "<name>"} instead prints an emergency invitation link and exits —

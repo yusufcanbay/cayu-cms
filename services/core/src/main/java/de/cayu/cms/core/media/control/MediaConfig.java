@@ -1,8 +1,8 @@
 package de.cayu.cms.core.media.control;
 
-import io.smallrye.config.ConfigMapping;
-
 import java.nio.file.Path;
+
+import io.smallrye.config.ConfigMapping;
 
 @ConfigMapping(prefix = "cayu.media")
 public interface MediaConfig {

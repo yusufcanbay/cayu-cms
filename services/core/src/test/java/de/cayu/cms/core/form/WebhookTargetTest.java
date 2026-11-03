@@ -1,9 +1,10 @@
 package de.cayu.cms.core.form;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.form.control.WebhookTarget;
-import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** A form must not become a way into the server's own network — unless the installation allows it. */
 class WebhookTargetTest {

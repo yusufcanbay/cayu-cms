@@ -1,8 +1,8 @@
 package de.cayu.cms.core.publish.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Links out of the easy-language part say so — the others stay as they are. */
 class EasyLinksTest {

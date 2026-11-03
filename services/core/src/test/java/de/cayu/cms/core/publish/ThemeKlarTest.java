@@ -1,27 +1,6 @@
 package de.cayu.cms.core.publish;
 
-import static io.restassured.RestAssured.given;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.empty;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.TestSettings;
-import de.cayu.cms.core.media.TestImages;
-import de.cayu.cms.core.media.control.MediaConfig;
-import de.cayu.cms.core.media.control.MediaRepository;
-import de.cayu.cms.core.media.entity.Media;
-import de.cayu.cms.core.publish.control.SiteConfig;
-import io.quarkus.hibernate.reactive.panache.Panache;
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.security.TestSecurity;
-import io.quarkus.vertx.VertxContextSupport;
-import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -33,6 +12,29 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.imageio.ImageIO;
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.media.entity.Media;
+import de.cayu.cms.core.publish.control.SiteConfig;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 
 /**
  * Components rendered by theme "Klar".

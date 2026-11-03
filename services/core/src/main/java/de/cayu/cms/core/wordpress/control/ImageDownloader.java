@@ -1,10 +1,5 @@
 package de.cayu.cms.core.wordpress.control;
 
-import de.cayu.cms.core.media.control.MediaProcessor;
-import io.quarkus.logging.Log;
-import jakarta.enterprise.context.ApplicationScoped;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Inet4Address;
@@ -16,6 +11,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Locale;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import io.quarkus.logging.Log;
+
+import de.cayu.cms.core.media.control.MediaProcessor;
 
 /**
  * Loads an image of the old WordPress site once, for the import. Only from that site's own host (with or without

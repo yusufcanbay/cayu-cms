@@ -1,11 +1,5 @@
 package de.cayu.cms.core.wordpress.control;
 
-import de.cayu.cms.core.common.ApiErrors;
-
-import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamConstants;
-import javax.xml.stream.XMLStreamException;
-import javax.xml.stream.XMLStreamReader;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -13,6 +7,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
+
+import de.cayu.cms.core.common.ApiErrors;
 
 /**
  * Reads a WordPress export (WXR, an RSS file with WordPress elements) as a stream — no DTD, no external entities,

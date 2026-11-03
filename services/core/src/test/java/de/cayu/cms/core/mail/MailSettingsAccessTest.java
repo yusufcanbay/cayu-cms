@@ -1,13 +1,13 @@
 package de.cayu.cms.core.mail;
 
-import static io.restassured.RestAssured.given;
+import java.util.Map;
 
+import org.junit.jupiter.api.Test;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.Test;
 
-import java.util.Map;
+import static io.restassured.RestAssured.given;
 
 /** The mail server is the admins' — editors neither see nor change it. */
 @QuarkusTest

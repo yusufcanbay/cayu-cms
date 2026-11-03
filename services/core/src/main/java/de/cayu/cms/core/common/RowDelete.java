@@ -1,9 +1,9 @@
 package de.cayu.cms.core.common;
 
+import java.util.UUID;
+
 import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
-
-import java.util.UUID;
 
 /** A repository whose rows are deleted by a statement. */
 public interface RowDelete<Entity> extends PanacheRepositoryBase<Entity, UUID> {

@@ -1,10 +1,11 @@
 package de.cayu.cms.core.sitetemplate.boundary;
 
-import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * What one types before a template is applied — it goes into its {@code [[…]]} at once: the name (also of the

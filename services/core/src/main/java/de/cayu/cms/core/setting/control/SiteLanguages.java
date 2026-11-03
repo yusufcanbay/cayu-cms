@@ -1,10 +1,10 @@
 package de.cayu.cms.core.setting.control;
 
-import de.cayu.cms.core.common.Languages;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+
+import de.cayu.cms.core.common.Languages;
 
 /**
  * Languages of the website. {@code views()} lists every language plus, where switched on, its easy-language

@@ -1,10 +1,10 @@
 package de.cayu.cms.core.audit.entity;
 
 import com.fasterxml.jackson.annotation.JsonValue;
+import java.util.Arrays;
+
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
-
-import java.util.Arrays;
 
 /**
  * What kind of thing an entry of the log is about. {@code key} is how it is stored and sent ("Page", "SiteSetting") — the admin names it with

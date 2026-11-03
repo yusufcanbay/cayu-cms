@@ -1,27 +1,8 @@
 package de.cayu.cms.core.auth.boundary;
 
-import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
-import de.cayu.cms.core.auth.control.InviteService;
-import de.cayu.cms.core.auth.control.PasskeyConfirmation;
-import de.cayu.cms.core.auth.control.PasskeyService;
-import de.cayu.cms.core.auth.control.RoleAugmentor;
-import de.cayu.cms.core.auth.control.SessionService;
-import de.cayu.cms.core.auth.control.SetupCode;
-import de.cayu.cms.core.auth.control.UserIds;
-import de.cayu.cms.core.auth.control.UserService;
-import de.cayu.cms.core.auth.entity.AppUser;
-import de.cayu.cms.core.auth.entity.Invite;
-import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.common.ApiErrors;
-import io.quarkus.logging.Log;
-import io.quarkus.security.Authenticated;
-import io.quarkus.security.identity.SecurityIdentity;
-import io.quarkus.security.webauthn.WebAuthnSecurity;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.http.Cookie;
-import io.vertx.core.json.DecodeException;
-import io.vertx.core.json.JsonObject;
-import io.vertx.ext.web.RoutingContext;
+import java.util.Map;
+import java.util.UUID;
+
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -37,8 +18,29 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.util.Map;
-import java.util.UUID;
+import io.quarkus.logging.Log;
+import io.quarkus.security.Authenticated;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.webauthn.WebAuthnSecurity;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.http.Cookie;
+import io.vertx.core.json.DecodeException;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+
+import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
+import de.cayu.cms.core.auth.control.InviteService;
+import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.auth.control.PasskeyService;
+import de.cayu.cms.core.auth.control.RoleAugmentor;
+import de.cayu.cms.core.auth.control.SessionService;
+import de.cayu.cms.core.auth.control.SetupCode;
+import de.cayu.cms.core.auth.control.UserIds;
+import de.cayu.cms.core.auth.control.UserService;
+import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.Invite;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.ApiErrors;
 
 /**
  * Signing in with passkeys, here and not at the WebAuthn extension's endpoint (switched off): the session carries the

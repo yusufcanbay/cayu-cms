@@ -1,15 +1,17 @@
 package de.cayu.cms.core.auth.boundary;
 
-import de.cayu.cms.core.auth.control.PasskeyConfirmation;
-import io.quarkus.logging.Log;
-import io.quarkus.security.identity.SecurityIdentity;
+import java.util.Optional;
+
 import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Cookie;
 import jakarta.ws.rs.core.Response;
-import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 
-import java.util.Optional;
+import org.jboss.resteasy.reactive.server.ServerRequestFilter;
+import io.quarkus.logging.Log;
+import io.quarkus.security.identity.SecurityIdentity;
+
+import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 
 /**
  * Refuses {@link Confirmed} actions without a fresh passkey confirmation. Runs after the role check, so only people who

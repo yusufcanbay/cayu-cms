@@ -1,15 +1,7 @@
 package de.cayu.cms.core.form.boundary;
 
-import de.cayu.cms.core.form.control.FormSubmissionService.Outcome;
-import de.cayu.cms.core.form.control.FormSubmissionService;
-import de.cayu.cms.core.publish.control.SitePaths;
-import de.cayu.cms.core.publish.control.SiteTexts;
-import de.cayu.cms.core.setting.control.SiteJson;
-import de.cayu.cms.core.setting.control.SiteLanguages;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
-import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.http.HttpServerRequest;
+import java.util.UUID;
+
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -21,7 +13,17 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 
-import java.util.UUID;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.http.HttpServerRequest;
+
+import de.cayu.cms.core.form.control.FormSubmissionService;
+import de.cayu.cms.core.form.control.FormSubmissionService.Outcome;
+import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.control.SiteJson;
+import de.cayu.cms.core.setting.control.SiteLanguages;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * The only public dynamic endpoint of the website. Plain HTML form post (works without JavaScript); answers with a

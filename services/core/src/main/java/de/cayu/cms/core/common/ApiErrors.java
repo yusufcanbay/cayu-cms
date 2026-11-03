@@ -1,12 +1,12 @@
 package de.cayu.cms.core.common;
 
+import java.util.Map;
+
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-
-import java.util.Map;
 
 /**
  * Factory for client errors that carry an {@link ErrorDto} body.

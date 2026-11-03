@@ -1,20 +1,22 @@
 package de.cayu.cms.core.map.control;
 
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.map.boundary.MapDto;
-import de.cayu.cms.core.media.control.MediaProcessor;
-import de.cayu.cms.core.media.control.MediaService;
-import de.cayu.cms.core.publish.control.SiteTexts;
+import java.io.IOException;
+import java.util.Map;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 import io.vertx.core.Context;
 import io.vertx.core.Vertx;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 
-import java.io.IOException;
-import java.util.Map;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.map.boundary.MapDto;
+import de.cayu.cms.core.media.control.MediaProcessor;
+import de.cayu.cms.core.media.control.MediaService;
+import de.cayu.cms.core.publish.control.SiteTexts;
 
 /**
  * Map for the component "Karte": finds the address, builds the picture from OpenStreetMap tiles once and keeps it as

@@ -1,5 +1,7 @@
 package de.cayu.cms.core.common;
 
+import java.io.InputStream;
+
 import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -7,8 +9,6 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-
-import java.io.InputStream;
 
 /**
  * Serves admin/index.html for all client-side routes under /admin/* (e.g. a reload on /admin/pages).

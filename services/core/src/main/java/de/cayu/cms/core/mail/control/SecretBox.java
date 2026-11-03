@@ -1,14 +1,5 @@
 package de.cayu.cms.core.mail.control;
 
-import de.cayu.cms.core.common.ApiErrors;
-import io.quarkus.logging.Log;
-import io.quarkus.runtime.LaunchMode;
-import jakarta.enterprise.context.ApplicationScoped;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
-
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -16,6 +7,17 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Optional;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import jakarta.enterprise.context.ApplicationScoped;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import io.quarkus.logging.Log;
+import io.quarkus.runtime.LaunchMode;
+
+import de.cayu.cms.core.common.ApiErrors;
 
 /**
  * Seals secrets kept in the database (the password of the mail server) with AES-GCM, so a backup or a look into the

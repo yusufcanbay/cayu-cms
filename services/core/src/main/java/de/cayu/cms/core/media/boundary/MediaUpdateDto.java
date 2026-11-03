@@ -1,12 +1,13 @@
 package de.cayu.cms.core.media.boundary;
 
-import de.cayu.cms.core.common.Languages;
+import java.util.Map;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.util.Map;
+import de.cayu.cms.core.common.Languages;
 
 /**
  * Name and alternative texts (per language view) of a medium.

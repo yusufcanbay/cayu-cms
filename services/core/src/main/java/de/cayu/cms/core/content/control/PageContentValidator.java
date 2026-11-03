@@ -4,15 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.JsonFields;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.component.control.ComponentSchema;
-import de.cayu.cms.core.component.control.ComponentValidator;
-import de.cayu.cms.core.component.control.MissingText;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -21,6 +12,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.JsonFields;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ComponentSchema;
+import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.MissingText;
 
 /**
  * Checks page content

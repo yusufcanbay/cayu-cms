@@ -1,15 +1,15 @@
 package de.cayu.cms.core.publish.control;
 
-import io.quarkus.qute.TemplateData;
-
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.content.entity.PageType;
-import de.cayu.cms.core.setting.boundary.DesignDto;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+
+import io.quarkus.qute.TemplateData;
+
+import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 
 /**
  * Detached snapshot of everything the generator needs, loaded in one database session. Everything per

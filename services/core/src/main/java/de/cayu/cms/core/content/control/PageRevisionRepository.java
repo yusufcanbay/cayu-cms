@@ -1,12 +1,14 @@
 package de.cayu.cms.core.content.control;
 
-import de.cayu.cms.core.content.entity.PageRevision;
-import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-
 import java.util.List;
 import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.content.entity.PageRevision;
 
 @ApplicationScoped
 public class PageRevisionRepository implements PanacheRepositoryBase<PageRevision, UUID> {

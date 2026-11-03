@@ -1,12 +1,12 @@
 package de.cayu.cms.core.accessibility.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Every rule: what it finds, and what it leaves alone — a hint that cries wolf is soon ignored. */
 class AccessibilityCheckTest {

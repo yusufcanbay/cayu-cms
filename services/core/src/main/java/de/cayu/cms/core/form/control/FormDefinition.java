@@ -4,11 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.JsonFields;
-import de.cayu.cms.core.component.control.RichTextSanitizer;
-import org.jsoup.Jsoup;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -20,6 +15,12 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
+
+import org.jsoup.Jsoup;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.JsonFields;
+import de.cayu.cms.core.component.control.RichTextSanitizer;
 
 /**
  * Checks and normalizes a form definition:

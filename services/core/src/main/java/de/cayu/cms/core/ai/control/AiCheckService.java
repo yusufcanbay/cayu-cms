@@ -1,19 +1,6 @@
 package de.cayu.cms.core.ai.control;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cayu.cms.core.ai.boundary.AiCheckDto;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.content.control.PageService;
-import de.cayu.cms.core.media.control.FileKind;
-import de.cayu.cms.core.media.control.MediaStorage;
-import de.cayu.cms.core.publish.control.SiteGenerator;
-import io.quarkus.logging.Log;
-import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +10,21 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+
+import de.cayu.cms.core.ai.boundary.AiCheckDto;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.content.control.PageService;
+import de.cayu.cms.core.media.control.FileKind;
+import de.cayu.cms.core.media.control.MediaStorage;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 
 /**
  * The AI check of one page, on request: the draft as the website would show it, as text (and its photos, if the

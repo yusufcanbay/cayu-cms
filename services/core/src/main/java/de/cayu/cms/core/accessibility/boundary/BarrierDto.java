@@ -1,9 +1,10 @@
 package de.cayu.cms.core.accessibility.boundary;
 
-import de.cayu.cms.core.common.TextRules;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * An area that is not accessible, as the accessibility statement names it: what, what is done about it, by when, and

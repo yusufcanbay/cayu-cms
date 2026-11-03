@@ -3,6 +3,24 @@ package de.cayu.cms.core.publish.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Uni;
+
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
@@ -31,22 +49,6 @@ import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.quarkus.logging.Log;
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Loads the published state of the site into a detached {@link SiteModel}: every published page in every
@@ -383,7 +385,8 @@ public class SiteModelLoader {
                 final Map<String, String> targets = pagePaths.getOrDefault(item.getPage().getId(), Map.of());
                 final String href = targets.containsKey(view) ? targets.get(view) : targets.get(language);
                 if (href != null) {
-                    this.addLink(links, childrenOf, item, new MenuLink(label, href, item.getPage().getId().toString(), this.icon(item), new ArrayList<>(), item.isButton(), position));
+                    this.addLink(links, childrenOf, item,
+                            new MenuLink(label, href, item.getPage().getId().toString(), this.icon(item), new ArrayList<>(), item.isButton(), position));
                 }
             } else if (Urls.isSafe(item.getUrl())) {
                 this.addLink(links, childrenOf, item, new MenuLink(label, item.getUrl().strip(), null, this.icon(item), new ArrayList<>(), item.isButton(), position));

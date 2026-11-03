@@ -1,6 +1,5 @@
 package de.cayu.cms.core.map.control;
 
-import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -11,6 +10,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+
+import javax.imageio.ImageIO;
 
 /**
  * Builds a map picture from OpenStreetMap tiles (Web Mercator, 256-pixel tiles) with a marker in the middle.

@@ -1,17 +1,7 @@
 package de.cayu.cms.core.mail.boundary;
 
-import de.cayu.cms.core.auth.boundary.Confirmed;
-import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.mail.control.MailSender;
-import de.cayu.cms.core.mail.control.MailSettingsService;
-import de.cayu.cms.core.publish.control.SiteMessages;
-import de.cayu.cms.core.publish.control.SiteTexts;
-import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
-import io.quarkus.logging.Log;
-import io.quarkus.mailer.Mail;
-import io.smallrye.mutiny.Uni;
+import java.util.Map;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -26,7 +16,19 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 
-import java.util.Map;
+import io.quarkus.logging.Log;
+import io.quarkus.mailer.Mail;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.auth.boundary.Confirmed;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.MailSettingsService;
+import de.cayu.cms.core.publish.control.SiteMessages;
+import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /** The mail server for the forms, set by admins — with a test mail before saving. */
 @Path("/api/admin/settings/mail")

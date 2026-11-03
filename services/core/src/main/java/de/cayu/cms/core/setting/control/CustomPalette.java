@@ -4,15 +4,15 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.ApiErrors;
-import de.cayu.cms.core.common.TextRules;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * An own colour of the website: the admin computes both Material 3 palettes from it (design-system/js/sitePalette.js,

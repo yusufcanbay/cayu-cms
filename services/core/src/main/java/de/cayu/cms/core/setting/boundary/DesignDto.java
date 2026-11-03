@@ -1,16 +1,18 @@
 package de.cayu.cms.core.setting.boundary;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.common.TextRules;
+import java.util.UUID;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
-import java.util.UUID;
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * Look of the website. {@code color} = key of a checked palette ({@code design-system/css/colors/<key>.css}),
  * {@code scheme} = its Material 3 variant: {@code calm} (Tonal Spot, default), {@code vivid} (Vibrant,
- * {@code <key>-vivid.css}) or {@code brand} (Fidelity — the colour itself on tiles, {@code <key>-brand.css}), {@code theme} = one of the themes that come with CaYu (missing: the default one).
+ * {@code <key>-vivid.css}) or {@code brand} (Fidelity — the colour itself on tiles, {@code <key>-brand.css}), {@code theme} = one of the themes that come with
+ * CaYu (missing: the default one).
  * An own colour: {@code color = "custom"}, {@code customColor} = the chosen colour, {@code customPalettes} = both
  * variants computed from it by the admin ({@code {"calm": {"primary": "#…", …}, "vivid": {…}}}, checked by
  * CustomPalette). They stay stored when another colour is chosen, so the own colour is still there. With an

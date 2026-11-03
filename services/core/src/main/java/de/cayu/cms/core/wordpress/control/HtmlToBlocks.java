@@ -3,16 +3,6 @@ package de.cayu.cms.core.wordpress.control;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import de.cayu.cms.core.common.TextRules;
-import de.cayu.cms.core.component.control.ComponentValidator;
-import de.cayu.cms.core.content.control.BlockJson;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.nodes.Entities;
-import org.jsoup.nodes.Node;
-import org.jsoup.nodes.TextNode;
-
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +11,17 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Entities;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
+
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.content.control.BlockJson;
 
 /**
  * Turns the content of a WordPress page or post into CaYu blocks: headings, text (paragraphs, lists, links) and

@@ -1,11 +1,11 @@
 package de.cayu.cms.core.wordpress.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 
 import org.junit.jupiter.api.Test;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ImageDownloaderTest {
 

@@ -1,15 +1,8 @@
 package de.cayu.cms.core.auth.boundary;
 
-import de.cayu.cms.core.auth.control.PasskeyService;
-import de.cayu.cms.core.auth.control.SessionService;
-import de.cayu.cms.core.auth.control.UserIds;
-import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.common.ApiErrors;
-import io.quarkus.security.identity.SecurityIdentity;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.json.DecodeException;
-import io.vertx.core.json.JsonObject;
-import io.vertx.ext.web.RoutingContext;
+import java.util.List;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -23,8 +16,17 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.util.List;
-import java.util.UUID;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.json.DecodeException;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.RoutingContext;
+
+import de.cayu.cms.core.auth.control.PasskeyService;
+import de.cayu.cms.core.auth.control.SessionService;
+import de.cayu.cms.core.auth.control.UserIds;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.ApiErrors;
 
 /**
  * The signed-in person's own devices ("Meine Anmeldung"): for admins and editors alike. Adding and removing need a

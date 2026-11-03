@@ -1,6 +1,10 @@
 package de.cayu.cms.core.auth.control;
 
-import de.cayu.cms.core.auth.entity.AppUser;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
 import io.quarkus.logging.Log;
 import io.quarkus.security.identity.AuthenticationRequestContext;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -8,10 +12,8 @@ import io.quarkus.security.identity.SecurityIdentityAugmentor;
 import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 
-import java.util.UUID;
+import de.cayu.cms.core.auth.entity.AppUser;
 
 /**
  * Role and name of a signed-in person come from the database on every request — a removed person, a changed role or

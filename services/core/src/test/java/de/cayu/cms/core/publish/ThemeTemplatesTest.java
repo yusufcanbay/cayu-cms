@@ -1,10 +1,5 @@
 package de.cayu.cms.core.publish;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import de.cayu.cms.core.publish.control.ThemeClasses;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -14,6 +9,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+
+import de.cayu.cms.core.publish.control.ThemeClasses;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Every class of {@link ThemeClasses} in exactly the templates its {@code @Templates} names — read straight from the

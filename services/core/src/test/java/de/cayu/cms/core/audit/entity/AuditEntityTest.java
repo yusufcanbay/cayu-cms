@@ -1,20 +1,21 @@
 package de.cayu.cms.core.audit.entity;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import de.cayu.cms.core.ai.control.AiSettingsService;
-import de.cayu.cms.core.mail.control.MailSettingsService;
-import de.cayu.cms.core.navigation.entity.Menu;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
-import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import de.cayu.cms.core.ai.control.AiSettingsService;
+import de.cayu.cms.core.mail.control.MailSettingsService;
+import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Every kind of log entry has its name in the admin (German and English) — else the log shows the bare key ("AccessibilityWords „de“"). Menus and settings are named by

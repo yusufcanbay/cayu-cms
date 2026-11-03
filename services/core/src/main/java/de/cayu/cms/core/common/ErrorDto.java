@@ -1,7 +1,6 @@
 package de.cayu.cms.core.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-
 import java.util.Map;
 
 /**

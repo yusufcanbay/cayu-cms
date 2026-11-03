@@ -1,10 +1,10 @@
 package de.cayu.cms.core.mail.control;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Secrets (mail password, webhook keys) sealed with the key of the installation — and what happens without it. */
 class SecretBoxTest {

@@ -1,8 +1,8 @@
 package de.cayu.cms.core.audit.boundary;
 
-import de.cayu.cms.core.audit.control.AuditService;
-import de.cayu.cms.core.auth.entity.Role;
-import io.smallrye.mutiny.Uni;
+import java.util.List;
+import java.util.UUID;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
@@ -11,8 +11,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
-import java.util.List;
-import java.util.UUID;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.auth.entity.Role;
 
 /**
  * The log of changes (who did what, when) — newest first, older ones page by page. Admins only.

@@ -1,13 +1,14 @@
 package de.cayu.cms.core.form.boundary;
 
-import de.cayu.cms.core.common.TextRules;
+import java.util.UUID;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.util.UUID;
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * A target of a form ("Praxis Nord", "Praxisflow"): its mail address and an optional webhook. Read only: {@code id},

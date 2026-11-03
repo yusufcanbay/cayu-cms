@@ -7,40 +7,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
-import de.cayu.cms.core.common.Languages;
-import de.cayu.cms.core.common.Urls;
-import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.component.control.ComponentSchema;
-import de.cayu.cms.core.component.control.ComponentValidator;
-import de.cayu.cms.core.component.control.FieldKind;
-import de.cayu.cms.core.component.control.FieldSchema;
-import de.cayu.cms.core.component.control.MediaKind;
-import de.cayu.cms.core.component.control.RichTextSanitizer;
-import de.cayu.cms.core.component.control.SiteIcons;
-import de.cayu.cms.core.content.control.BlockJson;
-import de.cayu.cms.core.content.entity.PageType;
-import de.cayu.cms.core.form.control.FormDefinition;
-import de.cayu.cms.core.form.control.FormJson;
-import de.cayu.cms.core.media.control.ImageCrops.Crop;
-import de.cayu.cms.core.media.control.ImageCrops;
-import de.cayu.cms.core.media.control.MediaConfig;
-import de.cayu.cms.core.media.control.MediaProcessor;
-import de.cayu.cms.core.media.control.MediaStorage;
-import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
-import de.cayu.cms.core.publish.control.SiteModel.PageView;
-import de.cayu.cms.core.setting.boundary.DesignDto;
-import de.cayu.cms.core.setting.control.CustomPalette;
-import io.quarkus.logging.Log;
-import io.quarkus.qute.Engine;
-import io.quarkus.qute.Location;
-import io.quarkus.qute.RawString;
-import io.quarkus.qute.Template;
-import io.quarkus.qute.TemplateInstance;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Element;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -55,12 +21,11 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.Comparator;
-import java.util.stream.StreamSupport;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -70,6 +35,43 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.StreamSupport;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+import io.quarkus.logging.Log;
+import io.quarkus.qute.Engine;
+import io.quarkus.qute.Location;
+import io.quarkus.qute.RawString;
+import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
+
+import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ComponentSchema;
+import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.FieldKind;
+import de.cayu.cms.core.component.control.FieldSchema;
+import de.cayu.cms.core.component.control.MediaKind;
+import de.cayu.cms.core.component.control.RichTextSanitizer;
+import de.cayu.cms.core.component.control.SiteIcons;
+import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.form.control.FormDefinition;
+import de.cayu.cms.core.form.control.FormJson;
+import de.cayu.cms.core.media.control.ImageCrops;
+import de.cayu.cms.core.media.control.ImageCrops.Crop;
+import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.media.control.MediaProcessor;
+import de.cayu.cms.core.media.control.MediaStorage;
+import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
+import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.control.CustomPalette;
 
 /**
  * Renders a {@link SiteModel} with the selected theme into the files of the public website (relative path →
@@ -282,7 +284,8 @@ public class SiteRenderer {
 
     /**
      * Colours and shapes chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css},
-     * the other variants {@code <key>-vivid.css}, {@code <key>-brand.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed by users ends up here.
+     * the other variants {@code <key>-vivid.css}, {@code <key>-brand.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed
+     * by users ends up here.
      */
     public String designCss(final DesignDto design) {
         final StringBuilder css;

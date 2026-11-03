@@ -1,9 +1,11 @@
 package de.cayu.cms.core.auth.control;
 
-import de.cayu.cms.core.auth.entity.Invite;
+import jakarta.enterprise.context.ApplicationScoped;
+
 import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
+
+import de.cayu.cms.core.auth.entity.Invite;
 
 @ApplicationScoped
 public class InviteRepository implements PanacheRepositoryBase<Invite, String> {

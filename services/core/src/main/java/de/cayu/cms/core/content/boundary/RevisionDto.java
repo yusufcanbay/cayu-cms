@@ -1,10 +1,10 @@
 package de.cayu.cms.core.content.boundary;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cayu.cms.core.content.entity.RevisionReason;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import de.cayu.cms.core.content.entity.RevisionReason;
 
 public record RevisionDto(
         UUID id,

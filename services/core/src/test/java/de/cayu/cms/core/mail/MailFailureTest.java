@@ -1,14 +1,16 @@
 package de.cayu.cms.core.mail;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.net.ConnectException;
+import java.net.UnknownHostException;
+
+import javax.net.ssl.SSLHandshakeException;
+
+import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.MailSender.Failure;
-import org.junit.jupiter.api.Test;
 
-import javax.net.ssl.SSLHandshakeException;
-import java.net.ConnectException;
-import java.net.UnknownHostException;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class MailFailureTest {
 
