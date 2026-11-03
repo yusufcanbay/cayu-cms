@@ -1,0 +1,141 @@
+# Entitäten — Übersicht
+
+Stand 03.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql`.
+Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
+Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
+
+```mermaid
+erDiagram
+    app_user ||--o{ webauthn_credential : "hat Geräte (Passkeys)"
+    app_user ||--o{ invite : "hat Einladungen"
+    app_user |o--o{ page_revision : "hat gespeichert"
+    app_user |o--o{ audit_event : "hat getan"
+
+    page ||--|{ page_translation : "je Sprache / Leichte Sprache"
+    page ||--o{ page_revision : "Versionen"
+    page |o--o{ menu_item : "Ziel im Menü"
+    menu_item |o--o{ menu_item : "Unterpunkt von"
+
+    form ||--o{ form_target : "weitere Ziele"
+    form ||--o{ form_blocked : "Spam je Tag"
+
+    page }o..o{ media : "Bilder, PDFs (content JSON)"
+    page }o..o| form : "Formular-Baustein (content JSON)"
+    form }o..o| page : "Datenschutz-Seite (definition JSON)"
+    site_setting }o..o| page : "Startseite, Impressum …"
+    site_setting }o..o| media : "Logo"
+    page_template }o..o{ media : "Bilder (content JSON)"
+
+    app_user {
+        UUID id PK
+        string name
+        string role "ADMIN | EDITOR"
+        int session_generation "Überall abmelden"
+    }
+    webauthn_credential {
+        string credential_id PK
+        UUID user_id FK
+        bytes public_key
+        long counter
+        UUID aaguid "Geräteart"
+        time last_used_at
+    }
+    invite {
+        string token_hash PK "nur SHA-256"
+        UUID user_id FK
+        time expires_at
+        time used_at
+    }
+    page {
+        UUID id PK
+        string type "PAGE | POST"
+        string status
+        json content "Entwurf: Bausteine"
+        json published_content "was online ist"
+        date post_date
+    }
+    page_translation {
+        UUID page_id PK, FK
+        string language PK "de, en, de-x-easy"
+        string slug
+        string title
+        string published_title
+    }
+    page_revision {
+        UUID id PK
+        UUID page_id FK
+        string reason "CREATED, SAVED, PUBLISHED …"
+        json content
+        UUID user_id FK
+    }
+    page_template {
+        UUID id PK
+        string name
+        json content
+    }
+    form {
+        UUID id PK
+        string name
+        string recipient_email
+        string webhook_url
+        text webhook_secret "versiegelt"
+        json definition "Felder, Texte"
+    }
+    form_target {
+        UUID id PK
+        UUID form_id FK
+        string recipient_email
+        string webhook_url
+    }
+    form_blocked {
+        UUID id PK
+        UUID form_id FK
+        date day
+        int count "nur die Zahl"
+    }
+    media {
+        UUID id PK
+        string file_name
+        string mime_type
+        json alt_texts "je Sprache"
+        json variants "Größen"
+    }
+    menu_item {
+        UUID id PK
+        string menu "MAIN | FOOTER"
+        json labels "je Sprache"
+        UUID page_id FK "oder url"
+        string url
+        UUID parent_id FK
+        int position
+    }
+    site_setting {
+        string key PK "site, design, mail …"
+        json value
+    }
+    audit_event {
+        UUID id PK
+        string action
+        string entity_type
+        string entity_id
+        string label "Name zur Zeit"
+        UUID user_id FK
+    }
+```
+
+## Was beim Löschen passiert
+
+| Wird gelöscht | Folge |
+|---|---|
+| Person (`app_user`) | Passkeys und Einladungen weg; Versionen und Protokoll bleiben, `user_id` wird leer |
+| Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte |
+| Formular (`form`) | weitere Ziele und Spam-Zahlen weg |
+| Medium, Formular, Seite im JSON | kein Fremdschlüssel — die Dienste prüfen vorher, ob es noch verwendet wird |
+
+## Ohne Tabelle
+
+- Formular-Antworten werden nie gespeichert (Mail oder Webhook).
+- Bestätigungen mit dem Passkey (15 Minuten) liegen nur im Speicher.
+- Website-Vorlagen sind Dateien: eingebaute in der Anwendung, eigene in einem Ordner auf dem Server. Seitenvorlagen:
+  eingebaute als Dateien, eigene in `page_template`.
+- Die Dateien der Medien liegen auf der Platte (`<media dir>/<id>`), in `media` stehen nur die Angaben dazu.
