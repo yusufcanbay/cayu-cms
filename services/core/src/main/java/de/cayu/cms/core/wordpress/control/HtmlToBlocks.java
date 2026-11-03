@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.content.control.BlockJson;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -30,6 +32,16 @@ public final class HtmlToBlocks {
 
     /** Below the 20 000 characters of a text field, split at paragraphs. */
     private static final int TEXT_BLOCK_LENGTH = 15_000;
+    /** The components a post becomes and their fields: text (formatted), image (the medium and its description). */
+    private static final String TEXT_BLOCK = "text";
+    private static final String TEXT_FIELD = "text";
+    static final String IMAGE_BLOCK = "image";
+    static final String IMAGE_FIELD = "image";
+    /** HTML of WordPress: images, their address and description, links. */
+    private static final String IMG = "img";
+    static final String SRC = "src";
+    private static final String ALT_ATTRIBUTE = "alt";
+    private static final String HREF = "href";
     private static final int HEADING_LENGTH = 200;
     private static final int ALT_LENGTH = 300;
     /**
@@ -97,7 +109,7 @@ public final class HtmlToBlocks {
         for (final String paragraph : html.strip().split("\\r?\\n\\s*\\r?\\n")) {
             if (!paragraph.isBlank()) {
                 // a single line break inside a paragraph (\n or \r\n) stays a line break
-                result.append("<p>").append(paragraph.strip().replaceAll("\\r?\\n", "<br>")).append("</p>\n");
+                result.append(paragraph(paragraph.strip().replaceAll("\\r?\\n", "<br>"))).append("\n");
             }
         }
         return result.toString();
@@ -120,7 +132,7 @@ public final class HtmlToBlocks {
         for (final Node node : parent.childNodes()) {
             if (node instanceof TextNode textNode) {
                 if (!textNode.isBlank()) {
-                    this.text.append("<p>").append(textNode.outerHtml().strip()).append("</p>");
+                    this.text.append(paragraph(textNode.outerHtml().strip()));
                 }
             } else if (node instanceof Element element) {
                 this.element(element);
@@ -137,11 +149,11 @@ public final class HtmlToBlocks {
         } else if ("hr".equals(tag)) {
             this.flushText();
             this.block("divider", JsonNodeFactory.instance.objectNode());
-        } else if ("img".equals(tag)) {
+        } else if (IMG.equals(tag)) {
             this.image(element, null);
-        } else if ("figure".equals(tag) && element.selectFirst("img") != null) {
+        } else if ("figure".equals(tag) && element.selectFirst(IMG) != null) {
             final Element caption = element.selectFirst("figcaption");
-            element.select("img").forEach(img -> this.image(img, caption == null ? null : caption.text()));
+            element.select(IMG).forEach(img -> this.image(img, caption == null ? null : caption.text()));
         } else if ("table".equals(tag)) {
             this.table(element);
         } else if (TEXT_ELEMENTS.contains(tag)) {
@@ -154,7 +166,7 @@ public final class HtmlToBlocks {
 
     /** Paragraphs and lists stay text; images inside them become own blocks (the text around them stays). */
     private void textElement(final Element element) {
-        final List<Element> images = new ArrayList<>(element.select("img"));
+        final List<Element> images = new ArrayList<>(element.select(IMG));
         element.select(String.join(", ", DROPPED)).forEach(dropped -> {
             this.warn(this.describeDropped(dropped));
             dropped.remove();
@@ -174,7 +186,7 @@ public final class HtmlToBlocks {
             } else {
                 // quote, preformatted, address: their paragraphs, or their text as one paragraph
                 final boolean hasParagraphs = element.children().stream().anyMatch(child -> TEXT_ELEMENTS.contains(child.normalName()));
-                this.text.append(hasParagraphs ? element.html() : "<p>" + element.html() + "</p>");
+                this.text.append(hasParagraphs ? element.html() : paragraph(element.html()));
             }
             if (this.text.length() > TEXT_BLOCK_LENGTH) {
                 this.flushText();
@@ -190,13 +202,13 @@ public final class HtmlToBlocks {
         }
         this.flushText();
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
-        data.putObject("text").put(this.language, cut(heading, HEADING_LENGTH));
+        data.putObject(TEXT_FIELD).put(this.language, cut(heading, HEADING_LENGTH));
         data.put("level", level);
         this.block("heading", data);
     }
 
     private void image(final Element img, final String caption) {
-        final String src = img.absUrl("src").isEmpty() ? img.attr("src") : img.absUrl("src");
+        final String src = img.absUrl(SRC).isEmpty() ? img.attr(SRC) : img.absUrl(SRC);
         if (src.isBlank()) {
             return;
         }
@@ -207,15 +219,15 @@ public final class HtmlToBlocks {
             return;
         }
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
-        data.put("image", mediaId);
-        final String alt = img.attr("alt").strip();
+        data.put(IMAGE_FIELD, mediaId);
+        final String alt = img.attr(ALT_ATTRIBUTE).strip();
         if (!alt.isEmpty()) {
-            data.putObject("alt").put(this.language, cut(alt, ALT_LENGTH));
+            data.putObject(ComponentValidator.ALT).put(this.language, cut(alt, ALT_LENGTH));
         }
         if (caption != null && !caption.isBlank()) {
             data.putObject("caption").put(this.language, cut(caption.strip(), ALT_LENGTH));
         }
-        this.block("image", data);
+        this.block(IMAGE_BLOCK, data);
     }
 
     /** One paragraph per row, cells separated by a dash — CaYu has no table component. */
@@ -224,7 +236,7 @@ public final class HtmlToBlocks {
         for (final Element row : table.select("tr")) {
             final List<String> cells = row.select("th, td").stream().map(Element::text).filter(cell -> !cell.isBlank()).toList();
             if (!cells.isEmpty()) {
-                this.text.append("<p>").append(Entities.escape(String.join(" – ", cells))).append("</p>");
+                this.text.append(paragraph(Entities.escape(String.join(" – ", cells))));
             }
         }
     }
@@ -235,10 +247,10 @@ public final class HtmlToBlocks {
             return;
         }
         for (final Element link : element.select("a[href]")) {
-            final URI uri = parse(link.attr("href"));
+            final URI uri = parse(link.attr(HREF));
             if (uri != null && this.oldSiteHost.equalsIgnoreCase(uri.getHost()) && !uri.getPath().contains("/wp-content/")) {
                 final String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
-                link.attr("href", path + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
+                link.attr(HREF, path + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
             }
         }
     }
@@ -248,20 +260,20 @@ public final class HtmlToBlocks {
             return;
         }
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
-        data.putObject("text").put(this.language, this.text.toString());
-        this.block("text", data);
+        data.putObject(TEXT_FIELD).put(this.language, this.text.toString());
+        this.block(TEXT_BLOCK, data);
         this.text.setLength(0);
     }
 
     private void block(final String type, final ObjectNode data) {
         final ObjectNode block = this.blocks.addObject();
-        block.put("type", type);
-        block.put("id", "wp" + (++this.counter));
-        block.set("data", data);
+        block.put(BlockJson.TYPE, type);
+        block.put(BlockJson.ID, "wp" + (++this.counter));
+        block.set(BlockJson.DATA, data);
     }
 
     private String describeDropped(final Element element) {
-        final String src = element.attr("src");
+        final String src = element.attr(SRC);
         final String host = host(src);
         return "Eingebetteter Inhalt entfernt (" + element.normalName() + (host != null ? ", " + host : "") + ")";
     }
@@ -287,5 +299,10 @@ public final class HtmlToBlocks {
     private static String host(final String url) {
         final URI uri = parse(url);
         return uri == null || uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
+    }
+
+    /** The text as a paragraph: "<p>…</p>". */
+    private static String paragraph(final String html) {
+        return "<p>" + html + "</p>";
     }
 }

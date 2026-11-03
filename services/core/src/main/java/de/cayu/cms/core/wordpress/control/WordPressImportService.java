@@ -7,6 +7,7 @@ import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
@@ -182,8 +183,8 @@ public class WordPressImportService {
                 images.add(this.attachments.get(item.thumbnailId()).attachmentUrl());
             }
             Jsoup.parseBodyFragment(item.content(), this.export.baseSiteUrl() == null ? "" : this.export.baseSiteUrl())
-                    .select("img[src]").forEach(img -> images.add(this.original(img.absUrl("src").isEmpty()
-                            ? img.attr("src") : img.absUrl("src"))));
+                    .select("img[src]").forEach(img -> images.add(this.original(img.absUrl(HtmlToBlocks.SRC).isEmpty()
+                            ? img.attr(HtmlToBlocks.SRC) : img.absUrl(HtmlToBlocks.SRC))));
             return images;
         }
 
@@ -225,8 +226,8 @@ public class WordPressImportService {
             final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
             final String thumbnail = this.thumbnailId(item);
             if (thumbnail != null) {
-                final ObjectNode image = blocks.addObject().put("type", "image").put("id", "wp0");
-                image.putObject("data").put("image", thumbnail);
+                final ObjectNode image = blocks.addObject().put(BlockJson.TYPE, HtmlToBlocks.IMAGE_BLOCK).put(BlockJson.ID, "wp0");
+                image.putObject(BlockJson.DATA).put(HtmlToBlocks.IMAGE_FIELD, thumbnail);
             }
             blocks.addAll(converted.blocks());
             converted.warnings().forEach(warning -> this.warn(title, warning));

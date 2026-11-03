@@ -96,6 +96,11 @@ CaYuCms/
 - Reguläre Ausdrücke nur mit Kommentar: was sie durchlassen, je ein Beispiel ✓ und ✗. Gemeinsame Regeln (eine
   Zeile, E-Mail, Telefon, Farbe, Steuerzeichen, UUID, Adresse aus einem Namen) stehen einmal in `common/TextRules`;
   wo einfacher Code klarer ist (`startsWith`, `UUID.fromString`), kein Regex. Prüft `ArchitectureTest`
+- Ein Text, der in einer Klasse zweimal vorkommt, wird eine benannte Konstante — eine je Bedeutung, nicht je
+  Buchstabenfolge (`SAVED_CREATED` ≠ `CREATED`). Namen, die in mehreren Klassen dasselbe bedeuten, stehen einmal:
+  Seiteninhalt `BlockJson`, Formular `FormJson`, Website-Einstellungen `SiteJson`, Vorlagen-Format `TemplateJson`,
+  Namen für die Theme-Vorlagen `TemplateData`, Sprache `Languages.GERMAN`. Ausgenommen: `""`/Satzzeichen, Annotationen,
+  Log- und Exception-Meldungen. Prüft `ArchitectureTest`
 - Abfragen (HQL, Bedingungen wie `"id in ?1"`, Sortierungen) nur im Repository als benannte Methode — Dienste rufen
   `findWithUser(id)`, `listByName()` …, nie `find("from …")`; gelöscht wird per `deleteRow(id)` (`common/RowDelete`)
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad

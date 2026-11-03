@@ -22,6 +22,17 @@ public final class WxrParser {
 
     private static final String THUMBNAIL = "_thumbnail_id";
     private static final String ALT = "_wp_attachment_image_alt";
+    /** Elements of an item in the WordPress export (WXR) that are kept, by their name. */
+    private static final String TITLE = "title";
+    private static final String POST_ID = "post_id";
+    private static final String POST_TYPE = "post_type";
+    private static final String STATUS = "status";
+    private static final String POST_NAME = "post_name";
+    private static final String POST_DATE = "post_date";
+    private static final String ATTACHMENT_URL = "attachment_url";
+    /** content:encoded holds the post, excerpt:encoded its excerpt (told apart by the namespace). */
+    private static final String CONTENT = "content";
+    private static final String EXCERPT = "excerpt";
 
     private WxrParser() {
     }
@@ -89,16 +100,16 @@ public final class WxrParser {
                     }
                 }
                 // content:encoded and excerpt:encoded share the name
-                case "encoded" -> values.put(namespace.contains("excerpt") ? "excerpt" : "content", reader.getElementText());
-                case "title", "post_id", "post_type", "status", "post_name", "post_date", "attachment_url" ->
+                case "encoded" -> values.put(namespace.contains(EXCERPT) ? EXCERPT : CONTENT, reader.getElementText());
+                case TITLE, POST_ID, POST_TYPE, STATUS, POST_NAME, POST_DATE, ATTACHMENT_URL ->
                         values.put(name, reader.getElementText());
                 default -> skip(reader);
             }
         }
-        return new WxrExport.Item(number(values.get("post_id")), values.getOrDefault("post_type", ""),
-                values.getOrDefault("status", ""), values.getOrDefault("title", "").strip(),
-                values.getOrDefault("post_name", "").strip(), values.getOrDefault("content", ""),
-                date(values.get("post_date")), blankToNull(values.get("attachment_url")), blankToNull(meta.get(ALT)),
+        return new WxrExport.Item(number(values.get(POST_ID)), values.getOrDefault(POST_TYPE, ""),
+                values.getOrDefault(STATUS, ""), values.getOrDefault(TITLE, "").strip(),
+                values.getOrDefault(POST_NAME, "").strip(), values.getOrDefault(CONTENT, ""),
+                date(values.get(POST_DATE)), blankToNull(values.get(ATTACHMENT_URL)), blankToNull(meta.get(ALT)),
                 meta.containsKey(THUMBNAIL) ? number(meta.get(THUMBNAIL)) : null);
     }
 

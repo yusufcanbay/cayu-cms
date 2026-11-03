@@ -8,7 +8,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -93,6 +96,126 @@ class ArchitectureTest {
         }
         assertThat(unexplained).as("regular expressions without a comment").isEmpty();
     }
+
+    /**
+     * A text that comes twice in a class is a named constant — one place to change it, and the name says what it is. Not counted: constants themselves, enum tables,
+     * annotations, log and exception messages, and texts without a letter ({@code ""}, {@code ", "}, {@code "/"}). Names that mean the same in several classes stay in one
+     * shared class (BlockJson, FormJson, SiteJson, TemplateJson, TemplateData).
+     */
+    @Test
+    void repeatedTextsAreConstants() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final Map<String, Integer> counts = new HashMap<>();
+            for (final String statement : statements(read(file))) {
+                final boolean skipped = statement.contains("static final") || statement.contains("Log.") || statement.contains("Exception(");
+                if (skipped) {
+                    continue;
+                }
+                final java.util.regex.Matcher literal = LITERAL.matcher(statement);
+                while (literal.find()) {
+                    final String text = literal.group(1);
+                    final String letters = ESCAPE.matcher(text).replaceAll("");
+                    if (text.length() > 1 && LETTER.matcher(letters).find()) {
+                        counts.merge(text, 1, Integer::sum);
+                    }
+                }
+            }
+            counts.forEach((text, count) -> {
+                if (count > 1) {
+                    found.add(SOURCES.relativize(file) + ": \"" + text + "\" " + count + "x");
+                }
+            });
+        }
+        assertThat(found).as("the same text more than once in a class — make it a constant").isEmpty();
+    }
+
+    /**
+     * The code without comments, text blocks and char literals, cut into statements at ";", "{" and "}" outside of strings. The constants of an enum (everything from
+     * "enum X {" to the first ";") count as one declaration and are left out.
+     */
+    private static List<String> statements(final String source) {
+        final List<String> result = new ArrayList<>();
+        final StringBuilder statement = new StringBuilder();
+        boolean enumConstants = false;
+        int i = 0;
+        while (i < source.length()) {
+            final char c = source.charAt(i);
+            if (source.startsWith("\"\"\"", i)) {
+                i = source.indexOf("\"\"\"", i + 3) + 3;
+            } else if (source.startsWith("/*", i)) {
+                i = source.indexOf("*/", i + 2) + 2;
+            } else if (source.startsWith("//", i)) {
+                final int end = source.indexOf('\n', i);
+                i = end < 0 ? source.length() : end;
+            } else if (c == '@' && i + 1 < source.length() && Character.isJavaIdentifierStart(source.charAt(i + 1))) {
+                i = endOfAnnotation(source, i);
+            } else if (c == '\'' || c == '"') {
+                final int end = endOfLiteral(source, i);
+                // strings are kept for counting, chars are left out (a '"' would start a string)
+                statement.append(c == '"' ? source.substring(i, end) : " ");
+                i = end;
+            } else if (c == ';' || c == '{' || c == '}') {
+                if (!enumConstants) {
+                    result.add(statement.toString());
+                }
+                enumConstants = !enumConstants && c == '{' && ENUM_START.matcher(statement).find();
+                statement.setLength(0);
+                i++;
+            } else {
+                statement.append(c);
+                i++;
+            }
+        }
+        result.add(statement.toString());
+        return result;
+    }
+
+    /** Where the annotation starting at {@code start} ends: after its name and, if it has values, after their closing bracket ({@code @Produces({"a", "b"})}). */
+    private static int endOfAnnotation(final String source, final int start) {
+        int i = start + 1;
+        while (i < source.length() && (Character.isJavaIdentifierPart(source.charAt(i)) || source.charAt(i) == '.')) {
+            i++;
+        }
+        int next = i;
+        while (next < source.length() && Character.isWhitespace(source.charAt(next))) {
+            next++;
+        }
+        if (next >= source.length() || source.charAt(next) != '(') {
+            return i;
+        }
+        int depth = 0;
+        i = next;
+        do {
+            final char c = source.charAt(i);
+            if (c == '"' || c == '\'') {
+                i = endOfLiteral(source, i);
+                continue;
+            }
+            depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+            i++;
+        } while (depth > 0 && i < source.length());
+        return i;
+    }
+
+    /** Where the string or char literal starting at {@code start} ends (after its closing quote; a quote after a backslash does not close it). */
+    private static int endOfLiteral(final String source, final int start) {
+        final char quote = source.charAt(start);
+        int i = start + 1;
+        while (i < source.length() && source.charAt(i) != quote) {
+            i += source.charAt(i) == '\\' ? 2 : 1;
+        }
+        return i + 1;
+    }
+
+    /** A string literal (group 1: its text, escapes kept): "a\\"b" ✓ as one. */
+    private static final java.util.regex.Pattern LITERAL = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
+    /** An escape in a string: "\\n", "\\"". */
+    private static final java.util.regex.Pattern ESCAPE = java.util.regex.Pattern.compile("\\\\.");
+    /** A letter, any language. */
+    private static final java.util.regex.Pattern LETTER = java.util.regex.Pattern.compile("\\p{L}");
+    /** The start of an enum: its constants follow. */
+    private static final java.util.regex.Pattern ENUM_START = java.util.regex.Pattern.compile("\\benum\\s+\\w+");
 
     /** A regular expression as a string in the code: {@code .replaceAll("}, {@code .matches("}, {@code .split("}, {@code regexp = "}. */
     private static final java.util.regex.Pattern INLINE_REGEX =
