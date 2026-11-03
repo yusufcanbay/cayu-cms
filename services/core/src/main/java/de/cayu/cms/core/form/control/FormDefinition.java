@@ -282,15 +282,32 @@ public final class FormDefinition {
         return steps;
     }
 
-    /** All fields of all steps, in order (also of the older shape {@code {"fields": [...]}}). */
-    public static List<JsonNode> fields(final JsonNode definition) {
-        final List<JsonNode> fields = new ArrayList<>();
-        if (definition.has(FormJson.STEPS)) {
-            definition.get(FormJson.STEPS).forEach(step -> step.path(FormJson.FIELDS).forEach(fields::add));
+    /**
+     * All fields of all steps, in order (also of the older shape {@code {"fields": [...]}}). Only objects: a broken definition (a template not checked yet) gives fewer fields,
+     * never an error. They can be changed in place.
+     */
+    public static List<ObjectNode> fields(final JsonNode definition) {
+        final List<ObjectNode> fields = new ArrayList<>();
+        final JsonNode steps = definition.get(FormJson.STEPS);
+        if (steps != null) {
+            steps.forEach(step -> addObjects(step.path(FormJson.FIELDS), fields));
         } else {
-            definition.path(FormJson.FIELDS).forEach(fields::add);
+            addObjects(definition.path(FormJson.FIELDS), fields);
         }
         return fields;
+    }
+
+    /** The field with this id, or null. */
+    public static ObjectNode field(final JsonNode definition, final String id) {
+        return fields(definition).stream().filter(field -> id.equals(field.path(FormJson.ID).asText())).findFirst().orElse(null);
+    }
+
+    private static void addObjects(final JsonNode list, final List<ObjectNode> into) {
+        for (final JsonNode entry : list) {
+            if (entry instanceof final ObjectNode object) {
+                into.add(object);
+            }
+        }
     }
 
     /**

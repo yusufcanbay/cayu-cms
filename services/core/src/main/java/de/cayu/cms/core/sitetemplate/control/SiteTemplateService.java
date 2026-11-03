@@ -15,6 +15,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
+import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.media.control.MediaService;
@@ -242,7 +243,7 @@ public class SiteTemplateService {
         }
         for (final JsonNode link : form.path(TemplateJson.LINKS)) {
             final UUID page = pages.get(link.path(TemplateJson.PAGE).asText());
-            final ObjectNode field = TemplateContent.formField(definition, link.path(TemplateJson.FIELD).asText());
+            final ObjectNode field = FormDefinition.field(definition, link.path(TemplateJson.FIELD).asText());
             if (page == null || field == null) {
                 continue;
             }

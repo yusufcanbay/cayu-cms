@@ -7,6 +7,7 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
@@ -209,7 +210,7 @@ public class SiteTemplatePreview {
             }
             // in the preview the pages go by their keys
             for (final JsonNode link : form.path(TemplateJson.LINKS)) {
-                final ObjectNode field = TemplateContent.formField(definition, link.path(TemplateJson.FIELD).asText());
+                final ObjectNode field = FormDefinition.field(definition, link.path(TemplateJson.FIELD).asText());
                 if (field != null) {
                     field.put(FormJson.LINK_PAGE_ID, link.path(TemplateJson.PAGE).asText());
                     field.putObject(FormJson.LINK_LABEL).put(language, link.path(TemplateJson.LABEL).asText(""));

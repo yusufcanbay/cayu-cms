@@ -291,7 +291,7 @@ public class TemplateArchive {
         // the page a checkbox links: a page of this template, on a checkbox of that form
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
             for (final JsonNode link : form.path(TemplateJson.LINKS)) {
-                final ObjectNode field = TemplateContent.formField(form.path(TemplateJson.DEFINITION), link.path(TemplateJson.FIELD).asText());
+                final ObjectNode field = FormDefinition.field(form.path(TemplateJson.DEFINITION), link.path(TemplateJson.FIELD).asText());
                 final String label = link.path(TemplateJson.LABEL).asText("");
                 if (field == null || !FormJson.TYPE_CHECKBOX.equals(field.path(FormJson.TYPE).asText()) || !keys.contains(link.path(TemplateJson.PAGE).asText())
                         || !label.isEmpty() && !NAME.matcher(label).matches()) {

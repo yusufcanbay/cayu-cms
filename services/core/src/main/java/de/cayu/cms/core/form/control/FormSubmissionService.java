@@ -364,8 +364,10 @@ public class FormSubmissionService {
 
     /** Fields with an answer — all of all steps, without the notes. */
     private List<JsonNode> inputs(final Form form) {
-        return FormDefinition.fields(form.getDefinition()).stream()
-                .filter(field -> !"note".equals(field.path(FormJson.TYPE).asText()))
+        final List<ObjectNode> fields = FormDefinition.fields(form.getDefinition());
+        return fields.stream()
+                .filter(field -> !FormJson.TYPE_NOTE.equals(field.path(FormJson.TYPE).asText()))
+                .map(JsonNode.class::cast)
                 .toList();
     }
 

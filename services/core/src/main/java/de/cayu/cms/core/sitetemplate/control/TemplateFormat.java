@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
+import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 
 /**
@@ -79,7 +80,7 @@ public final class TemplateFormat {
      */
     private static ObjectNode withoutForeignPageLinks(final ObjectNode template) {
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
-            for (final ObjectNode field : TemplateContent.formFields(form.path(TemplateJson.DEFINITION))) {
+            for (final ObjectNode field : FormDefinition.fields(form.path(TemplateJson.DEFINITION))) {
                 field.remove(FormJson.LINK_PAGE_ID);
                 field.remove(FormJson.LINK_LABEL);
             }

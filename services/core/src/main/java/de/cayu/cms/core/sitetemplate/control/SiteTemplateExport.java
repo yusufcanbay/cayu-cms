@@ -17,6 +17,7 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.boundary.FormDto;
+import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.media.boundary.MediaDto;
@@ -483,7 +484,7 @@ public class SiteTemplateExport {
      */
     private ArrayNode pageLinksOf(final ObjectNode definition, final Map<UUID, String> pageKeys, final String language) {
         final ArrayNode links = this.objectMapper.createArrayNode();
-        for (final ObjectNode field : TemplateContent.formFields(definition)) {
+        for (final ObjectNode field : FormDefinition.fields(definition)) {
             final UUID page = this.uuid(field.path("linkPageId").asText(null));
             final JsonNode label = field.path(FormJson.LINK_LABEL);
             field.remove(FormJson.LINK_PAGE_ID);
