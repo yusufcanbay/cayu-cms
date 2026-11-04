@@ -767,6 +767,27 @@ class EditorPage extends BaseElement {
         return drafts;
     }
 
+    /**
+     * "Von der Website nehmen" in the menu panel: this page (as in the toolbar), or one of the pages below its entry —
+     * it stays a draft and in the menu; the panel and the preview show it at once.
+     */
+    async _unpublishFromMenu(menu, pageId) {
+        if (pageId === this.pageId) {
+            // the panel follows the page's state by itself
+            await this._unpublish();
+            return;
+        }
+        try {
+            const unpublished = await unpublishPage(pageId);
+            const title = unpublished.translations[this.state.site.defaultLanguage]?.title ?? '';
+            this._set({ message: get('editor.unpublished', { title }), error: null });
+            await this._openMenuEntry(menu);
+            await this._refreshPreview();
+        } catch (err) {
+            this._set({ error: errorText(err), message: null });
+        }
+    }
+
     /** Takes the page off the website for a while — it stays as a draft, publishing brings it back. */
     async _unpublish() {
         await this._saveNow();
@@ -900,6 +921,8 @@ class EditorPage extends BaseElement {
                     menu, items, entry, pages, site, icons: this.state.icons, viewLabel: (languageView) => this._viewLabel(languageView),
                     // the main menu at the side stands one below the other (its entries and their sub entries); else side by side
                     vertical: menu === 'MAIN' && this.frameEditor?.isMenuAtTheSide() === true,
+                    pageOnline: this.state.page.status === 'PUBLISHED',
+                    onUnpublish: (pageId) => this._unpublishFromMenu(menu, pageId),
                     onChange: (mutate, removed) => this._changeMenu(mutate, removed),
                     onAddSub: (pageId) => this._addSubEntry(pageId),
                     onNewSubPage: () => this._newSubPage(),

@@ -3,6 +3,7 @@ import { get } from '../../../App.js';
 import { pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { canHaveSubEntries, canIndent, canMove, childrenOf, indent, indentTarget, levelOf, moveEntry, outdent, parentOf, removeEntry } from '../../menu/control/MenuModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
+import { icon } from '../../../shared/icons.js';
 
 /*
  * The menu entry of the open page, edited beside it: labels per language, place in the menu and — for an entry of the
@@ -11,6 +12,7 @@ import { iconField } from '../../../shared/components/IconDialog.js';
  *
  * ctx: { menu ('MAIN'|'FOOTER'), items (flat list, see MenuModel), entry (the open page's entry), pages, site, icons,
  *        vertical (the menu stands one below the other — the side navigation: up/down instead of left/right),
+ *        pageOnline (the open page is on the website), onUnpublish(pageId) (takes a page off the website, it stays a draft),
  *        viewLabel(view), onChange(mutate(list), removed), onAddSub(pageId), onNewSubPage(), onWholeMenu() }
  */
 export function menuEntryPanel(ctx) {
@@ -22,6 +24,7 @@ export function menuEntryPanel(ctx) {
     const level = levelOf(entry);
     // an entry whose page is not online: the website leaves it out until the page is published
     const isDraft = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === 'DRAFT';
+    const isOnline = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === 'PUBLISHED';
     const children = childrenOf(items, index);
     const target = indentTarget(items, index);
     const above = target >= 0 ? name(items[target]) : '';
@@ -72,6 +75,11 @@ export function menuEntryPanel(ctx) {
                                 <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(items, child, 1)}"
                                     aria-label="${get('editor.menuEntry.subDown', { name: name(items[child]) })}"
                                     @click="${() => ctx.onChange(list => moveOf(list, items[child], 1))}">↓</button>
+                                ${isOnline(items[child]) ? html`
+                                    <button type="button" class="pf-icon-btn pf-icon-btn--small"
+                                        aria-label="${get('editor.menuEntry.subUnpublish', { name: name(items[child]) })}"
+                                        title="${get('editor.menuEntry.subUnpublish', { name: name(items[child]) })}"
+                                        @click="${() => ctx.onUnpublish(items[child].pageId)}">${icon('arrow-back-up', 16)}</button>` : ''}
                                 <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
                                     aria-label="${get('editor.menuEntry.subRemove', { name: name(items[child]) })}"
                                     @click="${() => ctx.onChange(list => removeOf(list, items[child]))}">✕</button>
@@ -93,6 +101,9 @@ export function menuEntryPanel(ctx) {
                     + ${get('editor.menuEntry.newSubPage', { main: name(entry) })}</button>
             </div>` : ''}
         <div class="cayu-panel__section">
+            ${ctx.pageOnline ? html`
+                <button type="button" class="pf-btn pf-btn--text" @click="${() => ctx.onUnpublish(entry.pageId)}">
+                    ${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
             <button type="button" class="pf-btn pf-btn--text pf-btn--danger"
                 @click="${() => ctx.onChange(list => removeOf(list, entry), true)}">${get('editor.menuEntry.remove')}</button>
             <button type="button" class="pf-btn pf-btn--text" @click="${() => ctx.onWholeMenu()}">${get('editor.menuEntry.wholeMenu')}</button>

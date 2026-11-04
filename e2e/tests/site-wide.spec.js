@@ -617,6 +617,41 @@ test('tabsOfASectionAreMovedLikeTheMainEntries', async ({ page }) => {
     }
 });
 
+test('aSubPageIsTakenOffTheWebsiteFromTheMenuPanel', async ({ page }) => {
+    const before = await loadMenu('MAIN');
+    const design = await loadDesign();
+    const sub = await createPage(uniqueSlug('e2e-unter'), 'E2E Unterseite online');
+    try {
+        await publishPage(sub.id);
+        const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
+        const menu = before.filter(entry => demo.includes(entry.labels.de));
+        const services = menu.findIndex(entry => entry.labels.de === 'Leistungen');
+        menu.splice(services + 1, 0, { labels: { de: 'E2E Unterseite online' }, pageId: sub.id, url: null, level: 1, icon: null });
+        await saveMenu('MAIN', menu);
+        await saveDesign({ ...design, nav: 'top' });
+
+        await page.goto('/admin/pages');
+        await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
+        await page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Hauptmenü' })
+            .getByRole('link', { name: 'Menüpunkt „Leistungen“ bearbeiten' }).first().click();
+        const panel = page.getByRole('complementary');
+        // the open page itself, and each sub page that is online
+        await expect(panel.getByRole('button', { name: 'Von der Website nehmen', exact: true })).toBeVisible();
+        await panel.getByRole('button', { name: '„E2E Unterseite online“ von der Website nehmen' }).click();
+        await expect(page.getByText('„E2E Unterseite online“ ist nicht mehr auf der Website und bleibt als Entwurf.', { exact: false })).toBeVisible();
+        expect((await loadPage(sub.id)).status).toBe('DRAFT');
+        // now a draft: marked in the list, no button any more — and the page itself stays online
+        await expect(panel.getByRole('listitem').filter({ hasText: 'E2E Unterseite online' }).getByText('Entwurf', { exact: true })).toBeVisible();
+        await expect(panel.getByRole('button', { name: '„E2E Unterseite online“ von der Website nehmen' })).toHaveCount(0);
+        expect((await loadPage(menu[services].pageId)).status).toBe('PUBLISHED');
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveDesign(design);
+        await saveMenu('MAIN', before);
+        await deletePage(sub.id);
+    }
+});
+
 test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async ({ page }) => {
     const before = await loadMenu('MAIN');
     const design = await loadDesign();
