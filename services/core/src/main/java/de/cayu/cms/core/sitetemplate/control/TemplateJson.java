@@ -11,6 +11,8 @@ public final class TemplateJson {
     /** Which format and version it is ({@code "cayu-site-template"}, see TemplateFormat). */
     public static final String FORMAT = "format";
     public static final String VERSION = "version";
+    /** The version of the blocks of its pages (ContentSteps). */
+    public static final String CONTENT_VERSION = "contentVersion";
     /** The CaYu that wrote it. */
     public static final String CAYU_VERSION = "cayuVersion";
     public static final String NAME = "name";

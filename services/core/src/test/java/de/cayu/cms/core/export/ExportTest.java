@@ -17,6 +17,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.media.TestImages;
 
 import static io.restassured.RestAssured.given;
@@ -65,6 +66,7 @@ class ExportTest {
         assertThat(entries).containsKeys("content.json", "LIESMICH.txt", "media/" + mediaId + "/export-bild.jpg");
         final JsonNode content = new ObjectMapper().readTree(entries.get("content.json"));
         assertThat(content.path("format").asText()).isEqualTo("cayu-export");
+        assertThat(content.path("contentVersion").asInt()).isEqualTo(ContentSteps.VERSION);
         assertThat(content.path("settings").path("site").path("defaultLanguage").asText()).isEqualTo("de");
         assertThat(content.path("pages").findValuesAsText("title")).contains("Export-Seite");
         assertThat(content.toString()).contains("\"altTexts\":{\"de\":\"Rot und Blau\"}");

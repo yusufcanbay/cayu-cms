@@ -194,6 +194,15 @@ CREATE TABLE site_setting (
     version       BIGINT       NOT NULL DEFAULT 0
 );
 
+-- The version of the blocks stored in page, page_revision and page_template (ContentSteps): after Flyway,
+-- ContentMigration brings older content up to the version of the running CaYu. One row; a new database starts at 1.
+CREATE TABLE content_format (
+    id      SMALLINT PRIMARY KEY CHECK (id = 1),
+    version INT      NOT NULL
+);
+
+INSERT INTO content_format (id, version) VALUES (1, 1);
+
 -- Who did what when (created, updated, published, deleted …) — only events, never content
 CREATE TABLE audit_event (
     id           UUID         PRIMARY KEY,

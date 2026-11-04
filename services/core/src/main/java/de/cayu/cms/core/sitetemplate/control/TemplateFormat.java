@@ -1,10 +1,13 @@
 package de.cayu.cms.core.sitetemplate.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
+import de.cayu.cms.core.component.control.ContentSteps;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 
@@ -12,16 +15,17 @@ import de.cayu.cms.core.form.control.FormJson;
  * The format of a website template ({@code "format": "cayu-site-template", "version": n}) — templates are passed on and
  * loaded again later, also by a newer CaYu. A change of the format raises {@link #VERSION} and adds the step from the
  * one before to {@link #STEPS}; a template of an older version goes through every step up to now when it is read. One
- * of a newer version than this CaYu knows is refused (update CaYu first) — never read half.
+ * of a newer version than this CaYu knows is refused (update CaYu first) — never read half. The blocks of its pages
+ * have their own version ({@code "contentVersion"}, see ContentSteps) and are brought up to now as well.
  */
 public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
-            TemplateFormat::withDaysFromToday);
+            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion);
 
     private TemplateFormat() {
     }
@@ -46,6 +50,7 @@ public final class TemplateFormat {
     public static ObjectNode stamped(final ObjectNode template) {
         template.put(TemplateJson.FORMAT, FORMAT);
         template.put(TemplateJson.VERSION, VERSION);
+        template.put(TemplateJson.CONTENT_VERSION, ContentSteps.VERSION);
         return template;
     }
 
@@ -67,9 +72,22 @@ public final class TemplateFormat {
         if (version < 1) {
             throw new UnknownFormatException("site template of version " + version, false);
         }
+        final int contentVersion = template.path(TemplateJson.CONTENT_VERSION).asInt(1);
+        if (contentVersion > ContentSteps.VERSION) {
+            throw new UnknownFormatException("site template with content of version " + contentVersion + ", this CaYu reads up to "
+                    + ContentSteps.VERSION, true);
+        }
+        if (contentVersion < 1) {
+            throw new UnknownFormatException("site template with content of version " + contentVersion, false);
+        }
         ObjectNode migrated = template.deepCopy();
         for (int step = version; step < VERSION; step++) {
             migrated = STEPS.get(step - 1).apply(migrated);
+        }
+        for (final JsonNode page : migrated.path(TemplateJson.PAGES)) {
+            if (page.path(BlockJson.BLOCKS) instanceof ArrayNode blocks) {
+                ContentSteps.applyTo(blocks, contentVersion);
+            }
         }
         return stamped(migrated);
     }
@@ -95,6 +113,14 @@ public final class TemplateFormat {
      * of saving "$date:…" as a day.
      */
     private static ObjectNode withDaysFromToday(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 3 → 4: the blocks of the pages carry their version ({@code "contentVersion"}); older templates have none and count
+     * as the first. Nothing to change — an older CaYu refuses the new ones instead of reading blocks it does not know.
+     */
+    private static ObjectNode withContentVersion(final ObjectNode template) {
         return template;
     }
 }

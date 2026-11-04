@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.Test;
 
+import de.cayu.cms.core.component.control.ContentSteps;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,6 +20,27 @@ class TemplateFormatTest {
         assertThat(read.path("format").asText()).isEqualTo(TemplateFormat.FORMAT);
         assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
         assertThat(read.path("name").asText()).isEqualTo("Alt");
+        assertThat(read.path("contentVersion").asInt()).isEqualTo(ContentSteps.VERSION);
+    }
+
+    @Test
+    void contentOfANewerCayuIsRefused() throws Exception {
+        final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + TemplateFormat.VERSION + ", \"contentVersion\": "
+                + (ContentSteps.VERSION + 1) + "}";
+        assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))
+                .isInstanceOfSatisfying(TemplateFormat.UnknownFormatException.class, exception -> assertThat(exception.isNewer()).isTrue());
+        final String broken = "{\"format\": \"cayu-site-template\", \"contentVersion\": 0}";
+        assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(broken)))
+                .isInstanceOfSatisfying(TemplateFormat.UnknownFormatException.class, exception -> assertThat(exception.isNewer()).isFalse());
+    }
+
+    @Test
+    void blocksOfThePagesStayAsTheyAreInTheVersionOfNow() throws Exception {
+        final String template = """
+                {"format": "cayu-site-template", "version": 3, "pages": [{"key": "start", "blocks": [{"type": "text", "id": "b1"}]}, {"key": "leer"}]}""";
+        final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(template));
+        assertThat(read.at("/pages/0/blocks/0/type").asText()).isEqualTo("text");
+        assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
     }
 
     @Test

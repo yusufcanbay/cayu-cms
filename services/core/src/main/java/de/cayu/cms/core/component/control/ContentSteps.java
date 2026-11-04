@@ -55,19 +55,39 @@ public final class ContentSteps {
         return upgrade(content, version, STEPS);
     }
 
+    /** Brings the blocks of one page (or template page) of {@code version} up to now, in place. */
+    public static void applyTo(final ArrayNode blocks, final int version) {
+        applyTo(blocks, version, STEPS);
+    }
+
+    /** Refuses a version this CaYu cannot read: none, or a newer one (update CaYu first). */
+    public static void check(final int version) {
+        check(version, STEPS);
+    }
+
     static ObjectNode upgrade(final JsonNode content, final int version, final List<ContentStep> steps) {
         if (!content.isObject()) {
             throw new IllegalArgumentException("content is not an object");
         }
+        final ObjectNode upgraded = content.deepCopy();
+        if (upgraded.path(BlockJson.BLOCKS) instanceof ArrayNode blocks) {
+            applyTo(blocks, version, steps);
+        } else {
+            check(version, steps);
+        }
+        return upgraded;
+    }
+
+    static void applyTo(final ArrayNode blocks, final int version, final List<ContentStep> steps) {
+        check(version, steps);
+        for (int step = version; step <= steps.size(); step++) {
+            steps.get(step - 1).apply(blocks);
+        }
+    }
+
+    static void check(final int version, final List<ContentStep> steps) {
         if (version < 1 || version > steps.size() + 1) {
             throw new IllegalStateException("content of version " + version + ", this CaYu reads 1 to " + (steps.size() + 1));
         }
-        final ObjectNode upgraded = content.deepCopy();
-        if (upgraded.path(BlockJson.BLOCKS) instanceof ArrayNode blocks) {
-            for (int step = version; step <= steps.size(); step++) {
-                steps.get(step - 1).apply(blocks);
-            }
-        }
-        return upgraded;
     }
 }

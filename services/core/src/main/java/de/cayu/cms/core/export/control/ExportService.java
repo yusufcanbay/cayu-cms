@@ -24,6 +24,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
+import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.form.control.FormRepository;
@@ -49,7 +50,7 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 @ApplicationScoped
 public class ExportService {
 
-    static final int FORMAT_VERSION = 1;
+    static final int FORMAT_VERSION = 2;
     /** Names in content.json that pages, forms, templates and media share (the format: see the README below). */
     private static final String ID = "id";
     private static final String NAME = "name";
@@ -60,6 +61,7 @@ public class ExportService {
             ===================
 
             content.json — alle Inhalte als JSON:
+              contentVersion Version des Formats der Blöcke (content, publishedContent, pageTemplates)
               settings       Einstellungen der Website (Name, Sprachen, Design, Startseite)
               pages          Seiten und Beiträge; translations = je Sprachansicht (z. B. "de", "en",
                              "de-x-easy" = Leichte Sprache) Adresse und Titel; content = Entwurf,
@@ -156,6 +158,7 @@ public class ExportService {
         final ObjectNode root = this.objectMapper.createObjectNode();
         root.put("format", "cayu-export");
         root.put("version", FORMAT_VERSION);
+        root.put("contentVersion", ContentSteps.VERSION);
         root.put("exportedAt", Instant.now().toString());
         final ObjectNode settings = root.putObject("settings");
         // the mail server stays out: its access belongs to this installation, not to the content

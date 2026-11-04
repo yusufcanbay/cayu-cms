@@ -44,6 +44,14 @@ Die öffentliche Website bleibt währenddessen erreichbar (fertige Dateien).
 - **Seiteninhalte bekommen eine eigene Formatversion** (wie die Vorlagen): Wird ein Baustein geändert (Option
   umbenannt, Feld aufgeteilt), gibt es einen Umstellungsschritt, der beim Start alle Seiten umstellt — nie stilles
   Weglassen (siehe auch die Regel „Optionen umstellen“)
+  - **Gebaut (04.11.2026):** Schritte stehen in `ContentSteps.STEPS` (`renameType`, `removeType`, `renameField`,
+    `removeField`, `convertField`), die Version der Inhalte ist die Zahl der Schritte + 1. Nach Flyway stellt
+    `ContentMigration` alle Blöcke um (`page`, `page_revision`, `page_template`) — in einer Transaktion, die Version
+    steht in `content_format`; eine Datenbank einer neueren CaYu stoppt den Start. Danach warnt sie im Log vor Blöcken
+    mit unbekanntem Typ. Website-Vorlagen tragen `contentVersion` und werden beim Lesen umgestellt, der Export trägt sie mit
+  - **Vergessen geht nicht:** `ComponentCompatibilityTest` vergleicht die Bausteine mit `component-snapshot.json`;
+    verschwindet ein Baustein oder Feld oder ändern sich seine Werte ohne Schritt, schlägt der Test fehl und schlägt den
+    Schritt vor („renamed? → renameType(…)“). Neues trägt er selbst in den Schnappschuss ein (mit committen)
 - Export- und Vorlagenformat bleiben versioniert; eine ältere Datei lässt sich immer in einer neueren Version öffnen
 - Nach jedem Update wird die Website einmal neu erzeugt, damit neue Stile und Korrekturen ankommen
 - **Von jeder Version direkt auf die neueste** — kein Zwang, Zwischenversionen einzuspielen
