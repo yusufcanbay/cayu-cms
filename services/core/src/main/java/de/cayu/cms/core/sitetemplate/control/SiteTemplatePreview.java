@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -32,6 +33,7 @@ import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.control.CountrySuggestions;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteModel;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
@@ -170,9 +172,11 @@ public class SiteTemplatePreview {
                 description, blocks, null, null, List.of(), List.of(), null, null);
     }
 
-    /** Entries of a menu; sub entries go under the main entry before them. */
+    /** Entries of a menu; an entry of level n goes under the entry of level n − 1 before it, as on the website. */
     private List<MenuLink> menu(final JsonNode template, final Menu menu, final Map<String, String> pagePaths) {
         final List<MenuLink> links = new ArrayList<>();
+        // the last entry of each level so far — the parent of the next one a level deeper
+        final MenuLink[] lastOfLevel = new MenuLink[MenuItemDto.DEEPEST + 1];
         // place in the template's menu (the preview is not edited — kept like on the website)
         int position = -1;
         for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
@@ -186,11 +190,17 @@ public class SiteTemplatePreview {
             final String svg = SiteIcons.svg(entry.path(TemplateJson.ICON).asText(null));
             final MenuLink link = new MenuLink(entry.path(TemplateJson.LABEL).asText(), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>(),
                     entry.path(TemplateJson.BUTTON).asBoolean(false), position);
-            if (entry.path(TemplateJson.SUB).asBoolean(false) && !links.isEmpty()) {
-                links.getLast().children().add(link);
+            final int level = Math.clamp(entry.path(TemplateJson.LEVEL).asInt(0), 0, MenuItemDto.DEEPEST);
+            final MenuLink parent = level == 0 ? null : lastOfLevel[level - 1];
+            if (parent != null) {
+                parent.children().add(link);
             } else {
                 links.add(link);
             }
+            final int placed = parent != null ? level : 0;
+            lastOfLevel[placed] = link;
+            // a new entry ends the branches below the one before it
+            Arrays.fill(lastOfLevel, placed + 1, lastOfLevel.length, null);
         }
         return links;
     }

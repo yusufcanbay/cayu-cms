@@ -411,13 +411,14 @@ public class SiteModelLoader {
 
     private void addLink(final List<MenuLink> links, final Map<UUID, List<MenuLink>> childrenOf, final MenuItem item,
                          final MenuLink link) {
+        // below its parent (any level) — when the parent is left out in this view, it stands on its own
         final List<MenuLink> siblings = item.getParentId() != null ? childrenOf.get(item.getParentId()) : null;
         if (siblings != null) {
             siblings.add(link);
         } else {
             links.add(link);
-            childrenOf.put(item.getId(), link.children());
         }
+        childrenOf.put(item.getId(), link.children());
     }
 
     private String text(final SiteSetting setting, final String field) {

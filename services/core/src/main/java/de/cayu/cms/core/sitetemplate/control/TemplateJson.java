@@ -63,8 +63,8 @@ public final class TemplateJson {
     public static final String PAGE = "page";
     public static final String URL = "url";
     public static final String LABEL = "label";
-    /** Below the entry before it; with an icon; shown as a button. */
-    public static final String SUB = "sub";
+    /** How deep below the entries before it (0 = main entry, see MenuItemDto); with an icon; shown as a button. */
+    public static final String LEVEL = "level";
     public static final String ICON = "icon";
     public static final String BUTTON = "button";
 

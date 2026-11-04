@@ -87,7 +87,7 @@ class MenuAdminResourceTest {
                 .when().put(FOOTER).then().statusCode(400).body("code", is("menu.buttonOnlyMain"));
         given().contentType(ContentType.JSON)
                 .body(List.of(Map.of("labels", Map.of("de", "Start"), "pageId", start),
-                        Map.of("labels", Map.of("de", "Termin"), "pageId", pageId, "sub", true, "button", true)))
+                        Map.of("labels", Map.of("de", "Termin"), "pageId", pageId, "level", 1, "button", true)))
                 .when().put(MAIN).then().statusCode(400).body("code", is("menu.buttonOnlyMain"));
         given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
     }
@@ -133,7 +133,7 @@ class MenuAdminResourceTest {
             for (int main = 0; main < 15; main++) {
                 big.add(Map.of("labels", Map.of("de", "Haupt " + main), "url", "/h" + main + "/"));
                 for (int sub = 0; sub < 18; sub++) {
-                    big.add(Map.of("labels", Map.of("de", "Unter " + sub), "url", "/h" + main + "/u" + sub + "/", "sub", true));
+                    big.add(Map.of("labels", Map.of("de", "Unter " + sub), "url", "/h" + main + "/u" + sub + "/", "level", 1));
                 }
             }
             given().contentType(ContentType.JSON).body(big).when().put(MAIN).then().statusCode(200);
@@ -147,7 +147,7 @@ class MenuAdminResourceTest {
             final List<Map<String, Object>> huge = new ArrayList<>();
             huge.add(Map.of("labels", Map.of("de", "Haupt"), "url", "/h/"));
             for (int sub = 0; sub < 300; sub++) {
-                huge.add(Map.of("labels", Map.of("de", "Unter " + sub), "url", "/h/u" + sub + "/", "sub", true));
+                huge.add(Map.of("labels", Map.of("de", "Unter " + sub), "url", "/h/u" + sub + "/", "level", 1));
             }
             given().contentType(ContentType.JSON).body(huge).when().put(MAIN).then().statusCode(400)
                     .body("code", is("menu.tooManyItems")).body("details.max", is("300"));
@@ -171,12 +171,12 @@ class MenuAdminResourceTest {
             given().contentType(ContentType.JSON)
                     .body(List.of(
                             Map.of("labels", Map.of("de", "Leistungen"), "pageId", services),
-                            Map.of("labels", Map.of("de", "Impfungen"), "pageId", vaccination, "sub", true),
-                            Map.of("labels", Map.of("de", "Hausbesuche"), "pageId", visits, "sub", true),
+                            Map.of("labels", Map.of("de", "Impfungen"), "pageId", vaccination, "level", 1),
+                            Map.of("labels", Map.of("de", "Hausbesuche"), "pageId", visits, "level", 1),
                             Map.of("labels", Map.of("de", "Verband"), "url", "https://example.org")))
                     .when().put(MAIN).then().statusCode(200);
             given().when().get(MAIN).then().statusCode(200)
-                    .body("sub", is(List.of(false, true, true, false)));
+                    .body("level", is(List.of(0, 1, 1, 0)));
 
             final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/menu-impfungen/index.html"));
             final String desktop = html.substring(html.indexOf("cayu-nav__list"), html.indexOf("cayu-nav__mobile\""));
@@ -196,13 +196,38 @@ class MenuAdminResourceTest {
             given().when().delete("/api/admin/pages/" + services).then().statusCode(204);
             given().when().get(MAIN).then().statusCode(200)
                     .body("labels.de", is(List.of("Impfungen", "Hausbesuche", "Verband")))
-                    .body("sub", is(List.of(false, false, false)));
+                    .body("level", is(List.of(0, 0, 0)));
 
             // a sub entry needs a main entry before it, and only the main menu has them
-            given().contentType(ContentType.JSON).body(List.of(Map.of("labels", Map.of("de", "X"), "url", "/x/", "sub", true)))
+            given().contentType(ContentType.JSON).body(List.of(Map.of("labels", Map.of("de", "X"), "url", "/x/", "level", 1)))
                     .when().put(MAIN).then().statusCode(400).body("code", is("menu.subWithoutMain"));
-            this.put(List.of(Map.of("labels", Map.of("de", "A"), "url", "/a/"), Map.of("labels", Map.of("de", "B"), "url", "/b/", "sub", true)))
+            this.put(List.of(Map.of("labels", Map.of("de", "A"), "url", "/a/"), Map.of("labels", Map.of("de", "B"), "url", "/b/", "level", 1)))
                     .then().statusCode(400).body("code", is("menu.subWithoutMain"));
+        } finally {
+            given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
+        }
+    }
+
+    @Test
+    void theMainMenuHasThreeLevels() {
+        final List<Map<String, Object>> three = List.of(
+                Map.of("labels", Map.of("de", "Rathaus"), "url", "/rathaus/"),
+                Map.of("labels", Map.of("de", "Bürgerservice"), "url", "/rathaus/buergerservice/", "level", 1),
+                Map.of("labels", Map.of("de", "Ausweis"), "url", "/rathaus/buergerservice/ausweis/", "level", 2),
+                Map.of("labels", Map.of("de", "Meldewesen"), "url", "/rathaus/buergerservice/melden/", "level", 2),
+                Map.of("labels", Map.of("de", "Politik"), "url", "/rathaus/politik/", "level", 1),
+                Map.of("labels", Map.of("de", "Leben"), "url", "/leben/"));
+        try {
+            given().contentType(ContentType.JSON).body(three).when().put(MAIN).then().statusCode(200);
+            given().when().get(MAIN).then().statusCode(200).body("level", is(List.of(0, 1, 2, 2, 1, 0)));
+
+            // never a level skipped, never deeper than three
+            final List<Map<String, Object>> skipped = List.of(Map.of("labels", Map.of("de", "A"), "url", "/a/"),
+                    Map.of("labels", Map.of("de", "C"), "url", "/a/c/", "level", 2));
+            given().contentType(ContentType.JSON).body(skipped).when().put(MAIN).then().statusCode(400).body("code", is("menu.subWithoutMain"));
+            final List<Map<String, Object>> four = new ArrayList<>(three);
+            four.add(3, Map.of("labels", Map.of("de", "Zu tief"), "url", "/zu-tief/", "level", 3));
+            given().contentType(ContentType.JSON).body(four).when().put(MAIN).then().statusCode(400);
         } finally {
             given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
         }

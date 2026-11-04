@@ -58,6 +58,18 @@ class TemplateFormatTest {
     }
 
     @Test
+    void versionFourSaysHowDeepAMenuEntryIs() throws Exception {
+        final String four = """
+                {"format": "cayu-site-template", "version": 4, "menus": {"MAIN": [{"label": "Leistungen", "page": "leistungen"},
+                  {"label": "Impfungen", "page": "impfungen", "sub": true}, {"label": "Kontakt", "page": "kontakt", "sub": false}]}}""";
+        final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(four));
+        assertThat(read.at("/menus/MAIN/1/level").asInt()).isEqualTo(1);
+        assertThat(read.at("/menus/MAIN/0").has("level")).isFalse();
+        assertThat(read.at("/menus/MAIN/2").has("sub")).isFalse();
+        assertThat(read.at("/menus/MAIN/1").has("sub")).isFalse();
+    }
+
+    @Test
     void templateOfANewerCayuIsRefusedNotReadHalf() throws Exception {
         final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + (TemplateFormat.VERSION + 1) + "}";
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))

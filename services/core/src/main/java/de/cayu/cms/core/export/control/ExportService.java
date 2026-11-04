@@ -50,7 +50,7 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 @ApplicationScoped
 public class ExportService {
 
-    static final int FORMAT_VERSION = 2;
+    static final int FORMAT_VERSION = 3;
     /** Names in content.json that pages, forms, templates and media share (the format: see the README below). */
     private static final String ID = "id";
     private static final String NAME = "name";
@@ -67,8 +67,8 @@ public class ExportService {
                              "de-x-easy" = Leichte Sprache) Adresse und Titel; content = Entwurf,
                              publishedContent = was online ist. Texte stehen in den Blöcken je Sprache:
                              {"de": "…", "en": "…"}; Bilder als Id eines Mediums.
-              menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse; sub = Unterpunkt des
-                             Hauptpunkts davor
+              menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse; parentId = der Eintrag,
+                             unter dem dieser steht (bis zu drei Ebenen)
               forms          Formulare mit Feldern, Empfänger-Adresse und ggf. Webhook-Adresse
               pageTemplates  eigene Seitenvorlagen
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
@@ -185,11 +185,12 @@ public class ExportService {
         }
         final ArrayNode menus = root.putArray("menuItems");
         data.menuItems().forEach(item -> menus.addObject()
+                .put(ID, item.getId().toString())
                 .put("menu", item.getMenu().name())
                 .put("position", item.getPosition())
                 .put("pageId", item.getPage() == null ? null : item.getPage().getId().toString())
                 .put("url", item.getUrl())
-                .put("sub", item.getParentId() != null)
+                .put("parentId", item.getParentId() == null ? null : item.getParentId().toString())
                 .put("icon", item.getIcon())
                 .set("labels", item.getLabels()));
         final ArrayNode forms = root.putArray("forms");

@@ -357,7 +357,7 @@ class SiteTemplateTest {
         given().contentType(ContentType.JSON).body(Map.of("pageId", home)).when().put("/api/admin/settings/home-page").then().statusCode(200);
         given().contentType(ContentType.JSON).body(List.of(
                         Map.of("labels", Map.of("de", "Start"), "pageId", home),
-                        Map.of("labels", Map.of("de", "Online-Termin"), "url", "https://example.org/termine", "sub", true, "icon", "phone"),
+                        Map.of("labels", Map.of("de", "Online-Termin"), "url", "https://example.org/termine", "level", 1, "icon", "phone"),
                         Map.of("labels", Map.of("de", "Anrufen"), "url", "tel:+4930123456", "button", true)))
                 .when().put("/api/admin/menus/MAIN").then().statusCode(200);
 
@@ -382,7 +382,7 @@ class SiteTemplateTest {
         assertThat(site.getList("pages.find { it.key == 'start' }.blocks.type", String.class)).containsExactly("button", "text", "form");
         assertThat(site.getMap("pages.find { it.key == 'start' }.blocks.find { it.type == 'form' }.data")).doesNotContainKey("target");
         assertThat(site.getList("menus.MAIN.label", String.class)).containsExactly("Start", "Online-Termin", "Anrufen");
-        assertThat(site.getBoolean("menus.MAIN[1].sub")).isTrue();
+        assertThat(site.getInt("menus.MAIN[1].level")).isEqualTo(1);
         assertThat(site.getString("menus.MAIN[1].icon")).isEqualTo("phone");
         assertThat(site.getString("menus.MAIN[2].url")).isEqualTo("tel:+4930123456");
         assertThat(site.getBoolean("menus.MAIN[2].button")).isTrue();
@@ -393,7 +393,7 @@ class SiteTemplateTest {
                 "city", "Anderswo", "phone", "040 987654", "email", "mond@example.org");
         given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
         given().when().get("/api/admin/menus/MAIN").then().body("labels.de", is(List.of("Start", "Online-Termin", "Anrufen")))
-                .body("[1].sub", is(true)).body("[2].button", is(true));
+                .body("[1].level", is(1)).body("[2].button", is(true));
         final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
         final String homePage = given().when().get("/api/admin/pages/" + homeId).then().extract().asString();
         assertThat(homePage).contains("Zum Kontakt").doesNotContain("\"type\":\"divider\"");

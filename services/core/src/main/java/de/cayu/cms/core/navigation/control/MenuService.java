@@ -3,6 +3,7 @@ package de.cayu.cms.core.navigation.control;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.f4b6a3.uuid.UuidCreator;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,8 +34,8 @@ import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
- * Menus are saved as a whole (order = list order) — simple for the editor's drag and drop. A sub entry belongs to the
- * main entry before it (main menu only, one level).
+ * Menus are saved as a whole (order = list order) — simple for the editor's drag and drop. An entry of level 1 belongs
+ * to the main entry before it, one of level 2 to the entry of level 1 before it (main menu only, three levels).
  */
 @ApplicationScoped
 public class MenuService {
@@ -48,6 +49,8 @@ public class MenuService {
     static final int MAX_MAIN_MENU_ITEMS = 300;
     /** The footer: links side by side, without sub entries. */
     static final int MAX_FOOTER_ITEMS = 30;
+    /** A sub entry without an entry above it, or a footer entry below another. */
+    private static final String SUB_WITHOUT_MAIN = "menu.subWithoutMain";
     /** The highest number in the error ({@code {{max}}}). */
     private static final String MAX = "max";
 
@@ -68,7 +71,20 @@ public class MenuService {
 
     @WithTransaction
     public Uni<List<MenuItemDto>> find(final Menu menu) {
-        return this.menuItemRepository.findByMenu(menu).map(items -> items.stream().map(this::toDto).toList());
+        return this.menuItemRepository.findByMenu(menu).map(this::toDtos);
+    }
+
+    /** In order; the level of each entry from its parent (stored before it, as the list was saved in order). */
+    private List<MenuItemDto> toDtos(final List<MenuItem> items) {
+        final Map<UUID, Integer> levels = new HashMap<>();
+        final List<MenuItemDto> dtos = new ArrayList<>();
+        for (final MenuItem item : items) {
+            final Integer parent = item.getParentId() == null ? null : levels.get(item.getParentId());
+            final int level = parent == null ? 0 : Math.min(parent + 1, MenuItemDto.DEEPEST);
+            levels.put(item.getId(), level);
+            dtos.add(this.toDto(item, level));
+        }
+        return dtos;
     }
 
     @WithTransaction
@@ -77,15 +93,23 @@ public class MenuService {
         if (items.size() > maxItems) {
             throw ApiErrors.badRequest("menu.tooManyItems", Map.of(MAX, String.valueOf(maxItems)));
         }
-        final long mainEntries = items.stream().filter(item -> !item.sub()).count();
+        final long mainEntries = items.stream().filter(item -> item.level() == 0).count();
         if (menu == Menu.MAIN && mainEntries > MAX_MAIN_ENTRIES) {
             throw ApiErrors.badRequest("menu.tooManyMainEntries", Map.of(MAX, String.valueOf(MAX_MAIN_ENTRIES)));
         }
-        if (!items.isEmpty() && items.getFirst().sub() || menu != Menu.MAIN && items.stream().anyMatch(MenuItemDto::sub)) {
-            throw ApiErrors.badRequest("menu.subWithoutMain");
+        if (menu != Menu.MAIN && items.stream().anyMatch(item -> item.level() > 0)) {
+            throw ApiErrors.badRequest(SUB_WITHOUT_MAIN);
+        }
+        // each entry at most one level below the one before it: a sub entry needs an entry above it
+        int before = -1;
+        for (final MenuItemDto item : items) {
+            if (item.level() > before + 1) {
+                throw ApiErrors.badRequest(SUB_WITHOUT_MAIN);
+            }
+            before = item.level();
         }
         // a button only among the main entries of the main menu
-        if (items.stream().anyMatch(item -> item.button() && (menu != Menu.MAIN || item.sub()))) {
+        if (items.stream().anyMatch(item -> item.button() && (menu != Menu.MAIN || item.level() > 0))) {
             throw ApiErrors.badRequest("menu.buttonOnlyMain");
         }
         // labels in a language switched off stay with the menu (switched on again, they are back) — new ones need it on
@@ -102,16 +126,15 @@ public class MenuService {
                         .flatMap(_ -> this.menuItemRepository.flush())
                         .flatMap(ignored -> {
                             final List<MenuItem> entities = new ArrayList<>();
-                            UUID main = null;
+                            // the last entry of each level so far: an entry hangs below the one of the level above it
+                            final UUID[] lastOfLevel = new UUID[MenuItemDto.DEEPEST + 1];
                             for (int index = 0; index < items.size(); index++) {
                                 final MenuItem entity = new MenuItem();
-                                // ids up front: sub entries point to their main entry within this insert
+                                // ids up front: sub entries point to their parent within this insert
                                 entity.setId(UuidCreator.getTimeOrderedEpoch());
-                                if (items.get(index).sub()) {
-                                    entity.setParentId(main);
-                                } else {
-                                    main = entity.getId();
-                                }
+                                final int level = items.get(index).level();
+                                entity.setParentId(level == 0 ? null : lastOfLevel[level - 1]);
+                                lastOfLevel[level] = entity.getId();
                                 entity.setMenu(menu);
                                 entity.setPosition(index);
                                 entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(index).labels())));
@@ -174,10 +197,10 @@ public class MenuService {
         return result;
     }
 
-    private MenuItemDto toDto(final MenuItem item) {
+    private MenuItemDto toDto(final MenuItem item, final int level) {
         final Map<String, String> labels = new LinkedHashMap<>();
         item.getLabels().properties().forEach(entry -> labels.put(entry.getKey(), entry.getValue().asText()));
         return new MenuItemDto(labels, item.getPage() != null ? item.getPage().getId() : null, item.getUrl(),
-                item.getParentId() != null, item.getIcon(), item.isButton());
+                level, item.getIcon(), item.isButton());
     }
 }

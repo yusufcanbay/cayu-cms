@@ -108,9 +108,14 @@ public record SiteModel(
     public record MenuLink(String label, String href, String pageId, String icon, List<MenuLink> children, boolean button,
                            int position) {
 
-        /** Whether one of the sub entries is this page — the main entry is then marked as the current section. */
+        /** Whether one of the entries below (any level) is this page — the entry is then marked as the current section. */
         public boolean leadsTo(final String path) {
-            return this.children.stream().anyMatch(child -> child.href().equals(path));
+            return this.children.stream().anyMatch(child -> child.href().equals(path) || child.leadsTo(path));
+        }
+
+        /** Whether this entry is the page or leads to it — the way the page is in the menu. */
+        public boolean isOnWayTo(final String path) {
+            return this.href.equals(path) || this.leadsTo(path);
         }
     }
 }

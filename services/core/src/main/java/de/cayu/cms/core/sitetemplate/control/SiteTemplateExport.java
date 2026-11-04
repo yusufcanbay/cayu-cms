@@ -537,8 +537,8 @@ public class SiteTemplateExport {
                 entry.put(TemplateJson.URL, item.url());
             }
             entry.put(TemplateJson.LABEL, label);
-            if (item.sub()) {
-                entry.put(TemplateJson.SUB, true);
+            if (item.level() > 0) {
+                entry.put(TemplateJson.LEVEL, item.level());
             }
             if (item.icon() != null) {
                 entry.put(TemplateJson.ICON, item.icon());

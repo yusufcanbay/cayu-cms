@@ -408,7 +408,7 @@ public class StatementService {
                 return Uni.createFrom().voidItem();
             }
             final List<MenuItemDto> withStatement = new ArrayList<>(items);
-            withStatement.add(new MenuItemDto(Map.of(GERMAN, this.texts.text("menuLabel")), pageId, null, false, null, false));
+            withStatement.add(new MenuItemDto(Map.of(GERMAN, this.texts.text("menuLabel")), pageId, null, 0, null, false));
             return this.menuService.replace(Menu.FOOTER, withStatement).replaceWithVoid();
         });
     }

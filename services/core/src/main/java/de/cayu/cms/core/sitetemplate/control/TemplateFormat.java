@@ -21,11 +21,13 @@ import de.cayu.cms.core.form.control.FormJson;
 public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
+    /** How version 4 marked an entry below the main entry before it. */
+    private static final String OLD_SUB = "sub";
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
-            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion);
+            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels);
 
     private TemplateFormat() {
     }
@@ -121,6 +123,24 @@ public final class TemplateFormat {
      * as the first. Nothing to change — an older CaYu refuses the new ones instead of reading blocks it does not know.
      */
     private static ObjectNode withContentVersion(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 4 → 5: a menu entry says how deep it is ({@code "level": 1}, up to three levels) instead of only whether it is below
+     * the main entry before it ({@code "sub": true}).
+     */
+    private static ObjectNode withMenuLevels(final ObjectNode template) {
+        for (final JsonNode menu : template.path(TemplateJson.MENUS)) {
+            for (final JsonNode entry : menu) {
+                if (entry instanceof final ObjectNode item && item.has(OLD_SUB)) {
+                    if (item.path(OLD_SUB).asBoolean(false)) {
+                        item.put(TemplateJson.LEVEL, 1);
+                    }
+                    item.remove(OLD_SUB);
+                }
+            }
+        }
         return template;
     }
 }

@@ -404,8 +404,8 @@ def main():
     call("PUT", "/api/admin/menus/MAIN", [
         {"labels": {"de": "Start", "en": "Home"}, "pageId": home},
         {"labels": {"de": "Leistungen", "en": "Services"}, "pageId": services},
-        {"labels": {"de": "Impfungen", "en": "Vaccinations"}, "pageId": vaccinations, "sub": True},
-        {"labels": {"de": "Hausbesuche", "en": "Home visits"}, "pageId": home_visits, "sub": True},
+        {"labels": {"de": "Impfungen", "en": "Vaccinations"}, "pageId": vaccinations, "level": 1},
+        {"labels": {"de": "Hausbesuche", "en": "Home visits"}, "pageId": home_visits, "level": 1},
         {"labels": {"de": "Team", "en": "Team"}, "pageId": team},
         {"labels": {"de": "Über uns", "en": "About us"}, "pageId": about},
         {"labels": {"de": "Kontakt", "en": "Contact"}, "pageId": contact},

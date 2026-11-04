@@ -20,7 +20,7 @@ import de.cayu.cms.core.entity.UuidEntity;
 
 /**
  * Menu entry that links either to a page or to an external URL (exactly one of both, enforced by the DB).
- * A sub entry has the id of its main entry as parent (one level, main menu only).
+ * A sub entry has the id of the entry above it as parent (main menu only, up to three levels — see MenuItemDto).
  */
 @Entity
 @Table(name = "menu_item")
