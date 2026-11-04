@@ -7,9 +7,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -33,6 +35,7 @@ import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
@@ -87,6 +90,9 @@ public class SiteTemplateService {
     SiteLaunch siteLaunch;
 
     @Inject
+    CountryService countryService;
+
+    @Inject
     CurrentTemplate currentTemplate;
 
     /** What came of it: the pages, and those that stay offline until their {@code [[…]]} are filled in. */
@@ -128,12 +134,14 @@ public class SiteTemplateService {
         final Map<String, String> typed = this.basics(basics);
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
-        // nothing goes online yet: first the legal notice and the privacy policy (SiteLaunch)
+        // nothing goes online yet: first the pages the law of the country asks for, e.g. legal notice and privacy policy (SiteLaunch)
         final List<UUID> legal = new ArrayList<>();
+        final Set<String> legalSlugs = new HashSet<>();
+        final Uni<Void> country = this.countryService.current().invoke(found -> legalSlugs.addAll(CountryService.legalSlugs(found))).replaceWithVoid();
         final Uni<Void> created = this.inOrder(template.path(TemplateJson.PAGES), page -> this.page(page, ids, from, language, typed)
                 .invoke(saved -> {
                     pages.put(page.path(TemplateJson.KEY).asText(), saved.id());
-                    if (page.path(TemplateJson.LEGAL).asBoolean(false)) {
+                    if (page.path(TemplateJson.LEGAL).asBoolean(false) && legalSlugs.contains(page.path(TemplateJson.SLUG).asText())) {
                         legal.add(saved.id());
                     }
                     if (!this.complete(saved, language)) {
@@ -144,6 +152,7 @@ public class SiteTemplateService {
         final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, site.languages(),
                 this.easyLanguages(template, site, language), null);
         return this.siteSettingsService.saveSite(settings)
+                .chain(() -> country)
                 .chain(() -> media)
                 .chain(() -> forms)
                 .chain(() -> created)

@@ -53,3 +53,8 @@ export function languageName(code) {
         return code;
     }
 }
+
+/** A text given per language ({ de: …, en: … }) in the language of the admin — else German, else the first there is. */
+export function inAdminLanguage(texts) {
+    return texts?.[document.documentElement.lang] ?? texts?.de ?? Object.values(texts ?? {})[0] ?? '';
+}

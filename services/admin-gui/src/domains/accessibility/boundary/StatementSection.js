@@ -3,21 +3,23 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { inAdminLanguage } from '../../../shared/utils/views.js';
 import { loadSite } from '../../pages/control/PageControl.js';
+import { loadCountry } from '../../settings/control/SettingsControl.js';
 import { loadStatement, saveStatement, statementDue } from '../control/AccessibilityControl.js';
 
-const JURISDICTIONS = ['FEDERAL', 'BERLIN', 'VOLUNTARY'];
 const STATUSES = ['FULL', 'PARTIAL', 'NONE'];
 const BARRIER_FIELDS = [['title', 120], ['description', 1000], ['measure', 500], ['schedule', 200], ['alternative', 500]];
 
 /**
- * The accessibility statement (admins): what CaYu cannot know — for whom, who is responsible, how accessible, further
- * barriers. Saving makes the page as a draft; the person responsible checks and publishes it.
+ * The accessibility statement (admins): what CaYu cannot know — for whom (the laws of the website's country, see
+ * Settings → Country), who is responsible, how accessible, further barriers. Saving makes the page as a draft; the
+ * person responsible checks and publishes it.
  */
 class StatementSection extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, form: null, automatic: [], saving: false, written: null, error: null };
+        this.state = { loading: true, form: null, automatic: [], laws: [], saving: false, written: null, error: null };
     }
 
     connectedCallback() {
@@ -27,10 +29,13 @@ class StatementSection extends BaseElement {
 
     async _load() {
         try {
-            const [{ statement, automatic }, site] = await Promise.all([loadStatement(), loadSite()]);
-            const form = statement ?? { jurisdiction: 'VOLUNTARY', organisation: site.name, status: 'PARTIAL', contactName: '',
+            const [{ statement, automatic }, site, country] = await Promise.all([loadStatement(), loadSite(), loadCountry()]);
+            const laws = country.jurisdictions;
+            // without a statement yet: the law that asks for none (e.g. a practice, a club), else the first
+            const voluntary = laws.find(law => !law.required) ?? laws[0];
+            const form = statement ?? { jurisdiction: voluntary.key, organisation: site.name, status: 'PARTIAL', contactName: '',
                 phone: '', email: '', school: false, barriers: [] };
-            this._set({ loading: false, form: { ...form, barriers: [...(form.barriers ?? [])] }, automatic });
+            this._set({ loading: false, form: { ...form, barriers: [...(form.barriers ?? [])] }, automatic, laws });
         } catch {
             this._set({ loading: false, error: get('errors.load') });
         }
@@ -71,8 +76,9 @@ class StatementSection extends BaseElement {
                 ${form.reviewed ? html`<p>${get('accessibility.statement.dates', { created: this._date(form.created), reviewed: this._date(form.reviewed) })}</p>` : ''}
                 ${statementDue(form.reviewed) ? html`<p class="pf-banner pf-banner--warning" role="status">${get('accessibility.statement.due')}</p>` : ''}
                 <form class="cayu-statement" @submit="${(event) => this._save(event)}" novalidate>
-                    ${this._choices('jurisdiction', JURISDICTIONS, 'jurisdictions')}
-                    ${form.jurisdiction === 'BERLIN' ? html`
+                    ${this._choices('jurisdiction', this.state.laws.map(law => law.key),
+                        (key) => inAdminLanguage(this.state.laws.find(law => law.key === key).name))}
+                    ${this._hasSchoolExemption() ? html`
                         <label class="pf-checkbox">
                             <input class="pf-checkbox__input" type="checkbox" .checked="${form.school}"
                                 @change="${(event) => this._change('school', event.target.checked)}">
@@ -80,12 +86,12 @@ class StatementSection extends BaseElement {
                             <span class="pf-checkbox__label">${get('accessibility.statement.school')}</span>
                         </label>` : ''}
                     ${this._input('organisation', 200, 'organisation', get('accessibility.statement.organisationHint'))}
-                    ${this._choices('status', STATUSES, 'statuses', get('accessibility.statement.statusHint'))}
+                    ${this._choices('status', STATUSES, (value) => get(`accessibility.statement.statuses.${value}`), get('accessibility.statement.statusHint'))}
                     <fieldset class="cayu-statement__group">
                         <legend class="pf-field__label">${get('accessibility.statement.contactName')}</legend>
                         <p class="pf-hint" id="cayu-statement-contact-hint">${get('accessibility.statement.contactHint')}</p>
                         ${this._input('contactName', 200, 'contactName')}
-                        ${this._input('phone', 40, 'phone', null, 'tel')}
+                        ${this._input('phone', 30, 'phone', null, 'tel')}
                         ${this._input('email', 254, 'email', null, 'email')}
                     </fieldset>
                     ${this._automatic()}
@@ -102,7 +108,13 @@ class StatementSection extends BaseElement {
             </section>`;
     }
 
-    _choices(name, values, texts, hint = null) {
+    /** Whether the chosen law makes an exception for schools (Berlin) — then the statement asks whether this is one. */
+    _hasSchoolExemption() {
+        const law = this.state.laws.find(candidate => candidate.key === this.state.form.jurisdiction);
+        return Object.keys(law?.schoolExemption ?? {}).length > 0;
+    }
+
+    _choices(name, values, label, hint = null) {
         const { form, automatic } = this.state;
         const known = automatic.length + form.barriers.length > 0;
         const hintId = hint ? `cayu-statement-${name}-hint` : null;
@@ -117,7 +129,7 @@ class StatementSection extends BaseElement {
                             <label class="pf-chip ${form[name] === value ? 'pf-chip--selected' : ''} ${blocked ? 'cayu-statement__blocked' : ''}">
                                 <input class="pf-visually-hidden" type="radio" name="cayu-statement-${name}" .value="${value}"
                                     .checked="${form[name] === value}" ?disabled="${blocked}" @change="${() => this._change(name, value)}">
-                                ${get(`accessibility.statement.${texts}.${value}`)}
+                                ${label(value)}
                             </label>`;
                     })}
                 </div>

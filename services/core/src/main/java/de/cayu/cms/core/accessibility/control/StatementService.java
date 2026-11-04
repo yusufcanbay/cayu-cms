@@ -30,7 +30,6 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.accessibility.boundary.BarrierDto;
 import de.cayu.cms.core.accessibility.boundary.PageHintsDto;
 import de.cayu.cms.core.accessibility.boundary.StatementDto;
-import de.cayu.cms.core.accessibility.boundary.StatementDto.Jurisdiction;
 import de.cayu.cms.core.accessibility.boundary.StatementDto.Status;
 import de.cayu.cms.core.accessibility.boundary.StatementStateDto;
 import de.cayu.cms.core.common.ApiErrors;
@@ -43,6 +42,8 @@ import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.boundary.CountryDto;
+import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.control.FormJson;
@@ -100,6 +101,8 @@ public class StatementService {
     private static final String FIELD_EMAIL = "email";
     /** The text of the page title (and of the easy view's title). */
     private static final String TITLE = "title";
+    /** The law the statement follows, in the saved answers. */
+    private static final String JURISDICTION = "jurisdiction";
     /** A date as people of the statement's language write it ("4. November 2026"). */
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(GERMAN));
 
@@ -126,6 +129,9 @@ public class StatementService {
 
     @Inject
     SignLanguageService signLanguageService;
+
+    @Inject
+    CountryService countryService;
 
     @Inject
     ObjectMapper objectMapper;
@@ -171,11 +177,18 @@ public class StatementService {
             if (!site.languages().contains(GERMAN)) {
                 return Uni.createFrom().failure(ApiErrors.badRequest("statement.germanOnly"));
             }
-            return this.stored().flatMap(stored -> this.writtenWith(given, barriers, site, stored));
+            final Uni<CountryDto> country = this.countryService.current();
+            return country.flatMap(found -> {
+                final CountryDto.Jurisdiction law = found.jurisdiction(given.jurisdiction());
+                if (law == null) {
+                    return Uni.createFrom().failure(ApiErrors.badRequest("statement.unknownJurisdiction"));
+                }
+                return this.stored().flatMap(stored -> this.writtenWith(given, law, barriers, site, stored));
+            });
         });
     }
 
-    private Uni<UUID> writtenWith(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site,
+    private Uni<UUID> writtenWith(final StatementDto given, final CountryDto.Jurisdiction law, final List<BarrierDto> barriers, final SiteLanguages site,
                                   final JsonNode stored) {
         final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
         final Saved before = this.saved(stored, today);
@@ -186,7 +199,7 @@ public class StatementService {
             final String slug = page == null ? this.texts.text("slug") : page.translations().get(GERMAN).slug();
             final SitePaths paths = new SitePaths(site.defaultLanguage(), view -> SiteTexts.messages(view).easyLanguagePath());
             final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
-            final Content content = new Content(given, barriers, created, today, form, easy, easyPath, sign);
+            final Content content = new Content(given, law, barriers, created, today, form, easy, easyPath, sign);
             final ObjectNode blocks = this.content(content);
             final Uni<UUID> saved = this.savedPage(page, slug, blocks, easy);
             return saved.call(this::inFooter).call(id -> this.remember(given, created, today, id, form));
@@ -208,7 +221,7 @@ public class StatementService {
     }
 
     /** What the page is made of — the person's answers and what CaYu found. */
-    private record Content(StatementDto given, List<BarrierDto> barriers, LocalDate created, LocalDate reviewed, UUID formId,
+    private record Content(StatementDto given, CountryDto.Jurisdiction law, List<BarrierDto> barriers, LocalDate created, LocalDate reviewed, UUID formId,
                            boolean easy, String easyPath, UUID signPageId) {
     }
 
@@ -248,9 +261,11 @@ public class StatementService {
         if (!easyLink.isEmpty() || !signLink.isEmpty()) {
             blocks.add(this.text("other-forms", easyLink + signLink, normal));
         }
-        final String scopeHeading = given.jurisdiction() == Jurisdiction.VOLUNTARY ? "headings/scopeVoluntary" : "headings/scope";
+        final CountryDto.Jurisdiction jurisdiction = content.law();
+        final String scopeHeading = jurisdiction.required() ? "headings/scope" : "headings/scopeVoluntary";
         blocks.add(this.heading("scope-h", this.texts.text(scopeHeading), 2, normal));
-        final String law = this.texts.text("law/" + this.key(given.jurisdiction()), Map.of("organisation", given.organisation()), Map.of());
+        final String lawText = CountryDto.textIn(jurisdiction.law(), GERMAN);
+        final String law = StatementTexts.fill(lawText, Map.of("organisation", given.organisation()), Map.of());
         final String scope = this.texts.text(SCOPE, Map.of("address", this.siteConfig.baseUrl().strip()), Map.of());
         blocks.add(this.text(SCOPE, law + scope, normal));
         blocks.add(this.heading("created-h", this.texts.text("headings/created"), 2, normal));
@@ -265,16 +280,18 @@ public class StatementService {
             blocks.add(this.heading(BARRIER + index + "-h", barrier.title(), 3, normal));
             blocks.add(this.text(BARRIER + index, this.barrierText(barrier), normal));
         }
-        if (given.jurisdiction() == Jurisdiction.BERLIN && given.school()) {
+        final String schoolExemption = CountryDto.textIn(jurisdiction.schoolExemption(), GERMAN);
+        if (given.school() && schoolExemption != null) {
             blocks.add(this.heading("exempt-h", this.texts.text("headings/exempt"), 2, normal));
-            blocks.add(this.text("exempt", this.texts.text("exemptSchool"), normal));
+            blocks.add(this.text("exempt", schoolExemption, normal));
         }
         blocks.add(this.heading("feedback-h", this.texts.text("headings/feedback"), 2, normal));
         blocks.add(this.text(FEEDBACK, this.texts.text(FEEDBACK, this.contact(given), Map.of()), normal));
-        if (given.jurisdiction() != Jurisdiction.VOLUNTARY) {
-            final String heading = given.jurisdiction() == Jurisdiction.BERLIN ? "headings/enforcementBerlin" : "headings/enforcement";
-            blocks.add(this.heading("enforcement-h", this.texts.text(heading), 2, normal));
-            blocks.add(this.text("enforcement", this.texts.text("enforcement/" + this.key(given.jurisdiction())), normal));
+        final String enforcement = CountryDto.textIn(jurisdiction.enforcement(), GERMAN);
+        if (jurisdiction.required() && enforcement != null) {
+            final String heading = CountryDto.textIn(jurisdiction.enforcementHeading(), GERMAN);
+            blocks.add(this.heading("enforcement-h", heading != null ? heading : this.texts.text("headings/enforcement"), 2, normal));
+            blocks.add(this.text("enforcement", enforcement, normal));
         }
         if (content.easy()) {
             blocks.addAll(this.easyBlocks(content));
@@ -303,7 +320,7 @@ public class StatementService {
             blocks.add(this.text("easy-barriers", this.texts.text("easy/barriers", Map.of(), Map.of("titles", titles)), easy));
         }
         blocks.add(this.text("easy-feedback", this.texts.text("easy/feedback", this.contact(content.given()), Map.of()), easy));
-        if (content.given().jurisdiction() != Jurisdiction.VOLUNTARY) {
+        if (content.law().required() && !content.law().enforcement().isEmpty()) {
             blocks.add(this.text("easy-enforcement", this.texts.text("easy/enforcement"), easy));
         }
         return blocks;
@@ -446,6 +463,8 @@ public class StatementService {
         try {
             final ObjectNode copy = stored.deepCopy();
             copy.remove(SAVED_FORM_ID);
+            // saved before the laws came from the country: "FEDERAL" is now "federal"
+            copy.put(JURISDICTION, copy.path(JURISDICTION).asText().toLowerCase(Locale.ROOT));
             return this.objectMapper.treeToValue(copy, StatementDto.class);
         } catch (final JsonProcessingException exception) {
             Log.warnf("saved accessibility statement not readable: %s", exception.getMessage());

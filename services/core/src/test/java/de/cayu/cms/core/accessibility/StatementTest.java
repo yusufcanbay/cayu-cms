@@ -69,7 +69,7 @@ class StatementTest {
         // the barriers the check finds are there before anything is saved
         given().when().get(STATEMENT).then().statusCode(200).body("automatic.title", hasItem("Links ohne Aussage"));
 
-        final Map<String, Object> statement = this.statement("BERLIN", "PARTIAL");
+        final Map<String, Object> statement = this.statement("berlin", "PARTIAL");
         statement.put("school", true);
         statement.put("barriers", List.of(Map.of("title", "Alte Elternbriefe als PDF", "description", "Die Briefe vor 2024 sind eingescannt.",
                 "measure", "Wir stellen sie als Text auf die Seite.", "schedule", "Bis Ende 2026", "alternative", "Auf Anfrage per E-Mail")));
@@ -104,10 +104,10 @@ class StatementTest {
         assertThat(reporting).containsExactly(formId);
 
         // brought up to date: the same page and form, the first date stays
-        statement.put("jurisdiction", "FEDERAL");
+        statement.put("jurisdiction", "federal");
         statement.put("email", "neu@schule.example");
         given().contentType(ContentType.JSON).body(statement).when().put(STATEMENT).then().statusCode(200)
-                .body("statement.pageId", is(pageId)).body("statement.created", is(today)).body("statement.jurisdiction", is("FEDERAL"));
+                .body("statement.pageId", is(pageId)).body("statement.created", is(today)).body("statement.jurisdiction", is("federal"));
         final String federal = given().when().get("/api/admin/pages/" + pageId).then().extract().path("content").toString();
         assertThat(federal).contains("Behindertengleichstellungsgesetz", "Mauerstraße 53").doesNotContain("BIKTG Bln");
         given().when().get("/api/admin/forms/" + formId).then().body("recipientEmail", is("neu@schule.example"));
@@ -123,10 +123,10 @@ class StatementTest {
     @Test
     void fullyAccessibleOnlyWithoutBarriersAndVoluntaryWithoutComplaintsBody() {
         this.pageWithBarrier();
-        given().contentType(ContentType.JSON).body(this.statement("VOLUNTARY", "FULL")).when().put(STATEMENT)
+        given().contentType(ContentType.JSON).body(this.statement("voluntary", "FULL")).when().put(STATEMENT)
                 .then().statusCode(400).body("code", is("statement.fullWithBarriers"));
 
-        final Map<String, Object> voluntary = this.statement("VOLUNTARY", "PARTIAL");
+        final Map<String, Object> voluntary = this.statement("voluntary", "PARTIAL");
         voluntary.put("email", null);
         voluntary.put("phone", null);
         final String pageId = given().contentType(ContentType.JSON).body(voluntary).when().put(STATEMENT).then().statusCode(200)
@@ -138,11 +138,17 @@ class StatementTest {
     }
 
     @Test
+    void aLawTheCountryDoesNotKnowIsRefused() {
+        given().contentType(ContentType.JSON).body(this.statement("bayern", "PARTIAL")).when().put(STATEMENT).then().statusCode(400)
+                .body("code", is("statement.unknownJurisdiction"));
+    }
+
+    @Test
     @TestSecurity(user = "test-editor", roles = "EDITOR")
     void onlyAdminsWriteTheStatement() {
         given().when().get(STATEMENT).then().statusCode(403);
         given().when().delete(STATEMENT).then().statusCode(403);
-        given().contentType(ContentType.JSON).body(this.statement("FEDERAL", "PARTIAL")).when().put(STATEMENT).then().statusCode(403);
+        given().contentType(ContentType.JSON).body(this.statement("federal", "PARTIAL")).when().put(STATEMENT).then().statusCode(403);
     }
 
     private Map<String, Object> statement(final String jurisdiction, final String status) {

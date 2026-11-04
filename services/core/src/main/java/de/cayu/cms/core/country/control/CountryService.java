@@ -3,6 +3,11 @@ package de.cayu.cms.core.country.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,6 +22,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
+import de.cayu.cms.core.component.control.RichTextSanitizer;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -84,7 +90,8 @@ public class CountryService {
     }
 
     @WithTransaction
-    Uni<CountryDto> store(final CountryDto country) {
+    Uni<CountryDto> store(final CountryDto given) {
+        final CountryDto country = sanitized(given);
         final JsonNode value = this.objectMapper.valueToTree(country);
         final Uni<SiteSetting> existing = this.siteSettingRepository.findById(KEY);
         return existing.flatMap(found -> {
@@ -94,5 +101,25 @@ public class CountryService {
             final Uni<SiteSetting> saved = found != null ? Uni.createFrom().item(setting) : this.siteSettingRepository.persist(setting);
             return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY));
         }).invoke(_ -> Log.infof("country of the website saved: %s", country.code())).map(this::toCountry);
+    }
+
+    /** The texts of the laws as every formatted text: only what RichTextSanitizer lets through — no script, also from a file. */
+    private static CountryDto sanitized(final CountryDto country) {
+        final List<CountryDto.Jurisdiction> laws = country.jurisdictions().stream().map(law -> new CountryDto.Jurisdiction(law.key(), law.name(),
+                law.required(), sanitized(law.law()), law.enforcementHeading(), sanitized(law.enforcement()), sanitized(law.schoolExemption()))).toList();
+        return new CountryDto(country.code(), country.name(), country.phone(), country.addressOrder(), country.signLanguage(), country.legalPages(), laws);
+    }
+
+    private static Map<String, String> sanitized(final Map<String, String> texts) {
+        final Map<String, String> clean = new LinkedHashMap<>();
+        texts.forEach((language, text) -> clean.put(language, RichTextSanitizer.sanitize(text)));
+        return clean;
+    }
+
+    /** The addresses of the pages the law of the country asks for, in every language ("impressum", "legal-notice" …). */
+    public static Set<String> legalSlugs(final CountryDto country) {
+        final Set<String> slugs = new LinkedHashSet<>();
+        country.legalPages().forEach(page -> slugs.addAll(page.slug().values()));
+        return slugs;
     }
 }

@@ -26,6 +26,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.country.TestCountries;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.sitetemplate.control.TemplateFormat;
@@ -200,6 +201,22 @@ class SiteTemplateTest {
         pages.forEach(id -> given().when().delete("/api/admin/pages/" + id).then().statusCode(204));
         final List<String> forms = given().when().get("/api/admin/forms").then().extract().path("id");
         forms.forEach(id -> given().when().delete("/api/admin/forms/" + id).then().statusCode(204));
+    }
+
+    @Test
+    void aCountryWithoutLegalPagesDoesNotWaitForThem() {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        given().contentType(ContentType.JSON).body(TestCountries.usa()).when().put("/api/admin/settings/country").then().statusCode(200);
+        try {
+            final Map<String, String> basics = Map.of("name", "Springfield Clinic", "street", "1 Main St", "postalCode", "62701",
+                    "city", "Springfield, IL", "phone", "555.123.4567", "email", "clinic@example.org");
+            given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+            // the template has its legal notice and privacy policy — the law of this country asks for neither
+            given().when().get("/api/admin/site-templates/launch").then().statusCode(200).body("pending", is(false));
+        } finally {
+            given().when().put("/api/admin/settings/country/built-in/DE").then().statusCode(200);
+        }
     }
 
     @Test

@@ -79,6 +79,14 @@ public final class CountryFormat {
         if (!COUNTRIES.contains(country.code())) {
             throw ApiErrors.badRequest(INVALID, Map.of(FIELD, "code"));
         }
+        final long laws = country.jurisdictions().stream().map(CountryDto.Jurisdiction::key).distinct().count();
+        if (laws != country.jurisdictions().size()) {
+            throw ApiErrors.badRequest(INVALID, Map.of(FIELD, "jurisdictions"));
+        }
+        final long pages = country.legalPages().stream().map(CountryDto.LegalPage::key).distinct().count();
+        if (pages != country.legalPages().size()) {
+            throw ApiErrors.badRequest(INVALID, Map.of(FIELD, "legalPages"));
+        }
     }
 
     private static CountryDto convert(final ObjectNode values) {

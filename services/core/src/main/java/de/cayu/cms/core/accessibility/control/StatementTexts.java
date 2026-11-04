@@ -38,7 +38,12 @@ final class StatementTexts {
 
     /** The text with its values; plain values are escaped, those in {@code html} go in as they are. */
     String text(final String path, final Map<String, String> plain, final Map<String, String> html) {
-        final Matcher value = VALUE.matcher(this.text(path));
+        return fill(this.text(path), plain, html);
+    }
+
+    /** Any text with its values (a text of the country's law too); plain values are escaped, those in {@code html} not. */
+    static String fill(final String text, final Map<String, String> plain, final Map<String, String> html) {
+        final Matcher value = VALUE.matcher(text);
         final StringBuilder result = new StringBuilder();
         while (value.find()) {
             final String name = value.group(1);

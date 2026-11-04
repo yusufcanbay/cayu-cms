@@ -1,6 +1,6 @@
 /*
  * The country of the website (settings): filled in in the form, a broken file refused in words, a country that comes
- * with CaYu taken again. The country before the test is kept and put back at the end — also when a step fails.
+ * with CaYu taken again; a law added there is offered for the accessibility statement. The country before the test is kept and put back at the end — also when a step fails.
  */
 import { test, expect } from '@playwright/test';
 
@@ -41,6 +41,36 @@ test('countryIsFilledInCheckedAndTakenBack', async ({ page, request }) => {
         await section.getByRole('button', { name: 'Übernehmen' }).click();
         await expect(section.getByText(/übernommen/)).toBeVisible();
         await expect(section.getByLabel('Ländervorwahl')).toHaveValue('+49');
+    } finally {
+        await request.put(COUNTRY, { data: before });
+    }
+});
+
+test('aLawAddedToTheCountryIsOfferedForTheStatement', async ({ page, request }) => {
+    const before = await (await request.get(COUNTRY)).json();
+    try {
+        await page.goto('/admin/settings');
+        const section = page.getByRole('region', { name: 'Land' });
+        await section.getByRole('button', { name: 'Rechtsgrundlage hinzufügen' }).click();
+        const entries = section.locator('.cayu-country-settings__entry');
+        const added = entries.last();
+        await added.getByLabel('Kurzname', { exact: true }).fill('bayern');
+        await added.getByLabel('Name in der Auswahl (Deutsch)').fill('E2E Öffentliche Stelle in Bayern');
+        await added.getByLabel('Verlangt die Erklärung').check();
+        await added.getByLabel('Text zum Gesetz (Deutsch)').fill('<p>{organisation}</p><p>Nach dem Bayerischen Behindertengleichstellungsgesetz.</p>');
+        await added.getByLabel('Beschwerdestelle (Deutsch)').fill('<p>Durchsetzungs- und Überwachungsstelle Bayern</p>');
+        await section.getByRole('button', { name: 'Speichern' }).click();
+        await expect(section.getByText(/^Gespeichert:/)).toBeVisible();
+        const saved = await (await request.get(COUNTRY)).json();
+        expect(saved.jurisdictions.map(law => law.key)).toEqual(['federal', 'berlin', 'voluntary', 'bayern']);
+
+        // the statement offers it — no code changed
+        await page.goto('/admin/accessibility');
+        const statement = page.getByRole('region', { name: 'Erklärung zur Barrierefreiheit' });
+        await expect(statement.getByText('E2E Öffentliche Stelle in Bayern')).toBeVisible();
+        // only Berlin exempts schools: the question is not asked for Bavaria
+        await statement.getByText('E2E Öffentliche Stelle in Bayern').click();
+        await expect(statement.getByText('Schule, Kita oder Krippe')).toHaveCount(0);
     } finally {
         await request.put(COUNTRY, { data: before });
     }
