@@ -33,7 +33,7 @@ test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
 
 test('hoveredActiveNavigationAndSelectedChipKeepTheirContrast', async ({ page }) => {
     await page.goto('/admin/pages');
-    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Seiten' }).hover();
+    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Seiten', exact: true }).hover();
     const found = { navigation: await checked(page) };
     await page.getByRole('link', { name: 'Willkommen', exact: true }).click();
     await page.getByRole('group', { name: 'Sprache der Seite' }).getByRole('button', { pressed: true }).hover();
