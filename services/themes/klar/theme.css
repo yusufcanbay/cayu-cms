@@ -238,6 +238,18 @@ summary:focus-visible {
     outline-offset: -3px;
 }
 
+/* a tab with pages below: a small arrow after its name — a click shows its pages as the tabs */
+.cayu-subnav__more {
+    width: 1.1em;
+    height: 1.1em;
+    margin-inline-start: var(--pf-space-1);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 /* the way to this page through the menu (from the second level on) */
 .cayu-breadcrumbs {
     padding-block: var(--pf-space-3);

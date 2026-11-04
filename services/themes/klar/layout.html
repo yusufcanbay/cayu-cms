@@ -162,7 +162,8 @@
       <ul class="cayu-subnav__list">
         <li><a class="cayu-subnav__link" href="{section.href}"{#if section.href == currentPath} aria-current="page"{/if}{edit.menuLink(section.pageId)}>{site:overview}</a></li>
 {#for child in section.children}
-        <li><a class="cayu-subnav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
+{! a tab with pages below: a small arrow for the eye, "(with sub pages)" for screen readers — its pages become the tabs !}
+        <li><a class="cayu-subnav__link{#if child.children} cayu-subnav__link--parent{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}{#if child.children}<svg class="cayu-subnav__more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg><span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a></li>
 {/for}
       </ul>
     </div>

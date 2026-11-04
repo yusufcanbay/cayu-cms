@@ -522,7 +522,10 @@ test('aThirdLevelIsMadeInTheMenuSettingsAndItsPagesBecomeTheTabsWithTheWayAbove'
         await expect(way.getByRole('link')).toHaveText(['Startseite', 'Leistungen', 'Impfungen', 'Hausbesuche']);
         expect(await violations(page)).toEqual([]);
         await way.getByRole('link', { name: 'Leistungen' }).click();
-        await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' }).getByRole('link', { name: 'Impfungen' })).toBeVisible();
+        // the tab of "Impfungen" says it has pages below — for screen readers in words
+        await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' })
+            .getByRole('link', { name: 'Impfungen (mit Unterseiten)', exact: true })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
     } finally {
         await saveMenu('MAIN', before);
     }

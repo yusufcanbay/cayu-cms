@@ -271,7 +271,10 @@ class MenuAdminResourceTest {
             // a main entry's page needs no way — the menu says it all
             final String main = this.read("menu-rathaus");
             assertThat(main).doesNotContain("cayu-breadcrumbs").contains("aria-label=\"Untermenü Rathaus\"")
-                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-buergerservice/\">Bürgerservice</a>");
+                    // a tab with pages below says so: an arrow for the eye, words for screen readers
+                    .contains("<a class=\"cayu-subnav__link cayu-subnav__link--parent\" href=\"/menu-buergerservice/\">Bürgerservice"
+                            + "<svg class=\"cayu-subnav__more\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6l-6 6\"/></svg>"
+                            + "<span class=\"cayu-visually-hidden\"> (mit Unterseiten)</span></a>");
         } finally {
             given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
             for (final String id : List.of(town, service, passport, moving)) {
