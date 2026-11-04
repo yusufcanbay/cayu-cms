@@ -89,12 +89,15 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
   - Hoster/Anbieter müssen Änderungen zurückgeben; schützt vor „Cloud-Abgreifen“
   - Nutzer und Website-Inhalte sind nicht betroffen
   - Wechsel zu Apache-2.0 später möglich, solange Yusuf alleiniger Urheber ist (Rückweg nicht möglich)
-  - Daher vor externen Beiträgen: CLA einführen (hält Wechsel/Dual-Licensing offen)
+  - Beiträge von außen: **DCO** statt CLA (entschieden 2026-11-04, siehe `CONTRIBUTING.md`) — jeder Commit trägt
+    `Signed-off-by:`. CaYu soll helfen, nicht Geld verdienen; die AGPL passt dazu dauerhaft. Folge: ein späterer
+    Wechsel der Lizenz braucht die Zustimmung aller Beitragenden
 - Mögliches Geschäftsmodell später: gehostete Variante, Einrichtung/Umzug als Dienstleistung, Support
 
 ## 8. Offene Entscheidungen
 
 - [x] Lizenz → AGPL-3.0
+- [x] Beiträge → DCO statt CLA (2026-11-04)
 - [ ] Name/Marke auf Verfügbarkeit prüfen (GitHub, DPMA/EUIPO, Domain)
 - [x] Datenbank → PostgreSQL (wie Praxisflow; Hibernate Reactive kann kein H2/SQLite produktiv, läuft als Container in Docker Compose mit)
 - [x] Login → Passkeys direkt in Quarkus, kein Keycloak

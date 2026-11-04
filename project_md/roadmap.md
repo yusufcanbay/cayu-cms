@@ -135,7 +135,7 @@ Stand: 2026-10-24
 - [ ] **Update-Strategie umsetzen** (vor v0.1, Yusuf 02.11.2026: „sonst gibt alles keinen Sinn“) — siehe
       `update-strategie.md`: Formatversion für Seiteninhalte, sicherer Update-Ablauf (Sicherung → neues Image →
       Gesundheitsprüfung → automatischer Rückweg), fertige Images statt Bauen auf dem Server, Update-Test im Test-Lauf
-- [ ] README, Installationsanleitung, CLA, öffentliches Repo
+- [ ] README, Installationsanleitung, öffentliches Repo (`CONTRIBUTING.md` mit DCO liegt schon bereit)
 - [ ] v0.1 veröffentlichen
 
 ## Später

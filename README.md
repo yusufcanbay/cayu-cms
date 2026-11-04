@@ -12,6 +12,10 @@ Installation mit einem Befehl.
 ./gradlew test
 ```
 
+## Mitmachen
+
+Beiträge sind willkommen — mit `git commit -s` (DCO), siehe [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Lizenz
 
 [AGPL-3.0](LICENSE)
