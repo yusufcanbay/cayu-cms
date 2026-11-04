@@ -2202,6 +2202,12 @@ cayu-sidebar {
     border-top: var(--pf-border);
 }
 
+/* how dates and times look in each language of the website — an example, nothing to choose */
+.cayu-country-settings__dates {
+    margin: 0;
+    padding-inline-start: var(--pf-space-5);
+}
+
 /* the test mail: below the saved settings, set apart */
 .cayu-mail-settings__test {
     display: flex;

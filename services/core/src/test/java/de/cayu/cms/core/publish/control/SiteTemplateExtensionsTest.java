@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SiteTemplateExtensionsTest {
 
-    private static final SiteModel.SiteCountry GERMANY = new SiteModel.SiteCountry("+49", "0", false);
-    private static final SiteModel.SiteCountry USA = new SiteModel.SiteCountry("+1", "", true);
+    private static final SiteModel.SiteCountry GERMANY = new SiteModel.SiteCountry("DE", "+49", "0", false);
+    private static final SiteModel.SiteCountry USA = new SiteModel.SiteCountry("US", "+1", "", true);
 
     @Test
     void phoneLinksDialTheRightNumberFromAnywhere() {
@@ -22,10 +22,18 @@ class SiteTemplateExtensionsTest {
 
     @Test
     void timesAreWrittenAsInTheLanguageOfTheView() {
-        assertThat(SiteTemplateExtensions.clock("08:30", "de")).isEqualTo("08:30");
-        assertThat(SiteTemplateExtensions.clock("17:00", "en")).matches("5:00\\hPM");
-        assertThat(SiteTemplateExtensions.clock("17:00", "en-GB")).isEqualTo("17:00");
-        assertThat(SiteTemplateExtensions.clock("17:00", "tr")).isEqualTo("17:00");
+        assertThat(SiteTemplateExtensions.clock("08:30", "de-DE")).isEqualTo("08:30");
+        assertThat(SiteTemplateExtensions.clock("17:00", "en-US")).matches("5:00\\hPM");
+        assertThat(SiteTemplateExtensions.clock("17:00", "en-DE")).as("English in Germany").isEqualTo("17:00");
+        assertThat(SiteTemplateExtensions.clock("17:00", "tr-TR")).isEqualTo("17:00");
+    }
+
+    @Test
+    void datesAndTimesFollowTheLanguageInTheCountry() {
+        assertThat(GERMANY.locale("en").toLanguageTag()).isEqualTo("en-DE");
+        assertThat(USA.locale("en").toLanguageTag()).isEqualTo("en-US");
+        assertThat(GERMANY.locale("de").toLanguageTag()).isEqualTo("de-DE");
+        assertThat(USA.locale("en-GB").toLanguageTag()).as("a language that names its region keeps it").isEqualTo("en-GB");
     }
 
     @Test

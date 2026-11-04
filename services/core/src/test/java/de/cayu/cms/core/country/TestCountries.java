@@ -16,7 +16,6 @@ public final class TestCountries {
         country.put("name", Map.of("en", "United States"));
         country.put("phone", Map.of("countryCode", "+1", "trunkPrefix", ""));
         country.put("addressOrder", "CITY_FIRST");
-        country.put("signLanguage", Map.of("abbreviation", "ASL", "name", Map.of("en", "American Sign Language"), "slug", Map.of("en", "sign-language")));
         return country;
     }
 }

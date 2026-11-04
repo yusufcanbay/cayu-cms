@@ -22,8 +22,8 @@ import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
- * The country of the website (site setting {@value #KEY}): what it takes from there — phone links that work from
- * abroad, the order of a postal address, the name of its sign language. Edited in the admin, taken from a built-in
+ * The country of the website (site setting {@value #KEY}): how it shows what depends on it — phone links that work from
+ * abroad, the order of a postal address, dates and times. Edited in the admin, taken from a built-in
  * country or uploaded as a file; without one the first built-in counts.
  */
 @ApplicationScoped

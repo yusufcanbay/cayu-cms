@@ -406,7 +406,7 @@ public class SiteRenderer {
         final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
         return this.layoutInstance(layout, model, page.view(), page.path(), mode)
                 .data(TemplateData.POST_DATE, page.type() == PageType.POST && page.postDate() != null
-                        ? this.dateData(page.postDate(), page.htmlLang()) : null)
+                        ? this.dateData(page.postDate(), model.country().locale(page.htmlLang())) : null)
                 .data(TemplateData.HERO_FIRST, this.startsWithHero(page))
                 .data(TemplateData.TITLE, page.title())
                 .data(TemplateData.LEAD, page.lead())
@@ -623,7 +623,7 @@ public class SiteRenderer {
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
                 this.resolveMedia(schema.get().fields(), data, page.view(), model, usedMedia, mode);
-                final Map<String, Object> values = this.blockValues(type, data, page.htmlLang(), mode);
+                final Map<String, Object> values = this.blockValues(type, data, model.country().locale(page.htmlLang()), mode);
                 final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), MAP),
                         first, false).render();
@@ -638,13 +638,13 @@ public class SiteRenderer {
     }
 
     /** The data of a block for its template; the dates of an events block in order, the past ones left out. */
-    private Map<String, Object> blockValues(final String type, final ObjectNode data, final String htmlLang, final Mode mode) {
+    private Map<String, Object> blockValues(final String type, final ObjectNode data, final Locale locale, final Mode mode) {
         final Map<String, Object> values = this.objectMapper.convertValue(data, MAP);
         if (!EventList.TYPE.equals(type)) {
             return values;
         }
         final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
-        return EventList.upcoming(values, today, htmlLang, mode.edit().isActive());
+        return EventList.upcoming(values, today, locale, mode.edit().isActive());
     }
 
     /**
@@ -662,6 +662,7 @@ public class SiteRenderer {
                 .data(TemplateData.VIEW, view)
                 .data(TemplateData.LANG, htmlLang)
                 .data(TemplateData.COUNTRY, model.country())
+                .data(TemplateData.LOCALE, model.country().locale(htmlLang).toLanguageTag())
                 .data(TemplateData.FIRST, first)
                 .data(TemplateData.POSTS, this.postsFor(model, view, htmlLang, data))
                 .data(TemplateData.BLOG_HREF, this.paths(model).blog(view))
@@ -695,16 +696,16 @@ public class SiteRenderer {
                     entry.put(TemplateData.TITLE, post.title());
                     entry.put(TemplateData.DESCRIPTION, post.description());
                     entry.put(TemplateData.HREF, post.href());
-                    entry.put(TemplateData.DATE, post.date() != null ? this.dateData(post.date(), htmlLang) : null);
+                    entry.put(TemplateData.DATE, post.date() != null ? this.dateData(post.date(), model.country().locale(htmlLang)) : null);
                     return entry;
                 })
                 .toList();
     }
 
-    /** {@code {iso: "2026-10-24", label: "24. Oktober 2026"}} — the label in the page language. */
-    private Map<String, String> dateData(final LocalDate date, final String htmlLang) {
+    /** {@code {iso: "2026-10-24", label: "24. Oktober 2026"}} — the label as written in the page language and the country. */
+    private Map<String, String> dateData(final LocalDate date, final Locale locale) {
         return Map.of(TemplateData.ISO, DateTimeFormatter.ISO_LOCAL_DATE.format(date),
-                TemplateData.LABEL, DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(htmlLang)).format(date));
+                TemplateData.LABEL, DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date));
     }
 
     /**

@@ -835,7 +835,7 @@ test('pageInSignLanguageIsMadeFromTheOverviewAndLinkedInTheHeaderOnceOnline', as
         await expect(link).toHaveAttribute('href', `/${current.translations.de.slug}/`);
         expect(await violations(page)).toEqual([]);
         await link.click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Deutsche Gebärdensprache' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Gebärdensprache' })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Gebärdensprache' })).toHaveAttribute('aria-current', 'page');
     } finally {
         if (made) {

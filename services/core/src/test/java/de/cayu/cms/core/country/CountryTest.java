@@ -32,8 +32,7 @@ class CountryTest {
         given().when().get(COUNTRY).then().statusCode(200)
                 .body("code", is("DE"))
                 .body("phone.countryCode", is("+49"))
-                .body("addressOrder", is("POSTAL_CODE_FIRST"))
-                .body("signLanguage.abbreviation", is("DGS"));
+                .body("addressOrder", is("POSTAL_CODE_FIRST"));
         given().when().put(COUNTRY + "/built-in/XX").then().statusCode(404);
     }
 

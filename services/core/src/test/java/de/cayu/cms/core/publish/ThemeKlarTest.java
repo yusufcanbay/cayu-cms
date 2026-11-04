@@ -148,8 +148,8 @@ class ThemeKlarTest {
         assertThat(german).contains("Termine nach Vereinbarung");
         final String english = this.read("en/klar-hours/index.html");
         assertThat(english).contains("<th scope=\"row\">Monday</th>").contains("Opening hours");
-        // the times as people of the language write them, the stored one for the machine
-        assertThat(english).containsPattern("<time datetime=\"14:00\">2:00\\hPM</time>–<time datetime=\"18:00\">6:00\\hPM</time>");
+        // the times as written in the language in the country of the website (English in Germany: 24 hours), the stored one for the machine
+        assertThat(english).contains("<time datetime=\"14:00\">14:00</time>–<time datetime=\"18:00\">18:00</time>");
     }
 
     @Test

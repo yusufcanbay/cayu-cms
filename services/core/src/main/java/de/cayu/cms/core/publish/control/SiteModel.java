@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import io.quarkus.qute.TemplateData;
@@ -40,10 +41,21 @@ public record SiteModel(
      * ({@code countryCode}, {@code trunkPrefix}, see telHref) and whether the city comes before the postal code.
      */
     @TemplateData
-    public record SiteCountry(String countryCode, String trunkPrefix, boolean cityFirst) {
+    public record SiteCountry(String code, String countryCode, String trunkPrefix, boolean cityFirst) {
 
         public static SiteCountry of(final CountryDto country) {
-            return new SiteCountry(country.phone().countryCode(), country.phone().trunkPrefix(), country.addressOrder() == CountryDto.AddressOrder.CITY_FIRST);
+            return new SiteCountry(country.code(), country.phone().countryCode(), country.phone().trunkPrefix(),
+                    country.addressOrder() == CountryDto.AddressOrder.CITY_FIRST);
+        }
+
+        /**
+         * How dates and times are written: the language of the page in this country — English in Germany is {@code en-DE}
+         * ("4 November 2026", "17:00"), in the USA {@code en-US} ("November 4, 2026", "5:00 PM"). A language that names
+         * its region itself ({@code en-GB}, {@code pt-BR}) keeps it.
+         */
+        public Locale locale(final String language) {
+            final Locale locale = Locale.forLanguageTag(language);
+            return locale.getCountry().isEmpty() ? new Locale.Builder().setLocale(locale).setRegion(this.code).build() : locale;
         }
     }
 

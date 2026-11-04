@@ -74,16 +74,16 @@ public class SiteTemplateExtensions {
     }
 
     /**
-     * A stored time ({@code "08:30"}) as people of the view's language write it: "08:30" in German, "8:30 AM" in
-     * English, "18:00" in British English ({@code en-GB}) — e.g. {@code <time datetime="{entry.from}">{entry.from.clock(lang)}</time>}.
+     * A stored time ({@code "08:30"}) as written in the language of the page and the country ({@code locale}, e.g.
+     * {@code de-DE}, {@code en-US}): "08:30", "8:30 AM", "08:30" in {@code en-DE} — e.g.
+     * {@code <time datetime="{entry.from}">{entry.from.clock(locale)}</time>}.
      * Anything that is no time is shown as it is.
      */
-    static String clock(final Object value, final String lang) {
+    static String clock(final Object value, final String locale) {
         final String text = value instanceof final String string ? string : "";
         try {
             final LocalTime time = LocalTime.parse(text);
-            final Locale locale = Locale.forLanguageTag(lang);
-            return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time);
+            return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.forLanguageTag(locale)).format(time);
         } catch (final DateTimeParseException _) {
             // no time (empty while editing): shown as it is
             return text;

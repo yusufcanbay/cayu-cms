@@ -12,7 +12,8 @@ const ADDRESS_ORDERS = ['POSTAL_CODE_FIRST', 'CITY_FIRST'];
 
 /**
  * <cayu-country-settings>: what the website takes from its country — phone links that work from abroad, the order of
- * a postal address, the name of its sign language. Filled in here (no file needed), taken from a country that comes
+ * a postal address, dates and times as written in the language of a page and this country (shown as an example).
+ * The law, legal pages and the like are up to the people of the website. Filled in here (no file needed), taken from a country that comes
  * with CaYu, or passed on as a file: download to share or to start another country from, upload — checked like the form.
  * Texts per language of the website; those of other languages stay as they are.
  */
@@ -43,7 +44,6 @@ class CountrySettings extends BaseElement {
             ...country,
             name: { ...country.name },
             phone: { ...country.phone },
-            signLanguage: { ...country.signLanguage, name: { ...country.signLanguage.name }, slug: { ...country.signLanguage.slug } },
         };
     }
 
@@ -60,9 +60,7 @@ class CountrySettings extends BaseElement {
     _save(event) {
         event.preventDefault();
         const { form } = this.state;
-        const typed = { ...form, code: form.code.trim().toUpperCase(), name: this._filled(form.name),
-            signLanguage: { ...form.signLanguage, abbreviation: form.signLanguage.abbreviation.trim(),
-                name: this._filled(form.signLanguage.name), slug: this._filled(form.signLanguage.slug) } };
+        const typed = { ...form, code: form.code.trim().toUpperCase(), name: this._filled(form.name) };
         this._run(() => saveCountry(typed), 'settings.country.saved');
     }
 
@@ -125,13 +123,39 @@ class CountrySettings extends BaseElement {
             { ...extra, required: index === 0 }));
     }
 
+    /**
+     * How the website writes a date and a time in each of its languages in this country — an example, nothing to choose:
+     * English in Germany "Wednesday 4 November 2026, 17:00", in the USA "Wednesday, November 4, 2026, 5:00 PM".
+     */
+    _datesPreview() {
+        const code = this.state.form.code.trim().toUpperCase();
+        const example = new Date(2026, 10, 4, 17, 0);
+        const lines = this.state.languages.map(language => {
+            try {
+                // the language with the country, unless the language names its region itself (en-GB)
+                const locale = new Intl.Locale(language).region ? language : `${language}-${code}`;
+                const date = new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(example);
+                const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(example);
+                return html`<li><span lang="${language}">${date}, ${time}</span> (${languageName(language)})</li>`;
+            } catch {
+                // no valid country code yet: no example for it
+                return '';
+            }
+        });
+        return html`
+            <div class="pf-field">
+                <span class="pf-field__label" id="cayu-country-dates">${get('settings.country.dates')}</span>
+                <span class="pf-hint">${get('settings.country.datesHint')}</span>
+                <ul class="cayu-country-settings__dates" aria-labelledby="cayu-country-dates">${lines}</ul>
+            </div>`;
+    }
+
     view() {
         const { loading, form, builtIn, chosen, busy, message, error } = this.state;
         const title = html`<h2 class="pf-section__title" id="cayu-settings-country">${get('settings.country.title')}</h2>`;
         if (loading || !form) {
             return html`<section class="pf-card pf-section" aria-labelledby="cayu-settings-country">${title}${errorBanner(error)}</section>`;
         }
-        const sign = form.signLanguage;
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-settings-country">
                 ${title}
@@ -178,14 +202,7 @@ class CountrySettings extends BaseElement {
                         </select>
                     </div>
 
-                    <fieldset class="cayu-settings__group">
-                        <legend class="pf-field__label">${get('settings.country.signLanguage')}</legend>
-                        ${this._text('cayu-country-sign', get('settings.country.fields.abbreviation'), sign.abbreviation,
-                            (value) => { sign.abbreviation = value; }, { required: true, maxlength: 10, hint: get('settings.country.hints.abbreviation') })}
-                        ${this._perLanguage('cayu-country-sign-name', 'settings.country.fields.signName', sign.name)}
-                        ${this._perLanguage('cayu-country-sign-slug', 'settings.country.fields.signSlug', sign.slug,
-                            { pattern: '[a-z0-9]+(-[a-z0-9]+)*', hint: get('settings.country.hints.signSlug') })}
-                    </fieldset>
+                    ${this._datesPreview()}
 
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>

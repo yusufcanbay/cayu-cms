@@ -145,7 +145,8 @@ class PostsTest {
         final String english = this.read("en/blog/index.html");
         assertThat(english).contains("<h1 class=\"cayu-page-title\">Posts</h1>");
         assertThat(english).contains("<a href=\"/en/blog/pt-index-en/\">Summer break</a>");
-        assertThat(english).contains("February 1, 2080");
+        // English on a website in Germany: written as in en-DE
+        assertThat(english).contains("1 February 2080");
         assertThat(english).doesNotContain("Sommerpause");
         assertThat(this.read("sitemap.xml")).contains("/blog/</loc>").contains("/en/blog/</loc>");
 

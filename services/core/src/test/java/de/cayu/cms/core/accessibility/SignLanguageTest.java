@@ -48,7 +48,7 @@ class SignLanguageTest {
         given().when().get(SIGN).then().statusCode(200).body("pageId", is(pageId));
 
         final JsonPath page = given().when().get("/api/admin/pages/" + pageId).then().statusCode(200)
-                .body("translations.de.title", is("Deutsche Gebärdensprache")).body("translations.de.slug", is("gebaerdensprache"))
+                .body("translations.de.title", is("Gebärdensprache")).body("translations.de.slug", is("gebaerdensprache"))
                 .extract().jsonPath();
         assertThat(page.getList("content.blocks.type", String.class)).containsExactly("text", "text", "video");
         // no video yet (and the note to delete): it cannot go online, so no page links it

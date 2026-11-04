@@ -2,12 +2,13 @@
   "format": "cayu-country",
   "version": 1,
   "code": "DE",
-  "name": { "de": "Deutschland", "en": "Germany" },
-  "phone": { "countryCode": "+49", "trunkPrefix": "0" },
-  "addressOrder": "POSTAL_CODE_FIRST",
-  "signLanguage": {
-    "abbreviation": "DGS",
-    "name": { "de": "Deutsche Gebärdensprache", "en": "German Sign Language" },
-    "slug": { "de": "gebaerdensprache", "en": "german-sign-language" }
-  }
+  "name": {
+    "de": "Deutschland",
+    "en": "Germany"
+  },
+  "phone": {
+    "countryCode": "+49",
+    "trunkPrefix": "0"
+  },
+  "addressOrder": "POSTAL_CODE_FIRST"
 }

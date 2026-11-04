@@ -41,9 +41,9 @@ final class EventList {
     }
 
     /** The block's data with its events in order of time, dated, the past ones left out — unless {@code editing}. */
-    static Map<String, Object> upcoming(final Map<String, Object> data, final LocalDate today, final String htmlLang,
+    /** {@code locale}: the language of the page in the country of the website (SiteModel.SiteCountry.locale). */
+    static Map<String, Object> upcoming(final Map<String, Object> data, final LocalDate today, final Locale locale,
                                         final boolean editing) {
-        final Locale locale = Locale.forLanguageTag(htmlLang);
         final Written written = new Written(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
                 DateTimeFormatter.ofPattern(shortWeekday(locale), locale));
         final List<?> stored = data.get(EVENTS) instanceof final List<?> list ? list : List.of();

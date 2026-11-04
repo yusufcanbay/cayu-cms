@@ -2,19 +2,16 @@
 
 Stand: 04.11.2026. Hintergrund: `project_md/weltweit.md`.
 
-**Entschieden (Yusuf 04.11.):** Bearbeitet wird im **Formular** der Verwaltung (Einstellungen → Land, gespeichert als
-Einstellung `country`) — niemand muss JSON können. Die **Datei** ist nur Transport: mitgebrachte Länder
-(`countries/<code>.json`), Herunterladen zum Weitergeben, Hochladen mit derselben Prüfung wie das Formular.
+**Entschieden (Yusuf 04.11.):** Das Land regelt **nur die Darstellung**: Telefon (Vorwahl, Ziffer vor der Vorwahl —
+Links funktionieren aus dem Ausland), Adresse (PLZ vor/nach Ort) und — ohne Auswahl, aus Sprache + Land — Datum und
+Uhrzeit (Englisch in Deutschland = `en-DE`: „4 November 2026, 17:00“). Recht, Pflicht-Seiten, Gebärdensprache,
+Erklärung zur Barrierefreiheit sind **Sache der Leute** — die Vorlagen machen nur Vorschläge. Ein erster Bau mit
+Rechtsgrundlagen und Pflicht-Seiten im Land (af12aae) wurde dafür zurückgenommen (63ad4aa).
 
-**Schritt 1 gebaut:** Ländercode, Name, Vorwahl + Ziffer vor der Vorwahl (Telefon-Links international: „030 123“ →
-`tel:+4930123`), Adressform (PLZ vor/nach Ort, Kontakt-Box und Fuß), Gebärdensprache (Name und Adresse der Seite).
-`CountryDto`, `CountryFormat` (Format `cayu-country` Version 1), `BuiltInCountries`, `CountryService`,
-`CountryAdminResource`, `CountrySettings.js`, E2E `country.spec.js`.
+Bearbeitet wird im Formular (Einstellungen → Land, gespeichert als Einstellung `country`); die Datei ist nur
+Transport (mitgebracht `countries/de.json`, herunterladen, hochladen mit derselben Prüfung).
 
-**Schritt 2 offen:** Pflicht-Rechtsseiten (`legalPages`) und Rechtsgrundlagen der Erklärung (`jurisdictions`, heute das
-Enum `FEDERAL, BERLIN, VOLUNTARY`) ins Land; Texte zu DGS/BITV in Verwaltung und Vorlagen je Land.
-
-Der Rest unten ist der ursprüngliche Entwurf.
+Der Rest unten ist der ursprüngliche Entwurf — vieles davon ist damit verworfen.
 
 Idee: **Ein Land ist eine Datei.** CaYu bringt `countries/de.json` mit. Wer CaYu in einem anderen Land nutzt, lädt
 eine Länder-Datei als Vorlage herunter, füllt sie aus und lädt sie wieder hoch. CaYu prüft sie, danach steht das Land
