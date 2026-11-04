@@ -24,6 +24,14 @@ public interface SiteMessages {
     @Message
     String overview();
 
+    /** Name of the way to the current page through the menu ("Sie sind hier"). */
+    @Message
+    String breadcrumb();
+
+    /** The first step of that way: the home page. */
+    @Message
+    String home();
+
     @Message
     String footerMenu();
 

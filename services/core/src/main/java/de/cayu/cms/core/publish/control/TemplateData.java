@@ -42,6 +42,8 @@ public final class TemplateData {
     public static final String PORTRAITS = "portraits";
     public static final String STICKY_HEADER = "stickyHeader";
     public static final String MAIN_MENU = "mainMenu";
+    /** The way to the current page through the main menu (MenuLinks, the page last) — only from the second level on. */
+    public static final String BREADCRUMBS = "breadcrumbs";
     public static final String FOOTER_MENU = "footerMenu";
     public static final String FOOTER_COLUMNS = "footerColumns";
     public static final String FOOTER_TEXT = "footerText";

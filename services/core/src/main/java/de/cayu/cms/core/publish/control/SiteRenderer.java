@@ -69,6 +69,7 @@ import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
+import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.CustomPalette;
@@ -486,6 +487,26 @@ public class SiteRenderer {
                 .render();
     }
 
+    /**
+     * The way to the current page through the main menu: "Rathaus › Bürgerservice › Ausweis" — only from the second level
+     * on (on a main entry's page the menu says it all), else empty. The first entry of the menu that is the page counts.
+     */
+    static List<MenuLink> breadcrumbs(final List<MenuLink> menu, final String path) {
+        final List<MenuLink> way = new ArrayList<>();
+        return wayTo(menu, path, way) && way.size() > 1 ? way : List.of();
+    }
+
+    private static boolean wayTo(final List<MenuLink> links, final String path, final List<MenuLink> way) {
+        for (final MenuLink link : links) {
+            way.add(link);
+            if (link.href().equals(path) || wayTo(link.children(), path, way)) {
+                return true;
+            }
+            way.removeLast();
+        }
+        return false;
+    }
+
     private TemplateInstance layoutInstance(final Template layout, final SiteModel model, final String view,
                                             final String currentPath, final Mode mode) {
         final String language = Languages.base(view);
@@ -511,6 +532,7 @@ public class SiteRenderer {
                 .data(TemplateData.HOME_HREF, model.homeHrefs().getOrDefault(view, "/"))
                 .data(TemplateData.CURRENT_PATH, currentPath)
                 .data(TemplateData.MAIN_MENU, model.mainMenus().getOrDefault(view, List.of()))
+                .data(TemplateData.BREADCRUMBS, breadcrumbs(model.mainMenus().getOrDefault(view, List.of()), currentPath))
                 .data(TemplateData.FOOTER_MENU, model.footerMenus().getOrDefault(view, List.of()))
                 .data(TemplateData.FOOTER_COLUMNS, "columns".equals(model.design().footer()))
                 .data(TemplateData.FOOTER_TEXT, model.footerTexts().get(view))

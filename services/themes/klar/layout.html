@@ -50,7 +50,16 @@
    itself shows with a thin line below its label that it has some !}
           <ul class="cayu-nav__children">
 {#for child in link.children}
-            <li><a class="cayu-nav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
+            <li><a class="cayu-nav__link{#if child.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a>
+{#if child.children}
+{! the third level: below its entry, indented !}
+              <ul class="cayu-nav__children cayu-nav__children--deeper">
+{#for grandchild in child.children}
+                <li><a class="cayu-nav__link" href="{grandchild.href}"{#if grandchild.href == currentPath} aria-current="page"{/if}{edit.menuLink(grandchild.pageId)}>{#if grandchild.icon}<span class="cayu-nav__icon">{grandchild.icon.raw}</span>{/if}{grandchild.label}</a></li>
+{/for}
+              </ul>
+{/if}
+            </li>
 {/for}
           </ul>
 {/if}
@@ -65,7 +74,15 @@
 {#if link.children}
             <ul class="cayu-nav__mobile-sub">
 {#for child in link.children}
-              <li><a class="cayu-nav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
+              <li><a class="cayu-nav__link{#if child.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a>
+{#if child.children}
+                <ul class="cayu-nav__mobile-sub">
+{#for grandchild in child.children}
+                  <li><a class="cayu-nav__link" href="{grandchild.href}"{#if grandchild.href == currentPath} aria-current="page"{/if}{edit.menuLink(grandchild.pageId)}>{#if grandchild.icon}<span class="cayu-nav__icon">{grandchild.icon.raw}</span>{/if}{grandchild.label}</a></li>
+{/for}
+                </ul>
+{/if}
+              </li>
 {/for}
             </ul>
 {/if}
@@ -134,13 +151,39 @@
       <ul class="cayu-subnav__list">
         <li><a class="cayu-subnav__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{site:overview}</a></li>
 {#for child in link.children}
-        <li><a class="cayu-subnav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
+        <li><a class="cayu-subnav__link{#if child.leadsTo(currentPath)} cayu-subnav__link--section{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a></li>
+{/for}
+      </ul>
+    </div>
+  </nav>
+{#for child in link.children}
+{#if child.children && child.isOnWayTo(currentPath)}
+{! the third level: a second row of tabs, the entry of the second level itself as "overview" !}
+  <nav class="cayu-subnav cayu-subnav--deeper" aria-label="{site:submenuOf(child.label)}"{edit.menu('MAIN')}>
+    <div class="cayu-container">
+      <ul class="cayu-subnav__list">
+        <li><a class="cayu-subnav__link" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{site:overview}</a></li>
+{#for grandchild in child.children}
+        <li><a class="cayu-subnav__link" href="{grandchild.href}"{#if grandchild.href == currentPath} aria-current="page"{/if}{edit.menuLink(grandchild.pageId)}>{#if grandchild.icon}<span class="cayu-nav__icon">{grandchild.icon.raw}</span>{/if}{grandchild.label}</a></li>
 {/for}
       </ul>
     </div>
   </nav>
 {/if}
 {/for}
+{/if}
+{/for}
+{#if breadcrumbs}
+{! the way to this page through the menu — from the second level on; the last step is the page itself !}
+  <nav class="cayu-container cayu-breadcrumbs" aria-label="{site:breadcrumb}">
+    <ol class="cayu-breadcrumbs__list">
+      <li><a class="cayu-breadcrumbs__link" href="{homeHref}">{site:home}</a></li>
+{#for step in breadcrumbs}
+      <li><a class="cayu-breadcrumbs__link" href="{step.href}"{#if step_isLast} aria-current="page"{/if}>{step.label}</a></li>
+{/for}
+    </ol>
+  </nav>
+{/if}
 {#if notice}
   <div class="cayu-container cayu-page-head cayu-notice">
     <h1 class="cayu-page-title">{notice.title}</h1>

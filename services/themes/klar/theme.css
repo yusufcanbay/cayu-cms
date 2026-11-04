@@ -238,6 +238,49 @@ summary:focus-visible {
     outline-offset: -3px;
 }
 
+/* the tab of the second level the current page is below (third level): underlined thin, the page itself thick */
+.cayu-subnav__link--section {
+    border-bottom-color: var(--md-sys-color-outline);
+    color: var(--md-sys-color-on-surface);
+}
+
+/* the third level: a second row of tabs, a little smaller */
+.cayu-subnav--deeper .cayu-subnav__link {
+    padding: var(--pf-space-2) var(--pf-space-4);
+    font: var(--md-sys-typescale-label-medium);
+}
+
+/* the way to this page through the menu (from the second level on) */
+.cayu-breadcrumbs {
+    padding-block: var(--pf-space-3) 0;
+}
+
+.cayu-breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-1) var(--pf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--md-sys-typescale-body-medium);
+}
+
+/* the separator is only for the eye — screen readers hear a list */
+.cayu-breadcrumbs__list li + li::before {
+    content: "›" / "";
+    margin-inline-end: var(--pf-space-2);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-breadcrumbs__link {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-breadcrumbs__link[aria-current="page"] {
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+}
+
 /* Mobile: hamburger via <details>, works without JavaScript */
 .cayu-nav__mobile {
     display: none;
