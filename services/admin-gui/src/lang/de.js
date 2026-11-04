@@ -1496,7 +1496,8 @@ export default {
             subWithoutMain:     'Ein Unterpunkt braucht einen Hauptpunkt davor (nur im Hauptmenü).',
             buttonOnlyMain:     'Als Knopf geht nur ein Hauptpunkt des Hauptmenüs.',
             unknownIcon:        'Dieses Symbol gibt es nicht.',
-            tooManyItems:       'Höchstens 30 Einträge pro Menü.',
+            tooManyItems:       'Höchstens {{max}} Einträge in diesem Menü.',
+            tooManyMainEntries: 'Höchstens {{max}} Hauptpunkte im Hauptmenü. Unterpunkte können Sie so viele anlegen, wie Sie möchten.',
         },
         versionConflict: 'Jemand anderes hat diese Seite gerade geändert. Bitte neu laden.',
         page: {

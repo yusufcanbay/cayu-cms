@@ -2,6 +2,7 @@ package de.cayu.cms.core.navigation;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +122,44 @@ class MenuAdminResourceTest {
                 .then().statusCode(400).body("code", is("menu.pageNotFound"));
         this.put(List.of(Map.of("labels", Map.of(), "url", "/x/"))).then().statusCode(400);
         given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/menus/SIDEBAR").then().statusCode(404);
+    }
+
+    @Test
+    void mainEntriesAreLimitedSubEntriesAreUpToThePeople() {
+        final List<Object> before = given().when().get(MAIN).then().extract().path("$");
+        try {
+            // 15 main entries with 18 sub entries each: a big menu, still fine
+            final List<Map<String, Object>> big = new ArrayList<>();
+            for (int main = 0; main < 15; main++) {
+                big.add(Map.of("labels", Map.of("de", "Haupt " + main), "url", "/h" + main + "/"));
+                for (int sub = 0; sub < 18; sub++) {
+                    big.add(Map.of("labels", Map.of("de", "Unter " + sub), "url", "/h" + main + "/u" + sub + "/", "sub", true));
+                }
+            }
+            given().contentType(ContentType.JSON).body(big).when().put(MAIN).then().statusCode(200);
+
+            final List<Map<String, Object>> sixteen = new ArrayList<>(big);
+            sixteen.add(Map.of("labels", Map.of("de", "Haupt 15"), "url", "/h15/"));
+            given().contentType(ContentType.JSON).body(sixteen).when().put(MAIN).then().statusCode(400)
+                    .body("code", is("menu.tooManyMainEntries")).body("details.max", is("15"));
+
+            // only against huge requests: 300 entries together
+            final List<Map<String, Object>> huge = new ArrayList<>();
+            huge.add(Map.of("labels", Map.of("de", "Haupt"), "url", "/h/"));
+            for (int sub = 0; sub < 300; sub++) {
+                huge.add(Map.of("labels", Map.of("de", "Unter " + sub), "url", "/h/u" + sub + "/", "sub", true));
+            }
+            given().contentType(ContentType.JSON).body(huge).when().put(MAIN).then().statusCode(400)
+                    .body("code", is("menu.tooManyItems")).body("details.max", is("300"));
+        } finally {
+            given().contentType(ContentType.JSON).body(before).when().put(MAIN).then().statusCode(200);
+        }
+        // the footer: links side by side, at most 30
+        final List<Map<String, Object>> footer = new ArrayList<>();
+        for (int index = 0; index < 31; index++) {
+            footer.add(Map.of("labels", Map.of("de", "Link " + index), "url", "/f" + index + "/"));
+        }
+        this.put(footer).then().statusCode(400).body("code", is("menu.tooManyItems")).body("details.max", is("30"));
     }
 
     @Test

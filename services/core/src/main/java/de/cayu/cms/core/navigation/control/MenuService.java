@@ -39,7 +39,17 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 @ApplicationScoped
 public class MenuService {
 
-    static final int MAX_ITEMS = 30;
+    /**
+     * The main entries of the main menu stand side by side at the top of every page — more than this does not fit and is
+     * hard to find one's way in. Sub entries are up to the people of the website.
+     */
+    static final int MAX_MAIN_ENTRIES = 15;
+    /** All entries of the main menu together, sub entries included: only against huge requests — no real menu gets here. */
+    static final int MAX_MAIN_MENU_ITEMS = 300;
+    /** The footer: links side by side, without sub entries. */
+    static final int MAX_FOOTER_ITEMS = 30;
+    /** The highest number in the error ({@code {{max}}}). */
+    private static final String MAX = "max";
 
     @Inject
     MenuItemRepository menuItemRepository;
@@ -63,8 +73,13 @@ public class MenuService {
 
     @WithTransaction
     public Uni<List<MenuItemDto>> replace(final Menu menu, final List<MenuItemDto> items) {
-        if (items.size() > MAX_ITEMS) {
-            throw ApiErrors.badRequest("menu.tooManyItems");
+        final int maxItems = menu == Menu.MAIN ? MAX_MAIN_MENU_ITEMS : MAX_FOOTER_ITEMS;
+        if (items.size() > maxItems) {
+            throw ApiErrors.badRequest("menu.tooManyItems", Map.of(MAX, String.valueOf(maxItems)));
+        }
+        final long mainEntries = items.stream().filter(item -> !item.sub()).count();
+        if (menu == Menu.MAIN && mainEntries > MAX_MAIN_ENTRIES) {
+            throw ApiErrors.badRequest("menu.tooManyMainEntries", Map.of(MAX, String.valueOf(MAX_MAIN_ENTRIES)));
         }
         if (!items.isEmpty() && items.getFirst().sub() || menu != Menu.MAIN && items.stream().anyMatch(MenuItemDto::sub)) {
             throw ApiErrors.badRequest("menu.subWithoutMain");

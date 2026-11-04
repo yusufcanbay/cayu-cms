@@ -1496,7 +1496,8 @@ export default {
             subWithoutMain:     'A sub entry needs a main entry before it (main menu only).',
             buttonOnlyMain:     'Only a main entry of the main menu can be a button.',
             unknownIcon:        'This icon does not exist.',
-            tooManyItems:       'At most 30 entries per menu.',
+            tooManyItems:       'At most {{max}} entries in this menu.',
+            tooManyMainEntries: 'At most {{max}} main entries in the main menu. You can add as many sub entries as you like.',
         },
         versionConflict: 'Someone else just changed this page. Please reload.',
         page: {
