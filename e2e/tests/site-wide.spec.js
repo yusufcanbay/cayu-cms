@@ -427,10 +427,13 @@ test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
 });
 
 test('subPagesAreTabsOfTheirSection', async ({ page }) => {
-    // the demo has "Impfungen" and "Hausbesuche" below "Leistungen"
+    // the demo has "Impfungen" and "Hausbesuche" below "Leistungen" — its menu only, entries added meanwhile come back
     const before = await loadDesign();
+    const menuBefore = await loadMenu('MAIN');
     const found = {};
     try {
+        const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
+        await saveMenu('MAIN', menuBefore.filter(entry => demo.includes(entry.labels.de)));
         for (const theme of THEMES) {
             await saveDesign({ ...before, theme, nav: 'top' });
             await page.goto('/impfungen/');
@@ -467,6 +470,7 @@ test('subPagesAreTabsOfTheirSection', async ({ page }) => {
         found.side = await violations(page);
     } finally {
         await saveDesign(before);
+        await saveMenu('MAIN', menuBefore);
     }
     expect(found).toEqual({ ...Object.fromEntries(THEMES.map(theme => [theme, []])), side: [] });
 });
