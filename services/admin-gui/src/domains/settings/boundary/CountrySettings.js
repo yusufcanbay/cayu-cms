@@ -203,7 +203,7 @@ class CountrySettings extends BaseElement {
                                 <span class="pf-checkbox__box" aria-hidden="true"></span>
                                 <span class="pf-checkbox__label">${get('settings.country.fields.lawRequired')}</span>
                             </label>
-                            ${this._perLanguage(`${id}-law`, 'settings.country.fields.lawText', law.law, { long: true, hint: get('settings.country.hints.lawText') })}
+                            ${this._perLanguage(`${id}-law`, 'settings.country.fields.lawText', law.law, { long: true, hint: get('settings.country.hints.lawText', { organisation: '{organisation}' }) })}
                             ${law.required ? html`
                                 ${this._perLanguage(`${id}-enforcement-heading`, 'settings.country.fields.enforcementHeading', law.enforcementHeading, { optional: true })}
                                 ${this._perLanguage(`${id}-enforcement`, 'settings.country.fields.enforcement', law.enforcement,

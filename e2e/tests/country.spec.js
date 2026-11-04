@@ -58,7 +58,7 @@ test('aLawAddedToTheCountryIsOfferedForTheStatement', async ({ page, request }) 
         await added.getByLabel('Name in der Auswahl (Deutsch)').fill('E2E Öffentliche Stelle in Bayern');
         await added.getByLabel('Verlangt die Erklärung').check();
         await added.getByLabel('Text zum Gesetz (Deutsch)').fill('<p>{organisation}</p><p>Nach dem Bayerischen Behindertengleichstellungsgesetz.</p>');
-        await added.getByLabel('Beschwerdestelle (Deutsch)', { exact: true }).fill('<p>Durchsetzungs- und Überwachungsstelle Bayern</p>');
+        await added.getByLabel('Beschwerdestelle (Deutsch)').fill('<p>Durchsetzungs- und Überwachungsstelle Bayern</p>');
         await section.getByRole('button', { name: 'Speichern' }).click();
         await expect(section.getByText(/^Gespeichert:/)).toBeVisible();
         const saved = await (await request.get(COUNTRY)).json();
