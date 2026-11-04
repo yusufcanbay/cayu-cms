@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { chooseSignLanguage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -527,6 +527,25 @@ test('aThirdLevelIsMadeInTheMenuSettingsAndItsPagesBecomeTheTabsWithTheWayAbove'
         expect(await violations(page)).toEqual([]);
     } finally {
         await saveMenu('MAIN', before);
+    }
+});
+
+test('aMenuEntryOfADraftSaysItIsNotOnTheWebsiteYet', async ({ page, request }) => {
+    const before = await loadMenu('MAIN');
+    const draft = await createPage(uniqueSlug('e2e-entwurf'), 'E2E Entwurf');
+    try {
+        await saveMenu('MAIN', [...before, { labels: { de: 'E2E Entwurf' }, pageId: draft.id, url: null, level: 0, icon: null }]);
+        await page.goto('/admin/menu');
+        const entry = page.getByRole('region', { name: 'Hauptmenü' }).getByRole('listitem').last();
+        await expect(entry.getByText('Entwurf', { exact: true })).toBeVisible();
+        await expect(entry.getByText('Die Seite ist noch ein Entwurf. Auf der Website erscheint der Eintrag erst, wenn Sie die Seite veröffentlichen.')).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        // on the website: not there
+        const home = await (await request.get('/')).text();
+        expect(home).not.toContain('E2E Entwurf');
+    } finally {
+        await saveMenu('MAIN', before);
+        await deletePage(draft.id);
     }
 });
 

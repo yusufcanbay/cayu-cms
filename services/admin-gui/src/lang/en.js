@@ -961,6 +961,7 @@ export default {
         errors:       { tooLargeFile: '{{name}}: The file is too large (images and PDF up to 50 MB, videos up to 100 MB, subtitles up to 512 KB).' },
     },
     menu: {
+        notOnline:   'The page is still a draft. The entry appears on the website once you publish the page.',
         button:      'Show as a button',
         buttonHint:  'Makes the entry stand out, e.g. “Book an appointment” — best only one.',
         title:      'Menu',

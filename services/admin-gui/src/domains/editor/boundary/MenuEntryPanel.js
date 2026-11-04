@@ -19,6 +19,8 @@ export function menuEntryPanel(ctx) {
     const name = (item) => item.labels[defaultLanguage]?.trim()
         || pageTitle(pages.find(page => page.id === item.pageId) ?? { translations: {} }, defaultLanguage) || item.url || '…';
     const level = levelOf(entry);
+    // an entry whose page is not online: the website leaves it out until the page is published
+    const isDraft = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === 'DRAFT';
     const children = childrenOf(items, index);
     const target = indentTarget(items, index);
     const above = target >= 0 ? name(items[target]) : '';
@@ -26,6 +28,7 @@ export function menuEntryPanel(ctx) {
     return html`
         <div class="cayu-panel__section">
             <p class="pf-hint">${get(`menu.${menu}`)}${level > 0 ? html` · ${get('menu.subOf', { main: name(items[parentOf(items, index)]) })}` : ''}</p>
+            ${isDraft(entry) ? html`<p class="pf-hint">${get('menu.notOnline')}</p>` : ''}
             ${siteViews(site).map(view => html`
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-menu-entry-${view}">${get('menu.label', { view: viewLabel(view) })}</label>
@@ -60,7 +63,8 @@ export function menuEntryPanel(ctx) {
                     <ol class="cayu-menu-entry__subs" role="list">
                         ${children.map(child => html`
                             <li class="cayu-menu-entry__sub">
-                                <span class="cayu-menu-entry__sub-name">${name(items[child])}</span>
+                                <span class="cayu-menu-entry__sub-name">${name(items[child])}${isDraft(items[child]) ? html`
+                                    <span class="pf-badge">${get('pages.status.draft')}</span>` : ''}</span>
                                 <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(items, child, -1)}"
                                     aria-label="${get('editor.menuEntry.subUp', { name: name(items[child]) })}"
                                     @click="${() => ctx.onChange(list => moveOf(list, items[child], -1))}">↑</button>

@@ -961,6 +961,7 @@ export default {
         errors:       { tooLargeFile: '{{name}}: Die Datei ist zu groß (Bilder und PDF bis 50 MB, Videos bis 100 MB, Untertitel bis 512 KB).' },
     },
     menu: {
+        notOnline:   'Die Seite ist noch ein Entwurf. Auf der Website erscheint der Eintrag erst, wenn Sie die Seite veröffentlichen.',
         button:      'Als Knopf zeigen',
         buttonHint:  'Hebt den Eintrag hervor, z. B. „Termin anfragen“ — am besten nur einer.',
         title:      'Menü',

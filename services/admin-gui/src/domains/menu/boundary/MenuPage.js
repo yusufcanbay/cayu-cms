@@ -76,6 +76,11 @@ class MenuPage extends BaseElement {
         return item.labels[defaultLanguage]?.trim() || (page ? pageTitle(page, defaultLanguage) : '') || item.url || '…';
     }
 
+    /** The entry leads to a page that is not online: the website leaves it out until the page is published. */
+    _isDraft(item) {
+        return !!item.pageId && this.state.pages.find(page => page.id === item.pageId)?.status === 'DRAFT';
+    }
+
     _item(menu, item, index) {
         const views = siteViews(this.state.site);
         const defaultLanguage = this.state.site.defaultLanguage;
@@ -91,7 +96,8 @@ class MenuPage extends BaseElement {
             <li class="cayu-panel__item ${level > 0 ? `cayu-panel__item--sub cayu-panel__item--level-${level}` : ''}">
                 <div class="cayu-panel__item-header">
                     <span class="cayu-panel__item-title">${get('editor.entry', { number })}${parent ? html`
-                        <span class="cayu-menu__sub-of">${get('menu.subOf', { main: parent })}</span>` : ''}</span>
+                        <span class="cayu-menu__sub-of">${get('menu.subOf', { main: parent })}</span>` : ''}${this._isDraft(item) ? html`
+                        <span class="pf-badge">${get('pages.status.draft')}</span>` : ''}</span>
                     <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, -1)}"
                         aria-label="${get('editor.entryUp', { number })}"
                         @click="${() => this._change(menu, entries => moveEntry(entries, index, -1))}">↑</button>
@@ -110,6 +116,7 @@ class MenuPage extends BaseElement {
                         aria-label="${get('editor.entryRemove', { number })}"
                         @click="${() => this._change(menu, entries => removeEntry(entries, index))}">✕</button>
                 </div>
+                ${this._isDraft(item) ? html`<p class="pf-hint">${get('menu.notOnline')}</p>` : ''}
                 <div class="cayu-menu__row">
                     <div class="pf-field">
                         <label class="pf-field__label" for="${id}-target">${get('menu.target')}</label>
