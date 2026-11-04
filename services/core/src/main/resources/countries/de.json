@@ -2,90 +2,12 @@
   "format": "cayu-country",
   "version": 1,
   "code": "DE",
-  "name": {
-    "de": "Deutschland",
-    "en": "Germany"
-  },
-  "phone": {
-    "countryCode": "+49",
-    "trunkPrefix": "0"
-  },
+  "name": { "de": "Deutschland", "en": "Germany" },
+  "phone": { "countryCode": "+49", "trunkPrefix": "0" },
   "addressOrder": "POSTAL_CODE_FIRST",
   "signLanguage": {
     "abbreviation": "DGS",
-    "name": {
-      "de": "Deutsche Gebärdensprache",
-      "en": "German Sign Language"
-    },
-    "slug": {
-      "de": "gebaerdensprache",
-      "en": "german-sign-language"
-    }
-  },
-  "legalPages": [
-    {
-      "key": "imprint",
-      "slug": {
-        "de": "impressum",
-        "en": "legal-notice"
-      }
-    },
-    {
-      "key": "privacy",
-      "slug": {
-        "de": "datenschutz",
-        "en": "privacy"
-      }
-    }
-  ],
-  "jurisdictions": [
-    {
-      "key": "federal",
-      "name": {
-        "de": "Öffentliche Stelle des Bundes",
-        "en": "Public body of the federation"
-      },
-      "required": true,
-      "law": {
-        "de": "<p>{organisation}</p><p>Wir bemühen uns, unsere Website barrierefrei zu gestalten. Die Erklärung zur Barrierefreiheit wird im Behindertengleichstellungsgesetz (BGG) verlangt. Die technischen Anforderungen zur Barrierefreiheit ergeben sich aus der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0).</p>"
-      },
-      "enforcementHeading": {
-        "de": "Schlichtungsverfahren"
-      },
-      "enforcement": {
-        "de": "<p>Wenn Ihre Kontaktaufnahme mit uns nicht erfolgreich war, können Sie sich an die Schlichtungsstelle nach dem Behindertengleichstellungsgesetz wenden.</p><p>Schlichtungsstelle nach dem Behindertengleichstellungsgesetz bei dem Beauftragten der Bundesregierung für die Belange von Menschen mit Behinderungen<br>Mauerstraße 53<br>10117 Berlin<br>Telefon: 030 18 527-2805</p><p><a href=\"https://www.schlichtungsstelle-bgg.de/\">Website der Schlichtungsstelle mit Online-Antrag</a></p>"
-      }
-    },
-    {
-      "key": "berlin",
-      "name": {
-        "de": "Öffentliche Stelle in Berlin",
-        "en": "Public body in Berlin"
-      },
-      "required": true,
-      "law": {
-        "de": "<p>{organisation}</p><p>Wir bemühen uns, unsere Website barrierefrei zu gestalten. Die Erklärung zur digitalen Barrierefreiheit wird im Gesetz über die barrierefreie Informations- und Kommunikationstechnik Berlin (BIKTG Bln) verlangt. Die technischen Anforderungen zur Barrierefreiheit ergeben sich aus der BITV 2.0.</p>"
-      },
-      "enforcementHeading": {
-        "de": "Durchsetzungsverfahren"
-      },
-      "enforcement": {
-        "de": "<p>Wenn Ihre Kontaktaufnahme mit uns nicht erfolgreich war, Sie innerhalb von einem Monat keine Antwort erhalten haben oder die Antwort unzureichend war, können Sie sich an die Landesbeauftragte für digitale Barrierefreiheit wenden und ein Durchsetzungsverfahren anstreben. Bitte kontaktieren Sie immer zuerst uns.</p><p><a href=\"https://www.berlin.de/lb/digitale-barrierefreiheit/includes/formular.1326107.php\">Kontaktformular zum Durchsetzungsverfahren</a></p><p><a href=\"https://www.berlin.de/lb/digitale-barrierefreiheit/aufgaben/durchsetzungsverfahren/\">Weitere Informationen zum Durchsetzungsverfahren bei der Landesbeauftragten für digitale Barrierefreiheit</a></p>"
-      },
-      "schoolExemption": {
-        "de": "<p>Websites von Schulen, Kindergärten und Kinderkrippen sind nach § 4 Absatz 5 BIKTG Bln von der Pflicht zur Barrierefreiheit ausgenommen – außer den Inhalten, die sich auf Online-Verwaltungsfunktionen beziehen. Diese und alle wesentlichen Informationen, zum Beispiel zu Ausflügen, Unterrichtsausfall und Elternabenden, gestalten wir barrierefrei. Ausgenommene Informationen erhalten Sie auf Anfrage in barrierefreier Form (siehe „Barrieren melden“).</p>"
-      }
-    },
-    {
-      "key": "voluntary",
-      "name": {
-        "de": "Freiwillig (z. B. Praxis, Verein, Unternehmen)",
-        "en": "Voluntary (e.g. practice, club, company)"
-      },
-      "required": false,
-      "law": {
-        "de": "<p>{organisation}</p><p>Wir möchten, dass alle Menschen unsere Website nutzen können. Wir richten uns dabei nach der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0) und den Web Content Accessibility Guidelines (WCAG) 2.2, Stufe AA.</p>"
-      }
-    }
-  ]
+    "name": { "de": "Deutsche Gebärdensprache", "en": "German Sign Language" },
+    "slug": { "de": "gebaerdensprache", "en": "german-sign-language" }
+  }
 }

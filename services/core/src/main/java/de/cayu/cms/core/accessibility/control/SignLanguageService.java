@@ -96,14 +96,19 @@ public class SignLanguageService {
 
     /** Named after the sign language of the country ("Deutsche Gebärdensprache", {@code gebaerdensprache}). */
     private Uni<UUID> create(final CountryDto.SignLanguage sign) {
-        final String title = CountryDto.textIn(sign.name(), Languages.GERMAN);
-        final Uni<String> slug = this.freeSlug(CountryDto.textIn(sign.slug(), Languages.GERMAN), 1);
+        final String title = textIn(sign.name(), Languages.GERMAN);
+        final Uni<String> slug = this.freeSlug(textIn(sign.slug(), Languages.GERMAN), 1);
         return slug.flatMap(free -> {
             final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(free, title, null)), null, TEMPLATE);
             return this.pageService.create(page);
         }).map(PageDto::id).call(this::remember).invoke(id -> Log.infof("sign language page %s made", id));
     }
 
+    /** The text in that language, else the first there is. */
+    private static String textIn(final Map<String, String> texts, final String language) {
+        final String text = texts.get(language);
+        return text != null ? text : texts.values().iterator().next();
+    }
 
     /** No page in sign language any more (the page itself stays). */
     @WithTransaction

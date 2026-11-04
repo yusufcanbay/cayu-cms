@@ -2202,16 +2202,6 @@ cayu-sidebar {
     border-top: var(--pf-border);
 }
 
-/* one legal page or law of the country, set apart from the next */
-.cayu-country-settings__entry {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pf-space-3);
-    padding: var(--pf-space-4);
-    border: var(--pf-border);
-    border-radius: var(--md-sys-shape-corner-medium);
-}
-
 /* the test mail: below the saved settings, set apart */
 .cayu-mail-settings__test {
     display: flex;

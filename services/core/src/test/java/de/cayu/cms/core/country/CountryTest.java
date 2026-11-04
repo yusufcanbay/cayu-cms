@@ -1,6 +1,5 @@
 package de.cayu.cms.core.country;
 
-import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -14,7 +13,6 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.not;
 
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")
@@ -95,33 +93,5 @@ class CountryTest {
         given().contentType(ContentType.JSON).body(missing).when().post(COUNTRY + "/file").then().statusCode(400)
                 .body("code", is("country.invalid")).body("details.field", is("phone"));
         given().when().get(COUNTRY).then().body("code", is("DE"));
-    }
-
-    @Test
-    void lawsAreCheckedAndTheirTextsCleaned() {
-        final Map<String, Object> twice = TestCountries.usa();
-        final Object law = ((List<?>) twice.get("jurisdictions")).getFirst();
-        twice.put("jurisdictions", List.of(law, law));
-        given().contentType(ContentType.JSON).body(twice).when().put(COUNTRY).then().statusCode(400)
-                .body("code", is("country.invalid")).body("details.field", is("jurisdictions"));
-        final Map<String, Object> none = TestCountries.usa();
-        none.put("jurisdictions", List.of());
-        given().contentType(ContentType.JSON).body(none).when().put(COUNTRY).then().statusCode(400);
-
-        final Map<String, Object> script = TestCountries.usa();
-        script.put("jurisdictions", List.of(Map.of("key", "voluntary", "name", Map.of("en", "Voluntary"), "required", false,
-                "law", Map.of("en", "<p>{organisation}</p><script>alert(1)</script><p><a href=\"https://www.ada.gov/\">ADA</a></p>"))));
-        given().contentType(ContentType.JSON).body(script).when().put(COUNTRY).then().statusCode(200)
-                .body("jurisdictions[0].law.en", not(containsString("script")))
-                .body("jurisdictions[0].law.en", containsString("<a href=\"https://www.ada.gov/\""))
-                .body("jurisdictions[0].law.en", containsString("{organisation}"));
-    }
-
-    @Test
-    void germanyBringsItsLawsAndLegalPages() {
-        given().when().get(COUNTRY).then().statusCode(200)
-                .body("jurisdictions.key", is(List.of("federal", "berlin", "voluntary")))
-                .body("jurisdictions.find { it.key == 'berlin' }.schoolExemption.de", containsString("BIKTG Bln"))
-                .body("legalPages.key", is(List.of("imprint", "privacy")));
     }
 }

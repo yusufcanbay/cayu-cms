@@ -46,7 +46,6 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
-import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
@@ -68,13 +67,15 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
  * The website as an own template, in the format of the built-in ones: pages, menus, forms, the photos they show and the
  * design — in the main language only. Name, address, phone and mail become their {@code [[…]]} again (and are kept as
  * the template's {@code "example"}, to show it with); ids of photos and forms become {@code $media:…}/{@code $form:…},
- * links to pages their address. The pages the country's law asks for (legal notice, privacy policy …) are found by
- * their address and marked, so a website
+ * links to pages their address. Legal notice and privacy policy are found by their address and marked, so a website
  * made from the template waits for them again (see {@link SiteLaunch}).
  */
 @ApplicationScoped
 public class SiteTemplateExport {
 
+    /** Addresses of a legal notice or privacy policy — those pages must be checked before a new website goes online. */
+    private static final Set<String> LEGAL_SLUGS = Set.of("impressum", "imprint", "legal-notice", "datenschutz",
+            "datenschutzerklaerung", "privacy", "privacy-policy");
     /** A language key ("de", "de-x-easy"), see Languages.KEY_PATTERN. */
     private static final Pattern LANGUAGE_KEY = Pattern.compile(Languages.KEY_PATTERN);
     /** Shorter values (a house number …) would replace too much. */
@@ -114,12 +115,9 @@ public class SiteTemplateExport {
     @Inject
     ObjectMapper objectMapper;
 
-    @Inject
-    CountryService countryService;
-
     /** Everything the template is made of, loaded in one session. */
     record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
-                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, Set<String> legalSlugs) {
+                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media) {
     }
 
     /** The template and its photos (file name → bytes), before they are written. */
@@ -167,9 +165,8 @@ public class SiteTemplateExport {
                                                 .flatMap(main -> this.menuService.find(Menu.FOOTER)
                                                         .flatMap(footer -> this.formService.findAll()
                                                                 .flatMap(forms -> this.mediaService.findAll()
-                                                                        .flatMap(media -> this.countryService.current()
-                                                                                .map(country -> new Website(site, design, home, pages, main, footer, forms,
-                                                                                        media, CountryService.legalSlugs(country)))))))))));
+                                                                        .map(media -> new Website(site, design, home, pages, main,
+                                                                                footer, forms, media)))))))));
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -225,7 +222,7 @@ public class SiteTemplateExport {
         }
         final ArrayNode pageList = this.objectMapper.createArrayNode();
         for (final Page page : pages) {
-            final ObjectNode entry = this.page(page, pageKeys.get(page.getId()), language, refs, website.legalSlugs());
+            final ObjectNode entry = this.page(page, pageKeys.get(page.getId()), language, refs);
             pageList.add(entry);
         }
         // after the pages: they say which photos and forms are used
@@ -300,8 +297,7 @@ public class SiteTemplateExport {
         return key;
     }
 
-    /** {@code legalSlugs}: the addresses of the pages the law of the country asks for — marked, so a new website waits for them again. */
-    private ObjectNode page(final Page page, final String key, final String language, final Refs refs, final Set<String> legalSlugs) {
+    private ObjectNode page(final Page page, final String key, final String language, final Refs refs) {
         final PageTranslation translation = page.getTranslations().get(language);
         final ObjectNode result = this.objectMapper.createObjectNode();
         result.put(TemplateJson.KEY, key);
@@ -313,7 +309,7 @@ public class SiteTemplateExport {
         if (translation.getDescription() != null && !translation.getDescription().isBlank()) {
             result.put(TemplateJson.DESCRIPTION, translation.getDescription());
         }
-        if (translation.getSlug() != null && legalSlugs.contains(translation.getSlug())) {
+        if (translation.getSlug() != null && LEGAL_SLUGS.contains(translation.getSlug())) {
             result.put(TemplateJson.LEGAL, true);
         }
         final ArrayNode blocks = result.putArray(BlockJson.BLOCKS);

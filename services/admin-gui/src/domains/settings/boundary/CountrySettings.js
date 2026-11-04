@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { inAdminLanguage, languageName } from '../../../shared/utils/views.js';
+import { languageName } from '../../../shared/utils/views.js';
 import { loadBuiltInCountries, loadCountry, loadSite, saveCountry, takeBuiltInCountry, uploadCountry } from '../control/SettingsControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorCode } from '../../../shared/services/Action.js';
@@ -12,8 +12,7 @@ const ADDRESS_ORDERS = ['POSTAL_CODE_FIRST', 'CITY_FIRST'];
 
 /**
  * <cayu-country-settings>: what the website takes from its country — phone links that work from abroad, the order of
- * a postal address, the name of its sign language, the pages its law asks for before a website goes online and the laws
- * an accessibility statement may follow. Filled in here (no file needed), taken from a country that comes
+ * a postal address, the name of its sign language. Filled in here (no file needed), taken from a country that comes
  * with CaYu, or passed on as a file: download to share or to start another country from, upload — checked like the form.
  * Texts per language of the website; those of other languages stay as they are.
  */
@@ -45,9 +44,6 @@ class CountrySettings extends BaseElement {
             name: { ...country.name },
             phone: { ...country.phone },
             signLanguage: { ...country.signLanguage, name: { ...country.signLanguage.name }, slug: { ...country.signLanguage.slug } },
-            legalPages: country.legalPages.map(page => ({ ...page, slug: { ...page.slug } })),
-            jurisdictions: country.jurisdictions.map(law => ({ ...law, name: { ...law.name }, law: { ...law.law },
-                enforcementHeading: { ...law.enforcementHeading }, enforcement: { ...law.enforcement }, schoolExemption: { ...law.schoolExemption } })),
         };
     }
 
@@ -66,11 +62,7 @@ class CountrySettings extends BaseElement {
         const { form } = this.state;
         const typed = { ...form, code: form.code.trim().toUpperCase(), name: this._filled(form.name),
             signLanguage: { ...form.signLanguage, abbreviation: form.signLanguage.abbreviation.trim(),
-                name: this._filled(form.signLanguage.name), slug: this._filled(form.signLanguage.slug) },
-            legalPages: form.legalPages.map(page => ({ key: page.key.trim(), slug: this._filled(page.slug) })),
-            jurisdictions: form.jurisdictions.map(law => ({ key: law.key.trim(), name: this._filled(law.name), required: law.required,
-                law: this._filled(law.law), enforcementHeading: this._filled(law.enforcementHeading), enforcement: this._filled(law.enforcement),
-                schoolExemption: this._filled(law.schoolExemption) })) };
+                name: this._filled(form.signLanguage.name), slug: this._filled(form.signLanguage.slug) } };
         this._run(() => saveCountry(typed), 'settings.country.saved');
     }
 
@@ -101,17 +93,7 @@ class CountrySettings extends BaseElement {
     }
 
     _name(country) {
-        return inAdminLanguage(country.name) || country.code;
-    }
-
-    _add(list, entry) {
-        this.state.form[list] = [...this.state.form[list], entry];
-        this.triggerViewUpdate();
-    }
-
-    _remove(list, index) {
-        this.state.form[list] = this.state.form[list].filter((_, at) => at !== index);
-        this.triggerViewUpdate();
+        return country.name[this.state.languages[0]] ?? Object.values(country.name)[0] ?? country.code;
     }
 
     /** A mistake in a field names it with its label, not with its name in the file. */
@@ -136,92 +118,11 @@ class CountrySettings extends BaseElement {
             </div>`;
     }
 
-    _textarea(id, label, value, onInput, hint) {
-        return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${label}</label>
-                ${hint ? html`<span class="pf-hint" id="${id}-hint">${hint}</span>` : ''}
-                <textarea class="pf-input pf-input--textarea" id="${id}" rows="4" maxlength="5000" aria-describedby="${hint ? `${id}-hint` : ''}"
-                    .value="${value ?? ''}" @input="${(event) => onInput(event.target.value)}"></textarea>
-            </div>`;
-    }
-
-    /** One field per language of the website, e.g. "Name (Deutsch)" — the first one needed unless optional. */
+    /** One field per language of the website, e.g. "Name (Deutsch)". */
     _perLanguage(id, labelKey, texts, extra = {}) {
-        return this.state.languages.map((language, index) => {
-            const label = get(labelKey, { language: languageName(language) });
-            const onInput = (value) => { texts[language] = value; };
-            return extra.long
-                ? this._textarea(`${id}-${language}`, label, texts[language], onInput, index === 0 ? extra.hint : null)
-                : this._text(`${id}-${language}`, label, texts[language], onInput, { ...extra, required: index === 0 && !extra.optional });
-        });
-    }
-
-    /** The pages the law of the country asks for before a website goes online, found by their address. */
-    _legalPages() {
-        const { form, busy } = this.state;
-        return html`
-            <fieldset class="cayu-settings__group">
-                <legend class="pf-field__label">${get('settings.country.legalPages')}</legend>
-                <p class="pf-hint">${get('settings.country.legalPagesHint')}</p>
-                ${form.legalPages.map((page, index) => html`
-                    <div class="cayu-country-settings__entry">
-                        ${this._text(`cayu-country-legal-${index}`, get('settings.country.fields.legalKey'), page.key, (value) => { page.key = value; },
-                            { required: true, maxlength: 40, pattern: '[a-z0-9]+(-[a-z0-9]+)*', hint: get('settings.country.hints.key') })}
-                        ${this._perLanguage(`cayu-country-legal-${index}-slug`, 'settings.country.fields.legalSlug', page.slug,
-                            { pattern: '[a-z0-9]+(-[a-z0-9]+)*' })}
-                        <div class="pf-section__actions">
-                            <button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}" @click="${() => this._remove('legalPages', index)}">
-                                ${get('settings.country.removeLegalPage', { page: page.key })}</button>
-                        </div>
-                    </div>`)}
-                <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._add('legalPages', { key: '', slug: {} })}">
-                        ${get('settings.country.addLegalPage')}</button>
-                </div>
-            </fieldset>`;
-    }
-
-    /** The laws an accessibility statement may follow, with their texts — at least one. */
-    _jurisdictions() {
-        const { form, busy } = this.state;
-        const empty = { key: '', name: {}, required: false, law: {}, enforcementHeading: {}, enforcement: {}, schoolExemption: {} };
-        return html`
-            <fieldset class="cayu-settings__group">
-                <legend class="pf-field__label">${get('settings.country.jurisdictions')}</legend>
-                <p class="pf-hint">${get('settings.country.jurisdictionsHint')}</p>
-                ${form.jurisdictions.map((law, index) => {
-                    const id = `cayu-country-law-${index}`;
-                    return html`
-                        <div class="cayu-country-settings__entry">
-                            ${this._text(id, get('settings.country.fields.lawKey'), law.key, (value) => { law.key = value; },
-                                { required: true, maxlength: 40, pattern: '[a-z0-9]+(-[a-z0-9]+)*', hint: get('settings.country.hints.key') })}
-                            ${this._perLanguage(`${id}-name`, 'settings.country.fields.lawName', law.name)}
-                            <label class="pf-checkbox">
-                                <input class="pf-checkbox__input" type="checkbox" .checked="${law.required}"
-                                    @change="${(event) => { law.required = event.target.checked; this.triggerViewUpdate(); }}">
-                                <span class="pf-checkbox__box" aria-hidden="true"></span>
-                                <span class="pf-checkbox__label">${get('settings.country.fields.lawRequired')}</span>
-                            </label>
-                            ${this._perLanguage(`${id}-law`, 'settings.country.fields.lawText', law.law, { long: true, hint: get('settings.country.hints.lawText', { organisation: '{organisation}' }) })}
-                            ${law.required ? html`
-                                ${this._perLanguage(`${id}-enforcement-heading`, 'settings.country.fields.enforcementHeading', law.enforcementHeading, { optional: true })}
-                                ${this._perLanguage(`${id}-enforcement`, 'settings.country.fields.enforcement', law.enforcement,
-                                    { long: true, hint: get('settings.country.hints.enforcement') })}` : ''}
-                            ${this._perLanguage(`${id}-school`, 'settings.country.fields.schoolExemption', law.schoolExemption,
-                                { long: true, hint: get('settings.country.hints.schoolExemption') })}
-                            <div class="pf-section__actions">
-                                <button type="button" class="pf-btn pf-btn--text" ?disabled="${busy || form.jurisdictions.length === 1}"
-                                    @click="${() => this._remove('jurisdictions', index)}">
-                                    ${get('settings.country.removeJurisdiction', { law: inAdminLanguage(law.name) || law.key })}</button>
-                            </div>
-                        </div>`;
-                })}
-                <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._add('jurisdictions', empty)}">
-                        ${get('settings.country.addJurisdiction')}</button>
-                </div>
-            </fieldset>`;
+        return this.state.languages.map((language, index) => this._text(`${id}-${language}`,
+            get(labelKey, { language: languageName(language) }), texts[language], (value) => { texts[language] = value; },
+            { ...extra, required: index === 0 }));
     }
 
     view() {
@@ -285,9 +186,6 @@ class CountrySettings extends BaseElement {
                         ${this._perLanguage('cayu-country-sign-slug', 'settings.country.fields.signSlug', sign.slug,
                             { pattern: '[a-z0-9]+(-[a-z0-9]+)*', hint: get('settings.country.hints.signSlug') })}
                     </fieldset>
-
-                    ${this._legalPages()}
-                    ${this._jurisdictions()}
 
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>
