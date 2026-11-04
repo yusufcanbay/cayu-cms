@@ -123,7 +123,8 @@ public class ContentMigration implements FlywayConfigurationCustomizer {
 
     private int migrate(final Connection connection, final Column column, final int version, final List<ContentStep> steps) throws SQLException {
         int changed = 0;
-        try (PreparedStatement select = connection.prepareStatement(column.select()); ResultSet rows = select.executeQuery();
+        try (PreparedStatement select = connection.prepareStatement(column.select());
+             ResultSet rows = select.executeQuery();
              PreparedStatement update = connection.prepareStatement(column.update())) {
             while (rows.next()) {
                 final Object id = rows.getObject(1);
