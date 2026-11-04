@@ -216,6 +216,10 @@ class EditorPage extends BaseElement {
         this.frameEditor.attach();
         frame.contentWindow.scrollTo(0, scrollY);
         this._loadHints();
+        // the menu panel says left/right or up/down by how the preview shows the menu
+        if (this.state.panel === 'menu') {
+            this.triggerViewUpdate();
+        }
     }
 
     /** Notes on the blocks in this view, with their texts: worked out here, and the accessibility hints of the server. */
@@ -894,6 +898,8 @@ class EditorPage extends BaseElement {
                 <h2 class="cayu-panel__title" tabindex="-1">${get('editor.menuEntry.title', { name })}</h2>
                 ${menuEntryPanel({
                     menu, items, entry, pages, site, icons: this.state.icons, viewLabel: (languageView) => this._viewLabel(languageView),
+                    // the main menu at the side stands one below the other (its entries and their sub entries); else side by side
+                    vertical: menu === 'MAIN' && this.frameEditor?.isMenuAtTheSide() === true,
                     onChange: (mutate, removed) => this._changeMenu(mutate, removed),
                     onAddSub: (pageId) => this._addSubEntry(pageId),
                     onNewSubPage: () => this._newSubPage(),

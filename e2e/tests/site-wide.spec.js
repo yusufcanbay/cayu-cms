@@ -636,6 +636,9 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
         await menu.getByRole('link', { name: 'Menüpunkt „Leistungen“ bearbeiten' }).first().click();
         const panel = page.getByRole('complementary');
         await expect(panel.getByRole('heading', { name: 'Menüpunkt „Leistungen“' })).toBeVisible();
+        // the menu stands in a row: its place is changed to the left and right
+        await expect(panel.getByRole('button', { name: '← Nach links' })).toBeVisible();
+        await expect(panel.getByRole('button', { name: '→ Nach rechts' })).toBeVisible();
         await expect(panel.getByRole('listitem')).toHaveText([/Impfungen/, /Hausbesuche/]);
         await panel.getByRole('button', { name: '„Hausbesuche“ nach oben' }).click();
         await expect(panel.getByRole('listitem')).toHaveText([/Hausbesuche/, /Impfungen/]);

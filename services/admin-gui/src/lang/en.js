@@ -438,6 +438,8 @@ export default {
             place:         'Place in the menu',
             up:            'Up',
             down:          'Down',
+            left:          'To the left',
+            right:         'To the right',
             outdent:       'Main entry again',
             indent:        'Below “{{main}}”',
             subEntries:    'Sub entries',

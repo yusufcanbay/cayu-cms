@@ -10,6 +10,7 @@ import { iconField } from '../../../shared/components/IconDialog.js';
  * saved at once; the whole menu stays under "Menü".
  *
  * ctx: { menu ('MAIN'|'FOOTER'), items (flat list, see MenuModel), entry (the open page's entry), pages, site, icons,
+ *        vertical (the menu stands one below the other — the side navigation: up/down instead of left/right),
  *        viewLabel(view), onChange(mutate(list), removed), onAddSub(pageId), onNewSubPage(), onWholeMenu() }
  */
 export function menuEntryPanel(ctx) {
@@ -45,9 +46,9 @@ export function menuEntryPanel(ctx) {
             <h3 class="cayu-panel__subtitle">${get('editor.menuEntry.place')}</h3>
             <div class="cayu-panel__actions">
                 <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${!canMove(items, index, -1)}"
-                    @click="${() => ctx.onChange(list => moveOf(list, entry, -1))}">↑ ${get('editor.menuEntry.up')}</button>
+                    @click="${() => ctx.onChange(list => moveOf(list, entry, -1))}">${ctx.vertical ? '↑' : '←'} ${get(ctx.vertical ? 'editor.menuEntry.up' : 'editor.menuEntry.left')}</button>
                 <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${!canMove(items, index, 1)}"
-                    @click="${() => ctx.onChange(list => moveOf(list, entry, 1))}">↓ ${get('editor.menuEntry.down')}</button>
+                    @click="${() => ctx.onChange(list => moveOf(list, entry, 1))}">${ctx.vertical ? '↓' : '→'} ${get(ctx.vertical ? 'editor.menuEntry.down' : 'editor.menuEntry.right')}</button>
                 ${menu === 'MAIN' && level > 0 ? html`
                     <button type="button" class="pf-btn pf-btn--outlined pf-btn--small"
                         @click="${() => ctx.onChange(list => outdentOf(list, entry))}">← ${get('editor.menuEntry.outdent')}</button>` : ''}

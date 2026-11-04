@@ -265,6 +265,11 @@ export class FrameEditor {
         }
     }
 
+    /** Whether the main menu stands at the side, one entry below the other (else in a row: moved left and right). */
+    isMenuAtTheSide() {
+        return this.doc?.body.classList.contains('cayu-nav-side') === true;
+    }
+
     /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */
     focusMenuMove(position, step) {
         const entry = this.doc?.querySelector(`[data-cayu-menu="MAIN"] :is(.cayu-nav__list, .cayu-subnav__list) > [data-cayu-menu-entry="${position}"]`);
