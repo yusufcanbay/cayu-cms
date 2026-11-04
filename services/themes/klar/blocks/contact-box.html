@@ -10,11 +10,16 @@
       <span{edit.field('street')}>{data.street.or('')}</span>
 {/if}
 {#if data.postalCode || data.city || edit.active}
+{! the order of the country: "10115 Berlin" or "London SW1A 1AA" !}
+{#if country.cityFirst}
+      <span><span{edit.field('city')}>{data.city.or('')}</span> <span{edit.field('postalCode')}>{data.postalCode.or('')}</span></span>
+{#else}
       <span><span{edit.field('postalCode')}>{data.postalCode.or('')}</span> <span{edit.field('city')}>{data.city.or('')}</span></span>
+{/if}
 {/if}
 {! phone and e-mail: typed right here in the editor (checked as you type) !}
 {#if data.phone || edit.active}
-      <span>{site:phone}: <a href="{data.phone.or('').telHref}"><span{edit.field('phone')}>{data.phone.or('')}</span></a></span>
+      <span>{site:phone}: <a href="{data.phone.or('').telHref(country)}"><span{edit.field('phone')}>{data.phone.or('')}</span></a></span>
 {/if}
 {#if data.email || edit.active}
       <span>{site:email}: <a href="mailto:{data.email.or('')}"><span{edit.field('email')}>{data.email.or('')}</span></a></span>

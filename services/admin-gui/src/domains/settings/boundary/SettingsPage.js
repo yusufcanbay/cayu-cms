@@ -6,6 +6,7 @@ import { languageName, pageTitle } from '../../../shared/utils/views.js';
 import { loadPages } from '../../pages/control/PageControl.js';
 import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '../control/SettingsControl.js';
 import './MailSettings.js';
+import './CountrySettings.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
@@ -147,7 +148,8 @@ class SettingsPage extends BaseElement {
                 </div>
                 </form>
 
-                <!-- own forms, apart from the settings above: the mail server (saved on its own), the export (a download) -->
+                <!-- own forms, apart from the settings above: the country and the mail server (saved on their own), the export (a download) -->
+                <cayu-country-settings></cayu-country-settings>
                 <cayu-mail-settings></cayu-mail-settings>
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">

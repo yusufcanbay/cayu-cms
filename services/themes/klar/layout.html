@@ -188,10 +188,10 @@
         <span>{footerContact.street}</span>
 {/if}
 {#if footerContact.postalCode || footerContact.city}
-        <span>{footerContact.postalCode.or('')} {footerContact.city.or('')}</span>
+        <span>{#if country.cityFirst}{footerContact.city.or('')} {footerContact.postalCode.or('')}{#else}{footerContact.postalCode.or('')} {footerContact.city.or('')}{/if}</span>
 {/if}
 {#if footerContact.phone}
-        <span>{site:phone}: <a href="{footerContact.phone.telHref}">{footerContact.phone}</a></span>
+        <span>{site:phone}: <a href="{footerContact.phone.telHref(country)}">{footerContact.phone}</a></span>
 {/if}
 {#if footerContact.email}
         <span>{site:email}: <a href="mailto:{footerContact.email}">{footerContact.email}</a></span>

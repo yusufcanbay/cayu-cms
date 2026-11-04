@@ -17,6 +17,8 @@ import de.cayu.cms.core.common.Languages;
 @TemplateExtension
 public class SiteTemplateExtensions {
 
+    private static final String TEL = "tel:";
+
     /**
      * Text of a translatable field ({@code {"de": "...", "en": "..."}}) in the given view, e.g.
      * {@code {data.text.or('').tr(view)}}. The easy-language view falls back to its language; a plain string is
@@ -47,15 +49,28 @@ public class SiteTemplateExtensions {
     }
 
     /**
-     * Link target for a phone number: {@code "+49 (0)30 / 123-45"} → {@code "tel:+493012345"} — the "(0)" is only dialled
-     * within the country, from abroad it makes a wrong number; {@code "030 123"} → {@code "tel:030123"},
-     * {@code "555.123.4567"} → {@code "tel:5551234567"}.
+     * Link target for a phone number that works from abroad too, e.g. {@code {data.phone.or('').telHref(country)}}: in
+     * Germany ({@code +49}, trunk prefix {@code 0}) "030 123-45" → {@code tel:+493012345}, "+49 (0)30 123" →
+     * {@code tel:+4930123} (the "(0)" is only dialled within the country), "0043 1 234" → {@code tel:+431234}; in the
+     * USA ({@code +1}, none) "555.123.4567" → {@code tel:+15551234567}.
      */
-    static String telHref(final String phone) {
+    static String telHref(final String phone, final SiteModel.SiteCountry country) {
         final String trimmed = phone.strip();
-        final String dialled = trimmed.startsWith("+") ? trimmed.replace("(0)", "") : trimmed;
+        final String trunk = country.trunkPrefix();
+        String dialled = trimmed.replace("(" + trunk + ")", "");
         // everything but digits and "+" goes
-        return "tel:" + dialled.replaceAll("[^0-9+]", "");
+        dialled = dialled.replaceAll("[^0-9+]", "");
+        if (dialled.isEmpty() || dialled.startsWith("+")) {
+            return TEL + dialled;
+        }
+        if (dialled.startsWith("00")) {
+            return TEL + "+" + dialled.substring(2);
+        }
+        if (!trunk.isEmpty() && !dialled.startsWith(trunk)) {
+            // no trunk prefix where the country has one: a short number (110, 112) — dialled as it is
+            return TEL + dialled;
+        }
+        return TEL + country.countryCode() + dialled.substring(trunk.length());
     }
 
     /**

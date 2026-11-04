@@ -9,6 +9,7 @@ import java.util.Map;
 import io.quarkus.qute.TemplateData;
 
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 
 /**
@@ -30,8 +31,21 @@ public record SiteModel(
         Map<String, FormData> forms,
         Map<String, List<PostLink>> posts,
         Map<String, String> footerTexts,
-        String signLanguagePageId
+        String signLanguagePageId,
+        SiteCountry country
 ) {
+
+    /**
+     * What the templates take from the country of the website: phone links that work from abroad
+     * ({@code countryCode}, {@code trunkPrefix}, see telHref) and whether the city comes before the postal code.
+     */
+    @TemplateData
+    public record SiteCountry(String countryCode, String trunkPrefix, boolean cityFirst) {
+
+        public static SiteCountry of(final CountryDto country) {
+            return new SiteCountry(country.phone().countryCode(), country.phone().trunkPrefix(), country.addressOrder() == CountryDto.AddressOrder.CITY_FIRST);
+        }
+    }
 
     /** A published post in one view, for lists ("latest posts", blog index); per view sorted newest first. */
     public record PostLink(String pageId, String title, String description, String href, LocalDate date) {

@@ -25,6 +25,7 @@ import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.country.TestCountries;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -177,6 +178,23 @@ class ThemeKlarTest {
         assertThat(html).contains("<span><span>12345</span> <span>Musterstadt</span></span>");
         assertThat(html).contains("Telefon: <a href=\"tel:+491234567\"><span>+49 (0)123 / 45-67</span></a>");
         assertThat(html).contains("E-Mail: <a href=\"mailto:info@praxis-muster.de\"><span>info@praxis-muster.de</span></a>");
+    }
+
+    @Test
+    void contactBoxFollowsTheCountry() throws IOException {
+        final Map<String, Object> usa = TestCountries.usa();
+        given().contentType(ContentType.JSON).body(usa).when().put("/api/admin/settings/country").then().statusCode(200);
+        try {
+            final String html = this.publishPage("klar-kontakt-usa", List.of(Map.of("type", "contact-box", "id", "k1", "data", Map.of(
+                    "name", "Springfield Clinic",
+                    "city", "Springfield, IL",
+                    "postalCode", "62701",
+                    "phone", "555.123.4567"))));
+            assertThat(html).contains("<span><span>Springfield, IL</span> <span>62701</span></span>");
+            assertThat(html).contains("<a href=\"tel:+15551234567\"><span>555.123.4567</span></a>");
+        } finally {
+            given().when().put("/api/admin/settings/country/built-in/DE").then().statusCode(200);
+        }
     }
 
     @Test

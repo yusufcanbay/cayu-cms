@@ -177,7 +177,7 @@ class DesignTest {
             final String page = this.read("404.html");
             assertThat(page).contains("cayu-header-sticky\">").contains("<footer class=\"cayu-footer cayu-footer--columns\">")
                     .contains("Ihre Praxis\nmitten in der Stadt").contains(">Kontakt</h2>").contains("Fußzeilenweg 1")
-                    .contains("12345 Fußzeilenstadt").contains("href=\"tel:030123456\"").contains(">Öffnungszeiten</h2>")
+                    .contains("12345 Fußzeilenstadt").contains("href=\"tel:+4930123456\"").contains(">Öffnungszeiten</h2>")
                     .contains("<time>08:00</time>–<time>12:00</time>");
             assertThat(this.read("assets/theme.css")).contains(".cayu-header-sticky:not(.cayu-nav-side) .cayu-header {");
 

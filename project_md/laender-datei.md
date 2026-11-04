@@ -1,6 +1,20 @@
 # Entwurf: Länder-Datei
 
-Stand: 04.11.2026 — **Entwurf zum Besprechen, nichts gebaut.** Hintergrund: `project_md/weltweit.md`.
+Stand: 04.11.2026. Hintergrund: `project_md/weltweit.md`.
+
+**Entschieden (Yusuf 04.11.):** Bearbeitet wird im **Formular** der Verwaltung (Einstellungen → Land, gespeichert als
+Einstellung `country`) — niemand muss JSON können. Die **Datei** ist nur Transport: mitgebrachte Länder
+(`countries/<code>.json`), Herunterladen zum Weitergeben, Hochladen mit derselben Prüfung wie das Formular.
+
+**Schritt 1 gebaut:** Ländercode, Name, Vorwahl + Ziffer vor der Vorwahl (Telefon-Links international: „030 123“ →
+`tel:+4930123`), Adressform (PLZ vor/nach Ort, Kontakt-Box und Fuß), Gebärdensprache (Name und Adresse der Seite).
+`CountryDto`, `CountryFormat` (Format `cayu-country` Version 1), `BuiltInCountries`, `CountryService`,
+`CountryAdminResource`, `CountrySettings.js`, E2E `country.spec.js`.
+
+**Schritt 2 offen:** Pflicht-Rechtsseiten (`legalPages`) und Rechtsgrundlagen der Erklärung (`jurisdictions`, heute das
+Enum `FEDERAL, BERLIN, VOLUNTARY`) ins Land; Texte zu DGS/BITV in Verwaltung und Vorlagen je Land.
+
+Der Rest unten ist der ursprüngliche Entwurf.
 
 Idee: **Ein Land ist eine Datei.** CaYu bringt `countries/de.json` mit. Wer CaYu in einem anderen Land nutzt, lädt
 eine Länder-Datei als Vorlage herunter, füllt sie aus und lädt sie wieder hoch. CaYu prüft sie, danach steht das Land

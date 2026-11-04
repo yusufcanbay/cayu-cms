@@ -31,6 +31,7 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -78,8 +79,11 @@ public class SiteModelLoader {
     @Inject
     FormRepository formRepository;
 
+    @Inject
+    CountryService countryService;
+
     /** The settings the generator needs, loaded together. */
-    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage) {
+    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage, SiteSetting country) {
     }
 
     public Uni<SiteModel> load(final long sequence) {
@@ -107,7 +111,8 @@ public class SiteModelLoader {
                 .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.DESIGN)
                         .flatMap(design -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
                                 .flatMap(home -> this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE)
-                                        .map(sign -> new Settings(site, design, home, sign)))));
+                                        .flatMap(sign -> this.siteSettingsService.find(CountryService.KEY)
+                                                .map(country -> new Settings(site, design, home, sign, country))))));
     }
 
     /** Site model (published state for menus etc.) plus one page's draft in one view, for the editor preview. */
@@ -226,7 +231,8 @@ public class SiteModelLoader {
                 this.siteSettingsService.toDesign(settings.design()),
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
-                this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()));
+                this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
+                SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())));
     }
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */

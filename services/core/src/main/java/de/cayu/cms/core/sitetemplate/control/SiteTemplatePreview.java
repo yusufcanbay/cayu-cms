@@ -29,6 +29,7 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.control.BuiltInCountries;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.navigation.entity.Menu;
@@ -54,6 +55,9 @@ public class SiteTemplatePreview {
 
     @Inject
     SiteTemplates siteTemplates;
+
+    @Inject
+    BuiltInCountries builtInCountries;
 
     @Inject
     TemplateContent templateContent;
@@ -135,7 +139,9 @@ public class SiteTemplatePreview {
             final String name = example.getOrDefault(TemplateContent.BASICS.getFirst(), template.path(TemplateJson.NAME).asText(key));
             return new SiteModel(0, design.theme(), name, language, pages, Map.of(language, paths.home(language)),
                     Map.of(language, this.menu(template, Menu.MAIN, pagePaths)), Map.of(language, this.menu(template, Menu.FOOTER, pagePaths)),
-                    this.media(key, template, language), design, this.forms(template, language), this.posts(pages, language), Map.of(), null);
+                    this.media(key, template, language), design, this.forms(template, language), this.posts(pages, language), Map.of(), null,
+                    // the preview shows the template as it comes, with the country it is made for
+                    SiteModel.SiteCountry.of(this.builtInCountries.fallback()));
         });
     }
 

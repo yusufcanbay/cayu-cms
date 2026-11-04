@@ -6,12 +6,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SiteTemplateExtensionsTest {
 
+    private static final SiteModel.SiteCountry GERMANY = new SiteModel.SiteCountry("+49", "0", false);
+    private static final SiteModel.SiteCountry USA = new SiteModel.SiteCountry("+1", "", true);
+
     @Test
     void phoneLinksDialTheRightNumberFromAnywhere() {
-        assertThat(SiteTemplateExtensions.telHref("+49 (0)30 / 123-45")).isEqualTo("tel:+493012345");
-        assertThat(SiteTemplateExtensions.telHref(" +44 (0)20 7946 0018 ")).isEqualTo("tel:+442079460018");
-        assertThat(SiteTemplateExtensions.telHref("030 123 456")).isEqualTo("tel:030123456");
-        assertThat(SiteTemplateExtensions.telHref("555.123.4567")).isEqualTo("tel:5551234567");
+        assertThat(SiteTemplateExtensions.telHref("+49 (0)30 / 123-45", GERMANY)).isEqualTo("tel:+493012345");
+        assertThat(SiteTemplateExtensions.telHref(" +44 (0)20 7946 0018 ", GERMANY)).isEqualTo("tel:+442079460018");
+        assertThat(SiteTemplateExtensions.telHref("030 123 456", GERMANY)).isEqualTo("tel:+4930123456");
+        assertThat(SiteTemplateExtensions.telHref("0043 1 234 56", GERMANY)).isEqualTo("tel:+43123456");
+        assertThat(SiteTemplateExtensions.telHref("112", GERMANY)).as("short numbers as they are").isEqualTo("tel:112");
+        assertThat(SiteTemplateExtensions.telHref("", GERMANY)).isEqualTo("tel:");
+        assertThat(SiteTemplateExtensions.telHref("555.123.4567", USA)).isEqualTo("tel:+15551234567");
     }
 
     @Test

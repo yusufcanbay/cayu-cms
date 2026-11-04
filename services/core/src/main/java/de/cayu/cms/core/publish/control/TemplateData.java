@@ -16,6 +16,8 @@ public final class TemplateData {
     public static final String EASY_HREF = "easyHref";
     public static final String NORMAL_HREF = "normalHref";
     public static final String SIGN_HREF = "signHref";
+    /** What the website takes from its country (SiteModel.SiteCountry): phone links, the order of an address. */
+    public static final String COUNTRY = "country";
     public static final String SEARCH_HREF = "searchHref";
     public static final String HOME_HREF = "homeHref";
     public static final String CURRENT_PATH = "currentPath";

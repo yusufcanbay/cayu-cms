@@ -21,6 +21,8 @@ import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.boundary.CountryDto;
+import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
@@ -35,8 +37,6 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
 public class SignLanguageService {
 
     private static final String TEMPLATE = "signlanguage";
-    private static final String SLUG = "gebaerdensprache";
-    private static final String TITLE = "Deutsche Gebärdensprache";
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -55,6 +55,9 @@ public class SignLanguageService {
 
     @Inject
     ObjectMapper objectMapper;
+
+    @Inject
+    CountryService countryService;
 
     /** The page, if it was made and still exists. */
     public Uni<UUID> pageId() {
@@ -78,8 +81,8 @@ public class SignLanguageService {
             if (existing != null) {
                 return Uni.createFrom().item(existing);
             }
-            final Uni<String> slug = this.freeSlug(1);
-            return slug.flatMap(this::create);
+            final Uni<CountryDto.SignLanguage> sign = this.countryService.current().map(CountryDto::signLanguage);
+            return sign.flatMap(this::create);
         });
     }
 
@@ -91,9 +94,20 @@ public class SignLanguageService {
         return chosen.invoke(() -> Log.infof("sign language page set to %s", pageId)).call(this.siteGenerator::generate).flatMap(_ -> this.pageId());
     }
 
-    private Uni<UUID> create(final String slug) {
-        final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(slug, TITLE, null)), null, TEMPLATE);
-        return this.pageService.create(page).map(PageDto::id).call(this::remember).invoke(id -> Log.infof("sign language page %s made", id));
+    /** Named after the sign language of the country ("Deutsche Gebärdensprache", {@code gebaerdensprache}). */
+    private Uni<UUID> create(final CountryDto.SignLanguage sign) {
+        final String title = textIn(sign.name(), Languages.GERMAN);
+        final Uni<String> slug = this.freeSlug(textIn(sign.slug(), Languages.GERMAN), 1);
+        return slug.flatMap(free -> {
+            final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(free, title, null)), null, TEMPLATE);
+            return this.pageService.create(page);
+        }).map(PageDto::id).call(this::remember).invoke(id -> Log.infof("sign language page %s made", id));
+    }
+
+    /** The text in that language, else the first there is. */
+    private static String textIn(final Map<String, String> texts, final String language) {
+        final String text = texts.get(language);
+        return text != null ? text : texts.values().iterator().next();
     }
 
     /** No page in sign language any more (the page itself stays). */
@@ -104,10 +118,10 @@ public class SignLanguageService {
 
     /** {@code gebaerdensprache} — or, if a page has that address already, {@code gebaerdensprache-2} and so on. */
     @WithSession
-    Uni<String> freeSlug(final int number) {
-        final String slug = number == 1 ? SLUG : SLUG + "-" + number;
+    Uni<String> freeSlug(final String wanted, final int number) {
+        final String slug = number == 1 ? wanted : wanted + "-" + number;
         final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, Languages.GERMAN, slug, null);
-        return taken.flatMap(isTaken -> isTaken ? this.freeSlug(number + 1) : Uni.createFrom().item(slug));
+        return taken.flatMap(isTaken -> isTaken ? this.freeSlug(wanted, number + 1) : Uni.createFrom().item(slug));
     }
 
     @WithTransaction

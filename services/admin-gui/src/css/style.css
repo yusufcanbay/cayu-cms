@@ -2187,6 +2187,21 @@ cayu-sidebar {
     gap: var(--pf-space-4);
 }
 
+/* the country (CountrySettings.js): take one that comes with CaYu above, the form, the file below — set apart */
+.cayu-country-settings__form,
+.cayu-country-settings__take,
+.cayu-country-settings__file {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+}
+
+.cayu-country-settings__form,
+.cayu-country-settings__file {
+    padding-top: var(--pf-space-4);
+    border-top: var(--pf-border);
+}
+
 /* the test mail: below the saved settings, set apart */
 .cayu-mail-settings__test {
     display: flex;
