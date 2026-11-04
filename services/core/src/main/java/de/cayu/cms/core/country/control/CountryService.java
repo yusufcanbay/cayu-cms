@@ -2,12 +2,17 @@ package de.cayu.cms.core.country.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import jakarta.ws.rs.NotFoundException;
 
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
@@ -17,25 +22,29 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
+import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * The country of the website (site setting {@value #KEY}): how it shows what depends on it — phone links that work from
- * abroad, the order of a postal address, dates and times. Edited in the admin, taken from a built-in
- * country or uploaded as a file; without one the first built-in counts.
+ * abroad, the order of a postal address, dates and times. Chosen in the admin from all countries, with what CaYu
+ * suggests for it (CountrySuggestions); without a choice Germany counts.
  */
 @ApplicationScoped
 public class CountryService {
 
     public static final String KEY = "country";
+    /** The field with the mistake in the error ({@code {{field}}}). */
+    private static final String FIELD = "field";
+    private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
 
     @Inject
     SiteSettingRepository siteSettingRepository;
 
     @Inject
-    BuiltInCountries builtInCountries;
+    CountrySuggestions suggestions;
 
     @Inject
     AuditService auditService;
@@ -46,6 +55,10 @@ public class CountryService {
     @Inject
     Validator validator;
 
+    /** A country for the choice, with what CaYu suggests for it — null where it has nothing to suggest. */
+    public record Choice(String code, CountryDto suggestion) {
+    }
+
     @WithSession
     public Uni<CountryDto> current() {
         final Uni<SiteSetting> setting = this.siteSettingRepository.findById(KEY);
@@ -55,32 +68,38 @@ public class CountryService {
     /** The country of a stored setting, or the fallback without one (also for the website, in the caller's session). */
     public CountryDto toCountry(final SiteSetting setting) {
         if (setting == null || setting.getValue() == null) {
-            return this.builtInCountries.fallback();
+            return this.suggestions.fallback();
         }
         return this.objectMapper.convertValue(setting.getValue(), CountryDto.class);
     }
 
-    /** The country as filled in in the admin. */
+    /** Every country (ISO 3166) — the admin shows their names in its language. */
+    public List<Choice> choices() {
+        final List<Choice> choices = new ArrayList<>();
+        for (final String code : COUNTRIES) {
+            choices.add(new Choice(code, this.suggestions.find(code).orElse(null)));
+        }
+        choices.sort(Comparator.comparing(Choice::code));
+        return choices;
+    }
+
+    /** The country as chosen and filled in in the admin. */
     public Uni<CountryDto> save(final CountryDto country) {
-        CountryFormat.check(country, this.validator);
+        final List<String> problems = problems(country, this.validator);
+        if (!problems.isEmpty()) {
+            throw ApiErrors.badRequest("country.invalid", Map.of(FIELD, problems.getFirst()));
+        }
         return this.store(country);
     }
 
-    /** One of the countries that come with CaYu, as it is there. */
-    public Uni<CountryDto> takeBuiltIn(final String code) {
-        final CountryDto country = this.builtInCountries.find(code).orElseThrow(NotFoundException::new);
-        return this.store(country);
-    }
-
-    /** A country file, checked like the form. */
-    public Uni<CountryDto> upload(final JsonNode file) {
-        final CountryDto country = CountryFormat.read(file, this.validator);
-        return this.store(country);
-    }
-
-    /** The country of the website as a file — to pass on, or to start the file of another country from. */
-    public Uni<ObjectNode> file() {
-        return this.current().map(country -> CountryFormat.file(this.objectMapper, country));
+    /** The fields of a country that break a rule, first in the order of their names — the ISO code checked here too. */
+    static List<String> problems(final CountryDto country, final Validator validator) {
+        final Set<ConstraintViolation<CountryDto>> violations = validator.validate(country);
+        final List<String> fields = new ArrayList<>(violations.stream().map(violation -> violation.getPropertyPath().toString()).sorted().toList());
+        if (country.code() != null && !COUNTRIES.contains(country.code())) {
+            fields.addFirst("code");
+        }
+        return fields;
     }
 
     @WithTransaction

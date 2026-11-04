@@ -1140,3 +1140,70 @@ img, svg { display: block; max-width: 100%; }
 
 .pf-menu__item--active { color: var(--md-sys-color-primary); }
 .pf-menu__label { flex: 1; }
+
+/* ── Combobox (dropdown and autocomplete in one — cayu-combobox) ─────── */
+
+.pf-combobox { position: relative; }
+
+.pf-combobox__input { padding-inline-end: var(--pf-space-12); text-overflow: ellipsis; }
+.pf-combobox--small .pf-combobox__input { padding-inline-end: var(--pf-space-8); }
+.pf-combobox--small .pf-combobox__toggle { width: var(--pf-space-8); }
+.pf-combobox--small .pf-combobox__option { min-height: 36px; padding: var(--pf-space-1) var(--pf-space-3); font: var(--md-sys-typescale-body-medium); }
+
+.pf-combobox__toggle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--pf-space-12);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+}
+
+.pf-combobox__toggle svg { transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); }
+.pf-combobox--open .pf-combobox__toggle svg { transform: rotate(180deg); }
+.pf-combobox__toggle:disabled { cursor: not-allowed; opacity: var(--md-sys-state-disabled-content-opacity); }
+
+.pf-combobox__list {
+    position: absolute;
+    top: calc(100% + var(--pf-space-1));
+    left: 0;
+    right: 0;
+    z-index: 100;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--pf-space-2) 0;
+    list-style: none;
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-level2);
+}
+
+.pf-combobox__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-3);
+    min-height: var(--pf-list-row-height);
+    padding: 0 var(--pf-space-4);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+    cursor: pointer;
+}
+
+.pf-combobox__option:hover,
+.pf-combobox__option--focused {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-combobox__option--selected { color: var(--md-sys-color-primary); }
+.pf-combobox__label { min-width: 0; }
+/* The extra (birth date, step) stays on one line — a long label may wrap instead */
+.pf-combobox__sublabel { flex-shrink: 0; white-space: nowrap; font: var(--md-sys-typescale-body-small); color: var(--md-sys-color-on-surface-variant); }
+.pf-combobox__empty { padding: var(--pf-space-2) var(--pf-space-4); font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface-variant); }

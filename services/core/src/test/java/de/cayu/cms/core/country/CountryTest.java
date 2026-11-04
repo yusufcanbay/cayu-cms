@@ -1,5 +1,6 @@
 package de.cayu.cms.core.country;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -10,9 +11,9 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasItem;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")
@@ -23,21 +24,24 @@ class CountryTest {
     @BeforeEach
     @AfterEach
     void germany() {
-        given().when().put(COUNTRY + "/built-in/DE").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put(COUNTRY).then().statusCode(200);
     }
 
     @Test
-    void germanyComesWithCaYu() {
-        given().when().get(COUNTRY + "/built-in").then().statusCode(200).body("code", hasItem("DE"));
-        given().when().get(COUNTRY).then().statusCode(200)
-                .body("code", is("DE"))
-                .body("phone.countryCode", is("+49"))
-                .body("addressOrder", is("POSTAL_CODE_FIRST"));
-        given().when().put(COUNTRY + "/built-in/XX").then().statusCode(404);
+    void everyCountryCanBeChosenWithWhatCayuSuggests() {
+        final List<Map<String, Object>> choices = given().when().get(COUNTRY + "/choices").then().statusCode(200).extract().path("$");
+        assertThat(choices).hasSizeGreaterThan(200);
+        given().when().get(COUNTRY + "/choices").then()
+                .body("find { it.code == 'AT' }.suggestion.phone.countryCode", is("+43"))
+                .body("find { it.code == 'GB' }.suggestion.addressOrder", is("CITY_FIRST"))
+                .body("find { it.code == 'US' }.suggestion.phone.trunkPrefix", is(""))
+                // nothing suggested where CaYu is not sure — the people fill it in
+                .body("find { it.code == 'JP' }.suggestion", nullValue());
     }
 
     @Test
-    void theFormSavesTheCountry() {
+    void theChoiceIsSavedAsFilledIn() {
+        given().when().get(COUNTRY).then().statusCode(200).body("code", is("DE")).body("phone.countryCode", is("+49"));
         given().contentType(ContentType.JSON).body(TestCountries.usa()).when().put(COUNTRY).then().statusCode(200)
                 .body("code", is("US")).body("addressOrder", is("CITY_FIRST"));
         given().when().get(COUNTRY).then().statusCode(200).body("phone.countryCode", is("+1")).body("phone.trunkPrefix", is(""));
@@ -52,45 +56,5 @@ class CountryTest {
         final Map<String, Object> wrongPhone = TestCountries.usa();
         wrongPhone.put("phone", Map.of("countryCode", "1", "trunkPrefix", ""));
         given().contentType(ContentType.JSON).body(wrongPhone).when().put(COUNTRY).then().statusCode(400);
-    }
-
-    @Test
-    void theFileGoesOutAndComesBackChecked() {
-        final String file = given().when().get(COUNTRY + "/file").then().statusCode(200)
-                .header("Content-Disposition", containsString("cayu-country-de.json"))
-                .body("format", is("cayu-country")).body("version", is(1)).body("code", is("DE"))
-                .extract().asString();
-        given().contentType(ContentType.JSON).body(file).when().post(COUNTRY + "/file").then().statusCode(200).body("code", is("DE"));
-
-        final Map<String, Object> us = TestCountries.usa();
-        us.put("format", "cayu-country");
-        us.put("version", 1);
-        given().contentType(ContentType.JSON).body(us).when().post(COUNTRY + "/file").then().statusCode(200).body("code", is("US"));
-    }
-
-    @Test
-    void wrongFilesAreRefusedWithAReason() {
-        final Map<String, Object> newer = TestCountries.usa();
-        newer.put("format", "cayu-country");
-        newer.put("version", 99);
-        given().contentType(ContentType.JSON).body(newer).when().post(COUNTRY + "/file").then().statusCode(400)
-                .body("code", is("country.newerFile")).body("details.version", is("99"));
-        given().contentType(ContentType.JSON).body(Map.of("format", "cayu-site-template", "version", 1)).when().post(COUNTRY + "/file")
-                .then().statusCode(400).body("code", is("country.notACountryFile"));
-        given().contentType(ContentType.JSON).body(Map.of("format", "cayu-country")).when().post(COUNTRY + "/file")
-                .then().statusCode(400).body("code", is("country.notACountryFile"));
-        final Map<String, Object> unknown = TestCountries.usa();
-        unknown.put("format", "cayu-country");
-        unknown.put("version", 1);
-        unknown.put("currency", "USD");
-        given().contentType(ContentType.JSON).body(unknown).when().post(COUNTRY + "/file").then().statusCode(400)
-                .body("code", is("country.invalid")).body("details.field", is("currency"));
-        final Map<String, Object> missing = TestCountries.usa();
-        missing.remove("phone");
-        missing.put("format", "cayu-country");
-        missing.put("version", 1);
-        given().contentType(ContentType.JSON).body(missing).when().post(COUNTRY + "/file").then().statusCode(400)
-                .body("code", is("country.invalid")).body("details.field", is("phone"));
-        given().when().get(COUNTRY).then().body("code", is("DE"));
     }
 }

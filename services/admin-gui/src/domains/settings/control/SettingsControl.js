@@ -15,6 +15,4 @@ export const resetMail         = ()       => remove('/api/admin/settings/mail').
 export const testMail          = (test)   => post('/api/admin/settings/mail/test', test).then(response => response.data);
 export const loadCountry          = ()        => get('/api/admin/settings/country').then(response => response.data);
 export const saveCountry          = (country) => put('/api/admin/settings/country', country).then(response => response.data);
-export const loadBuiltInCountries = ()        => get('/api/admin/settings/country/built-in').then(response => response.data);
-export const takeBuiltInCountry   = (code)    => put(`/api/admin/settings/country/built-in/${encodeURIComponent(code)}`).then(response => response.data);
-export const uploadCountry        = (file)    => post('/api/admin/settings/country/file', file).then(response => response.data);
+export const loadCountryChoices   = ()        => get('/api/admin/settings/country/choices').then(response => response.data);

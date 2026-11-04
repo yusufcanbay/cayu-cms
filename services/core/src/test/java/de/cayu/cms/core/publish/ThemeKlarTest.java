@@ -193,7 +193,7 @@ class ThemeKlarTest {
             assertThat(html).contains("<span><span>Springfield, IL</span> <span>62701</span></span>");
             assertThat(html).contains("<a href=\"tel:+15551234567\"><span>555.123.4567</span></a>");
         } finally {
-            given().when().put("/api/admin/settings/country/built-in/DE").then().statusCode(200);
+            given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put("/api/admin/settings/country").then().statusCode(200);
         }
     }
 

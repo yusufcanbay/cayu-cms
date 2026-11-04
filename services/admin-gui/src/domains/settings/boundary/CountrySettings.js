@@ -1,26 +1,25 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { icon } from '../../../shared/icons.js';
 import { languageName } from '../../../shared/utils/views.js';
-import { loadBuiltInCountries, loadCountry, loadSite, saveCountry, takeBuiltInCountry, uploadCountry } from '../control/SettingsControl.js';
+import { loadCountry, loadCountryChoices, loadSite, saveCountry } from '../control/SettingsControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import '../../../shared/components/Combobox.js';
 
 const ADDRESS_ORDERS = ['POSTAL_CODE_FIRST', 'CITY_FIRST'];
 
 /**
- * <cayu-country-settings>: what the website takes from its country — phone links that work from abroad, the order of
- * a postal address, dates and times as written in the language of a page and this country (shown as an example).
- * The law, legal pages and the like are up to the people of the website. Filled in here (no file needed), taken from a country that comes
- * with CaYu, or passed on as a file: download to share or to start another country from, upload — checked like the form.
- * Texts per language of the website; those of other languages stay as they are.
+ * <cayu-country-settings>: how the website shows what depends on its country — phone links that work from abroad, the
+ * order of a postal address, dates and times as written in the language of a page and this country (shown as an
+ * example). The country is chosen from all countries (search by typing); CaYu fills in what it suggests for it, and
+ * anything may be changed. The law, legal pages and the like are up to the people of the website.
  */
 class CountrySettings extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, form: null, builtIn: [], languages: [], chosen: '', busy: false, message: null, error: null };
+        this.state = { loading: true, form: null, choices: [], languages: [], busy: false, message: null, error: null, noSuggestion: false };
     }
 
     connectedCallback() {
@@ -30,75 +29,55 @@ class CountrySettings extends BaseElement {
 
     async _load() {
         try {
-            const [country, builtIn, site] = await Promise.all([loadCountry(), loadBuiltInCountries(), loadSite()]);
+            const [country, choices, site] = await Promise.all([loadCountry(), loadCountryChoices(), loadSite()]);
             const languages = [site.defaultLanguage, ...site.languages.filter(language => language !== site.defaultLanguage)];
-            this._set({ loading: false, form: this._copy(country), builtIn, languages, chosen: builtIn[0]?.code ?? '' });
+            this._set({ loading: false, form: this._copy(country), choices, languages });
         } catch {
             this._set({ loading: false, error: get('errors.generic') });
         }
     }
 
-    /** A copy to edit — the maps too, so typing changes nothing before it is saved. */
+    /** A copy to edit, so typing changes nothing before it is saved. */
     _copy(country) {
-        return {
-            ...country,
-            name: { ...country.name },
-            phone: { ...country.phone },
-        };
+        return { ...country, phone: { ...country.phone } };
     }
 
-    async _run(action, doneKey) {
+    /** The name of a country in the language of the admin ("Deutschland", "Germany"). */
+    _name(code) {
+        try {
+            return new Intl.DisplayNames([document.documentElement.lang || 'de'], { type: 'region' }).of(code) ?? code;
+        } catch {
+            // a code the browser does not know: shown as it is
+            return code;
+        }
+    }
+
+    /** Another country: what CaYu suggests for it — or empty fields where it has nothing to suggest. */
+    _choose(code) {
+        const choice = this.state.choices.find(candidate => candidate.code === code);
+        const suggestion = choice?.suggestion;
+        const form = suggestion ? this._copy(suggestion) : { code, phone: { countryCode: '', trunkPrefix: '' }, addressOrder: 'POSTAL_CODE_FIRST' };
+        this._set({ form, noSuggestion: !suggestion, message: null, error: null });
+    }
+
+    async _save(event) {
+        event.preventDefault();
+        const { form } = this.state;
+        const typed = { ...form, phone: { countryCode: form.phone.countryCode.trim(), trunkPrefix: form.phone.trunkPrefix.trim() } };
         this._set({ busy: true, message: null, error: null });
         try {
-            const saved = await action();
-            this._set({ busy: false, form: this._copy(saved), message: get(doneKey, { country: this._name(saved) }) });
+            const saved = await saveCountry(typed);
+            this._set({ busy: false, form: this._copy(saved), noSuggestion: false, message: get('settings.country.saved', { country: this._name(saved.code) }) });
         } catch (err) {
             this._set({ busy: false, error: this._explained(err) });
         }
     }
 
-    _save(event) {
-        event.preventDefault();
-        const { form } = this.state;
-        const typed = { ...form, code: form.code.trim().toUpperCase(), name: this._filled(form.name) };
-        this._run(() => saveCountry(typed), 'settings.country.saved');
-    }
-
-    _takeBuiltIn() {
-        this._run(() => takeBuiltInCountry(this.state.chosen), 'settings.country.taken');
-    }
-
-    async _upload(event) {
-        const file = event.target.files[0];
-        event.target.value = '';
-        if (!file) {
-            return;
-        }
-        let content;
-        try {
-            content = JSON.parse(await file.text());
-        } catch {
-            // no JSON: told in words, the file is not sent
-            this._set({ message: null, error: get('errors.country.unreadable') });
-            return;
-        }
-        this._run(() => uploadCountry(content), 'settings.country.uploaded');
-    }
-
-    /** Texts without the empty ones — a language left empty is no text of it. */
-    _filled(texts) {
-        return Object.fromEntries(Object.entries(texts).map(([language, text]) => [language, text.trim()]).filter(([, text]) => text !== ''));
-    }
-
-    _name(country) {
-        return country.name[this.state.languages[0]] ?? Object.values(country.name)[0] ?? country.code;
-    }
-
-    /** A mistake in a field names it with its label, not with its name in the file. */
+    /** A mistake in a field names it with its label, not with its name in the data. */
     _explained(err) {
         const field = err?.response?.data?.details?.field;
         if (errorCode(err) === 'country.invalid' && field) {
-            const [part] = field.split(/[.[]/);
+            const [part] = field.split('.');
             const label = get(`settings.country.fieldNames.${part}`);
             return get('settings.country.invalidField', { field: label.startsWith('[') ? field : label });
         }
@@ -116,19 +95,12 @@ class CountrySettings extends BaseElement {
             </div>`;
     }
 
-    /** One field per language of the website, e.g. "Name (Deutsch)". */
-    _perLanguage(id, labelKey, texts, extra = {}) {
-        return this.state.languages.map((language, index) => this._text(`${id}-${language}`,
-            get(labelKey, { language: languageName(language) }), texts[language], (value) => { texts[language] = value; },
-            { ...extra, required: index === 0 }));
-    }
-
     /**
      * How the website writes a date and a time in each of its languages in this country — an example, nothing to choose:
      * English in Germany "Wednesday 4 November 2026, 17:00", in the USA "Wednesday, November 4, 2026, 5:00 PM".
      */
     _datesPreview() {
-        const code = this.state.form.code.trim().toUpperCase();
+        const code = this.state.form.code;
         const example = new Date(2026, 10, 4, 17, 0);
         const lines = this.state.languages.map(language => {
             try {
@@ -138,7 +110,7 @@ class CountrySettings extends BaseElement {
                 const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(example);
                 return html`<li><span lang="${language}">${date}, ${time}</span> (${languageName(language)})</li>`;
             } catch {
-                // no valid country code yet: no example for it
+                // a language or country the browser does not know: no example for it
                 return '';
             }
         });
@@ -151,11 +123,13 @@ class CountrySettings extends BaseElement {
     }
 
     view() {
-        const { loading, form, builtIn, chosen, busy, message, error } = this.state;
+        const { loading, form, choices, busy, message, error, noSuggestion } = this.state;
         const title = html`<h2 class="pf-section__title" id="cayu-settings-country">${get('settings.country.title')}</h2>`;
         if (loading || !form) {
             return html`<section class="pf-card pf-section" aria-labelledby="cayu-settings-country">${title}${errorBanner(error)}</section>`;
         }
+        const options = choices.map(choice => ({ value: choice.code, label: this._name(choice.code) }))
+            .sort((first, second) => first.label.localeCompare(second.label, document.documentElement.lang || 'de'));
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-settings-country">
                 ${title}
@@ -163,34 +137,23 @@ class CountrySettings extends BaseElement {
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
 
-                <div class="cayu-country-settings__take">
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-country-builtin">${get('settings.country.builtIn')}</label>
-                        <span class="pf-hint" id="cayu-country-builtin-hint">${get('settings.country.builtInHint')}</span>
-                        <select class="pf-input pf-input--select" id="cayu-country-builtin" aria-describedby="cayu-country-builtin-hint"
-                            @change="${(event) => { this.state.chosen = event.target.value; }}">
-                            ${builtIn.map(country => html`
-                                <option value="${country.code}" ?selected="${country.code === chosen}">${this._name(country)}</option>`)}
-                        </select>
-                    </div>
-                    <div class="pf-section__actions">
-                        <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._takeBuiltIn()}">
-                            ${get('settings.country.take')}</button>
-                    </div>
-                </div>
-
                 <form class="cayu-country-settings__form" @submit="${(event) => this._save(event)}">
-                    ${this._text('cayu-country-code', get('settings.country.fields.code'), form.code, (value) => { form.code = value; },
-                        { required: true, maxlength: 2, pattern: '[A-Za-z]{2}', hint: get('settings.country.hints.code') })}
-                    ${this._perLanguage('cayu-country-name', 'settings.country.fields.name', form.name)}
+                    <div class="pf-field">
+                        <span class="pf-field__label" id="cayu-country-choice-label">${get('settings.country.fields.code')}</span>
+                        <span class="pf-hint" id="cayu-country-choice-hint">${get('settings.country.hints.code')}</span>
+                        <cayu-combobox .options="${options}" .value="${form.code}" .label="${get('settings.country.fields.code')}"
+                            .describedBy="${'cayu-country-choice-hint'}" .emptyText="${get('settings.country.noMatch')}"
+                            @combobox-change="${(event) => this._choose(event.detail.value)}"></cayu-combobox>
+                    </div>
+                    ${noSuggestion ? html`<p class="pf-banner pf-banner--info" role="status">${get('settings.country.noSuggestion')}</p>` : ''}
 
                     <fieldset class="cayu-settings__group">
                         <legend class="pf-field__label">${get('settings.country.phone')}</legend>
                         ${this._text('cayu-country-calling', get('settings.country.fields.countryCode'), form.phone.countryCode,
-                            (value) => { form.phone.countryCode = value.trim(); },
+                            (value) => { form.phone.countryCode = value; },
                             { required: true, maxlength: 5, pattern: '\\+[1-9][0-9]{0,3}', hint: get('settings.country.hints.countryCode') })}
                         ${this._text('cayu-country-trunk', get('settings.country.fields.trunkPrefix'), form.phone.trunkPrefix,
-                            (value) => { form.phone.trunkPrefix = value.trim(); },
+                            (value) => { form.phone.trunkPrefix = value; },
                             { maxlength: 2, pattern: '[0-9]{0,2}', hint: get('settings.country.hints.trunkPrefix') })}
                     </fieldset>
 
@@ -208,19 +171,6 @@ class CountrySettings extends BaseElement {
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>
                     </div>
                 </form>
-
-                <div class="cayu-country-settings__file">
-                    <p class="pf-hint" id="cayu-country-file-hint">${get('settings.country.fileHint')}</p>
-                    <div class="pf-section__actions">
-                        <a class="pf-btn pf-btn--outlined" href="/api/admin/settings/country/file" download aria-describedby="cayu-country-file-hint">
-                            ${icon('download')} ${get('settings.country.download')}</a>
-                    </div>
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-country-upload">${get('settings.country.upload')}</label>
-                        <input class="pf-input" id="cayu-country-upload" type="file" accept=".json,application/json" ?disabled="${busy}"
-                            aria-describedby="cayu-country-file-hint" @change="${(event) => this._upload(event)}">
-                    </div>
-                </div>
             </section>`;
     }
 }

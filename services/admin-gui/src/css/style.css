@@ -2187,19 +2187,11 @@ cayu-sidebar {
     gap: var(--pf-space-4);
 }
 
-/* the country (CountrySettings.js): take one that comes with CaYu above, the form, the file below — set apart */
-.cayu-country-settings__form,
-.cayu-country-settings__take,
-.cayu-country-settings__file {
+/* the country (CountrySettings.js): set apart from the settings above */
+.cayu-country-settings__form {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-4);
-}
-
-.cayu-country-settings__form,
-.cayu-country-settings__file {
-    padding-top: var(--pf-space-4);
-    border-top: var(--pf-border);
 }
 
 /* how dates and times look in each language of the website — an example, nothing to choose */

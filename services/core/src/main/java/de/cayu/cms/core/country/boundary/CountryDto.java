@@ -1,27 +1,21 @@
 package de.cayu.cms.core.country.boundary;
 
-import java.util.Map;
-
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import de.cayu.cms.core.common.Languages;
-
 /**
- * How the website shows what depends on its country — the same in the form of the admin and in a country file
- * ({@code countries/<code>.json}, see CountryFormat): phone links, the order of a postal address and, with the
- * language of a page, how dates and times are written. The law, legal pages and the like are up to the people of the
- * website — the templates only suggest. Texts per language: {@code {"de": "…", "en": "…"}}.
+ * How the website shows what depends on its country: phone links, the order of a postal address and, with the language
+ * of a page, how dates and times are written. Chosen in the admin from a list of all countries — CaYu suggests the
+ * values ({@code countries.json}), the people of the website may change them. The law, legal pages and the like are
+ * up to them; the templates only suggest. The name of the country is not stored: the admin shows it in its language.
  *
  * @param code         ISO 3166 code of the country ("DE", "AT", "US"), checked against the known ones by the service
  * @param addressOrder how a postal address is written: "10115 Berlin" or "Springfield, IL 62701"
  */
 public record CountryDto(
         @NotNull @Size(min = 2, max = 2) String code,
-        @NotNull @Size(min = 1, max = 20) Map<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String, @NotBlank @Size(max = 100) String> name,
         @NotNull @Valid Phone phone,
         @NotNull AddressOrder addressOrder
 ) {

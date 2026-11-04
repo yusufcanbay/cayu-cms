@@ -8,8 +8,14 @@ Uhrzeit (Englisch in Deutschland = `en-DE`: „4 November 2026, 17:00“). Recht
 Erklärung zur Barrierefreiheit sind **Sache der Leute** — die Vorlagen machen nur Vorschläge. Ein erster Bau mit
 Rechtsgrundlagen und Pflicht-Seiten im Land (af12aae) wurde dafür zurückgenommen (63ad4aa).
 
-Bearbeitet wird im Formular (Einstellungen → Land, gespeichert als Einstellung `country`); die Datei ist nur
-Transport (mitgebracht `countries/de.json`, herunterladen, hochladen mit derselben Prüfung).
+**Seit 04.11. abends:** keine Länder-Datei mehr zum Herunter- und Hochladen. Einstellungen → Land: oben eine
+**Auswahl mit Suche** über alle Länder (Namen in der Sprache der Verwaltung, `<cayu-combobox>` aus Praxisflow); CaYu
+füllt darunter seinen **Vorschlag** aus `services/core/src/main/resources/countries.json` ein (Vorwahl, Ziffer vor der
+Vorwahl, PLZ vor/nach Ort), alles änderbar, gespeichert als Einstellung `country`. Wo CaYu unsicher ist, fehlt das
+Land in der Tabelle — dann füllen die Leute es selbst aus.
+
+**Ein Land ergänzen:** eine Zeile in `countries.json` mit dem ISO-3166-Code. Sie wird beim Start geprüft wie das
+Formular; eine fehlerhafte Zeile stoppt den Start.
 
 Der Rest unten ist der ursprüngliche Entwurf — vieles davon ist damit verworfen.
 
