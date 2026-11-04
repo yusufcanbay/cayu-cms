@@ -5,7 +5,7 @@ import { icon } from '../../../shared/icons.js';
 import { isAdmin } from '../../../shared/session.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../../shared/utils/views.js';
-import { deletePage, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
+import { deletePage, isNotOnline, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
 import './NewPageDialog.js';
 import './SiteTemplates.js';
 import './SiteLaunch.js';
@@ -18,7 +18,9 @@ import { errorText } from '../../../shared/utils/errorText.js';
 class PagesPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, pages: [], site: null, homePageId: null, message: null, error: null, creating: false };
+        this.state = { loading: true, pages: [], site: null, homePageId: null, message: null, error: null, creating: false,
+            // from the red number at "Seiten": only the pages not (completely) online
+            notOnlineOnly: new URLSearchParams(location.search).get('filter') === 'not-online' };
     }
 
     connectedCallback() {
@@ -163,8 +165,22 @@ class PagesPage extends BaseElement {
         `;
     }
 
+    /** The router has set the address: the red number at "Seiten" leads here with ?filter=not-online. */
+    onAfterEnter(routerLocation) {
+        const search = routerLocation?.search ?? location.search;
+        this._set({ notOnlineOnly: new URLSearchParams(search).get('filter') === 'not-online' });
+    }
+
+    /** All pages, or only those not (completely) online — kept in the address, so the red number leads here. */
+    _filter(notOnlineOnly) {
+        history.replaceState(null, '', notOnlineOnly ? '/admin/pages?filter=not-online' : '/admin/pages');
+        this._set({ notOnlineOnly });
+    }
+
     view() {
-        const { loading, pages, message, error, creating, site } = this.state;
+        const { loading, message, error, creating, site, notOnlineOnly } = this.state;
+        const notOnline = this.state.pages.filter(isNotOnline);
+        const pages = notOnlineOnly ? notOnline : this.state.pages;
         return html`
             <div class="pf-page">
                 ${pageHeader(get('pages.title'), get('pages.subtitle'), html`
@@ -181,6 +197,14 @@ class PagesPage extends BaseElement {
                     <cayu-site-launch @launched="${(event) => this._launched(event.detail)}"></cayu-site-launch>` : ''}
                 ${!loading && pages.length === 0 && isAdmin() ? html`
                     <cayu-site-templates @applied="${(event) => this._applied(event.detail)}"></cayu-site-templates>` : ''}
+
+                ${notOnline.length > 0 || notOnlineOnly ? html`
+                    <div class="pf-chip-set cayu-pages__filter" role="group" aria-label="${get('pages.filter.label')}">
+                        <button type="button" class="pf-chip ${notOnlineOnly ? '' : 'pf-chip--selected'}" aria-pressed="${!notOnlineOnly}"
+                            @click="${() => this._filter(false)}">${get('pages.filter.all', { count: this.state.pages.length })}</button>
+                        <button type="button" class="pf-chip ${notOnlineOnly ? 'pf-chip--selected' : ''}" aria-pressed="${notOnlineOnly}"
+                            @click="${() => this._filter(true)}">${get('pages.filter.notOnline', { count: notOnline.length })}</button>
+                    </div>` : ''}
 
                 <section class="pf-card pf-table-card" aria-labelledby="cayu-pages-caption">
                     <div class="pf-table-wrap">

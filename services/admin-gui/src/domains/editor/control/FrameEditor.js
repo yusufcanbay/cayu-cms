@@ -219,10 +219,14 @@ export class FrameEditor {
             if (own && !this.options.menu) {
                 return;
             }
-            const hint = this.options.label(own ? 'editor.menuEntry.edit' : 'editor.menuEntry.open', { name });
+            // a page that is not online: dashed in the preview, and said in words — the website leaves the entry out
+            const draft = this.options.drafts?.has(link.dataset.cayuPage) === true;
+            const action = this.options.label(own ? 'editor.menuEntry.edit' : 'editor.menuEntry.open', { name });
+            const hint = draft ? `${action} · ${this.options.label('editor.menuEntry.draft')}` : action;
             link.title = hint;
             link.setAttribute('aria-label', hint);
             link.classList.toggle('cayu-edit-menu-entry', own);
+            link.classList.toggle('cayu-edit-draft', draft);
             const menu = link.closest('[data-cayu-menu]').dataset.cayuMenu;
             link.addEventListener('click', () => {
                 this.options.onAction(own ? 'menu-entry' : 'open-page', menu, link.dataset.cayuPage);

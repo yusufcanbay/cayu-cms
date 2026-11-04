@@ -733,3 +733,9 @@ span.cayu-edit-logo {
     outline: var(--pf-focus-ring-inverse);
     outline-offset: var(--pf-focus-ring-offset);
 }
+
+/* a menu entry or tab of a page that is not online yet: dashed — the website leaves it out until the page is published */
+.cayu-edit-draft {
+    outline: 2px dashed currentColor;
+    outline-offset: -4px;
+}

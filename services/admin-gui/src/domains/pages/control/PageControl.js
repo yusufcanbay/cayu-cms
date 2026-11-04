@@ -3,10 +3,20 @@ import { get, post, put, remove } from '../../../shared/services/Action.js';
 import { addEntry } from '../../menu/control/MenuModel.js';
 
 export const loadPages     = ()         => get('/api/admin/pages').then(response => response.data);
-export const createPage    = (page)     => post('/api/admin/pages', page).then(response => response.data);
-export const publishPage   = (id)       => post(`/api/admin/pages/${id}/publish`).then(response => response.data);
-export const unpublishPage = (id)       => post(`/api/admin/pages/${id}/unpublish`).then(response => response.data);
-export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`);
+/** Something about which pages are online changed — the number of pages not online (Sidebar) is counted again. */
+export const PAGES_CHANGED = 'cayu-pages-changed';
+const changed = (result) => {
+    window.dispatchEvent(new CustomEvent(PAGES_CHANGED));
+    return result;
+};
+
+export const createPage    = (page)     => post('/api/admin/pages', page).then(response => changed(response.data));
+export const publishPage   = (id)       => post(`/api/admin/pages/${id}/publish`).then(response => changed(response.data));
+export const unpublishPage = (id)       => post(`/api/admin/pages/${id}/unpublish`).then(response => changed(response.data));
+export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`).then(changed);
+
+/** Pages not (completely) online: drafts and pages with changes not published yet. */
+export const isNotOnline = (page) => page.status === 'DRAFT' || page.unpublishedChanges === true;
 export const loadLinkedFrom = (id)      => get(`/api/admin/pages/${id}/linked-from`).then(response => response.data);
 export const loadSite      = ()         => get('/api/admin/settings/site').then(response => response.data);
 export const loadHomePage  = ()         => get('/api/admin/settings/home-page').then(response => response.data);

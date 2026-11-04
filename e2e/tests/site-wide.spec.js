@@ -549,6 +549,48 @@ test('aMenuEntryOfADraftSaysItIsNotOnTheWebsiteYet', async ({ page, request }) =
     }
 });
 
+test('pagesNotOnlineAreCountedAndListedAndAPageIsTakenOffTheWebsiteAndBack', async ({ page, request }) => {
+    const before = await loadMenu('MAIN');
+    const slug = uniqueSlug('e2e-offline');
+    const created = await createPage(slug, 'E2E Vorübergehend');
+    try {
+        await publishPage(created.id);
+        await saveMenu('MAIN', [...before, { labels: { de: 'E2E Vorübergehend' }, pageId: created.id, url: null, level: 0, icon: null }]);
+
+        // in the editor: taken off the website for a while — it stays as a draft
+        await page.goto(`/admin/pages/${created.id}`);
+        await page.getByRole('button', { name: 'Von der Website nehmen' }).click();
+        await expect(page.getByText('„E2E Vorübergehend“ ist nicht mehr auf der Website und bleibt als Entwurf.', { exact: false })).toBeVisible();
+        expect((await loadPage(created.id)).status).toBe('DRAFT');
+        expect((await request.get(`/${slug}/`)).status()).toBe(404);
+        // its menu entry in the preview: dashed, and said in words
+        const entry = page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Hauptmenü' })
+            .getByRole('link', { name: /E2E Vorübergehend.*Entwurf, noch nicht auf der Website/ }).first();
+        await expect(entry).toHaveClass(/cayu-edit-draft/);
+        expect(await violations(page)).toEqual([]);
+
+        // the red number at "Seiten" (in the navigation beside the editor's full screen) leads to the pages not online
+        await page.goto('/admin/media');
+        const count = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /Seiten noch nicht oder nicht ganz online/ });
+        await expect(count).toBeVisible();
+        await count.click();
+        await expect(page).toHaveURL(/\/admin\/pages\?filter=not-online$/);
+        await expect(page.getByRole('button', { name: /^Nicht oder nicht ganz online/ })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByRole('cell', { name: /E2E Vorübergehend/ }).first()).toBeVisible();
+        const all = await (await request.get('/api/admin/pages')).json();
+        const online = all.filter(candidate => candidate.status === 'PUBLISHED' && !candidate.unpublishedChanges);
+        await expect(page.locator('tbody tr')).toHaveCount(all.length - online.length);
+        expect(await violations(page)).toEqual([]);
+
+        // and back: published again, the page is on the website once more (publishing itself has its own tests)
+        await publishPage(created.id);
+        expect((await request.get(`/${slug}/`)).status()).toBe(200);
+    } finally {
+        await saveMenu('MAIN', before);
+        await deletePage(created.id);
+    }
+});
+
 test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async ({ page }) => {
     const before = await loadMenu('MAIN');
     const design = await loadDesign();

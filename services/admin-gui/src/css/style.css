@@ -118,6 +118,39 @@ cayu-sidebar {
     white-space: nowrap;
 }
 
+/* the red number at "Seiten": pages not (completely) online — a link of its own to just those */
+.cayu-nav-entry {
+    position: relative;
+}
+
+.cayu-nav-count {
+    position: absolute;
+    top: 50%;
+    right: var(--pf-space-4);
+    transform: translateY(-50%);
+    min-width: 1.5rem;
+    padding: 0 var(--pf-space-2);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error);
+    font: var(--md-sys-typescale-label-medium);
+    line-height: 1.5rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.cayu-nav-count:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: 2px;
+}
+
+/* in the rail (icons only): at the top right of the icon */
+.pf-nav--rail .cayu-nav-count {
+    top: var(--pf-space-1);
+    right: var(--pf-space-1);
+    transform: none;
+}
+
 /* Rail: icons only (hamburger opens the full navigation) */
 .pf-nav--rail {
     width: 80px;
@@ -2637,4 +2670,9 @@ cayu-sidebar {
 
 .cayu-devices-dialog {
     max-width: 640px;
+}
+
+/* the pages list: all pages, or only those not (completely) online */
+.cayu-pages__filter {
+    margin-block-end: var(--pf-space-4);
 }

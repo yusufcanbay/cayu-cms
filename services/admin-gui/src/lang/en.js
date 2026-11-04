@@ -1,5 +1,6 @@
 export default {
     nav: {
+        notOnline: '{{count}} pages not or not completely online',
         label: 'Main navigation',
         menu:  'Menu',
         menus: 'Menu',
@@ -306,6 +307,7 @@ export default {
         missing:      '{{count}} texts missing',
     },
     pages: {
+        filter: { label: 'Show pages', all: 'All ({{count}})', notOnline: 'Not or not completely online ({{count}})' },
         title:    'Pages',
         subtitle: 'All pages and posts of your website with their languages.',
         empty:    'No pages yet. Create the first page.',
@@ -368,6 +370,8 @@ export default {
         },
     },
     editor: {
+        unpublish:     'Take off the website',
+        unpublished:   '“{{title}}” is no longer on the website and stays as a draft. “Publish” brings it back.',
         // entries typed in the page, per component (cards and team stand side by side: earlier / later)
         inlineEntry: {
             faq: { up: 'Move question {{number}} up', down: 'Move question {{number}} down', remove: 'Remove question {{number}}',
@@ -426,6 +430,7 @@ export default {
             down:  'Move “{{name}}” down',
         },
         menuEntry: {
+            draft:     'draft, not on the website yet',
             label:  'Label in the menu',
             open:          'Open page “{{name}}”',
             edit:          'Edit menu entry “{{name}}”',

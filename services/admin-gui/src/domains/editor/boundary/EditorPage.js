@@ -7,7 +7,7 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { baseLanguage, isEasy, pageTitle, pageViews, publicPath } from '../../../shared/utils/views.js';
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
-    loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate } from '../../pages/control/PageControl.js';
+    loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate, unpublishPage } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
 import { addEntry, forSaving, moveGroupBefore } from '../../menu/control/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
@@ -195,6 +195,7 @@ class EditorPage extends BaseElement {
             view,
             missing: page.views[view]?.missing,
             notices: this._notices(),
+            drafts: this._draftPages(),
             label: (key, values) => get(key, values),
             onChange: (blockId, path, value) => this._onText(blockId, path, value),
             onAction: (action, blockId, path) => this._onAction(action, blockId, path),
@@ -391,6 +392,8 @@ class EditorPage extends BaseElement {
             return;
         }
         const [items, pages] = await Promise.all([loadMenu(menu), loadPages()]);
+        // new sub pages since the editor opened: their state counts for the marks in the preview too
+        this.state.pages = pages;
         const entry = items.find(item => item.pageId === this.pageId);
         if (entry) {
             this._backToCurrentWith({ panel: 'menu', selectedId: null, menuEdit: { menu, items, entry, pages } });
@@ -749,6 +752,39 @@ class EditorPage extends BaseElement {
         await this._saveAndRefresh();
     }
 
+    /** Pages that are not online (this one included) — their menu entries are marked in the preview. */
+    _draftPages() {
+        const drafts = new Set(this.state.pages.filter(page => page.status === 'DRAFT').map(page => page.id));
+        if (this.state.page.status === 'DRAFT') {
+            drafts.add(this.state.page.id);
+        } else {
+            drafts.delete(this.state.page.id);
+        }
+        return drafts;
+    }
+
+    /** Takes the page off the website for a while — it stays as a draft, publishing brings it back. */
+    async _unpublish() {
+        await this._saveNow();
+        if (this.state.status === 'error') {
+            return;
+        }
+        try {
+            const unpublished = await unpublishPage(this.state.page.id);
+            Object.assign(this.state.page, {
+                status: unpublished.status,
+                views: unpublished.views,
+                unpublishedChanges: unpublished.unpublishedChanges,
+                version: unpublished.version,
+            });
+            const title = unpublished.translations[this.state.site.defaultLanguage]?.title ?? '';
+            this._set({ message: get('editor.unpublished', { title }), error: null });
+            await this._refreshPreview();
+        } catch (err) {
+            this._set({ error: errorText(err), message: null });
+        }
+    }
+
     async _publish() {
         await this._saveNow();
         if (this.state.status === 'error') {
@@ -1033,6 +1069,9 @@ class EditorPage extends BaseElement {
                     ${this.state.ai.enabled ? html`
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                             @click="${() => this._checkWithAi()}">${icon('accessible')} ${get('accessibility.ai.check')}</button>` : ''}
+                    ${page.status === 'PUBLISHED' ? html`
+                        <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
+                            @click="${() => this._unpublish()}">${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}"
                         @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
                 </header>

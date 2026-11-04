@@ -1,5 +1,6 @@
 export default {
     nav: {
+        notOnline: '{{count}} Seiten noch nicht oder nicht ganz online',
         label: 'Hauptnavigation',
         menu:  'Menü',
         menus: 'Menü',
@@ -306,6 +307,7 @@ export default {
         missing:      '{{count}} Texte fehlen',
     },
     pages: {
+        filter: { label: 'Seiten zeigen', all: 'Alle ({{count}})', notOnline: 'Nicht oder nicht ganz online ({{count}})' },
         title:    'Seiten',
         subtitle: 'Alle Seiten und Beiträge Ihrer Website mit ihren Sprachen.',
         empty:    'Noch keine Seiten. Legen Sie die erste Seite an.',
@@ -368,6 +370,8 @@ export default {
         },
     },
     editor: {
+        unpublish:     'Von der Website nehmen',
+        unpublished:   '„{{title}}“ ist nicht mehr auf der Website und bleibt als Entwurf. Mit „Veröffentlichen“ kommt sie zurück.',
         // entries typed in the page, per component (cards and team stand side by side: earlier / later)
         inlineEntry: {
             faq: { up: 'Frage {{number}} nach oben', down: 'Frage {{number}} nach unten', remove: 'Frage {{number}} entfernen',
@@ -426,6 +430,7 @@ export default {
             down:  '„{{name}}“ nach unten',
         },
         menuEntry: {
+            draft:     'Entwurf, noch nicht auf der Website',
             label:  'Beschriftung im Menü',
             open:          'Seite „{{name}}“ öffnen',
             edit:          'Menüpunkt „{{name}}“ bearbeiten',
