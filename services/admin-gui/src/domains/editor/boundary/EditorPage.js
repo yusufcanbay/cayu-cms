@@ -9,7 +9,7 @@ import { baseLanguage, isEasy, pageTitle, pageViews, publicPath } from '../../..
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate, unpublishPage } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
-import { addEntry, forSaving, moveGroupBefore } from '../../menu/control/MenuModel.js';
+import { addEntry, forSaving, moveBranchBefore } from '../../menu/control/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
 import { isAdmin } from '../../../shared/session.js';
 import { FrameEditor } from '../control/FrameEditor.js';
@@ -448,13 +448,13 @@ class EditorPage extends BaseElement {
     }
 
     /**
-     * A main entry of the main menu dragged (or moved with its arrows) in the page: saved, the preview renewed — the
-     * keyboard stays on the arrow; an open menu panel shows the new order.
+     * An entry of the main menu (a main entry, or a tab among its siblings) dragged or moved with its arrows in the page:
+     * saved, the preview renewed — the keyboard stays on the arrow; an open menu panel shows the new order.
      */
     async _moveMenuEntry({ from, before, step }) {
         try {
             const items = await loadMenu('MAIN');
-            const at = moveGroupBefore(items, from, before);
+            const at = moveBranchBefore(items, from, before);
             if (at < 0) {
                 return;
             }

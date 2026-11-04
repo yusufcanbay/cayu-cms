@@ -242,23 +242,32 @@ export class FrameEditor {
         }
     }
 
-    /** Main entries of the main menu are moved like tiles: dragged, or with their arrow buttons (MenuDrag.js). */
+    /**
+     * Main entries of the main menu and the tabs of a section are moved like tiles: dragged, or with their arrow buttons
+     * (MenuDrag.js) — a tab only among its siblings.
+     */
     _prepareMenuMove(doc) {
-        const entries = [...doc.querySelectorAll('[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry]')];
-        if (entries.length < 2) {
-            return;
-        }
-        attachMenuDrag(doc, entries, {
+        const rows = [
             // the menu at the side stands one below the other
-            vertical: doc.body.classList.contains('cayu-nav-side'),
-            label: this.options.label,
-            onMove: (from, before, step) => this.options.onAction('menu-move', 'MAIN', { from, before, step }),
-        });
+            { selector: '[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry]', vertical: doc.body.classList.contains('cayu-nav-side') },
+            { selector: '[data-cayu-menu="MAIN"] .cayu-subnav__list > [data-cayu-menu-entry]', vertical: false },
+        ];
+        for (const { selector, vertical } of rows) {
+            const entries = [...doc.querySelectorAll(selector)];
+            if (entries.length < 2) {
+                continue;
+            }
+            attachMenuDrag(doc, entries, {
+                vertical,
+                label: this.options.label,
+                onMove: (from, before, step) => this.options.onAction('menu-move', 'MAIN', { from, before, step }),
+            });
+        }
     }
 
     /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */
     focusMenuMove(position, step) {
-        const entry = this.doc?.querySelector(`[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry="${position}"]`);
+        const entry = this.doc?.querySelector(`[data-cayu-menu="MAIN"] :is(.cayu-nav__list, .cayu-subnav__list) > [data-cayu-menu-entry="${position}"]`);
         const button = entry?.querySelector(`.cayu-edit-menu-item__button[data-step="${step}"]`);
         (button && !button.disabled ? button : entry?.querySelector('.cayu-edit-menu-item__button:not(:disabled)'))?.focus();
     }

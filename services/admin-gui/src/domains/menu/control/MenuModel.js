@@ -125,6 +125,31 @@ export function moveGroupBefore(list, index, before) {
     return target;
 }
 
+/**
+ * An entry (with its branch) moved in front of a sibling — `before` the sibling's index, null = after the last sibling.
+ * Main entries move among main entries, sub entries among the entries of their parent (the tabs of a section).
+ * Returns the entry's new index, or -1 if nothing moved (no sibling, or the same place).
+ */
+export function moveBranchBefore(list, index, before) {
+    if (levelOf(list[index]) === 0) {
+        return moveGroupBefore(list, index, before);
+    }
+    const parent = parentOf(list, index);
+    const end = branchEnd(list, index);
+    if (before != null && (parentOf(list, before) !== parent || levelOf(list[before]) !== levelOf(list[index]))) {
+        return -1;
+    }
+    const lastEnd = branchEnd(list, parent);
+    if (before === index || before === end || (before == null && end === lastEnd)) {
+        return -1;
+    }
+    const branch = list.splice(index, end - index);
+    const goal = before == null ? lastEnd : before;
+    const target = goal > index ? goal - branch.length : goal;
+    list.splice(target, 0, ...branch);
+    return target;
+}
+
 /** Goes below the entry before it at the same level, with its branch — as long as it stays within three levels. */
 export function canIndent(list, index) {
     return siblingBefore(list, index) >= 0 && levelOf(list[index]) + 1 + depthBelow(list, index) <= DEEPEST;

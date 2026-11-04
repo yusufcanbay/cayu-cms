@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addEntry, branchEnd, canHaveSubEntries, canIndent, canMove, childrenOf, forSaving, groupAt, indent, mainOf, moveEntry, moveGroupBefore,
+import { addEntry, branchEnd, canHaveSubEntries, canIndent, canMove, childrenOf, forSaving, groupAt, indent, mainOf, moveBranchBefore, moveEntry, moveGroupBefore,
     outdent, parentOf, removeEntry } from '../../src/domains/menu/control/MenuModel.js';
 
 /** "A" = main entry, "-a" = level 1, "--a" = level 2 */
@@ -110,5 +110,23 @@ describe('MenuModel', () => {
             { labels: { de: 'A' }, pageId: 'p1', url: null, level: 0, icon: null, button: true },
             { labels: { de: 'B' }, pageId: null, url: '/b/', level: 1, icon: null, button: false }]);
         expect(forSaving('FOOTER', list).map(item => [item.level, item.button])).toEqual([[0, false], [0, false]]);
+    });
+
+    it('dragsASubEntryWithItsBranchAmongItsSiblingsOnly', () => {
+        const list = menu('A', '-a1', '--a11', '-a2', '-a3', 'B', '-b1');
+        // a1 (with a11) in front of a3
+        expect(moveBranchBefore(list, 1, 4)).toBe(2);
+        expect(names(list)).toEqual(['A', '-a2', '-a1', '--a11', '-a3', 'B', '-b1']);
+        // to the end of its siblings
+        expect(moveBranchBefore(list, 1, null)).toBe(4);
+        expect(names(list)).toEqual(['A', '-a1', '--a11', '-a3', '-a2', 'B', '-b1']);
+        // never out of its parent, never to the same place
+        expect(moveBranchBefore(list, 1, 6)).toBe(-1);
+        expect(moveBranchBefore(list, 1, 3)).toBe(-1);
+        expect(moveBranchBefore(list, 4, null)).toBe(-1);
+        expect(moveBranchBefore(list, 2, 3)).toBe(-1);
+        // main entries as before
+        expect(moveBranchBefore(list, 5, 0)).toBe(0);
+        expect(names(list)).toEqual(['B', '-b1', 'A', '-a1', '--a11', '-a3', '-a2']);
     });
 });

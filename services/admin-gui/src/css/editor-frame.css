@@ -487,6 +487,12 @@ a[data-cayu-post]:hover {
     position: relative;
 }
 
+/* the tabs of a section in the editor: wrapping instead of scrolling, so the tools below a tab are not cut off */
+.cayu-subnav__list:has(> .cayu-edit-menu-item) {
+    flex-wrap: wrap;
+    overflow: visible;
+}
+
 .cayu-edit-menu-item__tools {
     position: absolute;
     top: calc(100% - var(--pf-space-1));

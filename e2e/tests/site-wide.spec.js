@@ -591,6 +591,32 @@ test('pagesNotOnlineAreCountedAndListedAndAPageIsTakenOffTheWebsiteAndBack', asy
     }
 });
 
+test('tabsOfASectionAreMovedLikeTheMainEntries', async ({ page }) => {
+    const before = await loadMenu('MAIN');
+    const design = await loadDesign();
+    try {
+        const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
+        await saveMenu('MAIN', before.filter(entry => demo.includes(entry.labels.de)));
+        await saveDesign({ ...design, nav: 'top' });
+        await page.goto('/admin/pages');
+        await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
+        const tabs = page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Untermenü Leistungen' });
+        await expect(tabs.getByRole('link', { name: /Hausbesuche/ })).toBeVisible();
+        // "Hausbesuche" one to the left with the arrow that shows on the tab (dragging moves the same)
+        await tabs.getByRole('link', { name: /Hausbesuche/ }).hover();
+        await tabs.getByRole('button', { name: '„Hausbesuche“ nach links' }).click();
+        await expect.poll(async () => (await loadMenu('MAIN')).map(entry => `${'-'.repeat(entry.level)}${entry.labels.de}`))
+            .toEqual(['Start', 'Leistungen', '-Hausbesuche', '-Impfungen', 'Team', 'Kontakt']);
+        // a tab moves only among its siblings: the first has no way left
+        await expect(page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Untermenü Leistungen' })
+            .getByRole('button', { name: '„Hausbesuche“ nach links' })).toBeDisabled();
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveDesign(design);
+        await saveMenu('MAIN', before);
+    }
+});
+
 test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async ({ page }) => {
     const before = await loadMenu('MAIN');
     const design = await loadDesign();
