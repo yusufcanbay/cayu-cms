@@ -186,12 +186,7 @@ class SiteTemplateTest {
                     .body(Map.of("translations", page.get("translations"), "content", filled, "version", page.getInt("version")))
                     .when().put("/api/admin/pages/" + id).then().statusCode(200);
         }
-        given().when().get("/api/admin/site-templates/launch").then().body("ready", is(true));
-        // only once the person confirmed being responsible for the legal pages
-        given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", false))
-                .when().post("/api/admin/site-templates/launch").then().statusCode(400).body("code", is("siteTemplate.legalNotConfirmed"));
-        given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", true))
-                .when().post("/api/admin/site-templates/launch").then().statusCode(200);
+        given().when().post("/api/admin/site-templates/launch").then().statusCode(200);
     }
 
     /** No page and no form left — as if the website were new (the photos stay in the media). */
@@ -200,6 +195,20 @@ class SiteTemplateTest {
         pages.forEach(id -> given().when().delete("/api/admin/pages/" + id).then().statusCode(204));
         final List<String> forms = given().when().get("/api/admin/forms").then().extract().path("id");
         forms.forEach(id -> given().when().delete("/api/admin/forms/" + id).then().statusCode(204));
+    }
+
+    @Test
+    void aSinglePageGoesOnlineWithoutWaitingAndTheReminderIsGone() {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Praxis Dr. Sonne", "street", "Lindenweg 3", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        given().when().get("/api/admin/site-templates/launch").then().body("pending", is(true));
+        // the legal pages are up to the people: the home page may go online before them
+        final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
+        given().when().post("/api/admin/pages/" + homeId + "/publish").then().statusCode(200);
+        given().when().get("/api/admin/site-templates/launch").then().body("pending", is(false));
     }
 
     @Test
@@ -218,16 +227,14 @@ class SiteTemplateTest {
         // the team names are still to be typed — the start page and the contact are complete
         assertThat(toFillIn).contains("Team").doesNotContain("Willkommen", "Kontakt");
 
-        // nothing online before legal notice and privacy policy: not a single page, not the whole website
+        // nothing online yet; the pages list reminds of legal notice and privacy policy — they are up to the people, nothing waits
         given().when().get("/api/admin/site-templates/launch").then().statusCode(200)
-                .body("pending", is(true)).body("ready", is(false)).body("legal.title", is(List.of("Impressum", "Datenschutz")));
+                .body("pending", is(true)).body("legal.title", is(List.of("Impressum", "Datenschutz")))
+                .body("legal.complete", is(List.of(false, false)));
         final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
-        given().when().post("/api/admin/pages/" + homeId + "/publish").then().statusCode(409).body("code", is("siteTemplate.launchFirst"));
         // still, the editor shows the menu: its entries lead to pages that are not online yet
         final String preview = given().when().get("/api/admin/pages/" + homeId + "/preview?view=de").then().statusCode(200).extract().asString();
         assertThat(preview).contains("href=\"/team/\"").contains("href=\"/kontakt/\"").contains("href=\"/impressum/\"");
-        given().contentType(ContentType.JSON).body(Map.of("legalConfirmed", true))
-                .when().post("/api/admin/site-templates/launch").then().statusCode(409).body("code", is("siteTemplate.legalMissing"));
         this.launched();
         given().when().get("/api/admin/site-templates/launch").then().body("pending", is(false));
 

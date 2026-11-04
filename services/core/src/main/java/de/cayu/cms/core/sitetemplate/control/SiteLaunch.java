@@ -20,7 +20,6 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
-import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
@@ -32,16 +31,17 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
- * A website made from a template goes online only once its legal notice and privacy policy are filled in — they are a
- * must in Germany. Until then (site setting "launch" = the ids of those pages) no other page can be published; then one
- * step puts every complete page online at once. The legal pages are only examples: whoever puts the website online
- * confirms being responsible for them — the log keeps who and when.
+ * A website made from a template starts as drafts; one step puts every complete page online at once. Until then (site
+ * setting "launch" = the ids of the template's legal notice and privacy policy) the pages list reminds of those two:
+ * they are examples, the people of the website are responsible for them. Nothing waits for them — single pages can be
+ * published any time, and once one is online the reminder is gone.
  */
 @ApplicationScoped
 public class SiteLaunch {
 
     public static final String KEY = "launch";
-    /** The legal notice and privacy policy still to be checked (ids), in the setting {@value #KEY}. */
+    private static final Status NONE = new Status(false, List.of());
+    /** The legal notice and privacy policy to remind of (ids), in the setting {@value #KEY}. */
     private static final String LEGAL_PAGES = "legal";
 
     @Inject
@@ -66,11 +66,11 @@ public class SiteLaunch {
     public record LegalPage(UUID id, String title, boolean complete) {
     }
 
-    /** {@code pending}: not online yet; {@code ready}: every legal page is filled in. */
-    public record Status(boolean pending, boolean ready, List<LegalPage> legal) {
+    /** {@code pending}: not online yet; {@code legal}: the legal pages of the template, filled in or not. */
+    public record Status(boolean pending, List<LegalPage> legal) {
     }
 
-    /** After a template: wait for these pages (in the transaction of the template). */
+    /** After a template: remind of these pages until the website is online (in the transaction of the template). */
     public Uni<Void> waitFor(final List<UUID> legal) {
         final ArrayNode ids = this.objectMapper.createArrayNode();
         legal.forEach(id -> ids.add(id.toString()));
@@ -82,57 +82,32 @@ public class SiteLaunch {
                 .replaceWithVoid();
     }
 
+    /** Not pending without a template, nor once a page is online (published by hand or by {@link #launch}). */
     @WithSession
     public Uni<Status> status() {
-        return this.siteSettingRepository.findById(KEY)
-                .flatMap(setting -> setting == null ? Uni.createFrom().item(new Status(false, false, List.of())) : this.status(setting.getValue()));
-    }
-
-    /**
-     * Puts every complete page online — legal notice and privacy policy first; only when they are filled in (the person
-     * confirmed being responsible for them, see the resource).
-     */
-    public Uni<Integer> launch() {
-        return this.status().flatMap(status -> {
-            if (!status.pending()) {
-                return Uni.createFrom().item(0);
+        final Uni<SiteSetting> setting = this.siteSettingRepository.findById(KEY);
+        return setting.flatMap(found -> {
+            if (found == null) {
+                return Uni.createFrom().item(NONE);
             }
-            if (!status.ready()) {
-                return Uni.createFrom().failure(ApiErrors.conflict("siteTemplate.legalMissing"));
-            }
-            final List<UUID> legal = status.legal().stream().map(LegalPage::id).toList();
-            // the legal pages first (they must go online), then no more waiting, then every other complete page
-            final Uni<Void> legalOnline = Multi.createFrom().iterable(legal)
-                    .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id)).collect().last().replaceWithVoid();
-            return legalOnline
-                    .chain(this::launched)
-                    .chain(this::pageIds)
-                    .flatMap(ids -> this.publishComplete(ids.stream().filter(id -> !legal.contains(id)).toList()))
-                    .map(others -> others + legal.size())
-                    .invoke(published -> Log.infof("website launched: %d pages online", published));
+            final Uni<Long> online = this.pageRepository.countPublished();
+            return online.flatMap(count -> count > 0 ? Uni.createFrom().item(NONE) : this.status(found.getValue()));
         });
     }
 
-    /** No more waiting; the log keeps who confirmed the legal pages. */
+    /** Puts every complete page online; one that still misses something stays a draft. */
+    public Uni<Integer> launch() {
+        return this.launched()
+                .chain(this::pageIds)
+                .flatMap(this::publishComplete)
+                .invoke(published -> Log.infof("website launched: %d pages online", published));
+    }
+
+    /** No more reminder; the log keeps who put the website online. */
     @WithTransaction
     Uni<Void> launched() {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
         return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, KEY));
-    }
-
-    /**
-     * Whether a page may be published now: always without a pending launch — else only the legal pages themselves (so
-     * nothing else is online before them).
-     */
-    @WithSession
-    public Uni<Boolean> allows(final UUID pageId) {
-        return this.siteSettingRepository.findById(KEY).flatMap(setting -> {
-            if (setting == null || this.ids(setting.getValue()).contains(pageId)) {
-                return Uni.createFrom().item(true);
-            }
-            // the legal pages were deleted: nothing to wait for any more
-            return this.pageRepository.countByIds(this.ids(setting.getValue())).map(count -> count == 0);
-        });
     }
 
     /** All pages, by id — each is published in its own transaction afterwards. */
@@ -150,9 +125,7 @@ public class SiteLaunch {
                         .onFailure().recoverWithItem(new LegalPage(null, "", false)))
                 .collect().asList()
                 .map(found -> found.stream().filter(page -> page.id() != null).toList())
-                // the legal pages were deleted: nothing to wait for any more
-                .map(legal -> legal.isEmpty() ? new Status(false, false, List.of())
-                        : new Status(true, legal.stream().allMatch(LegalPage::complete), legal)));
+                .map(legal -> new Status(true, legal)));
     }
 
     private boolean complete(final PageDto page, final String language) {

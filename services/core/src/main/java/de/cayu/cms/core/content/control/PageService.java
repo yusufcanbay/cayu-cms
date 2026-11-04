@@ -54,7 +54,6 @@ import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.template.control.PageTemplateService;
 
 /**
@@ -92,8 +91,6 @@ public class PageService {
     @Inject
     CurrentUser currentUser;
 
-    @Inject
-    SiteLaunch siteLaunch;
 
     @Inject
     AppUserRepository appUserRepository;
@@ -228,14 +225,7 @@ public class PageService {
      */
     @WithTransaction
     public Uni<PageDto> publish(final UUID id) {
-        // a website from a template: nothing goes online before its legal notice and privacy policy
-        return this.siteLaunch.allows(id)
-                .invoke(allowed -> {
-                    if (!allowed) {
-                        throw ApiErrors.conflict("siteTemplate.launchFirst");
-                    }
-                })
-                .chain(() -> this.findPage(id))
+        return this.findPage(id)
                 .call(page -> this.mediaRepository.altTexts().invoke(altTexts -> {
                     final Map<String, List<MissingText>> missing =
                             this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), altTexts);

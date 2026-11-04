@@ -74,4 +74,4 @@ export const siteTemplateName = (template, translate) => template.own ? template
 export const siteTemplateText = (template, translate) => template.own ? template.description : translate(`siteTemplates.items.${template.key}.description`);
 export const applySiteTemplate  = (key, basics) => post(`/api/admin/site-templates/${key}/apply`, basics).then(response => response.data);
 export const loadLaunch         = ()            => get('/api/admin/site-templates/launch').then(response => response.data);
-export const launchSite         = (legalConfirmed) => post('/api/admin/site-templates/launch', { legalConfirmed }).then(response => response.data);
+export const launchSite         = ()            => post('/api/admin/site-templates/launch').then(response => response.data);

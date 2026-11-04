@@ -6,13 +6,13 @@ import { errorText } from '../../../shared/utils/errorText.js';
 import { loadSite } from '../../pages/control/PageControl.js';
 import { loadStatement, saveStatement, statementDue } from '../control/AccessibilityControl.js';
 
-const JURISDICTIONS = ['FEDERAL', 'BERLIN', 'VOLUNTARY'];
 const STATUSES = ['FULL', 'PARTIAL', 'NONE'];
 const BARRIER_FIELDS = [['title', 120], ['description', 1000], ['measure', 500], ['schedule', 200], ['alternative', 500]];
 
 /**
- * The accessibility statement (admins): what CaYu cannot know — for whom, who is responsible, how accessible, further
- * barriers. Saving makes the page as a draft; the person responsible checks and publishes it.
+ * The accessibility statement (admins): what CaYu cannot know — who is responsible, how accessible, further barriers.
+ * Saving makes the page as a draft; the person responsible checks and publishes it. The law and the complaints body of
+ * a public body are written on the page itself — they stay there when the statement is brought up to date.
  */
 class StatementSection extends BaseElement {
     constructor() {
@@ -28,8 +28,7 @@ class StatementSection extends BaseElement {
     async _load() {
         try {
             const [{ statement, automatic }, site] = await Promise.all([loadStatement(), loadSite()]);
-            const form = statement ?? { jurisdiction: 'VOLUNTARY', organisation: site.name, status: 'PARTIAL', contactName: '',
-                phone: '', email: '', school: false, barriers: [] };
+            const form = statement ?? { organisation: site.name, status: 'PARTIAL', contactName: '', phone: '', email: '', barriers: [] };
             this._set({ loading: false, form: { ...form, barriers: [...(form.barriers ?? [])] }, automatic });
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -71,21 +70,14 @@ class StatementSection extends BaseElement {
                 ${form.reviewed ? html`<p>${get('accessibility.statement.dates', { created: this._date(form.created), reviewed: this._date(form.reviewed) })}</p>` : ''}
                 ${statementDue(form.reviewed) ? html`<p class="pf-banner pf-banner--warning" role="status">${get('accessibility.statement.due')}</p>` : ''}
                 <form class="cayu-statement" @submit="${(event) => this._save(event)}" novalidate>
-                    ${this._choices('jurisdiction', JURISDICTIONS, 'jurisdictions')}
-                    ${form.jurisdiction === 'BERLIN' ? html`
-                        <label class="pf-checkbox">
-                            <input class="pf-checkbox__input" type="checkbox" .checked="${form.school}"
-                                @change="${(event) => this._change('school', event.target.checked)}">
-                            <span class="pf-checkbox__box" aria-hidden="true"></span>
-                            <span class="pf-checkbox__label">${get('accessibility.statement.school')}</span>
-                        </label>` : ''}
+                    <p class="pf-banner pf-banner--info">${get('accessibility.statement.ownTexts')}</p>
                     ${this._input('organisation', 200, 'organisation', get('accessibility.statement.organisationHint'))}
                     ${this._choices('status', STATUSES, 'statuses', get('accessibility.statement.statusHint'))}
                     <fieldset class="cayu-statement__group">
                         <legend class="pf-field__label">${get('accessibility.statement.contactName')}</legend>
                         <p class="pf-hint" id="cayu-statement-contact-hint">${get('accessibility.statement.contactHint')}</p>
                         ${this._input('contactName', 200, 'contactName')}
-                        ${this._input('phone', 40, 'phone', null, 'tel')}
+                        ${this._input('phone', 30, 'phone', null, 'tel')}
                         ${this._input('email', 254, 'email', null, 'email')}
                     </fieldset>
                     ${this._automatic()}

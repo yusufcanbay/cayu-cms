@@ -50,7 +50,7 @@ import de.cayu.cms.core.template.control.PageTemplateService;
 /**
  * Applies a whole website to start from — only to an empty one (no pages yet), so nothing gets overwritten. What was
  * typed before (name, address, phone, mail) goes into the {@code [[…]]} at once; the rest stays to be filled in. Nothing
- * goes online yet — first the legal notice and the privacy policy (see {@link SiteLaunch}). In one transaction: all or
+ * goes online yet — one step puts it online, reminding of the legal notice and the privacy policy (see {@link SiteLaunch}). In one transaction: all or
  * nothing.
  */
 @ApplicationScoped
@@ -128,7 +128,7 @@ public class SiteTemplateService {
         final Map<String, String> typed = this.basics(basics);
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
-        // nothing goes online yet: first the legal notice and the privacy policy (SiteLaunch)
+        // nothing goes online yet; until it is, the pages list reminds of the legal notice and the privacy policy (SiteLaunch)
         final List<UUID> legal = new ArrayList<>();
         final Uni<Void> created = this.inOrder(template.path(TemplateJson.PAGES), page -> this.page(page, ids, from, language, typed)
                 .invoke(saved -> {

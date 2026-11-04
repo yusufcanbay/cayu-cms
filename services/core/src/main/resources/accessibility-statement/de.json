@@ -1,25 +1,17 @@
 {
-  "_comment": "Texts of the accessibility statement (EU 2018/1523, § 7 BITV 2.0, Berlin template 10/2026). {name} is filled in (escaped); [[…]] keeps the page offline until it is filled in. Format version: see StatementTexts.VERSION.",
+  "_comment": "Texts of the accessibility statement — the law and the complaints body of a public body are written by its people on the page, and stay there when the statement is updated (EU 2018/1523, § 7 BITV 2.0, Berlin template 10/2026). {name} is filled in (escaped); [[…]] keeps the page offline until it is filled in. Format version: see StatementTexts.VERSION.",
   "title": "Erklärung zur Barrierefreiheit",
   "slug": "barrierefreiheit",
   "menuLabel": "Barrierefreiheit",
   "easyLink": "<p><a href=\"{easyPath}\">Diese Erklärung in Leichter Sprache</a></p>",
   "headings": {
-    "scope": "Öffentliche Stelle und Geltungsbereich",
-    "scopeVoluntary": "Geltungsbereich",
+    "scope": "Geltungsbereich",
     "created": "Erstellung dieser Erklärung",
     "status": "Wie barrierefrei ist die Website?",
     "barriers": "Welche Bereiche sind nicht barrierefrei?",
-    "exempt": "Ausnahmen",
-    "feedback": "Barrieren melden",
-    "enforcement": "Schlichtungsverfahren",
-    "enforcementBerlin": "Durchsetzungsverfahren"
+    "feedback": "Barrieren melden"
   },
-  "law": {
-    "federal": "<p>{organisation}</p><p>Wir bemühen uns, unsere Website barrierefrei zu gestalten. Die Erklärung zur Barrierefreiheit wird im Behindertengleichstellungsgesetz (BGG) verlangt. Die technischen Anforderungen zur Barrierefreiheit ergeben sich aus der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0).</p>",
-    "berlin": "<p>{organisation}</p><p>Wir bemühen uns, unsere Website barrierefrei zu gestalten. Die Erklärung zur digitalen Barrierefreiheit wird im Gesetz über die barrierefreie Informations- und Kommunikationstechnik Berlin (BIKTG Bln) verlangt. Die technischen Anforderungen zur Barrierefreiheit ergeben sich aus der BITV 2.0.</p>",
-    "voluntary": "<p>{organisation}</p><p>Wir möchten, dass alle Menschen unsere Website nutzen können. Wir richten uns dabei nach der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0) und den Web Content Accessibility Guidelines (WCAG) 2.2, Stufe AA.</p>"
-  },
+  "law": "<p>{organisation}</p><p>Wir möchten, dass alle Menschen unsere Website nutzen können. Wir richten uns dabei nach der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0) und den Web Content Accessibility Guidelines (WCAG) 2.2, Stufe AA.</p>",
   "scope": "<p>Diese Erklärung gilt für die Website {address}.</p>",
   "created": "<p>Diese Erklärung wurde am {created} erstellt bzw. überarbeitet. Die Aussagen dieser Erklärung wurden zuletzt am {reviewed} überprüft.</p><p>Die Überprüfung wurde von uns selbst durchgeführt (Selbstbewertung). Dabei wurden genutzt: automatische Prüfungen mit drei unabhängigen Werkzeugen (axe-core, Siteimprove Alfa nach den ACT-Regeln des W3C und IBM Equal Access Checker) nach den WCAG 2.2, Stufe AA, für alle Gestaltungen und Bausteine der Website; eine Prüfung aller Farben auf ausreichenden Kontrast; eine automatische Prüfung der Inhalte jeder Seite, zum Beispiel auf Bildbeschreibungen, Linktexte, Überschriften und Untertitel; dazu unsere eigene Durchsicht der Inhalte.</p>",
   "status": {
@@ -73,12 +65,7 @@
       "description": "Einige Videos haben keine Untertitel (Anforderung 9.1.2.2 Untertitel (aufgezeichnet) der EN 301 549)."
     }
   },
-  "exemptSchool": "<p>Websites von Schulen, Kindergärten und Kinderkrippen sind nach § 4 Absatz 5 BIKTG Bln von der Pflicht zur Barrierefreiheit ausgenommen – außer den Inhalten, die sich auf Online-Verwaltungsfunktionen beziehen. Diese und alle wesentlichen Informationen, zum Beispiel zu Ausflügen, Unterrichtsausfall und Elternabenden, gestalten wir barrierefrei. Ausgenommene Informationen erhalten Sie auf Anfrage in barrierefreier Form (siehe „Barrieren melden“).</p>",
   "feedback": "<p>Sie möchten bestehende Barrieren melden oder Informationen zur Umsetzung der Barrierefreiheit erfragen? Sie können etwas auf unserer Website nicht ausreichend wahrnehmen, bedienen oder verstehen? Sie benötigen Informationen in einer barrierefreien Form? Dann informieren Sie uns bitte – über das Formular unten, per E-Mail oder per Telefon.</p><p>Ansprechperson: {contactName}<br>Telefon: {phone}<br>E-Mail: {email}</p>",
-  "enforcement": {
-    "federal": "<p>Wenn Ihre Kontaktaufnahme mit uns nicht erfolgreich war, können Sie sich an die Schlichtungsstelle nach dem Behindertengleichstellungsgesetz wenden.</p><p>Schlichtungsstelle nach dem Behindertengleichstellungsgesetz bei dem Beauftragten der Bundesregierung für die Belange von Menschen mit Behinderungen<br>Mauerstraße 53<br>10117 Berlin<br>Telefon: 030 18 527-2805</p><p><a href=\"https://www.schlichtungsstelle-bgg.de/\">Website der Schlichtungsstelle mit Online-Antrag</a></p>",
-    "berlin": "<p>Wenn Ihre Kontaktaufnahme mit uns nicht erfolgreich war, Sie innerhalb von einem Monat keine Antwort erhalten haben oder die Antwort unzureichend war, können Sie sich an die Landesbeauftragte für digitale Barrierefreiheit wenden und ein Durchsetzungsverfahren anstreben. Bitte kontaktieren Sie immer zuerst uns.</p><p><a href=\"https://www.berlin.de/lb/digitale-barrierefreiheit/includes/formular.1326107.php\">Kontaktformular zum Durchsetzungsverfahren</a></p><p><a href=\"https://www.berlin.de/lb/digitale-barrierefreiheit/aufgaben/durchsetzungsverfahren/\">Weitere Informationen zum Durchsetzungsverfahren bei der Landesbeauftragten für digitale Barrierefreiheit</a></p>"
-  },
   "form": {
     "name": "Barriere melden",
     "nameLabel": "Ihr Name (freiwillig)",
@@ -95,8 +82,7 @@
       "none": "<p>Unsere Website ist noch nicht barriere-frei.</p>"
     },
     "barriers": "<p>Diese Dinge sind noch nicht gut:</p><ul>{titles}</ul><p>Wir arbeiten daran.</p>",
-    "feedback": "<p>Ist etwas auf unserer Website schwer für Sie? Dann sagen Sie es uns bitte. Sie können uns anrufen: {phone}. Sie können uns eine E-Mail schreiben: {email}. Sie können auch das Formular unten benutzen.</p>",
-    "enforcement": "<p>Haben wir Ihnen nicht geantwortet? Oder hat die Antwort nicht geholfen? Dann gibt es eine Stelle, die Ihnen hilft. Mehr dazu steht in der Erklärung in Alltags-Sprache.</p>"
+    "feedback": "<p>Ist etwas auf unserer Website schwer für Sie? Dann sagen Sie es uns bitte. Sie können uns anrufen: {phone}. Sie können uns eine E-Mail schreiben: {email}. Sie können auch das Formular unten benutzen.</p>"
   },
   "signLink": "<p><a href=\"page:{signPageId}\">Diese Erklärung in Deutscher Gebärdensprache</a></p>"
 }

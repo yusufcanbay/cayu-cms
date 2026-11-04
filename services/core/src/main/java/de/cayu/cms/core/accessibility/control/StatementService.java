@@ -30,7 +30,6 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.accessibility.boundary.BarrierDto;
 import de.cayu.cms.core.accessibility.boundary.PageHintsDto;
 import de.cayu.cms.core.accessibility.boundary.StatementDto;
-import de.cayu.cms.core.accessibility.boundary.StatementDto.Jurisdiction;
 import de.cayu.cms.core.accessibility.boundary.StatementDto.Status;
 import de.cayu.cms.core.accessibility.boundary.StatementStateDto;
 import de.cayu.cms.core.common.ApiErrors;
@@ -73,6 +72,8 @@ public class StatementService {
     private static final String SAVED_CREATED = "created";
     private static final String SAVED_PAGE_ID = "pageId";
     private static final String SAVED_FORM_ID = "formId";
+    /** The blocks CaYu made last time — so an update knows what the people of the website changed (StatementMerge). */
+    private static final String SAVED_MADE = "made";
     /** Placeholders in the texts (accessibility-statement/de.json); an empty answer becomes the text "missing/<name>". */
     private static final String CREATED = "created";
     private static final String REVIEWED = "reviewed";
@@ -85,7 +86,9 @@ public class StatementService {
     /** Texts of a barrier the check found: "auto/<rule>/title" and "auto/<rule>/description". */
     private static final String AUTO = "auto/";
     /** The block ids of a barrier: "barrier-0-h" (its heading), "barrier-0" (its text). */
-    private static final String BARRIER = "barrier-";
+    static final String BARRIER = "barrier-";
+    /** Every block CaYu makes has an id with this at the start ({@code statement-scope}) — the people's own have others. */
+    static final String ID_PREFIX = "statement-";
     /** A block that is a text and its text: id "scope", text "scope" (after the law). */
     private static final String SCOPE = "scope";
     private static final String FEEDBACK = "feedback";
@@ -187,9 +190,14 @@ public class StatementService {
             final SitePaths paths = new SitePaths(site.defaultLanguage(), view -> SiteTexts.messages(view).easyLanguagePath());
             final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
             final Content content = new Content(given, barriers, created, today, form, easy, easyPath, sign);
-            final ObjectNode blocks = this.content(content);
-            final Uni<UUID> saved = this.savedPage(page, slug, blocks, easy);
-            return saved.call(this::inFooter).call(id -> this.remember(given, created, today, id, form));
+            final ObjectNode made = this.content(content);
+            final JsonNode madeBefore = stored == null ? null : stored.get(SAVED_MADE);
+            final StatementMerge.Result merged = this.merged(page, made, madeBefore);
+            final ObjectNode pageContent = this.objectMapper.createObjectNode();
+            pageContent.putArray(BlockJson.BLOCKS).addAll(merged.blocks());
+            final Uni<UUID> saved = this.savedPage(page, slug, pageContent, easy);
+            return saved.call(this::inFooter)
+                    .call(id -> this.madeAsSaved(id, made, merged, madeBefore).flatMap(kept -> this.remember(given, created, today, id, form, kept)));
         })));
     }
 
@@ -248,9 +256,9 @@ public class StatementService {
         if (!easyLink.isEmpty() || !signLink.isEmpty()) {
             blocks.add(this.text("other-forms", easyLink + signLink, normal));
         }
-        final String scopeHeading = given.jurisdiction() == Jurisdiction.VOLUNTARY ? "headings/scopeVoluntary" : "headings/scope";
-        blocks.add(this.heading("scope-h", this.texts.text(scopeHeading), 2, normal));
-        final String law = this.texts.text("law/" + this.key(given.jurisdiction()), Map.of("organisation", given.organisation()), Map.of());
+        // the law (a public body) and where to complain are up to the people of the website: they write them on the page
+        blocks.add(this.heading("scope-h", this.texts.text("headings/scope"), 2, normal));
+        final String law = this.texts.text("law", Map.of("organisation", given.organisation()), Map.of());
         final String scope = this.texts.text(SCOPE, Map.of("address", this.siteConfig.baseUrl().strip()), Map.of());
         blocks.add(this.text(SCOPE, law + scope, normal));
         blocks.add(this.heading("created-h", this.texts.text("headings/created"), 2, normal));
@@ -265,17 +273,8 @@ public class StatementService {
             blocks.add(this.heading(BARRIER + index + "-h", barrier.title(), 3, normal));
             blocks.add(this.text(BARRIER + index, this.barrierText(barrier), normal));
         }
-        if (given.jurisdiction() == Jurisdiction.BERLIN && given.school()) {
-            blocks.add(this.heading("exempt-h", this.texts.text("headings/exempt"), 2, normal));
-            blocks.add(this.text("exempt", this.texts.text("exemptSchool"), normal));
-        }
         blocks.add(this.heading("feedback-h", this.texts.text("headings/feedback"), 2, normal));
         blocks.add(this.text(FEEDBACK, this.texts.text(FEEDBACK, this.contact(given), Map.of()), normal));
-        if (given.jurisdiction() != Jurisdiction.VOLUNTARY) {
-            final String heading = given.jurisdiction() == Jurisdiction.BERLIN ? "headings/enforcementBerlin" : "headings/enforcement";
-            blocks.add(this.heading("enforcement-h", this.texts.text(heading), 2, normal));
-            blocks.add(this.text("enforcement", this.texts.text("enforcement/" + this.key(given.jurisdiction())), normal));
-        }
         if (content.easy()) {
             blocks.addAll(this.easyBlocks(content));
         }
@@ -303,9 +302,6 @@ public class StatementService {
             blocks.add(this.text("easy-barriers", this.texts.text("easy/barriers", Map.of(), Map.of("titles", titles)), easy));
         }
         blocks.add(this.text("easy-feedback", this.texts.text("easy/feedback", this.contact(content.given()), Map.of()), easy));
-        if (content.given().jurisdiction() != Jurisdiction.VOLUNTARY) {
-            blocks.add(this.text("easy-enforcement", this.texts.text("easy/enforcement"), easy));
-        }
         return blocks;
     }
 
@@ -346,7 +342,7 @@ public class StatementService {
     }
 
     private ObjectNode block(final String type, final String id, final String show) {
-        final ObjectNode block = this.objectMapper.createObjectNode().put(BlockJson.TYPE, type).put(BlockJson.ID, "statement-" + id);
+        final ObjectNode block = this.objectMapper.createObjectNode().put(BlockJson.TYPE, type).put(BlockJson.ID, ID_PREFIX + id);
         if (show != null) {
             block.put(BlockJson.SHOW, show);
         }
@@ -417,11 +413,62 @@ public class StatementService {
         });
     }
 
+    /**
+     * The new blocks with what the people changed on the page since (StatementMerge) — a first statement is just what
+     * CaYu made.
+     */
+    private StatementMerge.Result merged(final PageDto page, final ObjectNode made, final JsonNode madeBefore) {
+        final List<JsonNode> now = blocks(made);
+        if (page == null || page.content() == null) {
+            return new StatementMerge.Result(now, List.of());
+        }
+        final List<JsonNode> before = madeBefore == null || !madeBefore.isArray() ? null : blocks(madeBefore);
+        final StatementMerge.Result result = StatementMerge.merge(blocks(page.content()), now, before);
+        if (!result.keptChanged().isEmpty()) {
+            Log.infof("accessibility statement: kept %d blocks as changed on the page %s", result.keptChanged().size(), page.id());
+        }
+        return result;
+    }
+
+    /**
+     * What CaYu made, as it is stored on the page now — saving a page tidies its blocks (sanitized text, order of the
+     * fields), so the next update compares like with like. A block someone changed keeps what CaYu made before it.
+     */
+    private Uni<ArrayNode> madeAsSaved(final UUID pageId, final ObjectNode made, final StatementMerge.Result merged, final JsonNode madeBefore) {
+        final Set<String> ours = new LinkedHashSet<>();
+        made.path(BlockJson.BLOCKS).forEach(block -> ours.add(block.path(BlockJson.ID).asText()));
+        ours.removeAll(merged.keptChanged());
+        final Map<String, JsonNode> before = new LinkedHashMap<>();
+        if (madeBefore != null) {
+            madeBefore.forEach(block -> before.put(block.path(BlockJson.ID).asText(), block));
+        }
+        return this.pageService.findById(pageId).map(page -> {
+            final ArrayNode kept = this.objectMapper.createArrayNode();
+            for (final JsonNode block : page.content().path(BlockJson.BLOCKS)) {
+                final String id = block.path(BlockJson.ID).asText();
+                if (ours.contains(id)) {
+                    kept.add(block);
+                } else if (merged.keptChanged().contains(id) && before.containsKey(id)) {
+                    kept.add(before.get(id));
+                }
+            }
+            return kept;
+        });
+    }
+
+    private static List<JsonNode> blocks(final JsonNode content) {
+        final List<JsonNode> blocks = new ArrayList<>();
+        final JsonNode list = content.isArray() ? content : content.path(BlockJson.BLOCKS);
+        list.forEach(blocks::add);
+        return blocks;
+    }
+
     private Uni<Void> remember(final StatementDto given, final LocalDate created, final LocalDate reviewed, final UUID pageId,
-                               final UUID formId) {
-        final StatementDto kept = new StatementDto(given.jurisdiction(), given.organisation().strip(), given.status(),
-                given.contactName(), given.phone(), given.email(), given.school(), given.barriers(), created, reviewed, pageId);
+                               final UUID formId, final ArrayNode made) {
+        final StatementDto kept = new StatementDto(given.organisation().strip(), given.status(),
+                given.contactName(), given.phone(), given.email(), given.barriers(), created, reviewed, pageId);
         final ObjectNode value = this.objectMapper.valueToTree(kept);
+        value.set(SAVED_MADE, made);
         if (formId != null) {
             value.put(SAVED_FORM_ID, formId.toString());
         }
@@ -446,6 +493,7 @@ public class StatementService {
         try {
             final ObjectNode copy = stored.deepCopy();
             copy.remove(SAVED_FORM_ID);
+            copy.remove(SAVED_MADE);
             return this.objectMapper.treeToValue(copy, StatementDto.class);
         } catch (final JsonProcessingException exception) {
             Log.warnf("saved accessibility statement not readable: %s", exception.getMessage());

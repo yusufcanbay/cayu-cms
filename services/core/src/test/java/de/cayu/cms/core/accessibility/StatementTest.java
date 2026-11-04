@@ -2,6 +2,7 @@ package de.cayu.cms.core.accessibility;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,14 +64,13 @@ class StatementTest {
     }
 
     @Test
-    void berlinSchoolGetsItsStatementAsADraftWithItsBarriersInEasyLanguageAndInTheFooter() {
+    void statementIsADraftWithItsBarriersInEasyLanguageAndInTheFooter() {
         this.pageWithBarrier();
         final String today = LocalDate.now(ZoneId.of("Europe/Berlin")).toString();
         // the barriers the check finds are there before anything is saved
         given().when().get(STATEMENT).then().statusCode(200).body("automatic.title", hasItem("Links ohne Aussage"));
 
-        final Map<String, Object> statement = this.statement("BERLIN", "PARTIAL");
-        statement.put("school", true);
+        final Map<String, Object> statement = this.statement("PARTIAL");
         statement.put("barriers", List.of(Map.of("title", "Alte Elternbriefe als PDF", "description", "Die Briefe vor 2024 sind eingescannt.",
                 "measure", "Wir stellen sie als Text auf die Seite.", "schedule", "Bis Ende 2026", "alternative", "Auf Anfrage per E-Mail")));
         final JsonPath saved = given().contentType(ContentType.JSON).body(statement).when().put(STATEMENT).then().statusCode(200)
@@ -83,11 +83,11 @@ class StatementTest {
                 .body("translations.'de-x-easy'.title", is("Erklärung zur Barrierefreiheit"))
                 .extract().jsonPath();
         final String content = page.getString("content");
-        assertThat(content).contains("Grundschule am Park &lt;Test&gt;", "BIKTG Bln", "teilweise barrierefrei",
+        assertThat(content).contains("Grundschule am Park &lt;Test&gt;", "WCAG", "teilweise barrierefrei",
                 "Links ohne Aussage", "9.2.4.4", "Betroffen: Anmeldung", "Alte Elternbriefe als PDF", "Bis Ende 2026",
-                "§ 4 Absatz 5 BIKTG Bln", "030 1234567", "barriere&#64;schule.example", "Landesbeauftragte für digitale Barrierefreiheit",
-                "Diese Erklärung in Leichter Sprache", "barriere-frei")
-                .doesNotContain("<Test>");
+                "030 1234567", "barriere&#64;schule.example", "Diese Erklärung in Leichter Sprache", "barriere-frei")
+                // the law and the complaints body of a public body: up to its people, on the page
+                .doesNotContain("<Test>", "BIKTG Bln", "Schlichtungsstelle");
         // the barrier found automatically has no measure yet: the statement stays offline until that is filled in
         assertThat(page.getList("views.de.missing")).isNotEmpty();
         assertThat(content).contains("[[Was tun Sie, um die Barriere zu beheben?]]");
@@ -103,13 +103,33 @@ class StatementTest {
                 .path("findAll { it.recipientEmail == 'barriere@schule.example' }.id");
         assertThat(reporting).containsExactly(formId);
 
-        // brought up to date: the same page and form, the first date stays
-        statement.put("jurisdiction", "FEDERAL");
+        // the school writes its law into the scope and adds its complaints body — on the page itself
+        final List<Map<String, Object>> edited = new ArrayList<>();
+        for (final Map<String, Object> block : blocks) {
+            if ("statement-scope".equals(block.get("id"))) {
+                edited.add(Map.of("type", "text", "id", "statement-scope", "data", Map.of("text", Map.of("de",
+                        "<p>Grundschule am Park</p><p>Die Erklärung verlangt das BIKTG Bln.</p>"))));
+                continue;
+            }
+            edited.add(block);
+            if ("statement-feedback".equals(block.get("id"))) {
+                edited.add(Map.of("type", "text", "id", "own-enforcement", "data", Map.of("text", Map.of("de",
+                        "<p>Landesbeauftragte für digitale Barrierefreiheit</p>"))));
+            }
+        }
+        given().contentType(ContentType.JSON)
+                .body(Map.of("translations", page.getMap("translations"), "content", Map.of("blocks", edited), "version", page.getInt("version")))
+                .when().put("/api/admin/pages/" + pageId).then().statusCode(200);
+
+        // brought up to date: the same page and form, the first date stays — and what the school wrote stays too
         statement.put("email", "neu@schule.example");
         given().contentType(ContentType.JSON).body(statement).when().put(STATEMENT).then().statusCode(200)
-                .body("statement.pageId", is(pageId)).body("statement.created", is(today)).body("statement.jurisdiction", is("FEDERAL"));
-        final String federal = given().when().get("/api/admin/pages/" + pageId).then().extract().path("content").toString();
-        assertThat(federal).contains("Behindertengleichstellungsgesetz", "Mauerstraße 53").doesNotContain("BIKTG Bln");
+                .body("statement.pageId", is(pageId)).body("statement.created", is(today));
+        final List<Map<String, Object>> updated = given().when().get("/api/admin/pages/" + pageId).then().extract().path("content.blocks");
+        final List<Object> ids = updated.stream().map(block -> block.get("id")).toList();
+        assertThat(updated.toString()).contains("Die Erklärung verlangt das BIKTG Bln.", "Landesbeauftragte für digitale Barrierefreiheit",
+                "neu&#64;schule.example");
+        assertThat(ids.indexOf("own-enforcement")).as("after the block it followed").isEqualTo(ids.indexOf("statement-feedback") + 1);
         given().when().get("/api/admin/forms/" + formId).then().body("recipientEmail", is("neu@schule.example"));
 
         given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
@@ -121,12 +141,12 @@ class StatementTest {
     }
 
     @Test
-    void fullyAccessibleOnlyWithoutBarriersAndVoluntaryWithoutComplaintsBody() {
+    void fullyAccessibleOnlyWithoutBarriersAndWithoutComplaintsBody() {
         this.pageWithBarrier();
-        given().contentType(ContentType.JSON).body(this.statement("VOLUNTARY", "FULL")).when().put(STATEMENT)
+        given().contentType(ContentType.JSON).body(this.statement("FULL")).when().put(STATEMENT)
                 .then().statusCode(400).body("code", is("statement.fullWithBarriers"));
 
-        final Map<String, Object> voluntary = this.statement("VOLUNTARY", "PARTIAL");
+        final Map<String, Object> voluntary = this.statement("PARTIAL");
         voluntary.put("email", null);
         voluntary.put("phone", null);
         final String pageId = given().contentType(ContentType.JSON).body(voluntary).when().put(STATEMENT).then().statusCode(200)
@@ -142,18 +162,16 @@ class StatementTest {
     void onlyAdminsWriteTheStatement() {
         given().when().get(STATEMENT).then().statusCode(403);
         given().when().delete(STATEMENT).then().statusCode(403);
-        given().contentType(ContentType.JSON).body(this.statement("FEDERAL", "PARTIAL")).when().put(STATEMENT).then().statusCode(403);
+        given().contentType(ContentType.JSON).body(this.statement("PARTIAL")).when().put(STATEMENT).then().statusCode(403);
     }
 
-    private Map<String, Object> statement(final String jurisdiction, final String status) {
+    private Map<String, Object> statement(final String status) {
         final Map<String, Object> statement = new HashMap<>();
-        statement.put("jurisdiction", jurisdiction);
         statement.put("organisation", "Grundschule am Park <Test>");
         statement.put("status", status);
         statement.put("contactName", "Frau Muster, Sekretariat");
         statement.put("phone", "030 1234567");
         statement.put("email", "barriere@schule.example");
-        statement.put("school", false);
         statement.put("barriers", List.of());
         return statement;
     }

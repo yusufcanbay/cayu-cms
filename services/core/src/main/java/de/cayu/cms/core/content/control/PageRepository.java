@@ -71,6 +71,11 @@ public class PageRepository implements RowDelete<Page> {
         return this.find("select distinct p from Page p left join fetch p.translations where p.status = ?1", PageStatus.PUBLISHED).list();
     }
 
+    /** How many pages are online. */
+    public Uni<Long> countPublished() {
+        return this.count("status", PageStatus.PUBLISHED);
+    }
+
     public Uni<Long> countByIds(final Collection<UUID> ids) {
         return this.count("id in ?1", ids);
     }

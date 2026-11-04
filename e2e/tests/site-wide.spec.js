@@ -752,8 +752,8 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
     try {
         await page.goto('/admin/accessibility');
         const section = page.getByRole('region', { name: 'Erklärung zur Barrierefreiheit' });
-        await section.getByText('Öffentliche Stelle in Berlin').click();
-        await section.getByText('Schule, Kita oder Krippe').click();
+        // the law and the complaints body are written on the page itself — the form says so
+        await expect(section.getByText(/ergänzen auf der Seite selbst/)).toBeVisible();
         await section.getByLabel('Name der Stelle').fill('E2E Grundschule am Park');
         await section.getByLabel('Ansprechperson', { exact: true }).fill('Sekretariat');
         await section.getByLabel('Telefon').fill('030 1234567');
@@ -779,9 +779,8 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
         await publishPage(made.pageId);
         const statement = await (await request.get('/barrierefreiheit/')).text();
         expect(statement).toContain('E2E Grundschule am Park');
-        expect(statement).toContain('BIKTG Bln');
         expect(statement).toContain('Alte Elternbriefe als PDF');
-        expect(statement).toContain('Durchsetzungsverfahren');
+        expect(statement).toContain('WCAG');
         const home = await (await request.get('/')).text();
         expect(home.slice(home.indexOf('<footer'))).toContain('href="/barrierefreiheit/"');
     } finally {

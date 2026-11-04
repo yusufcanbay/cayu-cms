@@ -68,8 +68,8 @@ class SignLanguageTest {
         assertThat(this.read("gebaerdensprache")).contains("href=\"/gebaerdensprache/\" aria-current=\"page\"");
 
         // the accessibility statement links it at its top
-        final Map<String, Object> statement = Map.of("jurisdiction", "BERLIN", "organisation", "Schule", "status", "PARTIAL",
-                "school", false, "barriers", List.of());
+        final Map<String, Object> statement = Map.of("organisation", "Schule", "status", "PARTIAL",
+                "barriers", List.of());
         final String statementPage = given().contentType(ContentType.JSON).body(statement)
                 .when().put("/api/admin/accessibility/statement").then().statusCode(200).extract().path("statement.pageId");
         final String content = given().when().get("/api/admin/pages/" + statementPage).then().extract().path("content").toString();

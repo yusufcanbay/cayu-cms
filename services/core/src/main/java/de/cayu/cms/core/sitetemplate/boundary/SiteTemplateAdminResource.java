@@ -270,23 +270,18 @@ public class SiteTemplateAdminResource {
         return this.templateEditing.open(key, dto.backupName()).call(this.siteGenerator::generate);
     }
 
-    /** A website from a template that is not online yet: its legal pages and whether they are filled in. */
+    /** A website from a template that is not online yet: its legal pages to remind of, filled in or not. */
     @GET
     @Path("/launch")
     public Uni<SiteLaunch.Status> launchStatus() {
         return this.siteLaunch.status();
     }
 
-    /**
-     * Puts the website online — every complete page — once legal notice and privacy policy are filled in and the person
-     * confirmed being responsible for them.
-     */
+    /** Puts the website online — every complete page; the legal pages are up to the people of the website. */
     @POST
     @Path("/launch")
-    public Uni<Map<String, Integer>> launch(@NotNull final LaunchDto launch) {
-        if (!launch.legalConfirmed()) {
-            throw ApiErrors.badRequest("siteTemplate.legalNotConfirmed");
-        }
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, Integer>> launch() {
         return this.siteLaunch.launch().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
     }
 
