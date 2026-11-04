@@ -239,7 +239,7 @@ test('mainEntriesAreDraggedAndMovedWithArrowsInTheEditor', async ({ page }) => {
             created.push(await createPageWith(uniqueSlug(`e2e-reihe-${name.toLowerCase()}`), { de: { title: `E2E ${name}` } }, []));
         }
         // added in front of the menu as it is (replacing it would drop labels of languages switched off)
-        const ours = created.map((createdPage, index) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][index]}` }, pageId: createdPage.id, url: null, sub: false, icon: null }));
+        const ours = created.map((createdPage, index) => ({ labels: { de: `E2E ${['Eins', 'Zwei', 'Drei'][index]}` }, pageId: createdPage.id, url: null, level: 0, icon: null }));
         await saveMenu('MAIN', [...ours, ...before]);
         const order = async () => (await loadMenu('MAIN')).map(item => item.labels.de).filter(label => label?.startsWith('E2E'));
 
@@ -324,7 +324,7 @@ test('secondLanguageIsSwitchedOffAndOnAgainWithoutLosingAnything', async ({ page
             medium = await uploadMedia(`${name}.png`, png(400, 300), { de: 'Praxis von außen', en: 'Practice from outside' });
             created = await createPageWith(slug, { de: { title: 'Sprachen' }, en: { title: 'Languages', slug: enSlug } },
                 [{ type: 'hero', id: 'hero', data: { heading: { de: 'Hallo', en: 'Hello' } } }]);
-            await saveMenu('MAIN', [{ labels: { de: label, en: 'E2E Languages' }, pageId: created.id, url: null, sub: false, icon: null },
+            await saveMenu('MAIN', [{ labels: { de: label, en: 'E2E Languages' }, pageId: created.id, url: null, level: 0, icon: null },
                 ...menuBefore]);
             await publishPage(created.id);
             expect((await request.get(`/${slug}/`)).status()).toBe(200);
@@ -486,8 +486,39 @@ test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {
         await main.getByRole('button', { name: 'Eintrag 5 einrücken (Unterpunkt von „Hausbesuche“)' }).click();
         await main.getByRole('button', { name: 'Hauptmenü speichern' }).click();
         await expect(page.getByText('Hauptmenü ist gespeichert.')).toBeVisible();
-        expect((await loadMenu('MAIN')).map(entry => `${entry.sub ? '-' : ''}${entry.labels.de}`))
+        expect((await loadMenu('MAIN')).map(entry => `${'-'.repeat(entry.level)}${entry.labels.de}`))
             .toEqual(['Start', 'Leistungen', '-Impfungen', 'Hausbesuche', '-Team', 'Kontakt']);
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveMenu('MAIN', before);
+    }
+});
+
+test('aThirdLevelIsMadeInTheMenuSettingsAndShownAsTabsWithTheWayAbove', async ({ page, request }) => {
+    const before = await loadMenu('MAIN');
+    try {
+        const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
+        await saveMenu('MAIN', before.filter(entry => demo.includes(entry.labels.de)));
+        await page.goto('/admin/menu');
+        const main = page.getByRole('region', { name: 'Hauptmenü' });
+        // "Hausbesuche" (entry 4) below "Impfungen": the third level
+        await main.getByRole('button', { name: 'Eintrag 4 einrücken (Unterpunkt von „Impfungen“)' }).click();
+        await expect(main.getByText('Unterpunkt von „Impfungen“')).toBeVisible();
+        await main.getByRole('button', { name: 'Hauptmenü speichern' }).click();
+        await expect(page.getByText('Hauptmenü ist gespeichert.')).toBeVisible();
+        const saved = await loadMenu('MAIN');
+        expect(saved.map(entry => `${'-'.repeat(entry.level)}${entry.labels.de}`))
+            .toEqual(['Start', 'Leistungen', '-Impfungen', '--Hausbesuche', 'Team', 'Kontakt']);
+        expect(await violations(page)).toEqual([]);
+
+        // on the website: a second row of tabs and the way to the page above it
+        const visits = await loadPage(saved[3].pageId);
+        await page.goto(`/${visits.translations.de.slug}/`);
+        await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' }).getByRole('link', { name: 'Impfungen' })).toBeVisible();
+        const deeper = page.getByRole('navigation', { name: 'Untermenü Impfungen' });
+        await expect(deeper.getByRole('link', { name: 'Hausbesuche' })).toHaveAttribute('aria-current', 'page');
+        const way = page.getByRole('navigation', { name: 'Sie sind hier' });
+        await expect(way.getByRole('link')).toHaveText(['Startseite', 'Leistungen', 'Impfungen', 'Hausbesuche']);
         expect(await violations(page)).toEqual([]);
     } finally {
         await saveMenu('MAIN', before);
@@ -527,7 +558,7 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
         await dialog.getByRole('button', { name: 'Anlegen' }).click();
         await expect(panel.getByRole('listitem')).toHaveText([/Hausbesuche/, /Impfungen/, new RegExp(title)]);
         const saved = await loadMenu('MAIN');
-        expect(saved.map(entry => `${entry.sub ? '-' : ''}${entry.labels.de}`).slice(services, services + 4))
+        expect(saved.map(entry => `${'-'.repeat(entry.level)}${entry.labels.de}`).slice(services, services + 4))
             .toEqual(['Unsere Leistungen', '-Hausbesuche', '-Impfungen', `-${title}`]);
         await deletePage(saved[services + 3].pageId);
 
@@ -1301,7 +1332,8 @@ test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, r
         await expect(section.getByLabel('Ländervorwahl')).toHaveValue('+1');
         await expect(section.getByLabel('Ziffer vor der Vorwahl im Inland')).toHaveValue('');
         await expect(section.getByLabel('Adresse', { exact: true })).toHaveValue('CITY_FIRST');
-        await section.getByRole('button', { name: 'Speichern' }).click();
+        // saved by Enter in a field, as with the keyboard — the sticky save bar of the settings above may cover the button
+        await section.getByLabel('Ländervorwahl').press('Enter');
         await expect(section.getByText('Gespeichert: Vereinigte Staaten. Die Website wird neu erstellt.')).toBeVisible();
         expect(await (await request.get('/api/admin/settings/country')).json()).toMatchObject({ code: 'US', phone: { countryCode: '+1', trunkPrefix: '' }, addressOrder: 'CITY_FIRST' });
 
@@ -1313,7 +1345,7 @@ test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, r
         await expect(section.getByLabel('Ländervorwahl')).toHaveValue('');
         await section.getByLabel('Ländervorwahl').fill('+81');
         await section.getByLabel('Ziffer vor der Vorwahl im Inland').fill('0');
-        await section.getByRole('button', { name: 'Speichern' }).click();
+        await section.getByLabel('Ländervorwahl').press('Enter');
         await expect(section.getByText(/^Gespeichert: Japan/)).toBeVisible();
         expect(await (await request.get('/api/admin/settings/country')).json()).toMatchObject({ code: 'JP', phone: { countryCode: '+81', trunkPrefix: '0' } });
     } finally {

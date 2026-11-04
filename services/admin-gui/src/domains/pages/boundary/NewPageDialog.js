@@ -6,6 +6,7 @@ import { slugify, SLUG_PATTERN } from '../../../shared/utils/slug.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { isAdmin } from '../../../shared/session.js';
 import { addToMainMenu, createPage, deletePageTemplate, loadMenu, loadPageTemplates, templateName } from '../control/PageControl.js';
+import { canHaveSubEntries, levelOf } from '../../menu/control/MenuModel.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { isDialogOpen } from '../../../shared/components/Dialog.js';
 
@@ -185,10 +186,10 @@ class NewPageDialog extends BaseElement {
                                 <select class="pf-input pf-input--select" id="cayu-new-menu"
                                     @change="${(event) => this._set({ menu: event.target.value })}">
                                     <option value="main" ?selected="${menu === 'main'}">${get('pages.new.menuMain')}</option>
-                                    ${mainMenu.some(entry => !entry.sub) ? html`
+                                    ${mainMenu.some((entry, index) => canHaveSubEntries(mainMenu, index)) ? html`
                                         <optgroup label="${get('pages.new.menuSubOf')}">
-                                            ${mainMenu.map((entry, index) => entry.sub ? '' : html`
-                                                <option value="${index}" ?selected="${menu === String(index)}">${this._entryLabel(entry)}</option>`)}
+                                            ${mainMenu.map((entry, index) => canHaveSubEntries(mainMenu, index) ? html`
+                                                <option value="${index}" ?selected="${menu === String(index)}">${'\u00a0\u00a0\u00a0'.repeat(levelOf(entry))}${this._entryLabel(entry)}</option>` : '')}
                                         </optgroup>` : ''}
                                     <option value="none" ?selected="${menu === 'none'}">${get('pages.new.menuNone')}</option>
                                 </select>

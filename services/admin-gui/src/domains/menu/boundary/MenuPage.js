@@ -4,7 +4,7 @@ import { get } from '../../../App.js';
 import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { loadIcons, loadMenu, loadPages, loadSite, saveMenu } from '../../pages/control/PageControl.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
-import { addEntry, canIndent, canMove, forSaving, indent, mainOf, moveEntry, outdent, removeEntry } from '../control/MenuModel.js';
+import { addEntry, canHaveSubEntries, canIndent, canMove, forSaving, indent, indentTarget, levelOf, moveEntry, outdent, parentOf, removeEntry } from '../control/MenuModel.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 
@@ -83,26 +83,29 @@ class MenuPage extends BaseElement {
         const target = item.pageId ? 'page' : item.url != null ? 'url' : 'page';
         const list = this.state.menus[menu];
         const number = index + 1;
-        const main = item.sub ? this._entryName(list[mainOf(list, index)]) : null;
-        const above = index > 0 ? this._entryName(list[mainOf(list, index - 1)]) : null;
+        const level = levelOf(item);
+        const parent = level > 0 ? this._entryName(list[parentOf(list, index)]) : null;
+        const below = indentTarget(list, index);
+        const above = below >= 0 ? this._entryName(list[below]) : '';
         return html`
-            <li class="cayu-panel__item ${item.sub ? 'cayu-panel__item--sub' : ''}">
+            <li class="cayu-panel__item ${level > 0 ? `cayu-panel__item--sub cayu-panel__item--level-${level}` : ''}">
                 <div class="cayu-panel__item-header">
-                    <span class="cayu-panel__item-title">${get('editor.entry', { number })}${item.sub ? html`
-                        <span class="cayu-menu__sub-of">${get('menu.subOf', { main })}</span>` : ''}</span>
+                    <span class="cayu-panel__item-title">${get('editor.entry', { number })}${parent ? html`
+                        <span class="cayu-menu__sub-of">${get('menu.subOf', { main: parent })}</span>` : ''}</span>
                     <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, -1)}"
                         aria-label="${get('editor.entryUp', { number })}"
                         @click="${() => this._change(menu, entries => moveEntry(entries, index, -1))}">↑</button>
                     <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, 1)}"
                         aria-label="${get('editor.entryDown', { number })}"
                         @click="${() => this._change(menu, entries => moveEntry(entries, index, 1))}">↓</button>
-                    ${menu === 'MAIN' ? (item.sub ? html`
+                    ${menu === 'MAIN' && level > 0 ? html`
                         <button type="button" class="pf-icon-btn pf-icon-btn--small"
                             aria-label="${get('menu.outdent', { number })}" title="${get('menu.outdent', { number })}"
-                            @click="${() => this._change(menu, entries => outdent(entries, index))}">←</button>` : html`
+                            @click="${() => this._change(menu, entries => outdent(entries, index))}">←</button>` : ''}
+                    ${menu === 'MAIN' ? html`
                         <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canIndent(list, index)}"
-                            aria-label="${get('menu.indent', { number, main: above ?? '' })}" title="${get('menu.indent', { number, main: above ?? '' })}"
-                            @click="${() => this._change(menu, entries => indent(entries, index))}">→</button>`) : ''}
+                            aria-label="${get('menu.indent', { number, main: above })}" title="${get('menu.indent', { number, main: above })}"
+                            @click="${() => this._change(menu, entries => indent(entries, index))}">→</button>` : ''}
                     <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
                         aria-label="${get('editor.entryRemove', { number })}"
                         @click="${() => this._change(menu, entries => removeEntry(entries, index))}">✕</button>
@@ -149,7 +152,7 @@ class MenuPage extends BaseElement {
                                 @input="${(event) => this._change(menu, () => { item.labels[view] = event.target.value; })}">
                         </div>`)}
                 </div>
-                ${menu === 'MAIN' && !item.sub ? html`
+                ${menu === 'MAIN' && level === 0 ? html`
                     <label class="pf-checkbox">
                         <input class="pf-checkbox__input" type="checkbox" .checked="${!!item.button}" aria-describedby="${id}-button-hint"
                             @change="${(event) => this._change(menu, () => { item.button = event.target.checked; })}">
@@ -157,13 +160,13 @@ class MenuPage extends BaseElement {
                         <span class="pf-checkbox__label">${get('menu.button')}</span>
                     </label>
                     <span class="pf-hint" id="${id}-button-hint">${get('menu.buttonHint')}</span>` : ''}
-                ${menu === 'MAIN' && !item.sub ? html`
+                ${menu === 'MAIN' && canHaveSubEntries(list, index) ? html`
                     <button type="button" class="pf-btn pf-btn--text pf-btn--small cayu-menu__add-sub"
                         @click="${() => this._addSub(index)}">+ ${get('menu.addSubTo', { main: this._entryName(item) })}</button>` : ''}
             </li>`;
     }
 
-    /** A new sub entry under the main entry at index; its page is chosen next. */
+    /** A new entry below the entry at index (one level deeper); its page is chosen next. */
     _addSub(index) {
         let added;
         this._change('MAIN', list => { added = addEntry(list, { labels: {}, pageId: null, url: null }, index); });

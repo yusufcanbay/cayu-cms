@@ -835,6 +835,11 @@ cayu-sidebar {
     border-left: 3px solid var(--md-sys-color-primary);
 }
 
+/* the third level: indented once more */
+.cayu-panel__item--level-2 {
+    margin-left: calc(2 * var(--pf-space-8));
+}
+
 .cayu-menu__sub-of {
     display: block;
     font: var(--md-sys-typescale-body-small);
