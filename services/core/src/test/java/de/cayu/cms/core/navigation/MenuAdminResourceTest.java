@@ -191,6 +191,8 @@ class MenuAdminResourceTest {
                     .contains("<nav class=\"cayu-subnav\" aria-label=\"Untermenü Leistungen\">")
                     .contains("<a class=\"cayu-subnav__link\" href=\"/menu-leistungen/\">Übersicht</a>")
                     .contains("<a class=\"cayu-subnav__link\" href=\"/menu-impfungen/\" aria-current=\"page\">Impfungen</a>");
+            // a sub page without pages below: the tabs of its main entry are still there — no way back up needed
+            assertThat(html).doesNotContain("cayu-breadcrumbs");
 
             // without their main entry (its page deleted) the sub entries become main entries
             given().when().delete("/api/admin/pages/" + services).then().statusCode(204);

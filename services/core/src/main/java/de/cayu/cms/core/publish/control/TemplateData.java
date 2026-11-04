@@ -42,7 +42,7 @@ public final class TemplateData {
     public static final String PORTRAITS = "portraits";
     public static final String STICKY_HEADER = "stickyHeader";
     public static final String MAIN_MENU = "mainMenu";
-    /** The way to the current page through the main menu (MenuLinks, the page last) — only from the second level on. */
+    /** The way to the current page through the main menu (MenuLinks, the page last) — only where the tabs left the main entry. */
     public static final String BREADCRUMBS = "breadcrumbs";
     /** The entry whose pages are the one row of tabs below the header (SiteRenderer.section), or null. */
     public static final String SECTION = "section";

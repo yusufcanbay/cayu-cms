@@ -488,12 +488,17 @@ public class SiteRenderer {
     }
 
     /**
-     * The way to the current page through the main menu: "Rathaus › Bürgerservice › Ausweis" — only from the second level
-     * on (on a main entry's page the menu says it all), else empty. The first entry of the menu that is the page counts.
+     * The way to the current page through the main menu: "Rathaus › Bürgerservice › Ausweis" — only where the tabs show
+     * the pages of an entry below a main entry (see section): then the tabs of the main entry are gone and the way leads
+     * back up. On a main entry's page and its direct sub pages the menu and the tabs say it all — empty there.
      */
     static List<MenuLink> breadcrumbs(final List<MenuLink> menu, final String path) {
         final List<MenuLink> way = new ArrayList<>();
-        return wayTo(menu, path, way) && way.size() > 1 ? way : List.of();
+        if (!wayTo(menu, path, way)) {
+            return List.of();
+        }
+        final MenuLink section = deepestWithChildren(way);
+        return section != null && section != way.getFirst() ? way : List.of();
     }
 
     /**
@@ -506,6 +511,10 @@ public class SiteRenderer {
         if (!wayTo(menu, path, way)) {
             return null;
         }
+        return deepestWithChildren(way);
+    }
+
+    private static MenuLink deepestWithChildren(final List<MenuLink> way) {
         return way.reversed().stream().filter(link -> !link.children().isEmpty()).findFirst().orElse(null);
     }
 
