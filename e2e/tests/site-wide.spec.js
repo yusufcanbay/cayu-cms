@@ -415,12 +415,11 @@ test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
             await saveDesign({ ...before, theme, nav: 'top' });
             await page.goto('/');
             const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
-            // screen readers hear it, the eye sees a thin line below the label — only where there are sub pages
+            // screen readers hear it, the eye sees a small arrow after the label (as on the tabs) — only where there are sub pages
             await expect(menu.getByRole('link', { name: 'Leistungen (mit Unterseiten)', exact: true }).first()).toBeVisible();
-            const bar = (name) => menu.getByRole('link', { name, exact: false }).first()
-                .evaluate(link => getComputedStyle(link, '::after').content);
-            expect(await bar('Leistungen'), theme).not.toBe('none');
-            expect(await bar('Team'), theme).toBe('none');
+            const arrow = (name) => menu.getByRole('link', { name, exact: false }).first().locator('.cayu-more');
+            await expect(arrow('Leistungen'), theme).toBeVisible();
+            await expect(arrow('Team'), theme).toHaveCount(0);
         }
     } finally {
         await saveDesign(before);

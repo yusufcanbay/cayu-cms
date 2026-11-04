@@ -183,7 +183,7 @@ class MenuAdminResourceTest {
             // the main entry above the current page is marked; the section's pages are tabs below the header
             assertThat(desktop)
                     .contains("<a class=\"cayu-nav__link cayu-nav__link--section cayu-nav__link--parent\" href=\"/menu-leistungen/\">"
-                            + "Leistungen<span class=\"cayu-visually-hidden\"> (mit Unterseiten)</span></a>")
+                            + "Leistungen<svg class=\"cayu-more\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6l-6 6\"/></svg><span class=\"cayu-visually-hidden\"> (mit Unterseiten)</span></a>")
                     .contains("<a class=\"cayu-nav__link\" href=\"/menu-impfungen/\" aria-current=\"page\">Impfungen</a>")
                     .doesNotContain("data-cayu-menu");
             assertThat(desktop.indexOf("Hausbesuche")).isLessThan(desktop.indexOf("Verband"));
@@ -273,7 +273,7 @@ class MenuAdminResourceTest {
             assertThat(main).doesNotContain("cayu-breadcrumbs").contains("aria-label=\"Untermenü Rathaus\"")
                     // a tab with pages below says so: an arrow for the eye, words for screen readers
                     .contains("<a class=\"cayu-subnav__link cayu-subnav__link--parent\" href=\"/menu-buergerservice/\">Bürgerservice"
-                            + "<svg class=\"cayu-subnav__more\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6l-6 6\"/></svg>"
+                            + "<svg class=\"cayu-more\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6l-6 6\"/></svg>"
                             + "<span class=\"cayu-visually-hidden\"> (mit Unterseiten)</span></a>");
         } finally {
             given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);

@@ -44,10 +44,10 @@
       <ul class="cayu-nav__list">
 {#for link in mainMenu}
         <li class="cayu-nav__item"{edit.menuEntry(link.position)}>
-          <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}{#if link.children} cayu-nav__link--parent{/if}{#if link.button} cayu-nav__link--button{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}{#if link.children}<span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a>
+          <a class="cayu-nav__link{#if link.leadsTo(currentPath)} cayu-nav__link--section{/if}{#if link.children} cayu-nav__link--parent{/if}{#if link.button} cayu-nav__link--button{/if}" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}{#if link.children}<svg class="cayu-more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg><span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a>
 {#if link.children}
 {! sub entries: in the column of the side navigation; otherwise as tabs below the header (see <main>) — the entry
-   itself shows with a thin line below its label that it has some !}
+   itself shows with a small arrow after its label that it has some, like a tab with pages below !}
           <ul class="cayu-nav__children">
 {#for child in link.children}
             <li><a class="cayu-nav__link{#if child.leadsTo(currentPath)} cayu-nav__link--section{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}</a>
@@ -163,7 +163,7 @@
         <li><a class="cayu-subnav__link" href="{section.href}"{#if section.href == currentPath} aria-current="page"{/if}{edit.menuLink(section.pageId)}>{site:overview}</a></li>
 {#for child in section.children}
 {! a tab with pages below: a small arrow for the eye, "(with sub pages)" for screen readers — its pages become the tabs !}
-        <li><a class="cayu-subnav__link{#if child.children} cayu-subnav__link--parent{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}{#if child.children}<svg class="cayu-subnav__more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg><span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a></li>
+        <li><a class="cayu-subnav__link{#if child.children} cayu-subnav__link--parent{/if}" href="{child.href}"{#if child.href == currentPath} aria-current="page"{/if}{edit.menuLink(child.pageId)}>{#if child.icon}<span class="cayu-nav__icon">{child.icon.raw}</span>{/if}{child.label}{#if child.children}<svg class="cayu-more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg><span class="cayu-visually-hidden"> ({site:hasSubPages})</span>{/if}</a></li>
 {/for}
       </ul>
     </div>

@@ -154,22 +154,19 @@ summary:focus-visible {
     background: var(--pf-state-hover-current);
 }
 
-/* A main entry with sub pages: a thin line below its label, as long as the label — "there is more here" (its page
-   shows them as tabs). Inside the padding of the link, in the text colour: it stands out on every background and on
-   the pill. */
-.cayu-nav__list .cayu-nav__link--parent {
-    position: relative;
-}
-
-.cayu-nav__list .cayu-nav__link--parent::after {
-    content: "";
-    position: absolute;
-    left: var(--pf-space-4);
-    right: var(--pf-space-4);
-    bottom: 4px;
-    height: 2px;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: currentColor;
+/* An entry with pages below — in the main menu and in the tabs alike: a small arrow after its label, in the text
+   colour (it stands out on every background and on the pill); its page shows them as the tabs. */
+.cayu-more {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin-inline-start: var(--pf-space-1);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.15em;
 }
 
 /* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone.
@@ -236,18 +233,6 @@ summary:focus-visible {
 .cayu-subnav__link:focus-visible {
     outline: var(--pf-focus-ring);
     outline-offset: -3px;
-}
-
-/* a tab with pages below: a small arrow after its name — a click shows its pages as the tabs */
-.cayu-subnav__more {
-    width: 1.1em;
-    height: 1.1em;
-    margin-inline-start: var(--pf-space-1);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 /* the way to this page through the menu (from the second level on) */
