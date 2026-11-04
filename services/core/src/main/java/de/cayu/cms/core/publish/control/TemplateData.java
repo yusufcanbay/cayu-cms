@@ -44,6 +44,8 @@ public final class TemplateData {
     public static final String MAIN_MENU = "mainMenu";
     /** The way to the current page through the main menu (MenuLinks, the page last) — only from the second level on. */
     public static final String BREADCRUMBS = "breadcrumbs";
+    /** The entry whose pages are the one row of tabs below the header (SiteRenderer.section), or null. */
+    public static final String SECTION = "section";
     public static final String FOOTER_MENU = "footerMenu";
     public static final String FOOTER_COLUMNS = "footerColumns";
     public static final String FOOTER_TEXT = "footerText";

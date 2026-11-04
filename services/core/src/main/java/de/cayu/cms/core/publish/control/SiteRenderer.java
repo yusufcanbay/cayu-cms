@@ -496,6 +496,19 @@ public class SiteRenderer {
         return wayTo(menu, path, way) && way.size() > 1 ? way : List.of();
     }
 
+    /**
+     * The entry whose pages are the tabs below the header: the deepest one on the way to the current page that has entries
+     * below it — on "Rathaus" its pages, on "Bürgerservice" (or one of its pages) those of "Bürgerservice". One row of
+     * tabs only; the way back up is the breadcrumbs. Null outside a section.
+     */
+    static MenuLink section(final List<MenuLink> menu, final String path) {
+        final List<MenuLink> way = new ArrayList<>();
+        if (!wayTo(menu, path, way)) {
+            return null;
+        }
+        return way.reversed().stream().filter(link -> !link.children().isEmpty()).findFirst().orElse(null);
+    }
+
     private static boolean wayTo(final List<MenuLink> links, final String path, final List<MenuLink> way) {
         for (final MenuLink link : links) {
             way.add(link);
@@ -533,6 +546,7 @@ public class SiteRenderer {
                 .data(TemplateData.CURRENT_PATH, currentPath)
                 .data(TemplateData.MAIN_MENU, model.mainMenus().getOrDefault(view, List.of()))
                 .data(TemplateData.BREADCRUMBS, breadcrumbs(model.mainMenus().getOrDefault(view, List.of()), currentPath))
+                .data(TemplateData.SECTION, section(model.mainMenus().getOrDefault(view, List.of()), currentPath))
                 .data(TemplateData.FOOTER_MENU, model.footerMenus().getOrDefault(view, List.of()))
                 .data(TemplateData.FOOTER_COLUMNS, "columns".equals(model.design().footer()))
                 .data(TemplateData.FOOTER_TEXT, model.footerTexts().get(view))

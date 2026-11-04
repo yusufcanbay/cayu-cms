@@ -494,7 +494,7 @@ test('subEntriesAreArrangedInTheMenuSettings', async ({ page }) => {
     }
 });
 
-test('aThirdLevelIsMadeInTheMenuSettingsAndShownAsTabsWithTheWayAbove', async ({ page, request }) => {
+test('aThirdLevelIsMadeInTheMenuSettingsAndItsPagesBecomeTheTabsWithTheWayAbove', async ({ page, request }) => {
     const before = await loadMenu('MAIN');
     try {
         const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
@@ -511,15 +511,18 @@ test('aThirdLevelIsMadeInTheMenuSettingsAndShownAsTabsWithTheWayAbove', async ({
             .toEqual(['Start', 'Leistungen', '-Impfungen', '--Hausbesuche', 'Team', 'Kontakt']);
         expect(await violations(page)).toEqual([]);
 
-        // on the website: a second row of tabs and the way to the page above it
+        // on the website: one row of tabs, now the pages of "Impfungen" — back up through the way above
         const visits = await loadPage(saved[3].pageId);
         await page.goto(`/${visits.translations.de.slug}/`);
-        await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' }).getByRole('link', { name: 'Impfungen' })).toBeVisible();
-        const deeper = page.getByRole('navigation', { name: 'Untermenü Impfungen' });
-        await expect(deeper.getByRole('link', { name: 'Hausbesuche' })).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' })).toHaveCount(0);
+        const tabs = page.getByRole('navigation', { name: 'Untermenü Impfungen' });
+        await expect(tabs.getByRole('link')).toHaveText(['Übersicht', 'Hausbesuche']);
+        await expect(tabs.getByRole('link', { name: 'Hausbesuche' })).toHaveAttribute('aria-current', 'page');
         const way = page.getByRole('navigation', { name: 'Sie sind hier' });
         await expect(way.getByRole('link')).toHaveText(['Startseite', 'Leistungen', 'Impfungen', 'Hausbesuche']);
         expect(await violations(page)).toEqual([]);
+        await way.getByRole('link', { name: 'Leistungen' }).click();
+        await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' }).getByRole('link', { name: 'Impfungen' })).toBeVisible();
     } finally {
         await saveMenu('MAIN', before);
     }
@@ -530,6 +533,9 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
     const design = await loadDesign();
     const title = `E2E Unterseite ${uniqueSlug('u')}`;
     try {
+        // the demo's menu only — entries added meanwhile (also below "Leistungen") come back afterwards
+        const demo = ['Start', 'Leistungen', 'Impfungen', 'Hausbesuche', 'Team', 'Kontakt'];
+        await saveMenu('MAIN', before.filter(entry => demo.includes(entry.labels.de)));
         // the menu as a row (the installation may use the menu button)
         await saveDesign({ ...design, nav: 'top' });
         await page.goto('/admin/pages');

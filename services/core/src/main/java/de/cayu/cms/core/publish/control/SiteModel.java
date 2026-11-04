@@ -112,10 +112,5 @@ public record SiteModel(
         public boolean leadsTo(final String path) {
             return this.children.stream().anyMatch(child -> child.href().equals(path) || child.leadsTo(path));
         }
-
-        /** Whether this entry is the page or leads to it — the way the page is in the menu. */
-        public boolean isOnWayTo(final String path) {
-            return this.href.equals(path) || this.leadsTo(path);
-        }
     }
 }

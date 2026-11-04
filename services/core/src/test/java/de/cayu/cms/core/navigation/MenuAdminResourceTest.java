@@ -234,7 +234,7 @@ class MenuAdminResourceTest {
     }
 
     @Test
-    void thirdLevelIsASecondRowOfTabsWithTheWayAbove() throws IOException {
+    void tabsShowTheDeepestSectionAndTheWayLeadsBackUp() throws IOException {
         final String town = this.publishedPage("menu-rathaus", "Rathaus");
         final String service = this.publishedPage("menu-buergerservice", "Bürgerservice");
         final String passport = this.publishedPage("menu-ausweis", "Ausweis");
@@ -247,12 +247,15 @@ class MenuAdminResourceTest {
                     Map.of("labels", Map.of("de", "Meldewesen"), "pageId", moving, "level", 2))).when().put(MAIN).then().statusCode(200);
 
             final String deepest = this.read("menu-ausweis");
-            // first row: the section of the second level the page is below; second row: its pages, this one current
+            // one row of tabs: the pages of "Bürgerservice" (its own as "overview"), not those of "Rathaus" any more
             assertThat(deepest)
-                    .contains("<a class=\"cayu-subnav__link cayu-subnav__link--section\" href=\"/menu-buergerservice/\">Bürgerservice</a>")
-                    .contains("<nav class=\"cayu-subnav cayu-subnav--deeper\" aria-label=\"Untermenü Bürgerservice\">")
+                    .contains("<nav class=\"cayu-subnav\" aria-label=\"Untermenü Bürgerservice\">")
+                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-buergerservice/\">Übersicht</a>")
                     .contains("<a class=\"cayu-subnav__link\" href=\"/menu-ausweis/\" aria-current=\"page\">Ausweis</a>")
-                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-melden/\">Meldewesen</a>");
+                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-melden/\">Meldewesen</a>")
+                    .doesNotContain("Untermenü Rathaus");
+            // the way back up above the tabs
+            assertThat(deepest.indexOf("cayu-breadcrumbs")).isLessThan(deepest.indexOf("cayu-subnav\""));
             // the way here: home, the entries above, the page itself
             final String way = deepest.substring(deepest.indexOf("<nav class=\"cayu-container cayu-breadcrumbs\""), deepest.indexOf("</ol>"));
             assertThat(way).contains("aria-label=\"Sie sind hier\"", ">Startseite</a>", "href=\"/menu-rathaus/\">Rathaus</a>",
@@ -261,12 +264,14 @@ class MenuAdminResourceTest {
             // in the menu on phones too, below its entry
             assertThat(deepest.substring(deepest.indexOf("cayu-nav__mobile-list"))).contains("href=\"/menu-ausweis/\"");
 
-            // the page of the second level: its row of tabs with itself as "overview", and the way
+            // the page of the second level with pages below: their tabs with itself as "overview", and the way
             final String second = this.read("menu-buergerservice");
             assertThat(second).contains("<a class=\"cayu-subnav__link\" href=\"/menu-buergerservice/\" aria-current=\"page\">Übersicht</a>")
-                    .contains("cayu-breadcrumbs");
+                    .contains("cayu-breadcrumbs").doesNotContain("Untermenü Rathaus");
             // a main entry's page needs no way — the menu says it all
-            assertThat(this.read("menu-rathaus")).doesNotContain("cayu-breadcrumbs").doesNotContain("cayu-subnav--deeper");
+            final String main = this.read("menu-rathaus");
+            assertThat(main).doesNotContain("cayu-breadcrumbs").contains("aria-label=\"Untermenü Rathaus\"")
+                    .contains("<a class=\"cayu-subnav__link\" href=\"/menu-buergerservice/\">Bürgerservice</a>");
         } finally {
             given().contentType(ContentType.JSON).body(List.of()).when().put(MAIN).then().statusCode(200);
             for (final String id : List.of(town, service, passport, moving)) {
