@@ -1,0 +1,551 @@
+{
+  "version" : 1,
+  "components" : {
+    "button" : {
+      "data.icon" : {
+        "kind" : "icon"
+      },
+      "data.label" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.link" : {
+        "kind" : "url"
+      },
+      "options.align" : {
+        "kind" : "choice",
+        "choices" : [ "left", "center" ]
+      },
+      "options.style" : {
+        "kind" : "choice",
+        "choices" : [ "primary", "secondary" ]
+      }
+    },
+    "call-to-action" : {
+      "data.buttonIcon" : {
+        "kind" : "icon"
+      },
+      "data.buttonLabel" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.buttonLink" : {
+        "kind" : "url"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.text" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "accent", "primary" ]
+      }
+    },
+    "cards" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.items" : {
+        "kind" : "list"
+      },
+      "data.items.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.items.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.items.icon" : {
+        "kind" : "icon"
+      },
+      "data.items.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.items.link" : {
+        "kind" : "url"
+      },
+      "data.items.linkLabel" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.items.text" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "data.items.title" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      },
+      "options.columns" : {
+        "kind" : "choice",
+        "choices" : [ 2, 3, 4 ]
+      }
+    },
+    "contact-box" : {
+      "data.city" : {
+        "kind" : "text"
+      },
+      "data.email" : {
+        "kind" : "email"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.name" : {
+        "kind" : "text"
+      },
+      "data.note" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "data.phone" : {
+        "kind" : "phone"
+      },
+      "data.postalCode" : {
+        "kind" : "text"
+      },
+      "data.street" : {
+        "kind" : "text"
+      }
+    },
+    "divider" : {
+      "options.spacing" : {
+        "kind" : "choice",
+        "choices" : [ "small", "medium", "large" ]
+      },
+      "options.style" : {
+        "kind" : "choice",
+        "choices" : [ "line", "space" ]
+      }
+    },
+    "events" : {
+      "data.events" : {
+        "kind" : "list"
+      },
+      "data.events.date" : {
+        "kind" : "date"
+      },
+      "data.events.from" : {
+        "kind" : "time"
+      },
+      "data.events.note" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.events.place" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.events.title" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.events.to" : {
+        "kind" : "time"
+      },
+      "data.events.until" : {
+        "kind" : "date"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.note" : {
+        "kind" : "richtext",
+        "translatable" : true
+      }
+    },
+    "faq" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.items" : {
+        "kind" : "list"
+      },
+      "data.items.answer" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "data.items.question" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      }
+    },
+    "form" : {
+      "data.form" : {
+        "kind" : "form"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.target" : {
+        "kind" : "target"
+      }
+    },
+    "gallery" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.images" : {
+        "kind" : "list"
+      },
+      "data.images.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.images.caption" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.images.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.images.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "options.columns" : {
+        "kind" : "choice",
+        "choices" : [ 2, 3, 4 ]
+      }
+    },
+    "heading" : {
+      "data.level" : {
+        "kind" : "choice",
+        "choices" : [ 2, 3, 4 ]
+      },
+      "data.text" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "options.align" : {
+        "kind" : "choice",
+        "choices" : [ "left", "center" ]
+      }
+    },
+    "hero" : {
+      "data.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.buttonIcon" : {
+        "kind" : "icon"
+      },
+      "data.buttonLabel" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.buttonLink" : {
+        "kind" : "url"
+      },
+      "data.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.slides" : {
+        "kind" : "list"
+      },
+      "data.slides.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.slides.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.slides.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.text" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "options.align" : {
+        "kind" : "choice",
+        "choices" : [ "left", "center" ]
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "primary", "surface" ]
+      },
+      "options.coverSize" : {
+        "kind" : "choice",
+        "choices" : [ "full", "tile", "low" ]
+      },
+      "options.hideButton" : {
+        "kind" : "boolean"
+      },
+      "options.hideHeading" : {
+        "kind" : "boolean"
+      },
+      "options.hideText" : {
+        "kind" : "boolean"
+      },
+      "options.imageFocus" : {
+        "kind" : "choice",
+        "choices" : [ "center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right" ]
+      },
+      "options.imageStyle" : {
+        "kind" : "choice",
+        "choices" : [ "side", "cover" ]
+      },
+      "options.motion" : {
+        "kind" : "choice",
+        "choices" : [ "zoom", "pan", "none" ]
+      }
+    },
+    "image" : {
+      "data.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.caption" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "options.width" : {
+        "kind" : "choice",
+        "choices" : [ "normal", "wide", "full" ]
+      }
+    },
+    "latest-posts" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.posts" : {
+        "kind" : "posts"
+      },
+      "data.selection" : {
+        "kind" : "choice",
+        "choices" : [ "latest", "chosen" ]
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      },
+      "options.count" : {
+        "kind" : "choice",
+        "choices" : [ 3, 6, 9 ]
+      }
+    },
+    "map" : {
+      "data.address" : {
+        "kind" : "text"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.lat" : {
+        "kind" : "number"
+      },
+      "data.lon" : {
+        "kind" : "number"
+      },
+      "data.map" : {
+        "kind" : "media",
+        "accept" : "map"
+      },
+      "data.mapAddress" : {
+        "kind" : "text"
+      }
+    },
+    "opening-hours" : {
+      "data.days" : {
+        "kind" : "list"
+      },
+      "data.days.day" : {
+        "kind" : "choice",
+        "choices" : [ "mon", "tue", "wed", "thu", "fri", "sat", "sun" ]
+      },
+      "data.days.from" : {
+        "kind" : "time"
+      },
+      "data.days.from2" : {
+        "kind" : "time"
+      },
+      "data.days.to" : {
+        "kind" : "time"
+      },
+      "data.days.to2" : {
+        "kind" : "time"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.note" : {
+        "kind" : "richtext",
+        "translatable" : true
+      }
+    },
+    "quote" : {
+      "data.author" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.rating" : {
+        "kind" : "choice",
+        "choices" : [ 1, 2, 3, 4, 5 ]
+      },
+      "data.text" : {
+        "kind" : "multiline",
+        "translatable" : true
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      }
+    },
+    "team" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.members" : {
+        "kind" : "list"
+      },
+      "data.members.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.members.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.members.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.members.imageCropX" : {
+        "kind" : "number"
+      },
+      "data.members.imageCropY" : {
+        "kind" : "number"
+      },
+      "data.members.imageCropZoom" : {
+        "kind" : "number"
+      },
+      "data.members.name" : {
+        "kind" : "text"
+      },
+      "data.members.role" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.members.text" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      },
+      "options.columns" : {
+        "kind" : "choice",
+        "choices" : [ 2, 3, 4 ]
+      }
+    },
+    "text" : {
+      "data.text" : {
+        "kind" : "richtext",
+        "translatable" : true
+      }
+    },
+    "text-image" : {
+      "data.alt" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.decorative" : {
+        "kind" : "boolean"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.text" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "options.arrangement" : {
+        "kind" : "choice",
+        "choices" : [ "side", "wrap" ]
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      },
+      "options.imagePosition" : {
+        "kind" : "choice",
+        "choices" : [ "left", "right" ]
+      },
+      "options.imageWidth" : {
+        "kind" : "number"
+      }
+    },
+    "video" : {
+      "data.captions" : {
+        "kind" : "media",
+        "translatable" : true,
+        "accept" : "captions"
+      },
+      "data.poster" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.title" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.transcript" : {
+        "kind" : "multiline",
+        "translatable" : true
+      },
+      "data.video" : {
+        "kind" : "media",
+        "accept" : "video"
+      },
+      "options.width" : {
+        "kind" : "choice",
+        "choices" : [ "normal", "wide" ]
+      }
+    }
+  }
+}
