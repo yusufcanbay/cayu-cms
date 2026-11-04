@@ -5,7 +5,10 @@ Stand: 04.11.2026. Ziel: CaYu soll überall nutzbar sein — fehlende Barrierefr
 Grundsatz: **Gespeichert wird neutral** (ISO-Datum `2026-11-04`, Uhrzeit `08:30`, Sprach-Tags wie `de`, `en-x-easy`) —
 **angezeigt wird je Sprache und Land**. Deutsches Recht (Impressum, BITV, DGS) ist eine Ausprägung, keine Annahme.
 
-## A. Fehler und kleine Schritte
+## A. Fehler und kleine Schritte — erledigt 04.11.2026
+
+Zeitzone: `CAYU_TIME_ZONE` (install.sh fragt, Standard die des Servers), Uhrzeiten über `clock(lang)` je Sprache,
+Telefon-Link ohne „(0)“, Punkt in Nummern erlaubt, Datum der Erklärung je Sprache.
 
 | # | Was | Wo | Vorschlag |
 |---|-----|----|-----------|
@@ -32,6 +35,13 @@ Grundsatz: **Gespeichert wird neutral** (ISO-Datum `2026-11-04`, Uhrzeit `08:30`
 | 11 | Erklärung zur Barrierefreiheit nur Deutsch, nach BITV/Berliner Muster (`StatementService`, `accessibility-statement/de.json`) | Grundlage ist schon das EU-Muster 2018/1523 → in allen EU-Sprachen; außerhalb der EU (USA: ADA/Section 508) freiwillige Erklärung |
 | 12 | Gebärdensprache nur DGS, Adresse `gebaerdensprache` (`SignLanguageService`) | je Sprache eigene Gebärdensprache (ASL, BSL, LSF, TİD …), Name und Adresse aus den Texten |
 | 13 | Branchen-Vorlagen mit deutschen Beispielen (Adresse, Telefon, „PLZ“, Recht) | Beispieldaten je Land, Rechtsseiten aus Nr. 10 |
+
+## D. Länder-Datei (Idee Yusuf, 04.11.)
+
+Ein Land = eine Datei (`countries/de.json`): Zeitzone, Vorwahl, Adressformat, Pflicht-Rechtsseiten, Gebärdensprache,
+Muster der Erklärung. In der Verwaltung „Land“ auswählen, die Datei als Vorlage **herunterladen**, für das eigene Land
+ausfüllen, **hochladen** — CaYu prüft sie (Formatversion, Pflichtfelder, gültige Zeitzone) wie Website-Vorlagen und
+meldet Fehler verständlich. Gute Dateien kommen ins Projekt, dann haben alle das Land.
 
 ## Vorschlag zur Reihenfolge
 

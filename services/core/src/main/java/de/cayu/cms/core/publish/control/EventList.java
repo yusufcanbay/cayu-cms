@@ -1,7 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
@@ -24,9 +23,6 @@ import java.util.Map;
  * The same hours every day go into the note.
  */
 final class EventList {
-
-    /** The day changes in German time, wherever the server runs. */
-    static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
 
     static final String TYPE = "events";
 
@@ -115,6 +111,7 @@ final class EventList {
         if (time == null) {
             return Map.of(TemplateData.ISO, day, TemplateData.LABEL, text);
         }
-        return Map.of(TemplateData.ISO, day + "T" + time, TemplateData.LABEL, text + ", " + time);
+        final String clock = SiteTemplateExtensions.clock(time, written.getLocale().toLanguageTag());
+        return Map.of(TemplateData.ISO, day + "T" + time, TemplateData.LABEL, text + ", " + clock);
     }
 }

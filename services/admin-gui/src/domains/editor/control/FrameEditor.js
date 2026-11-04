@@ -1010,7 +1010,7 @@ function visibleName(link) {
 
 // the same rules as the server (ComponentValidator) — an empty field is allowed (the value is removed)
 const PATTERNS = {
-    phone: /^\+?[0-9 ()/-]{3,30}$/,
+    phone: /^\+?[0-9 ()/.-]{3,30}$/,
     email: /^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$/,
 };
 

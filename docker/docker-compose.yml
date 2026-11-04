@@ -36,6 +36,8 @@ services:
       CAYU_DB_USER: cayu
       CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
       CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
+      # The day of the website changes in this time zone (events of today, the nightly run), e.g. America/New_York
+      CAYU_TIME_ZONE: ${CAYU_TIME_ZONE:-Europe/Berlin}
       # Passkeys are bound to this domain and these addresses of the admin
       CAYU_RP_ID: ${CAYU_RP_ID:-localhost}
       CAYU_ORIGINS: ${CAYU_ORIGINS:-http://localhost:8480}

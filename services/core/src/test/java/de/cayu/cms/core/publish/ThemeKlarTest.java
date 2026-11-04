@@ -141,11 +141,14 @@ class ThemeKlarTest {
 
         final String german = this.read("klar-zeiten/index.html");
         assertThat(german).contains("<th scope=\"row\">Montag</th>");
-        assertThat(german).contains("<time>08:00</time>–<time>12:00</time>, <time>14:00</time>–<time>18:00</time>");
+        assertThat(german).contains("<time datetime=\"08:00\">08:00</time>–<time datetime=\"12:00\">12:00</time>, "
+                + "<time datetime=\"14:00\">14:00</time>–<time datetime=\"18:00\">18:00</time>");
         assertThat(german).contains("<th scope=\"row\">Freitag</th>");
         assertThat(german).contains("Termine nach Vereinbarung");
         final String english = this.read("en/klar-hours/index.html");
         assertThat(english).contains("<th scope=\"row\">Monday</th>").contains("Opening hours");
+        // the times as people of the language write them, the stored one for the machine
+        assertThat(english).containsPattern("<time datetime=\"14:00\">2:00\\hPM</time>–<time datetime=\"18:00\">6:00\\hPM</time>");
     }
 
     @Test
@@ -172,7 +175,7 @@ class ThemeKlarTest {
 
         assertThat(html).contains("<address class=\"cayu-contact\">");
         assertThat(html).contains("<span><span>12345</span> <span>Musterstadt</span></span>");
-        assertThat(html).contains("Telefon: <a href=\"tel:+4901234567\"><span>+49 (0)123 / 45-67</span></a>");
+        assertThat(html).contains("Telefon: <a href=\"tel:+491234567\"><span>+49 (0)123 / 45-67</span></a>");
         assertThat(html).contains("E-Mail: <a href=\"mailto:info@praxis-muster.de\"><span>info@praxis-muster.de</span></a>");
     }
 

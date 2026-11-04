@@ -41,13 +41,13 @@ public final class TextRules {
     public static final String EMAIL = "^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$";
 
     /**
-     * A phone number as people write it: an optional "+" at the start, then 3 to 30 digits, spaces, brackets, "/" or
-     * "-". "+49 (0)30 / 123-45" ✓, "030 1234567" ✓, "030 abc" ✗, "12" ✗.
+     * A phone number as people write it anywhere: an optional "+" at the start, then 3 to 30 digits, spaces, brackets,
+     * "/", "." or "-". "+49 (0)30 / 123-45" ✓, "030 1234567" ✓, "555.123.4567" ✓ (USA), "030 abc" ✗, "12" ✗.
      */
-    public static final String PHONE = "^\\+?[0-9 ()/-]{3,30}$";
+    public static final String PHONE = "^\\+?[0-9 ()/.-]{3,30}$";
 
     /** Like {@link #PHONE}, or nothing at all (the field may stay empty). */
-    public static final String PHONE_OR_EMPTY = "^(\\+?[0-9 ()/-]{3,30})?$";
+    public static final String PHONE_OR_EMPTY = "^(\\+?[0-9 ()/.-]{3,30})?$";
 
     /** A colour as {@code #rrggbb}: "#1a73e8" ✓, "#1A73E8" ✓, "#fff" ✗, "blue" ✗. */
     public static final String HEX_COLOR = "^#[0-9a-fA-F]{6}$";

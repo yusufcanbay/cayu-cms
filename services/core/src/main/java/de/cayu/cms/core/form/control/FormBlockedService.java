@@ -1,7 +1,6 @@
 package de.cayu.cms.core.form.control;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +15,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.form.entity.FormBlocked;
+import de.cayu.cms.core.publish.control.SiteConfig;
 
 /**
  * Counts the spam held off per form and day, so the admin sees whether the protection is enough (no captcha: those are
@@ -25,14 +25,15 @@ import de.cayu.cms.core.form.entity.FormBlocked;
 public class FormBlockedService {
 
     static final int DAYS = 30;
-    private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
-
     @Inject
     FormBlockedRepository formBlockedRepository;
 
+    @Inject
+    SiteConfig siteConfig;
+
     /** One more for this form today; a failure (e.g. two at the same moment) only costs the count. */
     public Uni<Void> record(final UUID formId) {
-        final LocalDate today = LocalDate.now(ZONE);
+        final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
         final LocalDate first = today.minusDays(DAYS - 1L);
         final Uni<Void> counted = this.countUp(formId, today, first);
         return counted.onFailure().recoverWithUni(failure -> {
@@ -52,7 +53,7 @@ public class FormBlockedService {
     /** Held off in the last {@link #DAYS} days, per form (forms without any are left out). */
     @WithSession
     public Uni<Map<UUID, Integer>> lastDays() {
-        final LocalDate first = LocalDate.now(ZONE).minusDays(DAYS - 1L);
+        final LocalDate first = LocalDate.now(this.siteConfig.timeZone()).minusDays(DAYS - 1L);
         final Uni<List<FormBlocked>> rows = this.formBlockedRepository.since(first);
         return rows.map(this::perForm);
     }

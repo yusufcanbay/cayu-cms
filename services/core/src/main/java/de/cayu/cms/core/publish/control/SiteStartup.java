@@ -36,7 +36,7 @@ public class SiteStartup {
         }
     }
 
-    @Scheduled(cron = "0 1 0 * * ?", timeZone = "Europe/Berlin")
+    @Scheduled(cron = "0 1 0 * * ?", timeZone = "${cayu.site.time-zone}")
     public Uni<Void> nightly() {
         final Uni<Void> generated = this.siteGenerator.generate();
         return generated

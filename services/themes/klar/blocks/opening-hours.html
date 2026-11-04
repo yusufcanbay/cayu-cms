@@ -9,7 +9,7 @@
 {#for entry in data.days.orEmpty}
         <tr{edit.item('days', entry_index)}>
           <th scope="row">{#when entry.day}{#is 'mon'}{site:mon}{#is 'tue'}{site:tue}{#is 'wed'}{site:wed}{#is 'thu'}{site:thu}{#is 'fri'}{site:fri}{#is 'sat'}{site:sat}{#is 'sun'}{site:sun}{/when}</th>
-          <td><time>{entry.from}</time>–<time>{entry.to}</time>{#if entry.from2 && entry.to2}, <time>{entry.from2}</time>–<time>{entry.to2}</time>{/if}</td>
+          <td><time datetime="{entry.from}">{entry.from.clock(lang)}</time>–<time datetime="{entry.to}">{entry.to.clock(lang)}</time>{#if entry.from2 && entry.to2}, <time datetime="{entry.from2}">{entry.from2.clock(lang)}</time>–<time datetime="{entry.to2}">{entry.to2.clock(lang)}</time>{/if}</td>
         </tr>
 {/for}
       </tbody>

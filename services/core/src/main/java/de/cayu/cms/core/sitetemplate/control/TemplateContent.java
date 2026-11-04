@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -25,6 +24,7 @@ import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 
 /**
@@ -47,13 +47,14 @@ public class TemplateContent {
      */
     private static final Pattern DATE = Pattern.compile("\\$date:\\+(\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
     private static final List<String> WEEKDAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
-    /** The day changes in German time, as on the website. */
-    private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
     /** Templates that do not say: written in German. */
     private static final String DEFAULT_LANGUAGE = "de";
 
     @Inject
     ComponentRegistry componentRegistry;
+
+    @Inject
+    SiteConfig siteConfig;
 
     @Inject
     ObjectMapper objectMapper;
@@ -88,7 +89,7 @@ public class TemplateContent {
             return this.objectMapper.getNodeFactory().textNode(ids.get(node.asText()));
         }
         if (node.isTextual() && node.asText().startsWith("$date:")) {
-            final LocalDate today = LocalDate.now(ZONE);
+            final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
             return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asText(), today));
         }
         if (node.isObject()) {

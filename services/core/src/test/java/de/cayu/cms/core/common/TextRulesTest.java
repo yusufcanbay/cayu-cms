@@ -58,6 +58,7 @@ class TextRulesTest {
         assertThat("praxis@example.de").matches(TextRules.EMAIL);
         assertThat("praxis@localhost").doesNotMatch(TextRules.EMAIL);
         assertThat("+49 (0)30 / 123-45").matches(TextRules.PHONE);
+        assertThat("555.123.4567").matches(TextRules.PHONE);
         assertThat("030 abc").doesNotMatch(TextRules.PHONE);
         assertThat("").matches(TextRules.PHONE_OR_EMPTY);
         assertThat("[[Name]]").doesNotMatch(TextRules.PLAIN_ONE_LINE);

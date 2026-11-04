@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,7 +33,6 @@ import de.cayu.cms.core.content.control.BlockJson;
 @ApplicationScoped
 public class ComponentValidator {
 
-    /** Fields next to an image: its description, and the mark that it is only decorative. */
     /** The description of an image field and its "decorative" switch ({@code <field>Alt} in lists: see altOf). */
     public static final String ALT = "alt";
     public static final String DECORATIVE = "decorative";
@@ -51,8 +51,6 @@ public class ComponentValidator {
     private static final int DEFAULT_LIST_SIZE = 50;
     private static final int URL_LENGTH = 1000;
     private static final int MAX_POSTS = 24;
-    /** A time of day as hh:mm, 00:00 to 23:59: "08:30" ✓, "8:30" ✗ (two digits), "24:00" ✗, "12:60" ✗. */
-    private static final Pattern TIME = Pattern.compile("^([01][0-9]|2[0-3]):[0-5][0-9]$");
 
     public ObjectNode validateData(final String blockId, final ComponentSchema schema, final JsonNode data,
                                    final Collection<String> views) {
@@ -184,7 +182,7 @@ public class ComponentValidator {
             case URL -> this.matching(blockId, path, value, URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text));
             case EMAIL -> this.matching(blockId, path, value, 254, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
             case PHONE -> this.matching(blockId, path, value, 30, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
-            case TIME -> this.matching(blockId, path, value, 5, text -> TIME.matcher(text).matches());
+            case TIME -> this.matching(blockId, path, value, 5, this::isTime);
             case DATE -> this.matching(blockId, path, value, 10, this::isDate);
             case MEDIA, FORM, TARGET -> this.matching(blockId, path, value, 36, TextRules::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
@@ -360,6 +358,17 @@ public class ComponentValidator {
 
     private int limit(final FieldSchema field, final int fallback) {
         return field.maxLength() != null ? field.maxLength() : fallback;
+    }
+
+    /** A time of day as hh:mm (at most 5 characters): "08:30" ✓, "8:30" ✗ (two digits), "24:00" ✗, "12:60" ✗. */
+    private boolean isTime(final String text) {
+        try {
+            LocalTime.parse(text);
+            return true;
+        } catch (final DateTimeParseException _) {
+            // not a time: the value is invalid, the editor is told so
+            return false;
+        }
     }
 
     private boolean isDate(final String text) {

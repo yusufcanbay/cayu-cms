@@ -642,7 +642,7 @@ public class SiteRenderer {
         if (!EventList.TYPE.equals(type)) {
             return values;
         }
-        final LocalDate today = LocalDate.now(EventList.ZONE);
+        final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
         return EventList.upcoming(values, today, htmlLang, mode.edit().isActive());
     }
 

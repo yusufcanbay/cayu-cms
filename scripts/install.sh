@@ -5,7 +5,7 @@
 #   git clone … cayu && cayu/scripts/install.sh
 # Without questions (e.g. for automation): set the answers as environment variables beforehand —
 #   CAYU_DOMAIN, CAYU_SMTP_HOST, CAYU_SMTP_PORT, CAYU_SMTP_USER, CAYU_SMTP_PASSWORD, CAYU_MAIL_FROM,
-#   CAYU_ADMIN_OUTSIDE (j/n). CAYU_SMTP_HOST=- skips the mail server.
+#   CAYU_ADMIN_OUTSIDE (j/n), CAYU_TIME_ZONE (e.g. Europe/Berlin). CAYU_SMTP_HOST=- skips the mail server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -88,6 +88,15 @@ if command -v getent > /dev/null && command -v ip > /dev/null; then
     fi
 fi
 
+# Time zone of the website: where its day changes (events of today, the nightly run) — the server's by default
+serverZone="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+[ -n "$serverZone" ] && [ "$serverZone" != "UTC" ] || serverZone="Europe/Berlin"
+say ""
+ask CAYU_TIME_ZONE "Zeitzone der Website (z. B. Europe/Berlin, Europe/Vienna, America/New_York)" "$serverZone"
+if [ -d /usr/share/zoneinfo ] && [ ! -f "/usr/share/zoneinfo/$CAYU_TIME_ZONE" ]; then
+    fail "Unbekannte Zeitzone: $CAYU_TIME_ZONE"
+fi
+
 # 3) Mail server for the forms
 say ""
 say "Formulare schicken Mails über einen Mailserver (SMTP), z. B. den deines E-Mail-Anbieters."
@@ -130,6 +139,7 @@ trap 'rm -f docker/.env.new' EXIT
     envLine CAYU_BASE_URL "https://$domain"
     envLine CAYU_RP_ID "$domain"
     envLine CAYU_ORIGINS "https://$domain"
+    envLine CAYU_TIME_ZONE "$CAYU_TIME_ZONE"
     envLine CAYU_HTTP_PORT "80"
     envLine CAYU_HTTPS_PORT "443"
     envLine CAYU_DB_PASSWORD "$(secret 40)"

@@ -6,8 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -100,8 +100,8 @@ public class StatementService {
     private static final String FIELD_EMAIL = "email";
     /** The text of the page title (and of the easy view's title). */
     private static final String TITLE = "title";
-    private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN);
+    /** A date as people of the statement's language write it ("4. November 2026"). */
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(GERMAN));
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -177,7 +177,7 @@ public class StatementService {
 
     private Uni<UUID> writtenWith(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site,
                                   final JsonNode stored) {
-        final LocalDate today = LocalDate.now(ZONE);
+        final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
         final Saved before = this.saved(stored, today);
         final LocalDate created = before.created();
         final boolean easy = site.easyLanguages().contains(GERMAN);
