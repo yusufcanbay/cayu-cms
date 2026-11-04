@@ -17,6 +17,8 @@ import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
 
+import de.cayu.cms.core.content.control.BlockJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
@@ -29,6 +31,8 @@ import static org.assertj.core.api.Assertions.fail;
 class ComponentCompatibilityTest {
 
     private static final Path SNAPSHOT = Path.of("src/test/resources/component-snapshot.json");
+    private static final Path RESOURCES = Path.of("src/main/resources");
+    private static final String INDEX = "index.json";
     private static final String DATA_HEADING = "data.heading";
     private static final String DATA_TEXT = "data.text";
     private static final String DATA_TITLE = "data.title";
@@ -100,6 +104,49 @@ class ComponentCompatibilityTest {
         if (!now.equals(stored)) {
             write(now);
         }
+    }
+
+    @Test
+    void builtInTemplatesFitTheComponents() throws IOException {
+        final ComponentRegistry registry = new ComponentRegistry();
+        registry.load();
+        final Map<String, Map<String, FieldShape>> current = shapes(registry);
+        final List<String> problems = new ArrayList<>();
+        for (final JsonNode id : MAPPER.readTree(RESOURCES.resolve("page-templates").resolve(INDEX).toFile())) {
+            final String file = "page-templates/" + id.asText() + ".json";
+            final JsonNode template = MAPPER.readTree(RESOURCES.resolve(file).toFile());
+            checkBlocks(file, template.path(BlockJson.BLOCKS), current, ContentSteps.STEPS, problems);
+        }
+        for (final JsonNode key : MAPPER.readTree(RESOURCES.resolve("site-templates").resolve(INDEX).toFile())) {
+            final String file = "site-templates/" + key.asText() + "/site.json";
+            for (final JsonNode page : MAPPER.readTree(RESOURCES.resolve(file).toFile()).path("pages")) {
+                checkBlocks(file + ", page " + page.path("key").asText(), page.path(BlockJson.BLOCKS), current, ContentSteps.STEPS, problems);
+            }
+        }
+        assertThat(problems).as(String.join("\n", "", "The built-in templates do not fit the components of now — change them (CaYu reads them as they are):", ""))
+                .isEmpty();
+    }
+
+    @Test
+    void templateBlocksAreCheckedAgainstTheComponentsAndTheSteps() throws IOException {
+        final Map<String, Map<String, FieldShape>> current = Map.of(BANNER, Map.of(DATA_TITLE, text(), DATA_ITEMS, list(), DATA_ITEMS_TITLE, text(),
+                "options.columns", choice(2, 3)));
+        final List<ContentStep> steps = List.of(ContentSteps.renameType(HERO, BANNER), ContentSteps.renameField(BANNER, DATA_HEADING, "title"),
+                ContentSteps.removeType("old"));
+        final JsonNode blocks = MAPPER.readTree("""
+                [{"type": "banner", "id": "ok", "data": {"title": {"de": "Hallo"}, "items": [{"title": {"de": "Eins"}}]}, "options": {"columns": 3}},
+                 {"type": "hero", "id": "b1"}, {"type": "old", "id": "b2"}, {"type": "nix", "id": "b3"},
+                 {"type": "banner", "id": "b4", "data": {"heading": {"de": "Alt"}, "items": [{"name": "x"}]}, "options": {"columns": 5}}]""");
+        final List<String> problems = new ArrayList<>();
+        checkBlocks("vorlage.json", blocks, current, steps, problems);
+        assertThat(problems).hasSize(6).allSatisfy(problem -> assertThat(problem).startsWith("vorlage.json: block "));
+        assertThat(String.join("\n", problems))
+                .contains("b1 of the unknown component \"hero\" — ContentSteps renames it to \"banner\"")
+                .contains("b2 of the unknown component \"old\" — ContentSteps removes it")
+                .contains("b3 of the unknown component \"nix\" — renamed or removed?")
+                .contains("b4: unknown field \"data.heading\" — ContentSteps renames it to \"title\"")
+                .contains("b4: unknown field \"data.items.name\" — renamed or removed?")
+                .contains("b4: \"options.columns\" is 5, not one of [2, 3]");
     }
 
     @Test
@@ -307,6 +354,62 @@ class ComponentCompatibilityTest {
                         + "convertField(\"" + type + "\", \"" + path + "\", value -> …), or give the field a new name and add renameField / removeField");
             }
         });
+    }
+
+    /** Every block of a known component, with known fields and values that are choices of now. */
+    static void checkBlocks(final String where, final JsonNode blocks, final Map<String, Map<String, FieldShape>> current,
+                            final List<ContentStep> steps, final List<String> problems) {
+        for (final JsonNode block : blocks) {
+            final String type = block.path(BlockJson.TYPE).asText();
+            final String name = where + ": block " + block.path(BlockJson.ID).asText();
+            final Map<String, FieldShape> fields = current.get(type);
+            if (fields == null) {
+                problems.add(name + " of the unknown component \"" + type + "\" — " + typeHint(steps, type));
+                continue;
+            }
+            checkValues(name, type, BlockJson.DATA, block.path(BlockJson.DATA), fields, steps, problems);
+            checkValues(name, type, BlockJson.OPTIONS, block.path(BlockJson.OPTIONS), fields, steps, problems);
+        }
+    }
+
+    private static void checkValues(final String name, final String type, final String path, final JsonNode values, final Map<String, FieldShape> fields,
+                                    final List<ContentStep> steps, final List<String> problems) {
+        values.properties().forEach(entry -> {
+            final String field = path + "." + entry.getKey();
+            final FieldShape shape = fields.get(field);
+            final JsonNode value = entry.getValue();
+            if (shape == null) {
+                problems.add(name + ": unknown field \"" + field + "\" — " + fieldHint(steps, type, field));
+            } else if (LIST.equals(shape.kind()) && value.isArray()) {
+                value.forEach(item -> checkValues(name, type, field, item, fields, steps, problems));
+            } else if (shape.choices() != null && !shape.choices().contains(value)) {
+                problems.add(name + ": \"" + field + "\" is " + value + ", not one of " + shape.choices());
+            }
+        });
+    }
+
+    private static String typeHint(final List<ContentStep> steps, final String type) {
+        for (final ContentStep step : steps) {
+            if (step instanceof ContentStep.RenameType rename && rename.from().equals(type)) {
+                return "ContentSteps renames it to \"" + rename.to() + "\": change it here too";
+            }
+            if (step instanceof ContentStep.RemoveType remove && remove.type().equals(type)) {
+                return "ContentSteps removes it: delete the block here too";
+            }
+        }
+        return "renamed or removed? Add the step to ContentSteps (ComponentCompatibilityTest suggests it) and change it here too";
+    }
+
+    private static String fieldHint(final List<ContentStep> steps, final String type, final String field) {
+        for (final ContentStep step : steps) {
+            if (step instanceof ContentStep.RenameField rename && rename.type().equals(type) && rename.path().equals(field)) {
+                return "ContentSteps renames it to \"" + rename.to() + "\": change it here too";
+            }
+            if (step instanceof ContentStep.RemoveField remove && remove.type().equals(type) && remove.path().equals(field)) {
+                return "ContentSteps removes it: delete it here too";
+            }
+        }
+        return "renamed or removed? Add the step to ContentSteps and change it here too";
     }
 
     private static String parent(final String path) {

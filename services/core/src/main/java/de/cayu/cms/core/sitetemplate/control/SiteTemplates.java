@@ -3,6 +3,7 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.f4b6a3.uuid.UuidCreator;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,6 +29,7 @@ import io.quarkus.runtime.Startup;
 import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.media.control.MediaConfig;
 
 /**
@@ -63,8 +65,10 @@ public class SiteTemplates {
         final List<String> keys = Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String key : keys) {
-            final JsonNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/site.json", new TypeReference<>() {
+            final ObjectNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/site.json", new TypeReference<>() {
             });
+            // their blocks always fit the components of now (ComponentCompatibilityTest) — no step may change them again
+            read.put(TemplateJson.CONTENT_VERSION, ContentSteps.VERSION);
             final JsonNode template = TemplateFormat.current(read);
             this.check(key, template);
             for (final JsonNode photo : template.path("media")) {
