@@ -55,16 +55,24 @@ public class AuditService {
     }
 
     /** Newest first, with the names of the people (as they are called now). */
+    /** One page of the log with the names of the people. */
     @WithSession
-    public Uni<List<AuditEventDto>> findRecent(final UUID before, final int limit) {
-        return this.auditEventRepository.findRecent(before, limit)
-                .flatMap(events -> {
-                    final Set<UUID> ids = events.stream().map(AuditEvent::getUserId).filter(Objects::nonNull)
-                            .collect(Collectors.toSet());
-                    final Uni<Map<UUID, String>> names = this.appUserRepository.namesById(ids);
-                    return names.map(byId -> events.stream().map(event -> new AuditEventDto(event.getId(), event.getAction(),
-                            event.getEntityType(), event.getEntityId(), event.getLabel(), event.getUserId(),
-                            event.getUserId() == null ? null : byId.get(event.getUserId()), event.getOccurredAt())).toList());
-                });
+    public Uni<List<AuditEventDto>> findPage(final AuditQuery query, final int page, final int size) {
+        final Uni<List<AuditEvent>> events = this.auditEventRepository.findPage(query, page, size);
+        return events.flatMap(this::withNames);
+    }
+
+    /** How many entries match in all — asked on its own, as it takes longer than a page in a long log. */
+    @WithSession
+    public Uni<Long> count(final AuditQuery query) {
+        return this.auditEventRepository.countMatching(query);
+    }
+
+    private Uni<List<AuditEventDto>> withNames(final List<AuditEvent> events) {
+        final Set<UUID> ids = events.stream().map(AuditEvent::getUserId).filter(Objects::nonNull).collect(Collectors.toSet());
+        final Uni<Map<UUID, String>> names = this.appUserRepository.namesById(ids);
+        return names.map(byId -> events.stream().map(event -> new AuditEventDto(event.getId(), event.getAction(),
+                event.getEntityType(), event.getEntityId(), event.getLabel(), event.getUserId(),
+                event.getUserId() == null ? null : byId.get(event.getUserId()), event.getOccurredAt())).toList());
     }
 }

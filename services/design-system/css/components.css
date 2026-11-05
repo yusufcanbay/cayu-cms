@@ -1207,3 +1207,12 @@ img, svg { display: block; max-width: 100%; }
 /* The extra (birth date, step) stays on one line — a long label may wrap instead */
 .pf-combobox__sublabel { flex-shrink: 0; white-space: nowrap; font: var(--md-sys-typescale-body-small); color: var(--md-sys-color-on-surface-variant); }
 .pf-combobox__empty { padding: var(--pf-space-2) var(--pf-space-4); font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface-variant); }
+
+/* Side by side, vertically centred — gap 8 px; --1: 4 px */
+.pf-row {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+}
+
+.pf-row--1 { gap: var(--pf-space-1); }

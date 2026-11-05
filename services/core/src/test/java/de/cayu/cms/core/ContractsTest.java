@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import de.cayu.cms.core.accessibility.boundary.StatementDto;
 import de.cayu.cms.core.accessibility.control.WordKind;
 import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.MediaKind;
@@ -72,6 +73,7 @@ class ContractsTest {
         enums.put("pageType", this.json(PageType.values()));
         enums.put("pageStatus", this.json(PageStatus.values()));
         enums.put("role", this.json(Role.values()));
+        enums.put("auditEntity", this.json(AuditEntity.values()));
         enums.put("auditAction", this.json(AuditAction.values()));
         enums.put("revisionReason", this.json(RevisionReason.values()));
         enums.put("statementStatus", this.json(StatementDto.Status.values()));

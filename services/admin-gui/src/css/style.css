@@ -339,6 +339,78 @@ cayu-sidebar {
 
 .pf-table-center .pf-spinner { margin: 0 auto; }
 
+/* Tables with search, sorting and pages (cayu-table, taken from Praxisflow) */
+.pf-table-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-4);
+    border-bottom: var(--pf-border);
+}
+
+/* the search first, more controls beside it (filters with their label above) — as one group: on a narrower screen
+   they go below the search together */
+.pf-table-toolbar .pf-search { flex: 1 1 16rem; }
+
+.pf-table-toolbar__more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--pf-space-4);
+}
+
+.pf-table-toolbar__more .pf-field { flex: 0 1 13rem; min-width: 10rem; margin: 0; }
+
+.pf-table-th--sortable { cursor: pointer; }
+.pf-table-th--sortable:hover { color: var(--md-sys-color-on-surface); }
+
+/* Sortable header: a real button for keyboard and screen reader, looking like the header text */
+.pf-table-sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    cursor: pointer;
+}
+
+.pf-table-row {
+    cursor: pointer;
+    transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.pf-table-row:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent);
+}
+
+.pf-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border-top: var(--pf-border);
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.pf-pagination .pf-input { width: auto; }
+.pf-pagination-sep { padding: 0 var(--pf-space-2); }
+
+.pf-pagination-info {
+    min-width: 88px;
+    padding: 0 var(--pf-space-2);
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .pf-pagination { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+
 /* ── Page list ────────────────────────────────────────────────────────────── */
 
 .cayu-page-title-cell {

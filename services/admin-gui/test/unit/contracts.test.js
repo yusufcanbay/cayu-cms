@@ -24,6 +24,7 @@ const USE = new RegExp(`\\b(${CONSTANTS.join('|')})\\.([A-Z][A-Z0-9_]*)\\b`, 'g'
 /** Where the admin shows a text per value ("*" = the value) and the values. */
 const TEXTS = [
     ['audit.actions.*', ENUMS.auditAction],
+    ['audit.types.*', ENUMS.auditEntity],
     ['editor.versions.reason.*', ENUMS.revisionReason],
     ['users.roles.*', ENUMS.role],
     ['pages.type.*', ENUMS.pageType],

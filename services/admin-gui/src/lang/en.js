@@ -277,6 +277,20 @@ export default {
             heroTextLong:         { title: 'Much text on the photo', why: 'Long text on a photo is hard to read – the image shows through, the lines are long.', better: 'Better shorten it (at most about {{max}} characters) and put the rest in a text block below – or place the image beside the text.' },
         },
     },
+    table: {
+        empty:    'No entries found.',
+        search:   'Search …',
+        total:    'Entries: {{total}}',
+        perPage:  'per page',
+        pageInfo: '{{from}}–{{to}} of {{total}}',
+        pageRange: '{{from}}–{{to}}',
+        counting: 'Counting entries …',
+        perPageLabel: 'Entries per page',
+        firstPage: 'First page',
+        previousPage: 'Previous page',
+        nextPage: 'Next page',
+        lastPage: 'Last page',
+    },
     audit: {
         title:    'Log',
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
@@ -287,7 +301,7 @@ export default {
         system:   'Script (admin token)',
         removedPerson: 'Removed person',
         empty:    'No entries yet.',
-        older:    'Load older entries',
+        filter:   { type: 'Kind', action: 'Action', all: 'All' },
     },
     common: {
         closeMessage: 'Close message',
@@ -1403,6 +1417,7 @@ export default {
         },
     },
     errors: {
+        audit: { unknownType: 'The log does not know this kind of entry.' },
         ai: {
             disabled:          'The AI check is switched off.',
             incomplete:        'To switch it on, an address and a model are needed.',

@@ -277,6 +277,20 @@ export default {
             heroTextLong:         { title: 'Viel Text auf dem Foto', why: 'Auf einem Foto ist langer Text schwer zu lesen – das Bild scheint durch, die Zeilen sind lang.', better: 'Besser kürzen (höchstens etwa {{max}} Zeichen) und den Rest in einen Text-Baustein darunter schreiben – oder das Bild neben den Text stellen.' },
         },
     },
+    table: {
+        empty:    'Keine Einträge vorhanden.',
+        search:   'Suchen …',
+        total:    'Einträge: {{total}}',
+        perPage:  'pro Seite',
+        pageInfo: '{{from}}–{{to}} von {{total}}',
+        pageRange: '{{from}}–{{to}}',
+        counting: 'Einträge werden gezählt …',
+        perPageLabel: 'Einträge pro Seite',
+        firstPage: 'Erste Seite',
+        previousPage: 'Vorherige Seite',
+        nextPage: 'Nächste Seite',
+        lastPage: 'Letzte Seite',
+    },
     audit: {
         title:    'Protokoll',
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
@@ -287,7 +301,7 @@ export default {
         system:   'Skript (Admin-Token)',
         removedPerson: 'Entfernte Person',
         empty:    'Noch keine Einträge.',
-        older:    'Ältere Einträge laden',
+        filter:   { type: 'Art', action: 'Aktion', all: 'Alle' },
     },
     common: {
         closeMessage: 'Meldung schließen',
@@ -1403,6 +1417,7 @@ export default {
         },
     },
     errors: {
+        audit: { unknownType: 'Diese Art von Eintrag kennt das Protokoll nicht.' },
         ai: {
             disabled:          'Die KI-Prüfung ist ausgeschaltet.',
             incomplete:        'Zum Einschalten braucht es eine Adresse und ein Modell.',
