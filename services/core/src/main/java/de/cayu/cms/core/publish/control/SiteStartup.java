@@ -15,7 +15,8 @@ import io.smallrye.mutiny.Uni;
 /**
  * Builds the website at every start: a fresh installation has none yet, and after an update the new theme
  * templates and scripts must reach the published pages (until now only publishing did that). And every night just
- * after midnight (German time), so dates of the day before disappear from the events blocks.
+ * after midnight in the time zone of the website (CAYU_TIME_ZONE): the pages are plain HTML and cannot know the day,
+ * so only a new build lets the dates of the day before disappear from the events blocks.
  */
 @ApplicationScoped
 public class SiteStartup {
@@ -36,6 +37,7 @@ public class SiteStartup {
         }
     }
 
+    /** Every night at 0:01 of the website's day: past dates must leave the events blocks, and plain HTML does not know the day. */
     @Scheduled(cron = "0 1 0 * * ?", timeZone = "${cayu.site.time-zone}")
     public Uni<Void> nightly() {
         final Uni<Void> generated = this.siteGenerator.generate();

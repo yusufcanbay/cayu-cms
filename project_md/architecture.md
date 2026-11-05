@@ -206,12 +206,18 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - Baut bei jedem Veröffentlichen/Zurückziehen/Löschen (und beim Speichern einer veröffentlichten Seite) die
   **komplette** Website neu — bei kleinen Websites schnell und immer konsistent (Menü, Links, Sitemap).
   Manuell: `POST /api/admin/site/generate`.
+- **Auch ohne Änderung neu** (`SiteStartup`): bei **jedem Start** (eine neue Installation hat noch keine Website,
+  nach einem Update müssen neue Templates und Skripte auf die veröffentlichten Seiten) und **jede Nacht um 0:01**
+  in der Zeitzone der Website (`CAYU_TIME_ZONE`). Grund für die Nacht: Die Website ist reines HTML und kennt den
+  Tag nicht — nur ein Neubau lässt vergangene Termine aus dem Baustein „Termine“ verschwinden. Dauert Millisekunden;
+  unveränderte Medien werden nicht neu geschrieben.
 - **Atomar**: schreibt nach `<cayu.site.dir>/releases/<id>/`, schaltet dann den Symlink `current` in einem
   Schritt um. Caddy liefert `<cayu.site.dir>/current` aus. Die letzten 3 Stände bleiben liegen.
 - **Adressen**: Standardsprache unter `/<slug>/`, andere Sprachen unter `/<sprache>/<slug>/`, Leichte
   Sprache unter `<sprach-präfix>/leichte-sprache/<slug>/` (Segment aus `site_<sprache>.properties`),
-  Beiträge unter `…/blog/<slug>/`, Startseite unter `/` bzw. `/<sprache>/`. `assets` und `blog` sind als
-  Seiten-Adresse gesperrt.
+  Beiträge unter `…/blog/<slug>/`, Startseite unter `/` bzw. `/<sprache>/`. Als Seiten-Adresse gesperrt
+  (`SitePaths.reservedForPages()`): die Bereiche der Website (`blog`, `search`, `form`), was Caddy außerhalb
+  bedient (`assets`, `media`, `admin`, `api`, `q`), jedes Sprachkürzel und jeder Pfad der Leichten Sprache.
 - **Pro Ansicht** eine eigene statische Seite; eine Ansicht erscheint nur, wenn sie veröffentlicht ist.
   Sprachumschalter (nur Sprachen, in denen die Seite existiert), Knopf „Leichte Sprache“ / „Normale
   Sprache“, `hreflang` + `x-default` zwischen echten Sprachversionen, Menü pro Ansicht.
