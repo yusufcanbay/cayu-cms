@@ -1,7 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,8 +25,6 @@ import de.cayu.cms.core.common.Resources;
 @ApplicationScoped
 public class ThemeRegistry {
 
-    /** The theme a theme builds on, in its theme.json. */
-    private static final String BASE = "base";
 
     public static final String DEFAULT_THEME = "klar";
     private static final String DIRECTORY = "themes/";
@@ -35,14 +32,22 @@ public class ThemeRegistry {
     /** id → base theme (null: a theme of its own) */
     private final Map<String, String> themes = new LinkedHashMap<>();
 
+    /** theme.json: its id (the name of its folder), the theme it builds on (none for klar), the components it has templates for. */
+    record ThemeFile(String id, String base, List<String> components) {
+    }
+
     @PostConstruct
     void load() {
         final ObjectMapper mapper = new ObjectMapper();
         for (final String id : Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
         })) {
-            final JsonNode theme = Resources.readJson(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
+            // a field the file has that ThemeFile does not know ("bsae") fails here, instead of a theme silently without its base
+            final ThemeFile theme = Resources.readJson(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
             });
-            this.themes.put(id, theme.hasNonNull(BASE) ? theme.get(BASE).asText() : null);
+            if (!id.equals(theme.id())) {
+                throw new IllegalStateException("theme " + id + ": theme.json says id " + theme.id());
+            }
+            this.themes.put(id, theme.base());
         }
         this.themes.forEach((id, base) -> {
             if (base != null && (!this.themes.containsKey(base) || this.themes.get(base) != null)) {

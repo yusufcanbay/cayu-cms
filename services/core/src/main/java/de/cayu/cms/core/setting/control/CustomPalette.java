@@ -1,19 +1,16 @@
 package de.cayu.cms.core.setting.control;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.Scheme;
@@ -39,11 +36,14 @@ public final class CustomPalette {
     private static final String INVALID_COLOR = "design.invalidColor";
     /** A colour as #rrggbb (see TextRules.HEX_COLOR). */
     private static final Pattern HEX = Pattern.compile(TextRules.HEX_COLOR);
-    private static final Check CHECK = load();
+    private static final Check CHECK = Resources.readGenerated("site-assets/design-system/css/colors/check.json", Check.class);
 
+    /** A pair of roles and the contrast it needs — in check.json as {@code ["onPrimary", "primary", 4.5]}. */
+    @JsonFormat(shape = JsonFormat.Shape.ARRAY)
     private record Pair(String foreground, String background, double minimum) {
     }
 
+    /** check.json as the palette script writes it; the names of the fields are those of the file. */
     private record Check(List<String> roles, List<Pair> pairs, double highMinimum, List<String> surfaceRoles,
                          List<String> backgrounds) {
     }
@@ -220,25 +220,4 @@ public final class CustomPalette {
         return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
     }
 
-    private static Check load() {
-        try (InputStream in = Thread.currentThread().getContextClassLoader()
-                .getResourceAsStream("site-assets/design-system/css/colors/check.json")) {
-            if (in == null) {
-                throw new IllegalStateException("check.json is missing — run the palette script");
-            }
-            final JsonNode json = new ObjectMapper().readTree(in);
-            final List<String> roles = new ArrayList<>();
-            json.get("roles").forEach(role -> roles.add(role.asText()));
-            final List<Pair> pairs = new ArrayList<>();
-            json.get("pairs").forEach(pair -> pairs.add(new Pair(pair.get(0).asText(), pair.get(1).asText(), pair.get(2).asDouble())));
-            final List<String> surfaceRoles = new ArrayList<>();
-            json.get("surfaceRoles").forEach(role -> surfaceRoles.add(role.asText()));
-            final List<String> backgrounds = new ArrayList<>();
-            json.get("backgrounds").forEach(background -> backgrounds.add(background.asText()));
-            return new Check(List.copyOf(roles), List.copyOf(pairs), json.get("highMinimum").asDouble(), List.copyOf(surfaceRoles),
-                    List.copyOf(backgrounds));
-        } catch (final IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-    }
 }

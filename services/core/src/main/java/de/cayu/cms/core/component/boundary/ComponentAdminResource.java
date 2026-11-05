@@ -1,6 +1,5 @@
 package de.cayu.cms.core.component.boundary;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 
 import jakarta.annotation.security.RolesAllowed;
@@ -34,7 +33,7 @@ public class ComponentAdminResource {
     /** The icons components may show: {@code {"groups": {"general": [names], …}, "icons": {name: inner SVG}}}. */
     @GET
     @Path("/icons")
-    public JsonNode icons() {
+    public SiteIcons.IconSet icons() {
         return SiteIcons.all();
     }
 }
