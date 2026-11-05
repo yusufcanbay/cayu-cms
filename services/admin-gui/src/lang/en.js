@@ -1327,6 +1327,7 @@ export default {
         deleteTitle:    'Delete form?',
         deleteText:     '“{{name}}” will be deleted.',
         invalidDetail: {
+            label:       'A note is too long (at most about 3,000 characters).',
             fieldLabel:  'Every field needs a label (at least in one language).',
             optionLabel: 'Every choice needs a text.',
             options:     'A choice field needs at least one option.',

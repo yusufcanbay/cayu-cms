@@ -4,9 +4,11 @@ import { get } from '../../../App.js';
 import { loadMail, resetMail, saveMail, testMail } from '../control/SettingsControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { MAIL_SECURITY } from '../../../shared/contracts.js';
 
 /** The usual port of each kind of encryption — chosen along when the port was the other usual one. */
-const PORTS = { starttls: 587, tls: 465 };
+/** The usual port of each kind of encryption. */
+const PORTS = { [MAIL_SECURITY.STARTTLS]: 587, [MAIL_SECURITY.TLS]: 465 };
 
 /**
  * <cayu-mail-settings>: the mail server the forms send their mails over — changed here without a restart. A test
@@ -116,7 +118,7 @@ class MailSettings extends BaseElement {
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-mail-security">${get('settings.mail.fields.security')}</label>
                         <select class="pf-input pf-input--select" id="cayu-mail-security" @change="${(event) => this._security(event.target.value)}">
-                            ${Object.keys(PORTS).map(security => html`
+                            ${Object.values(MAIL_SECURITY).map(security => html`
                                 <option value="${security}" ?selected="${form.security === security}">${get(`settings.mail.security.${security}`)}</option>`)}
                         </select>
                     </div>

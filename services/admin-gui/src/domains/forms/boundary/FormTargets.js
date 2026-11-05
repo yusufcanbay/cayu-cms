@@ -6,6 +6,7 @@ import { authBody } from '../../../shared/components/WebhookAuthField.js';
 import { createTarget, deleteTarget, loadTargets, newTargetSecret, saveTarget, testTarget } from '../control/FormControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { WEBHOOK_AUTH } from '../../../shared/contracts.js';
 
 /**
  * <cayu-form-targets .formId="…">: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
@@ -59,7 +60,7 @@ class FormTargets extends BaseElement {
     _body(draft) {
         return { name: draft.name.trim(), recipientEmail: draft.recipientEmail.trim(),
             webhookUrl: draft.kind === 'webhook' ? draft.webhookUrl.trim() : null,
-            auth: draft.kind === 'webhook' ? authBody(draft.auth) : { kind: 'none' } };
+            auth: draft.kind === 'webhook' ? authBody(draft.auth) : { kind: WEBHOOK_AUTH.NONE } };
     }
 
     _replace(saved) {

@@ -1327,6 +1327,7 @@ export default {
         deleteTitle:    'Formular löschen?',
         deleteText:     '„{{name}}“ wird gelöscht.',
         invalidDetail: {
+            label:       'Ein Hinweis ist zu lang (höchstens etwa 3000 Zeichen).',
             fieldLabel:  'Jedes Feld braucht eine Beschriftung (mindestens in einer Sprache).',
             optionLabel: 'Jede Auswahlmöglichkeit braucht einen Text.',
             options:     'Ein Auswahlfeld braucht mindestens eine Möglichkeit.',

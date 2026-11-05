@@ -13,7 +13,8 @@ public final class PasskeyKinds {
     public static final String OTHER = "other";
 
     // source: the community list github.com/passkeydeveloper/passkey-authenticator-aaguids (only well-known entries)
-    private static final Map<UUID, String> KINDS = Map.ofEntries(
+    /** Device kind by AAGUID — package-private for PasskeyKindsTest (services/contracts/lists.json). */
+    static final Map<UUID, String> KINDS = Map.ofEntries(
             Map.entry(UUID.fromString("08987058-cadc-4b81-b6e1-30de50dcbe96"), "windows"),
             Map.entry(UUID.fromString("9ddd1817-af5a-4672-a2b9-3e3dd95000a9"), "windows"),
             Map.entry(UUID.fromString("6028b017-b1d4-4c02-b4b3-afcdafc96bb2"), "windows"),

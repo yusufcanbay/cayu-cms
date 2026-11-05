@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.constraints.Pattern;
+
 import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.accessibility.boundary.StatementDto;
@@ -19,13 +21,17 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.MediaKind;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.country.boundary.CountryDto;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
+import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.SitePaths;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,6 +44,7 @@ class ContractsTest {
 
     private static final Path ENUMS = Path.of("../contracts/enums.json");
     private static final Path FORMS = Path.of("../contracts/forms.json");
+    private static final Path LISTS = Path.of("../contracts/lists.json");
     /** The form block of the theme the others build on, and the script of forms with steps or conditions. */
     private static final Path FORM_TEMPLATE = Path.of("../themes/klar/blocks/form.html");
     private static final Path FORM_SCRIPT = Path.of("src/main/resources/site-assets/forms.js");
@@ -93,6 +100,29 @@ class ContractsTest {
         FormDefinition.RESERVED.forEach(name -> assertThat(template).as("form.html sends %s", name).contains("name=\"" + name + "\""));
         final String script = Files.readString(FORM_SCRIPT);
         conditions.forEach(condition -> assertThat(script).as("forms.js knows the condition %s", condition).contains("'" + condition + "'"));
+    }
+
+    /** Small lists: what the DTOs accept (exactly these values), what blocks may say about their views, the sections of the website. */
+    @Test
+    void smallListsAreTheSame() throws IOException {
+        final JsonNode file = this.objectMapper.readTree(LISTS.toFile());
+        assertThat(this.accepted(WebhookAuthDto.class, "kind")).as("WebhookAuthDto.kind against webhookAuth").isEqualTo(this.oneOf(file.path("webhookAuth")));
+        assertThat(this.accepted(MailSettingsDto.class, "security")).as("MailSettingsDto.security against mailSecurity")
+                .isEqualTo(this.oneOf(file.path("mailSecurity")));
+        assertThat(this.texts(file.path("blockShow"))).as("blockShow against BlockJson")
+                .containsExactly(BlockJson.SHOW_ALL, BlockJson.SHOW_NORMAL, BlockJson.SHOW_EASY);
+        assertThat(this.texts(file.path("siteSections"))).as("siteSections against SitePaths.SECTIONS").containsExactlyInAnyOrderElementsOf(SitePaths.SECTIONS);
+    }
+
+    /** The regular expression of a field of a record that must be one of a list ({@code @Pattern(regexp = "^(none|token)$")}). */
+    private String accepted(final Class<? extends Record> type, final String field) {
+        return Arrays.stream(type.getRecordComponents()).filter(component -> component.getName().equals(field)).findFirst().orElseThrow()
+                .getAccessor().getAnnotation(Pattern.class).regexp();
+    }
+
+    /** ["none", "token"] → "^(none|token)$" — the way the DTOs write a list. */
+    private String oneOf(final JsonNode values) {
+        return "^(" + String.join("|", this.texts(values)) + ")$";
     }
 
     private List<String> texts(final JsonNode array) {

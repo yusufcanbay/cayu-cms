@@ -1,7 +1,8 @@
 import { html, nothing, render } from '../../libs/lit-html.js';
 import { get } from '../../App.js';
+import { WEBHOOK_AUTH } from '../contracts.js';
 
-const KINDS = ['none', 'token', 'header', 'basic'];
+const KINDS = Object.values(WEBHOOK_AUTH);
 
 /**
  * <cayu-webhook-auth .value="${auth}" .key="${'fd'}" @auth-change="…">: how CaYu signs in at an endpoint — none, a token,
@@ -11,12 +12,12 @@ const KINDS = ['none', 'token', 'header', 'basic'];
 class WebhookAuthField extends HTMLElement {
     constructor() {
         super();
-        this._value = { kind: 'none', headerName: '', username: '', secret: '', secretSet: false };
+        this._value = { kind: WEBHOOK_AUTH.NONE, headerName: '', username: '', secret: '', secretSet: false };
         this._key = 'auth';
     }
 
     set value(value) {
-        this._value = { kind: 'none', headerName: '', username: '', secret: '', secretSet: false, ...value };
+        this._value = { kind: WEBHOOK_AUTH.NONE, headerName: '', username: '', secret: '', secretSet: false, ...value };
         this._draw();
     }
 
@@ -31,7 +32,7 @@ class WebhookAuthField extends HTMLElement {
 
     _change(field, value) {
         this._value = { ...this._value, [field]: value };
-        if (field === 'kind' && value === 'header' && !this._value.headerName) {
+        if (field === 'kind' && value === WEBHOOK_AUTH.HEADER && !this._value.headerName) {
             this._value.headerName = 'X-API-Key';
         }
         this._draw();
@@ -51,19 +52,19 @@ class WebhookAuthField extends HTMLElement {
                     </select>
                     <span class="pf-hint pf-hint--small" id="${id}-kind-hint">${get(`forms.auth.hints.${kind}`)}</span>
                 </div>
-                ${kind === 'header' ? html`
+                ${kind === WEBHOOK_AUTH.HEADER ? html`
                     <div class="pf-label">
                         <label for="${id}-header">${get('forms.auth.headerName')}</label>
                         <input id="${id}-header" class="pf-input" required maxlength="60" pattern="[A-Za-z0-9\\-]+" autocomplete="off"
                             .value="${headerName}" @input="${(event) => this._change('headerName', event.target.value)}">
                     </div>` : ''}
-                ${kind === 'basic' ? html`
+                ${kind === WEBHOOK_AUTH.BASIC ? html`
                     <div class="pf-label">
                         <label for="${id}-user">${get('forms.auth.username')}</label>
                         <input id="${id}-user" class="pf-input" required maxlength="200" autocomplete="off"
                             .value="${username}" @input="${(event) => this._change('username', event.target.value)}">
                     </div>` : ''}
-                ${kind !== 'none' ? html`
+                ${kind !== WEBHOOK_AUTH.NONE ? html`
                     <div class="pf-label">
                         <label for="${id}-secret">${get(`forms.auth.secrets.${kind}`)}</label>
                         <input id="${id}-secret" class="pf-input" type="password" maxlength="2000" autocomplete="new-password"
@@ -78,6 +79,6 @@ class WebhookAuthField extends HTMLElement {
 customElements.define('cayu-webhook-auth', WebhookAuthField);
 
 /** What goes to the server: the secret only when typed (empty keeps the saved one). */
-export const authBody = (auth) => auth && auth.kind !== 'none'
+export const authBody = (auth) => auth && auth.kind !== WEBHOOK_AUTH.NONE
     ? { kind: auth.kind, headerName: auth.headerName || null, username: auth.username || null, secret: auth.secret || null }
-    : { kind: 'none' };
+    : { kind: WEBHOOK_AUTH.NONE };

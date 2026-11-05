@@ -5,7 +5,7 @@ import { iconField } from '../../../shared/components/IconDialog.js';
 import { icon } from '../../../shared/icons.js';
 import { parseLink } from '../../../shared/utils/linkTarget.js';
 import { pageTitle } from '../../../shared/utils/views.js';
-import { FIELD_KIND, MEDIA_KIND, PAGE_STATUS } from '../../../shared/contracts.js';
+import { BLOCK_SHOW, FIELD_KIND, MEDIA_KIND, PAGE_STATUS } from '../../../shared/contracts.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -355,7 +355,7 @@ export function itemFields(ctx, name, index) {
 
 export function blockPanel(ctx) {
     const { block, schema, easyEnabled } = ctx;
-    const show = block.show ?? 'all';
+    const show = block.show ?? BLOCK_SHOW.ALL;
     // lists whose entries are edited by clicking them in the page are not repeated here
     const lists = Object.entries(schema.fields ?? {})
         .filter(([name, field]) => field.kind === FIELD_KIND.LIST && !(ctx.itemLists ?? new Set()).has(name));
@@ -381,8 +381,8 @@ export function blockPanel(ctx) {
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-show-${block.id}">${get('editor.show')}</label>
                     <select class="pf-input pf-input--select" id="cayu-show-${block.id}"
-                        @change="${(event) => { if (event.target.value === 'all') { delete block.show; } else { block.show = event.target.value; } ctx.onChange(); }}">
-                        ${['all', 'normal', 'easy'].map(value => html`
+                        @change="${(event) => { if (event.target.value === BLOCK_SHOW.ALL) { delete block.show; } else { block.show = event.target.value; } ctx.onChange(); }}">
+                        ${Object.values(BLOCK_SHOW).map(value => html`
                             <option value="${value}" ?selected="${show === value}">${get(`editor.showIn.${value}`)}</option>`)}
                     </select>
                 </div>

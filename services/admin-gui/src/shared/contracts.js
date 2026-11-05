@@ -1,5 +1,6 @@
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
 import FORMS from '../../../contracts/forms.json' with { type: 'json' };
+import LISTS from '../../../contracts/lists.json' with { type: 'json' };
 
 /*
  * Values of core's enums and of forms, from the files both sides share (services/contracts/): compare with MENU.MAIN,
@@ -27,3 +28,9 @@ export const MEDIA_KIND = named(ENUMS.mediaKind);
 export const FIELD_TYPE = named(FORMS.fieldTypes);
 export const CONDITION = named(FORMS.conditionTypes);
 export const AUTOCOMPLETE = named(FORMS.autocomplete);
+
+export const WEBHOOK_AUTH = named(LISTS.webhookAuth);
+export const MAIL_SECURITY = named(LISTS.mailSecurity);
+export const BLOCK_SHOW = named(LISTS.blockShow);
+/** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
+export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);

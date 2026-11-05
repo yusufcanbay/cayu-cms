@@ -1,5 +1,5 @@
 import { easyView } from '../../../shared/utils/views.js';
-import { PAGE_TYPE } from '../../../shared/contracts.js';
+import { PAGE_TYPE, SITE_SECTIONS } from '../../../shared/contracts.js';
 
 /*
  * Links in a preview of the website: which page (and language view) a link of the website leads to. Same addresses as
@@ -8,7 +8,7 @@ import { PAGE_TYPE } from '../../../shared/contracts.js';
  */
 
 /** Addresses of the website that are no pages (search, list of posts, after sending a form). */
-const RESERVED = new Set(['search', 'blog', 'form']);
+const RESERVED = new Set(SITE_SECTIONS);
 
 /**
  * @param {string} href the link as written in the page (/kontakt/, /en/contact/, /leichte-sprache/kontakt/ …)

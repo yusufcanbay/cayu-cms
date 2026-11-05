@@ -15,8 +15,7 @@ import '../../../shared/components/RichTextField.js';
 import './FormDelivery.js';
 import './FormTargets.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
-import { PAGE_TYPE } from '../../../shared/contracts.js';
-import { AUTOCOMPLETE, CONDITION, FIELD_TYPE } from '../../../shared/contracts.js';
+import { AUTOCOMPLETE, CONDITION, FIELD_TYPE, PAGE_TYPE } from '../../../shared/contracts.js';
 
 const TYPE_ICONS = { [FIELD_TYPE.NOTE]: 'file-text', [FIELD_TYPE.TEXT]: 'cursor-text', [FIELD_TYPE.TEXTAREA]: 'align-left',
     [FIELD_TYPE.EMAIL]: 'mail', [FIELD_TYPE.PHONE]: 'device-mobile', [FIELD_TYPE.DATE]: 'calendar', [FIELD_TYPE.NUMBER]: 'number',

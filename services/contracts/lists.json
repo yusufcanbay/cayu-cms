@@ -1,0 +1,8 @@
+{
+  "$comment": "Small fixed lists core and the admin both know, shared with the admin (src/shared/contracts.js); core checks its side (ContractsTest, PasskeyKindsTest). The first value is the default where there is one.",
+  "webhookAuth": ["none", "token", "header", "basic"],
+  "mailSecurity": ["starttls", "tls"],
+  "blockShow": ["all", "normal", "easy"],
+  "siteSections": ["blog", "search", "form"],
+  "passkeyKinds": ["windows", "apple", "google", "chrome", "samsung", "onepassword", "bitwarden", "keepassxc", "securityKey", "other"]
+}

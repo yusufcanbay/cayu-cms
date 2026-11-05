@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as contracts from '../../src/shared/contracts.js';
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
 import FORMS from '../../../contracts/forms.json' with { type: 'json' };
+import LISTS from '../../../contracts/lists.json' with { type: 'json' };
 import DESIGN from '../../../design-system/design-choices.json' with { type: 'json' };
 import de from '../../src/lang/de.js';
 import en from '../../src/lang/en.js';
@@ -15,7 +16,7 @@ import en from '../../src/lang/en.js';
  * has its text in both languages.
  */
 const SRC = join(import.meta.dirname, '../../src');
-const CONSTANTS = Object.keys(contracts).filter(name => name !== 'named');
+const CONSTANTS = Object.keys(contracts).filter(name => name !== 'named' && name !== 'SITE_SECTIONS');
 // a constant with one of its names: "MENU.MAIN" ✓, "FIELD_KIND.RICHTEXT" ✓, "MENU.main" ✗, "menu.MAIN" ✗
 const USE = new RegExp(`\\b(${CONSTANTS.join('|')})\\.([A-Z][A-Z0-9_]*)\\b`, 'g');
 
@@ -37,6 +38,13 @@ const TEXTS = [
     ['forms.builder.conditionTypes.*', FORMS.conditionTypes],
     ['forms.builder.conditionShort.*', FORMS.conditionTypes],
     ['forms.autocompleteOptions.*', FORMS.autocomplete],
+    ['forms.auth.kinds.*', LISTS.webhookAuth],
+    ['forms.auth.hints.*', LISTS.webhookAuth],
+    // without signing in there is no secret
+    ['forms.auth.secrets.*', LISTS.webhookAuth.filter(kind => kind !== contracts.WEBHOOK_AUTH.NONE)],
+    ['settings.mail.security.*', LISTS.mailSecurity],
+    ['editor.showIn.*', LISTS.blockShow],
+    ['account.kinds.*', LISTS.passkeyKinds],
     ['design.nav.*', DESIGN.nav.values],
     ['design.navHint.*', DESIGN.nav.values],
     ['design.schemes.*.name', DESIGN.scheme.values],
@@ -57,6 +65,31 @@ function jsFiles(dir) {
         const path = join(dir, name);
         return statSync(path).isDirectory() ? (name === 'libs' ? [] : jsFiles(path)) : path.endsWith('.js') ? [path] : [];
     });
+}
+
+const JAVA_FORMS = join(import.meta.dirname, '../../../core/src/main/java/de/cayu/cms/core/form/control');
+/** Details the builder never causes (it makes ids, types and options itself, limits the length of plain texts, offers pages and purposes from lists) — shown with the general text. */
+const TECHNICAL_DETAILS = ['definition', 'step', 'stepId', 'field', 'fieldId', 'fieldType', 'optionValue', 'autocomplete', 'consentPageId',
+    'title', 'submitLabel', 'successMessage', 'linkLabel'];
+
+/** Every detail FormDefinition may send with "form.invalid": its invalid("…") and the names of the texts it checks. */
+function formDetails() {
+    const source = readFileSync(join(JAVA_FORMS, 'FormDefinition.java'), 'utf8');
+    // the names of FormJson: public static final String CONDITION = "condition"; → CONDITION: condition
+    const constants = Object.fromEntries([...readFileSync(join(JAVA_FORMS, 'FormJson.java'), 'utf8')
+        .matchAll(/static final String (\w+) = "([^"]*)";/g)].map(([, name, value]) => [name, value]));
+    // the same in FormDefinition itself (INVALID_LINK = "link")
+    Object.assign(constants, Object.fromEntries([...source.matchAll(/static final String (\w+) = "([^"]*)";/g)].map(([, name, value]) => [name, value])));
+    const details = new Set();
+    // invalid("stepId") ✓, invalid(FormJson.FIELDS) ✓, invalid(INVALID_LINK) ✓, invalid(name) ✗ (a text below)
+    for (const [, literal, constant] of source.matchAll(/invalid\((?:"(\w+)"|(?:FormJson\.)?([A-Z_]+))\)/g)) {
+        details.add(literal ?? constants[constant]);
+    }
+    // the texts it checks by name: putTexts(result, FormJson.TITLE, …) ✓, putRichTexts(result, FormJson.HINT, …) ✓
+    for (const [, constant] of source.matchAll(/put(?:Rich)?Texts\(\w+, FormJson\.([A-Z_]+),/g)) {
+        details.add(constants[constant]);
+    }
+    return [...details].sort();
 }
 
 const text = (lang, key) => key.split('.').reduce((node, part) => node?.[part], lang);
@@ -80,6 +113,20 @@ describe('contracts', () => {
             }
         }
         expect(unknown).toEqual([]);
+    });
+
+    it('findsTheDetailsOfForms', () => {
+        const details = formDetails();
+        expect(details).toContain('fieldLabel');
+        expect(details).toContain('link');
+        expect(details).toContain('hint');
+        expect(details).not.toContain(undefined);
+    });
+
+    it.each([['de', de], ['en', en]])('everyDetailOfAFormPeopleCanCauseHasItsTextIn %s', (language, lang) => {
+        const missing = formDetails().filter(detail => !TECHNICAL_DETAILS.includes(detail))
+            .filter(detail => typeof lang.forms.invalidDetail[detail] !== 'string');
+        expect(missing).toEqual([]);
     });
 
     it.each([['de', de], ['en', en]])('everyValueHasItsTextIn %s', (language, lang) => {
