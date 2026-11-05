@@ -108,30 +108,30 @@ public class MailSettingsService {
                 given.from().strip()));
     }
 
+    /** The setting as stored: the server, the sender and the password sealed (the stored one kept when none is typed). */
+    private ObjectNode value(final MailSettingsDto given, final SiteSetting existing) {
+        final String sealed = this.sealedPassword(given.password(), existing);
+        final ObjectNode value = this.objectMapper.createObjectNode()
+                .put(HOST, given.host().strip())
+                .put(PORT, given.port())
+                .put(SECURITY, given.security())
+                .put(FROM, given.from().strip());
+        final String username = given.username() == null ? "" : given.username().strip();
+        if (!username.isEmpty()) {
+            value.put(USERNAME, username);
+        }
+        if (sealed != null) {
+            value.put(PASSWORD, sealed);
+        }
+        return value;
+    }
+
     @WithTransaction
     public Uni<MailSettingsDto> save(final MailSettingsDto given) {
+        // the stored setting first: an empty password keeps the one there
         return this.siteSettingRepository.findById(KEY)
-                .flatMap(existing -> {
-                    final String sealed = this.sealedPassword(given.password(), existing);
-                    final ObjectNode value = this.objectMapper.createObjectNode()
-                            .put(HOST, given.host().strip())
-                            .put(PORT, given.port())
-                            .put(SECURITY, given.security())
-                            .put(FROM, given.from().strip());
-                    final String username = given.username() == null ? "" : given.username().strip();
-                    if (!username.isEmpty()) {
-                        value.put(USERNAME, username);
-                    }
-                    if (sealed != null) {
-                        value.put(PASSWORD, sealed);
-                    }
-                    final SiteSetting setting = existing != null ? existing : new SiteSetting();
-                    setting.setKey(KEY);
-                    setting.setValue(value);
-                    final Uni<SiteSetting> saved = existing != null ? Uni.createFrom().item(setting)
-                            : this.siteSettingRepository.persist(setting);
-                    return saved.call(ignored -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY));
-                })
+                .flatMap(existing -> this.siteSettingRepository.upsert(KEY, this.value(given, existing)))
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY))
                 .invoke(_ -> Log.infof("mail server saved: %s:%s (%s)", given.host(), given.port(), given.security()))
                 .map(this::toDto);
     }

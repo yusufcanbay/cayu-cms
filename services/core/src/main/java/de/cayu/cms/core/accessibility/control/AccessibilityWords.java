@@ -146,14 +146,7 @@ public class AccessibilityWords {
         return this.siteSettingRepository.findById(KEY).flatMap(found -> {
             final ObjectNode own = found == null ? this.objectMapper.createObjectNode() : found.getValue().deepCopy();
             change.accept(own);
-            if (found != null) {
-                found.setValue(own);
-                return Uni.createFrom().item(own);
-            }
-            final SiteSetting first = new SiteSetting();
-            first.setKey(KEY);
-            first.setValue(own);
-            return this.siteSettingRepository.persist(first).replaceWith(own);
+            return this.siteSettingRepository.upsert(KEY, own).replaceWith(own);
         });
     }
 

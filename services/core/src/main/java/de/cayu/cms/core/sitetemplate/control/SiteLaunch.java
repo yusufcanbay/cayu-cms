@@ -3,6 +3,7 @@ package de.cayu.cms.core.sitetemplate.control;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -75,12 +76,8 @@ public class SiteLaunch {
     public Uni<Void> waitFor(final List<UUID> legal) {
         final ArrayNode ids = this.objectMapper.createArrayNode();
         legal.forEach(id -> ids.add(id.toString()));
-        final SiteSetting setting = new SiteSetting();
-        setting.setKey(KEY);
-        setting.setValue(this.objectMapper.createObjectNode().set(LEGAL_PAGES, ids));
-        return this.siteSettingRepository.deleteById(KEY)
-                .chain(() -> this.siteSettingRepository.persist(setting))
-                .replaceWithVoid();
+        final ObjectNode value = this.objectMapper.createObjectNode().set(LEGAL_PAGES, ids);
+        return this.siteSettingRepository.upsert(KEY, value).replaceWithVoid();
     }
 
     /** Not pending without a template, nor once a page is online (published by hand or by {@link #launch}). */

@@ -119,16 +119,7 @@ public class SignLanguageService {
 
     @WithTransaction
     Uni<Void> remember(final UUID pageId) {
-        return this.siteSettingRepository.findById(SiteSettingsService.SIGN_LANGUAGE).flatMap(setting -> {
-            final ObjectNode value = this.objectMapper.createObjectNode().put(SiteJson.PAGE_ID, pageId.toString());
-            if (setting != null) {
-                setting.setValue(value);
-                return Uni.createFrom().voidItem();
-            }
-            final SiteSetting kept = new SiteSetting();
-            kept.setKey(SiteSettingsService.SIGN_LANGUAGE);
-            kept.setValue(value);
-            return this.siteSettingRepository.persist(kept).replaceWithVoid();
-        });
+        final ObjectNode value = this.objectMapper.createObjectNode().put(SiteJson.PAGE_ID, pageId.toString());
+        return this.siteSettingRepository.upsert(SiteSettingsService.SIGN_LANGUAGE, value).replaceWithVoid();
     }
 }

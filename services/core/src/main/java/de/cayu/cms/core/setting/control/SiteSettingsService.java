@@ -281,17 +281,7 @@ public class SiteSettingsService {
     }
 
     private Uni<SiteSetting> save(final String key, final JsonNode value) {
-        return this.siteSettingRepository.findById(key)
-                .flatMap(existing -> {
-                    if (existing != null) {
-                        existing.setValue(value);
-                        return Uni.createFrom().item(existing);
-                    }
-                    final SiteSetting setting = new SiteSetting();
-                    setting.setKey(key);
-                    setting.setValue(value);
-                    return this.siteSettingRepository.persist(setting);
-                })
+        return this.siteSettingRepository.upsert(key, value)
                 .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, key));
     }
 

@@ -105,13 +105,9 @@ public class CountryService {
     @WithTransaction
     Uni<CountryDto> store(final CountryDto country) {
         final JsonNode value = this.objectMapper.valueToTree(country);
-        final Uni<SiteSetting> existing = this.siteSettingRepository.findById(KEY);
-        return existing.flatMap(found -> {
-            final SiteSetting setting = found != null ? found : new SiteSetting();
-            setting.setKey(KEY);
-            setting.setValue(value);
-            final Uni<SiteSetting> saved = found != null ? Uni.createFrom().item(setting) : this.siteSettingRepository.persist(setting);
-            return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY));
-        }).invoke(_ -> Log.infof("country of the website saved: %s", country.code())).map(this::toCountry);
+        return this.siteSettingRepository.upsert(KEY, value)
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY))
+                .invoke(_ -> Log.infof("country of the website saved: %s", country.code()))
+                .map(this::toCountry);
     }
 }

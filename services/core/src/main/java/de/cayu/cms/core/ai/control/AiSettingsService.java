@@ -107,27 +107,27 @@ public class AiSettingsService {
         });
     }
 
+    /** The setting as stored: the provider and model, the key sealed (the stored one kept when none is typed). */
+    private ObjectNode value(final AiSettingsDto given, final String url, final String model, final SiteSetting existing) {
+        final ObjectNode value = this.objectMapper.createObjectNode()
+                .put(ENABLED, given.enabled())
+                .put(PROVIDER, given.provider())
+                .put(URL, url)
+                .put(MODEL, model)
+                .put(IMAGES, given.images());
+        final String sealed = this.sealedKey(given.apiKey(), existing);
+        if (sealed != null) {
+            value.put(API_KEY, sealed);
+        }
+        return value;
+    }
+
     @WithTransaction
     Uni<AiSettingsDto> store(final AiSettingsDto given, final String url, final String model) {
+        // the stored setting first: an empty key keeps the one there
         return this.siteSettingRepository.findById(KEY)
-                .flatMap(existing -> {
-                    final ObjectNode value = this.objectMapper.createObjectNode()
-                            .put(ENABLED, given.enabled())
-                            .put(PROVIDER, given.provider())
-                            .put(URL, url)
-                            .put(MODEL, model)
-                            .put(IMAGES, given.images());
-                    final String sealed = this.sealedKey(given.apiKey(), existing);
-                    if (sealed != null) {
-                        value.put(API_KEY, sealed);
-                    }
-                    final SiteSetting setting = existing != null ? existing : new SiteSetting();
-                    setting.setKey(KEY);
-                    setting.setValue(value);
-                    final Uni<SiteSetting> saved = existing != null ? Uni.createFrom().item(setting)
-                            : this.siteSettingRepository.persist(setting);
-                    return saved.call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY));
-                })
+                .flatMap(existing -> this.siteSettingRepository.upsert(KEY, this.value(given, url, model, existing)))
+                .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY))
                 .invoke(_ -> Log.infof("ai check saved: %s, provider %s, model %s, photos %s",
                         given.enabled() ? "on" : "off", given.provider(), model, given.images()))
                 .map(this::toDto);

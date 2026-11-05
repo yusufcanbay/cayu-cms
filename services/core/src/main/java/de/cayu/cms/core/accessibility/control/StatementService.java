@@ -472,16 +472,7 @@ public class StatementService {
         if (formId != null) {
             value.put(SAVED_FORM_ID, formId.toString());
         }
-        return this.siteSettingRepository.findById(KEY).flatMap(setting -> {
-            if (setting != null) {
-                setting.setValue(value);
-                return Uni.createFrom().voidItem();
-            }
-            final SiteSetting first = new SiteSetting();
-            first.setKey(KEY);
-            first.setValue(value);
-            return this.siteSettingRepository.persist(first).replaceWithVoid();
-        });
+        return this.siteSettingRepository.upsert(KEY, value).replaceWithVoid();
     }
 
     private Uni<JsonNode> stored() {

@@ -1,6 +1,7 @@
 package de.cayu.cms.core.sitetemplate.control;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -43,13 +44,10 @@ public class CurrentTemplate {
     /** Remembers the template (null: none — e.g. a website from a built-in one). In the caller's transaction or its own. */
     @WithTransaction
     public Uni<Void> remember(final String key) {
-        final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
         if (key == null) {
-            return deleted.replaceWithVoid();
+            return this.siteSettingRepository.deleteById(KEY).replaceWithVoid();
         }
-        final SiteSetting setting = new SiteSetting();
-        setting.setKey(KEY);
-        setting.setValue(this.objectMapper.createObjectNode().put(TemplateJson.KEY, key));
-        return deleted.chain(() -> this.siteSettingRepository.persist(setting)).replaceWithVoid();
+        final ObjectNode value = this.objectMapper.createObjectNode().put(TemplateJson.KEY, key);
+        return this.siteSettingRepository.upsert(KEY, value).replaceWithVoid();
     }
 }
