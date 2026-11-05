@@ -14,7 +14,7 @@ import de.cayu.cms.core.entity.UuidEntity;
  */
 @Entity
 @Table(name = "form_target")
-public class FormTarget extends UuidEntity {
+public class FormTarget extends UuidEntity implements WebhookFields {
 
     @Column(name = "form_id", nullable = false)
     private UUID formId;

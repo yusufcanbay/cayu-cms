@@ -15,25 +15,20 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
-import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormTargetDto;
-import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
-import de.cayu.cms.core.mail.control.SecretBox;
+import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
  * More targets of a form, besides its own recipient and webhook: a page chooses one at its form block. Only admins set
- * them up (the resource) and choose them in pages (PageService) — a target typed by anybody could take the answers away.
+ * them up (the resource) and choose them in pages (PageService) — a target typed by anybody could take the answers away. The webhook is set up like
+ * the form's own ({@link WebhookSettings}).
  */
 @ApplicationScoped
 public class FormTargetService {
-
-    /** A delivery by webhook without a target to send to. */
-    private static final String WEBHOOK_MISSING = "form.webhookMissing";
-
 
     @Inject
     FormRepository formRepository;
@@ -45,13 +40,7 @@ public class FormTargetService {
     PageRepository pageRepository;
 
     @Inject
-    WebhookSender webhookSender;
-
-    @Inject
-    SecretBox secretBox;
-
-    @Inject
-    FormSubmissionService formSubmissionService;
+    WebhookSettings webhookSettings;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -67,7 +56,8 @@ public class FormTargetService {
 
     @WithTransaction
     public Uni<FormTargetDto> create(final UUID formId, final FormTargetDto dto) {
-        return this.checked(dto)
+        final Uni<String> checked = this.webhookSettings.checked(dto.webhookUrl());
+        return checked
                 .flatMap(url -> this.form(formId).flatMap(_ -> {
                     final FormTarget target = new FormTarget();
                     target.setFormId(formId);
@@ -81,7 +71,8 @@ public class FormTargetService {
 
     @WithTransaction
     public Uni<FormTargetDto> update(final UUID formId, final UUID targetId, final FormTargetDto dto) {
-        return this.checked(dto)
+        final Uni<String> checked = this.webhookSettings.checked(dto.webhookUrl());
+        return checked
                 .flatMap(url -> this.target(formId, targetId).invoke(target -> this.apply(target, dto, url)))
                 .call(target -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM_TARGET, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s updated", formId, targetId))
@@ -103,69 +94,23 @@ public class FormTargetService {
     @WithTransaction
     public Uni<FormTargetDto> newSecret(final UUID formId, final UUID targetId) {
         return this.target(formId, targetId)
-                .invoke(target -> {
-                    if (target.getWebhookUrl() == null) {
-                        throw ApiErrors.badRequest(WEBHOOK_MISSING);
-                    }
-                    target.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
-                })
+                .invoke(this.webhookSettings::newSecret)
+                .call(target -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM_TARGET, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s has a new webhook key", formId, targetId))
                 .map(this::toDto);
     }
 
-    /** A sending with made-up answers to the target's webhook — its status code, or why it did not take it. */
     @WithTransaction
     public Uni<Map<String, Integer>> test(final UUID formId, final UUID targetId) {
-        return this.siteSettingsService.languages().flatMap(languages -> this.form(formId)
-                .flatMap(form -> this.target(formId, targetId).flatMap(target -> this.testSend(form, target, languages.defaultLanguage()))));
-    }
-
-    private Uni<Map<String, Integer>> testSend(final Form form, final FormTarget target, final String language) {
-        final String secret = this.secretBox.open(target.getWebhookSecret());
-        if (target.getWebhookUrl() == null || secret == null) {
-            return Uni.createFrom().failure(ApiErrors.badRequest(WEBHOOK_MISSING));
-        }
-        final List<FormSubmissionService.Answer> answers = this.formSubmissionService.sampleAnswers(form, language);
-        final UUID delivery = UUID.randomUUID();
-        final String body = this.formSubmissionService.payload(form, answers, language, language, delivery);
-        final WebhookAuth auth = WebhookAuth.opened(this.secretBox, target.getWebhookAuth());
-        return this.webhookSender.send(target.getWebhookUrl(), secret, auth, delivery, body)
-                .map(status -> Map.of("status", status))
-                .onFailure(WebhookSender.Refused.class).transform(this::explained);
-    }
-
-    /** The webhook address checked (https to the internet unless allowed) — null when there is none. */
-    private Uni<String> checked(final FormTargetDto dto) {
-        final String url = dto.webhookUrl() == null || dto.webhookUrl().isBlank() ? null : dto.webhookUrl().strip();
-        if (url == null) {
-            return Uni.createFrom().nullItem();
-        }
-        return this.webhookSender.problem(url).map(problem -> {
-            if (problem != null) {
-                throw ApiErrors.badRequest(problem);
-            }
-            return url;
-        });
+        final Uni<SiteLanguages> languages = this.siteSettingsService.languages();
+        return languages.flatMap(found -> this.form(formId)
+                .flatMap(form -> this.target(formId, targetId).flatMap(target -> this.webhookSettings.test(form, target, found.defaultLanguage()))));
     }
 
     private void apply(final FormTarget target, final FormTargetDto dto, final String url) {
-        final WebhookAuth saved = WebhookAuth.opened(this.secretBox, target.getWebhookAuth());
-        final boolean sameServer = WebhookSender.sameServer(target.getWebhookUrl(), url);
-        final WebhookAuth auth = url == null ? null : WebhookAuth.of(dto.auth(), saved, sameServer);
         target.setName(dto.name().strip());
         target.setRecipientEmail(dto.recipientEmail().strip());
-        target.setWebhookUrl(url);
-        target.setWebhookAuth(auth == null ? null : auth.sealed(this.secretBox));
-        if (url == null) {
-            target.setWebhookSecret(null);
-        } else if (this.secretBox.open(target.getWebhookSecret()) == null) {
-            target.setWebhookSecret(this.secretBox.seal(WebhookSender.newSecret()));
-        }
-    }
-
-    private RuntimeException explained(final WebhookSender.Refused error) {
-        Log.warnf("test sending to a target's webhook failed (%s): %s", error.code(), error.getMessage());
-        return error.toApiError();
+        this.webhookSettings.apply(target, url, dto.auth());
     }
 
     private Uni<Form> form(final UUID formId) {
@@ -177,8 +122,7 @@ public class FormTargetService {
     }
 
     private FormTargetDto toDto(final FormTarget target) {
-        final WebhookAuthDto auth = WebhookAuth.toDto(WebhookAuth.opened(this.secretBox, target.getWebhookAuth()));
-        return new FormTargetDto(target.getId(), target.getName(), target.getRecipientEmail(), target.getWebhookUrl(), auth,
-                this.secretBox.open(target.getWebhookSecret()), this.webhookSender.allowsPrivate());
+        return new FormTargetDto(target.getId(), target.getName(), target.getRecipientEmail(), target.getWebhookUrl(), this.webhookSettings.auth(target),
+                this.webhookSettings.secret(target), this.webhookSettings.allowsPrivate());
     }
 }
