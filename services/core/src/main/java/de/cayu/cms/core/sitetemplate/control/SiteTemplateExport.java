@@ -30,14 +30,12 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.core.Context;
-import io.vertx.core.Vertx;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldSchema;
@@ -145,14 +143,8 @@ public class SiteTemplateExport {
      * the website is noted as belonging to it.
      */
     private Uni<String> kept(final String name, final String description, final String created, final Function<Made, String> write) {
-        final Context context = Vertx.currentContext();
-        final Uni<Website> website = this.load();
-        return website
-                .map(loaded -> this.made(loaded, name, description, created))
-                .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(write)
-                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
-                .call(this.currentTemplate::remember);
+        final Uni<Made> made = this.load().map(loaded -> this.made(loaded, name, description, created));
+        return Workers.then(made, write).call(this.currentTemplate::remember);
     }
 
     /** The website as it is now — in its own session, closed before the files are written. */

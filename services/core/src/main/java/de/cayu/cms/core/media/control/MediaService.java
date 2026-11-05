@@ -24,13 +24,12 @@ import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.core.Context;
-import io.vertx.core.Vertx;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
@@ -87,20 +86,20 @@ public class MediaService {
         return this.store(preparation, fileName, Map.of());
     }
 
+    /** The file prepared and written (an MP4 without its metadata) — blocking, on a worker thread. */
+    private MediaProcessor.Prepared written(final UUID id, final Supplier<MediaProcessor.Prepared> preparation) {
+        final MediaProcessor.Prepared prepared = preparation.get();
+        this.mediaStorage.write(id, prepared);
+        if (FileKind.MP4.mimeType().equals(prepared.mimeType())) {
+            this.scrubMetadata(id);
+        }
+        return prepared;
+    }
+
     private Uni<MediaDto> store(final Supplier<MediaProcessor.Prepared> preparation, final String fileName,
                                 final Map<String, String> altTexts) {
-        final Context context = Vertx.currentContext();
         final UUID id = UuidCreator.getTimeOrderedEpoch();
-        return Uni.createFrom().item(() -> {
-                    final MediaProcessor.Prepared prepared = preparation.get();
-                    this.mediaStorage.write(id, prepared);
-                    if (FileKind.MP4.mimeType().equals(prepared.mimeType())) {
-                        this.scrubMetadata(id);
-                    }
-                    return prepared;
-                })
-                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
-                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
+        return Workers.blocking(() -> this.written(id, preparation))
                 .flatMap(prepared -> this.saved(id, fileName, prepared, altTexts))
                 .onFailure().call(_ -> Uni.createFrom().item(() -> {
                     this.mediaStorage.delete(id);

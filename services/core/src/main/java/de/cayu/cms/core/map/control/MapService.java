@@ -8,11 +8,9 @@ import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.core.Context;
-import io.vertx.core.Vertx;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.map.boundary.MapDto;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaService;
@@ -32,10 +30,7 @@ public class MapService {
     MediaService mediaService;
 
     public Uni<MapDto> create(final String address, final String language) {
-        final Context context = Vertx.currentContext();
-        return Uni.createFrom().item(() -> this.build(address.strip(), language))
-                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
-                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
+        return Workers.blocking(() -> this.build(address.strip(), language))
                 .flatMap(map -> this.mediaService.create(map.png(), "karte " + MediaProcessor.baseName(address),
                                 Map.of(language, SiteTexts.messages(language).mapAlt(address.strip())))
                         .map(media -> new MapDto(media.id(), map.place().lat(), map.place().lon())))

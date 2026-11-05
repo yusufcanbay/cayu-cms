@@ -11,13 +11,11 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -32,12 +30,12 @@ import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
 import io.vertx.core.Context;
 import io.vertx.core.Vertx;
 
 import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.BlockJson;
@@ -85,18 +83,19 @@ public class WordPressImportService {
     @Inject
     SiteSettingsService siteSettingsService;
 
+    private WxrExport parsed(final Path file) {
+        try (InputStream in = Files.newInputStream(file)) {
+            return WxrParser.parse(in);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
     /** Reads the uploaded export and takes it over. */
     public Uni<ImportReportDto> importFile(final Path file) {
+        // each image later goes back to this context, so it is kept for the whole import
         final Context context = Vertx.currentContext();
-        return Uni.createFrom().item(() -> {
-                    try (InputStream in = Files.newInputStream(file)) {
-                        return WxrParser.parse(in);
-                    } catch (final IOException exception) {
-                        throw new UncheckedIOException(exception);
-                    }
-                })
-                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
-                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()))
+        return Workers.blocking(context, () -> this.parsed(file))
                 .flatMap(export -> this.prepare(export, context))
                 // outside that session: pages and media open their own transactions
                 .flatMap(Run::start);
@@ -199,9 +198,7 @@ public class WordPressImportService {
         }
 
         private Uni<Void> takeOverImage(final String url) {
-            return Uni.createFrom().item(() -> WordPressImportService.this.imageDownloader.download(url, this.oldHost))
-                    .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
-                    .emitOn(runnable -> this.context.runOnContext(ignored -> runnable.run()))
+            return Workers.blocking(this.context, () -> WordPressImportService.this.imageDownloader.download(url, this.oldHost))
                     .flatMap(bytes -> {
                         if (bytes == null) {
                             this.media.put(url, null);

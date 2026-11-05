@@ -73,6 +73,17 @@ class ArchitectureTest {
         assertThat(found).as("the current date or time of a calendar — use SiteConfig.today()").isEmpty();
     }
 
+    /** Going back to a Vert.x context after work on a worker thread happens in one place (Workers) — with the reason, not copied. */
+    @Test
+    void workerHopsGoThroughWorkers() {
+        final List<String> found = javaFiles().stream()
+                .filter(file -> !file.endsWith("common/Workers.java"))
+                .filter(file -> read(file).contains("runOnContext"))
+                .map(Path::toString)
+                .toList();
+        assertThat(found).as("back to a Vert.x context by hand — use Workers.blocking/then").isEmpty();
+    }
+
     /** Resources (boundary) go through services — never straight to a repository. */
     @Test
     void resourcesUseServicesNotRepositories() {

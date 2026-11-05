@@ -9,9 +9,8 @@ import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.core.Context;
-import io.vertx.core.Vertx;
+
+import de.cayu.cms.core.common.Workers;
 
 /**
  * Rebuilds the whole public website from the published state. Small sites → a full rebuild is fast and
@@ -77,19 +76,9 @@ public class SiteGenerator {
         return this.siteRenderer.renderPreview(preview.model(), preview.page());
     }
 
-    /**
-     * Rendering and writing block, so they run on a worker thread — and afterwards the chain goes back to the caller's
-     * thread: a request's database session lives there, and Hibernate Reactive refuses to use it anywhere else.
-     */
+    /** Rendering and writing block, so they run on a worker thread, then back on the caller's thread (Workers). */
     private <T, R> Uni<R> onWorker(final Uni<T> loaded, final Function<T, R> work) {
-        final Uni<R> done = loaded
-                .emitOn(Infrastructure.getDefaultWorkerPool())
-                .map(work);
-        final Context context = Vertx.currentContext();
-        if (context == null) {
-            return done;
-        }
-        return done.emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
+        return Workers.then(loaded, work);
     }
 
     /**

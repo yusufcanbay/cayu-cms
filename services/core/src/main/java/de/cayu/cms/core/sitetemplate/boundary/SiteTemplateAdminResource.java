@@ -33,14 +33,13 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.core.Context;
-import io.vertx.core.Vertx;
 
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.publish.control.SiteRenderer;
@@ -175,10 +174,7 @@ public class SiteTemplateAdminResource {
         if (file == null) {
             throw ApiErrors.badRequest(TemplateArchive.BAD_ZIP);
         }
-        final Context context = Vertx.currentContext();
-        final Uni<String> read = Uni.createFrom().item(() -> this.templateArchive.read(file.uploadedFile()))
-                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
-                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
+        final Uni<String> read = Workers.blocking(() -> this.templateArchive.read(file.uploadedFile()));
         return read
                 .call(key -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_TEMPLATE, key,
                         this.siteTemplates.find(key).map(found -> found.path(TemplateJson.NAME).asText()).orElse(key)))
@@ -191,10 +187,7 @@ public class SiteTemplateAdminResource {
     public Uni<Void> delete(@PathParam("key") final String key) {
         final String name = this.siteTemplates.find(key).filter(_ -> this.siteTemplates.isOwn(key))
                 .map(found -> found.path(TemplateJson.NAME).asText()).orElseThrow(NotFoundException::new);
-        final Context context = Vertx.currentContext();
-        final Uni<Boolean> deleted = Uni.createFrom().item(() -> this.siteTemplates.delete(key))
-                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
-                .emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
+        final Uni<Boolean> deleted = Workers.blocking(() -> this.siteTemplates.delete(key));
         return deleted
                 .invoke(ignored -> this.siteTemplatePreview.forget(key))
                 .invoke(ignored -> Log.infof("site template %s deleted", key))
