@@ -75,7 +75,6 @@ import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.DesignDto;
-import de.cayu.cms.core.setting.boundary.Font;
 import de.cayu.cms.core.setting.boundary.Footer;
 import de.cayu.cms.core.setting.boundary.Portraits;
 import de.cayu.cms.core.setting.boundary.Scheme;
@@ -154,29 +153,9 @@ public class SiteRenderer {
     private static final String FORMS_SCRIPT = "forms.js";
     /** Text per page in the search index — enough to be found, small enough to load quickly. */
     private static final int SEARCH_TEXT_LENGTH = 3000;
-    private static final String CORNERS_SOFT = """
-                --md-sys-shape-corner-extra-small: 2px;
-                --md-sys-shape-corner-small: 4px;
-                --md-sys-shape-corner-medium: 6px;
-                --md-sys-shape-corner-large: 8px;
-                --md-sys-shape-corner-extra-large: 12px;
-                --md-sys-shape-corner-full: 8px;
-            """;
-    private static final String CORNERS_SQUARE = """
-                --md-sys-shape-corner-extra-small: 0;
-                --md-sys-shape-corner-small: 0;
-                --md-sys-shape-corner-medium: 0;
-                --md-sys-shape-corner-large: 0;
-                --md-sys-shape-corner-extra-large: 0;
-                --md-sys-shape-corner-full: 0;
-            """;
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
     private static final List<String> DESIGN_SYSTEM_ASSETS = designSystemAssets();
-    private static final String SANS_FALLBACK = ", system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif";
-    /** Text font of the pairs "source" and "elegant". */
-    private static final String SOURCE_SANS = "'Source Sans 3'";
-    private static final String SERIF_FALLBACK = ", Georgia, 'Times New Roman', serif";
     /** Class of {@code <body>} when the header stays on top while scrolling. */
     private static final String STICKY_HEADER_CLASS = "cayu-header-sticky";
 
@@ -255,14 +234,6 @@ public class SiteRenderer {
         return new SiteFiles(files, media);
     }
 
-    private static String plain(final String typefaces) {
-        return "    --md-ref-typeface-plain: " + typefaces + ";\n";
-    }
-
-    private static String brand(final String typefaces) {
-        return "    --md-ref-typeface-brand: " + typefaces + ";\n";
-    }
-
     /** tokens.css with the font files it names and their licences — a visitor's browser loads only the font in use. */
     private static List<String> designSystemAssets() {
         final List<String> assets = new ArrayList<>(List.of(TOKENS_CSS, "design-system/fonts/OFL.txt",
@@ -283,46 +254,27 @@ public class SiteRenderer {
     }
 
     /**
-     * Colours and shapes chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css},
-     * the other variants {@code <key>-vivid.css}, {@code <key>-brand.css}) plus overrides for corners and font. Only fixed values from the code — nothing typed
-     * by users ends up here.
+     * The colours chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css}, the other variants
+     * {@code <key>-vivid.css}, {@code <key>-brand.css}) or the own colour the admin computed. Corners and font are classes of {@code <html>}
+     * (htmlClasses), their CSS is in tokens.css — no CSS is written here.
      */
     public String designCss(final DesignDto design) {
-        final StringBuilder css;
         final Scheme scheme = Objects.requireNonNullElse(design.scheme(), Scheme.CALM);
         if (design.usesComputedPalettes()) {
             // an own colour or an accent colour: the checked palettes the admin computed
-            css = new StringBuilder(CustomPalette.css(design.customPalettes(), scheme));
-        } else {
-            final String suffix = scheme == Scheme.CALM ? "" : "-" + scheme.key();
-            final String palette = design.color() + suffix;
-            css = new StringBuilder(new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8));
+            return CustomPalette.css(design.customPalettes(), scheme);
         }
-        css.append("\n:root {\n");
-        switch (design.corners()) {
-            case SOFT -> css.append(CORNERS_SOFT);
-            case SQUARE -> css.append(CORNERS_SQUARE);
-            case ROUNDED -> { }
-        }
-        css.append(fontCss(design.font()));
-        return css.append("}\n").toString();
+        final String suffix = scheme == Scheme.CALM ? "" : "-" + scheme.key();
+        final String palette = design.color() + suffix;
+        return new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8);
     }
 
     /**
-     * Fonts of the design settings (files and faces in design-system): the plain typeface for text, the brand one for
-     * headings where two fonts make a pair. Roboto is the default of tokens.css. A switch, so a new font without its CSS does not compile.
+     * Classes of {@code <html>} from the design: corners and font. On {@code <html>}, not {@code <body>}: the typescale tokens on {@code :root} are
+     * made from the typeface tokens and would not follow a change further down (tokens.css).
      */
-    private static String fontCss(final Font font) {
-        return switch (font) {
-            case ROBOTO -> "";
-            case ATKINSON -> plain("'Atkinson Hyperlegible Next'" + SANS_FALLBACK);
-            case INTER -> plain("'Inter'" + SANS_FALLBACK);
-            case NUNITO -> plain("'Nunito'" + SANS_FALLBACK);
-            case BARLOW -> plain("'Barlow'" + SANS_FALLBACK);
-            case SOURCE -> plain(SOURCE_SANS + SANS_FALLBACK) + brand("'Source Serif 4'" + SERIF_FALLBACK);
-            case ELEGANT -> plain(SOURCE_SANS + SANS_FALLBACK) + brand("'Playfair Display'" + SERIF_FALLBACK);
-            case SYSTEM -> plain("system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif");
-        };
+    private static String htmlClasses(final DesignDto design) {
+        return design.corners().htmlClass() + " " + design.font().htmlClass();
     }
 
     /**
@@ -571,6 +523,7 @@ public class SiteRenderer {
                 .data(TemplateData.SCRIPTS, List.of())
                 .data(TemplateData.SEARCH_HREF, this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
                 .data(TemplateData.EDIT, mode.edit())
+                .data(TemplateData.HTML_CLASSES, htmlClasses(model.design()))
                 .data(TemplateData.BODY_CLASSES, bodyClasses(model.design()))
                 .data(TemplateData.SHOW_NAME, model.design().showName() || logo == null)
                 .data(TemplateData.LOGO, logo == null ? null : Map.of(

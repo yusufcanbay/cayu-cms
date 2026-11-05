@@ -94,10 +94,18 @@ test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
 
         const css = await (await request.get('/assets/design.css')).text();
         expect(css).toContain('palette "teal"');
-        expect(css).toContain('--md-sys-shape-corner-full: 0;');
-        expect(css).toContain('--md-ref-typeface-plain: system-ui');
         await page.goto('/');
         await expect(page.locator('body')).toHaveClass(/cayu-nav-side/);
+        // corners and font are classes of <html> — what the browser really uses, also in the type scale made on :root
+        await expect(page.locator('html')).toHaveClass(/cayu-corners-square/);
+        await expect(page.locator('html')).toHaveClass(/cayu-font-system/);
+        const used = await page.evaluate(() => ({
+            corner: getComputedStyle(document.documentElement).getPropertyValue('--md-sys-shape-corner-full').trim(),
+            text: getComputedStyle(document.querySelector('main p, main li, main') ?? document.body).fontFamily,
+        }));
+        expect(used.corner).toBe('0');
+        expect(used.text).toContain('system-ui');
+        expect(used.text).not.toContain('Roboto');
         // side navigation: the menu is a column next to the content on large screens
         const header = await page.locator('.cayu-header').boundingBox();
         const main = await page.locator('main').boundingBox();

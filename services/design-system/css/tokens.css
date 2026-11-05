@@ -362,3 +362,43 @@
     /* currentColor stays a keyword in a custom property: it takes the colour of the element that uses it */
     --pf-state-hover-current: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
 }
+
+/* ── Design choices of a website: classes of <html>, set by core (design-choices.json) ───────────────────────────
+   On <html>, not on <body>: the typescale tokens above are made from the typeface tokens on :root and would not
+   follow a change further down. Rounded corners and Roboto are the defaults above, they need no class. */
+
+.cayu-corners-soft {
+    --md-sys-shape-corner-extra-small: 2px;
+    --md-sys-shape-corner-small: 4px;
+    --md-sys-shape-corner-medium: 6px;
+    --md-sys-shape-corner-large: 8px;
+    --md-sys-shape-corner-extra-large: 12px;
+    --md-sys-shape-corner-full: 8px;
+}
+
+.cayu-corners-square {
+    --md-sys-shape-corner-extra-small: 0;
+    --md-sys-shape-corner-small: 0;
+    --md-sys-shape-corner-medium: 0;
+    --md-sys-shape-corner-large: 0;
+    --md-sys-shape-corner-extra-large: 0;
+    --md-sys-shape-corner-full: 0;
+}
+
+/* the plain typeface for text; a pair also brings its own for headings (brand) */
+.cayu-font-atkinson { --md-ref-typeface-plain: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif; }
+.cayu-font-inter { --md-ref-typeface-plain: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif; }
+.cayu-font-nunito { --md-ref-typeface-plain: 'Nunito', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif; }
+.cayu-font-barlow { --md-ref-typeface-plain: 'Barlow', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif; }
+
+.cayu-font-source {
+    --md-ref-typeface-plain: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+    --md-ref-typeface-brand: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+}
+
+.cayu-font-elegant {
+    --md-ref-typeface-plain: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+    --md-ref-typeface-brand: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+
+.cayu-font-system { --md-ref-typeface-plain: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif; }

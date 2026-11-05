@@ -4,5 +4,13 @@ package de.cayu.cms.core.setting.boundary;
 public enum Corners implements DesignChoice {
     ROUNDED,
     SOFT,
-    SQUARE
+    SQUARE;
+
+    /** Prefix of the class on the website — the same in design-choices.json and tokens.css ({@code cayu-corners-…}). */
+    public static final String CLASS_PREFIX = "cayu-corners-";
+
+    /** {@code cayu-corners-soft} on {@code <html>}: the tokens of the corners (design-system/css/tokens.css). */
+    public String htmlClass() {
+        return CLASS_PREFIX + this.key();
+    }
 }

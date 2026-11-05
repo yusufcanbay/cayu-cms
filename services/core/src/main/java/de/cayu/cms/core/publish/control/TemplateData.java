@@ -39,6 +39,8 @@ public final class TemplateData {
     public static final String SHOW_NAME = "showName";
     /** Classes of {@code <body>} from the design ({@code cayu-body cayu-nav-top cayu-surface-tinted …}). */
     public static final String BODY_CLASSES = "bodyClasses";
+    /** Classes of {@code <html>} from the design: corners and font ({@code cayu-corners-soft cayu-font-inter}). */
+    public static final String HTML_CLASSES = "htmlClasses";
     public static final String MAIN_MENU = "mainMenu";
     /** The way to the current page through the main menu (MenuLinks, the page last) — only where the tabs left the main entry. */
     public static final String BREADCRUMBS = "breadcrumbs";

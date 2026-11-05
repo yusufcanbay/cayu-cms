@@ -78,9 +78,11 @@ class DesignChoicesTest {
         assertThat(choices.path(SiteJson.NAV).path(CLASS).asText()).isEqualTo(Nav.CLASS_PREFIX);
         assertThat(choices.path(SiteJson.BACKGROUND).path(CLASS).asText()).isEqualTo(Background.CLASS_PREFIX);
         assertThat(choices.path(SiteJson.PORTRAITS).path(CLASS).asText()).isEqualTo(Portraits.CLASS_PREFIX);
-        // a class in the file that core does not set on <body> would be styled for nothing
-        for (final String field : List.of(SiteJson.SCHEME, SiteJson.CORNERS, SiteJson.FONT, SiteJson.FOOTER)) {
-            assertThat(choices.path(field).has(CLASS)).as("%s has no class of <body>", field).isFalse();
+        assertThat(choices.path(SiteJson.CORNERS).path(CLASS).asText()).isEqualTo(Corners.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.FONT).path(CLASS).asText()).isEqualTo(Font.CLASS_PREFIX);
+        // a class in the file that core does not set would be styled for nothing
+        for (final String field : List.of(SiteJson.SCHEME, SiteJson.FOOTER)) {
+            assertThat(choices.path(field).has(CLASS)).as("%s has no class on the website", field).isFalse();
         }
     }
 
@@ -116,6 +118,19 @@ class DesignChoicesTest {
                 for (final String value : values.subList(1, values.size())) {
                     assertThat(this.hasRule(css, choice.getValue() + value)).as("theme %s styles %s%s", theme.asText(), choice.getValue(), value).isTrue();
                 }
+            }
+        }
+    }
+
+    /** tokens.css has every corner and every font but the default (that is :root itself) — as classes of <html>. */
+    @Test
+    void theTokensStyleEveryCornerAndFont() throws IOException {
+        final JsonNode choices = this.choices();
+        final String tokens = Files.readString(DESIGN_SYSTEM.resolve("css/tokens.css"));
+        for (final Map.Entry<String, String> choice : Map.of(SiteJson.CORNERS, Corners.CLASS_PREFIX, SiteJson.FONT, Font.CLASS_PREFIX).entrySet()) {
+            final List<String> values = this.values(choices, choice.getKey());
+            for (final String value : values.subList(1, values.size())) {
+                assertThat(this.hasRule(tokens, choice.getValue() + value)).as("tokens.css styles %s%s", choice.getValue(), value).isTrue();
             }
         }
     }

@@ -122,8 +122,9 @@ class DesignTest {
     void fontPairsGiveHeadingsTheirOwnFontAndTheFilesComeAlong() throws IOException {
         this.save(Map.of("color", "teal", "corners", "rounded", "font", "source", "nav", "top", "showName", true))
                 .then().statusCode(200).body("font", is("source"));
-        assertThat(this.read("assets/design.css")).contains("--md-ref-typeface-plain: 'Source Sans 3'")
-                .contains("--md-ref-typeface-brand: 'Source Serif 4'");
+        // a class of <html>: the typescale tokens on :root are made from the typeface tokens
+        assertThat(this.read("404.html")).contains("<html lang=\"de\" class=\"cayu-corners-rounded cayu-font-source\">");
+        assertThat(this.read("assets/design-system/css/tokens.css")).contains("--md-ref-typeface-brand: 'Source Serif 4'");
         // every font file and licence is on the website — the browser loads only the one in use
         assertThat(this.read("assets/design-system/css/tokens.css")).contains("font-family: 'Source Serif 4';");
         for (final String file : List.of("source-serif-4-latin-wght-normal.woff2", "source-sans-3-latin-ext-wght-normal.woff2",
@@ -327,9 +328,10 @@ class DesignTest {
 
         final String css = this.read("assets/design.css");
         assertThat(css).contains("palette \"teal\"").contains("--md-sys-color-primary:")
-                .contains("--md-sys-shape-corner-full: 0;")
-                .contains("--md-ref-typeface-plain: system-ui");
+                // corners and font are classes of <html> with their CSS in tokens.css, not written into the design
+                .doesNotContain("--md-sys-shape-corner").doesNotContain("--md-ref-typeface");
         final String html = this.read("404.html");
+        assertThat(html).contains("<html lang=\"de\" class=\"cayu-corners-square cayu-font-system\">");
         assertThat(html).contains("<body class=\"cayu-body cayu-nav-side cayu-surface-tinted\">");
         assertThat(html).contains("href=\"/assets/design.css?v=");
     }

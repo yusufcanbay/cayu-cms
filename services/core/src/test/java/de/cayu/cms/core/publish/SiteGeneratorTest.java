@@ -60,7 +60,7 @@ class SiteGeneratorTest {
         this.publish(id);
 
         final String html = this.read("gen-kontakt/index.html");
-        assertThat(html).contains("<html lang=\"de\">");
+        assertThat(html).contains("<html lang=\"de\" ");
         assertThat(html).contains("<title>Kontakt – Praxis Muster</title>");
         assertThat(html).contains("<a class=\"cayu-skip-link\" href=\"#main\">Zum Inhalt springen</a>");
         assertThat(html).contains("<main id=\"main\"");
@@ -116,8 +116,8 @@ class SiteGeneratorTest {
 
         final String german = this.read("gen-leistungen/index.html");
         final String english = this.read("en/gen-services/index.html");
-        assertThat(german).contains("<html lang=\"de\">").contains("Vorsorge").doesNotContain("Check-ups");
-        assertThat(english).contains("<html lang=\"en\">").contains("Check-ups").contains("Skip to content");
+        assertThat(german).contains("<html lang=\"de\" ").contains("Vorsorge").doesNotContain("Check-ups");
+        assertThat(english).contains("<html lang=\"en\" ").contains("Check-ups").contains("Skip to content");
 
         assertThat(german).contains("<nav class=\"cayu-languages\" aria-label=\"Sprache\">");
         assertThat(german).contains("href=\"/en/gen-services/\" lang=\"en\" hreflang=\"en\">English</a>");
@@ -145,7 +145,7 @@ class SiteGeneratorTest {
             this.publish(id);
 
             final String html = this.read("fr/gen-prix/index.html");
-            assertThat(html).contains("<html lang=\"fr\">").contains("Aller au contenu").contains("<th scope=\"row\">Lundi</th>");
+            assertThat(html).contains("<html lang=\"fr\" ").contains("Aller au contenu").contains("<th scope=\"row\">Lundi</th>");
             assertThat(html).contains(">Français</a>");
         } finally {
             TestSettings.siteWithLanguages();
@@ -179,7 +179,7 @@ class SiteGeneratorTest {
         assertThat(normal).contains("<a class=\"cayu-easy-link\" href=\"/leichte-sprache/gen-sprechzeiten/\">Leichte Sprache</a>");
         assertThat(normal).contains("Die Sprechzeiten sind montags bis freitags.").contains("Nur normal").doesNotContain("Nur leicht");
 
-        assertThat(easy).contains("<html lang=\"de\">");
+        assertThat(easy).contains("<html lang=\"de\" ");
         assertThat(easy).contains("<h1 class=\"cayu-page-title\">Wann wir offen sind</h1>");
         assertThat(easy).contains("<a class=\"cayu-easy-link\" href=\"/gen-sprechzeiten/\">Alltags-Sprache</a>");
         assertThat(easy).contains("Unsere Praxis ist offen:<br />Montag bis Freitag.").contains("Nur leicht").doesNotContain("Nur normal");
@@ -227,7 +227,7 @@ class SiteGeneratorTest {
                 .contains("<loc>http://localhost:8080/gen-sitemap/</loc>")
                 .contains("<loc>http://localhost:8080/en/gen-sitemap-en/</loc>");
         assertThat(this.read("robots.txt")).contains("Sitemap: http://localhost:8080/sitemap.xml");
-        assertThat(this.read("404.html")).contains("Seite nicht gefunden").contains("<html lang=\"de\">");
+        assertThat(this.read("404.html")).contains("Seite nicht gefunden").contains("<html lang=\"de\" ");
         assertThat(this.read("assets/theme.css")).contains(".cayu-hero");
         assertThat(this.read("assets/design-system/css/tokens.css")).contains("--md-sys-color-primary");
         assertThat(this.current().resolve("assets/design-system/fonts/roboto-latin-wght-normal.woff2")).exists();
