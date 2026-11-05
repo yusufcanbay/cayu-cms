@@ -15,6 +15,15 @@ public final class SiteJson {
     /** Setting "site": the text in the footer, per view. */
     public static final String FOOTER_TEXT = "footerText";
 
+    /** Setting "design": the palette and the fixed choices ({@link de.cayu.cms.core.setting.boundary.DesignChoice}). */
+    public static final String COLOR = "color";
+    public static final String SCHEME = "scheme";
+    public static final String CORNERS = "corners";
+    public static final String FONT = "font";
+    public static final String NAV = "nav";
+    public static final String BACKGROUND = "background";
+    public static final String PORTRAITS = "portraits";
+    public static final String FOOTER = "footer";
     /** Setting "design": an own colour {@code #rrggbb}, the palettes made from it and their accent colour. */
     public static final String CUSTOM_COLOR = "customColor";
     public static final String CUSTOM_PALETTES = "customPalettes";

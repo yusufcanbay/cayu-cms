@@ -29,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -71,7 +72,12 @@ import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.boundary.Font;
+import de.cayu.cms.core.setting.boundary.Footer;
+import de.cayu.cms.core.setting.boundary.Portraits;
+import de.cayu.cms.core.setting.boundary.Scheme;
 import de.cayu.cms.core.setting.control.CustomPalette;
 
 /**
@@ -172,14 +178,14 @@ public class SiteRenderer {
      * Fonts of the design settings (files and faces in design-system): the plain typeface for text, the brand one for
      * headings where two fonts make a pair. Roboto is the default of tokens.css.
      */
-    private static final Map<String, String> FONTS = Map.of(
-            "system", plain("system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif"),
-            "atkinson", plain("'Atkinson Hyperlegible Next'" + SANS_FALLBACK),
-            "nunito", plain("'Nunito'" + SANS_FALLBACK),
-            "inter", plain("'Inter'" + SANS_FALLBACK),
-            "source", plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Source Serif 4'" + SERIF_FALLBACK),
-            "elegant", plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Playfair Display'" + SERIF_FALLBACK),
-            "barlow", plain("'Barlow'" + SANS_FALLBACK));
+    private static final Map<Font, String> FONTS = Map.of(
+            Font.SYSTEM, plain("system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif"),
+            Font.ATKINSON, plain("'Atkinson Hyperlegible Next'" + SANS_FALLBACK),
+            Font.NUNITO, plain("'Nunito'" + SANS_FALLBACK),
+            Font.INTER, plain("'Inter'" + SANS_FALLBACK),
+            Font.SOURCE, plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Source Serif 4'" + SERIF_FALLBACK),
+            Font.ELEGANT, plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Playfair Display'" + SERIF_FALLBACK),
+            Font.BARLOW, plain("'Barlow'" + SANS_FALLBACK));
 
     @Inject
     Engine engine;
@@ -290,19 +296,20 @@ public class SiteRenderer {
      */
     public String designCss(final DesignDto design) {
         final StringBuilder css;
+        final Scheme scheme = Objects.requireNonNullElse(design.scheme(), Scheme.CALM);
         if (design.usesComputedPalettes()) {
             // an own colour or an accent colour: the checked palettes the admin computed
-            css = new StringBuilder(CustomPalette.css(design.customPalettes(), design.scheme()));
+            css = new StringBuilder(CustomPalette.css(design.customPalettes(), scheme.key()));
         } else {
-            final String suffix = "calm".equals(design.scheme()) || design.scheme() == null ? "" : "-" + design.scheme();
+            final String suffix = scheme == Scheme.CALM ? "" : "-" + scheme.key();
             final String palette = design.color() + suffix;
             css = new StringBuilder(new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8));
         }
         css.append("\n:root {\n");
         switch (design.corners()) {
-            case "soft" -> css.append(CORNERS_SOFT);
-            case "square" -> css.append(CORNERS_SQUARE);
-            default -> { }
+            case SOFT -> css.append(CORNERS_SOFT);
+            case SQUARE -> css.append(CORNERS_SQUARE);
+            case ROUNDED -> { }
         }
         final String font = FONTS.get(design.font());
         if (font != null) {
@@ -540,9 +547,9 @@ public class SiteRenderer {
                 .data(TemplateData.SCRIPTS, List.of())
                 .data(TemplateData.SEARCH_HREF, this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
                 .data(TemplateData.EDIT, mode.edit())
-                .data(TemplateData.NAV, model.design().nav())
-                .data(TemplateData.SURFACE, model.design().background() != null ? model.design().background() : "tinted")
-                .data(TemplateData.PORTRAITS, model.design().portraits() != null ? model.design().portraits() : "theme")
+                .data(TemplateData.NAV, model.design().nav().key())
+                .data(TemplateData.SURFACE, Objects.requireNonNullElse(model.design().background(), Background.TINTED).key())
+                .data(TemplateData.PORTRAITS, Objects.requireNonNullElse(model.design().portraits(), Portraits.THEME).key())
                 .data(TemplateData.STICKY_HEADER, model.design().stickyHeader())
                 .data(TemplateData.SHOW_NAME, model.design().showName() || logo == null)
                 .data(TemplateData.LOGO, logo == null ? null : Map.of(
@@ -557,7 +564,7 @@ public class SiteRenderer {
                 .data(TemplateData.BREADCRUMBS, breadcrumbs(model.mainMenus().getOrDefault(view, List.of()), currentPath))
                 .data(TemplateData.SECTION, section(model.mainMenus().getOrDefault(view, List.of()), currentPath))
                 .data(TemplateData.FOOTER_MENU, model.footerMenus().getOrDefault(view, List.of()))
-                .data(TemplateData.FOOTER_COLUMNS, "columns".equals(model.design().footer()))
+                .data(TemplateData.FOOTER_COLUMNS, model.design().footer() == Footer.COLUMNS)
                 .data(TemplateData.FOOTER_TEXT, model.footerTexts().get(view))
                 .data(TemplateData.FOOTER_CONTACT, this.footerContact(model, view))
                 .data(TemplateData.COUNTRY, model.country())

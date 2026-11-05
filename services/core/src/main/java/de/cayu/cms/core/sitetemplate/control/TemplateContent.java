@@ -25,7 +25,9 @@ import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.setting.boundary.DesignChoice;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.control.SiteJson;
 
 /**
  * What applying a website template and showing it before have in common: the basics in their {@code [[…]]}, the ids of
@@ -157,13 +159,13 @@ public class TemplateContent {
     /** The template's look on top of the default one (never a logo — that is the website's own). */
     public DesignDto design(final JsonNode given) {
         final DesignDto base = DesignDto.DEFAULT;
-        final JsonNode palettes = given.path("customPalettes");
-        return new DesignDto(given.path("color").asText(base.color()), given.path("scheme").asText(base.scheme()),
-                given.path("corners").asText(base.corners()), given.path("font").asText(base.font()), given.path("nav").asText(base.nav()),
-                null, true, given.path("theme").asText(base.theme()), given.path("customColor").asText(null),
-                palettes.isObject() ? palettes : null, given.path("background").asText(base.background()),
-                given.path("accentColor").asText(null), given.path("portraits").asText(base.portraits()),
-                given.path("stickyHeader").asBoolean(base.stickyHeader()), given.path("footer").asText(base.footer()));
+        final JsonNode palettes = given.path(SiteJson.CUSTOM_PALETTES);
+        return new DesignDto(given.path(SiteJson.COLOR).asText(base.color()), DesignChoice.read(given, SiteJson.SCHEME, base.scheme()),
+                DesignChoice.read(given, SiteJson.CORNERS, base.corners()), DesignChoice.read(given, SiteJson.FONT, base.font()), DesignChoice.read(given, SiteJson.NAV, base.nav()),
+                null, true, given.path(SiteJson.THEME).asText(base.theme()), given.path(SiteJson.CUSTOM_COLOR).asText(null),
+                palettes.isObject() ? palettes : null, DesignChoice.read(given, SiteJson.BACKGROUND, base.background()),
+                given.path(SiteJson.ACCENT_COLOR).asText(null), DesignChoice.read(given, SiteJson.PORTRAITS, base.portraits()),
+                given.path(SiteJson.STICKY_HEADER).asBoolean(base.stickyHeader()), DesignChoice.read(given, SiteJson.FOOTER, base.footer()));
     }
 
     /** The basics a template is shown with before it is applied ({@code "example"}), as placeholder name → value. */

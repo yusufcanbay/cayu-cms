@@ -61,6 +61,7 @@ import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
+import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
@@ -553,8 +554,8 @@ public class SiteTemplateExport {
     /** The look, without the logo (that is the website's own). */
     private JsonNode design(final DesignDto design) {
         final ObjectNode json = this.objectMapper.valueToTree(design);
-        json.remove("logoId");
-        json.remove("showName");
+        json.remove(SiteJson.LOGO_ID);
+        json.remove(SiteJson.SHOW_NAME);
         return json;
     }
 

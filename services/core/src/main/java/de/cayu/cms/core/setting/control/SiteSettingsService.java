@@ -31,6 +31,7 @@ import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.ThemeRegistry;
+import de.cayu.cms.core.setting.boundary.DesignChoice;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
@@ -144,7 +145,7 @@ public class SiteSettingsService {
         final JsonNode value = this.objectMapper.valueToTree(dto);
         return check
                 .flatMap(ignored -> this.save(DESIGN, value))
-                .invoke(() -> Log.infof("design saved: theme %s, colour %s (%s), nav %s", dto.theme(), dto.color(), dto.scheme(), dto.nav()))
+                .invoke(() -> Log.infof("design saved: theme %s, colour %s (%s), nav %s", dto.theme(), dto.color(), dto.scheme().key(), dto.nav().key()))
                 .map(this::toDesign);
     }
 
@@ -190,7 +191,7 @@ public class SiteSettingsService {
         if (value == null) {
             return fallback;
         }
-        final String color = this.choice(value, "color", null, fallback.color());
+        final String color = this.choice(value, SiteJson.COLOR, fallback.color());
         final String customColor = CustomPalette.isColor(value.path(SiteJson.CUSTOM_COLOR).asText(null)) ? value.get(SiteJson.CUSTOM_COLOR).asText() : null;
         final JsonNode customPalettes = CustomPalette.isValid(value.get(SiteJson.CUSTOM_PALETTES)) ? value.get(SiteJson.CUSTOM_PALETTES) : null;
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
@@ -200,24 +201,24 @@ public class SiteSettingsService {
         final UUID logoId = TextRules.uuidOrNull(value.path(SiteJson.LOGO_ID).asText(null));
         return new DesignDto(
                 paletteExists(color) || customUsable ? color : fallback.color(),
-                this.choice(value, "scheme", "^(calm|vivid|brand)$", fallback.scheme()),
-                this.choice(value, "corners", "^(rounded|soft|square)$", fallback.corners()),
-                this.choice(value, "font", "^(roboto|system|atkinson|nunito|inter|source|elegant|barlow)$", fallback.font()),
-                this.choice(value, "nav", "^(top|centered|side|hamburger)$", fallback.nav()),
+                DesignChoice.read(value, SiteJson.SCHEME, fallback.scheme()),
+                DesignChoice.read(value, SiteJson.CORNERS, fallback.corners()),
+                DesignChoice.read(value, SiteJson.FONT, fallback.font()),
+                DesignChoice.read(value, SiteJson.NAV, fallback.nav()),
                 logoId,
                 value.has(SiteJson.SHOW_NAME) ? value.get(SiteJson.SHOW_NAME).asBoolean(true) : fallback.showName(),
-                this.themeRegistry.exists(this.choice(value, SiteJson.THEME, null, fallback.theme()))
-                        ? this.choice(value, SiteJson.THEME, null, fallback.theme()) : fallback.theme(),
+                this.themeRegistry.exists(this.choice(value, SiteJson.THEME, fallback.theme()))
+                        ? this.choice(value, SiteJson.THEME, fallback.theme()) : fallback.theme(),
                 customColor, customPalettes,
-                this.choice(value, "background", "^(tinted|white|colored)$", fallback.background()), accentColor,
-                this.choice(value, "portraits", "^(theme|round|rounded|square)$", fallback.portraits()),
+                DesignChoice.read(value, SiteJson.BACKGROUND, fallback.background()), accentColor,
+                DesignChoice.read(value, SiteJson.PORTRAITS, fallback.portraits()),
                 value.path(SiteJson.STICKY_HEADER).asBoolean(fallback.stickyHeader()),
-                this.choice(value, "footer", "^(simple|columns)$", fallback.footer()));
+                DesignChoice.read(value, SiteJson.FOOTER, fallback.footer()));
     }
 
-    private String choice(final JsonNode value, final String field, final String pattern, final String fallback) {
+    private String choice(final JsonNode value, final String field, final String fallback) {
         final JsonNode node = value.get(field);
-        if (node == null || !node.isTextual() || (pattern != null && !node.asText().matches(pattern))) {
+        if (node == null || !node.isTextual()) {
             return fallback;
         }
         return node.asText();
