@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.setting.control.CustomPalette;
 
 /**
  * Look of the website. {@code color} = key of a checked palette ({@code design-system/css/colors/<key>.css}), {@code scheme} = its variant,
@@ -18,8 +19,7 @@ import de.cayu.cms.core.common.TextRules;
  * way. {@code stickyHeader} = the header stays at the top while scrolling (on wide screens only).
  */
 public record DesignDto(
-        // name of a colour palette (a file of that name): 2 to 20 small letters — "ocean" ✓, "Ocean" ✗, "../x" ✗
-        @NotNull @Pattern(regexp = "^[a-z]{2,20}$") String color,
+        @NotNull @Pattern(regexp = COLOR_KEY) String color,
         Scheme scheme,
         @NotNull Corners corners,
         @NotNull Font font,
@@ -37,11 +37,14 @@ public record DesignDto(
         Footer footer
 ) {
 
+    /** Name of a colour palette (a file of that name): 2 to 20 small letters — "ocean" ✓, "Ocean" ✗, "../x" ✗. */
+    public static final String COLOR_KEY = "^[a-z]{2,20}$";
+
     public static final DesignDto DEFAULT = new DesignDto("blue", Scheme.CALM, Corners.ROUNDED, Font.ROBOTO, Nav.TOP, null, true, "klar",
             null, null, Background.TINTED, null, Portraits.THEME, false, Footer.SIMPLE);
 
     /** Palettes computed by the admin are in use: an own colour, or a second colour for the accent. */
     public boolean usesComputedPalettes() {
-        return this.customPalettes != null && ("custom".equals(this.color) || this.accentColor != null);
+        return this.customPalettes != null && (CustomPalette.KEY.equals(this.color) || this.accentColor != null);
     }
 }

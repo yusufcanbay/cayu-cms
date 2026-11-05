@@ -28,7 +28,6 @@ import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
-import de.cayu.cms.core.content.boundary.ViewStateDto;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
@@ -136,7 +135,7 @@ public class SiteTemplateService {
                     if (page.path(TemplateJson.LEGAL).asBoolean(false)) {
                         legal.add(saved.id());
                     }
-                    if (!this.complete(saved, language)) {
+                    if (!saved.complete(language)) {
                         toFillIn.add(page.path(TemplateJson.TITLE).asText());
                     }
                 }));
@@ -156,11 +155,6 @@ public class SiteTemplateService {
                 // an own template: saving the website later can bring it up to date
                 .chain(() -> this.currentTemplate.remember(this.siteTemplates.isOwn(key) ? key : null))
                 .map(ignored -> new Applied(pages.size(), toFillIn));
-    }
-
-    private boolean complete(final PageDto saved, final String language) {
-        final ViewStateDto view = saved.views() == null ? null : saved.views().get(language);
-        return view != null && view.missing().isEmpty();
     }
 
     /**
@@ -204,7 +198,7 @@ public class SiteTemplateService {
     /** The easy languages of the website — with its main language, if the template comes with easy language. */
     private List<String> easyLanguages(final JsonNode template, final SiteSettingsDto site, final String language) {
         final List<String> easy = new ArrayList<>(site.easyLanguages() == null ? List.of() : site.easyLanguages());
-        final boolean wanted = template.path("easyLanguage").asBoolean(false) && Languages.EASY_SUPPORTED.contains(language);
+        final boolean wanted = template.path(TemplateJson.EASY_LANGUAGE).asBoolean(false) && Languages.EASY_SUPPORTED.contains(language);
         if (wanted && !easy.contains(language)) {
             easy.add(language);
         }

@@ -4,6 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.entity.PageType;
@@ -23,7 +25,7 @@ public final class SitePaths {
     /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */
-    public static final Set<String> RESERVED = Set.of(BLOG, SEARCH, FORM, "assets", "media", "admin", "api", "q");
+    public static final Set<String> RESERVED = Stream.concat(SECTIONS.stream(), SERVER_PATHS.stream()).collect(Collectors.toUnmodifiableSet());
 
     /**
      * Everything a page must not be called: {@link #RESERVED}, and where a language lives — its code ({@code /en/}) and the address of its

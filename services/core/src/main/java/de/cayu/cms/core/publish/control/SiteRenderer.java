@@ -90,10 +90,10 @@ import de.cayu.cms.core.setting.control.CustomPalette;
 @ApplicationScoped
 public class SiteRenderer {
 
-    /** Public website, or editor preview (markers on, assets and media served by the admin API). */
     /**
-     * How a page is rendered. {@code keepsPageLinks}: links to pages in formatted text stay {@code page:<id>} — the
-     * editor saves a text as it stands in the page, so there they must not turn into fixed addresses.
+     * How a page is rendered: the public website, or the editor preview (marks on, assets and media served by the admin API).
+     * {@code keepsPageLinks}: links to pages in formatted text stay {@code page:<id>} — the editor saves a text as it stands in the page,
+     * so there they must not turn into fixed addresses.
      */
     record Mode(EditMarks edit, String assetBase, String mediaBase, boolean keepsPageLinks) {
     }
@@ -818,7 +818,7 @@ public class SiteRenderer {
                 }
             }
             final Collator collator = Collator.getInstance(Locale.forLanguageTag(language));
-            entries.sort(Comparator.comparing(entry -> entry.get("title"), collator));
+            entries.sort(Comparator.comparing(entry -> entry.get(TemplateData.TITLE), collator));
             try {
                 files.put(path.substring(1) + INDEX_JSON, this.objectMapper.writeValueAsBytes(entries));
             } catch (final JsonProcessingException exception) {

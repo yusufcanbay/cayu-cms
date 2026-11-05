@@ -28,6 +28,7 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.ThemeRegistry;
@@ -137,7 +138,7 @@ public class SiteSettingsService {
         final Uni<Void> check = dto.logoId() == null ? Uni.createFrom().voidItem()
                 : this.mediaRepository.findById(dto.logoId())
                         .invoke(media -> {
-                            if (media == null || !media.getMimeType().startsWith("image/")) {
+                            if (media == null || !MediaKind.IMAGE.matches(media.getMimeType())) {
                                 throw ApiErrors.badRequest("design.logoNotAnImage");
                             }
                         })
@@ -192,6 +193,7 @@ public class SiteSettingsService {
             return fallback;
         }
         final String color = this.choice(value, SiteJson.COLOR, fallback.color());
+        final String theme = this.choice(value, SiteJson.THEME, fallback.theme());
         final String customColor = CustomPalette.isColor(value.path(SiteJson.CUSTOM_COLOR).asText(null)) ? value.get(SiteJson.CUSTOM_COLOR).asText() : null;
         final JsonNode customPalettes = CustomPalette.isValid(value.get(SiteJson.CUSTOM_PALETTES)) ? value.get(SiteJson.CUSTOM_PALETTES) : null;
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
@@ -207,8 +209,7 @@ public class SiteSettingsService {
                 DesignChoice.read(value, SiteJson.NAV, fallback.nav()),
                 logoId,
                 value.has(SiteJson.SHOW_NAME) ? value.get(SiteJson.SHOW_NAME).asBoolean(true) : fallback.showName(),
-                this.themeRegistry.exists(this.choice(value, SiteJson.THEME, fallback.theme()))
-                        ? this.choice(value, SiteJson.THEME, fallback.theme()) : fallback.theme(),
+                this.themeRegistry.exists(theme) ? theme : fallback.theme(),
                 customColor, customPalettes,
                 DesignChoice.read(value, SiteJson.BACKGROUND, fallback.background()), accentColor,
                 DesignChoice.read(value, SiteJson.PORTRAITS, fallback.portraits()),
@@ -237,8 +238,8 @@ public class SiteSettingsService {
 
     /** Palettes are generated files ({@code design-system/css/colors/<key>.css}, WCAG AA checked). */
     public static boolean paletteExists(final String key) {
-        // 2 to 20 small letters, so the key can only ever name a file in that folder ("ocean" ✓, "../x" ✗)
-        return key != null && key.matches("^[a-z]{2,20}$")
+        // only a palette name (DesignDto.COLOR_KEY), so the key can never name a file outside that folder ("../x")
+        return key != null && key.matches(DesignDto.COLOR_KEY)
                 && Thread.currentThread().getContextClassLoader()
                         .getResource("site-assets/design-system/css/colors/" + key + ".css") != null;
     }

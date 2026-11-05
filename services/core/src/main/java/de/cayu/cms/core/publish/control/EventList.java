@@ -40,8 +40,10 @@ final class EventList {
     private EventList() {
     }
 
-    /** The block's data with its events in order of time, dated, the past ones left out — unless {@code editing}. */
-    /** {@code locale}: the language of the page in the country of the website (SiteModel.SiteCountry.locale). */
+    /**
+     * The block's data with its events in order of time, dated, the past ones left out — unless {@code editing}. {@code locale}: the language of
+     * the page in the country of the website (SiteModel.SiteCountry.locale).
+     */
     static Map<String, Object> upcoming(final Map<String, Object> data, final LocalDate today, final Locale locale,
                                         final boolean editing) {
         final Written written = new Written(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),

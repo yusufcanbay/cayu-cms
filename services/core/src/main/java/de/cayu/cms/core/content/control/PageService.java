@@ -196,7 +196,7 @@ public class PageService {
         final Map<String, String> was = formTargets(before);
         final Map<String, String> now = formTargets(after);
         final boolean changed = now.entrySet().stream()
-                .anyMatch(entry -> !java.util.Objects.equals(entry.getValue(), was.get(entry.getKey())));
+                .anyMatch(entry -> !Objects.equals(entry.getValue(), was.get(entry.getKey())));
         if (!changed) {
             return Uni.createFrom().voidItem();
         }

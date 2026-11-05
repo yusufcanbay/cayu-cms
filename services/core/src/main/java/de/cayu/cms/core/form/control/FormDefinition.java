@@ -265,7 +265,8 @@ public final class FormDefinition {
         return result;
     }
 
-    private static boolean isOption(final JsonNode field, final String value) {
+    /** Whether the value is one of the options of a choice field. */
+    static boolean isOption(final JsonNode field, final String value) {
         for (final JsonNode option : field.path(FormJson.OPTIONS)) {
             if (option.path(FormJson.VALUE).asText().equals(value)) {
                 return true;

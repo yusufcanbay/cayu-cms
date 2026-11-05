@@ -48,7 +48,6 @@ import de.cayu.cms.core.media.control.MediaConfig;
 public class SiteTemplates {
 
     static final String DIRECTORY = "site-templates/";
-    private static final String SITE = "site.json";
 
     @Inject
     ComponentRegistry componentRegistry;
@@ -65,7 +64,7 @@ public class SiteTemplates {
     void load() {
         final List<String> keys = Resources.readIndex(this.objectMapper, DIRECTORY);
         for (final String key : keys) {
-            final ObjectNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/site.json", new TypeReference<>() {
+            final ObjectNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/" + TemplateArchive.SITE, new TypeReference<>() {
             });
             // their blocks always fit the components of now (ComponentCompatibilityTest) — no step may change them again
             read.put(TemplateJson.CONTENT_VERSION, ContentSteps.VERSION);
@@ -173,7 +172,7 @@ public class SiteTemplates {
                 }
                 Files.write(temporary.resolve(photo.getKey()), photo.getValue());
             }
-            this.objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporary.resolve(SITE).toFile(), template);
+            this.objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporary.resolve(TemplateArchive.SITE).toFile(), template);
             return temporary;
         } catch (final IOException exception) {
             this.deleteDirectory(temporary);
@@ -197,7 +196,7 @@ public class SiteTemplates {
         if (!this.isOwn(key)) {
             return Optional.empty();
         }
-        final Path site = this.ownDirectory().resolve(key).resolve(SITE);
+        final Path site = this.ownDirectory().resolve(key).resolve(TemplateArchive.SITE);
         if (!Files.isRegularFile(site)) {
             return Optional.empty();
         }

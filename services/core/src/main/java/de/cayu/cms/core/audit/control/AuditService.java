@@ -54,8 +54,7 @@ public class AuditService {
                 .replaceWithVoid();
     }
 
-    /** Newest first, with the names of the people (as they are called now). */
-    /** One page of the log with the names of the people. */
+    /** One page of the log with the names of the people (as they are called now). */
     @WithSession
     public Uni<List<AuditEventDto>> findPage(final AuditQuery query, final int page, final int size) {
         final Uni<List<AuditEvent>> events = this.auditEventRepository.findPage(query, page, size);

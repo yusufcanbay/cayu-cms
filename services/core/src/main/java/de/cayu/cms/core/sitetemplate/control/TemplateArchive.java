@@ -40,6 +40,7 @@ import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.ContactField;
+import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.boundary.PageConstraints;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -60,9 +61,10 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 @ApplicationScoped
 public class TemplateArchive {
 
+    /** The template itself — in a folder of templates and in the ZIP alike. */
     static final String SITE = "site.json";
     /** The ZIP is no template (wrong files, names or content); a file in it, or all of it, is too large. */
-    private static final String BAD_ZIP = "siteTemplate.badZip";
+    public static final String BAD_ZIP = "siteTemplate.badZip";
     private static final String TOO_LARGE = "siteTemplate.tooLarge";
     private static final String ZIP = ".zip";
     /**
@@ -161,13 +163,13 @@ public class TemplateArchive {
         try {
             template = TemplateFormat.current(this.objectMapper.readTree(site));
         } catch (final TemplateFormat.UnknownFormatException exception) {
-            throw ApiErrors.badRequest(exception.isNewer() ? "siteTemplate.newerFormat" : "siteTemplate.badZip");
+            throw ApiErrors.badRequest(exception.isNewer() ? "siteTemplate.newerFormat" : BAD_ZIP);
         } catch (final IOException exception) {
             throw ApiErrors.badRequest(BAD_ZIP);
         }
         final Map<String, byte[]> photos = this.photos(template, files);
         this.checked(template);
-        template.put("imported", Instant.now().toString());
+        template.put(TemplateJson.IMPORTED, Instant.now().toString());
         final String key = this.siteTemplates.save(template, photos);
         Log.infof("site template %s uploaded: %d pages, %d photos", key, template.path(TemplateJson.PAGES).size(), photos.size());
         return key;
@@ -223,7 +225,7 @@ public class TemplateArchive {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
             final MediaProcessor.Prepared prepared = MediaProcessor.prepare(bytes);
-            if (!prepared.mimeType().startsWith("image/")) {
+            if (!MediaKind.IMAGE.matches(prepared.mimeType())) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
             final String name = key + "." + prepared.extension();

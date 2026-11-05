@@ -94,7 +94,7 @@ public class MediaService {
         return Uni.createFrom().item(() -> {
                     final MediaProcessor.Prepared prepared = preparation.get();
                     this.mediaStorage.write(id, prepared);
-                    if ("video/mp4".equals(prepared.mimeType())) {
+                    if (FileKind.MP4.mimeType().equals(prepared.mimeType())) {
                         this.scrubMetadata(id);
                     }
                     return prepared;
@@ -133,7 +133,7 @@ public class MediaService {
             final int emptied = Mp4Metadata.scrub(stored);
             Log.debugf("medium %s: %d metadata boxes emptied", id, emptied);
         } catch (final IOException _) {
-            throw ApiErrors.badRequest("media.unreadable");
+            throw ApiErrors.badRequest(MediaProcessor.UNREADABLE);
         }
     }
 

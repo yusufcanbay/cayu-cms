@@ -1,6 +1,8 @@
 package de.cayu.cms.core.common;
 
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -74,6 +76,17 @@ public final class TextRules {
     private static final int LAST_HEADING = 6;
 
     private TextRules() {
+    }
+
+    /** A date of the calendar as {@code yyyy-mm-dd}: "2026-11-14" ✓, "2026-02-30" ✗, "14.11.2026" ✗. */
+    public static boolean isDate(final String text) {
+        try {
+            LocalDate.parse(text);
+            return true;
+        } catch (final DateTimeParseException _) {
+            // not a date of the calendar: that is the answer
+            return false;
+        }
     }
 
     /**

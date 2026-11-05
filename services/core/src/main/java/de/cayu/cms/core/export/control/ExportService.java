@@ -50,8 +50,8 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 @ApplicationScoped
 public class ExportService {
 
+    /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
     static final int FORMAT_VERSION = 3;
-    /** Names in content.json that pages, forms, templates and media share (the format: see the README below). */
 
     private static final String README = """
             Export aus CaYu CMS

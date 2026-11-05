@@ -47,6 +47,7 @@ import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteModel.PostLink;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -226,10 +227,11 @@ public class SiteModelLoader {
             mediaFiles.put(medium.getId().toString(), new MediaFile(medium.getId().toString(), medium.getFileName(),
                     medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths, medium.hasWebp(), medium.getAltTexts()));
         }
-        final String name = this.text(site, "name");
-        return new SiteModel(sequence, this.siteSettingsService.toDesign(settings.design()).theme(), name != null ? name : FALLBACK_NAME,
+        final String name = this.text(site, SiteJson.NAME);
+        final DesignDto design = this.siteSettingsService.toDesign(settings.design());
+        return new SiteModel(sequence, design.theme(), name != null ? name : FALLBACK_NAME,
                 languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
-                this.siteSettingsService.toDesign(settings.design()),
+                design,
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),

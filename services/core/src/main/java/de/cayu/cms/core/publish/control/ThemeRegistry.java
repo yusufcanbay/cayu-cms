@@ -30,10 +30,10 @@ public class ThemeRegistry {
     public static final String DEFAULT_THEME = "klar";
     private static final String DIRECTORY = "themes/";
 
-    /** id → base theme (null: a theme of its own) */
     @Inject
     ObjectMapper objectMapper;
 
+    /** id → base theme (null: a theme of its own) */
     private final Map<String, String> themes = new LinkedHashMap<>();
 
     /** theme.json: its id (the name of its folder), the theme it builds on (none for klar), the components it has templates for. */

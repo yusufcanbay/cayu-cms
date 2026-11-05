@@ -26,4 +26,10 @@ public record PageDto(
         Instant dateModified,
         Long version
 ) {
+
+    /** Whether the page has everything it needs in this view (nothing missing) — only then it may go online there. */
+    public boolean complete(final String language) {
+        final ViewStateDto view = this.views == null ? null : this.views.get(language);
+        return view != null && view.missing().isEmpty();
+    }
 }

@@ -9,6 +9,7 @@ import java.util.Map;
 
 import io.quarkus.qute.TemplateData;
 
+import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -75,7 +76,7 @@ public record SiteModel(
                             List<Integer> variantWidths, boolean webp, JsonNode altTexts) {
 
         public boolean isImage() {
-            return this.mimeType != null && this.mimeType.startsWith("image/");
+            return MediaKind.IMAGE.matches(this.mimeType);
         }
     }
 
@@ -101,8 +102,8 @@ public record SiteModel(
 
     /**
      * Entry of a menu; {@code pageId} the page it leads to (null for a link — the editor opens that page), {@code icon}
-     * the SVG of its icon (null without), {@code children} its sub entries (main menu, one level), {@code button}: shown as
- * a button. {@code position}: its place in the stored menu (all entries, in order) — the editor moves it by that.
+     * the SVG of its icon (null without), {@code children} its sub entries (main menu, up to three levels), {@code button}:
+     * shown as a button. {@code position}: its place in the stored menu (all entries, in order) — the editor moves it by that.
      */
     @TemplateData
     public record MenuLink(String label, String href, String pageId, String icon, List<MenuLink> children, boolean button,

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -93,7 +92,7 @@ public class ComponentValidator {
             return result;
         }
         if (!values.isObject()) {
-            throw this.invalid(blockId, prefix.isEmpty() ? "data" : prefix);
+            throw this.invalid(blockId, prefix.isEmpty() ? BlockJson.DATA : prefix);
         }
         for (final Map.Entry<String, JsonNode> entry : values.properties()) {
             final String path = prefix + entry.getKey();
@@ -183,7 +182,7 @@ public class ComponentValidator {
             case EMAIL -> this.matching(blockId, path, value, 254, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
             case PHONE -> this.matching(blockId, path, value, 30, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, 5, this::isTime);
-            case DATE -> this.matching(blockId, path, value, 10, this::isDate);
+            case DATE -> this.matching(blockId, path, value, 10, TextRules::isDate);
             case MEDIA, FORM, TARGET -> this.matching(blockId, path, value, 36, TextRules::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
             case POSTS -> this.postIds(blockId, path, value);
@@ -367,16 +366,6 @@ public class ComponentValidator {
             return true;
         } catch (final DateTimeParseException _) {
             // not a time: the value is invalid, the editor is told so
-            return false;
-        }
-    }
-
-    private boolean isDate(final String text) {
-        try {
-            LocalDate.parse(text);
-            return true;
-        } catch (final DateTimeParseException _) {
-            // not a date: the value is invalid, the editor is told so
             return false;
         }
     }

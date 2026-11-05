@@ -173,7 +173,7 @@ public class SiteTemplateAdminResource {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Uni<TemplateDto> upload(@RestForm("file") final FileUpload file) {
         if (file == null) {
-            throw ApiErrors.badRequest("siteTemplate.badZip");
+            throw ApiErrors.badRequest(TemplateArchive.BAD_ZIP);
         }
         final Context context = Vertx.currentContext();
         final Uni<String> read = Uni.createFrom().item(() -> this.templateArchive.read(file.uploadedFile()))

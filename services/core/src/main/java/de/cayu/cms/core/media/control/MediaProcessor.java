@@ -46,7 +46,7 @@ public final class MediaProcessor {
 
     /** The file is bigger than allowed for its kind; the file is no image, video or subtitles CaYu can read. */
     private static final String TOO_LARGE = "media.tooLarge";
-    private static final String UNREADABLE = "media.unreadable";
+    static final String UNREADABLE = "media.unreadable";
     /** Image format for pictures with see-through parts (ending and ImageIO name); the others become JPEG. */
     private static final String PNG = "png";
     public static final long MAX_BYTES = 50L * 1024 * 1024;
@@ -220,15 +220,13 @@ public final class MediaProcessor {
         }
     }
 
-    /**
-     * EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → IFD0 → tag 0x0112.
-     */
     /** JPEG markers (after an FF): APP1 holds the EXIF data, "start of scan" begins the picture itself — no EXIF after it. */
     private static final int APP1 = 0xE1;
     private static final int START_OF_SCAN = 0xDA;
     /** The start of the EXIF data in APP1: "Exif" and two zero bytes. */
     private static final int[] EXIF = {'E', 'x', 'i', 'f', 0, 0};
 
+    /** EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → IFD0 → tag 0x0112. */
     static int exifOrientation(final byte[] jpeg) {
         int position = 2;
         while (position + 4 < jpeg.length && (jpeg[position] & 0xFF) == 0xFF) {

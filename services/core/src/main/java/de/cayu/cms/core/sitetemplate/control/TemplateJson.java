@@ -34,6 +34,10 @@ public final class TemplateJson {
     public static final String PHOTO = "photo";
     /** Name, address, phone and mail of the website it was made from — shown in its preview instead of {@code [[…]]}. */
     public static final String EXAMPLE = "example";
+    /** Whether the template brings texts in easy language ({@code "de-x-easy"}) — then they are applied where the website has it. */
+    public static final String EASY_LANGUAGE = "easyLanguage";
+    /** When a template was uploaded as a ZIP (an own template). */
+    public static final String IMPORTED = "imported";
     /** A built-in page template the page is made from (instead of its own blocks). */
     public static final String TEMPLATE = "template";
 

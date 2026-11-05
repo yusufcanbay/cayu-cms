@@ -7,8 +7,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.text.Normalizer;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -293,8 +291,8 @@ public class FormSubmissionService {
             case FormJson.TYPE_PHONE -> TextRules.PHONE_PATTERN.matcher(value).matches();
             case FormJson.TYPE_NUMBER -> NUMBER.matcher(value).matches();
             case FormJson.TYPE_CHECKBOX -> value.equals(CHECKBOX_ON);
-            case FormJson.TYPE_DATE -> this.isDate(value);
-            case FormJson.TYPE_SELECT -> this.isOption(field, value);
+            case FormJson.TYPE_DATE -> TextRules.isDate(value);
+            case FormJson.TYPE_SELECT -> FormDefinition.isOption(field, value);
             default -> false;
         };
     }
@@ -373,25 +371,6 @@ public class FormSubmissionService {
     private String value(final MultivaluedMap<String, String> params, final String name) {
         final String value = params.getFirst(name);
         return value == null ? "" : Normalizer.normalize(value.replace("\r\n", "\n"), Normalizer.Form.NFC).strip();
-    }
-
-    private boolean isDate(final String value) {
-        try {
-            LocalDate.parse(value);
-            return true;
-        } catch (final DateTimeParseException _) {
-            // not a date: the answer is invalid, the person is told so
-            return false;
-        }
-    }
-
-    private boolean isOption(final JsonNode field, final String value) {
-        for (final JsonNode option : field.path(FormJson.OPTIONS)) {
-            if (option.path(FormJson.VALUE).asText().equals(value)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private String optionLabel(final JsonNode field, final String value, final String language) {

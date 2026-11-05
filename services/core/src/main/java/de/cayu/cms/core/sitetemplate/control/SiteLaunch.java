@@ -23,7 +23,6 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
-import de.cayu.cms.core.content.boundary.ViewStateDto;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
@@ -136,7 +135,7 @@ public class SiteLaunch {
     /** One legal page with its title and whether it is complete; gone: an empty one without id (left out). */
     private Uni<LegalPage> legalPage(final UUID id, final String language) {
         final Uni<PageDto> page = this.pageService.findById(id);
-        return page.map(found -> new LegalPage(id, this.title(found, language), this.complete(found, language)))
+        return page.map(found -> new LegalPage(id, this.title(found, language), found.complete(language)))
                 .onFailure().recoverWithItem(new LegalPage(null, "", false));
     }
 
@@ -144,11 +143,6 @@ public class SiteLaunch {
     private String title(final PageDto page, final String language) {
         final TranslationDto translation = page.translations().get(language);
         return translation == null ? "" : translation.title();
-    }
-
-    private boolean complete(final PageDto page, final String language) {
-        final ViewStateDto view = page.views() == null ? null : page.views().get(language);
-        return view != null && view.missing().isEmpty();
     }
 
     /** One after another; a page that still misses something stays a draft. */
