@@ -140,9 +140,14 @@ class CayuCombobox extends HTMLElement {
         this.dispatchEvent(new CustomEvent('combobox-change', { detail: { value: option.value }, bubbles: true, composed: true }));
     }
 
-    // After a click on an option (mousedown keeps the focus, but be safe)
+    // After a click on an option (mousedown keeps the focus, but be safe). Only if the focus is still away by then: someone who
+    // came straight back (e.g. after Enter in the next field) keeps the list and what they typed
     _onBlur() {
-        setTimeout(() => this._hide(), 150);
+        setTimeout(() => {
+            if (!this.contains(document.activeElement)) {
+                this._hide();
+            }
+        }, 150);
     }
 
     _toggle() {

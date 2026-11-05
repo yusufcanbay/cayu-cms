@@ -106,6 +106,24 @@ describe('CayuCombobox', () => {
         expect(combobox.value).toBe('w1');
     });
 
+    it('comingBackQuicklyKeepsTheListAndTheTypedText', async () => {
+        vi.useFakeTimers();
+        user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const other = document.createElement('input');
+        document.body.appendChild(other);
+        mount('w1');
+
+        // Out of the field and straight back in, faster than the list closes after leaving (e.g. Enter in the next field saved)
+        await user.click(input());
+        await user.click(other);
+        await user.click(input());
+        await user.type(input(), 'Kar', { skipClick: true });
+        vi.advanceTimersByTime(200);
+
+        expect(input().value).toBe('Kar');
+        expect(shown()).toEqual(['Karl Karte']);
+    });
+
     it('insideALabelAPickClosesTheListForGood', async () => {
         const label = document.createElement('label');
         label.textContent = 'Für wen?';
