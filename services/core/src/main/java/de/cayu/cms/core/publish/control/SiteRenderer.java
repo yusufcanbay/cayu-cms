@@ -1170,9 +1170,9 @@ public class SiteRenderer {
                         values.add(condition.get(FormJson.VALUE).asText());
                     }
                     item.putObject(TemplateData.CONDITION)
-                            .put("field", condition.path(FormJson.CONDITION_FIELD).asText())
+                            .put(TemplateData.CONDITION_FIELD, condition.path(FormJson.CONDITION_FIELD).asText())
                             .put(TemplateData.TYPE, condition.path(FormJson.TYPE).asText())
-                            .put("match", String.join(" ", values));
+                            .put(TemplateData.MATCH, String.join(" ", values));
                 } else {
                     item.putNull(TemplateData.CONDITION);
                 }

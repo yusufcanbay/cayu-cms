@@ -517,7 +517,7 @@ public class SiteTemplateExport {
             field.remove(FormJson.LINK_PAGE_ID);
             field.remove(FormJson.LINK_LABEL);
             if (page != null && pageKeys.containsKey(page)) {
-                final ObjectNode link = links.addObject().put("field", field.path(FormJson.ID).asText()).put("page", pageKeys.get(page));
+                final ObjectNode link = links.addObject().put(TemplateJson.FIELD, field.path(FormJson.ID).asText()).put(TemplateJson.PAGE, pageKeys.get(page));
                 if (label.hasNonNull(language)) {
                     link.put(TemplateJson.LABEL, label.get(language).asText());
                 }

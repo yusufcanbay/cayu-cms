@@ -61,7 +61,7 @@ public class TemplateContent {
 
     /** The language the template's texts are written in ({@code {"de": …}}). */
     public String language(final JsonNode template) {
-        return template.path("language").asText(DEFAULT_LANGUAGE);
+        return template.path(TemplateJson.LANGUAGE).asText(DEFAULT_LANGUAGE);
     }
 
     /** The given basics (placeholder name → value) in their {@code [[…]]} — as JSON text, so a name with quotes stays a name. */
@@ -170,7 +170,7 @@ public class TemplateContent {
     public Map<String, String> example(final JsonNode template) {
         final Map<String, String> example = new LinkedHashMap<>();
         for (final String name : ContactField.placeholders()) {
-            final String value = template.path("example").path(name).asText(null);
+            final String value = template.path(TemplateJson.EXAMPLE).path(name).asText(null);
             if (value != null) {
                 example.put(name, value);
             }

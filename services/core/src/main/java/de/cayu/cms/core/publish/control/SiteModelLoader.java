@@ -28,6 +28,7 @@ import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
@@ -148,9 +149,9 @@ public class SiteModelLoader {
                                     }
                                     final Map<String, PageTranslation> translations = new LinkedHashMap<>();
                                     revision.getTranslations().properties().forEach(entry -> translations.put(entry.getKey(),
-                                            new PageTranslation(entry.getValue().path("slug").textValue(),
-                                                    entry.getValue().path("title").asText(),
-                                                    entry.getValue().path("description").textValue())));
+                                            new PageTranslation(entry.getValue().path(PageRevision.SLUG).textValue(),
+                                                    entry.getValue().path(PageRevision.TITLE).asText(),
+                                                    entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
                                     return new Preview(model, this.draftView(revision.getPage(), translations,
                                             revision.getContent(), view, site, home));
                                 })));
@@ -243,7 +244,7 @@ public class SiteModelLoader {
     /** The footer text of each view — the easy-language view falls back to its language. */
     private Map<String, String> footerTexts(final SiteSetting site, final SiteLanguages languages) {
         final Map<String, String> texts = new LinkedHashMap<>();
-        final JsonNode given = site == null ? null : site.getValue().get("footerText");
+        final JsonNode given = site == null ? null : site.getValue().get(SiteJson.FOOTER_TEXT);
         if (given == null) {
             return texts;
         }

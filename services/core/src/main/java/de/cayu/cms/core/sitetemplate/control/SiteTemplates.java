@@ -72,8 +72,8 @@ public class SiteTemplates {
             read.put(TemplateJson.CONTENT_VERSION, ContentSteps.VERSION);
             final JsonNode template = TemplateFormat.current(read);
             this.check(key, template);
-            for (final JsonNode photo : template.path("media")) {
-                this.bytes(key, photo.path("file").asText());
+            for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
+                this.bytes(key, photo.path(TemplateJson.FILE).asText());
             }
             this.builtIn.put(key, template);
         }

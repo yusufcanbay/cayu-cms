@@ -95,6 +95,9 @@ public final class TemplateData {
     public static final String NEEDS_SCRIPT = "needsScript";
     public static final String STEPS = "steps";
     public static final String FIELDS = "fields";
+    /** The condition of a form field in form.html: the earlier field it looks at and the values that show it ({@code condition.field}, {@code condition.match}). */
+    public static final String CONDITION_FIELD = "field";
+    public static final String MATCH = "match";
     public static final String REQUIRED = "required";
     public static final String HINT = "hint";
     public static final String LINK = "link";

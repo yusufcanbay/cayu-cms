@@ -52,9 +52,6 @@ public class ExportService {
 
     static final int FORMAT_VERSION = 3;
     /** Names in content.json that pages, forms, templates and media share (the format: see the README below). */
-    private static final String ID = "id";
-    private static final String NAME = "name";
-    private static final String CONTENT = "content";
 
     private static final String README = """
             Export aus CaYu CMS
@@ -156,64 +153,64 @@ public class ExportService {
 
     private ObjectNode content(final Data data) {
         final ObjectNode root = this.objectMapper.createObjectNode();
-        root.put("format", "cayu-export");
-        root.put("version", FORMAT_VERSION);
-        root.put("contentVersion", ContentSteps.VERSION);
-        root.put("exportedAt", Instant.now().toString());
-        final ObjectNode settings = root.putObject("settings");
+        root.put(ExportJson.FORMAT, ExportJson.FORMAT_NAME);
+        root.put(ExportJson.VERSION, FORMAT_VERSION);
+        root.put(ExportJson.CONTENT_VERSION, ContentSteps.VERSION);
+        root.put(ExportJson.EXPORTED_AT, Instant.now().toString());
+        final ObjectNode settings = root.putObject(ExportJson.SETTINGS);
         // the mail server stays out: its access belongs to this installation, not to the content
         data.settings().stream()
                 .filter(setting -> !MailSettingsService.KEY.equals(setting.getKey()))
                 .forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
-        final ArrayNode pages = root.putArray("pages");
+        final ArrayNode pages = root.putArray(ExportJson.PAGES);
         for (final Page page : data.pages()) {
             final ObjectNode node = pages.addObject();
-            node.put(ID, page.getId().toString());
-            node.put("type", page.getType().name());
-            node.put("status", page.getStatus().name());
-            node.put("postDate", page.getPostDate() == null ? null : page.getPostDate().toString());
-            node.put("publishedAt", page.getPublishedAt() == null ? null : page.getPublishedAt().toString());
-            final ObjectNode translations = node.putObject("translations");
+            node.put(ExportJson.ID, page.getId().toString());
+            node.put(ExportJson.TYPE, page.getType().name());
+            node.put(ExportJson.STATUS, page.getStatus().name());
+            node.put(ExportJson.POST_DATE, page.getPostDate() == null ? null : page.getPostDate().toString());
+            node.put(ExportJson.PUBLISHED_AT, page.getPublishedAt() == null ? null : page.getPublishedAt().toString());
+            final ObjectNode translations = node.putObject(ExportJson.TRANSLATIONS);
             page.getTranslations().forEach((view, translation) -> translations.putObject(view)
-                    .put("slug", translation.getSlug())
-                    .put("title", translation.getTitle())
-                    .put("description", translation.getDescription())
-                    .put("publishedTitle", translation.getPublishedTitle())
-                    .put("publishedDescription", translation.getPublishedDescription()));
-            node.set(CONTENT, page.getContent());
-            node.set("publishedContent", page.getPublishedContent());
+                    .put(ExportJson.SLUG, translation.getSlug())
+                    .put(ExportJson.TITLE, translation.getTitle())
+                    .put(ExportJson.DESCRIPTION, translation.getDescription())
+                    .put(ExportJson.PUBLISHED_TITLE, translation.getPublishedTitle())
+                    .put(ExportJson.PUBLISHED_DESCRIPTION, translation.getPublishedDescription()));
+            node.set(ExportJson.CONTENT, page.getContent());
+            node.set(ExportJson.PUBLISHED_CONTENT, page.getPublishedContent());
         }
-        final ArrayNode menus = root.putArray("menuItems");
+        final ArrayNode menus = root.putArray(ExportJson.MENU_ITEMS);
         data.menuItems().forEach(item -> menus.addObject()
-                .put(ID, item.getId().toString())
-                .put("menu", item.getMenu().name())
-                .put("position", item.getPosition())
-                .put("pageId", item.getPage() == null ? null : item.getPage().getId().toString())
-                .put("url", item.getUrl())
-                .put("parentId", item.getParentId() == null ? null : item.getParentId().toString())
-                .put("icon", item.getIcon())
-                .set("labels", item.getLabels()));
-        final ArrayNode forms = root.putArray("forms");
+                .put(ExportJson.ID, item.getId().toString())
+                .put(ExportJson.MENU, item.getMenu().name())
+                .put(ExportJson.POSITION, item.getPosition())
+                .put(ExportJson.PAGE_ID, item.getPage() == null ? null : item.getPage().getId().toString())
+                .put(ExportJson.URL, item.getUrl())
+                .put(ExportJson.PARENT_ID, item.getParentId() == null ? null : item.getParentId().toString())
+                .put(ExportJson.ICON, item.getIcon())
+                .set(ExportJson.LABELS, item.getLabels()));
+        final ArrayNode forms = root.putArray(ExportJson.FORMS);
         data.forms().forEach(form -> forms.addObject()
-                .put(ID, form.getId().toString())
-                .put(NAME, form.getName())
-                .put("recipientEmail", form.getRecipientEmail())
+                .put(ExportJson.ID, form.getId().toString())
+                .put(ExportJson.NAME, form.getName())
+                .put(ExportJson.RECIPIENT_EMAIL, form.getRecipientEmail())
                 // where the answers go — without the key of the signature, which belongs to this installation
-                .put("webhookUrl", form.getWebhookUrl())
-                .set("definition", form.getDefinition()));
-        final ArrayNode templates = root.putArray("pageTemplates");
+                .put(ExportJson.WEBHOOK_URL, form.getWebhookUrl())
+                .set(ExportJson.DEFINITION, form.getDefinition()));
+        final ArrayNode templates = root.putArray(ExportJson.PAGE_TEMPLATES);
         data.templates().forEach(template -> templates.addObject()
-                .put(ID, template.getId().toString())
-                .put(NAME, template.getName())
-                .set(CONTENT, template.getContent()));
-        final ArrayNode media = root.putArray("media");
+                .put(ExportJson.ID, template.getId().toString())
+                .put(ExportJson.NAME, template.getName())
+                .set(ExportJson.CONTENT, template.getContent()));
+        final ArrayNode media = root.putArray(ExportJson.MEDIA);
         data.media().forEach(medium -> media.addObject()
-                .put(ID, medium.getId().toString())
-                .put("file", this.fileOf(medium))
-                .put("mimeType", medium.getMimeType())
-                .put("width", medium.getWidth())
-                .put("height", medium.getHeight())
-                .set("altTexts", medium.getAltTexts()));
+                .put(ExportJson.ID, medium.getId().toString())
+                .put(ExportJson.FILE, this.fileOf(medium))
+                .put(ExportJson.MIME_TYPE, medium.getMimeType())
+                .put(ExportJson.WIDTH, medium.getWidth())
+                .put(ExportJson.HEIGHT, medium.getHeight())
+                .set(ExportJson.ALT_TEXTS, medium.getAltTexts()));
         return root;
     }
 
