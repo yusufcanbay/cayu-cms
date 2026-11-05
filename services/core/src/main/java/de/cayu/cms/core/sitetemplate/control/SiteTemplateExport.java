@@ -55,7 +55,6 @@ import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SitePaths;
-import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
@@ -150,15 +149,12 @@ public class SiteTemplateExport {
     /** The website as it is now — in its own session, closed before the files are written. */
     @WithSession
     Uni<Website> load() {
-        return this.siteSettingsService.getSite()
-                .flatMap(site -> this.siteSettingsService.getDesign()
-                .flatMap(design -> this.siteSettingsService.getHomePage()
-                .flatMap(home -> this.pageRepository.findAllOldestFirst()
-                .flatMap(pages -> this.menuService.find(Menu.MAIN)
-                .flatMap(main -> this.menuService.find(Menu.FOOTER)
-                .flatMap(footer -> this.formService.findAll()
-                .flatMap(forms -> this.mediaService.findAll()
-                .map(media -> new Website(site, design, home, pages, main, footer, forms, media)))))))));
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(), this.siteSettingsService.getHomePage(),
+                        this.pageRepository.findAllOldestFirst(), this.menuService.find(Menu.MAIN), this.menuService.find(Menu.FOOTER),
+                        this.formService.findAll(), this.mediaService.findAll())
+                .usingConcurrencyOf(1)
+                .with(Website::new);
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -184,7 +180,7 @@ public class SiteTemplateExport {
         if (pages.isEmpty()) {
             throw ApiErrors.conflict("siteTemplate.nothingToSave");
         }
-        final SitePaths paths = new SitePaths(language, view -> SiteTexts.messages(view).easyLanguagePath());
+        final SitePaths paths = SitePaths.of(language);
         final UUID home = website.home().pageId();
         final Map<UUID, String> pageKeys = new LinkedHashMap<>();
         final Map<String, String> pageAddresses = new LinkedHashMap<>();

@@ -51,7 +51,6 @@ import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SitePaths;
-import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -187,7 +186,7 @@ public class StatementService {
         final Uni<UUID> formId = this.feedbackForm(before.formId(), given.email());
         return formId.flatMap(form -> this.signLanguageService.pageId().flatMap(sign -> this.existingPage(before.pageId()).flatMap(page -> {
             final String slug = page == null ? this.texts.text("slug") : page.translations().get(GERMAN).slug();
-            final SitePaths paths = new SitePaths(site.defaultLanguage(), view -> SiteTexts.messages(view).easyLanguagePath());
+            final SitePaths paths = SitePaths.of(site.defaultLanguage());
             final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
             final Content content = new Content(given, barriers, created, today, form, easy, easyPath, sign);
             final ObjectNode made = this.content(content);

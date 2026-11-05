@@ -114,13 +114,11 @@ public class ExportService {
     /** Everything to export — in one session, closed before the file is written on a worker thread. */
     @WithSession
     Uni<Data> load() {
-        return this.pageRepository.findAllSorted(null)
-                .flatMap(pages -> this.menuItemRepository.listWithPages()
-                        .flatMap(menuItems -> this.formRepository.listAll()
-                                .flatMap(forms -> this.siteSettingRepository.listAll()
-                                        .flatMap(settings -> this.pageTemplateRepository.listAll()
-                                                .flatMap(templates -> this.mediaRepository.listAll()
-                                                        .map(media -> new Data(pages, menuItems, forms, settings, templates, media)))))));
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.pageRepository.findAllSorted(null), this.menuItemRepository.listWithPages(), this.formRepository.listAll(),
+                        this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(), this.mediaRepository.listAll())
+                .usingConcurrencyOf(1)
+                .with(Data::new);
     }
 
     private Path write(final Data data) {

@@ -19,7 +19,6 @@ import io.vertx.core.http.HttpServerRequest;
 import de.cayu.cms.core.form.control.FormSubmissionService;
 import de.cayu.cms.core.form.control.FormSubmissionService.Outcome;
 import de.cayu.cms.core.publish.control.SitePaths;
-import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -63,7 +62,7 @@ public class PublicFormResource {
     }
 
     private Response redirect(final UUID id, final String view, final SiteLanguages languages, final Outcome outcome) {
-        final SitePaths paths = new SitePaths(languages.defaultLanguage(), language -> SiteTexts.messages(language).easyLanguagePath());
+        final SitePaths paths = SitePaths.of(languages.defaultLanguage());
         // mailed instead of sent to the webhook: arrived all the same
         final boolean thanks = outcome == Outcome.SENT || outcome == Outcome.SENT_BY_MAIL || outcome == Outcome.SPAM;
         // relative on purpose: an absolute URL built behind the proxy could lose host or port

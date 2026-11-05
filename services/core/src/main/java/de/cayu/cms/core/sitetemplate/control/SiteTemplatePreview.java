@@ -44,7 +44,6 @@ import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteModel.PostLink;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteRenderer;
-import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.publish.control.TextSummary;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.template.control.PageTemplateService;
@@ -123,7 +122,7 @@ public class SiteTemplatePreview {
         final Map<String, String> example = this.templateContent.example(found);
         final JsonNode template = this.templateContent.filledIn(found, example);
         final String language = this.templateContent.language(template);
-        final SitePaths paths = new SitePaths(language, view -> SiteTexts.messages(view).easyLanguagePath());
+        final SitePaths paths = SitePaths.of(language);
         // photos and forms keep their key in the template as their id
         final Map<String, String> ids = new HashMap<>();
         template.path(TemplateJson.MEDIA).forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), photo.path(TemplateJson.KEY).asText()));

@@ -98,23 +98,21 @@ public class SiteModelLoader {
      */
     @WithSession
     Uni<SiteModel> load(final long sequence, final boolean drafts) {
-        return this.loadSettings()
-                .flatMap(settings -> this.pageRepository.findWithTranslations(drafts)
-                        .flatMap(pages -> this.menuItemRepository.findByMenu(Menu.MAIN)
-                                .flatMap(main -> this.menuItemRepository.findByMenu(Menu.FOOTER)
-                                        .flatMap(footer -> this.mediaRepository.listAll()
-                                                .flatMap(media -> this.formRepository.listAll()
-                                                        .map(forms -> this.toModel(sequence, settings, pages, main, footer,
-                                                                media, forms, drafts)))))));
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.loadSettings(), this.pageRepository.findWithTranslations(drafts),
+                        this.menuItemRepository.findByMenu(Menu.MAIN), this.menuItemRepository.findByMenu(Menu.FOOTER),
+                        this.mediaRepository.listAll(), this.formRepository.listAll())
+                .usingConcurrencyOf(1)
+                .with((settings, pages, main, footer, media, forms) -> this.toModel(sequence, settings, pages, main, footer, media, forms, drafts));
     }
 
     private Uni<Settings> loadSettings() {
-        return this.siteSettingsService.find(SiteSettingsService.SITE)
-                .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.DESIGN)
-                        .flatMap(design -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
-                                .flatMap(home -> this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE)
-                                        .flatMap(sign -> this.siteSettingsService.find(CountryService.KEY)
-                                                .map(country -> new Settings(site, design, home, sign, country))))));
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.siteSettingsService.find(SiteSettingsService.SITE), this.siteSettingsService.find(SiteSettingsService.DESIGN),
+                        this.siteSettingsService.find(SiteSettingsService.HOME_PAGE), this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE),
+                        this.siteSettingsService.find(CountryService.KEY))
+                .usingConcurrencyOf(1)
+                .with(Settings::new);
     }
 
     /** Site model (published state for menus etc.) plus one page's draft in one view, for the editor preview. */
@@ -127,11 +125,12 @@ public class SiteModelLoader {
 
     @WithSession
     Uni<Preview> draftPreview(final SiteModel model, final UUID pageId, final String view) {
-        return this.pageRepository.findById(pageId)
-                .flatMap(page -> this.siteSettingsService.find(SiteSettingsService.SITE)
-                        .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
-                                .map(home -> page == null ? null : new Preview(model,
-                                        this.draftView(page, page.getTranslations(), page.getContent(), view, site, home)))));
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.pageRepository.findById(pageId), this.siteSettingsService.find(SiteSettingsService.SITE),
+                        this.siteSettingsService.find(SiteSettingsService.HOME_PAGE))
+                .usingConcurrencyOf(1)
+                .with((page, site, home) -> page == null ? null
+                        : new Preview(model, this.draftView(page, page.getTranslations(), page.getContent(), view, site, home)));
     }
 
     /** Like {@link #loadPreview}, but with the texts and structure of an earlier revision; null if it has no such view. */
@@ -141,29 +140,32 @@ public class SiteModelLoader {
 
     @WithSession
     Uni<Preview> revisionPreview(final SiteModel model, final UUID pageId, final UUID revisionId, final String view) {
-        return this.pageRevisionRepository.findOfPage(pageId, revisionId)
-                .flatMap(revision -> this.siteSettingsService.find(SiteSettingsService.SITE)
-                        .flatMap(site -> this.siteSettingsService.find(SiteSettingsService.HOME_PAGE)
-                                .map(home -> {
-                                    if (revision == null || !revision.getTranslations().has(view)) {
-                                        return null;
-                                    }
-                                    final Map<String, PageTranslation> translations = new LinkedHashMap<>();
-                                    revision.getTranslations().properties().forEach(entry -> translations.put(entry.getKey(),
-                                            new PageTranslation(entry.getValue().path(PageRevision.SLUG).textValue(),
-                                                    entry.getValue().path(PageRevision.TITLE).asText(),
-                                                    entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
-                                    return new Preview(model, this.draftView(revision.getPage(), translations,
-                                            revision.getContent(), view, site, home));
-                                })));
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.pageRevisionRepository.findOfPage(pageId, revisionId), this.siteSettingsService.find(SiteSettingsService.SITE),
+                        this.siteSettingsService.find(SiteSettingsService.HOME_PAGE))
+                .usingConcurrencyOf(1)
+                .with((revision, site, home) -> this.revisionPreview(model, revision, view, site, home));
+    }
+
+    /** The preview with the texts and blocks of a revision; null without one or without that view in it. */
+    private Preview revisionPreview(final SiteModel model, final PageRevision revision, final String view, final SiteSetting site,
+                                    final SiteSetting home) {
+        if (revision == null || !revision.getTranslations().has(view)) {
+            return null;
+        }
+        final Map<String, PageTranslation> translations = new LinkedHashMap<>();
+        revision.getTranslations().properties().forEach(entry -> translations.put(entry.getKey(),
+                new PageTranslation(entry.getValue().path(PageRevision.SLUG).textValue(),
+                        entry.getValue().path(PageRevision.TITLE).asText(),
+                        entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
+        return new Preview(model, this.draftView(revision.getPage(), translations, revision.getContent(), view, site, home));
     }
 
     /** The draft of a page in one view: draft texts and structure, blocks filtered by "show". */
     private PageView draftView(final Page page, final Map<String, PageTranslation> translations, final JsonNode content,
                                final String view, final SiteSetting site, final SiteSetting home) {
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
-        final SitePaths paths = new SitePaths(languages.defaultLanguage(),
-                language -> SiteTexts.messages(language).easyLanguagePath());
+        final SitePaths paths = SitePaths.of(languages.defaultLanguage());
         final PageTranslation translation = translations.get(view);
         final PageTranslation base = translations.get(Languages.base(view));
         final boolean isHome = page.getId().toString().equals(this.text(home, SiteJson.PAGE_ID));
@@ -182,8 +184,7 @@ public class SiteModelLoader {
         final SiteSetting site = settings.site();
         final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
-        final SitePaths paths = new SitePaths(languages.defaultLanguage(),
-                language -> SiteTexts.messages(language).easyLanguagePath());
+        final SitePaths paths = SitePaths.of(languages.defaultLanguage());
         final String homePageId = this.text(home, SiteJson.PAGE_ID);
 
         // page id → view → path, only for views the page is published in

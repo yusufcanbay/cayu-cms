@@ -44,10 +44,15 @@ public final class SitePaths {
     private final String defaultLanguage;
     private final UnaryOperator<String> easySegment;
 
+    /** The addresses of a website with this main language; the easy-language segment of each language from its website texts. */
+    public static SitePaths of(final String defaultLanguage) {
+        return new SitePaths(defaultLanguage, language -> SiteTexts.messages(language).easyLanguagePath());
+    }
+
     /**
      * @param easySegment language → URL segment of its easy-language variant, e.g. {@code de → leichte-sprache}
      */
-    public SitePaths(final String defaultLanguage, final UnaryOperator<String> easySegment) {
+    private SitePaths(final String defaultLanguage, final UnaryOperator<String> easySegment) {
         this.defaultLanguage = defaultLanguage;
         this.easySegment = easySegment;
     }

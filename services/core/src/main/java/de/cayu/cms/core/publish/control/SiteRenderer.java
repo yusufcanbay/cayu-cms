@@ -840,7 +840,7 @@ public class SiteRenderer {
     }
 
     private SitePaths paths(final SiteModel model) {
-        return new SitePaths(model.defaultLanguage(), language -> SiteTexts.messages(language).easyLanguagePath());
+        return SitePaths.of(model.defaultLanguage());
     }
 
     /**
