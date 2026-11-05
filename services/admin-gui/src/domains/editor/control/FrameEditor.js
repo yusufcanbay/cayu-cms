@@ -3,7 +3,11 @@ import { icon } from '../../../shared/icons.js';
 import { attachResize } from './ResizeHandle.js';
 import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
 import { attachMenuDrag } from './MenuDrag.js';
+import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
+
+/** Class of <body> when the menu is at the side (design-choices.json, set by core): then its entries are dragged up and down. */
+const SIDE_NAV = `${DESIGN_CHOICES.nav.class}side`;
 
 /** Components whose entries stand side by side: their arrows point left and right. */
 const SIDE_BY_SIDE = new Set(['cards', 'team', 'gallery']);
@@ -249,7 +253,7 @@ export class FrameEditor {
     _prepareMenuMove(doc) {
         const rows = [
             // the menu at the side stands one below the other
-            { selector: '[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry]', vertical: doc.body.classList.contains('cayu-nav-side') },
+            { selector: '[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry]', vertical: doc.body.classList.contains(SIDE_NAV) },
             { selector: '[data-cayu-menu="MAIN"] .cayu-subnav__list > [data-cayu-menu-entry]', vertical: false },
         ];
         for (const { selector, vertical } of rows) {
@@ -267,7 +271,7 @@ export class FrameEditor {
 
     /** Whether the main menu stands at the side, one entry below the other (else in a row: moved left and right). */
     isMenuAtTheSide() {
-        return this.doc?.body.classList.contains('cayu-nav-side') === true;
+        return this.doc?.body.classList.contains(SIDE_NAV) === true;
     }
 
     /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */

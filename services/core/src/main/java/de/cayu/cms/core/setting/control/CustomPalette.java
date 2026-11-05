@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.Scheme;
 
 /**
@@ -164,7 +165,7 @@ public final class CustomPalette {
         for (final String background : CHECK.backgrounds()) {
             final JsonNode surfaces = checked.get(key + "-" + background);
             if (surfaces != null) {
-                appendBlock(css, ".cayu-surface-" + background, surfaces, CHECK.surfaceRoles(), indent);
+                appendBlock(css, "." + Background.CLASS_PREFIX + background, surfaces, CHECK.surfaceRoles(), indent);
             }
         }
     }

@@ -4,19 +4,21 @@ import { get } from '../../../App.js';
 import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
+import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
 import { SITE_COLORS, markColor, paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 import { pageOfLink } from '../control/PreviewLinks.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { keepInPreview } from '../../../shared/utils/previewFrame.js';
 
-const NAVS = ['top', 'centered', 'side', 'hamburger'];
-const SCHEMES = ['calm', 'vivid', 'brand'];
-const BACKGROUNDS = ['tinted', 'white', 'colored'];
-const CORNERS = ['rounded', 'soft', 'square'];
-const PORTRAITS = ['theme', 'round', 'rounded', 'square'];
-const FOOTERS = ['simple', 'columns'];
-const FONTS = ['roboto', 'atkinson', 'inter', 'nunito', 'barlow', 'source', 'elegant', 'system'];
+// the choices of the design, shared with core (checked there by DesignChoicesTest); the first is the default
+const NAVS = DESIGN_CHOICES.nav.values;
+const SCHEMES = DESIGN_CHOICES.scheme.values;
+const BACKGROUNDS = DESIGN_CHOICES.background.values;
+const CORNERS = DESIGN_CHOICES.corners.values;
+const PORTRAITS = DESIGN_CHOICES.portraits.values;
+const FOOTERS = DESIGN_CHOICES.footer.values;
+const FONTS = DESIGN_CHOICES.font.values;
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
 const CUSTOM_START = '#6750a4';
 
@@ -129,7 +131,7 @@ class DesignPage extends BaseElement {
     afterViewUpdate() {
         const { design } = this.state;
         const shown = this.querySelector('.cayu-swatch__shown');
-        const variant = design?.scheme ?? 'calm';
+        const variant = design?.scheme ?? SCHEMES[0];
         const current = design?.customPalettes?.[variant];
         if (shown && current) {
             shown.style.setProperty('--cayu-swatch-color', markColor(variant, current));
@@ -249,7 +251,7 @@ class DesignPage extends BaseElement {
                                 <label class="cayu-swatch ${color === design.color ? 'cayu-swatch--selected' : ''}" title="${get(`colors.${color}`)}">
                                     <input class="pf-visually-hidden" type="radio" name="color" .value="${color}" .checked="${color === design.color}"
                                         @change="${() => this._change('color', color)}">
-                                    <span class="cayu-swatch__dot cayu-swatch--${color}-${design.scheme ?? 'calm'}" aria-hidden="true"></span>
+                                    <span class="cayu-swatch__dot cayu-swatch--${color}-${design.scheme ?? SCHEMES[0]}" aria-hidden="true"></span>
                                     <span class="cayu-swatch__name">${get(`colors.${color}`)}</span>
                                 </label>`)}
                             ${this._customSwatch()}
@@ -260,7 +262,7 @@ class DesignPage extends BaseElement {
                         <legend class="pf-section__title">${get('design.scheme')}</legend>
                         <p class="pf-hint">${get('design.schemeHint')}</p>
                         <div class="cayu-choices">
-                            ${this._radios('scheme', SCHEMES, design.scheme ?? 'calm', (scheme) => html`
+                            ${this._radios('scheme', SCHEMES, design.scheme ?? SCHEMES[0], (scheme) => html`
                                 <span class="cayu-scheme-sketch cayu-scheme--${design.color}-${scheme}" aria-hidden="true"
                                     data-scheme="${design.color === 'custom' || design.accentColor ? scheme : ''}">
                                     <span></span><span></span><span></span>
@@ -294,7 +296,7 @@ class DesignPage extends BaseElement {
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.background')}</legend>
                         <div class="cayu-choices">
-                            ${this._radios('background', BACKGROUNDS, design.background ?? 'tinted', (background) => html`
+                            ${this._radios('background', BACKGROUNDS, design.background ?? BACKGROUNDS[0], (background) => html`
                                 <span class="cayu-choice__label">${get(`design.backgrounds.${background}.name`)}</span>
                                 <span class="pf-hint pf-hint--small">${get(`design.backgrounds.${background}.description`)}</span>`)}
                         </div>
@@ -322,7 +324,7 @@ class DesignPage extends BaseElement {
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.footer')}</legend>
                         <div class="cayu-choices">
-                            ${this._radios('footer', FOOTERS, design.footer ?? 'simple', (footer) => html`
+                            ${this._radios('footer', FOOTERS, design.footer ?? FOOTERS[0], (footer) => html`
                                 <span class="cayu-footer-sketch cayu-footer-sketch--${footer}" aria-hidden="true">
                                     <span></span><span></span><span></span>
                                 </span>
@@ -343,7 +345,7 @@ class DesignPage extends BaseElement {
                     <fieldset class="cayu-design__group">
                         <legend class="pf-section__title">${get('design.portraits')}</legend>
                         <div class="cayu-choices">
-                            ${this._radios('portraits', PORTRAITS, design.portraits ?? 'theme', (portraits) => html`
+                            ${this._radios('portraits', PORTRAITS, design.portraits ?? PORTRAITS[0], (portraits) => html`
                                 <span class="cayu-portrait-sketch cayu-portrait-sketch--${portraits}" aria-hidden="true"></span>
                                 <span class="cayu-choice__label">${get(`design.portraitOptions.${portraits}.name`)}</span>
                                 <span class="pf-hint pf-hint--small">${get(`design.portraitOptions.${portraits}.description`)}</span>`)}

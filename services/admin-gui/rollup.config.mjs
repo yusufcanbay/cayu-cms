@@ -1,3 +1,4 @@
+import json from '@rollup/plugin-json';
 import terser from '@rollup/plugin-terser';
 import copy from 'rollup-plugin-copy';
 
@@ -17,6 +18,8 @@ export default {
         include: ['src/**', 'index.html', `${DESIGN}/**`]
     },
     plugins: [
+        // design-system/design-choices.json: the choices of the design, shared with core
+        json(),
         terser(),
         copy({
             targets: [

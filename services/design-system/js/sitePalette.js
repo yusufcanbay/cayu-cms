@@ -1,4 +1,5 @@
 import { argbFromHex, hexFromArgb, Hct, SchemeFidelity, SchemeTonalSpot, SchemeVibrant, MaterialDynamicColors } from './libs/material-color-utilities.js';
+import DESIGN_CHOICES from '../design-choices.json' with { type: 'json' };
 
 /*
  * Website palettes after Material 3 — shared by the palette script (preset colours, at build time) and the admin
@@ -89,7 +90,7 @@ const ACCENT_ROLES = { tertiary: 'primary', onTertiary: 'onPrimary', tertiaryCon
  * the same tones without colour (the page itself pure white), "colored" = more of the colour in every surface. Only
  * the surface roles change; their tones stay, so text keeps its contrast (checked anyway).
  */
-export const BACKGROUNDS = ['tinted', 'white', 'colored'];
+export const BACKGROUNDS = DESIGN_CHOICES.background.values;
 export const SURFACE_ROLES = ['surface', 'surfaceDim', 'surfaceBright', 'surfaceContainerLowest', 'surfaceContainerLow',
     'surfaceContainer', 'surfaceContainerHigh', 'surfaceContainerHighest'];
 const COLORED_CHROMA = 16;

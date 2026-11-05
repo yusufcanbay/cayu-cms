@@ -173,19 +173,11 @@ public class SiteRenderer {
     };
     private static final List<String> DESIGN_SYSTEM_ASSETS = designSystemAssets();
     private static final String SANS_FALLBACK = ", system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif";
+    /** Text font of the pairs "source" and "elegant". */
+    private static final String SOURCE_SANS = "'Source Sans 3'";
     private static final String SERIF_FALLBACK = ", Georgia, 'Times New Roman', serif";
-    /**
-     * Fonts of the design settings (files and faces in design-system): the plain typeface for text, the brand one for
-     * headings where two fonts make a pair. Roboto is the default of tokens.css.
-     */
-    private static final Map<Font, String> FONTS = Map.of(
-            Font.SYSTEM, plain("system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif"),
-            Font.ATKINSON, plain("'Atkinson Hyperlegible Next'" + SANS_FALLBACK),
-            Font.NUNITO, plain("'Nunito'" + SANS_FALLBACK),
-            Font.INTER, plain("'Inter'" + SANS_FALLBACK),
-            Font.SOURCE, plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Source Serif 4'" + SERIF_FALLBACK),
-            Font.ELEGANT, plain("'Source Sans 3'" + SANS_FALLBACK) + brand("'Playfair Display'" + SERIF_FALLBACK),
-            Font.BARLOW, plain("'Barlow'" + SANS_FALLBACK));
+    /** Class of {@code <body>} when the header stays on top while scrolling. */
+    private static final String STICKY_HEADER_CLASS = "cayu-header-sticky";
 
     @Inject
     Engine engine;
@@ -311,11 +303,42 @@ public class SiteRenderer {
             case SQUARE -> css.append(CORNERS_SQUARE);
             case ROUNDED -> { }
         }
-        final String font = FONTS.get(design.font());
-        if (font != null) {
-            css.append(font);
-        }
+        css.append(fontCss(design.font()));
         return css.append("}\n").toString();
+    }
+
+    /**
+     * Fonts of the design settings (files and faces in design-system): the plain typeface for text, the brand one for
+     * headings where two fonts make a pair. Roboto is the default of tokens.css. A switch, so a new font without its CSS does not compile.
+     */
+    private static String fontCss(final Font font) {
+        return switch (font) {
+            case ROBOTO -> "";
+            case ATKINSON -> plain("'Atkinson Hyperlegible Next'" + SANS_FALLBACK);
+            case INTER -> plain("'Inter'" + SANS_FALLBACK);
+            case NUNITO -> plain("'Nunito'" + SANS_FALLBACK);
+            case BARLOW -> plain("'Barlow'" + SANS_FALLBACK);
+            case SOURCE -> plain(SOURCE_SANS + SANS_FALLBACK) + brand("'Source Serif 4'" + SERIF_FALLBACK);
+            case ELEGANT -> plain(SOURCE_SANS + SANS_FALLBACK) + brand("'Playfair Display'" + SERIF_FALLBACK);
+            case SYSTEM -> plain("system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif");
+        };
+    }
+
+    /**
+     * Classes of {@code <body>} from the design: menu, background, shape of portraits (only when chosen), sticky header —
+     * the themes and palettes style them (design-choices.json).
+     */
+    private static String bodyClasses(final DesignDto design) {
+        final List<String> classes = new ArrayList<>(List.of("cayu-body", design.nav().bodyClass(),
+                Objects.requireNonNullElse(design.background(), Background.TINTED).bodyClass()));
+        final Portraits portraits = Objects.requireNonNullElse(design.portraits(), Portraits.THEME);
+        if (portraits != Portraits.THEME) {
+            classes.add(portraits.bodyClass());
+        }
+        if (design.stickyHeader()) {
+            classes.add(STICKY_HEADER_CLASS);
+        }
+        return String.join(" ", classes);
     }
 
     /**
@@ -547,10 +570,7 @@ public class SiteRenderer {
                 .data(TemplateData.SCRIPTS, List.of())
                 .data(TemplateData.SEARCH_HREF, this.hasSearch(this.themeOf(model)) ? this.paths(model).search(view) : null)
                 .data(TemplateData.EDIT, mode.edit())
-                .data(TemplateData.NAV, model.design().nav().key())
-                .data(TemplateData.SURFACE, Objects.requireNonNullElse(model.design().background(), Background.TINTED).key())
-                .data(TemplateData.PORTRAITS, Objects.requireNonNullElse(model.design().portraits(), Portraits.THEME).key())
-                .data(TemplateData.STICKY_HEADER, model.design().stickyHeader())
+                .data(TemplateData.BODY_CLASSES, bodyClasses(model.design()))
                 .data(TemplateData.SHOW_NAME, model.design().showName() || logo == null)
                 .data(TemplateData.LOGO, logo == null ? null : Map.of(
                         TemplateData.SRC, this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),

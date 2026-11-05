@@ -37,10 +37,8 @@ public final class TemplateData {
     public static final String SITE_NAME = "siteName";
     public static final String LOGO = "logo";
     public static final String SHOW_NAME = "showName";
-    public static final String NAV = "nav";
-    public static final String SURFACE = "surface";
-    public static final String PORTRAITS = "portraits";
-    public static final String STICKY_HEADER = "stickyHeader";
+    /** Classes of {@code <body>} from the design ({@code cayu-body cayu-nav-top cayu-surface-tinted …}). */
+    public static final String BODY_CLASSES = "bodyClasses";
     public static final String MAIN_MENU = "mainMenu";
     /** The way to the current page through the main menu (MenuLinks, the page last) — only where the tabs left the main entry. */
     public static final String BREADCRUMBS = "breadcrumbs";

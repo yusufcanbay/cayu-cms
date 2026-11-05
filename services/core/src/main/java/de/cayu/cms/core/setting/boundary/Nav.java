@@ -5,5 +5,13 @@ public enum Nav implements DesignChoice {
     TOP,
     CENTERED,
     SIDE,
-    HAMBURGER
+    HAMBURGER;
+
+    /** Prefix of the class of {@code <body>} on the website — the same in design-choices.json and the CSS ({@code cayu-nav-…}). */
+    public static final String CLASS_PREFIX = "cayu-nav-";
+
+    /** {@code cayu-nav-side}: the theme lays out the header and menu by it. */
+    public String bodyClass() {
+        return CLASS_PREFIX + this.key();
+    }
 }
