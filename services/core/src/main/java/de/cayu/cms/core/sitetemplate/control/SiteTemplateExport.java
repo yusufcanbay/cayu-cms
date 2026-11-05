@@ -39,7 +39,6 @@ import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
-import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
@@ -160,14 +159,13 @@ public class SiteTemplateExport {
     Uni<Website> load() {
         return this.siteSettingsService.getSite()
                 .flatMap(site -> this.siteSettingsService.getDesign()
-                        .flatMap(design -> this.siteSettingsService.getHomePage()
-                                .flatMap(home -> this.pageRepository.findAllOldestFirst()
-                                        .flatMap(pages -> this.menuService.find(Menu.MAIN)
-                                                .flatMap(main -> this.menuService.find(Menu.FOOTER)
-                                                        .flatMap(footer -> this.formService.findAll()
-                                                                .flatMap(forms -> this.mediaService.findAll()
-                                                                        .map(media -> new Website(site, design, home, pages, main,
-                                                                                footer, forms, media)))))))));
+                .flatMap(design -> this.siteSettingsService.getHomePage()
+                .flatMap(home -> this.pageRepository.findAllOldestFirst()
+                .flatMap(pages -> this.menuService.find(Menu.MAIN)
+                .flatMap(main -> this.menuService.find(Menu.FOOTER)
+                .flatMap(footer -> this.formService.findAll()
+                .flatMap(forms -> this.mediaService.findAll()
+                .map(media -> new Website(site, design, home, pages, main, footer, forms, media)))))))));
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -362,49 +360,58 @@ public class SiteTemplateExport {
         }
     }
 
-    /** The value as the template writes it; null to leave it out (a video, a target of a form …). */
+    /**
+     * The value as the template writes it; null to leave it out (a target of a form, posts chosen by hand …). Every kind of field has its case —
+     * a new kind does not compile until it says how it is exported.
+     */
     private JsonNode value(final FieldSchema field, final JsonNode value, final Refs refs) {
-        final FieldKind kind = field.kind();
-        if (kind == FieldKind.LIST && value.isArray()) {
+        return switch (field.kind()) {
+            case LIST -> this.list(field, value, refs);
+            case MEDIA -> this.reference(value, refs.images.keySet(), refs.usedImages, TemplateJson.MEDIA_REF, id -> this.mediaKey(id, refs));
+            case FORM -> this.reference(value, refs.forms.keySet(), refs.usedForms, TemplateJson.FORM_REF, id -> this.formKey(id, refs));
+            // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id
+            case TARGET, POSTS -> null;
+            case URL -> this.pageAddress(value, refs);
+            case RICHTEXT -> this.withAddresses(value, refs);
+            // the same on every website
+            case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, ICON -> value;
+        };
+    }
+
+    /** Each entry of a list with its own fields, as the template writes them. */
+    private JsonNode list(final FieldSchema field, final JsonNode value, final Refs refs) {
+        if (value.isArray()) {
             value.forEach(item -> {
                 if (item.isObject()) {
                     this.fields(field.fields(), (ObjectNode) item, refs);
                 }
             });
-            return value;
-        }
-        if (kind == FieldKind.MEDIA) {
-            final UUID id = TextRules.uuidOrNull(value.asText());
-            if (id == null || !refs.images.containsKey(id)) {
-                return null;
-            }
-            if (!refs.usedImages.contains(id)) {
-                refs.usedImages.add(id);
-            }
-            return this.objectMapper.getNodeFactory().textNode(TemplateJson.MEDIA_REF + this.mediaKey(id, refs));
-        }
-        if (kind == FieldKind.FORM) {
-            final UUID id = TextRules.uuidOrNull(value.asText());
-            if (id == null || !refs.forms.containsKey(id)) {
-                return null;
-            }
-            if (!refs.usedForms.contains(id)) {
-                refs.usedForms.add(id);
-            }
-            return this.objectMapper.getNodeFactory().textNode(TemplateJson.FORM_REF + this.formKey(id, refs));
-        }
-        if (kind == FieldKind.TARGET || kind == FieldKind.POSTS) {
-            // further targets of a form stay with the website (addresses, secrets); posts chosen by hand by their id
-            return null;
-        }
-        if (kind == FieldKind.URL && Urls.isPageLink(value.asText())) {
-            final String address = refs.pageAddresses.get(value.asText());
-            return address == null ? null : this.objectMapper.getNodeFactory().textNode(address);
-        }
-        if (kind == FieldKind.RICHTEXT) {
-            return this.withAddresses(value, refs);
         }
         return value;
+    }
+
+    /**
+     * A photo or a form by its key in the template ({@code $media:m1}, {@code $form:f1}) instead of its id — the id means nothing elsewhere.
+     * One the template does not bring (deleted, not shared) is left out; each comes along once.
+     */
+    private JsonNode reference(final JsonNode value, final Set<UUID> known, final List<UUID> used, final String prefix, final Function<UUID, String> key) {
+        final UUID id = TextRules.uuidOrNull(value.asText());
+        if (id == null || !known.contains(id)) {
+            return null;
+        }
+        if (!used.contains(id)) {
+            used.add(id);
+        }
+        return this.objectMapper.getNodeFactory().textNode(prefix + key.apply(id));
+    }
+
+    /** A link to a page of this website ({@code page:<id>}) as the page's address in the template; other addresses as they are. */
+    private JsonNode pageAddress(final JsonNode value, final Refs refs) {
+        if (!Urls.isPageLink(value.asText())) {
+            return value;
+        }
+        final String address = refs.pageAddresses.get(value.asText());
+        return address == null ? null : this.objectMapper.getNodeFactory().textNode(address);
     }
 
     /**
@@ -412,24 +419,39 @@ public class SiteTemplateExport {
      * of this website mean nothing elsewhere, the addresses come along with the pages.
      */
     private JsonNode withAddresses(final JsonNode node, final Refs refs) {
-        if (node.isTextual() && node.asText().contains(Urls.PAGE_PREFIX)) {
-            String html = node.asText();
-            for (final Map.Entry<String, String> page : refs.pageAddresses.entrySet()) {
-                html = html.replace(page.getKey(), page.getValue());
-            }
-            return this.objectMapper.getNodeFactory().textNode(html);
+        return switch (node.getNodeType()) {
+            case STRING -> this.textWithAddresses(node, refs);
+            case OBJECT -> this.objectWithAddresses(node, refs);
+            case ARRAY -> this.arrayWithAddresses(node, refs);
+            // nothing that can hold a link
+            case BINARY, BOOLEAN, MISSING, NULL, NUMBER, POJO -> node;
+        };
+    }
+
+    /** A text with every {@code page:<id>} replaced by the page's address; one without a link as it is. */
+    private JsonNode textWithAddresses(final JsonNode text, final Refs refs) {
+        if (!text.asText().contains(Urls.PAGE_PREFIX)) {
+            return text;
         }
-        if (node.isObject()) {
-            final ObjectNode copy = this.objectMapper.createObjectNode();
-            node.properties().forEach(entry -> copy.set(entry.getKey(), this.withAddresses(entry.getValue(), refs)));
-            return copy;
+        String html = text.asText();
+        for (final Map.Entry<String, String> page : refs.pageAddresses.entrySet()) {
+            html = html.replace(page.getKey(), page.getValue());
         }
-        if (node.isArray()) {
-            final ArrayNode copy = this.objectMapper.createArrayNode();
-            node.forEach(item -> copy.add(this.withAddresses(item, refs)));
-            return copy;
-        }
-        return node;
+        return this.objectMapper.getNodeFactory().textNode(html);
+    }
+
+    /** A copy of the object, each value with the addresses (a text per view: {@code {"de": "…", "en": "…"}}). */
+    private JsonNode objectWithAddresses(final JsonNode object, final Refs refs) {
+        final ObjectNode copy = this.objectMapper.createObjectNode();
+        object.properties().forEach(entry -> copy.set(entry.getKey(), this.withAddresses(entry.getValue(), refs)));
+        return copy;
+    }
+
+    /** A copy of the list, each item with the addresses. */
+    private JsonNode arrayWithAddresses(final JsonNode array, final Refs refs) {
+        final ArrayNode copy = this.objectMapper.createArrayNode();
+        array.forEach(item -> copy.add(this.withAddresses(item, refs)));
+        return copy;
     }
 
     private String mediaKey(final UUID id, final Refs refs) {
@@ -532,6 +554,7 @@ public class SiteTemplateExport {
                 continue;
             }
             final ObjectNode entry = menu.addObject();
+            // an entry leads to one of two: a page of the website (by its key in the template — the id means nothing elsewhere) or an address
             if (page) {
                 entry.put(TemplateJson.PAGE, pageKeys.get(item.pageId()));
             } else {

@@ -22,10 +22,12 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageDto;
+import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -118,14 +120,30 @@ public class SiteLaunch {
 
     private Uni<Status> status(final JsonNode value) {
         final List<UUID> ids = this.ids(value);
-        return this.siteSettingsService.getSite().flatMap(site -> Multi.createFrom().iterable(ids)
-                .onItem().transformToUniAndConcatenate(id -> this.pageService.findById(id)
-                        .map(page -> new LegalPage(id, page.translations().get(site.defaultLanguage()) == null ? ""
-                                : page.translations().get(site.defaultLanguage()).title(), this.complete(page, site.defaultLanguage())))
-                        .onFailure().recoverWithItem(new LegalPage(null, "", false)))
+        final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
+        return site.flatMap(found -> this.legalPages(ids, found.defaultLanguage()))
+                .map(legal -> new Status(true, legal));
+    }
+
+    /** The legal pages one after another, in the main language; one deleted meanwhile is left out. */
+    private Uni<List<LegalPage>> legalPages(final List<UUID> ids, final String language) {
+        return Multi.createFrom().iterable(ids)
+                .onItem().transformToUniAndConcatenate(id -> this.legalPage(id, language))
                 .collect().asList()
-                .map(found -> found.stream().filter(page -> page.id() != null).toList())
-                .map(legal -> new Status(true, legal)));
+                .map(found -> found.stream().filter(page -> page.id() != null).toList());
+    }
+
+    /** One legal page with its title and whether it is complete; gone: an empty one without id (left out). */
+    private Uni<LegalPage> legalPage(final UUID id, final String language) {
+        final Uni<PageDto> page = this.pageService.findById(id);
+        return page.map(found -> new LegalPage(id, this.title(found, language), this.complete(found, language)))
+                .onFailure().recoverWithItem(new LegalPage(null, "", false));
+    }
+
+    /** The title in the language, empty without a text in it. */
+    private String title(final PageDto page, final String language) {
+        final TranslationDto translation = page.translations().get(language);
+        return translation == null ? "" : translation.title();
     }
 
     private boolean complete(final PageDto page, final String language) {
