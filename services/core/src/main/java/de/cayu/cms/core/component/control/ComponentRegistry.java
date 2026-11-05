@@ -1,7 +1,6 @@
 package de.cayu.cms.core.component.control;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -11,6 +10,7 @@ import java.util.Optional;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
@@ -26,15 +26,17 @@ import de.cayu.cms.core.common.Resources;
 public class ComponentRegistry {
 
     private static final String DIRECTORY = "components/";
+    @Inject
+    ObjectMapper objectMapper;
+
     private final Map<String, ComponentSchema> components = new LinkedHashMap<>();
 
     @PostConstruct
     void load() {
-        final ObjectMapper mapper = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        final List<String> types = Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<>() {
+        final List<String> types = Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<>() {
         });
         for (final String type : types) {
-            final ComponentSchema schema = Resources.readJson(mapper, DIRECTORY + type + ".json", new TypeReference<>() {
+            final ComponentSchema schema = Resources.readStrict(this.objectMapper, DIRECTORY + type + ".json", new TypeReference<>() {
             });
             if (!type.equals(schema.type())) {
                 throw new IllegalStateException("component " + type + ": type in file is " + schema.type());

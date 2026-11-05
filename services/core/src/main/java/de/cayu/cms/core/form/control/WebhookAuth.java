@@ -23,6 +23,7 @@ import de.cayu.cms.core.mail.control.SecretBox;
  */
 public record WebhookAuth(String kind, String headerName, String username, String secret) {
 
+    // its own mapper on purpose: a record, no bean — nothing can be injected; it only writes and reads this record, sealed
     private static final ObjectMapper JSON = new ObjectMapper();
     /** The way to sign in at the target is not complete or not known. */
     private static final String INVALID = "form.authInvalid";

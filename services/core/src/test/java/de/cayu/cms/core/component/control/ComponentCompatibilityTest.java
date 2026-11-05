@@ -86,10 +86,17 @@ class ComponentCompatibilityTest {
     record Snapshot(int version, Map<String, Map<String, FieldShape>> components) {
     }
 
+    /** The components as CaYu loads them — here without Quarkus, so with a mapper of its own. */
+    private static ComponentRegistry registry() {
+        final ComponentRegistry registry = new ComponentRegistry();
+        registry.objectMapper = MAPPER;
+        registry.load();
+        return registry;
+    }
+
     @Test
     void storedContentCanFollowTheComponents() throws IOException {
-        final ComponentRegistry registry = new ComponentRegistry();
-        registry.load();
+        final ComponentRegistry registry = registry();
         final Map<String, Map<String, FieldShape>> current = shapes(registry);
         final Snapshot now = new Snapshot(ContentSteps.VERSION, current);
         if (!Files.exists(SNAPSHOT)) {
@@ -108,8 +115,7 @@ class ComponentCompatibilityTest {
 
     @Test
     void builtInTemplatesFitTheComponents() throws IOException {
-        final ComponentRegistry registry = new ComponentRegistry();
-        registry.load();
+        final ComponentRegistry registry = registry();
         final Map<String, Map<String, FieldShape>> current = shapes(registry);
         final List<String> problems = new ArrayList<>();
         for (final JsonNode id : MAPPER.readTree(RESOURCES.resolve("page-templates").resolve(INDEX).toFile())) {

@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.Startup;
@@ -30,6 +31,9 @@ public class ThemeRegistry {
     private static final String DIRECTORY = "themes/";
 
     /** id → base theme (null: a theme of its own) */
+    @Inject
+    ObjectMapper objectMapper;
+
     private final Map<String, String> themes = new LinkedHashMap<>();
 
     /** theme.json: its id (the name of its folder), the theme it builds on (none for klar), the components it has templates for. */
@@ -38,11 +42,10 @@ public class ThemeRegistry {
 
     @PostConstruct
     void load() {
-        final ObjectMapper mapper = new ObjectMapper();
-        for (final String id : Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
+        for (final String id : Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
         })) {
             // a field the file has that ThemeFile does not know ("bsae") fails here, instead of a theme silently without its base
-            final ThemeFile theme = Resources.readJson(mapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
+            final ThemeFile theme = Resources.readStrict(this.objectMapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
             });
             if (!id.equals(theme.id())) {
                 throw new IllegalStateException("theme " + id + ": theme.json says id " + theme.id());

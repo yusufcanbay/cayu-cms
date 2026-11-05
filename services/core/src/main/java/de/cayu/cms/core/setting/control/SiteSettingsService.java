@@ -225,11 +225,11 @@ public class SiteSettingsService {
     }
 
     /** Keys of all palettes ({@code design-system/css/colors/index.json}, written by the palette script). */
-    public static List<String> paletteKeys() {
+    public List<String> paletteKeys() {
         try (InputStream in = Thread.currentThread().getContextClassLoader()
                 .getResourceAsStream("site-assets/design-system/css/colors/index.json")) {
             return in == null ? List.of(DesignDto.DEFAULT.color())
-                    : List.of(new ObjectMapper().readValue(in, String[].class));
+                    : List.of(this.objectMapper.readValue(in, String[].class));
         } catch (final IOException exception) {
             throw new UncheckedIOException(exception);
         }

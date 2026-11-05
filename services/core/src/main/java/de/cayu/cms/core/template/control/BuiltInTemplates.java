@@ -32,14 +32,16 @@ public class BuiltInTemplates {
     @Inject
     ComponentRegistry componentRegistry;
 
+    @Inject
+    ObjectMapper objectMapper;
+
     private final Map<String, JsonNode> templates = new LinkedHashMap<>();
 
     @PostConstruct
     void load() {
-        final ObjectMapper mapper = new ObjectMapper();
-        for (final String id : Resources.readJson(mapper, DIRECTORY + "index.json", new TypeReference<java.util.List<String>>() {
+        for (final String id : Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<java.util.List<String>>() {
         })) {
-            final JsonNode content = Resources.readJson(mapper, DIRECTORY + id + ".json", new TypeReference<>() {
+            final JsonNode content = Resources.readJson(this.objectMapper, DIRECTORY + id + ".json", new TypeReference<>() {
             });
             for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
                 if (this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).isEmpty()) {

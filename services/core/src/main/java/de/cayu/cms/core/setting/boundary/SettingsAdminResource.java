@@ -79,7 +79,7 @@ public class SettingsAdminResource {
     @Path("/design/colors")
     @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public List<String> getColors() {
-        return SiteSettingsService.paletteKeys();
+        return this.siteSettingsService.paletteKeys();
     }
 
     /** Languages that can be switched on, and those with an easy-language variant. */
