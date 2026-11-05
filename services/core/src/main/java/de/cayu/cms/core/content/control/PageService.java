@@ -392,7 +392,7 @@ public class PageService {
             if (slug == null) {
                 throw ApiErrors.badRequest("page.slugMissing");
             }
-            if (type == PageType.PAGE && SitePaths.RESERVED.contains(slug)) {
+            if (type == PageType.PAGE && SitePaths.reservedForPages().contains(slug)) {
                 throw ApiErrors.badRequest("page.slugReserved");
             }
         }

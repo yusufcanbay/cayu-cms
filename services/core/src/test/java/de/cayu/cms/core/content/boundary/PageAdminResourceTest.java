@@ -147,9 +147,14 @@ class PageAdminResourceTest {
     }
 
     @Test
+    void languagesKeepTheirAddresses() {
+        assertThat(SitePaths.reservedForPages()).contains("en", "pl", "leichte-sprache", "easy-read");
+    }
+
+    @Test
     void reservedSlugIsRejected() {
-        // a section of the website (search) and an address Caddy serves outside it (admin) alike
-        for (final String slug : SitePaths.RESERVED) {
+        // a section of the website (search), an address Caddy serves outside it (admin), a language (en) and its easy-language address (leichte-sprache)
+        for (final String slug : SitePaths.reservedForPages()) {
             this.create(Map.of("de", this.translation(slug, "Reserviert")))
                     .then().statusCode(400).body("code", is("page.slugReserved"));
         }

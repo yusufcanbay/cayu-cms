@@ -114,7 +114,7 @@ public class WordPressImportService {
     /** Addresses already used per kind (pages and posts live in different paths). */
     private static Map<PageType, Set<String>> takenSlugs(final List<Page> pages) {
         final Map<PageType, Set<String>> taken = new HashMap<>();
-        taken.put(PageType.PAGE, new HashSet<>(SitePaths.RESERVED));
+        taken.put(PageType.PAGE, SitePaths.reservedForPages());
         taken.put(PageType.POST, new HashSet<>());
         for (final Page page : pages) {
             for (final PageTranslation translation : page.getTranslations().values()) {

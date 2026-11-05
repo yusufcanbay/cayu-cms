@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -23,6 +24,20 @@ public final class SitePaths {
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */
     public static final Set<String> RESERVED = Set.of(BLOG, SEARCH, FORM, "assets", "media", "admin", "api", "q");
+
+    /**
+     * Everything a page must not be called: {@link #RESERVED}, and where a language lives — its code ({@code /en/}) and the address of its
+     * easy-language variant ({@code /leichte-sprache/}, {@code /en/easy-read/}). For every language CaYu has, not only those switched on: switching
+     * one on later must not hide a page. Read when needed (the texts come from the running application).
+     */
+    public static Set<String> reservedForPages() {
+        final Set<String> reserved = new HashSet<>(RESERVED);
+        for (final String language : Languages.SUPPORTED) {
+            reserved.add(language);
+            reserved.add(SiteTexts.messages(language).easyLanguagePath());
+        }
+        return reserved;
+    }
 
     private final String defaultLanguage;
     private final UnaryOperator<String> easySegment;
