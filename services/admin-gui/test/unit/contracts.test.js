@@ -5,6 +5,7 @@ import * as contracts from '../../src/shared/contracts.js';
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
 import FORMS from '../../../contracts/forms.json' with { type: 'json' };
 import LISTS from '../../../contracts/lists.json' with { type: 'json' };
+import EDITOR from '../../../contracts/editor.json' with { type: 'json' };
 import DESIGN from '../../../design-system/design-choices.json' with { type: 'json' };
 import de from '../../src/lang/de.js';
 import en from '../../src/lang/en.js';
@@ -45,6 +46,7 @@ const TEXTS = [
     ['settings.mail.security.*', LISTS.mailSecurity],
     ['editor.showIn.*', LISTS.blockShow],
     ['account.kinds.*', LISTS.passkeyKinds],
+    ['editor.pageField.*', EDITOR.pageFields],
     ['design.nav.*', DESIGN.nav.values],
     ['design.navHint.*', DESIGN.nav.values],
     ['design.schemes.*.name', DESIGN.scheme.values],
@@ -92,6 +94,54 @@ function formDetails() {
     return [...details].sort();
 }
 
+/** The files that work inside the preview of the website (the iframe of the editor). */
+const FRAME_FILES = ['domains/editor/control/FrameEditor.js', 'domains/editor/control/MenuDrag.js', 'domains/editor/control/ResizeHandle.js',
+    'domains/editor/control/CropHandle.js', 'css/editor-frame.css'];
+
+function sources(dir, ending) {
+    return readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        return statSync(path).isDirectory() ? (name === 'libs' ? [] : sources(path, ending)) : path.endsWith(ending) ? [path] : [];
+    });
+}
+
+/** The marks the admin reads: [data-cayu-menu-entry] and element.dataset.cayuMenuEntry → menu-entry. */
+function usedMarks() {
+    const marks = new Set();
+    for (const file of [...sources(SRC, '.js'), ...sources(SRC, '.css')]) {
+        const source = readFileSync(file, 'utf8');
+        // data-cayu-page-field ✓ → page-field; data-cayu ✗ (nothing after it)
+        for (const [, mark] of source.matchAll(/data-cayu-([a-z][a-z-]*[a-z])/g)) {
+            marks.add(mark);
+        }
+        // dataset.cayuPageField ✓ → page-field; dataset.cayu ✗
+        for (const [, mark] of source.matchAll(/dataset\.cayu([A-Z][A-Za-z]*)/g)) {
+            marks.add(mark.replace(/[A-Z]/g, (letter, index) => (index ? '-' : '') + letter.toLowerCase()));
+        }
+    }
+    return marks;
+}
+
+/** Classes the admin makes itself (classList.add/toggle, className = …, class="…" in its templates) — not the theme's. */
+function adminClasses() {
+    const classes = new Set();
+    for (const file of sources(SRC, '.js')) {
+        const source = readFileSync(file, 'utf8');
+        // classList.add('cayu-edit-entry', 'cayu-x') ✓, classList.toggle('cayu-edit-draft', draft) ✓, classList.remove(…) ✗ (only takes away)
+        for (const [, args] of source.matchAll(/classList\.(?:add|toggle)\(([^)]*)\)/g)) {
+            args.match(/cayu-[a-zA-Z0-9_-]+/g)?.forEach(name => classes.add(name));
+        }
+        // className = 'cayu-menu-label cayu-editable' ✓, class="pf-btn cayu-edit-add" ✓
+        for (const [, list] of source.matchAll(/class(?:Name)?\s*=\s*["'`]([^"'`]*)["'`]/g)) {
+            list.match(/cayu-[a-zA-Z0-9_-]+/g)?.forEach(name => classes.add(name));
+        }
+    }
+    return classes;
+}
+
+/** Classes of <body> from the design (cayu-nav-side …), set by core from design-choices.json. */
+const BODY_CLASSES = Object.values(DESIGN).filter(choice => choice.class).flatMap(choice => choice.values.map(value => choice.class + value));
+
 const text = (lang, key) => key.split('.').reduce((node, part) => node?.[part], lang);
 
 describe('contracts', () => {
@@ -127,6 +177,25 @@ describe('contracts', () => {
         const missing = formDetails().filter(detail => !TECHNICAL_DETAILS.includes(detail))
             .filter(detail => typeof lang.forms.invalidDetail[detail] !== 'string');
         expect(missing).toEqual([]);
+    });
+
+    it('theEditorReadsOnlyTheMarksCoreWrites', () => {
+        const unknown = [...usedMarks()].filter(mark => !EDITOR.marks.includes(mark));
+        expect(unknown).toEqual([]);
+    });
+
+    it('theEditorLooksOnlyForClassesTheThemeHas', () => {
+        const own = adminClasses();
+        const unknown = new Set();
+        for (const file of FRAME_FILES) {
+            // a class in a selector: '.cayu-nav__list > [data-cayu-menu-entry]' ✓ → cayu-nav__list, 'cayu-x' without a dot ✗
+            for (const [, name] of readFileSync(join(SRC, file), 'utf8').matchAll(/\.(cayu-[a-zA-Z0-9_-]*[a-zA-Z0-9])/g)) {
+                if (!own.has(name) && !EDITOR.themeClasses.includes(name) && !BODY_CLASSES.includes(name)) {
+                    unknown.add(`${file}: ${name}`);
+                }
+            }
+        }
+        expect([...unknown]).toEqual([]);
     });
 
     it.each([['de', de], ['en', en]])('everyValueHasItsTextIn %s', (language, lang) => {

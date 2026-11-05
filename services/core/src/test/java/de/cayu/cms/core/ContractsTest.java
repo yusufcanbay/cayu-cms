@@ -10,6 +10,10 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.stream.Stream;
 
 import jakarta.validation.constraints.Pattern;
 
@@ -45,6 +49,15 @@ class ContractsTest {
     private static final Path ENUMS = Path.of("../contracts/enums.json");
     private static final Path FORMS = Path.of("../contracts/forms.json");
     private static final Path LISTS = Path.of("../contracts/lists.json");
+    // java.util.regex.Pattern written out: Pattern is the annotation of jakarta.validation here
+    private static final Path EDITOR = Path.of("../contracts/editor.json");
+    /** The theme every other builds on — the only one with templates. */
+    private static final Path THEME = Path.of("../themes/klar");
+    private static final Path PUBLISH = Path.of("src/main/java/de/cayu/cms/core/publish/control");
+    /** A mark core writes: mark("entry-add", …) ✓ → entry-add, PREFIX + "block" ✓ → block, " data-cayu-crop-src=\"" ✓ → crop-src. */
+    private static final java.util.regex.Pattern WRITTEN_MARK = java.util.regex.Pattern.compile("mark\\(\"([a-z-]+)\"|PREFIX \\+ \"([a-z-]+)\"|data-cayu-([a-z][a-z-]*[a-z])");
+    /** A fixed value in the theme: edit.site('footerText') ✓ → site, footerText; edit.field('text') ✗ (a field of the block). */
+    private static final java.util.regex.Pattern FIXED_MARK = java.util.regex.Pattern.compile("edit\\.(site|pageField)\\('([a-zA-Z]+)'\\)");
     /** The form block of the theme the others build on, and the script of forms with steps or conditions. */
     private static final Path FORM_TEMPLATE = Path.of("../themes/klar/blocks/form.html");
     private static final Path FORM_SCRIPT = Path.of("src/main/resources/site-assets/forms.js");
@@ -112,6 +125,54 @@ class ContractsTest {
         assertThat(this.texts(file.path("blockShow"))).as("blockShow against BlockJson")
                 .containsExactly(BlockJson.SHOW_ALL, BlockJson.SHOW_NORMAL, BlockJson.SHOW_EASY);
         assertThat(this.texts(file.path("siteSections"))).as("siteSections against SitePaths.SECTIONS").containsExactlyInAnyOrderElementsOf(SitePaths.SECTIONS);
+    }
+
+    /**
+     * The editor of the admin works on the preview of the website: core writes exactly the marks it reads, the theme marks exactly the parts of the site
+     * and of the page it knows, and has every class it looks for. A block whose width is dragged shows it in a class ending in --w{…} (ResizeHandle).
+     */
+    @Test
+    void theEditorFindsWhatItNeedsInThePreview() throws IOException {
+        final JsonNode file = this.objectMapper.readTree(EDITOR.toFile());
+        final Set<String> written = new TreeSet<>();
+        for (final String source : List.of("EditMarks.java", "SiteRenderer.java")) {
+            final Matcher marks = WRITTEN_MARK.matcher(Files.readString(PUBLISH.resolve(source)));
+            while (marks.find()) {
+                written.add(marks.group(1) != null ? marks.group(1) : marks.group(2) != null ? marks.group(2) : marks.group(3));
+            }
+        }
+        assertThat(written).as("marks core writes against editor.json").containsExactlyInAnyOrderElementsOf(this.texts(file.path("marks")));
+
+        final List<Path> templates;
+        try (Stream<Path> files = Files.walk(THEME)) {
+            templates = files.filter(path -> path.toString().endsWith(".html")).toList();
+        }
+        final Map<String, Set<String>> fixed = Map.of("site", new TreeSet<>(), "pageField", new TreeSet<>());
+        final StringBuilder all = new StringBuilder();
+        for (final Path template : templates) {
+            final String html = Files.readString(template);
+            all.append(html);
+            final Matcher marks = FIXED_MARK.matcher(html);
+            while (marks.find()) {
+                fixed.get(marks.group(1)).add(marks.group(2));
+            }
+            if (html.contains("edit.resize(")) {
+                assertThat(html).as("%s shows the dragged width in a class", template.getFileName()).contains("--w{");
+            }
+        }
+        assertThat(fixed.get("site")).as("edit.site in the theme against siteParts").containsExactlyInAnyOrderElementsOf(this.texts(file.path("siteParts")));
+        assertThat(fixed.get("pageField")).as("edit.pageField in the theme against pageFields").containsExactlyInAnyOrderElementsOf(this.texts(file.path("pageFields")));
+
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
+            for (final Path source : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+                all.append(Files.readString(source));
+            }
+        }
+        for (final String cssClass : this.texts(file.path("themeClasses"))) {
+            // the class itself, not one that only starts like it: cayu-nav__list ✓ in "cayu-nav__list cayu-x", ✗ in "cayu-nav__list-item"
+            assertThat(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(cssClass) + "(?![a-zA-Z0-9_-])").matcher(all).find())
+                    .as("the theme or core sets %s", cssClass).isTrue();
+        }
     }
 
     /** The regular expression of a field of a record that must be one of a list ({@code @Pattern(regexp = "^(none|token)$")}). */

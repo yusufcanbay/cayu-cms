@@ -5,7 +5,7 @@ import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
 import { attachMenuDrag } from './MenuDrag.js';
 import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
-import { FIELD_KIND, MENU } from '../../../shared/contracts.js';
+import { FIELD_KIND, MENU, SITE_PART } from '../../../shared/contracts.js';
 
 /** Class of <body> when the menu is at the side (design-choices.json, set by core): then its entries are dragged up and down. */
 const SIDE_NAV = `${DESIGN_CHOICES.nav.class}side`;
@@ -165,11 +165,11 @@ export class FrameEditor {
                 }
                 return;
             }
-            if (what === 'footerText') {
+            if (what === SITE_PART.FOOTER_TEXT) {
                 this._prepareFooterText(element);
                 return;
             }
-            if (what === 'name') {
+            if (what === SITE_PART.NAME) {
                 element.setAttribute('contenteditable', 'plaintext-only');
                 element.setAttribute('role', 'textbox');
                 element.setAttribute('aria-label', label('editor.site.name'));
@@ -186,6 +186,7 @@ export class FrameEditor {
                 });
                 return;
             }
+            // SITE_PART.LOGO: the image, or the place for one
             const text = label(element.matches('img') ? 'editor.site.changeLogo' : 'editor.site.addLogo');
             element.title = text;
             element.classList.add('cayu-edit-logo');

@@ -1,6 +1,7 @@
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
 import FORMS from '../../../contracts/forms.json' with { type: 'json' };
 import LISTS from '../../../contracts/lists.json' with { type: 'json' };
+import EDITOR from '../../../contracts/editor.json' with { type: 'json' };
 
 /*
  * Values of core's enums and of forms, from the files both sides share (services/contracts/): compare with MENU.MAIN,
@@ -34,3 +35,8 @@ export const MAIL_SECURITY = named(LISTS.mailSecurity);
 export const BLOCK_SHOW = named(LISTS.blockShow);
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
+
+/** What edit.site('…') marks in the theme: the logo, the name of the website, the text of the footer. */
+export const SITE_PART = named(EDITOR.siteParts);
+/** Texts of the page itself the theme marks with edit.pageField('…'). */
+export const PAGE_FIELD = named(EDITOR.pageFields);
