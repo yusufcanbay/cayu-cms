@@ -1,4 +1,5 @@
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
+import { FIELD_KIND, MEDIA_KIND } from '../../../shared/contracts.js';
 
 /*
  * Pure functions on the page draft (no DOM): reading/writing block fields by path, adding/moving blocks.
@@ -110,7 +111,7 @@ export function uniqueId(blocks) {
 export function newBlock(schema, blocks) {
     const data = {};
     for (const [name, field] of Object.entries(schema.fields ?? {})) {
-        if (field.kind === 'list' && field.required) {
+        if (field.kind === FIELD_KIND.LIST && field.required) {
             data[name] = [{}];
         }
     }
@@ -168,10 +169,10 @@ export function blockNotices(block, schema, view, media = []) {
  */
 function imageWithoutAlt(fields, data, view, media) {
     return Object.entries(fields).some(([name, field]) => {
-        if (field.kind === 'list') {
+        if (field.kind === FIELD_KIND.LIST) {
             return (data[name] ?? []).some(item => imageWithoutAlt(field.fields ?? {}, item ?? {}, view, media));
         }
-        if (field.kind !== 'media' || (field.accept ?? 'image') !== 'image' || !fields.alt || !data[name]) {
+        if (field.kind !== FIELD_KIND.MEDIA || (field.accept ?? MEDIA_KIND.IMAGE) !== MEDIA_KIND.IMAGE || !fields.alt || !data[name]) {
             return false;
         }
         const medium = media.find(candidate => candidate.id === data[name]);

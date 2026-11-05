@@ -1,3 +1,5 @@
+import { PAGE_TYPE } from '../contracts.js';
+
 const EASY_SUFFIX = '-x-easy';
 
 /** Language views of the site in display order, e.g. ["de", "de-x-easy", "en"]. */
@@ -41,7 +43,7 @@ export function publicPath(page, defaultLanguage, homePageId) {
     if (!slug) {
         return null;
     }
-    return page.type === 'POST' ? `/blog/${slug}/` : `/${slug}/`;
+    return page.type === PAGE_TYPE.POST ? `/blog/${slug}/` : `/${slug}/`;
 }
 
 /** Name of a language in that language, e.g. "de" → "Deutsch", "fr" → "Français" (from the browser, no texts needed). */

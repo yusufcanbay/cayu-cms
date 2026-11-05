@@ -10,6 +10,7 @@ import './CountrySettings.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
+import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
  * Website settings: name, languages (default, further ones, easy language) and home page — and, apart from them, the
@@ -32,7 +33,7 @@ class SettingsPage extends BaseElement {
             loading: false,
             supported: languages.supported,
             easySupported: languages.easySupported,
-            pages: pages.filter(page => page.type === 'PAGE'),
+            pages: pages.filter(page => page.type === PAGE_TYPE.PAGE),
             form: {
                 name: site.name,
                 defaultLanguage: site.defaultLanguage,

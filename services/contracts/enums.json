@@ -1,0 +1,14 @@
+{
+  "$comment": "Values of core's enums as the API sends them, shared with the admin (src/shared/contracts.js). core checks its enums against this file (ContractsTest), the admin checks that every name it uses is here and every value has its text (contracts.test.js).",
+  "menu": ["MAIN", "FOOTER"],
+  "pageType": ["PAGE", "POST"],
+  "pageStatus": ["DRAFT", "PUBLISHED"],
+  "role": ["ADMIN", "EDITOR"],
+  "auditAction": ["CREATED", "UPDATED", "PUBLISHED", "UNPUBLISHED", "RESTORED", "DELETED"],
+  "revisionReason": ["CREATED", "SAVED", "PUBLISHED", "RESTORED"],
+  "statementStatus": ["FULL", "PARTIAL", "NONE"],
+  "addressOrder": ["POSTAL_CODE_FIRST", "CITY_FIRST"],
+  "wordKind": ["vagueLinks", "emptyAlts"],
+  "fieldKind": ["text", "multiline", "richtext", "number", "boolean", "choice", "url", "email", "phone", "time", "date", "media", "form", "target", "icon", "list", "posts"],
+  "mediaKind": ["image", "video", "captions", "map"]
+}

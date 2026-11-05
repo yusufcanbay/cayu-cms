@@ -15,6 +15,7 @@ import '../../../shared/components/RichTextField.js';
 import './FormDelivery.js';
 import './FormTargets.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
+import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 const TYPE_ICONS = { note: 'file-text', text: 'cursor-text', textarea: 'align-left', email: 'mail', phone: 'device-mobile',
     date: 'calendar', number: 'number', checkbox: 'checkbox', select: 'list' };
@@ -72,7 +73,7 @@ class FormBuilderPage extends BaseElement {
                 const views = siteViews(site).filter(view => !isEasy(view));
                 // all pages for links in texts; only pages (no posts) for the privacy page and checkbox links
                 this._set({ loading: false, form, site, allPages: pages, homePageId: home.pageId,
-                    pages: pages.filter(page => page.type === 'PAGE'), view: views[0],
+                    pages: pages.filter(page => page.type === PAGE_TYPE.PAGE), view: views[0],
                     activeStepId: form.definition.steps[0].id });
             })
             .catch(() => this._set({ loading: false, error: get('errors.load') }));

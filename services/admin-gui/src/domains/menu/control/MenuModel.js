@@ -1,3 +1,5 @@
+import { MENU } from '../../../shared/contracts.js';
+
 /*
  * The main menu as the server keeps it: a flat list in order, each entry with its level — 0 = main entry, 1 = below the
  * main entry before it, 2 = below the entry of level 1 before it (three levels, see MenuItemDto). An entry and the
@@ -215,8 +217,8 @@ export function forSaving(menu, list) {
         labels: Object.fromEntries(Object.entries(item.labels).filter(([, label]) => label?.trim())),
         pageId: item.pageId || null,
         url: item.pageId ? null : (item.url?.trim() || null),
-        level: menu === 'MAIN' ? levelOf(item) : 0,
+        level: menu === MENU.MAIN ? levelOf(item) : 0,
         icon: item.icon || null,
-        button: menu === 'MAIN' && levelOf(item) === 0 && item.button === true,
+        button: menu === MENU.MAIN && levelOf(item) === 0 && item.button === true,
     }));
 }

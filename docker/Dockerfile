@@ -8,6 +8,7 @@ COPY services/admin-gui/package.json services/admin-gui/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY services/admin-gui/ ./
 COPY services/design-system/ /src/services/design-system/
+COPY services/contracts/ /src/services/contracts/
 RUN npm run build --silent
 
 # 2) core (Quarkus) with the admin-gui, design system and themes

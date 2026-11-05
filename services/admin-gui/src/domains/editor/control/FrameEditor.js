@@ -5,6 +5,7 @@ import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
 import { attachMenuDrag } from './MenuDrag.js';
 import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
+import { FIELD_KIND, MENU } from '../../../shared/contracts.js';
 
 /** Class of <body> when the menu is at the side (design-choices.json, set by core): then its entries are dragged up and down. */
 const SIDE_NAV = `${DESIGN_CHOICES.nav.class}side`;
@@ -240,7 +241,7 @@ export class FrameEditor {
             }
         });
         if (this.options.menu) {
-            doc.querySelectorAll('[data-cayu-menu="MAIN"] :is(.cayu-nav__list, .cayu-nav__mobile-list)')
+            doc.querySelectorAll(`[data-cayu-menu="${MENU.MAIN}"] :is(.cayu-nav__list, .cayu-nav__mobile-list)`)
                 .forEach(list => this._prepareMenuAdd(list));
             this._prepareMenuMove(doc);
         }
@@ -253,8 +254,8 @@ export class FrameEditor {
     _prepareMenuMove(doc) {
         const rows = [
             // the menu at the side stands one below the other
-            { selector: '[data-cayu-menu="MAIN"] .cayu-nav__list > [data-cayu-menu-entry]', vertical: doc.body.classList.contains(SIDE_NAV) },
-            { selector: '[data-cayu-menu="MAIN"] .cayu-subnav__list > [data-cayu-menu-entry]', vertical: false },
+            { selector: `[data-cayu-menu="${MENU.MAIN}"] .cayu-nav__list > [data-cayu-menu-entry]`, vertical: doc.body.classList.contains(SIDE_NAV) },
+            { selector: `[data-cayu-menu="${MENU.MAIN}"] .cayu-subnav__list > [data-cayu-menu-entry]`, vertical: false },
         ];
         for (const { selector, vertical } of rows) {
             const entries = [...doc.querySelectorAll(selector)];
@@ -264,7 +265,7 @@ export class FrameEditor {
             attachMenuDrag(doc, entries, {
                 vertical,
                 label: this.options.label,
-                onMove: (from, before, step) => this.options.onAction('menu-move', 'MAIN', { from, before, step }),
+                onMove: (from, before, step) => this.options.onAction('menu-move', MENU.MAIN, { from, before, step }),
             });
         }
     }
@@ -276,7 +277,7 @@ export class FrameEditor {
 
     /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */
     focusMenuMove(position, step) {
-        const entry = this.doc?.querySelector(`[data-cayu-menu="MAIN"] :is(.cayu-nav__list, .cayu-subnav__list) > [data-cayu-menu-entry="${position}"]`);
+        const entry = this.doc?.querySelector(`[data-cayu-menu="${MENU.MAIN}"] :is(.cayu-nav__list, .cayu-subnav__list) > [data-cayu-menu-entry="${position}"]`);
         const button = entry?.querySelector(`.cayu-edit-menu-item__button[data-step="${step}"]`);
         (button && !button.disabled ? button : entry?.querySelector('.cayu-edit-menu-item__button:not(:disabled)'))?.focus();
     }
@@ -296,7 +297,7 @@ export class FrameEditor {
         button.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
-            this.options.onAction('menu-add', 'MAIN');
+            this.options.onAction('menu-add', MENU.MAIN);
         });
         item.appendChild(button);
         list.appendChild(item);
@@ -641,11 +642,11 @@ export class FrameEditor {
     _prepareField(element, block, schema) {
         const path = element.dataset.cayuField;
         const field = fieldSchema(schema, path);
-        if (field?.kind === 'media') {
+        if (field?.kind === FIELD_KIND.MEDIA) {
             this._prepareMedia(element, block, path, field.accept ?? 'image');
             return;
         }
-        if (field?.kind === 'form') {
+        if (field?.kind === FIELD_KIND.FORM) {
             // placeholder of a form block without form: opens the settings to choose one
             element.setAttribute('role', 'button');
             element.setAttribute('tabindex', '0');
@@ -655,7 +656,7 @@ export class FrameEditor {
             element.addEventListener('click', () => this.options.onAction('settings', block.id));
             return;
         }
-        if (field?.kind === 'icon') {
+        if (field?.kind === FIELD_KIND.ICON) {
             this._prepareIcon(element, block, path);
             return;
         }
@@ -665,11 +666,11 @@ export class FrameEditor {
         const { view, label } = this.options;
         const fieldName = path.split('.').pop();
         const fieldLabel = label(`fields.${fieldName}`);
-        element.setAttribute('contenteditable', field.kind === 'richtext' ? 'true' : 'plaintext-only');
+        element.setAttribute('contenteditable', field.kind === FIELD_KIND.RICHTEXT ? 'true' : 'plaintext-only');
         element.setAttribute('role', 'textbox');
         element.setAttribute('aria-label', fieldLabel);
         element.setAttribute('spellcheck', 'true');
-        if (field.kind !== 'text') {
+        if (field.kind !== FIELD_KIND.TEXT) {
             element.setAttribute('aria-multiline', 'true');
         }
         element.dataset.placeholder = fieldLabel;
@@ -690,7 +691,7 @@ export class FrameEditor {
         // Pasting keeps paragraphs, lists, bold, links (and subheadings where allowed) — no Word formatting, no
         // foreign markup; plain texts get plain text
         element.addEventListener('paste', (event) => {
-            if (field.kind === 'richtext') {
+            if (field.kind === FIELD_KIND.RICHTEXT) {
                 const headingTag = field.headings ? this._subheadingTag(element) : null;
                 pasteRich(this.doc, event, { headingTag });
             } else {
@@ -699,7 +700,7 @@ export class FrameEditor {
         });
         element.addEventListener('input', () => {
             element.classList.remove('cayu-borrowed', 'cayu-missing');
-            const value = field.kind === 'richtext'
+            const value = field.kind === FIELD_KIND.RICHTEXT
                 ? element.innerHTML
                 : singleLine ? element.innerText.replace(/\n/g, ' ').trim() : element.innerText;
             // a phone number or an e-mail address is only saved once it is one — until then the field says so
@@ -711,7 +712,7 @@ export class FrameEditor {
                 this.options.onChange(block.id, path, value);
             }
         });
-        if (field.kind === 'richtext') {
+        if (field.kind === FIELD_KIND.RICHTEXT) {
             element.addEventListener('focus', () => this._showRichToolbar(element, field));
             // a click elsewhere in the same text: the toolbar comes along
             element.addEventListener('pointerup', (event) => setTimeout(() => this._placeRichToolbar(true, event.clientX)));

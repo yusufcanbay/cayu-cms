@@ -4,6 +4,7 @@ import { pageTitle, siteViews } from '../../../shared/utils/views.js';
 import { canHaveSubEntries, canIndent, canMove, childrenOf, indent, indentTarget, levelOf, moveEntry, outdent, parentOf, removeEntry } from '../../menu/control/MenuModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { icon } from '../../../shared/icons.js';
+import { MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 
 /*
  * The menu entry of the open page, edited beside it: labels per language, place in the menu and — for an entry of the
@@ -23,8 +24,8 @@ export function menuEntryPanel(ctx) {
         || pageTitle(pages.find(page => page.id === item.pageId) ?? { translations: {} }, defaultLanguage) || item.url || '…';
     const level = levelOf(entry);
     // an entry whose page is not online: the website leaves it out until the page is published
-    const isDraft = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === 'DRAFT';
-    const isOnline = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === 'PUBLISHED';
+    const isDraft = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === PAGE_STATUS.DRAFT;
+    const isOnline = (item) => !!item.pageId && pages.find(page => page.id === item.pageId)?.status === PAGE_STATUS.PUBLISHED;
     const children = childrenOf(items, index);
     const target = indentTarget(items, index);
     const above = target >= 0 ? name(items[target]) : '';
@@ -52,15 +53,15 @@ export function menuEntryPanel(ctx) {
                     @click="${() => ctx.onChange(list => moveOf(list, entry, -1))}">${ctx.vertical ? '↑' : '←'} ${get(ctx.vertical ? 'editor.menuEntry.up' : 'editor.menuEntry.left')}</button>
                 <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${!canMove(items, index, 1)}"
                     @click="${() => ctx.onChange(list => moveOf(list, entry, 1))}">${ctx.vertical ? '↓' : '→'} ${get(ctx.vertical ? 'editor.menuEntry.down' : 'editor.menuEntry.right')}</button>
-                ${menu === 'MAIN' && level > 0 ? html`
+                ${menu === MENU.MAIN && level > 0 ? html`
                     <button type="button" class="pf-btn pf-btn--outlined pf-btn--small"
                         @click="${() => ctx.onChange(list => outdentOf(list, entry))}">← ${get('editor.menuEntry.outdent')}</button>` : ''}
-                ${menu === 'MAIN' && canIndent(items, index) ? html`
+                ${menu === MENU.MAIN && canIndent(items, index) ? html`
                     <button type="button" class="pf-btn pf-btn--outlined pf-btn--small"
                         @click="${() => ctx.onChange(list => indentOf(list, entry))}">→ ${get('editor.menuEntry.indent', { main: above })}</button>` : ''}
             </div>
         </div>
-        ${menu === 'MAIN' && canHaveSubEntries(items, index) ? html`
+        ${menu === MENU.MAIN && canHaveSubEntries(items, index) ? html`
             <div class="cayu-panel__section">
                 <h3 class="cayu-panel__subtitle">${get('editor.menuEntry.subEntries')}</h3>
                 ${children.length === 0 ? html`<p class="pf-hint">${get('editor.menuEntry.noSubEntries')}</p>` : html`
@@ -90,7 +91,7 @@ export function menuEntryPanel(ctx) {
                     <div class="cayu-menu-entry__add">
                         <select class="pf-input pf-input--select" id="cayu-menu-entry-add" @change="${(event) => { chosenPage = event.target.value; }}">
                             <option value="">—</option>
-                            ${pages.filter(page => page.type === 'PAGE' && !items.some(item => item.pageId === page.id)).map(page => html`
+                            ${pages.filter(page => page.type === PAGE_TYPE.PAGE && !items.some(item => item.pageId === page.id)).map(page => html`
                                 <option value="${page.id}">${pageTitle(page, defaultLanguage)}</option>`)}
                         </select>
                         <button type="button" class="pf-btn pf-btn--outlined pf-btn--small"

@@ -7,8 +7,9 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { devicesDialog } from './DevicesDialog.js';
+import { ROLE } from '../../../shared/contracts.js';
 
-const ROLES = ['ADMIN', 'EDITOR'];
+const ROLES = Object.values(ROLE);
 
 /**
  * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
@@ -119,7 +120,7 @@ class UsersPage extends BaseElement {
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-user-role">${get('users.role')}</label>
                             <select class="pf-input pf-input--select" id="cayu-user-role" name="role">
-                                ${ROLES.map(role => html`<option value="${role}" ?selected="${role === 'EDITOR'}">${get(`users.roles.${role}`)}</option>`)}
+                                ${ROLES.map(role => html`<option value="${role}" ?selected="${role === ROLE.EDITOR}">${get(`users.roles.${role}`)}</option>`)}
                             </select>
                         </div>
                         <button type="submit" class="pf-btn pf-btn--filled">${get('users.createInvite')}</button>

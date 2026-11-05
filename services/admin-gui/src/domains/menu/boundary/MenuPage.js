@@ -7,8 +7,9 @@ import { iconField } from '../../../shared/components/IconDialog.js';
 import { addEntry, canHaveSubEntries, canIndent, canMove, forSaving, indent, indentTarget, levelOf, moveEntry, outdent, parentOf, removeEntry } from '../control/MenuModel.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { MENU, PAGE_STATUS } from '../../../shared/contracts.js';
 
-const MENUS = ['MAIN', 'FOOTER'];
+const MENUS = Object.values(MENU);
 
 /**
  * Main menu and footer: entries point to a page or a link, labels per language, order with ↑ ↓. Entries of the main
@@ -27,7 +28,7 @@ class MenuPage extends BaseElement {
     }
 
     async _load() {
-        const [site, pages, main, footer, icons] = await Promise.all([loadSite(), loadPages(), loadMenu('MAIN'), loadMenu('FOOTER'),
+        const [site, pages, main, footer, icons] = await Promise.all([loadSite(), loadPages(), loadMenu(MENU.MAIN), loadMenu(MENU.FOOTER),
             loadIcons()]);
         this._set({ loading: false, site, pages, menus: { MAIN: main, FOOTER: footer }, dirty: {}, icons });
     }
@@ -78,7 +79,7 @@ class MenuPage extends BaseElement {
 
     /** The entry leads to a page that is not online: the website leaves it out until the page is published. */
     _isDraft(item) {
-        return !!item.pageId && this.state.pages.find(page => page.id === item.pageId)?.status === 'DRAFT';
+        return !!item.pageId && this.state.pages.find(page => page.id === item.pageId)?.status === PAGE_STATUS.DRAFT;
     }
 
     _item(menu, item, index) {
@@ -104,11 +105,11 @@ class MenuPage extends BaseElement {
                     <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, 1)}"
                         aria-label="${get('editor.entryDown', { number })}"
                         @click="${() => this._change(menu, entries => moveEntry(entries, index, 1))}">↓</button>
-                    ${menu === 'MAIN' && level > 0 ? html`
+                    ${menu === MENU.MAIN && level > 0 ? html`
                         <button type="button" class="pf-icon-btn pf-icon-btn--small"
                             aria-label="${get('menu.outdent', { number })}" title="${get('menu.outdent', { number })}"
                             @click="${() => this._change(menu, entries => outdent(entries, index))}">←</button>` : ''}
-                    ${menu === 'MAIN' ? html`
+                    ${menu === MENU.MAIN ? html`
                         <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canIndent(list, index)}"
                             aria-label="${get('menu.indent', { number, main: above })}" title="${get('menu.indent', { number, main: above })}"
                             @click="${() => this._change(menu, entries => indent(entries, index))}">→</button>` : ''}
@@ -159,7 +160,7 @@ class MenuPage extends BaseElement {
                                 @input="${(event) => this._change(menu, () => { item.labels[view] = event.target.value; })}">
                         </div>`)}
                 </div>
-                ${menu === 'MAIN' && level === 0 ? html`
+                ${menu === MENU.MAIN && level === 0 ? html`
                     <label class="pf-checkbox">
                         <input class="pf-checkbox__input" type="checkbox" .checked="${!!item.button}" aria-describedby="${id}-button-hint"
                             @change="${(event) => this._change(menu, () => { item.button = event.target.checked; })}">
@@ -167,7 +168,7 @@ class MenuPage extends BaseElement {
                         <span class="pf-checkbox__label">${get('menu.button')}</span>
                     </label>
                     <span class="pf-hint" id="${id}-button-hint">${get('menu.buttonHint')}</span>` : ''}
-                ${menu === 'MAIN' && canHaveSubEntries(list, index) ? html`
+                ${menu === MENU.MAIN && canHaveSubEntries(list, index) ? html`
                     <button type="button" class="pf-btn pf-btn--text pf-btn--small cayu-menu__add-sub"
                         @click="${() => this._addSub(index)}">+ ${get('menu.addSubTo', { main: this._entryName(item) })}</button>` : ''}
             </li>`;
@@ -176,7 +177,7 @@ class MenuPage extends BaseElement {
     /** A new entry below the entry at index (one level deeper); its page is chosen next. */
     _addSub(index) {
         let added;
-        this._change('MAIN', list => { added = addEntry(list, { labels: {}, pageId: null, url: null }, index); });
+        this._change(MENU.MAIN, list => { added = addEntry(list, { labels: {}, pageId: null, url: null }, index); });
         this.querySelector(`#cayu-menu-MAIN-${added}-target`)?.focus();
     }
 

@@ -32,6 +32,7 @@ import { describeHint, loadPageHints } from '../../accessibility/control/Accessi
 import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
 import { loadAiStatus } from '../../accessibility/control/AiControl.js';
+import { FIELD_KIND, MEDIA_KIND, MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -457,13 +458,13 @@ class EditorPage extends BaseElement {
      */
     async _moveMenuEntry({ from, before, step }) {
         try {
-            const items = await loadMenu('MAIN');
+            const items = await loadMenu(MENU.MAIN);
             const at = moveBranchBefore(items, from, before);
             if (at < 0) {
                 return;
             }
-            await saveMenu('MAIN', forSaving('MAIN', items));
-            if (this.state.menuEdit?.menu === 'MAIN') {
+            await saveMenu(MENU.MAIN, forSaving(MENU.MAIN, items));
+            if (this.state.menuEdit?.menu === MENU.MAIN) {
                 const entry = items.find(item => item.pageId === this.pageId);
                 this._set({ menuEdit: { ...this.state.menuEdit, items, entry } });
             }
@@ -500,7 +501,7 @@ class EditorPage extends BaseElement {
      * chosen by hand, and opens in the editor — the back arrow leads here again.
      */
     async _newPost(block) {
-        const created = await newPageDialog({ language: this.state.site.defaultLanguage, type: 'POST' });
+        const created = await newPageDialog({ language: this.state.site.defaultLanguage, type: PAGE_TYPE.POST });
         if (!created) {
             return;
         }
@@ -574,8 +575,8 @@ class EditorPage extends BaseElement {
     /** Opens the chooser for the field's kind of media (image, video, subtitles); a map is made from the address. */
     async _chooseImage(block, path) {
         const schema = this.state.schemas[block.type];
-        const kind = fieldSchema(schema, path)?.accept ?? 'image';
-        if (kind === 'map') {
+        const kind = fieldSchema(schema, path)?.accept ?? MEDIA_KIND.IMAGE;
+        if (kind === MEDIA_KIND.MAP) {
             await this._createMap(block, path);
             return;
         }
@@ -758,8 +759,8 @@ class EditorPage extends BaseElement {
 
     /** Pages that are not online (this one included) — their menu entries are marked in the preview. */
     _draftPages() {
-        const drafts = new Set(this.state.pages.filter(page => page.status === 'DRAFT').map(page => page.id));
-        if (this.state.page.status === 'DRAFT') {
+        const drafts = new Set(this.state.pages.filter(page => page.status === PAGE_STATUS.DRAFT).map(page => page.id));
+        if (this.state.page.status === PAGE_STATUS.DRAFT) {
             drafts.add(this.state.page.id);
         } else {
             drafts.delete(this.state.page.id);
@@ -920,8 +921,8 @@ class EditorPage extends BaseElement {
                 ${menuEntryPanel({
                     menu, items, entry, pages, site, icons: this.state.icons, viewLabel: (languageView) => this._viewLabel(languageView),
                     // the main menu at the side stands one below the other (its entries and their sub entries); else side by side
-                    vertical: menu === 'MAIN' && this.frameEditor?.isMenuAtTheSide() === true,
-                    pageOnline: this.state.page.status === 'PUBLISHED',
+                    vertical: menu === MENU.MAIN && this.frameEditor?.isMenuAtTheSide() === true,
+                    pageOnline: this.state.page.status === PAGE_STATUS.PUBLISHED,
                     onUnpublish: (pageId) => this._unpublishFromMenu(menu, pageId),
                     onChange: (mutate, removed) => this._changeMenu(mutate, removed),
                     onAddSub: (pageId) => this._addSubEntry(pageId),
@@ -1017,7 +1018,7 @@ class EditorPage extends BaseElement {
     /** A new entry of a list: empty — or, when it needs a picture, with the one chosen (null when cancelled). */
     async _newEntry(block, list) {
         const fields = this.state.schemas[block.type].fields[list].fields ?? {};
-        const picture = Object.entries(fields).find(([, field]) => field.kind === 'media' && field.required);
+        const picture = Object.entries(fields).find(([, field]) => field.kind === FIELD_KIND.MEDIA && field.required);
         if (!picture) {
             return {};
         }
@@ -1098,7 +1099,7 @@ class EditorPage extends BaseElement {
                     ${this.state.ai.enabled ? html`
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                             @click="${() => this._checkWithAi()}">${icon('accessible')} ${get('accessibility.ai.check')}</button>` : ''}
-                    ${page.status === 'PUBLISHED' ? html`
+                    ${page.status === PAGE_STATUS.PUBLISHED ? html`
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                             @click="${() => this._unpublish()}">${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}"
@@ -1137,5 +1138,5 @@ customElements.define('cayu-editor-page', EditorPage);
 /** The posts among all pages, newest first (by post date, else last change) — to choose from in latest posts. */
 function postsOf(pages) {
     const date = (post) => post.postDate ?? post.dateModified ?? '';
-    return pages.filter(page => page.type === 'POST').sort((first, second) => date(second).localeCompare(date(first)));
+    return pages.filter(page => page.type === PAGE_TYPE.POST).sort((first, second) => date(second).localeCompare(date(first)));
 }

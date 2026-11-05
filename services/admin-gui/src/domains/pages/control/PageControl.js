@@ -1,6 +1,7 @@
 import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
 import { addEntry } from '../../menu/control/MenuModel.js';
+import { MENU, PAGE_STATUS } from '../../../shared/contracts.js';
 
 export const loadPages     = ()         => get('/api/admin/pages').then(response => response.data);
 /** Something about which pages are online changed — the number of pages not online (Sidebar) is counted again. */
@@ -16,7 +17,7 @@ export const unpublishPage = (id)       => post(`/api/admin/pages/${id}/unpublis
 export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`).then(changed);
 
 /** Pages not (completely) online: drafts and pages with changes not published yet. */
-export const isNotOnline = (page) => page.status === 'DRAFT' || page.unpublishedChanges === true;
+export const isNotOnline = (page) => page.status === PAGE_STATUS.DRAFT || page.unpublishedChanges === true;
 export const loadLinkedFrom = (id)      => get(`/api/admin/pages/${id}/linked-from`).then(response => response.data);
 export const loadSite      = ()         => get('/api/admin/settings/site').then(response => response.data);
 export const loadHomePage  = ()         => get('/api/admin/settings/home-page').then(response => response.data);
@@ -28,9 +29,9 @@ export const saveMenu      = (menu, items) => put(`/api/admin/menus/${menu}`, it
  * the main entry at mainIndex.
  */
 export async function addToMainMenu(pageId, language, label, mainIndex = null) {
-    const items = await loadMenu('MAIN');
+    const items = await loadMenu(MENU.MAIN);
     addEntry(items, { labels: { [language]: label }, pageId, url: null }, mainIndex);
-    return saveMenu('MAIN', items);
+    return saveMenu(MENU.MAIN, items);
 }
 
 export const loadPage       = (id)       => get(`/api/admin/pages/${id}`).then(response => response.data);

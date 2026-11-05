@@ -1,4 +1,5 @@
 import { easyView } from '../../../shared/utils/views.js';
+import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 /*
  * Links in a preview of the website: which page (and language view) a link of the website leads to. Same addresses as
@@ -43,7 +44,7 @@ export function pageOfLink(href, pages, homeId, site) {
         if (segments.length > 2 || (segments.length === 2 && !post)) {
             return null;
         }
-        page = pages.find(candidate => slugOf(candidate) === slug && (candidate.type === 'POST') === post);
+        page = pages.find(candidate => slugOf(candidate) === slug && (candidate.type === PAGE_TYPE.POST) === post);
     }
     if (!page || !(page.translations?.[language])) {
         return null;

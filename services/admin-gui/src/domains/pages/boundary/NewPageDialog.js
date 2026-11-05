@@ -9,6 +9,7 @@ import { addToMainMenu, createPage, deletePageTemplate, loadMenu, loadPageTempla
 import { canHaveSubEntries, levelOf } from '../../menu/control/MenuModel.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { isDialogOpen } from '../../../shared/components/Dialog.js';
+import { MENU, PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
  * "Neue Seite": title, address (suggested from the title until edited), type, template (empty page, built-in or own),
@@ -21,7 +22,7 @@ class NewPageDialog extends BaseElement {
         this.language = 'de';
         this.menuParent = null;
         this.presetType = null;
-        this.state = { type: 'PAGE', title: '', slug: '', slugEdited: false, menu: 'main', mainMenu: [], saving: false, error: null,
+        this.state = { type: PAGE_TYPE.PAGE, title: '', slug: '', slugEdited: false, menu: 'main', mainMenu: [], saving: false, error: null,
             slugError: null, templates: [], template: '' };
     }
 
@@ -55,7 +56,7 @@ class NewPageDialog extends BaseElement {
             return;
         }
         try {
-            this._set({ mainMenu: await loadMenu('MAIN') });
+            this._set({ mainMenu: await loadMenu(MENU.MAIN) });
         } catch {
             // without the menu the page can still be added as an own entry
         }
@@ -110,7 +111,7 @@ class NewPageDialog extends BaseElement {
         try {
             const page = await createPage({ type, translations: { [this.language]: { slug, title: title.trim() } },
                 template: template || null });
-            if (menu !== 'none' && type === 'PAGE') {
+            if (menu !== 'none' && type === PAGE_TYPE.PAGE) {
                 await addToMainMenu(page.id, this.language, title.trim(), menu === 'main' ? null : Number(menu));
             }
             this.dispatchEvent(new CustomEvent('page-created', { bubbles: true, detail: page }));
@@ -126,7 +127,7 @@ class NewPageDialog extends BaseElement {
 
     view() {
         const { type, title, slug, menu, mainMenu, saving, error, slugError, templates, template } = this.state;
-        const prefix = type === 'POST' ? '/blog/' : '/';
+        const prefix = type === PAGE_TYPE.POST ? '/blog/' : '/';
         const chosen = templates.find(candidate => candidate.id === template);
         const own = templates.filter(candidate => !candidate.builtIn);
         const description = !chosen ? get('pages.templates.emptyHint')
@@ -143,8 +144,8 @@ class NewPageDialog extends BaseElement {
                             <label class="pf-field__label" for="cayu-new-type">${get('pages.new.type')}</label>
                             <select class="pf-input pf-input--select" id="cayu-new-type"
                                 @change="${(event) => this._set({ type: event.target.value })}">
-                                <option value="PAGE" ?selected="${type === 'PAGE'}">${get('pages.type.PAGE')}</option>
-                                <option value="POST" ?selected="${type === 'POST'}">${get('pages.type.POST')}</option>
+                                <option value="${PAGE_TYPE.PAGE}" ?selected="${type === PAGE_TYPE.PAGE}">${get(`pages.type.${PAGE_TYPE.PAGE}`)}</option>
+                                <option value="${PAGE_TYPE.POST}" ?selected="${type === PAGE_TYPE.POST}">${get(`pages.type.${PAGE_TYPE.POST}`)}</option>
                             </select>
                         </div>
                         <div class="pf-field">
@@ -180,7 +181,7 @@ class NewPageDialog extends BaseElement {
                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small"
                                     @click="${() => this._deleteTemplate(chosen)}">${get('pages.templates.delete')}</button>` : ''}
                         </div>
-                        ${type === 'PAGE' && isAdmin() ? html`
+                        ${type === PAGE_TYPE.PAGE && isAdmin() ? html`
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-new-menu">${get('pages.new.inMenu')}</label>
                                 <select class="pf-input pf-input--select" id="cayu-new-menu"

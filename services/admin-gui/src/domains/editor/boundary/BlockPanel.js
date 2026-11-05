@@ -5,6 +5,7 @@ import { iconField } from '../../../shared/components/IconDialog.js';
 import { icon } from '../../../shared/icons.js';
 import { parseLink } from '../../../shared/utils/linkTarget.js';
 import { pageTitle } from '../../../shared/utils/views.js';
+import { FIELD_KIND, MEDIA_KIND, PAGE_STATUS } from '../../../shared/contracts.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -53,8 +54,8 @@ function control(ctx, path, name, field) {
         ctx.onChange();
     };
 
-    if (field.kind === 'media') {
-        const kind = field.accept ?? 'image';
+    if (field.kind === FIELD_KIND.MEDIA) {
+        const kind = field.accept ?? MEDIA_KIND.IMAGE;
         const chosen = value ? (ctx.media ?? []).find(media => media.id === value) : null;
         return html`
             <div class="pf-field">
@@ -62,11 +63,11 @@ function control(ctx, path, name, field) {
                     ${label}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
                 </span>
                 ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
-                ${value && kind === 'image' ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
-                ${value && kind !== 'image' ? html`<span class="cayu-panel__file">${chosen?.fileName ?? ''}</span>` : ''}
+                ${value && kind === MEDIA_KIND.IMAGE ? html`<img class="cayu-panel__thumb" src="/api/admin/media/${value}/file?w=480" alt="">` : ''}
+                ${value && kind !== MEDIA_KIND.IMAGE ? html`<span class="cayu-panel__file">${chosen?.fileName ?? ''}</span>` : ''}
                 <div class="cayu-panel__actions">
                     <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label${hasHint ? ` ${hintId}` : ''}"
-                        @click="${() => ctx.onChooseImage(path)}">${kind === 'map'
+                        @click="${() => ctx.onChooseImage(path)}">${kind === MEDIA_KIND.MAP
                             ? get(value ? 'editor.updateMap' : 'editor.chooseMedia.map')
                             : get(value ? 'editor.change' : 'editor.choose')}</button>
                     ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${id}-label"
@@ -75,23 +76,23 @@ function control(ctx, path, name, field) {
             </div>`;
     }
     // where the answers of a form go: chosen below the form in the page, not here
-    if (field.kind === 'target') {
+    if (field.kind === FIELD_KIND.TARGET) {
         return '';
     }
-    if (field.kind === 'url') {
+    if (field.kind === FIELD_KIND.URL) {
         return linkControl(ctx, id, name, field, value, set);
     }
-    if (field.kind === 'icon') {
+    if (field.kind === FIELD_KIND.ICON) {
         return html`
             <div class="pf-field">
                 <span class="pf-field__label" id="${id}-label">${label}</span>
                 ${iconField({ labelId: `${id}-label`, set: ctx.icons, value, onChange: set })}
             </div>`;
     }
-    if (field.kind === 'posts') {
+    if (field.kind === FIELD_KIND.POSTS) {
         return postsControl(ctx, id, name, value ?? [], set);
     }
-    if (field.kind === 'form') {
+    if (field.kind === FIELD_KIND.FORM) {
         return html`
             <div class="pf-field">
                 <label class="pf-field__label" for="${id}">${label}</label>
@@ -102,7 +103,7 @@ function control(ctx, path, name, field) {
                 ${(ctx.forms ?? []).length === 0 ? html`<span class="pf-hint">${get('editor.noForms')}</span>` : ''}
             </div>`;
     }
-    if (field.kind === 'boolean') {
+    if (field.kind === FIELD_KIND.BOOLEAN) {
         return html`
             <div class="pf-field">
                 <label class="pf-checkbox">
@@ -115,7 +116,7 @@ function control(ctx, path, name, field) {
                 ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             </div>`;
     }
-    if (field.kind === 'choice') {
+    if (field.kind === FIELD_KIND.CHOICE) {
         const current = value ?? field.default ?? null;
         return html`
             <div class="pf-field">
@@ -128,7 +129,7 @@ function control(ctx, path, name, field) {
                 </select>
             </div>`;
     }
-    if (field.kind === 'number' && field.step) {
+    if (field.kind === FIELD_KIND.NUMBER && field.step) {
         return slider(id, hintId, hasHint ? hint : null, name, field, value ?? field.default ?? field.min, set);
     }
     const type = INPUT_TYPES[field.kind] ?? 'text';
@@ -141,7 +142,7 @@ function control(ctx, path, name, field) {
             <input class="pf-input" id="${id}" type="${type}" autocomplete="off"
                 aria-describedby="${hasHint ? hintId : ''}"
                 .value="${value ?? ''}"
-                @change="${(event) => set(field.kind === 'number' && event.target.value !== '' ? Number(event.target.value) : event.target.value)}">
+                @change="${(event) => set(field.kind === FIELD_KIND.NUMBER && event.target.value !== '' ? Number(event.target.value) : event.target.value)}">
         </div>`;
 }
 
@@ -236,7 +237,7 @@ function postsControl(ctx, id, name, chosen, set) {
                     ${entries.map((post, index) => html`
                         <li class="cayu-panel__chosen-item">
                             <span class="cayu-panel__chosen-title">${title(post)}
-                                ${post.status !== 'PUBLISHED' ? html`<span class="pf-badge">${get('editor.posts.draft')}</span>` : ''}
+                                ${post.status !== PAGE_STATUS.PUBLISHED ? html`<span class="pf-badge">${get('editor.posts.draft')}</span>` : ''}
                             </span>
                             <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === 0}"
                                 aria-label="${get('editor.posts.up', { title: title(post) })}"
@@ -254,7 +255,7 @@ function postsControl(ctx, id, name, chosen, set) {
                 <select class="pf-input pf-input--select" id="${id}-add"
                     @change="${(event) => { if (event.target.value) { set([...chosen, event.target.value]); } }}">
                     <option value="" selected>${get('editor.posts.choose')}</option>
-                    ${remaining.map(post => html`<option value="${post.id}">${title(post)}${post.status !== 'PUBLISHED'
+                    ${remaining.map(post => html`<option value="${post.id}">${title(post)}${post.status !== PAGE_STATUS.PUBLISHED
                         ? ` (${get('editor.posts.draft')})` : ''}</option>`)}
                 </select>` : ''}
             <div class="cayu-panel__actions">${newPost}</div>
@@ -264,11 +265,11 @@ function postsControl(ctx, id, name, chosen, set) {
 /** Fields of one level that belong in the panel (not typed in the page). */
 function panelFields(ctx, fields, prefix) {
     return Object.entries(fields)
-        .filter(([name, field]) => field.kind !== 'list' && !field.internal)
+        .filter(([name, field]) => field.kind !== FIELD_KIND.LIST && !field.internal)
         // what is typed or clicked in the page itself (texts, the stars of a rating) is not repeated here
         .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice', 'phone', 'email'].includes(field.kind)
             || !ctx.inlinePaths.has(prefix + name))
-        .filter(([, field]) => field.kind !== 'richtext');
+        .filter(([, field]) => field.kind !== FIELD_KIND.RICHTEXT);
 }
 
 function list(ctx, name, field) {
@@ -357,9 +358,9 @@ export function blockPanel(ctx) {
     const show = block.show ?? 'all';
     // lists whose entries are edited by clicking them in the page are not repeated here
     const lists = Object.entries(schema.fields ?? {})
-        .filter(([name, field]) => field.kind === 'list' && !(ctx.itemLists ?? new Set()).has(name));
+        .filter(([name, field]) => field.kind === FIELD_KIND.LIST && !(ctx.itemLists ?? new Set()).has(name));
     const entryLists = Object.entries(schema.fields ?? {})
-        .filter(([name, field]) => field.kind === 'list' && (ctx.entryLists ?? new Set()).has(name));
+        .filter(([name, field]) => field.kind === FIELD_KIND.LIST && (ctx.entryLists ?? new Set()).has(name));
     // posts chosen by hand: all of them appear — their number does not apply
     const options = Object.entries(schema.options ?? {})
         .filter(([name]) => !(name === 'count' && block.data?.selection === 'chosen'));

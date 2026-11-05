@@ -7,8 +7,9 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import '../../../shared/components/Combobox.js';
+import { ADDRESS_ORDER } from '../../../shared/contracts.js';
 
-const ADDRESS_ORDERS = ['POSTAL_CODE_FIRST', 'CITY_FIRST'];
+const ADDRESS_ORDERS = Object.values(ADDRESS_ORDER);
 
 /**
  * <cayu-country-settings>: how the website shows what depends on its country — phone links that work from abroad, the
@@ -56,7 +57,7 @@ class CountrySettings extends BaseElement {
     _choose(code) {
         const choice = this.state.choices.find(candidate => candidate.code === code);
         const suggestion = choice?.suggestion;
-        const form = suggestion ? this._copy(suggestion) : { code, phone: { countryCode: '', trunkPrefix: '' }, addressOrder: 'POSTAL_CODE_FIRST' };
+        const form = suggestion ? this._copy(suggestion) : { code, phone: { countryCode: '', trunkPrefix: '' }, addressOrder: ADDRESS_ORDER.POSTAL_CODE_FIRST };
         this._set({ form, noSuggestion: !suggestion, message: null, error: null });
     }
 

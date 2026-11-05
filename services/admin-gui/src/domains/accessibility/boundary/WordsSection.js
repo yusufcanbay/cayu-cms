@@ -5,8 +5,9 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { languageName } from '../../../shared/utils/views.js';
 import { loadWords, saveWords } from '../control/AccessibilityControl.js';
+import { WORD_KIND } from '../../../shared/contracts.js';
 
-const KINDS = ['vagueLinks', 'emptyAlts'];
+const KINDS = Object.values(WORD_KIND);
 
 /** Lines of a text field → words (empty lines left out). */
 const lines = (text) => text.split('\n').map(line => line.trim()).filter(line => line.length > 0);

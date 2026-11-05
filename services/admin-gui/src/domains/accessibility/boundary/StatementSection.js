@@ -5,8 +5,9 @@ import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { loadSite } from '../../pages/control/PageControl.js';
 import { loadStatement, saveStatement, statementDue } from '../control/AccessibilityControl.js';
+import { STATEMENT_STATUS } from '../../../shared/contracts.js';
 
-const STATUSES = ['FULL', 'PARTIAL', 'NONE'];
+const STATUSES = Object.values(STATEMENT_STATUS);
 const BARRIER_FIELDS = [['title', 120], ['description', 1000], ['measure', 500], ['schedule', 200], ['alternative', 500]];
 
 /**
@@ -28,7 +29,7 @@ class StatementSection extends BaseElement {
     async _load() {
         try {
             const [{ statement, automatic }, site] = await Promise.all([loadStatement(), loadSite()]);
-            const form = statement ?? { organisation: site.name, status: 'PARTIAL', contactName: '', phone: '', email: '', barriers: [] };
+            const form = statement ?? { organisation: site.name, status: STATEMENT_STATUS.PARTIAL, contactName: '', phone: '', email: '', barriers: [] };
             this._set({ loading: false, form: { ...form, barriers: [...(form.barriers ?? [])] }, automatic });
         } catch {
             this._set({ loading: false, error: get('errors.load') });
@@ -104,7 +105,7 @@ class StatementSection extends BaseElement {
                 ${hint ? html`<p class="pf-hint" id="${hintId}">${hint}</p>` : ''}
                 <div class="pf-chip-set">
                     ${values.map((value) => {
-                        const blocked = name === 'status' && value === 'FULL' && known;
+                        const blocked = name === 'status' && value === STATEMENT_STATUS.FULL && known;
                         return html`
                             <label class="pf-chip ${form[name] === value ? 'pf-chip--selected' : ''} ${blocked ? 'cayu-statement__blocked' : ''}">
                                 <input class="pf-visually-hidden" type="radio" name="cayu-statement-${name}" .value="${value}"

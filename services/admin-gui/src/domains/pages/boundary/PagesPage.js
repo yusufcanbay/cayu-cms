@@ -11,6 +11,7 @@ import './SiteTemplates.js';
 import './SiteLaunch.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+import { PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
  * Page list: all pages and posts with their language views, status and actions.
@@ -89,7 +90,7 @@ class PagesPage extends BaseElement {
     }
 
     _status(page) {
-        if (page.status === 'DRAFT') {
+        if (page.status === PAGE_STATUS.DRAFT) {
             return html`<span class="pf-badge">${get('pages.status.draft')}</span>`;
         }
         if (page.unpublishedChanges) {
@@ -122,14 +123,14 @@ class PagesPage extends BaseElement {
         const defaultLanguage = this.state.site?.defaultLanguage ?? 'de';
         const path = publicPath(page, defaultLanguage, this.state.homePageId);
         const title = this._title(page);
-        const published = page.status === 'PUBLISHED';
+        const published = page.status === PAGE_STATUS.PUBLISHED;
         return html`
             <tr>
                 <td>
                     <div class="cayu-page-title-cell">
                         <span><a class="cayu-page-link" href="/admin/pages/${page.id}">${title}</a>
                             ${page.id === this.state.homePageId ? html`<span class="pf-badge">${get('pages.home')}</span>` : ''}
-                            ${page.type === 'POST' ? html`<span class="pf-badge">${get('pages.type.POST')}</span>` : ''}
+                            ${page.type === PAGE_TYPE.POST ? html`<span class="pf-badge">${get(`pages.type.${PAGE_TYPE.POST}`)}</span>` : ''}
                         </span>
                         ${path ? html`<span class="cayu-page-address">${path}</span>` : ''}
                     </div>
