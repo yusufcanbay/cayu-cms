@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,8 +40,8 @@ public class BuiltInTemplates {
 
     @PostConstruct
     void load() {
-        for (final String id : Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<java.util.List<String>>() {
-        })) {
+        final List<String> ids = Resources.readIndex(this.objectMapper, DIRECTORY);
+        for (final String id : ids) {
             final JsonNode content = Resources.readJson(this.objectMapper, DIRECTORY + id + ".json", new TypeReference<>() {
             });
             for (final JsonNode block : content.path(BlockJson.BLOCKS)) {

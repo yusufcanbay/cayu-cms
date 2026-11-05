@@ -42,8 +42,8 @@ public class ThemeRegistry {
 
     @PostConstruct
     void load() {
-        for (final String id : Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<List<String>>() {
-        })) {
+        final List<String> ids = Resources.readIndex(this.objectMapper, DIRECTORY);
+        for (final String id : ids) {
             // a field the file has that ThemeFile does not know ("bsae") fails here, instead of a theme silently without its base
             final ThemeFile theme = Resources.readStrict(this.objectMapper, DIRECTORY + id + "/theme.json", new TypeReference<>() {
             });

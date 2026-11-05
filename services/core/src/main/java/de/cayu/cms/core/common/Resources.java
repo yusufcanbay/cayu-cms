@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.List;
 
 /** Files that come with CaYu (component schemas, themes, templates). */
 public final class Resources {
@@ -18,7 +19,16 @@ public final class Resources {
     private static final ObjectMapper COMPLETE = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES, DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES);
 
+    /** In every folder of CaYu's own files: what lies there, in order. */
+    private static final String INDEX = "index.json";
+
     private Resources() {
+    }
+
+    /** The list of what lies in a folder of CaYu — its {@code index.json}: the keys of the site templates, components, page templates, themes. */
+    public static List<String> readIndex(final ObjectMapper mapper, final String directory) {
+        return readJson(mapper, directory + INDEX, new TypeReference<>() {
+        });
     }
 
     /** JSON from the class path; a missing or broken file fails — CaYu cannot work without it. Fields the type does not know are ignored. */

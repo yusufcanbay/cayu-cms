@@ -63,8 +63,7 @@ public class SiteTemplates {
 
     @PostConstruct
     void load() {
-        final List<String> keys = Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<>() {
-        });
+        final List<String> keys = Resources.readIndex(this.objectMapper, DIRECTORY);
         for (final String key : keys) {
             final ObjectNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/site.json", new TypeReference<>() {
             });

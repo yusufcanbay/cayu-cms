@@ -33,8 +33,7 @@ public class ComponentRegistry {
 
     @PostConstruct
     void load() {
-        final List<String> types = Resources.readJson(this.objectMapper, DIRECTORY + "index.json", new TypeReference<>() {
-        });
+        final List<String> types = Resources.readIndex(this.objectMapper, DIRECTORY);
         for (final String type : types) {
             final ComponentSchema schema = Resources.readStrict(this.objectMapper, DIRECTORY + type + ".json", new TypeReference<>() {
             });

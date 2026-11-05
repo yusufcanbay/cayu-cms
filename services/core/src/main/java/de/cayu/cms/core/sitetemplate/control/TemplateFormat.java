@@ -21,6 +21,7 @@ import de.cayu.cms.core.form.control.FormJson;
 public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
+    /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
     public static final int VERSION = 5;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
