@@ -55,6 +55,7 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
@@ -622,15 +623,15 @@ public class SiteRenderer {
      * contact box and the first opening hours on its pages (the home page first). Null / empty when there is none.
      */
     private Map<String, String> footerContact(final SiteModel model, final String view) {
-        final JsonNode data = this.firstBlock(model, view, "contact-box");
+        final JsonNode data = this.firstBlock(model, view, ContactField.BLOCK);
         if (data == null) {
             return null;
         }
         // every field there (empty when not given) — the template asks for each
         final Map<String, String> contact = new LinkedHashMap<>();
-        for (final String field : List.of("name", "street", "postalCode", "city", "phone", "email")) {
-            final String value = data.path(field).asText("").strip();
-            contact.put(field, value.contains("[[") ? "" : value);
+        for (final ContactField field : ContactField.values()) {
+            final String value = data.path(field.key()).asText("").strip();
+            contact.put(field.key(), value.contains("[[") ? "" : value);
         }
         return contact.values().stream().allMatch(String::isEmpty) ? null : contact;
     }

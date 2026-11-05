@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.ContactField;
 
 /**
  * What one types before a template is applied — it goes into its {@code [[…]]} at once: the name (also of the
@@ -19,4 +20,16 @@ public record SiteBasicsDto(
         @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
         @NotBlank @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE) String email
 ) {
+
+    /** What was typed for this field of the contact box. */
+    public String value(final ContactField field) {
+        return switch (field) {
+            case NAME -> this.name;
+            case STREET -> this.street;
+            case POSTAL_CODE -> this.postalCode;
+            case CITY -> this.city;
+            case PHONE -> this.phone;
+            case EMAIL -> this.email;
+        };
+    }
 }

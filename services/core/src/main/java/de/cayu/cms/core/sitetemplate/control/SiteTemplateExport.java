@@ -39,6 +39,7 @@ import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
@@ -588,22 +589,26 @@ public class SiteTemplateExport {
      */
     private Map<String, String> basics(final Website website, final List<Page> pages) {
         final Map<String, String> basics = new LinkedHashMap<>();
-        basics.put(TemplateContent.BASICS.getFirst(), website.site().name());
-        final List<String> fields = List.of("street", "postalCode", "city", "phone", "email");
+        basics.put(ContactField.NAME.placeholder(), website.site().name());
         for (final Page page : pages) {
             for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
-                if ("contact-box".equals(block.path(BlockJson.TYPE).asText())) {
-                    for (int index = 0; index < fields.size(); index++) {
-                        final String value = block.path(BlockJson.DATA).path(fields.get(index)).asText(null);
-                        if (value != null && !value.isBlank()) {
-                            basics.put(TemplateContent.BASICS.get(index + 1), value.strip());
-                        }
-                    }
+                if (ContactField.BLOCK.equals(block.path(BlockJson.TYPE).asText())) {
+                    this.putContact(basics, block.path(BlockJson.DATA));
                     return basics;
                 }
             }
         }
         return basics;
+    }
+
+    /** Address, phone and mail of a contact box by their placeholders — the name is the website's own (set before). */
+    private void putContact(final Map<String, String> basics, final JsonNode data) {
+        for (final ContactField field : ContactField.values()) {
+            final String value = data.path(field.key()).asText(null);
+            if (field != ContactField.NAME && value != null && !value.isBlank()) {
+                basics.put(field.placeholder(), value.strip());
+            }
+        }
     }
 
     /** The basics back to their {@code [[…]]} — the longest first, so a name inside another stays whole. */

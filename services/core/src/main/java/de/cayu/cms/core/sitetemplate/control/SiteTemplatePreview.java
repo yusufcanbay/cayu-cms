@@ -27,6 +27,7 @@ import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
@@ -138,7 +139,7 @@ public class SiteTemplatePreview {
             final Map<String, String> pagePaths = new LinkedHashMap<>();
             pages.forEach(page -> pagePaths.put(page.pageId(), page.path()));
             final DesignDto design = this.templateContent.design(template.path(TemplateJson.DESIGN));
-            final String name = example.getOrDefault(TemplateContent.BASICS.getFirst(), template.path(TemplateJson.NAME).asText(key));
+            final String name = example.getOrDefault(ContactField.NAME.placeholder(), template.path(TemplateJson.NAME).asText(key));
             return new SiteModel(0, design.theme(), name, language, pages, Map.of(language, paths.home(language)),
                     Map.of(language, this.menu(template, Menu.MAIN, pagePaths)), Map.of(language, this.menu(template, Menu.FOOTER, pagePaths)),
                     this.media(key, template, language), design, this.forms(template, language), this.posts(pages, language), Map.of(), null,

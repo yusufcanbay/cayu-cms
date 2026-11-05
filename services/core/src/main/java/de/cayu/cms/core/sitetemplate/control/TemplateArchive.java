@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -40,6 +39,7 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.boundary.PageConstraints;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -333,13 +333,23 @@ public class TemplateArchive {
 
     private ObjectNode neutralExample(final String language) {
         final SiteMessages texts = SiteTexts.messages(language);
-        final List<String> values = List.of(texts.exampleName(), texts.exampleStreet(), texts.examplePostalCode(),
-                texts.exampleCity(), texts.examplePhone(), texts.exampleEmail());
         final ObjectNode example = this.objectMapper.createObjectNode();
-        for (int index = 0; index < TemplateContent.BASICS.size(); index++) {
-            example.put(TemplateContent.BASICS.get(index), values.get(index));
+        for (final ContactField field : ContactField.values()) {
+            example.put(field.placeholder(), exampleOf(texts, field));
         }
         return example;
+    }
+
+    /** The made-up example of a field in the language, e.g. "Musterstraße 1". */
+    private static String exampleOf(final SiteMessages texts, final ContactField field) {
+        return switch (field) {
+            case NAME -> texts.exampleName();
+            case STREET -> texts.exampleStreet();
+            case POSTAL_CODE -> texts.examplePostalCode();
+            case CITY -> texts.exampleCity();
+            case PHONE -> texts.examplePhone();
+            case EMAIL -> texts.exampleEmail();
+        };
     }
 
     /** Where the photos of the built-in templates come from — they go along with them. */

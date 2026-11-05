@@ -14,6 +14,7 @@ import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.boundary.PageSummaryDto;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.form.boundary.FormDto;
@@ -94,12 +95,11 @@ public class TemplateEditing {
     /** The template with its example basics — as it looks in the preview. */
     private Uni<SiteTemplateService.Applied> applied(final String key, final JsonNode template) {
         final Map<String, String> example = this.templateContent.example(template);
-        final List<String> names = TemplateContent.BASICS;
-        final String name = example.getOrDefault(names.get(0), template.path(TemplateJson.NAME).asText(key));
+        final String name = example.getOrDefault(ContactField.NAME.placeholder(), template.path(TemplateJson.NAME).asText(key));
         // forms need someone to send to: the example's address, else one that cannot be anybody's
-        final String email = example.getOrDefault(names.get(5), "vorlage@example.org");
-        final SiteBasicsDto basics = new SiteBasicsDto(name, example.get(names.get(1)), example.get(names.get(2)),
-                example.get(names.get(3)), example.get(names.get(4)), email);
+        final String email = example.getOrDefault(ContactField.EMAIL.placeholder(), "vorlage@example.org");
+        final SiteBasicsDto basics = new SiteBasicsDto(name, example.get(ContactField.STREET.placeholder()), example.get(ContactField.POSTAL_CODE.placeholder()),
+                example.get(ContactField.CITY.placeholder()), example.get(ContactField.PHONE.placeholder()), email);
         return this.siteTemplateService.apply(key, basics);
     }
 }

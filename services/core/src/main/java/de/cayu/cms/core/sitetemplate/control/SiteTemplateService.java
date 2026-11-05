@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,6 +24,7 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
@@ -274,11 +274,9 @@ public class SiteTemplateService {
 
     /** The typed basics, by the name of their placeholder. */
     private Map<String, String> basics(final SiteBasicsDto basics) {
-        final List<String> values = Arrays.asList(basics.name(), basics.street(), basics.postalCode(), basics.city(),
-                basics.phone(), basics.email());
         final Map<String, String> byName = new LinkedHashMap<>();
-        for (int index = 0; index < TemplateContent.BASICS.size(); index++) {
-            byName.put(TemplateContent.BASICS.get(index), values.get(index));
+        for (final ContactField field : ContactField.values()) {
+            byName.put(field.placeholder(), basics.value(field));
         }
         return byName;
     }

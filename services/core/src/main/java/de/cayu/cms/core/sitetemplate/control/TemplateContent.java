@@ -21,6 +21,7 @@ import jakarta.inject.Inject;
 
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
@@ -35,9 +36,6 @@ import de.cayu.cms.core.setting.control.SiteJson;
  */
 @ApplicationScoped
 public class TemplateContent {
-
-    /** The six basics asked for before a template is applied — the same placeholders in every template. */
-    public static final List<String> BASICS = List.of("Name", "Straße und Hausnummer", "PLZ", "Ort", "Telefon", "E-Mail");
 
     /** Fields whose value must be one of a kind (a phone number …): a placeholder left there is dropped, not saved. */
     private static final Set<FieldKind> TYPED = Set.of(FieldKind.PHONE, FieldKind.EMAIL, FieldKind.URL, FieldKind.TIME,
@@ -171,7 +169,7 @@ public class TemplateContent {
     /** The basics a template is shown with before it is applied ({@code "example"}), as placeholder name → value. */
     public Map<String, String> example(final JsonNode template) {
         final Map<String, String> example = new LinkedHashMap<>();
-        for (final String name : BASICS) {
+        for (final String name : ContactField.placeholders()) {
             final String value = template.path("example").path(name).asText(null);
             if (value != null) {
                 example.put(name, value);

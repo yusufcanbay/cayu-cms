@@ -1,0 +1,45 @@
+package de.cayu.cms.core.component.control;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The fields of the contact box ({@code components/contact-box.json}) that say who the website is and how to reach it, in the order of an address —
+ * each with its placeholder in a website template ({@code [[PLZ]]}: the format of the template files, the same in every language). The footer of
+ * the theme, the export of a website as a template and applying one go by these, never by their position.
+ */
+public enum ContactField {
+
+    NAME("name", "Name"),
+    STREET("street", "Straße und Hausnummer"),
+    POSTAL_CODE("postalCode", "PLZ"),
+    CITY("city", "Ort"),
+    PHONE("phone", "Telefon"),
+    EMAIL("email", "E-Mail");
+
+    /** The type of the block. */
+    public static final String BLOCK = "contact-box";
+
+    private final String key;
+    private final String placeholder;
+
+    ContactField(final String key, final String placeholder) {
+        this.key = key;
+        this.placeholder = placeholder;
+    }
+
+    /** The name of the field in the block ({@code postalCode}). */
+    public String key() {
+        return this.key;
+    }
+
+    /** Its placeholder in a website template, without the brackets ({@code PLZ}). */
+    public String placeholder() {
+        return this.placeholder;
+    }
+
+    /** All placeholders, in the order of an address. */
+    public static List<String> placeholders() {
+        return Arrays.stream(values()).map(ContactField::placeholder).toList();
+    }
+}
