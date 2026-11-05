@@ -26,6 +26,8 @@ api.interceptors.response.use((res) => res, async (err) => {
         if (await askForConfirmation()) {
             return api.request({ ...err.config, cayuConfirmed: true });
         }
+        // the person cancelled: nothing happened, and that is no mistake to report
+        err.cayuCancelled = true;
     }
     return Promise.reject(err);
 });
@@ -34,6 +36,9 @@ export const get    = (url)        => api.get(url);
 export const post   = (url, data)  => api.post(url, data);
 export const put    = (url, data)  => api.put(url, data);
 export const remove = (url)        => api.delete(url);
+
+/** The request needed the passkey once more and the person cancelled — the action simply did not happen. */
+export const isCancelled = (err) => err?.cayuCancelled === true;
 
 /** Stable error code of the admin API ({"code": "page.slugTaken"}), or null. */
 export const errorCode = (err) => err?.response?.data?.code ?? null;
