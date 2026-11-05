@@ -381,6 +381,9 @@
       },
       "data.mapAddress" : {
         "kind" : "text"
+      },
+      "options.routeInNewTab" : {
+        "kind" : "boolean"
       }
     },
     "opening-hours" : {

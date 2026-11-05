@@ -118,6 +118,9 @@ public interface SiteMessages {
     @Message
     String planRoute();
 
+    /** Said after a link that opens a new tab (only for screen readers), e.g. "(öffnet in neuem Tab)". */
+    String opensNewTab();
+
     /** Attribution required by OpenStreetMap (after "©"). */
     @Message
     String osmContributors();

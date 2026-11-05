@@ -876,6 +876,7 @@ export default {
     },
     fields: {
         hideHeading: 'Hide heading', hideText: 'Hide text', hideButton: 'Hide button',
+        routeInNewTab: 'Open the route in a new tab',
         slides: 'More images (changing, background only)',
         coverSize: 'Size (background image)', imageFocus: 'Important part of the image (background image)',
         imageStyle: 'Image layout', motion: 'Motion (background image)',
@@ -907,6 +908,7 @@ export default {
     },
     fieldHints: {
         imageWidth: 'You can also drag the image wider or narrower at its edge in the editor. On phones it always takes the full width.',
+        routeInNewTab: 'The website stays open in the first tab. Screen readers hear “opens in a new tab” with it.',
         hideHeading: 'Only visually: screen readers and search engines still read the heading (it is often the page title).',
         icon:     'Shown in a coloured circle above the title — decoration only, the title says what it is about.',
         alt: 'Empty = description from the media library.',

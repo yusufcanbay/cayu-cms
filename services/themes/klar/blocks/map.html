@@ -13,7 +13,7 @@
       <figcaption class="cayu-map__caption">
         <span class="cayu-map__address"{edit.field('address')}>{address}</span>
 {#if data.lat != null && data.lon != null}
-        <a class="cayu-map__route" href="https://www.openstreetmap.org/directions?route=%3B{data.lat}%2C{data.lon}">{site:planRoute}</a>
+        <a class="cayu-map__route" href="https://www.openstreetmap.org/directions?route=%3B{data.lat}%2C{data.lon}"{#if options.routeInNewTab} target="_blank" rel="noopener"{/if}>{site:planRoute}{#if options.routeInNewTab}<span class="cayu-visually-hidden"> {site:opensNewTab}</span>{/if}</a>
 {/if}
 {#if data.map}
         <small class="cayu-map__credit">© <a href="https://www.openstreetmap.org/copyright">{site:osmContributors}</a></small>

@@ -876,6 +876,7 @@ export default {
     },
     fields: {
         hideHeading: 'Überschrift ausblenden', hideText: 'Text ausblenden', hideButton: 'Button ausblenden',
+        routeInNewTab: 'Route in neuem Tab öffnen',
         slides: 'Weitere Bilder (wechseln, nur Hintergrund)',
         coverSize: 'Größe (Hintergrundbild)', imageFocus: 'Wichtige Stelle im Bild (Hintergrundbild)',
         imageStyle: 'Bildanordnung', motion: 'Bewegung (Hintergrundbild)',
@@ -907,6 +908,7 @@ export default {
     },
     fieldHints: {
         imageWidth: 'Sie können das Bild auch im Editor an seinem Rand breiter oder schmaler ziehen. Auf dem Handy ist es immer so breit wie der Bildschirm.',
+        routeInNewTab: 'Die Website bleibt im ersten Tab offen. Screenreader hören dazu „öffnet in neuem Tab“.',
         hideHeading: 'Nur optisch: Screenreader und Suchmaschinen lesen die Überschrift weiter (sie ist oft der Titel der Seite).',
         icon:     'Erscheint im Farbkreis über dem Titel — nur Schmuck, der Titel sagt, worum es geht.',
         alt: 'Leer lassen = Beschreibung aus der Medienverwaltung.',

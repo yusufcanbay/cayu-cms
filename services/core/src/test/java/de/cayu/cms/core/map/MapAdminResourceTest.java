@@ -70,7 +70,10 @@ class MapAdminResourceTest {
                 .body(Map.of("type", "PAGE", "translations", Map.of("de", translation), "content", Map.of("blocks", List.of(
                         Map.of("type", "map", "id", "m1", "data", Map.of(
                                 "address", ADDRESS, "map", map.getString("mediaId"),
-                                "lat", map.getDouble("lat"), "lon", map.getDouble("lon")))))))
+                                "lat", map.getDouble("lat"), "lon", map.getDouble("lon"))),
+                        // the same with the route in a new tab
+                        Map.of("type", "map", "id", "m2", "options", Map.of("routeInNewTab", true), "data", Map.of(
+                                "address", ADDRESS, "lat", map.getDouble("lat"), "lon", map.getDouble("lon")))))))
                 .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
         given().when().post("/api/admin/pages/" + id + "/publish").then().statusCode(200);
 
@@ -79,6 +82,9 @@ class MapAdminResourceTest {
         assertThat(html).contains("alt=\"Landkarte: Lage von " + ADDRESS + "\"");
         assertThat(html).contains("src=\"/media/" + map.getString("mediaId") + "/karte-hauptstrasse-1-12345-musterstadt.jpg\"");
         assertThat(html).contains("<a class=\"cayu-map__route\" href=\"https://www.openstreetmap.org/directions?route=%3B52.52%2C13.405\">Route planen</a>");
+        // chosen in the block: a new tab, and screen readers are told so
+        assertThat(html).contains("<a class=\"cayu-map__route\" href=\"https://www.openstreetmap.org/directions?route=%3B52.52%2C13.405\" target=\"_blank\""
+                + " rel=\"noopener\">Route planen<span class=\"cayu-visually-hidden\"> (öffnet in neuem Tab)</span></a>");
         assertThat(html).contains("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap-Mitwirkende</a>");
         // nothing on the page loads from OpenStreetMap
         assertThat(html).doesNotContain("tile.openstreetmap.org").doesNotContain("<script").doesNotContain("<iframe");
