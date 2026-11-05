@@ -1138,7 +1138,7 @@ public class SiteRenderer {
                 item.put(TemplateData.TYPE, field.path(FormJson.TYPE).asText());
                 // a note is formatted text — sanitized again before it reaches the page
                 final String label = this.textIn(field.get(FormJson.LABEL), view);
-                item.put(TemplateData.LABEL, "note".equals(field.path(FormJson.TYPE).asText())
+                item.put(TemplateData.LABEL, FormJson.TYPE_NOTE.equals(field.path(FormJson.TYPE).asText())
                         ? this.withPageAddresses(RichTextSanitizer.sanitize(label), view, model) : label);
                 item.put(TemplateData.REQUIRED, field.path(FormJson.REQUIRED).asBoolean(false));
                 // formatted hint below the label (described-by the input)

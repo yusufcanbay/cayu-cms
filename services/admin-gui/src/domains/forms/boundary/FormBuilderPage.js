@@ -7,7 +7,7 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy, pageTitle, publicPath, siteViews } from '../../../shared/utils/views.js';
 import { loadHomePage, loadPages, loadSite } from '../../pages/control/PageControl.js';
 import { richTextLinkDialog } from '../../../shared/components/LinkTargetDialog.js';
-import { AUTOCOMPLETE, deleteForm, loadForm, saveForm } from '../control/FormControl.js';
+import { deleteForm, loadForm, saveForm } from '../control/FormControl.js';
 import { FIELD_TYPES, changeType, conditionTargets, conditionTypesFor, findField, hasAnswer, move, newCondition, newField,
     nextId, normalize, removeField } from '../control/FormModel.js';
 import { LIMITS, clampWidth, loadWidths, saveWidths } from '../control/ColumnWidths.js';
@@ -16,10 +16,12 @@ import './FormDelivery.js';
 import './FormTargets.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { PAGE_TYPE } from '../../../shared/contracts.js';
+import { AUTOCOMPLETE, CONDITION, FIELD_TYPE } from '../../../shared/contracts.js';
 
-const TYPE_ICONS = { note: 'file-text', text: 'cursor-text', textarea: 'align-left', email: 'mail', phone: 'device-mobile',
-    date: 'calendar', number: 'number', checkbox: 'checkbox', select: 'list' };
-const AUTOFILL_TYPES = ['text', 'email', 'phone', 'date'];
+const TYPE_ICONS = { [FIELD_TYPE.NOTE]: 'file-text', [FIELD_TYPE.TEXT]: 'cursor-text', [FIELD_TYPE.TEXTAREA]: 'align-left',
+    [FIELD_TYPE.EMAIL]: 'mail', [FIELD_TYPE.PHONE]: 'device-mobile', [FIELD_TYPE.DATE]: 'calendar', [FIELD_TYPE.NUMBER]: 'number',
+    [FIELD_TYPE.CHECKBOX]: 'checkbox', [FIELD_TYPE.SELECT]: 'list' };
+const AUTOFILL_TYPES = [FIELD_TYPE.TEXT, FIELD_TYPE.EMAIL, FIELD_TYPE.PHONE, FIELD_TYPE.DATE];
 const FORM = '__form__';
 const STEP = '__step__';
 
@@ -347,27 +349,27 @@ class FormBuilderPage extends BaseElement {
         const trigger = findField(this._definition, condition.field);
         const name = this._anyText(trigger?.label) || condition.field;
         const optionText = (value) => this._anyText(trigger?.options?.find(option => option.value === value)?.label) || value;
-        const values = condition.type === 'in' ? (condition.values ?? []).map(optionText).join(', ') : optionText(condition.value);
+        const values = condition.type === CONDITION.IN ? (condition.values ?? []).map(optionText).join(', ') : optionText(condition.value);
         return get(`forms.builder.conditionShort.${condition.type}`, { field: name, values });
     }
 
     _previewInput(field) {
         switch (field.type) {
-            case 'note':
+            case FIELD_TYPE.NOTE:
                 // as plain text: the preview field is a button, lists and links do not belong inside
                 return html`<span class="pf-preview-label">${this._plain(this._anyText(field.label))}</span>`;
-            case 'textarea':
+            case FIELD_TYPE.TEXTAREA:
                 return html`<span class="pf-form-input pf-form-textarea"></span>`;
-            case 'checkbox':
+            case FIELD_TYPE.CHECKBOX:
                 return html`<span class="pf-form-check"><span class="pf-form-check__box"></span>${this._anyText(field.label)}${field.required
                     ? html`<span class="pf-form-required"> *</span>` : ''}</span>`;
-            case 'select':
+            case FIELD_TYPE.SELECT:
                 return (field.options?.length ?? 0) <= 4
                     ? html`<span class="pf-form-toggle-group">${(field.options ?? []).map(option => html`
                         <span class="pf-form-toggle">${this._anyText(option.label) || '…'}</span>`)}</span>`
                     : html`<span class="pf-form-input">${get('forms.builder.selectPlaceholder')}</span>`;
             default:
-                return html`<span class="pf-form-input">${field.type === 'date' ? 'TT.MM.JJJJ' : ''}</span>`;
+                return html`<span class="pf-form-input">${field.type === FIELD_TYPE.DATE ? 'TT.MM.JJJJ' : ''}</span>`;
         }
     }
 
@@ -380,7 +382,7 @@ class FormBuilderPage extends BaseElement {
 
     /** The help text below the label, as plain text like a note. */
     _previewHint(field) {
-        const hint = field.type === 'note' ? '' : this._plain(this._anyText(field.hint));
+        const hint = field.type === FIELD_TYPE.NOTE ? '' : this._plain(this._anyText(field.hint));
         return hint ? html`<span class="pf-preview-label pf-preview-hint">${hint}</span>` : '';
     }
 
@@ -395,13 +397,13 @@ class FormBuilderPage extends BaseElement {
                 <button type="button" class="pf-preview-field__body" aria-pressed="${field.id === selected}"
                     @click="${() => this._set({ selected: field.id })}">
                     ${field.condition ? html`<span class="pf-preview-condition">${this._conditionLabel(field)}</span>` : ''}
-                    ${field.type !== 'checkbox' && field.type !== 'note' ? html`
+                    ${field.type !== FIELD_TYPE.CHECKBOX && field.type !== FIELD_TYPE.NOTE ? html`
                         <span class="pf-form-label ${this._text(field.label) ? '' : 'pf-form-label--other-language'}">
                             ${label || get(`forms.types.${field.type}`)}${field.required ? html`<span class="pf-form-required"> *</span>` : ''}
                         </span>` : ''}
-                    ${field.type !== 'checkbox' ? this._previewHint(field) : ''}
+                    ${field.type !== FIELD_TYPE.CHECKBOX ? this._previewHint(field) : ''}
                     ${this._previewInput(field)}
-                    ${field.type === 'checkbox' ? this._previewHint(field) : ''}
+                    ${field.type === FIELD_TYPE.CHECKBOX ? this._previewHint(field) : ''}
                 </button>
             </li>`;
     }
@@ -527,16 +529,16 @@ class FormBuilderPage extends BaseElement {
                     <span class="pf-field-editor__type-badge">${get(`forms.types.${field.type}`)}</span>
                 </div>
                 <div class="pf-label">
-                    ${field.type === 'note'
+                    ${field.type === FIELD_TYPE.NOTE
                         ? html`<span class="pf-label__text" id="cayu-fb-label-text">${get('forms.builder.noteText')} ${this._viewTag()}</span>`
                         : html`<label for="cayu-fb-label">${get('forms.label')} ${this._viewTag()}</label>`}
-                    ${field.type === 'note'
+                    ${field.type === FIELD_TYPE.NOTE
                         ? html`<cayu-rich-text labelledby="cayu-fb-label-text" .value="${this._text(field.label)}" .chooseLink="${this._chooseLink}"
                             @rich-change="${(event) => this._setText(field, 'label', event.detail.html)}"></cayu-rich-text>`
                         : html`<input id="cayu-fb-label" class="pf-input" maxlength="200" .value="${this._text(field.label)}"
                             @input="${(event) => this._setText(field, 'label', event.target.value)}">`}
                 </div>
-                ${field.type !== 'note' ? html`
+                ${field.type !== FIELD_TYPE.NOTE ? html`
                     <div class="pf-label">
                         <span class="pf-label__text" id="cayu-fb-hint-text">${get('forms.builder.fieldHint')} ${this._viewTag()}</span>
                         <cayu-rich-text labelledby="cayu-fb-hint-text" describedby="cayu-fb-hint-hint" .value="${this._text(field.hint)}" .chooseLink="${this._chooseLink}"
@@ -561,18 +563,18 @@ class FormBuilderPage extends BaseElement {
                         <select id="cayu-fb-autofill" class="pf-input pf-input--select" aria-describedby="cayu-fb-autofill-hint"
                             @change="${(event) => this._change(() => { if (event.target.value) { field.autocomplete = event.target.value; } else { delete field.autocomplete; } })}">
                             <option value="" ?selected="${!field.autocomplete}">—</option>
-                            ${AUTOCOMPLETE.map(value => html`<option value="${value}" ?selected="${value === field.autocomplete}">${get(`forms.autocompleteOptions.${value}`)}</option>`)}
+                            ${Object.values(AUTOCOMPLETE).map(value => html`<option value="${value}" ?selected="${value === field.autocomplete}">${get(`forms.autocompleteOptions.${value}`)}</option>`)}
                         </select>
                         <span class="pf-hint pf-hint--small" id="cayu-fb-autofill-hint">${get('forms.builder.autocompleteHint')}</span>
                     </div>` : ''}
-                ${field.type === 'text' || field.type === 'textarea' ? html`
+                ${field.type === FIELD_TYPE.TEXT || field.type === FIELD_TYPE.TEXTAREA ? html`
                     <div class="pf-label">
                         <label for="cayu-fb-maxlength">${get('forms.builder.maxLength')}</label>
                         <input id="cayu-fb-maxlength" class="pf-input pf-input--small" type="number" min="1" max="10000" .value="${String(field.maxLength ?? '')}"
                             @change="${(event) => this._change(() => { field.maxLength = Math.max(1, Math.min(10000, Number(event.target.value) || 1)); })}">
                     </div>` : ''}
-                ${field.type === 'select' ? this._options(field) : ''}
-                ${field.type === 'checkbox' ? this._checkboxLink(field) : ''}
+                ${field.type === FIELD_TYPE.SELECT ? this._options(field) : ''}
+                ${field.type === FIELD_TYPE.CHECKBOX ? this._checkboxLink(field) : ''}
                 ${this._visibility(field)}
                 <div class="pf-condition-section">
                     <div class="pf-condition-section__title">${get('forms.builder.position')}</div>
@@ -674,12 +676,12 @@ class FormBuilderPage extends BaseElement {
                             @change="${(event) => this._change(() => { field.condition = newCondition(trigger, event.target.value); })}">
                             ${conditionTypesFor(trigger).map(type => html`<option value="${type}" ?selected="${type === condition.type}">${get(`forms.builder.conditionTypes.${type}`)}</option>`)}
                         </select>
-                        ${condition.type === 'equals' ? html`
+                        ${condition.type === CONDITION.EQUALS ? html`
                             <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionValue')}"
                                 @change="${(event) => this._change(() => { condition.value = event.target.value; })}">
                                 ${trigger.options.map(option => html`<option value="${option.value}" ?selected="${option.value === condition.value}">${this._anyText(option.label) || option.value}</option>`)}
                             </select>` : ''}
-                        ${condition.type === 'in' ? html`
+                        ${condition.type === CONDITION.IN ? html`
                             <div class="pf-condition-values" role="group" aria-label="${get('forms.builder.conditionValue')}">
                                 ${trigger.options.map(option => html`
                                     <label class="pf-label pf-label--checkbox">

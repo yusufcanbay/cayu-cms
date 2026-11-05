@@ -1,12 +1,15 @@
+import { CONDITION, FIELD_TYPE } from '../../../shared/contracts.js';
+
 /*
  * Form definition as the builder edits it — pure functions, no DOM: steps, fields, conditions.
  * {steps: [{id, title: {view: text}, fields: [{id, type, label, required, …, condition}]}], consentPageId, …}
  */
 
-export const FIELD_TYPES = ['note', 'text', 'textarea', 'email', 'phone', 'date', 'number', 'checkbox', 'select'];
+/** In the order the builder offers them (services/contracts/forms.json). */
+export const FIELD_TYPES = Object.values(FIELD_TYPE);
 /** Fields with an answer (a note only shows text). */
-export const hasAnswer = (field) => field.type !== 'note';
-export const CONDITION_TYPES = ['equals', 'in', 'filled', 'empty'];
+export const hasAnswer = (field) => field.type !== FIELD_TYPE.NOTE;
+export const CONDITION_TYPES = Object.values(CONDITION);
 
 /** The older shape {fields: [...]} as one step, so the builder always works with steps. */
 export function normalize(definition) {
@@ -43,13 +46,13 @@ export function newField(definition, type, view, label) {
     if (hasAnswer(field)) {
         field.required = false;
     }
-    if (type === 'select') {
+    if (type === FIELD_TYPE.SELECT) {
         field.options = [{ value: 'option-1', label: {} }, { value: 'option-2', label: {} }];
     }
-    if (type === 'text') {
+    if (type === FIELD_TYPE.TEXT) {
         field.maxLength = 200;
     }
-    if (type === 'textarea') {
+    if (type === FIELD_TYPE.TEXTAREA) {
         field.maxLength = 5000;
     }
     return field;
@@ -58,14 +61,14 @@ export function newField(definition, type, view, label) {
 /** Changes the type and drops what the new one does not have. */
 export function changeType(field, type) {
     field.type = type;
-    if (type === 'select' && !field.options?.length) {
+    if (type === FIELD_TYPE.SELECT && !field.options?.length) {
         field.options = [{ value: 'option-1', label: {} }];
     }
-    if (type !== 'select') {
+    if (type !== FIELD_TYPE.SELECT) {
         delete field.options;
     }
-    if (type === 'text' || type === 'textarea') {
-        field.maxLength = field.maxLength ?? (type === 'text' ? 200 : 5000);
+    if (type === FIELD_TYPE.TEXT || type === FIELD_TYPE.TEXTAREA) {
+        field.maxLength = field.maxLength ?? (type === FIELD_TYPE.TEXT ? 200 : 5000);
     } else {
         delete field.maxLength;
     }
@@ -120,15 +123,15 @@ export function conditionTargets(definition, fieldId) {
 
 /** Conditions that make sense for the answer of a field: choices compare values, everything else filled/empty. */
 export function conditionTypesFor(trigger) {
-    return trigger?.type === 'select' ? CONDITION_TYPES : ['filled', 'empty'];
+    return trigger?.type === FIELD_TYPE.SELECT ? CONDITION_TYPES : [CONDITION.FILLED, CONDITION.EMPTY];
 }
 
 /** Condition on a trigger with a sensible start value. */
 export function newCondition(trigger, type = conditionTypesFor(trigger)[0]) {
-    if (type === 'equals') {
+    if (type === CONDITION.EQUALS) {
         return { field: trigger.id, type, value: trigger.options?.[0]?.value ?? '' };
     }
-    if (type === 'in') {
+    if (type === CONDITION.IN) {
         return { field: trigger.id, type, values: [] };
     }
     return { field: trigger.id, type };

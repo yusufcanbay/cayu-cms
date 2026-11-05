@@ -49,8 +49,9 @@ public final class FormDefinition {
     /** Purposes from HTML autocomplete (WCAG 1.3.5) that small websites need. */
     public static final Set<String> AUTOCOMPLETE = Set.of("name", "given-name", "family-name", "email", "tel",
             "street-address", "postal-code", "address-level2", "organization", "bday");
-    /** Names the endpoint uses itself — never field ids. */
-    public static final Set<String> RESERVED = Set.of("website", "view", "consent");
+    /** Names the endpoint uses itself (the form block sends them as inputs) — never field ids. */
+    public static final Set<String> RESERVED = Set.of(FormSubmissionService.HONEYPOT, FormSubmissionService.VIEW, FormSubmissionService.CONSENT,
+            FormSubmissionService.TARGET);
     static final int MAX_FIELDS = 30;
     static final int MAX_STEPS = 10;
     static final int MAX_OPTIONS = 30;

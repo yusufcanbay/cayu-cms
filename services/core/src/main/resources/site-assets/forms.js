@@ -23,7 +23,11 @@
         if (type === 'equals' || type === 'in') {
             return values.indexOf(value) >= 0;
         }
-        return type === 'filled' ? value !== '' : value === '';
+        if (type === 'filled') {
+            return value !== '';
+        }
+        // empty answer; an unknown kind (an older page) shows the field rather than hiding it for good
+        return type === 'empty' ? value === '' : true;
     }
 
     // in document order, so a field hidden by its own condition hides what depends on it

@@ -19,6 +19,7 @@ import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.RateLimiter;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
@@ -217,10 +218,13 @@ class FormTest {
 
     @Test
     void invalidDefinitionsAreRefused() {
-        final Map<String, Object> reserved = new HashMap<>(Map.of("name", "X", "recipientEmail", RECIPIENT,
-                "definition", Map.of("fields", List.of(Map.of("id", "website", "type", "text", "label", Map.of("de", "Website"))))));
-        given().contentType(ContentType.JSON).body(reserved).when().post("/api/admin/forms")
-                .then().statusCode(400).body("code", is("form.invalid")).body("details.field", is("fieldId"));
+        // every name the form block sends itself (honeypot, view, consent, target) — a field of that id would clash with it
+        for (final String id : FormDefinition.RESERVED) {
+            final Map<String, Object> reserved = new HashMap<>(Map.of("name", "X", "recipientEmail", RECIPIENT,
+                    "definition", Map.of("fields", List.of(Map.of("id", id, "type", "text", "label", Map.of("de", "Feld"))))));
+            given().contentType(ContentType.JSON).body(reserved).when().post("/api/admin/forms")
+                    .then().statusCode(400).body("code", is("form.invalid")).body("details.field", is("fieldId"));
+        }
         given().contentType(ContentType.JSON).body(Map.of("name", "Betreff\nBcc: x", "recipientEmail", RECIPIENT,
                         "definition", Map.of("fields", List.of(Map.of("id", "a", "type", "text", "label", Map.of("de", "A"))))))
                 .when().post("/api/admin/forms").then().statusCode(400);

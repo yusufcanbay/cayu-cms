@@ -1,14 +1,17 @@
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
+import FORMS from '../../../contracts/forms.json' with { type: 'json' };
 
 /*
- * Values of core's enums, from the file both sides share (services/contracts/enums.json): compare with MENU.MAIN,
+ * Values of core's enums and of forms, from the files both sides share (services/contracts/): compare with MENU.MAIN,
  * PAGE_STATUS.DRAFT, FIELD_KIND.RICHTEXT instead of writing 'MAIN' by hand. core checks its enums against the file
  * (ContractsTest); test/unit/contracts.test.js checks that every name used here exists and every value has its text.
  */
 
-/** ['MAIN', 'FOOTER'] → { MAIN: 'MAIN', FOOTER: 'FOOTER' }; 'vagueLinks' → VAGUE_LINKS, 'richtext' → RICHTEXT. */
+/** ['MAIN', 'FOOTER'] → { MAIN: 'MAIN', FOOTER: 'FOOTER' }; 'vagueLinks' → VAGUE_LINKS, 'given-name' → GIVEN_NAME. */
 export function named(values) {
-    return Object.freeze(Object.fromEntries(values.map(value => [value.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase(), value])));
+    // a small letter before a capital gets a "_" between, "-" becomes "_": "vagueLinks" → "vague_Links", "given-name" → "given_name"
+    const constant = (value) => value.replace(/([a-z])([A-Z])/g, '$1_$2').replace(/-/g, '_').toUpperCase();
+    return Object.freeze(Object.fromEntries(values.map(value => [constant(value), value])));
 }
 
 export const MENU = named(ENUMS.menu);
@@ -20,3 +23,7 @@ export const ADDRESS_ORDER = named(ENUMS.addressOrder);
 export const WORD_KIND = named(ENUMS.wordKind);
 export const FIELD_KIND = named(ENUMS.fieldKind);
 export const MEDIA_KIND = named(ENUMS.mediaKind);
+
+export const FIELD_TYPE = named(FORMS.fieldTypes);
+export const CONDITION = named(FORMS.conditionTypes);
+export const AUTOCOMPLETE = named(FORMS.autocomplete);

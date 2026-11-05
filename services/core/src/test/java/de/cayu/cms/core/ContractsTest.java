@@ -3,6 +3,7 @@ package de.cayu.cms.core;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,18 +23,24 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.country.boundary.CountryDto;
+import de.cayu.cms.core.form.control.FormDefinition;
+import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.navigation.entity.Menu;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The admin compares with the values of these enums and shows a text for each — from services/contracts/enums.json, not written by hand. Here the enums
+ * The admin compares with the values of these enums and of forms and shows a text for each — from services/contracts/, not written by hand. Here the enums
  * are checked against that file (as the API sends them, in their order), so a value renamed or added in core fails before it is shipped instead of
  * silently breaking the admin. The admin checks its side (contracts.test.js).
  */
 class ContractsTest {
 
     private static final Path ENUMS = Path.of("../contracts/enums.json");
+    private static final Path FORMS = Path.of("../contracts/forms.json");
+    /** The form block of the theme the others build on, and the script of forms with steps or conditions. */
+    private static final Path FORM_TEMPLATE = Path.of("../themes/klar/blocks/form.html");
+    private static final Path FORM_SCRIPT = Path.of("src/main/resources/site-assets/forms.js");
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -63,6 +70,35 @@ class ContractsTest {
             file.path(name).forEach(value -> shared.add(value.asText()));
             assertThat(values).as("%s against enums.json", name).containsExactlyElementsOf(shared);
         });
+    }
+
+    /**
+     * Forms: the kinds of fields, conditions and autocomplete purposes are the same in the file, in FormDefinition (what is saved), in the form block
+     * of the theme (how each field is drawn) and in forms.js (how the website shows and hides fields by their condition).
+     */
+    @Test
+    void formsAreTheSameEverywhere() throws IOException {
+        final JsonNode file = this.objectMapper.readTree(FORMS.toFile());
+        final List<String> types = this.texts(file.path("fieldTypes"));
+        assertThat(types).as("fieldTypes against FormDefinition.TYPES").containsExactlyInAnyOrderElementsOf(FormDefinition.TYPES);
+        final List<String> conditions = this.texts(file.path("conditionTypes"));
+        assertThat(conditions).as("conditionTypes against FormDefinition.CONDITIONS").containsExactlyInAnyOrderElementsOf(FormDefinition.CONDITIONS);
+        assertThat(this.texts(file.path("autocomplete"))).as("autocomplete against FormDefinition.AUTOCOMPLETE")
+                .containsExactlyInAnyOrderElementsOf(FormDefinition.AUTOCOMPLETE);
+
+        final String template = Files.readString(FORM_TEMPLATE);
+        // a plain text input is what the template draws when no other kind matches
+        types.stream().filter(type -> !FormJson.TYPE_TEXT.equals(type))
+                .forEach(type -> assertThat(template).as("form.html draws the field kind %s", type).contains("'" + type + "'"));
+        FormDefinition.RESERVED.forEach(name -> assertThat(template).as("form.html sends %s", name).contains("name=\"" + name + "\""));
+        final String script = Files.readString(FORM_SCRIPT);
+        conditions.forEach(condition -> assertThat(script).as("forms.js knows the condition %s", condition).contains("'" + condition + "'"));
+    }
+
+    private List<String> texts(final JsonNode array) {
+        final List<String> texts = new ArrayList<>();
+        array.forEach(node -> texts.add(node.asText()));
+        return texts;
     }
 
     /** As the API sends them: the name, or the value of {@code @JsonValue} (FieldKind "richtext"). */

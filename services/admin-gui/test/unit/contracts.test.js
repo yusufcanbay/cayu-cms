@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as contracts from '../../src/shared/contracts.js';
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
+import FORMS from '../../../contracts/forms.json' with { type: 'json' };
 import DESIGN from '../../../design-system/design-choices.json' with { type: 'json' };
 import de from '../../src/lang/de.js';
 import en from '../../src/lang/en.js';
 
 /*
  * The admin compares with values core sends (MENU.MAIN, PAGE_STATUS.DRAFT …) and shows a text for each. Both come from
- * files shared with core (services/contracts/enums.json, design-system/design-choices.json) — core checks its side.
+ * files shared with core (services/contracts/, design-system/design-choices.json) — core checks its side.
  * Here: every name the admin uses exists (a renamed value fails here, not silently in the browser), and every value
  * has its text in both languages.
  */
@@ -32,6 +33,10 @@ const TEXTS = [
     // a map is made from the address, not chosen
     ['media.pick.*', ENUMS.mediaKind.filter(kind => kind !== contracts.MEDIA_KIND.MAP)],
     ['media.drop.hints.*', ENUMS.mediaKind.filter(kind => kind !== contracts.MEDIA_KIND.MAP)],
+    ['forms.types.*', FORMS.fieldTypes],
+    ['forms.builder.conditionTypes.*', FORMS.conditionTypes],
+    ['forms.builder.conditionShort.*', FORMS.conditionTypes],
+    ['forms.autocompleteOptions.*', FORMS.autocomplete],
     ['design.nav.*', DESIGN.nav.values],
     ['design.navHint.*', DESIGN.nav.values],
     ['design.schemes.*.name', DESIGN.scheme.values],
@@ -61,6 +66,7 @@ describe('contracts', () => {
         expect(contracts.MENU.MAIN).toBe('MAIN');
         expect(contracts.WORD_KIND.VAGUE_LINKS).toBe('vagueLinks');
         expect(contracts.FIELD_KIND.RICHTEXT).toBe('richtext');
+        expect(contracts.AUTOCOMPLETE.GIVEN_NAME).toBe('given-name');
         expect(Object.values(contracts.FIELD_KIND)).toEqual(ENUMS.fieldKind);
     });
 

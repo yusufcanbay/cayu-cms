@@ -1,0 +1,6 @@
+{
+  "$comment": "Forms: the kinds of fields (in the order the builder offers them), of conditions and the autocomplete purposes (WCAG 1.3.5). Shared with the admin (src/shared/contracts.js); core checks FormDefinition, the theme's form.html and the public forms.js against it (ContractsTest).",
+  "fieldTypes": ["note", "text", "textarea", "email", "phone", "date", "number", "checkbox", "select"],
+  "conditionTypes": ["equals", "in", "filled", "empty"],
+  "autocomplete": ["name", "given-name", "family-name", "email", "tel", "street-address", "postal-code", "address-level2", "organization", "bday"]
+}

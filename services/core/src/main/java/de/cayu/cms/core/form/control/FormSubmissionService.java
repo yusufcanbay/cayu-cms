@@ -246,7 +246,7 @@ public class FormSubmissionService {
      */
     Outcome check(final Form form, final MultivaluedMap<String, String> params) {
         final List<JsonNode> fields = this.inputs(form);
-        final Set<String> allowed = new HashSet<>(Set.of(HONEYPOT, VIEW, CONSENT, TARGET));
+        final Set<String> allowed = new HashSet<>(FormDefinition.RESERVED);
         fields.forEach(field -> allowed.add(field.path(FormJson.ID).asText()));
         for (final Map.Entry<String, List<String>> param : params.entrySet()) {
             if (!allowed.contains(param.getKey()) || param.getValue().size() != 1) {
