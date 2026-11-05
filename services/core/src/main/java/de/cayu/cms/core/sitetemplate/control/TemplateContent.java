@@ -147,7 +147,7 @@ public class TemplateContent {
 
     /** A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". */
     public void withoutTypedPlaceholders(final JsonNode block) {
-        this.componentRegistry.find(block.path("type").asText()).ifPresent(schema -> {
+        this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
             if (block.path(BlockJson.DATA).isObject()) {
                 this.withoutTypedPlaceholders(schema.fields(), (ObjectNode) block.path(BlockJson.DATA));
             }

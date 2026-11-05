@@ -169,7 +169,7 @@ public class TemplateArchive {
         this.checked(template);
         template.put("imported", Instant.now().toString());
         final String key = this.siteTemplates.save(template, photos);
-        Log.infof("site template %s uploaded: %d pages, %d photos", key, template.path("pages").size(), photos.size());
+        Log.infof("site template %s uploaded: %d pages, %d photos", key, template.path(TemplateJson.PAGES).size(), photos.size());
         return key;
     }
 
@@ -319,9 +319,10 @@ public class TemplateArchive {
                 .orElseThrow(() -> ApiErrors.badRequest(BAD_ZIP));
         final JsonNode block = this.templateContent.resolved(given.deepCopy(), ids);
         this.templateContent.withoutTypedPlaceholders(block);
+        // how a mistake names the block; one without an id is just "block"
         final String blockId = block.path(BlockJson.ID).asText("block");
         this.componentValidator.validateData(blockId, schema, block.path(BlockJson.DATA), views);
-        if (block.has("options")) {
+        if (block.has(BlockJson.OPTIONS)) {
             this.componentValidator.validateOptions(blockId, schema, block.path(BlockJson.OPTIONS), views);
         }
     }

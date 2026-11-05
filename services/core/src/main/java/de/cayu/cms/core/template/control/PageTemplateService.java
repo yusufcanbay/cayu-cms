@@ -111,7 +111,7 @@ public class PageTemplateService {
             final JsonNode copy = found.deepCopy();
             for (final JsonNode block : copy.path(BlockJson.BLOCKS)) {
                 this.componentRegistry.find(block.path(BlockJson.TYPE).asText())
-                        .ifPresent(schema -> this.onlyViews(schema.fields(), block.get("data"), views));
+                        .ifPresent(schema -> this.onlyViews(schema.fields(), block.get(BlockJson.DATA), views));
             }
             return copy;
         });

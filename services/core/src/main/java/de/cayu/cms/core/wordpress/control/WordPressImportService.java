@@ -234,7 +234,7 @@ public class WordPressImportService {
             blocks.addAll(converted.blocks());
             converted.warnings().forEach(warning -> this.warn(title, warning));
             final ObjectNode content = JsonNodeFactory.instance.objectNode();
-            content.set("blocks", blocks);
+            content.set(BlockJson.BLOCKS, blocks);
             final String slug = this.freeSlug(type, item);
             final PageCreateDto dto = new PageCreateDto(type, Map.of(this.language, new TranslationDto(slug, cut(title, 255), null)),
                     content, null);

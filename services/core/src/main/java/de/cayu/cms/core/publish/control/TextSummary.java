@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.jsoup.Jsoup;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.content.control.BlockJson;
 
 
 /**
@@ -25,7 +26,7 @@ public final class TextSummary {
             return null;
         }
         for (final JsonNode block : blocks) {
-            final String text = textIn(block.path("data").path("text"), view);
+            final String text = textIn(block.path(BlockJson.DATA).path("text"), view);
             if (text != null) {
                 return cut(text);
             }

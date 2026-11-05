@@ -315,13 +315,13 @@ public class SiteTemplateExport {
         final ArrayNode blocks = result.putArray(BlockJson.BLOCKS);
         for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
             // the easy-language blocks belong to a language view a template does not have
-            if ("easy".equals(block.path("show").asText())) {
+            if (BlockJson.SHOW_EASY.equals(block.path(BlockJson.SHOW).asText())) {
                 continue;
             }
             final ObjectNode copy = block.deepCopy();
             copy.remove(BlockJson.SHOW);
             this.componentRegistry.find(copy.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
-                if (copy.path("data").isObject()) {
+                if (copy.path(BlockJson.DATA).isObject()) {
                     this.fields(schema.fields(), (ObjectNode) copy.path(BlockJson.DATA), refs);
                 }
             });

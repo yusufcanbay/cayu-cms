@@ -45,6 +45,7 @@ import de.cayu.cms.core.content.boundary.RevisionDto;
 import de.cayu.cms.core.content.boundary.RevisionSummaryDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
@@ -210,9 +211,9 @@ public class PageService {
             return targets;
         }
         for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-            if ("form".equals(block.path("type").asText())) {
-                final JsonNode target = block.path("data").get("target");
-                targets.put(block.path("id").asText(), target == null || target.isNull() ? null : target.asText());
+            if ("form".equals(block.path(BlockJson.TYPE).asText())) {
+                final JsonNode target = block.path(BlockJson.DATA).get("target");
+                targets.put(block.path(BlockJson.ID).asText(), target == null || target.isNull() ? null : target.asText());
             }
         }
         return targets;

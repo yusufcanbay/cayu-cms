@@ -30,6 +30,7 @@ import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ContentSteps;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.media.control.MediaConfig;
 
 /**
@@ -230,10 +231,10 @@ public class SiteTemplates {
 
     /** Every block of a known component — else the template is not read. */
     private void check(final String key, final JsonNode template) {
-        for (final JsonNode page : template.path("pages")) {
-            for (final JsonNode block : page.path("blocks")) {
-                if (this.componentRegistry.find(block.path("type").asText()).isEmpty()) {
-                    throw new IllegalStateException("site template " + key + ": unknown component " + block.path("type"));
+        for (final JsonNode page : template.path(TemplateJson.PAGES)) {
+            for (final JsonNode block : page.path(BlockJson.BLOCKS)) {
+                if (this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).isEmpty()) {
+                    throw new IllegalStateException("site template " + key + ": unknown component " + block.path(BlockJson.TYPE));
                 }
             }
         }
