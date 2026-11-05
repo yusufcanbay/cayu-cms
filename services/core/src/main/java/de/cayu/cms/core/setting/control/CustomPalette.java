@@ -8,11 +8,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.setting.boundary.Scheme;
 
 /**
  * An own colour of the website: the admin computes both Material 3 palettes from it (design-system/js/sitePalette.js,
@@ -26,9 +29,8 @@ import de.cayu.cms.core.common.TextRules;
 public final class CustomPalette {
 
     public static final String KEY = "custom";
-    public static final List<String> VARIANTS = List.of("calm", "vivid", "brand");
     /** Own colours saved before "brand" existed have only these two — still fine, "brand" then shows "calm". */
-    private static final List<String> REQUIRED = List.of("calm", "vivid");
+    private static final Set<Scheme> REQUIRED = EnumSet.of(Scheme.CALM, Scheme.VIVID);
     private static final String HIGH = "High";
     /** The colours of the page itself, in CSS. */
     private static final String ROOT = ":root";
@@ -58,9 +60,10 @@ public final class CustomPalette {
             throw ApiErrors.badRequest(INVALID_COLOR);
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
-        for (final String variant : VARIANTS) {
+        for (final Scheme scheme : Scheme.values()) {
+            final String variant = scheme.key();
             final JsonNode colors = palettes.get(variant);
-            if (!REQUIRED.contains(variant) && (colors == null || colors.isNull())) {
+            if (!REQUIRED.contains(scheme) && (colors == null || colors.isNull())) {
                 continue;
             }
             final ObjectNode checked = checked(colors, false);
@@ -140,9 +143,9 @@ public final class CustomPalette {
      * {@code :root { --md-sys-color-…: #…; }} of one variant, plus its high contrast palette for
      * {@code prefers-contrast: more} when there is one — only checked hex values end up here.
      */
-    public static String css(final JsonNode palettes, final String variant) {
+    public static String css(final JsonNode palettes, final Scheme scheme) {
         final ObjectNode checked = validate(palettes);
-        final String key = checked.has(variant) ? variant : VARIANTS.getFirst();
+        final String key = checked.has(scheme.key()) ? scheme.key() : Scheme.CALM.key();
         final StringBuilder css = new StringBuilder("/* Own colour of the website, Material 3, WCAG AA checked. */\n");
         appendBlock(css, ROOT, checked.get(key), CHECK.roles(), "");
         appendBackgrounds(css, checked, key, "");
@@ -177,15 +180,39 @@ public final class CustomPalette {
         css.append(indent).append("}\n");
     }
 
+    /**
+     * Contrast ratio of two colours as WCAG 2 defines it (https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio): the brighter
+     * luminance divided by the darker one, both plus 0.05. The result goes from 1 (the same colour, e.g. white on white) to
+     * 21 (black on white: (1 + 0.05) / (0 + 0.05)). Which colour is text and which is background does not matter.
+     * WCAG AA asks for 4.5 for normal text and 3 for large text and icons, AAA (our high contrast variants) for 7.
+     * The 0.05 stands for the light a screen reflects from the room: without it black would have a luminance of 0 and the
+     * ratio against black would be endless.
+     */
     static double contrast(final String foreground, final String background) {
         final double first = luminance(foreground);
         final double second = luminance(background);
         return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
     }
 
+    /**
+     * Relative luminance of a colour {@code #rrggbb} as WCAG 2 defines it (https://www.w3.org/TR/WCAG21/#dfn-relative-luminance):
+     * how bright the eye sees it, from 0 (black) to 1 (white). Two steps:
+     * <ol>
+     * <li>Each channel (red, green, blue) from 0–255 to 0–1, then back from sRGB to linear light. sRGB stores dark tones
+     * finer than bright ones (a curve with the power 2.4), so a stored 0.5 is only about 0.21 of the light. Below 0.03928
+     * the curve is a straight line (divided by 12.92) — the sRGB standard does it like this so that the darkest values do
+     * not end in a steep jump. 0.055 and 1.055 shift the curve so that both parts meet there.</li>
+     * <li>The three channels weighted by how bright the eye sees them: green most (0.7152), red less (0.2126), blue hardly
+     * (0.0722) — together exactly 1, so white gives 1. That is why yellow text on white is hard to read, but blue text
+     * on white is easy.</li>
+     * </ol>
+     * Example: {@code #767676} → channel 118 / 255 = 0.463 → linear 0.181 → luminance 0.181 (grey: all channels the same);
+     * against white (1 + 0.05) / (0.181 + 0.05) = 4.54, just enough for WCAG AA.
+     */
     private static double luminance(final String hex) {
         final double[] channels = new double[3];
         for (int index = 0; index < 3; index++) {
+            // "#rrggbb": characters 1–2 red, 3–4 green, 5–6 blue, each a hex number 0–255
             final double value = Integer.parseInt(hex.substring(1 + 2 * index, 3 + 2 * index), 16) / 255.0;
             channels[index] = value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
         }

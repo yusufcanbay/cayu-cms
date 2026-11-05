@@ -299,7 +299,7 @@ public class SiteRenderer {
         final Scheme scheme = Objects.requireNonNullElse(design.scheme(), Scheme.CALM);
         if (design.usesComputedPalettes()) {
             // an own colour or an accent colour: the checked palettes the admin computed
-            css = new StringBuilder(CustomPalette.css(design.customPalettes(), scheme.key()));
+            css = new StringBuilder(CustomPalette.css(design.customPalettes(), scheme));
         } else {
             final String suffix = scheme == Scheme.CALM ? "" : "-" + scheme.key();
             final String palette = design.color() + suffix;
