@@ -92,8 +92,11 @@ public class SiteGenerator {
         return done.emitOn(runnable -> context.runOnContext(ignored -> runnable.run()));
     }
 
-    /** Whether the website was written (false: a newer state was already written, this one is skipped). */
-    private synchronized boolean renderAndWrite(final SiteModel model) {
+    /**
+     * Whether the website was written (false: a newer state was already written, this one is skipped). Everything is rendered in memory first —
+     * a failure there writes nothing, the website online stays as it is. Package-private for WebsiteStaysOnlineTest.
+     */
+    synchronized boolean renderAndWrite(final SiteModel model) {
         if (model.sequence() < this.lastWritten) {
             Log.debugf("generation %d skipped, newer state %d already written", model.sequence(), this.lastWritten);
             return false;

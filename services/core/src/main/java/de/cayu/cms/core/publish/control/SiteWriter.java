@@ -41,23 +41,47 @@ public class SiteWriter {
             final String id = UuidCreator.getTimeOrderedEpoch().toString();
             final Path release = releases.resolve(id);
             Files.createDirectories(release);
-            for (final Map.Entry<String, byte[]> file : files.generated().entrySet()) {
-                Files.write(this.target(release, file.getKey()), file.getValue());
+            final int linked;
+            try {
+                linked = this.fill(release, files, previous);
+                this.switchCurrent(root, id);
+            } catch (final IOException | RuntimeException exception) {
+                // never online (current still shows the one before) — a half-written release must not stay and, as the newest,
+                // push a good one out of the kept ones
+                this.deleteFailed(release);
+                throw exception;
             }
-            int linked = 0;
-            for (final Map.Entry<String, Path> medium : files.media().entrySet()) {
-                if (this.linkOrCopy(medium.getValue(), this.target(release, medium.getKey()),
-                        previous != null ? previous.resolve(medium.getKey()) : null)) {
-                    linked++;
-                }
-            }
-            this.switchCurrent(root, id);
             this.deleteOldReleases(releases);
             Log.infof("website written: %d files, %d media (%d unchanged), release %s", files.generated().size(),
                     files.media().size(), linked, id);
             return release;
         } catch (final IOException exception) {
             throw new UncheckedIOException(exception);
+        }
+    }
+
+    /** The pages and the media into the new release; how many media are hard links to the previous one. */
+    private int fill(final Path release, final SiteFiles files, final Path previous) throws IOException {
+        for (final Map.Entry<String, byte[]> file : files.generated().entrySet()) {
+            Files.write(this.target(release, file.getKey()), file.getValue());
+        }
+        int linked = 0;
+        for (final Map.Entry<String, Path> medium : files.media().entrySet()) {
+            final Path before = previous != null ? previous.resolve(medium.getKey()) : null;
+            if (this.linkOrCopy(medium.getValue(), this.target(release, medium.getKey()), before)) {
+                linked++;
+            }
+        }
+        return linked;
+    }
+
+    /** Removes a release that failed; if even that fails, the next successful run deletes it with the old ones. */
+    private void deleteFailed(final Path release) {
+        try {
+            this.deleteRecursively(release);
+            Log.warnf("website not written, unfinished release %s removed — the one before stays online", release.getFileName());
+        } catch (final IOException exception) {
+            Log.warnf("website not written, unfinished release %s could not be removed: %s", release.getFileName(), exception.getMessage());
         }
     }
 
