@@ -89,7 +89,7 @@ public class TemplateContent {
             return this.objectMapper.getNodeFactory().textNode(ids.get(node.asText()));
         }
         if (node.isTextual() && node.asText().startsWith("$date:")) {
-            final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
+            final LocalDate today = this.siteConfig.today();
             return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asText(), today));
         }
         if (node.isObject()) {

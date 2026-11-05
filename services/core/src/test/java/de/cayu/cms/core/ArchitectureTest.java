@@ -57,6 +57,22 @@ class ArchitectureTest {
         assertThat(found).as("Panache.withSession/withTransaction instead of an annotated method").isEmpty();
     }
 
+    /**
+     * The date of today comes only from SiteConfig.today() — in the time zone of the website. LocalDate.now() alone takes the zone of the server
+     * (UTC in Docker): a post published at 0:30 in Berlin got the date of the day before. Moments ({@code Instant.now()}) are fine, they have no day.
+     */
+    @Test
+    void todayIsTheDayOfTheWebsite() {
+        final List<String> found = javaFiles().stream()
+                .filter(file -> !file.endsWith("publish/control/SiteConfig.java"))
+                // a calendar asked for now: "LocalDate.now()" ✓, "LocalDateTime.now(zone)" ✓, "Instant.now()" ✗ (a moment, no day)
+                .filter(file -> java.util.regex.Pattern.compile("\\b(LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Year)\\.now\\(")
+                        .matcher(read(file)).find())
+                .map(Path::toString)
+                .toList();
+        assertThat(found).as("the current date or time of a calendar — use SiteConfig.today()").isEmpty();
+    }
+
     /** Resources (boundary) go through services — never straight to a repository. */
     @Test
     void resourcesUseServicesNotRepositories() {

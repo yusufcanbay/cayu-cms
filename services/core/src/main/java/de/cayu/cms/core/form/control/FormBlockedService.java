@@ -33,7 +33,7 @@ public class FormBlockedService {
 
     /** One more for this form today; a failure (e.g. two at the same moment) only costs the count. */
     public Uni<Void> record(final UUID formId) {
-        final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
+        final LocalDate today = this.siteConfig.today();
         final LocalDate first = today.minusDays(DAYS - 1L);
         final Uni<Void> counted = this.countUp(formId, today, first);
         return counted.onFailure().recoverWithUni(failure -> {
@@ -53,7 +53,7 @@ public class FormBlockedService {
     /** Held off in the last {@link #DAYS} days, per form (forms without any are left out). */
     @WithSession
     public Uni<Map<UUID, Integer>> lastDays() {
-        final LocalDate first = LocalDate.now(this.siteConfig.timeZone()).minusDays(DAYS - 1L);
+        final LocalDate first = this.siteConfig.today().minusDays(DAYS - 1L);
         final Uni<List<FormBlocked>> rows = this.formBlockedRepository.since(first);
         return rows.map(this::perForm);
     }

@@ -231,7 +231,7 @@ public class FormSubmissionService {
                 case FormJson.TYPE_EMAIL -> "name@example.org";
                 case FormJson.TYPE_PHONE -> "+49 30 1234567";
                 case FormJson.TYPE_NUMBER -> "42";
-                case FormJson.TYPE_DATE -> LocalDate.now().toString();
+                case FormJson.TYPE_DATE -> this.siteConfig.today().toString();
                 case FormJson.TYPE_CHECKBOX -> CHECKBOX_ON;
                 case FormJson.TYPE_SELECT -> field.path(FormJson.OPTIONS).path(0).path(FormJson.VALUE).asText("");
                 default -> "Beispiel";

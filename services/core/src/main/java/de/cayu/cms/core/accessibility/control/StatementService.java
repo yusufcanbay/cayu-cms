@@ -180,7 +180,7 @@ public class StatementService {
 
     private Uni<UUID> writtenWith(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site,
                                   final JsonNode stored) {
-        final LocalDate today = LocalDate.now(this.siteConfig.timeZone());
+        final LocalDate today = this.siteConfig.today();
         final Saved before = this.saved(stored, today);
         final LocalDate created = before.created();
         final boolean easy = site.easyLanguages().contains(GERMAN);
