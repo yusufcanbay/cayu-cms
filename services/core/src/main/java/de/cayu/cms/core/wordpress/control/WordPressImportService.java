@@ -47,6 +47,7 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.media.control.MediaService;
+import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
 
@@ -67,7 +68,6 @@ public class WordPressImportService {
      * "praxis-1024x683.png" → "praxis.png", "team-2024.png" ✗ (no "x").
      */
     private static final Pattern SIZE_SUFFIX = Pattern.compile("-\\d+x\\d+(\\.[A-Za-z0-9]+)$");
-    private static final Set<String> RESERVED_SLUGS = Set.of("assets", "blog", "search", "media", "admin", "api");
     private static final int MAX_WARNINGS = 200;
 
     @Inject
@@ -114,7 +114,7 @@ public class WordPressImportService {
     /** Addresses already used per kind (pages and posts live in different paths). */
     private static Map<PageType, Set<String>> takenSlugs(final List<Page> pages) {
         final Map<PageType, Set<String>> taken = new HashMap<>();
-        taken.put(PageType.PAGE, new HashSet<>(RESERVED_SLUGS));
+        taken.put(PageType.PAGE, new HashSet<>(SitePaths.RESERVED));
         taken.put(PageType.POST, new HashSet<>());
         for (final Page page : pages) {
             for (final PageTranslation translation : page.getTranslations().values()) {

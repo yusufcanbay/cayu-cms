@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
@@ -12,6 +13,16 @@ import de.cayu.cms.core.content.entity.PageType;
  * (e.g. {@code /leichte-sprache/}); posts below {@code .../blog/}.
  */
 public final class SitePaths {
+
+    private static final String BLOG = "blog";
+    private static final String SEARCH = "search";
+    private static final String FORM = "form";
+    /** Sections of the website that are no pages: posts, search, the pages after sending a form. */
+    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM);
+    /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
+    public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
+    /** First segments a page must not take: it would hide a section or never be reached. */
+    public static final Set<String> RESERVED = Set.of(BLOG, SEARCH, FORM, "assets", "media", "admin", "api", "q");
 
     private final String defaultLanguage;
     private final UnaryOperator<String> easySegment;
@@ -30,23 +41,23 @@ public final class SitePaths {
 
     /** {@code slug} is the slug of the base language (the easy variant has none of its own). */
     public String of(final PageType type, final String slug, final String view) {
-        final String section = type == PageType.POST ? "/blog" : "";
+        final String section = type == PageType.POST ? "/" + BLOG : "";
         return this.prefix(view) + section + "/" + slug + "/";
     }
 
     /** List of all posts of a view: {@code …/blog/}. */
     public String blog(final String view) {
-        return this.prefix(view) + "/blog/";
+        return this.prefix(view) + "/" + BLOG + "/";
     }
 
     /** Search page of a view: {@code …/search/}, its index next to it ({@code …/search/index.json}). */
     public String search(final String view) {
-        return this.prefix(view) + "/search/";
+        return this.prefix(view) + "/" + SEARCH + "/";
     }
 
     /** Static page after sending a form: {@code …/form/<id>/sent/} (thank you) or {@code …/form/<id>/failed/}. */
     public String formResult(final UUID formId, final String view, final boolean sent) {
-        return this.prefix(view) + "/form/" + formId + (sent ? "/sent/" : "/failed/");
+        return this.prefix(view) + "/" + FORM + "/" + formId + (sent ? "/sent/" : "/failed/");
     }
 
     private String prefix(final String view) {

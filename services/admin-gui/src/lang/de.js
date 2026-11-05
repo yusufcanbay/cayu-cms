@@ -282,7 +282,7 @@ export default {
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
         col:      { time: 'Zeit', person: 'Person', what: 'Was' },
         types:    { Page: 'Seite', Media: 'Medium', Form: 'Formular', FormTarget: 'Formular-Ziel', User: 'Benutzer', PageTemplate: 'Vorlage', SiteTemplate: 'Website-Vorlage', Passkey: 'Passkey von', Recovery: 'Notfall-Zugang für', AccessibilityWords: 'Wörter der Barrierefreiheits-Prüfung', Menu: 'Menü', SiteSetting: 'Einstellung' },
-        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', ai: 'KI-Prüfung', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt' },
+        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', ai: 'KI-Prüfung', country: 'Land', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt' },
         actions:  { CREATED: 'angelegt', UPDATED: 'geändert', PUBLISHED: 'veröffentlicht', UNPUBLISHED: 'offline genommen', RESTORED: 'frühere Version wiederhergestellt', DELETED: 'gelöscht' },
         system:   'Skript (Admin-Token)',
         removedPerson: 'Entfernte Person',

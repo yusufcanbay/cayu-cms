@@ -52,6 +52,7 @@ import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.template.control.PageTemplateService;
@@ -65,8 +66,6 @@ public class PageService {
 
     /** A view that is not switched on for the site. */
     private static final String INVALID_VIEW = "preview.invalidView";
-    /** Folders of the public site that a page must not shadow (stylesheets/fonts, blog posts, search). */
-    private static final Set<String> RESERVED_PAGE_SLUGS = Set.of("assets", "blog", "search");
     /** Saves of one person within this time go into one revision (autosave saves every few seconds). */
     static final Duration SAVE_SESSION = Duration.ofMinutes(10);
 
@@ -393,7 +392,7 @@ public class PageService {
             if (slug == null) {
                 throw ApiErrors.badRequest("page.slugMissing");
             }
-            if (type == PageType.PAGE && RESERVED_PAGE_SLUGS.contains(slug)) {
+            if (type == PageType.PAGE && SitePaths.RESERVED.contains(slug)) {
                 throw ApiErrors.badRequest("page.slugReserved");
             }
         }

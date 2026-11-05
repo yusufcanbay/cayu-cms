@@ -23,6 +23,7 @@ import de.cayu.cms.core.audit.control.AuditEventRepository;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.audit.entity.AuditEvent;
+import de.cayu.cms.core.publish.control.SitePaths;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -147,8 +148,11 @@ class PageAdminResourceTest {
 
     @Test
     void reservedSlugIsRejected() {
-        this.create(Map.of("de", this.translation("assets", "Assets")))
-                .then().statusCode(400).body("code", is("page.slugReserved"));
+        // a section of the website (search) and an address Caddy serves outside it (admin) alike
+        for (final String slug : SitePaths.RESERVED) {
+            this.create(Map.of("de", this.translation(slug, "Reserviert")))
+                    .then().statusCode(400).body("code", is("page.slugReserved"));
+        }
     }
 
     @Test

@@ -282,7 +282,7 @@ export default {
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
         col:      { time: 'Time', person: 'Person', what: 'What' },
         types:    { Page: 'Page', Media: 'Medium', Form: 'Form', FormTarget: 'Form target', User: 'User', PageTemplate: 'Template', SiteTemplate: 'Website template', Passkey: 'Passkey of', Recovery: 'Emergency access for', AccessibilityWords: 'Words of the accessibility check', Menu: 'Menu', SiteSetting: 'Setting' },
-        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', ai: 'AI check', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed' },
+        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', ai: 'AI check', country: 'Country', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed' },
         actions:  { CREATED: 'created', UPDATED: 'changed', PUBLISHED: 'published', UNPUBLISHED: 'taken offline', RESTORED: 'earlier version restored', DELETED: 'deleted' },
         system:   'Script (admin token)',
         removedPerson: 'Removed person',
