@@ -36,7 +36,7 @@ services:
       CAYU_DB_USER: cayu
       CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
       CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
-      # The day of the website changes in this time zone (events of today, the nightly run), e.g. America/New_York
+      # The time zone of a new website (goes into its country at the first start, then Settings → Country), e.g. America/New_York
       CAYU_TIME_ZONE: ${CAYU_TIME_ZONE:-Europe/Berlin}
       # Passkeys are bound to this domain and these addresses of the admin
       CAYU_RP_ID: ${CAYU_RP_ID:-localhost}
@@ -57,6 +57,15 @@ services:
     volumes:
       - site:/srv/site
       - media:/srv/media
+    # Ready = the database answers, the folders of website and media can be written to and have room (HealthService). /q/* is
+    # closed to the outside (Caddyfile) — the admin shows the same under Settings → State of the server
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8090/q/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
     # Not published: reachable only through Caddy
     restart: unless-stopped
 

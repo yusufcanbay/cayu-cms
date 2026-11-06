@@ -46,7 +46,7 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
 | `backup` | Export/Import als Archiv |
 | `audit` | Protokoll: wer hat wann was geändert/veröffentlicht |
-| `status` | Status/Health |
+| `health` | Zustand des Servers: Datenbank, Ordner von Website und Medien (beschreibbar, ≥ 100 MB frei) — `/q/health/ready` für Docker (nur im Server), `GET /api/admin/health` für die Verwaltung (nur Admins) |
 
 Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (Schema nur in `V1__init.sql`
 bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
@@ -612,6 +612,14 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   Das Compose-Netz hat IPv6 an, sonst leitet Docker IPv6-Besucher über einen Proxy und Caddy sähe nur eine interne
   (private) Adresse.
 - Bei jedem Start erzeugt core die Website neu (`SiteStartup`): beim ersten Mal, und nach einem Update kommen so neue Theme-Vorlagen und Skripte auf die veröffentlichten Seiten.
+- **Zustand des Servers** (`health`): `/q/health/ready` prüft Datenbank (`DatabaseCheck`, eigener statt des
+  Quarkus-Checks, damit alle Namen CaYus sind), Website- und Medien-Ordner (`FolderHealth`: beschreibbar, mindestens
+  100 MB frei). Docker fragt sie per `curl` (Healthcheck in `docker-compose.yml`: alle 30 s, beim Start alle 2 s);
+  `docker ps` zeigt `healthy`/`unhealthy`, `scripts/docker.sh up`/`update` warten auf `healthy`. `/q/*` bleibt
+  von außen zu (Caddy) — die Leute einer Website haben meist keinen Server-Zugang, deshalb zeigt die Verwaltung
+  dasselbe unter Einstellungen → „Zustand des Servers“ (`GET /api/admin/health`, nur Admins), in Worten und mit
+  dem freien Platz. Caddy wartet bewusst nicht auf core: die statische Website bleibt online, auch wenn core
+  gerade neu startet.
 - **Sicherung**: `scripts/docker.sh backup [N]` → `backups/cayu-<Zeit>.tar.gz` mit `db.dump` (`pg_dump -Fc`, samt
   Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
   (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).

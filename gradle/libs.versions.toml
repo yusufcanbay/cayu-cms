@@ -22,6 +22,7 @@ io-quarkus-jdbc-postgresql = { module = "io.quarkus:quarkus-jdbc-postgresql", ve
 io-quarkus-qute = { module = "io.quarkus:quarkus-qute", version.ref = "io-quarkus-version" }
 io-quarkus-mailer = { module = "io.quarkus:quarkus-mailer", version.ref = "io-quarkus-version" }
 io-quarkus-scheduler = { module = "io.quarkus:quarkus-scheduler", version.ref = "io-quarkus-version" }
+io-quarkus-smallrye-health = { module = "io.quarkus:quarkus-smallrye-health", version.ref = "io-quarkus-version" }
 io-quarkus-test-hibernate-reactive-panache = { module = "io.quarkus:quarkus-test-hibernate-reactive-panache", version.ref = "io-quarkus-version" }
 io-quarkus-security-webauthn = { module = "io.quarkus:quarkus-security-webauthn", version.ref = "io-quarkus-version" }
 io-quarkus-test-security = { module = "io.quarkus:quarkus-test-security", version.ref = "io-quarkus-version" }

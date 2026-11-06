@@ -29,7 +29,8 @@ FROM eclipse-temurin:25-jre
 # marks the image, so scripts/docker.sh can remove its own old versions after a build (and nothing else)
 LABEL org.opencontainers.image.title="cayu-core"
 
-RUN apt-get update && apt-get install -y --no-install-recommends libwebp7 && rm -rf /var/lib/apt/lists/*
+# libwebp7: WebP versions of photos (WebpEncoder); curl: the health check of Docker (docker-compose.yml)
+RUN apt-get update && apt-get install -y --no-install-recommends libwebp7 curl && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /deployments
 COPY --from=core /src/services/core/build/quarkus-app/lib/ lib/

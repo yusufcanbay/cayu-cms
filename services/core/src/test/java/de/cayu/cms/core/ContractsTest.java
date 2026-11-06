@@ -35,6 +35,8 @@ import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.WebhookAuth;
+import de.cayu.cms.core.health.control.HealthPart;
+import de.cayu.cms.core.health.control.HealthProblem;
 import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import de.cayu.cms.core.navigation.entity.Menu;
@@ -135,6 +137,10 @@ class ContractsTest {
     void smallListsAreTheSame() throws IOException {
         final JsonNode file = this.objectMapper.readTree(LISTS.toFile());
         assertThat(this.accepted(WebhookAuthDto.class, "kind")).as("WebhookAuthDto.kind against webhookAuth").isEqualTo(this.oneOf(file.path("webhookAuth")));
+        final List<String> parts = Arrays.stream(HealthPart.values()).map(HealthPart::key).toList();
+        assertThat(parts).as("HealthPart against healthParts").containsExactlyElementsOf(this.texts(file.path("healthParts")));
+        final List<String> problems = Arrays.stream(HealthProblem.values()).map(HealthProblem::key).toList();
+        assertThat(problems).as("HealthProblem against healthProblems").containsExactlyElementsOf(this.texts(file.path("healthProblems")));
         final List<String> kinds = Arrays.stream(WebhookAuth.Kind.values()).map(WebhookAuth.Kind::json).toList();
         assertThat(kinds).as("WebhookAuth.Kind against webhookAuth").containsExactlyElementsOf(this.texts(file.path("webhookAuth")));
         assertThat(this.accepted(MailSettingsDto.class, "security")).as("MailSettingsDto.security against mailSecurity")

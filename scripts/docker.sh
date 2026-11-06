@@ -37,17 +37,19 @@ case "${1:-up}" in
         "${COMPOSE[@]}" restart caddy >/dev/null
         # old versions of the core image (left without a name by the build) take gigabytes after a while
         docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
-        # wait until core has really started (or failed) — a container that restarts over and over looks "up" too
+        # wait until core is ready (Docker's health check: database, folders) or has failed — a container that restarts over and over looks "up" too
         started=""
         # nothing changed for core (same container, still running): it needs no new start
         after=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         if [ -n "$before" ] && [ "$before" = "$after" ] && [ "$(docker inspect -f '{{.State.Running}}' "$after" 2>/dev/null)" = true ]; then
             started=yes
         fi
+        health=""
         for _ in $(seq 1 45); do
             [ -n "$started" ] && break
             log=$("${COMPOSE[@]}" logs --since 2m core 2>&1 || true)
-            if echo "$log" | grep -q "started in"; then
+            health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$after" 2>/dev/null || true)
+            if [ "$health" = healthy ]; then
                 started=yes
                 break
             fi
@@ -55,12 +57,19 @@ case "${1:-up}" in
                 break
             fi
             sleep 2
+            after=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         done
         if [ -z "$started" ]; then
+            # known causes in the log first: a core that fails restarts over and over and looks "starting" all the time
             if echo "$log" | grep -q FlywayValidateException; then
                 echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
             elif echo "$log" | grep -q "No space left on device"; then
                 echo "core startet nicht: Der Speicher von Docker ist voll (docker system df zeigt, was Platz belegt)." >&2
+            elif echo "$log" | grep -q "started in" && { [ "$health" = unhealthy ] || [ "$health" = starting ]; }; then
+                # it runs, but a check fails: which one, as the health check answered
+                echo "core läuft, ist aber nicht bereit (Datenbank oder Ordner) — Einstellungen → Zustand des Servers, oder:" >&2
+                docker inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' "$after" 2>/dev/null | tail -c 600 >&2
+                echo >&2
             else
                 echo "core startet nicht:" >&2
                 echo "$log" | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2

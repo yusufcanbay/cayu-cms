@@ -27,7 +27,6 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.specification.RequestSpecification;
 
 import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.status.StatusResource;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +44,6 @@ class EndpointAccessTest {
     private static final Set<String> PUBLIC = Set.of(
             "GET /admin",
             "GET /admin/{path:.+}",
-            "GET /api/status",
             "POST /api/form/{id}",
             "GET /api/auth/status",
             "POST /api/auth/login",
@@ -178,7 +176,7 @@ class EndpointAccessTest {
     private static List<Class<?>> resourceClasses() {
         // Gradle runs the tests in services/core; Quarkus' class loader does not tell where a class came from
         final java.nio.file.Path root = java.nio.file.Path.of(MAIN_CLASSES);
-        final ClassLoader loader = StatusResource.class.getClassLoader();
+        final ClassLoader loader = EndpointAccessTest.class.getClassLoader();
         try (Stream<java.nio.file.Path> files = Files.walk(root)) {
             return files.map(root::relativize)
                     .map(java.nio.file.Path::toString)

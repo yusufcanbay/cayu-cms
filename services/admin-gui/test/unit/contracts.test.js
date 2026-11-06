@@ -48,6 +48,8 @@ const TEXTS = [
     ['editor.showIn.*', LISTS.blockShow],
     ['account.kinds.*', LISTS.passkeyKinds],
     ['editor.pageField.*', EDITOR.pageFields],
+    ['settings.health.parts.*', LISTS.healthParts],
+    ['settings.health.problems.*', LISTS.healthProblems],
     ['design.nav.*', DESIGN.nav.values],
     ['design.navHint.*', DESIGN.nav.values],
     ['design.schemes.*.name', DESIGN.scheme.values],

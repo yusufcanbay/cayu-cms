@@ -1,6 +1,8 @@
 {
   "$comment": "Small fixed lists core and the admin both know, shared with the admin (src/shared/contracts.js); core checks its side (ContractsTest, PasskeyKindsTest). adminLanguages: the languages of the admin itself, each with its lang/<code>.js — core reads the list at runtime (AdminLanguages). The first value is the default where there is one.",
   "adminLanguages": ["de", "en"],
+  "healthParts": ["database", "website", "media"],
+  "healthProblems": ["unreachable", "notWritable", "unreadable", "almostFull"],
   "webhookAuth": ["none", "token", "header", "basic"],
   "mailSecurity": ["starttls", "tls"],
   "blockShow": ["all", "normal", "easy"],
