@@ -9,7 +9,9 @@ public enum HealthPart {
     /** The folder of the published website can be written to, with room left. */
     WEBSITE,
     /** The folder of the media can be written to, with room left. */
-    MEDIA;
+    MEDIA,
+    /** The website could be built the last time. */
+    BUILD;
 
     /** "database" — the name in /q/health and for the admin. */
     public String key() {

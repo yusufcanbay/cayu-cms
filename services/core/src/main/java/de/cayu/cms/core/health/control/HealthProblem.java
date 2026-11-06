@@ -9,7 +9,9 @@ public enum HealthProblem {
     /** The free space of the folder could not be read. */
     UNREADABLE("unreadable"),
     /** Less than 100 MB free (FolderHealth.MIN_FREE_BYTES). */
-    ALMOST_FULL("almostFull");
+    ALMOST_FULL("almostFull"),
+    /** The website could not be built the last time — the one built before stays online. */
+    BUILD_FAILED("buildFailed");
 
     private final String key;
 

@@ -1033,7 +1033,7 @@ export default {
         },
         health: {
             title:    'Zustand des Servers',
-            intro:    'Was hinter der Website läuft: ob die Datenbank antwortet und ob in den Ordnern der Website und der Medien geschrieben werden kann und noch Platz ist. Die Website selbst bleibt online, auch wenn hier etwas nicht stimmt — Änderungen gehen dann aber nicht.',
+            intro:    'Was hinter der Website läuft: ob die Datenbank antwortet, ob in den Ordnern der Website und der Medien geschrieben werden kann und noch Platz ist, und ob sich die Website zuletzt erstellen ließ. Die Website selbst bleibt online, auch wenn hier etwas nicht stimmt — Änderungen gehen dann aber nicht.',
             allGood:  'Alles in Ordnung.',
             someDown: 'Etwas stimmt nicht. Bitte sagen Sie der Person Bescheid, die den Server betreut.',
             ok:       'In Ordnung',
@@ -1041,12 +1041,14 @@ export default {
             free:     '{{free}} frei',
             check:    'Erneut prüfen',
             checking: 'Wird geprüft …',
-            parts:    { database: 'Datenbank', website: 'Ordner der Website', media: 'Ordner der Medien' },
+            builtAt:  'Zuletzt erstellt: {{time}}',
+            parts:    { database: 'Datenbank', website: 'Ordner der Website', media: 'Ordner der Medien', build: 'Erstellen der Website' },
             problems: {
                 unreachable: 'Die Datenbank antwortet nicht.',
                 notWritable: 'Der Ordner fehlt, oder CaYu darf nicht hineinschreiben.',
                 unreadable:  'Wie viel Platz frei ist, lässt sich nicht lesen.',
                 almostFull:  'Fast voll: weniger als 100 MB frei. Bitte Platz schaffen, z. B. alte Sicherungen löschen.',
+                buildFailed: 'Die Website ließ sich zuletzt nicht erstellen. Online bleibt die vorige; die Einzelheiten stehen im Protokoll des Servers.',
             },
         },
         mail: {
@@ -1484,6 +1486,9 @@ export default {
             noFile:       'Bitte wählen Sie eine Export-Datei aus.',
         },
         generic: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
+        update: {
+            running: 'Gerade wird CaYu aktualisiert. Ansehen geht, Änderungen erst in ein paar Minuten wieder — bitte dann noch einmal speichern.',
+        },
         load:    'Die Seiten konnten nicht geladen werden.',
         invalidInput: 'Bitte prüfen Sie die Eingaben.',
         accessibility: {

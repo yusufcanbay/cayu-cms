@@ -39,6 +39,16 @@ Eine Schule darf nie vor der Wahl stehen „Update mit Risiko“ oder „alte Ve
 
 Die öffentliche Website bleibt währenddessen erreichbar (fertige Dateien).
 
+**Gebaut (06.11.2026):** `scripts/docker.sh update` sperrt die Verwaltung (Datei `update-running` im Website-Ordner,
+core: `UpdateLock` — Ansehen geht, Ändern gibt 503 `update.running`; nach 30 Minuten zählt eine liegengebliebene Sperre
+nicht mehr), sichert, merkt das laufende Image als `cayu/core:previous`, baut die neue Version, während die alte
+weiterläuft, schaltet um und wartet bis zu 3 Minuten auf „healthy“ (Datenbank, Ordner, **Erstellen der Website** —
+`BuildCheck`). Sonst: Code (`git reset`), Image und Daten (`restore_data … keep-site`) zurück, die Website bleibt die ganze
+Zeit online, dann die Sperre gelöst. `--no-pull` spielt den Stand ein, der hier liegt. `scripts/update-test.sh` probiert
+beides gegen das laufende Docker: ein gutes Update und ein kaputtes (ein scheiternder Datenbank-Schritt, nur für den Test)
+— Inhalte gezählt vor und nach, Sperre, Website online, kein halber Schritt. Noch offen: fertige Images (Registry, nach der
+Repo-Entscheidung GitHub/Codeberg), Update-Test von der *vorigen* Version (ab v0.1, wenn V1 eingefroren ist).
+
 ### 3. Alte Inhalte bleiben gültig
 
 - **Seiteninhalte bekommen eine eigene Formatversion** (wie die Vorlagen): Wird ein Baustein geändert (Option
@@ -75,8 +85,8 @@ Die öffentliche Website bleibt währenddessen erreichbar (fertige Dateien).
 
 ## Reihenfolge
 
-1. Vor Version 0.1: Formatversion für Seiteninhalte, Update-Ablauf mit Sicherung, Gesundheitsprüfung und Rückweg,
-   fertige Images in einer Registry, Update-Test im Test-Lauf
+1. Vor Version 0.1: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~Update-Ablauf mit Sicherung, Gesundheitsprüfung und
+   Rückweg~~ (06.11.), fertige Images in einer Registry, Update-Test von der vorigen Version im Test-Lauf
 2. Mit Version 0.1: Änderungsprotokoll, Regel „V1 wird nicht mehr geändert“
 3. Danach: Hinweis in der Verwaltung, automatische Fehlerkorrekturen, gestaffeltes Ausrollen im Hosting
 

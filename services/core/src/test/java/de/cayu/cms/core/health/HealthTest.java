@@ -23,7 +23,7 @@ class HealthTest {
     void readyNamesTheDatabaseAndBothFolders() {
         given().when().get("/q/health/ready").then().statusCode(200)
                 .body("status", is("UP"))
-                .body("checks.name", hasItems("database", "website", "media"))
+                .body("checks.name", hasItems("database", "website", "media", "build"))
                 .body("checks.find { it.name == 'media' }.data.freeBytes", greaterThan(0L));
         given().when().get("/q/health/live").then().statusCode(200).body("status", is("UP"));
     }
@@ -33,7 +33,9 @@ class HealthTest {
     void theAdminSeesEveryPartInItsOrderWithTheFreeSpace() {
         given().when().get(ADMIN_HEALTH).then().statusCode(200)
                 .body("up", is(true))
-                .body("parts.name", contains("database", "website", "media"))
+                .body("parts.name", contains("database", "website", "media", "build"))
+                // built at the start already
+                .body("parts.find { it.name == 'build' }.builtAt", notNullValue())
                 .body("parts.up", everyItem(is(true)))
                 .body("parts.find { it.name == 'website' }.freeBytes", notNullValue());
     }

@@ -2,7 +2,7 @@
 # Docker environment: PostgreSQL + core + Caddy → locally http://localhost:8480 (admin: /admin/)
 # On a server first scripts/install.sh — afterwards the same commands work there.
 #   scripts/docker.sh up      build core (inside Docker) and start (default)
-#   scripts/docker.sh update  fetch the latest version (git pull) and restart
+#   scripts/docker.sh update  the newest version, safely: backup first, back to it if the new one is not ready (--no-pull: the code here)
 #   scripts/docker.sh admin-access on|off   admin reachable from everywhere / only from private networks
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
@@ -28,6 +28,67 @@ if [ ! -f docker/.env ]; then
     chmod 600 docker/.env
 fi
 
+# Waits until core is ready (Docker's health check: database, folders, website built) — 0 when it is; else 1, with what the log or the
+# health check says. A container that restarts over and over looks "up" too, so only "healthy" counts.
+wait_core_ready() {
+    local container health log
+    for _ in $(seq 1 90); do
+        container=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
+        health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$container" 2>/dev/null || true)
+        if [ "$health" = healthy ]; then
+            return 0
+        fi
+        log=$("${COMPOSE[@]}" logs --since 3m core 2>&1 || true)
+        if echo "$log" | grep -q "Failed to start"; then
+            break
+        fi
+        sleep 2
+    done
+    # known causes in the log first: a core that fails restarts over and over and looks "starting" all the time
+    if echo "$log" | grep -q FlywayValidateException; then
+        echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
+    elif echo "$log" | grep -q "No space left on device"; then
+        echo "core startet nicht: Der Speicher von Docker ist voll (docker system df zeigt, was Platz belegt)." >&2
+    elif echo "$log" | grep -q "started in"; then
+        # it runs, but a check fails: which one, as the health check answered
+        echo "core läuft, ist aber nicht bereit (Datenbank, Ordner oder Erstellen der Website) — Einstellungen → Zustand des Servers, oder:" >&2
+        docker inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' "$container" 2>/dev/null | tail -c 600 >&2
+        echo >&2
+    else
+        echo "core startet nicht:" >&2
+        echo "$log" | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2
+    fi
+    return 1
+}
+
+# While an update runs the admin takes no changes (core: UpdateLock) — a change after the backup would be lost if the update goes back.
+# The file holds the start, so a lock left behind by a broken-off update no longer counts after 30 minutes.
+lock_admin() {
+    "${COMPOSE[@]}" exec -T core sh -c 'date +%s > /srv/site/update-running'
+}
+
+unlock_admin() {
+    # through a one-off container: core may be just the one that does not start
+    "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c 'rm -f /srv/site/update-running' >/dev/null 2>&1 || true
+}
+
+# Database and media from a backup, core stopped meanwhile. "keep-site": the published website stays (a way back after an update — the
+# website from before is still there); otherwise it is removed and core makes it anew from the restored database.
+restore_data() {
+    local file="$1" site="${2:-}" tmp
+    tmp=$(mktemp -d)
+    tar -C "$tmp" -xzf "$file" db.dump media.tar
+    "${COMPOSE[@]}" up -d db
+    "${COMPOSE[@]}" stop core
+    "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists cayu && createdb -U cayu cayu'
+    "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump"
+    local removeSite='rm -f /srv/site/current'
+    [ "$site" = keep-site ] && removeSite=true
+    "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
+        "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar"
+    rm -rf "$tmp"
+}
+
 case "${1:-up}" in
     up)
         # admin-gui and core are built inside Docker (docker/Dockerfile)
@@ -37,51 +98,67 @@ case "${1:-up}" in
         "${COMPOSE[@]}" restart caddy >/dev/null
         # old versions of the core image (left without a name by the build) take gigabytes after a while
         docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
-        # wait until core is ready (Docker's health check: database, folders) or has failed — a container that restarts over and over looks "up" too
-        started=""
         # nothing changed for core (same container, still running): it needs no new start
         after=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
-        if [ -n "$before" ] && [ "$before" = "$after" ] && [ "$(docker inspect -f '{{.State.Running}}' "$after" 2>/dev/null)" = true ]; then
-            started=yes
-        fi
-        health=""
-        for _ in $(seq 1 45); do
-            [ -n "$started" ] && break
-            log=$("${COMPOSE[@]}" logs --since 2m core 2>&1 || true)
-            health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$after" 2>/dev/null || true)
-            if [ "$health" = healthy ]; then
-                started=yes
-                break
-            fi
-            if echo "$log" | grep -q "Failed to start"; then
-                break
-            fi
-            sleep 2
-            after=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
-        done
-        if [ -z "$started" ]; then
-            # known causes in the log first: a core that fails restarts over and over and looks "starting" all the time
-            if echo "$log" | grep -q FlywayValidateException; then
-                echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
-            elif echo "$log" | grep -q "No space left on device"; then
-                echo "core startet nicht: Der Speicher von Docker ist voll (docker system df zeigt, was Platz belegt)." >&2
-            elif echo "$log" | grep -q "started in" && { [ "$health" = unhealthy ] || [ "$health" = starting ]; }; then
-                # it runs, but a check fails: which one, as the health check answered
-                echo "core läuft, ist aber nicht bereit (Datenbank oder Ordner) — Einstellungen → Zustand des Servers, oder:" >&2
-                docker inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' "$after" 2>/dev/null | tail -c 600 >&2
-                echo >&2
-            else
-                echo "core startet nicht:" >&2
-                echo "$log" | grep -E "ERROR|Caused by|SRCFG" | sort -u | head -5 >&2
-            fi
-            exit 1
+        if ! { [ -n "$before" ] && [ "$before" = "$after" ] && [ "$(docker inspect -f '{{.State.Running}}' "$after" 2>/dev/null)" = true ]; }; then
+            wait_core_ready || exit 1
         fi
         url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
         echo "CaYu CMS läuft: ${url:-http://localhost:8480}"
         ;;
     update)
-        git pull --ff-only
-        "$0" up
+        # A safe update (project_md/update-strategie.md): admin locked → backup → the new version built while the old one keeps running →
+        # switched → ready (database, folders, website built)? Else back to the version before and to the backup, nothing lost.
+        #   scripts/docker.sh update             the newest version (git)
+        #   scripts/docker.sh update --no-pull   the code as it is here (scripts/update-test.sh, own changes)
+        pull=yes
+        [ "${2:-}" = --no-pull ] && pull=""
+        old=$(git rev-parse HEAD)
+        if [ -n "$pull" ]; then
+            git fetch --quiet
+            if [ "$old" = "$(git rev-parse '@{u}')" ]; then
+                echo "CaYu ist schon auf dem neuesten Stand ($(git rev-parse --short HEAD))."
+                exit 0
+            fi
+            echo "Neu seit $(git rev-parse --short HEAD):"
+            git log --oneline "HEAD..@{u}" | sed 's/^/  /'
+        fi
+        echo "Verwaltung gesperrt — Ansehen geht, Ändern erst nach dem Update."
+        lock_admin
+        trap unlock_admin EXIT
+        saved=$("$0" backup | tail -1)
+        echo "$saved"
+        backup=${saved#Sicherung: }
+        backup=${backup%% (*}
+        # the image running now: the way back
+        docker tag cayu/core:local cayu/core:previous
+        [ -n "$pull" ] && git merge --ff-only --quiet "@{u}"
+        echo "Die neue Version wird gebaut — Website und Verwaltung laufen weiter …"
+        "${COMPOSE[@]}" build core
+        "${COMPOSE[@]}" up -d --no-build
+        "${COMPOSE[@]}" restart caddy >/dev/null
+        if wait_core_ready; then
+            unlock_admin
+            trap - EXIT
+            docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
+            echo "Update fertig: $(git rev-parse --short HEAD) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
+            exit 0
+        fi
+        echo "Die neue Version ist nicht bereit — zurück zur vorigen und zur Sicherung $backup …" >&2
+        [ -n "$pull" ] && git reset --hard --quiet "$old"
+        docker tag cayu/core:previous cayu/core:local
+        # the website from before is still there: it stays online the whole time
+        restore_data "$backup" keep-site
+        "${COMPOSE[@]}" up -d --no-build --force-recreate
+        "${COMPOSE[@]}" restart caddy >/dev/null
+        if wait_core_ready; then
+            unlock_admin
+            trap - EXIT
+            echo "Zurück auf $(git rev-parse --short "$old"): alles wie vor dem Update, die Verwaltung ist wieder frei. Sicherung: $backup" >&2
+        else
+            echo "Auch die vorige Version wird nicht bereit — die Sicherung von vorher ist $backup (scripts/docker.sh restore)." >&2
+        fi
+        exit 1
         ;;
     admin-access)
         case "${2:-}" in
@@ -167,16 +244,8 @@ case "${1:-up}" in
             read -rp "Alle jetzigen Inhalte, Medien und Zugänge werden durch die Sicherung ersetzt. Weiter? (ja/nein) " answer
             [ "$answer" = "ja" ] || { echo "Abgebrochen."; exit 1; }
         fi
-        tmp=$(mktemp -d)
-        trap 'rm -rf "$tmp"' EXIT
-        tar -C "$tmp" -xzf "$file" db.dump media.tar
-        "${COMPOSE[@]}" up -d db
-        "${COMPOSE[@]}" stop core
-        "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists cayu && createdb -U cayu cayu'
-        "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump"
         # media replaced; the published website is removed, core generates it from the restored database on start
-        "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
-            'find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && rm -f /srv/site/current' < "$tmp/media.tar"
+        restore_data "$file"
         "${COMPOSE[@]}" start core
         echo "Wiederhergestellt aus $file."
         ;;

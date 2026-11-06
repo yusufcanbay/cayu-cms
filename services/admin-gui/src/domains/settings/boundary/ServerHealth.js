@@ -11,7 +11,7 @@ const BYTES_PER_GB = 1000 * BYTES_PER_MB;
 /**
  * <cayu-server-health>: what is going on behind the website — the same checks Docker reads on the server (/q/health/ready), for people who have
  * no access to it: the database answers, the folders of the website and of the media can be written to and have room. Each part says in words
- * whether it is fine (not by colour alone) and, if not, what to do.
+ * whether it is fine (not by colour alone) and, if not, what to do; the build of the website says when it was last built.
  */
 class ServerHealth extends BaseElement {
     constructor() {
@@ -43,16 +43,22 @@ class ServerHealth extends BaseElement {
         }).format(amount);
     }
 
+    /** When the website was last built, as people read it: "6. Nov., 18:12". */
+    _time(iso) {
+        return new Intl.DateTimeFormat(document.documentElement.lang || 'de', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+    }
+
     _part(part) {
         const state = part.up
             ? html`<span class="pf-badge pf-badge--success">${icon('circle-check', 16)} ${get('settings.health.ok')}</span>`
             : html`<span class="pf-badge pf-badge--error">${icon('alert-triangle', 16)} ${get('settings.health.down')}</span>`;
         const free = part.freeBytes != null ? html`<span class="pf-hint">${get('settings.health.free', { free: this._free(part.freeBytes) })}</span>` : '';
+        const built = part.builtAt ? html`<span class="pf-hint">${get('settings.health.builtAt', { time: this._time(part.builtAt) })}</span>` : '';
         const problem = part.problem ? html`<span class="pf-hint">${get(`settings.health.problems.${part.problem}`)}</span>` : '';
         return html`
             <li class="cayu-server-health__part">
                 <span class="cayu-server-health__name">${get(`settings.health.parts.${part.name}`)}</span>
-                ${state} ${free} ${problem}
+                ${state} ${free} ${built} ${problem}
             </li>`;
     }
 

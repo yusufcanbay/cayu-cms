@@ -19,7 +19,7 @@ import de.cayu.cms.core.setting.control.SiteSettingRepository;
 
 /**
  * The state behind the website, as Docker reads it at /q/health/ready (reachable only inside the server) — and the same for the admin, whose people
- * have no access to the server: database, website folder, media folder, each with what is wrong.
+ * have no access to the server: database, website folder, media folder, the last build of the website, each with what is wrong.
  */
 @ApplicationScoped
 public class HealthService {
@@ -60,13 +60,15 @@ public class HealthService {
     private static HealthDto.Part toPart(final JsonObject check) {
         final JsonObject data = check.getJsonObject("data");
         Long freeBytes = null;
+        String builtAt = null;
         String problem = null;
         if (data != null) {
             if (data.containsKey(FolderHealth.FREE_BYTES)) {
                 freeBytes = data.getJsonNumber(FolderHealth.FREE_BYTES).longValue();
             }
+            builtAt = data.getString(BuildCheck.BUILT_AT, null);
             problem = data.getString(FolderHealth.PROBLEM, null);
         }
-        return new HealthDto.Part(check.getString("name"), UP.equals(check.getString(STATUS)), freeBytes, problem);
+        return new HealthDto.Part(check.getString("name"), UP.equals(check.getString(STATUS)), freeBytes, builtAt, problem);
     }
 }

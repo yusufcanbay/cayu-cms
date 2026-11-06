@@ -34,14 +34,26 @@ public class SiteGenerator {
     @Inject
     SiteWriter siteWriter;
 
+    @Inject
+    SiteBuilds siteBuilds;
+
     public Uni<Void> generate() {
         // each run gets a number, so an older run never overwrites a newer website
         final long run = this.sequence.incrementAndGet();
         final Uni<SiteModel> loaded = this.siteModelLoader.load(run);
         final Uni<Boolean> written = this.onWorker(loaded, this::renderAndWrite);
         return written
+                .invoke(this::remember)
+                .onFailure().invoke(this.siteBuilds::failed)
                 .onFailure().transform(SiteGenerationException::new)
                 .replaceWithVoid();
+    }
+
+    /** A run a newer one overtook wrote nothing — it counts neither way. */
+    private void remember(final boolean wrote) {
+        if (wrote) {
+            this.siteBuilds.succeeded();
+        }
     }
 
     /** HTML of a page draft as the editor shows it; null if the page does not exist. */

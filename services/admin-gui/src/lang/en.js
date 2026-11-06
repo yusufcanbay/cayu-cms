@@ -1033,7 +1033,7 @@ export default {
         },
         health: {
             title:    'State of the server',
-            intro:    'What runs behind the website: whether the database answers and whether the folders of the website and of the media can be written to and have room left. The website itself stays online even if something here is wrong — but changes do not go through then.',
+            intro:    'What runs behind the website: whether the database answers, whether the folders of the website and of the media can be written to and have room left, and whether the website could be built the last time. The website itself stays online even if something here is wrong — but changes do not go through then.',
             allGood:  'Everything is fine.',
             someDown: 'Something is wrong. Please tell the person who looks after the server.',
             ok:       'Fine',
@@ -1041,12 +1041,14 @@ export default {
             free:     '{{free}} free',
             check:    'Check again',
             checking: 'Checking …',
-            parts:    { database: 'Database', website: 'Folder of the website', media: 'Folder of the media' },
+            builtAt:  'Last built: {{time}}',
+            parts:    { database: 'Database', website: 'Folder of the website', media: 'Folder of the media', build: 'Building the website' },
             problems: {
                 unreachable: 'The database does not answer.',
                 notWritable: 'The folder is missing, or CaYu may not write to it.',
                 unreadable:  'How much room is left cannot be read.',
                 almostFull:  'Almost full: less than 100 MB left. Please make room, e.g. delete old backups.',
+                buildFailed: 'The website could not be built the last time. The one before stays online; the details are in the log of the server.',
             },
         },
         mail: {
@@ -1484,6 +1486,9 @@ export default {
             noFile:       'Please choose an export file.',
         },
         generic: 'That did not work. Please try again.',
+        update: {
+            running: 'CaYu is being updated right now. You can look at everything, changes only again in a few minutes — please save again then.',
+        },
         load:    'The pages could not be loaded.',
         invalidInput: 'Please check your input.',
         accessibility: {

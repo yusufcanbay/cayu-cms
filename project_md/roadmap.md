@@ -135,8 +135,9 @@ Stand: 2026-10-24
 - [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
 - [ ] **Update-Strategie umsetzen** (vor v0.1, Yusuf 02.11.2026: „sonst gibt alles keinen Sinn“) — siehe
-      `update-strategie.md`: Formatversion für Seiteninhalte, sicherer Update-Ablauf (Sicherung → neues Image →
-      Gesundheitsprüfung → automatischer Rückweg), fertige Images statt Bauen auf dem Server, Update-Test im Test-Lauf
+      `update-strategie.md`: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~sicherer Update-Ablauf mit Sperre,
+      Sicherung, Gesundheitsprüfung und automatischem Rückweg~~ (06.11., `scripts/update-test.sh`); offen: fertige Images
+      statt Bauen auf dem Server (nach der Repo-Entscheidung), Update-Test von der vorigen Version (ab v0.1)
 - [ ] README, Installationsanleitung, öffentliches Repo (`CONTRIBUTING.md` mit DCO liegt schon bereit)
 - [ ] v0.1 veröffentlichen
 

@@ -599,7 +599,8 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   DB-Passwort und Session-Schlüssel und schreibt alles nach `docker/.env` (nur für den Besitzer lesbar, kein
   Admin-Token). Caddy holt das Zertifikat selbst (Let's Encrypt) und verlängert es. Ohne Rückfragen: Antworten
   als Umgebungsvariablen (`CAYU_DOMAIN`, `CAYU_SMTP_*`, `CAYU_MAIL_FROM`, `CAYU_ADMIN_OUTSIDE`).
-- Updates: `scripts/docker.sh update` (git pull + neu bauen). Fertige Images aus einer Registry erst mit
+- Updates: `scripts/docker.sh update` — sicher mit Sperre, Sicherung, Gesundheitsprüfung und automatischem Rückweg
+  (Ablauf in `update-strategie.md`), ausprobiert mit `scripts/update-test.sh`. Fertige Images aus einer Registry erst mit
   öffentlichem Repo.
 - **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*`, `/api/admin/*`, `/api/auth/*`
   und `/q/webauthn/*` → core;
@@ -614,7 +615,7 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 - Bei jedem Start erzeugt core die Website neu (`SiteStartup`): beim ersten Mal, und nach einem Update kommen so neue Theme-Vorlagen und Skripte auf die veröffentlichten Seiten.
 - **Zustand des Servers** (`health`): `/q/health/ready` prüft Datenbank (`DatabaseCheck`, eigener statt des
   Quarkus-Checks, damit alle Namen CaYus sind), Website- und Medien-Ordner (`FolderHealth`: beschreibbar, mindestens
-  100 MB frei). Docker fragt sie per `curl` (Healthcheck in `docker-compose.yml`: alle 30 s, beim Start alle 2 s);
+  100 MB frei) und ob sich die Website zuletzt erstellen ließ (`BuildCheck`, `SiteBuilds`). Docker fragt sie per `curl` (Healthcheck in `docker-compose.yml`: alle 30 s, beim Start alle 2 s);
   `docker ps` zeigt `healthy`/`unhealthy`, `scripts/docker.sh up`/`update` warten auf `healthy`. `/q/*` bleibt
   von außen zu (Caddy) — die Leute einer Website haben meist keinen Server-Zugang, deshalb zeigt die Verwaltung
   dasselbe unter Einstellungen → „Zustand des Servers“ (`GET /api/admin/health`, nur Admins), in Worten und mit
