@@ -243,24 +243,32 @@ public final class FormDefinition {
                 .put(FormJson.CONDITION_FIELD, trigger.get(FormJson.ID).asText())
                 .put(FormJson.TYPE, type);
         final boolean choice = FormJson.TYPE_SELECT.equals(trigger.get(FormJson.TYPE).asText());
-        if (type.equals(FormJson.CONDITION_EQUALS)) {
-            final String value = condition.path(FormJson.VALUE).asText("");
-            if (!choice || !isOption(trigger, value)) {
-                throw invalid(FormJson.CONDITION);
-            }
-            result.put(FormJson.VALUE, value);
-        } else if (type.equals(FormJson.CONDITION_IN)) {
-            final JsonNode values = condition.get(FormJson.VALUES);
-            if (!choice || values == null || !values.isArray() || values.isEmpty()) {
-                throw invalid(FormJson.CONDITION);
-            }
-            final ArrayNode normalized = result.putArray(FormJson.VALUES);
-            for (final JsonNode value : values) {
-                if (!isOption(trigger, value.asText())) {
+        switch (type) {
+            case FormJson.CONDITION_EQUALS -> {
+                final String value = condition.path(FormJson.VALUE).asText("");
+                if (!choice || !isOption(trigger, value)) {
                     throw invalid(FormJson.CONDITION);
                 }
-                normalized.add(value.asText());
+                result.put(FormJson.VALUE, value);
             }
+            case FormJson.CONDITION_IN -> {
+                final JsonNode values = condition.get(FormJson.VALUES);
+                if (!choice || values == null || !values.isArray() || values.isEmpty()) {
+                    throw invalid(FormJson.CONDITION);
+                }
+                final ArrayNode normalized = result.putArray(FormJson.VALUES);
+                for (final JsonNode value : values) {
+                    if (!isOption(trigger, value.asText())) {
+                        throw invalid(FormJson.CONDITION);
+                    }
+                    normalized.add(value.asText());
+                }
+            }
+            // filled or empty: no value to compare with
+            case FormJson.CONDITION_FILLED, FormJson.CONDITION_EMPTY -> {
+            }
+            // a text, not an enum: CONDITIONS above lets no other through
+            default -> throw invalid(FormJson.CONDITION);
         }
         return result;
     }
@@ -321,12 +329,20 @@ public final class FormDefinition {
         final Set<String> visible = new HashSet<>();
         for (final JsonNode field : fields(definition)) {
             final JsonNode condition = field.get(FormJson.CONDITION);
-            if (condition == null || matches(condition, visible.contains(condition.path(FormJson.CONDITION_FIELD).asText())
-                    ? answers.apply(condition.path(FormJson.CONDITION_FIELD).asText()) : "")) {
+            if (condition == null || matches(condition, answerOf(condition, visible, answers))) {
                 visible.add(field.path(FormJson.ID).asText());
             }
         }
         return visible;
+    }
+
+    /** The answer of the field a condition looks at — empty while that field is hidden itself. */
+    private static String answerOf(final JsonNode condition, final Set<String> visible, final Function<String, String> answers) {
+        final String trigger = condition.path(FormJson.CONDITION_FIELD).asText();
+        if (!visible.contains(trigger)) {
+            return "";
+        }
+        return answers.apply(trigger);
     }
 
     private static boolean matches(final JsonNode condition, final String answer) {

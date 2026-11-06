@@ -1,5 +1,7 @@
 package de.cayu.cms.core.form.control;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -21,15 +23,33 @@ import de.cayu.cms.core.mail.control.SecretBox;
  * the mail password; the secret is never shown again, never logged and never exported. The signature of every sending
  * stays as well.
  */
-public record WebhookAuth(String kind, String headerName, String username, String secret) {
+public record WebhookAuth(Kind kind, String headerName, String username, String secret) {
+
+    /** The ways to sign in — as the admin sends them and as they are kept sealed: small letters ("token"). */
+    public enum Kind {
+        NONE,
+        /** {@code Authorization: Bearer …} */
+        TOKEN,
+        /** A header of its own: name and value. */
+        HEADER,
+        /** User and password: {@code Authorization: Basic …} */
+        BASIC;
+
+        @JsonCreator
+        public static Kind of(final String value) {
+            return Kind.valueOf(value.toUpperCase(Locale.ROOT));
+        }
+
+        @JsonValue
+        public String json() {
+            return this.name().toLowerCase(Locale.ROOT);
+        }
+    }
 
     // its own mapper on purpose: a record, no bean — nothing can be injected; it only writes and reads this record, sealed
     private static final ObjectMapper JSON = new ObjectMapper();
     /** The way to sign in at the target is not complete or not known. */
     private static final String INVALID = "form.authInvalid";
-    /** Kinds of signing in: a token ("Bearer …") or a header of its own (name and value). */
-    private static final String TOKEN = "token";
-    private static final String HEADER_KIND = "header";
     /** The header for "Bearer …" and "Basic …". */
     private static final String AUTHORIZATION = "Authorization";
     /** Name of an HTTP header: 1 to 60 letters, digits or "-". "X-API-Key" ✓, "X API Key" ✗, "X-Key:" ✗. */
@@ -65,12 +85,20 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
      * so a changed address never takes a saved secret somewhere else.
      */
     public static WebhookAuth of(final WebhookAuthDto given, final WebhookAuth saved, final boolean sameServer) {
-        if (given == null || given.kind() == null || "none".equals(given.kind())) {
+        if (given == null || given.kind() == null) {
             return null;
         }
-        final String kind = given.kind();
+        final Kind kind = kind(given.kind());
+        if (kind == Kind.NONE) {
+            return null;
+        }
         final boolean keep = given.secret() == null || given.secret().isEmpty();
-        final String secret = keep && sameServer && saved != null && kind.equals(saved.kind()) ? saved.secret() : given.secret();
+        final String secret;
+        if (keep && sameServer && saved != null && kind == saved.kind()) {
+            secret = saved.secret();
+        } else {
+            secret = given.secret();
+        }
         if (secret == null || secret.isBlank()) {
             throw ApiErrors.badRequest("form.authSecretMissing");
         }
@@ -79,22 +107,32 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
         }
         return switch (kind) {
             case TOKEN -> new WebhookAuth(kind, null, null, secret.strip());
-            case HEADER_KIND -> {
+            case HEADER -> {
                 final String header = given.headerName() == null ? "" : given.headerName().strip();
                 if (!HEADER.matcher(header).matches() || TAKEN.contains(header.toLowerCase(Locale.ROOT))) {
                     throw ApiErrors.badRequest("form.authHeaderInvalid");
                 }
                 yield new WebhookAuth(kind, header, null, secret.strip());
             }
-            case "basic" -> {
+            case BASIC -> {
                 final String user = given.username() == null ? "" : given.username().strip();
                 if (user.isEmpty() || user.contains(":") || !ONE_LINE.matcher(user).matches()) {
                     throw ApiErrors.badRequest("form.authUserInvalid");
                 }
                 yield new WebhookAuth(kind, null, user, secret);
             }
-            default -> throw ApiErrors.badRequest(INVALID);
+            // returned above: without signing in there is nothing to check
+            case NONE -> null;
         };
+    }
+
+    private static Kind kind(final String given) {
+        try {
+            return Kind.of(given);
+        } catch (final IllegalArgumentException _) {
+            // the DTO lets only the four through — this guards every other way in
+            throw ApiErrors.badRequest(INVALID);
+        }
     }
 
     public String sealed(final SecretBox secretBox) {
@@ -110,11 +148,13 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
     public Map<String, String> header() {
         return switch (this.kind) {
             case TOKEN -> Map.of(AUTHORIZATION, "Bearer " + this.secret);
-            case HEADER_KIND -> Map.of(this.headerName, this.secret);
-            default -> {
+            case HEADER -> Map.of(this.headerName, this.secret);
+            case BASIC -> {
                 final byte[] credentials = (this.username + ":" + this.secret).getBytes(StandardCharsets.UTF_8);
                 yield Map.of(AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString(credentials));
             }
+            // never kept: of() gives null for it
+            case NONE -> Map.of();
         };
     }
 
@@ -123,7 +163,7 @@ public record WebhookAuth(String kind, String headerName, String username, Strin
         if (auth == null) {
             return WebhookAuthDto.NONE;
         }
-        return new WebhookAuthDto(auth.kind(), auth.headerName(), auth.username(), null, true);
+        return new WebhookAuthDto(auth.kind().json(), auth.headerName(), auth.username(), null, true);
     }
 
     /** Never the secret in a log line or an error. */

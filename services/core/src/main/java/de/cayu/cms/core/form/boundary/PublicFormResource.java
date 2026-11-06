@@ -51,12 +51,26 @@ public class PublicFormResource {
         return setting
                 .flatMap(site -> {
                     final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
-                    final String name = site != null && site.getValue().hasNonNull(SiteJson.NAME) ? site.getValue().get(SiteJson.NAME).asText() : "";
+                    final String name;
+                    if (site != null && site.getValue().hasNonNull(SiteJson.NAME)) {
+                        name = site.getValue().get(SiteJson.NAME).asText();
+                    } else {
+                        name = "";
+                    }
+                    // the page the form was sent from; a language the website does not have: its main one
                     final String requested = params.getFirst(FormSubmissionService.VIEW);
-                    final String view = requested != null && languages.allows(requested) ? requested : languages.defaultLanguage();
-                    final Uni<Outcome> outcome = length != null && length > MAX_BODY
-                            ? Uni.createFrom().item(Outcome.INVALID)
-                            : this.submissionService.submit(id, params, request.remoteAddress().host(), origin, referer, languages, name);
+                    final String view;
+                    if (requested != null && languages.allows(requested)) {
+                        view = requested;
+                    } else {
+                        view = languages.defaultLanguage();
+                    }
+                    final Uni<Outcome> outcome;
+                    if (length != null && length > MAX_BODY) {
+                        outcome = Uni.createFrom().item(Outcome.INVALID);
+                    } else {
+                        outcome = this.submissionService.submit(id, params, request.remoteAddress().host(), origin, referer, languages, name);
+                    }
                     return outcome.map(result -> this.redirect(id, view, languages, result));
                 });
     }

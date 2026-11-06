@@ -220,7 +220,14 @@ public class SiteTemplateExport {
         template.set(TemplateJson.DESIGN, design);
         template.set(TemplateJson.MEDIA, media);
         template.set(TemplateJson.FORMS, formList);
-        template.put(TemplateJson.HOME, home != null && pageKeys.containsKey(home) ? pageKeys.get(home) : pageKeys.values().iterator().next());
+        // the home page, if it is among the pages; else the first of them
+        final String homeKey;
+        if (home != null && pageKeys.containsKey(home)) {
+            homeKey = pageKeys.get(home);
+        } else {
+            homeKey = pageKeys.values().iterator().next();
+        }
+        template.put(TemplateJson.HOME, homeKey);
         template.set(TemplateJson.PAGES, pageList);
         final ObjectNode menus = template.putObject(TemplateJson.MENUS);
         final ArrayNode main = this.menu(website.main(), language, pageKeys);
@@ -276,7 +283,17 @@ public class SiteTemplateExport {
     }
 
     private String uniqueKey(final String slug, final PageType type, final Collection<String> taken) {
-        final String base = (type == PageType.POST ? "post-" : "") + (slug == null || slug.isBlank() ? "start" : slug);
+        // the home page has no slug of its own
+        final String name;
+        if (slug == null || slug.isBlank()) {
+            name = "start";
+        } else {
+            name = slug;
+        }
+        final String base = switch (type) {
+            case POST -> "post-" + name;
+            case PAGE -> name;
+        };
         String key = base;
         int number = 2;
         while (taken.contains(key)) {

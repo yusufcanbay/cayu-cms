@@ -99,11 +99,20 @@ public class PageTemplateService {
      * Blocks for a new page from template {@code id} (built-in word or own UUID), texts only in {@code views}.
      * Not inside its own transaction — called from the page's.
      */
+    private static JsonNode contentOf(final PageTemplate template) {
+        return template == null ? null : template.getContent();
+    }
+
     public Uni<JsonNode> contentFor(final String id, final Collection<String> views) {
         // own templates have an id, the built-in ones a name ("kontakt")
-        final Uni<JsonNode> content = TextRules.isUuid(id)
-                ? this.pageTemplateRepository.findById(UUID.fromString(id)).map(template -> template != null ? template.getContent() : null)
-                : Uni.createFrom().item(this.builtInTemplates.find(id).orElse(null));
+        final Uni<JsonNode> content;
+        if (TextRules.isUuid(id)) {
+            final Uni<PageTemplate> own = this.pageTemplateRepository.findById(UUID.fromString(id));
+            content = own.map(PageTemplateService::contentOf);
+        } else {
+            final JsonNode builtIn = this.builtInTemplates.find(id).orElse(null);
+            content = Uni.createFrom().item(builtIn);
+        }
         return content.map(found -> {
             if (found == null) {
                 throw ApiErrors.badRequest("page.templateNotFound");

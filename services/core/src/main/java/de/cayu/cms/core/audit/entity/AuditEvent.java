@@ -56,7 +56,12 @@ public class AuditEvent {
         event.action = action;
         event.entityType = entityType;
         event.entityId = entityId;
-        event.label = label == null || label.length() <= 200 ? label : label.substring(0, 199) + "…";
+        // the column takes 200 characters: a longer name is cut, with "…" at its end
+        if (label == null || label.length() <= 200) {
+            event.label = label;
+        } else {
+            event.label = label.substring(0, 199) + "…";
+        }
         event.userId = userId;
         return event;
     }

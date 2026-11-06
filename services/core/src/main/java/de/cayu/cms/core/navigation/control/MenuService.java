@@ -89,7 +89,10 @@ public class MenuService {
 
     @WithTransaction
     public Uni<List<MenuItemDto>> replace(final Menu menu, final List<MenuItemDto> items) {
-        final int maxItems = menu == Menu.MAIN ? MAX_MAIN_MENU_ITEMS : MAX_FOOTER_ITEMS;
+        final int maxItems = switch (menu) {
+            case MAIN -> MAX_MAIN_MENU_ITEMS;
+            case FOOTER -> MAX_FOOTER_ITEMS;
+        };
         if (items.size() > maxItems) {
             throw ApiErrors.badRequest("menu.tooManyItems", Map.of(MAX, String.valueOf(maxItems)));
         }

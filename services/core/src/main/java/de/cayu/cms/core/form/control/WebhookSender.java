@@ -156,8 +156,15 @@ public class WebhookSender {
                     final boolean tls = error instanceof javax.net.ssl.SSLException || text.contains("ssl") || text.contains("certificate");
                     return new Refused(tls ? "form.webhookTls" : "form.webhookUnreachable", error.toString());
                 })
-                .flatMap(status -> status >= 200 && status < 300 ? Uni.createFrom().item(status)
-                        : Uni.createFrom().failure(this.refusedFor(status)));
+                .flatMap(this::accepted);
+    }
+
+    /** 2xx: the receiver took it; any other status is a refusal. */
+    private Uni<Integer> accepted(final int status) {
+        if (status >= 200 && status < 300) {
+            return Uni.createFrom().item(status);
+        }
+        return Uni.createFrom().failure(this.refusedFor(status));
     }
 
     /** 401/403: the endpoint did not take the sign-in (or wants one) — the admin knows what to look at. */

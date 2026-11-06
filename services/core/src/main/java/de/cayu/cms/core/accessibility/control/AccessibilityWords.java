@@ -56,7 +56,11 @@ public class AccessibilityWords {
         public static final Words NONE = new Words(Set.of(), Set.of());
 
         public Set<String> of(final WordKind kind) {
-            return kind == WordKind.VAGUE_LINKS ? this.vagueLinks : this.emptyAlts;
+            // a switch, not a ternary: a third kind does not compile until it gets its list here
+            return switch (kind) {
+                case VAGUE_LINKS -> this.vagueLinks;
+                case EMPTY_ALTS -> this.emptyAlts;
+            };
         }
     }
 

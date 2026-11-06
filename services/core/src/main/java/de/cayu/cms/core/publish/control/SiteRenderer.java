@@ -264,7 +264,11 @@ public class SiteRenderer {
             // an own colour or an accent colour: the checked palettes the admin computed
             return CustomPalette.css(design.customPalettes(), scheme);
         }
-        final String suffix = scheme == Scheme.CALM ? "" : "-" + scheme.key();
+        // the calm palette is the plain file (blue.css), the others carry their name (blue-vivid.css, blue-brand.css)
+        final String suffix = switch (scheme) {
+            case CALM -> "";
+            case VIVID, BRAND -> "-" + scheme.key();
+        };
         final String palette = design.color() + suffix;
         return new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8);
     }
@@ -322,7 +326,10 @@ public class SiteRenderer {
     private MediaFile logo(final SiteModel model) {
         final UUID logoId = model.design().logoId();
         final MediaFile file = logoId == null ? null : model.media().get(logoId.toString());
-        return file != null && file.isImage() ? file : null;
+        if (file != null && file.isImage()) {
+            return file;
+        }
+        return null;
     }
 
     /** One page as the editor shows it: same theme and templates, with edit markers, also for empty fields. */
@@ -388,9 +395,15 @@ public class SiteRenderer {
                 .map(alternate -> Map.of(TemplateData.HREFLANG, alternate.hreflang(), TemplateData.HREF, this.baseUrl() + alternate.path()))
                 .toList();
         final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
+        // only a post shows its date
+        Map<String, String> postDate = null;
+        if (page.type() == PageType.POST && page.postDate() != null) {
+            postDate = this.dateData(page.postDate(), model.country().locale(page.htmlLang()));
+        }
+        // the editor preview shows every step and field, so it needs no script
+        final boolean formScript = !mode.edit().isActive() && this.needsFormScript(model, page);
         return this.layoutInstance(layout, model, page.view(), page.path(), mode)
-                .data(TemplateData.POST_DATE, page.type() == PageType.POST && page.postDate() != null
-                        ? this.dateData(page.postDate(), model.country().locale(page.htmlLang())) : null)
+                .data(TemplateData.POST_DATE, postDate)
                 .data(TemplateData.HERO_FIRST, this.startsWithHero(page))
                 .data(TemplateData.TITLE, page.title())
                 .data(TemplateData.LEAD, page.lead())
@@ -401,8 +414,7 @@ public class SiteRenderer {
                 .data(TemplateData.LANGUAGE_LINKS, page.languageLinks())
                 .data(TemplateData.EASY_HREF, page.easyHref())
                 .data(TemplateData.NORMAL_HREF, page.normalHref())
-                // the editor preview shows every step and field, so it needs no script
-                .data(TemplateData.SCRIPTS, !mode.edit().isActive() && this.needsFormScript(model, page) ? List.of(FORMS_SCRIPT) : List.of())
+                .data(TemplateData.SCRIPTS, formScript ? List.of(FORMS_SCRIPT) : List.of())
                 .data(TemplateData.BLOCKS, blocks)
                 .render();
     }
@@ -481,7 +493,10 @@ public class SiteRenderer {
             return List.of();
         }
         final MenuLink section = deepestWithChildren(way);
-        return section != null && section != way.getFirst() ? way : List.of();
+        if (section != null && section != way.getFirst()) {
+            return way;
+        }
+        return List.of();
     }
 
     /**
@@ -635,8 +650,10 @@ public class SiteRenderer {
         for (final JsonNode block : page.blocks()) {
             final String type = block.path(BlockJson.TYPE).asText();
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
-            final Template template = schema.isPresent() && BLOCK_TYPE.matcher(type).matches()
-                    ? this.template(theme, BLOCK_TEMPLATES + type) : null;
+            Template template = null;
+            if (schema.isPresent() && BLOCK_TYPE.matcher(type).matches()) {
+                template = this.template(theme, BLOCK_TEMPLATES + type);
+            }
             if (template == null) {
                 Log.warnf("block type '%s' unknown or not supported by theme '%s', skipped (page %s)", type, theme,
                         page.path());
@@ -772,15 +789,22 @@ public class SiteRenderer {
             final Map<String, Object> data = new HashMap<>();
             data.put("heading", null);
             final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true).render();
+            // the link to the other variant of this list, if the website has it
+            String easyHref = null;
+            String normalHref = null;
+            if (!easy && views.contains(Languages.easy(language))) {
+                easyHref = this.paths(model).blog(Languages.easy(language));
+            } else if (easy && views.contains(language)) {
+                normalHref = this.paths(model).blog(language);
+            }
             final String html = this.layoutInstance(layout, model, view, path, PUBLIC)
                     .data(TemplateData.TITLE, SiteTexts.messages(language).posts())
                     .data(TemplateData.CANONICAL, this.baseUrl() + path)
                     // hreflang only between real language versions; the easy variant shares its language
                     .data(TemplateData.ALTERNATES, easy ? List.of() : alternates)
                     .data(TemplateData.LANGUAGE_LINKS, languageLinks)
-                    .data(TemplateData.EASY_HREF, !easy && views.contains(Languages.easy(language))
-                            ? this.paths(model).blog(Languages.easy(language)) : null)
-                    .data(TemplateData.NORMAL_HREF, easy && views.contains(language) ? this.paths(model).blog(language) : null)
+                    .data(TemplateData.EASY_HREF, easyHref)
+                    .data(TemplateData.NORMAL_HREF, normalHref)
                     .data(TemplateData.BLOCKS, List.of(new RawString(block)))
                     .render();
             files.put(path.substring(1) + INDEX_HTML, this.utf8(html));
@@ -853,90 +877,100 @@ public class SiteRenderer {
      */
     private void resolveMedia(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
                               final SiteModel model, final Set<String> usedMedia, final Mode mode) {
-        final Map<String, MediaFile> media = model.media();
         fields.forEach((name, field) -> {
             final JsonNode value = data.get(name);
-            if (value == null || value.isNull()) {
-                return;
+            if (value != null && !value.isNull()) {
+                this.resolveField(fields, data, name, field, value, view, model, usedMedia, mode);
             }
-            if (field.kind() == FieldKind.LIST && value.isArray()) {
-                for (final JsonNode item : value) {
-                    if (item.isObject()) {
-                        this.resolveMedia(field.fields(), (ObjectNode) item, view, model, usedMedia, mode);
+        });
+    }
+
+    /** One filled field of a block — a switch over every kind, so a new kind does not compile until it is decided here. */
+    private void resolveField(final Map<String, FieldSchema> fields, final ObjectNode data, final String name, final FieldSchema field,
+                              final JsonNode value, final String view, final SiteModel model, final Set<String> usedMedia,
+                              final Mode mode) {
+        switch (field.kind()) {
+            case LIST -> {
+                if (value.isArray()) {
+                    for (final JsonNode item : value) {
+                        if (item.isObject()) {
+                            this.resolveMedia(field.fields(), (ObjectNode) item, view, model, usedMedia, mode);
+                        }
                     }
                 }
-                return;
             }
-            if (field.kind() == FieldKind.FORM) {
-                this.resolveForm(data, name, value.asText(), view, model);
-                return;
-            }
-            if (field.kind() == FieldKind.ICON) {
-                // the icon's SVG from the fixed set (an unknown name gives nothing)
-                final String svg = SiteIcons.svg(value.asText());
-                if (svg.isEmpty()) {
-                    data.putNull(name);
-                } else {
-                    data.put(name, svg);
-                }
-                return;
-            }
-            if (field.kind() == FieldKind.URL) {
-                this.resolvePageLink(data, name, value.asText(), view, model);
-                return;
-            }
-            if (field.kind() == FieldKind.RICHTEXT) {
+            case FORM -> this.resolveForm(data, name, value.asText(), view, model);
+            case ICON -> this.resolveIcon(data, name, value.asText());
+            case URL -> this.resolvePageLink(data, name, value.asText(), view, model);
+            case RICHTEXT -> {
                 if (!mode.keepsPageLinks()) {
                     data.set(name, this.withPageAddresses(value, view, model));
                 }
-                return;
             }
-            if (field.kind() != FieldKind.MEDIA) {
-                return;
+            case MEDIA -> this.resolveMediaFile(fields, data, name, field, value, view, model.media(), usedMedia, mode);
+            // stay as they are: plain values; a form's further target only the server reads when the form is sent; posts are
+            // added by postsFor
+            case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
             }
-            // translatable media (subtitles per language): the medium of this view
-            final String mediaId = field.translatable() ? this.textIn(value, view) : value.asText();
-            final MediaKind kind = field.mediaKind();
-            final MediaFile file = media.get(mediaId);
-            if (file == null || !kind.matches(file.mimeType())) {
-                Log.warnf("medium %s not found or not of kind %s, left out", mediaId, kind);
-                data.putNull(name);
-                return;
-            }
-            if (!kind.isImage()) {
-                usedMedia.add(file.id());
-                // video or subtitles: just the file
-                data.putObject(name)
-                        .put(TemplateData.SRC, this.mediaUrl(mode, file, null))
-                        .put(TemplateData.TYPE, file.mimeType());
-                return;
-            }
-            // a decorative image gets alt="" — screen readers skip it
-            String alt = data.path(ComponentValidator.DECORATIVE).asBoolean(false) ? "" : this.textIn(data.get(ComponentValidator.ALT), view);
-            if (alt.isEmpty() && !data.path(ComponentValidator.DECORATIVE).asBoolean(false)) {
-                alt = this.textIn(file.altTexts(), view);
-            }
-            final ObjectNode resolved = data.putObject(name);
-            // the whole image: the editor draws a new section from it while it is dragged (unused on the website)
-            resolved.put(TemplateData.FULL, this.mediaUrl(mode, file, this.srcWidth(file)));
-            if (this.resolveCrop(fields, data, name, file, resolved, usedMedia, mode)) {
-                resolved.put(TemplateData.ALT, alt);
-                return;
-            }
+        }
+    }
+
+    /** The icon's SVG from the fixed set (an unknown name gives nothing). */
+    private void resolveIcon(final ObjectNode data, final String name, final String icon) {
+        final String svg = SiteIcons.svg(icon);
+        if (svg.isEmpty()) {
+            data.putNull(name);
+        } else {
+            data.put(name, svg);
+        }
+    }
+
+    /** A medium: an image with its sizes and alt text, a video or subtitles as their file; unknown or of the wrong kind removed. */
+    private void resolveMediaFile(final Map<String, FieldSchema> fields, final ObjectNode data, final String name, final FieldSchema field,
+                                  final JsonNode value, final String view, final Map<String, MediaFile> media, final Set<String> usedMedia,
+                                  final Mode mode) {
+        // translatable media (subtitles per language): the medium of this view
+        final String mediaId = field.translatable() ? this.textIn(value, view) : value.asText();
+        final MediaKind kind = field.mediaKind();
+        final MediaFile file = media.get(mediaId);
+        if (file == null || !kind.matches(file.mimeType())) {
+            Log.warnf("medium %s not found or not of kind %s, left out", mediaId, kind);
+            data.putNull(name);
+            return;
+        }
+        if (!kind.isImage()) {
             usedMedia.add(file.id());
-            resolved.put(TemplateData.SRC, this.mediaUrl(mode, file, this.srcWidth(file)));
-            resolved.put(TemplateData.SRCSET, this.srcset(mode, file));
-            // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
-            resolved.put(TemplateData.WEBP, mode.edit() == EditMarks.OFF ? this.webpSrcset(mode, file) : null);
+            // video or subtitles: just the file
+            data.putObject(name)
+                    .put(TemplateData.SRC, this.mediaUrl(mode, file, null))
+                    .put(TemplateData.TYPE, file.mimeType());
+            return;
+        }
+        // a decorative image gets alt="" — screen readers skip it
+        String alt = data.path(ComponentValidator.DECORATIVE).asBoolean(false) ? "" : this.textIn(data.get(ComponentValidator.ALT), view);
+        if (alt.isEmpty() && !data.path(ComponentValidator.DECORATIVE).asBoolean(false)) {
+            alt = this.textIn(file.altTexts(), view);
+        }
+        final ObjectNode resolved = data.putObject(name);
+        // the whole image: the editor draws a new section from it while it is dragged (unused on the website)
+        resolved.put(TemplateData.FULL, this.mediaUrl(mode, file, this.srcWidth(file)));
+        if (this.resolveCrop(fields, data, name, file, resolved, usedMedia, mode)) {
             resolved.put(TemplateData.ALT, alt);
-            if (file.width() != null && file.height() != null) {
-                resolved.put(TemplateData.WIDTH, file.width());
-                resolved.put(TemplateData.HEIGHT, file.height());
-            } else {
-                resolved.putNull(TemplateData.WIDTH);
-                resolved.putNull(TemplateData.HEIGHT);
-            }
-        });
+            return;
+        }
+        usedMedia.add(file.id());
+        resolved.put(TemplateData.SRC, this.mediaUrl(mode, file, this.srcWidth(file)));
+        resolved.put(TemplateData.SRCSET, this.srcset(mode, file));
+        // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
+        resolved.put(TemplateData.WEBP, mode.edit() == EditMarks.OFF ? this.webpSrcset(mode, file) : null);
+        resolved.put(TemplateData.ALT, alt);
+        if (file.width() != null && file.height() != null) {
+            resolved.put(TemplateData.WIDTH, file.width());
+            resolved.put(TemplateData.HEIGHT, file.height());
+        } else {
+            resolved.putNull(TemplateData.WIDTH);
+            resolved.putNull(TemplateData.HEIGHT);
+        }
     }
 
     /**
@@ -956,8 +990,11 @@ public class SiteRenderer {
         if (cropX == null && cropY == null && zoom == null) {
             return false;
         }
-        final Crop crop = Crop.of(cropX == null ? 50 : cropX.asInt(), cropY == null ? 50 : cropY.asInt(),
-                zoom == null ? Crop.MIN_ZOOM : zoom.asInt());
+        // not moved yet: the middle of the image
+        final int x = cropX == null ? 50 : cropX.asInt();
+        final int y = cropY == null ? 50 : cropY.asInt();
+        final int scale = zoom == null ? Crop.MIN_ZOOM : zoom.asInt();
+        final Crop crop = Crop.of(x, y, scale);
         if (crop == null) {
             return false;
         }
@@ -970,9 +1007,12 @@ public class SiteRenderer {
         final String src = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, false);
         resolved.put(TemplateData.SRC, src);
         resolved.put(TemplateData.SRCSET, src + " " + side + "w");
-        resolved.put(TemplateData.WEBP, mode.edit() == EditMarks.OFF && made.webp() != null
-                ? mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, true) + " " + side + "w"
-                : null);
+        // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
+        String webp = null;
+        if (mode.edit() == EditMarks.OFF && made.webp() != null) {
+            webp = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, true) + " " + side + "w";
+        }
+        resolved.put(TemplateData.WEBP, webp);
         resolved.put(TemplateData.WIDTH, side);
         resolved.put(TemplateData.HEIGHT, side);
         return true;
@@ -983,7 +1023,15 @@ public class SiteRenderer {
         final String safe = this.safeFileName(file.fileName());
         final int dot = safe.lastIndexOf('.');
         final String base = dot < 0 ? safe : safe.substring(0, dot);
-        return base + crop.suffix() + (webp ? WEBP_ENDING : dot < 0 ? "" : safe.substring(dot));
+        final String ending;
+        if (webp) {
+            ending = WEBP_ENDING;
+        } else if (dot < 0) {
+            ending = "";
+        } else {
+            ending = safe.substring(dot);
+        }
+        return base + crop.suffix() + ending;
     }
 
     /** A section of a used medium and its WebP (made when the page was rendered). */
@@ -1177,7 +1225,9 @@ public class SiteRenderer {
     private String webpFileName(final MediaFile file, final Integer width) {
         final String safe = this.safeFileName(file.fileName());
         final int dot = safe.lastIndexOf('.');
-        return (dot < 0 ? safe : safe.substring(0, dot)) + (width == null ? "" : "-" + width) + WEBP_ENDING;
+        final String base = dot < 0 ? safe : safe.substring(0, dot);
+        final String size = width == null ? "" : "-" + width;
+        return base + size + WEBP_ENDING;
     }
 
     /** {@code /media/<id>/<name>.jpg} or {@code /media/<id>/<name>-960.jpg} */
@@ -1216,7 +1266,10 @@ public class SiteRenderer {
             return own.asText();
         }
         final JsonNode base = texts.get(Languages.base(view));
-        return base != null && base.isTextual() ? base.asText() : "";
+        if (base != null && base.isTextual()) {
+            return base.asText();
+        }
+        return "";
     }
 
     /** Original and all versions of a used medium (their stored files — the writer links or copies them). */

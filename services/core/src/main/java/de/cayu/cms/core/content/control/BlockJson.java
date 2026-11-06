@@ -38,6 +38,10 @@ public final class BlockJson {
     /** Whether the block is shown in this view: "all" (or no "show") everywhere, "easy" / "normal" in those views. */
     public static boolean isShownIn(final JsonNode block, final String view) {
         final String show = block.path(SHOW).asText(SHOW_ALL);
-        return show.equals(SHOW_ALL) || show.equals(Languages.isEasy(view) ? SHOW_EASY : SHOW_NORMAL);
+        if (show.equals(SHOW_ALL)) {
+            return true;
+        }
+        final String thisView = Languages.isEasy(view) ? SHOW_EASY : SHOW_NORMAL;
+        return show.equals(thisView);
     }
 }

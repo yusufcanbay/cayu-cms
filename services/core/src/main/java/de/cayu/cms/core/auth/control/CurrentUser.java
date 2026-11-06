@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.quarkus.security.identity.CurrentIdentityAssociation;
+import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.Role;
@@ -19,13 +20,19 @@ public class CurrentUser {
     @Inject
     CurrentIdentityAssociation identityAssociation;
 
+    private static UUID idOf(final SecurityIdentity identity) {
+        if (identity.isAnonymous() || identity.getRoles().isEmpty()) {
+            return null;
+        }
+        return UserIds.parse(identity.getPrincipal().getName());
+    }
+
     public Uni<UUID> id() {
         try {
             return this.identityAssociation.getDeferredIdentity()
                     // without a role the person no longer exists (see RoleAugmentor) — their id must not end up in the
                     // log or in versions, the database would refuse it
-                    .map(identity -> identity.isAnonymous() || identity.getRoles().isEmpty()
-                            ? null : UserIds.parse(identity.getPrincipal().getName()))
+                    .map(CurrentUser::idOf)
                     .onFailure().recoverWithNull();
         } catch (final RuntimeException _) {
             // outside a request (startup, a background job) there is no signed-in person

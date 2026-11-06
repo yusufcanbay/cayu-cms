@@ -45,7 +45,9 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.media.control.MediaService;
+import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
 
@@ -205,8 +207,12 @@ public class WordPressImportService {
                             return Uni.createFrom().voidItem();
                         }
                         final WxrExport.Item attachment = this.attachmentsByUrl.get(url);
-                        final Map<String, String> alt = attachment != null && attachment.altText() != null
-                                ? Map.of(this.language, attachment.altText()) : Map.of();
+                        final Map<String, String> alt;
+                        if (attachment != null && attachment.altText() != null) {
+                            alt = Map.of(this.language, attachment.altText());
+                        } else {
+                            alt = Map.of();
+                        }
                         return WordPressImportService.this.mediaService.create(bytes, fileName(url), alt)
                                 .invoke(created -> this.media.put(url, created.id().toString()))
                                 .onFailure().recoverWithItem(_ -> {
@@ -219,7 +225,7 @@ public class WordPressImportService {
 
         private Uni<Void> takeOverItem(final WxrExport.Item item) {
             final PageType type = item.isPost() ? PageType.POST : PageType.PAGE;
-            final String title = item.title().isBlank() ? "(ohne Titel)" : item.title();
+            final String title = item.title().isBlank() ? SiteTexts.messages(this.language).importUntitled() : item.title();
             final HtmlToBlocks.Result converted = HtmlToBlocks.convert(item.content(), this.language,
                     this.export.baseSiteUrl(), url -> this.media.get(this.original(url)));
             final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
@@ -262,7 +268,11 @@ public class WordPressImportService {
                 base = slugify(item.title());
             }
             if (base.isEmpty()) {
-                base = type == PageType.POST ? "beitrag" : "seite";
+                final SiteMessages texts = SiteTexts.messages(this.language);
+                base = switch (type) {
+                    case POST -> texts.importPostSlug();
+                    case PAGE -> texts.importPageSlug();
+                };
             }
             String slug = base;
             for (int number = 2; this.taken.get(type).contains(slug); number++) {

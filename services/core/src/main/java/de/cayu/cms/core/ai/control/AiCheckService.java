@@ -119,6 +119,9 @@ public class AiCheckService {
     /** The type of a photo by its first bytes (see FileKind) — null if it is no photo an AI service takes. */
     static String mediaType(final byte[] bytes) {
         final FileKind kind = FileKind.of(bytes);
-        return kind != null && PHOTO_KINDS.contains(kind) ? kind.mimeType() : null;
+        if (kind != null && PHOTO_KINDS.contains(kind)) {
+            return kind.mimeType();
+        }
+        return null;
     }
 }

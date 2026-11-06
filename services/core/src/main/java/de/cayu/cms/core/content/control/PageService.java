@@ -215,8 +215,9 @@ public class PageService {
         }
         for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
             if ("form".equals(block.path(BlockJson.TYPE).asText())) {
-                final JsonNode target = block.path(BlockJson.DATA).get("target");
-                targets.put(block.path(BlockJson.ID).asText(), target == null || target.isNull() ? null : target.asText());
+                // no target or null: asText(null) gives null for both
+                final String target = block.path(BlockJson.DATA).path("target").asText(null);
+                targets.put(block.path(BlockJson.ID).asText(), target);
             }
         }
         return targets;

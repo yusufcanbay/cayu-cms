@@ -118,7 +118,7 @@ public class UserService {
     @WithTransaction
     public Uni<UserDto> update(final UUID id, final UserCreateDto dto, final UUID me) {
         return this.find(id)
-                .call(user -> user.getRole() == Role.ADMIN && dto.role() != Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
+                .call(user -> this.keepAnAdmin(user, dto.role(), id))
                 .invoke(user -> {
                     user.setName(dto.name().strip());
                     user.setRole(dto.role());
@@ -155,6 +155,14 @@ public class UserService {
      * Removing or demoting an admin who can sign in (has a passkey) needs another admin who can — admins with only an
      * open invitation do not count. An admin without passkey can always go: that locks nobody out.
      */
+    /** An admin who becomes an editor: only while another admin is left. */
+    private Uni<Void> keepAnAdmin(final AppUser user, final Role role, final UUID id) {
+        if (user.getRole() == Role.ADMIN && role != Role.ADMIN) {
+            return this.requireOtherAdmin(id);
+        }
+        return Uni.createFrom().voidItem();
+    }
+
     private Uni<Void> requireOtherAdmin(final UUID id) {
         return this.credentialRepository.countByUser(id)
                 .flatMap(passkeys -> passkeys == 0 ? Uni.createFrom().item(1L) : this.appUserRepository.countOtherAdminsWithPasskey(id))

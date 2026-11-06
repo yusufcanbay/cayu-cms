@@ -22,6 +22,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
@@ -169,8 +170,13 @@ public class SiteModelLoader {
         final PageTranslation translation = translations.get(view);
         final PageTranslation base = translations.get(Languages.base(view));
         final boolean isHome = page.getId().toString().equals(this.text(home, SiteJson.PAGE_ID));
-        final String path = isHome || base == null || base.getSlug() == null
-                ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view);
+        // a draft without a slug yet: shown at the address of the home page
+        final String path;
+        if (isHome || base == null || base.getSlug() == null) {
+            path = paths.home(view);
+        } else {
+            path = paths.of(page.getType(), base.getSlug(), view);
+        }
         final JsonNode blocks = this.blocksFor(content.path(BlockJson.BLOCKS), view);
         final String lead = this.lead(page.getType(), translation.getDescription());
         return new PageView(page.getId().toString(), page.getType(), view, Languages.base(view), path,
@@ -241,7 +247,10 @@ public class SiteModelLoader {
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */
     private String signLanguagePage(final SiteSetting setting) {
-        return setting == null || setting.getValue() == null ? null : setting.getValue().path(SiteJson.PAGE_ID).asText(null);
+        if (setting == null || setting.getValue() == null) {
+            return null;
+        }
+        return setting.getValue().path(SiteJson.PAGE_ID).asText(null);
     }
 
     /** The footer text of each view — the easy-language view falls back to its language. */
@@ -354,7 +363,10 @@ public class SiteModelLoader {
 
     /** The short text of a post (typed below its title); pages have none — theirs was a hidden field, no longer used. */
     private String lead(final PageType type, final String text) {
-        return type == PageType.POST && text != null && !text.isBlank() ? text.strip() : null;
+        return switch (type) {
+            case POST -> TextRules.strippedOrNull(text);
+            case PAGE -> null;
+        };
     }
 
     /** The lead, else the beginning of the page's text — nothing to fill in for search engines and lists. */

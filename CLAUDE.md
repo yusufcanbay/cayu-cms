@@ -79,6 +79,9 @@ CaYuCms/
 - `this.` für alle Instanzmethoden/-felder
 - `final` für alle Object-Parameter
 - Immer `if () {}` mit Klammern
+- Über ein Enum ein `switch` mit allen Fällen, ohne `default` (ein neuer Wert kompiliert erst, wenn jede Stelle
+  entschieden hat); Fälle ohne Wirkung stehen ausdrücklich da, mit Kommentar warum. Ternary `a ? b : c` nur mit einer
+  einfachen Bedingung — verschachtelt oder mit `&&`/`||` → `if/else` oder `switch`. Prüft `ArchitectureTest`
 - Logs: jede Aktion, die etwas ändert, mit `Log.infof` (was, welche Id); Auffälliges mit `warnf`; Details für die
   Fehlersuche mit `debugf`. Nie Inhalte von Formularen, E-Mail-Adressen, Passwörter oder Tokens loggen.
 - Keine Aufrufe als Argumente verschachteln: Zwischenergebnis in eine benannte Variable, dann die Variable übergeben

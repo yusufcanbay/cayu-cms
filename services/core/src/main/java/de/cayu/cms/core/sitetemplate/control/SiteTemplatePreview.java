@@ -166,7 +166,11 @@ public class SiteTemplatePreview {
                           final SitePaths paths) {
         final PageType type = PageType.valueOf(page.path(TemplateJson.TYPE).asText("PAGE"));
         final String path = isHome ? paths.home(language) : paths.of(type, page.path(TemplateJson.SLUG).asText(), language);
-        final String lead = type == PageType.POST ? page.path(TemplateJson.DESCRIPTION).asText(null) : null;
+        // only a post has a lead (its teaser in the list of posts)
+        final String lead = switch (type) {
+            case POST -> page.path(TemplateJson.DESCRIPTION).asText(null);
+            case PAGE -> null;
+        };
         final String description = lead != null ? lead : TextSummary.of(blocks, language);
         return new PageView(page.path(TemplateJson.KEY).asText(), type, language, language, path, page.path(TemplateJson.TITLE).asText(), lead,
                 description, blocks, null, null, List.of(), List.of(), null, null);

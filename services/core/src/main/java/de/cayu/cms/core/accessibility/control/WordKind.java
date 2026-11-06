@@ -27,6 +27,9 @@ public enum WordKind {
     /** How a word is compared: small letters, no space or punctuation at the end (links: "Hier!" → "hier"). */
     public String normalize(final String word) {
         final String lower = word.strip().toLowerCase(Locale.ROOT);
-        return this == VAGUE_LINKS ? TRAILING.matcher(lower).replaceAll("") : lower;
+        return switch (this) {
+            case VAGUE_LINKS -> TRAILING.matcher(lower).replaceAll("");
+            case EMPTY_ALTS -> lower;
+        };
     }
 }

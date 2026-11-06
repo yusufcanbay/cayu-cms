@@ -103,7 +103,10 @@ final class EventList {
     }
 
     private static String time(final Object value) {
-        return value instanceof final String text && !text.isBlank() ? text : null;
+        if (value instanceof final String text && !text.isBlank()) {
+            return text;
+        }
+        return null;
     }
 
     /** A day ({@code iso} for the time element, {@code label} to read), with its time if it has one. */

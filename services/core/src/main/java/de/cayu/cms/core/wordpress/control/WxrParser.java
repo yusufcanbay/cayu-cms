@@ -14,6 +14,7 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 
 /**
  * Reads a WordPress export (WXR, an RSS file with WordPress elements) as a stream — no DTD, no external entities,
@@ -150,6 +151,6 @@ public final class WxrParser {
     }
 
     private static String blankToNull(final String text) {
-        return text == null || text.isBlank() ? null : text.strip();
+        return TextRules.strippedOrNull(text);
     }
 }

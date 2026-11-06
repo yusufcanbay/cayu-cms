@@ -168,7 +168,14 @@ public final class AccessibilityCheck {
     private static String withoutQuery(final String href) {
         final int question = href.indexOf('?');
         final int hash = href.indexOf('#');
-        final int end = question < 0 ? hash : hash < 0 ? question : Math.min(question, hash);
+        final int end;
+        if (question < 0) {
+            end = hash;
+        } else if (hash < 0) {
+            end = question;
+        } else {
+            end = Math.min(question, hash);
+        }
         return end < 0 ? href : href.substring(0, end);
     }
 

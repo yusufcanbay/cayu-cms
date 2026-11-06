@@ -32,7 +32,11 @@ public final class WebhookTarget {
         final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         final boolean secure = scheme.equals("https");
         if ((!secure && !(allowPrivate && scheme.equals(HTTP))) || uri.getHost() == null || uri.getUserInfo() != null) {
-            return secure || allowPrivate || !scheme.equals(HTTP) ? INVALID : "form.webhookHttps";
+            // plain http to a server on the internet: say that it needs https
+            if (!secure && !allowPrivate && scheme.equals(HTTP)) {
+                return "form.webhookHttps";
+            }
+            return INVALID;
         }
         if (allowPrivate) {
             return null;

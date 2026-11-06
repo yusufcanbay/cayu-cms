@@ -136,7 +136,10 @@ public class AiSettingsService {
     /** null keeps the stored key, "" removes it, anything else is sealed anew. */
     private String sealedKey(final String given, final SiteSetting existing) {
         if (given == null) {
-            return existing == null || existing.getValue() == null ? null : existing.getValue().path(API_KEY).asText(null);
+            if (existing == null || existing.getValue() == null) {
+                return null;
+            }
+            return existing.getValue().path(API_KEY).asText(null);
         }
         return given.isBlank() ? null : this.secretBox.seal(given.strip());
     }

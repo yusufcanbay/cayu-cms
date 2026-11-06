@@ -23,7 +23,10 @@ public enum MediaKind {
 
     /** Rendered as a picture ({@code src, srcset, width, height, alt}). */
     public boolean isImage() {
-        return this == IMAGE || this == MAP;
+        return switch (this) {
+            case IMAGE, MAP -> true;
+            case VIDEO, CAPTIONS -> false;
+        };
     }
 
     public boolean matches(final String mimeType) {

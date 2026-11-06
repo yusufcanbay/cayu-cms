@@ -258,4 +258,16 @@ public interface SiteMessages {
 
     @Message
     String footerHours();
+
+    /** WordPress import: title of a page or post that had none. */
+    @Message
+    String importUntitled();
+
+    /** WordPress import: address of a post that had neither address nor title (then -2, -3 …). */
+    @Message
+    String importPostSlug();
+
+    /** WordPress import: the same for a page. */
+    @Message
+    String importPageSlug();
 }

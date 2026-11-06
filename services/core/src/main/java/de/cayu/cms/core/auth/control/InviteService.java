@@ -44,7 +44,16 @@ public class InviteService {
         if (token == null || token.length() < 20 || token.length() > 100) {
             return Uni.createFrom().nullItem();
         }
-        return this.inviteRepository.findWithUser(hash(token)).map(invite -> invite != null && invite.isUsable() ? invite : null);
+        final Uni<Invite> found = this.inviteRepository.findWithUser(hash(token));
+        return found.map(InviteService::usable);
+    }
+
+    /** Used or expired: as if there were none. */
+    private static Invite usable(final Invite invite) {
+        if (invite != null && invite.isUsable()) {
+            return invite;
+        }
+        return null;
     }
 
     static String hash(final String token) {

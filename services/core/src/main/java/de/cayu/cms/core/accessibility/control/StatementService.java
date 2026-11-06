@@ -322,13 +322,24 @@ public class StatementService {
 
     /** The answer, or the {@code [[…]]} spot that keeps the page offline until it is filled in. */
     private String orMissing(final String value, final String name) {
-        return value == null || value.isBlank() ? this.texts.text("missing/" + name) : value.strip();
+        final String answer = TextRules.strippedOrNull(value);
+        if (answer == null) {
+            return this.texts.text("missing/" + name);
+        }
+        return answer;
     }
 
     private ObjectNode heading(final String id, final String text, final int level, final String show) {
         final ObjectNode block = this.block(HEADING_BLOCK, id, show);
         final ObjectNode data = block.putObject(BlockJson.DATA);
-        data.putObject(TEXT_FIELD).put(show == null || BlockJson.SHOW_NORMAL.equals(show) ? GERMAN : Languages.easy(GERMAN), text);
+        // the statement is written in German: the heading of the everyday page, or of the easy one
+        final String language;
+        if (show == null || BlockJson.SHOW_NORMAL.equals(show)) {
+            language = GERMAN;
+        } else {
+            language = Languages.easy(GERMAN);
+        }
+        data.putObject(TEXT_FIELD).put(language, text);
         data.put("level", level);
         return block;
     }
@@ -421,7 +432,12 @@ public class StatementService {
         if (page == null || page.content() == null) {
             return new StatementMerge.Result(now, List.of());
         }
-        final List<JsonNode> before = madeBefore == null || !madeBefore.isArray() ? null : blocks(madeBefore);
+        final List<JsonNode> before;
+        if (madeBefore == null || !madeBefore.isArray()) {
+            before = null;
+        } else {
+            before = blocks(madeBefore);
+        }
         final StatementMerge.Result result = StatementMerge.merge(blocks(page.content()), now, before);
         if (!result.keptChanged().isEmpty()) {
             Log.infof("accessibility statement: kept %d blocks as changed on the page %s", result.keptChanged().size(), page.id());

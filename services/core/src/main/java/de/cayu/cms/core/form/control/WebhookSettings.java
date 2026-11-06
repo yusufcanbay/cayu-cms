@@ -11,6 +11,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.WebhookFields;
@@ -38,7 +39,7 @@ public class WebhookSettings {
 
     /** The address as given, checked (https to the internet unless the installation allows more) — null when there is none: by mail. */
     public Uni<String> checked(final String given) {
-        final String url = given == null || given.isBlank() ? null : given.strip();
+        final String url = TextRules.strippedOrNull(given);
         if (url == null) {
             return Uni.createFrom().nullItem();
         }

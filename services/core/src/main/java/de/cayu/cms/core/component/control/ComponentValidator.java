@@ -255,7 +255,12 @@ public class ComponentValidator {
             final String path = prefix + name;
             final JsonNode value = values != null ? values.get(name) : null;
             if (field.kind() == FieldKind.LIST) {
-                final int size = value != null && value.isArray() ? value.size() : 0;
+                final int size;
+                if (value != null && value.isArray()) {
+                    size = value.size();
+                } else {
+                    size = 0;
+                }
                 if ((field.required() && size == 0) || (field.min() != null && size < field.min())) {
                     missing.add(new MissingText(blockId, path));
                 }
@@ -321,8 +326,12 @@ public class ComponentValidator {
     }
 
     private ObjectNode prepare(final Map<String, FieldSchema> fields, final JsonNode values) {
-        final ObjectNode result = values != null && values.isObject()
-                ? ((ObjectNode) values).deepCopy() : JsonNodeFactory.instance.objectNode();
+        final ObjectNode result;
+        if (values != null && values.isObject()) {
+            result = ((ObjectNode) values).deepCopy();
+        } else {
+            result = JsonNodeFactory.instance.objectNode();
+        }
         fields.forEach((name, field) -> {
             final JsonNode value = result.get(name);
             if ((value == null || value.isNull()) && field.defaultValue() != null) {

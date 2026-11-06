@@ -197,12 +197,21 @@ public class SiteSettingsService {
         final String customColor = CustomPalette.isColor(value.path(SiteJson.CUSTOM_COLOR).asText(null)) ? value.get(SiteJson.CUSTOM_COLOR).asText() : null;
         final JsonNode customPalettes = CustomPalette.isValid(value.get(SiteJson.CUSTOM_PALETTES)) ? value.get(SiteJson.CUSTOM_PALETTES) : null;
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
-        final String accentColor = customPalettes != null && CustomPalette.isColor(value.path(SiteJson.ACCENT_COLOR).asText(null))
-                ? value.get(SiteJson.ACCENT_COLOR).asText() : null;
+        String accentColor = null;
+        if (customPalettes != null && CustomPalette.isColor(value.path(SiteJson.ACCENT_COLOR).asText(null))) {
+            accentColor = value.get(SiteJson.ACCENT_COLOR).asText();
+        }
+        // a palette that is gone (or an own colour without its palettes): the default one
+        final String shownColor;
+        if (paletteExists(color) || customUsable) {
+            shownColor = color;
+        } else {
+            shownColor = fallback.color();
+        }
         // no logo or a broken id: the name is shown instead
         final UUID logoId = TextRules.uuidOrNull(value.path(SiteJson.LOGO_ID).asText(null));
         return new DesignDto(
-                paletteExists(color) || customUsable ? color : fallback.color(),
+                shownColor,
                 DesignChoice.read(value, SiteJson.SCHEME, fallback.scheme()),
                 DesignChoice.read(value, SiteJson.CORNERS, fallback.corners()),
                 DesignChoice.read(value, SiteJson.FONT, fallback.font()),
@@ -288,7 +297,12 @@ public class SiteSettingsService {
     private SiteSettingsDto toSiteDto(final SiteSetting setting) {
         final SiteLanguages languages = this.toLanguages(setting);
         final JsonNode value = setting != null ? setting.getValue() : null;
-        final String name = value != null && value.hasNonNull(SiteJson.NAME) ? value.get(SiteJson.NAME).asText() : FALLBACK_NAME;
+        final String name;
+        if (value != null && value.hasNonNull(SiteJson.NAME)) {
+            name = value.get(SiteJson.NAME).asText();
+        } else {
+            name = FALLBACK_NAME;
+        }
         final Map<String, String> footerText = new LinkedHashMap<>();
         if (value != null) {
             value.path(SiteJson.FOOTER_TEXT).properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asText()));

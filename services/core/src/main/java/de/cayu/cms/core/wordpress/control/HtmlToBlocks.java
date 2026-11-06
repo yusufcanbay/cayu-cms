@@ -250,7 +250,12 @@ public final class HtmlToBlocks {
         for (final Element link : element.select("a[href]")) {
             final URI uri = parse(link.attr(HREF));
             if (uri != null && this.oldSiteHost.equalsIgnoreCase(uri.getHost()) && !uri.getPath().contains("/wp-content/")) {
-                final String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
+                final String path;
+                if (uri.getRawPath() == null || uri.getRawPath().isEmpty()) {
+                    path = "/";
+                } else {
+                    path = uri.getRawPath();
+                }
                 link.attr(HREF, path + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
             }
         }
@@ -291,7 +296,11 @@ public final class HtmlToBlocks {
 
     private static URI parse(final String url) {
         try {
-            return url == null || url.isBlank() ? null : URI.create(url.strip());
+            final String address = TextRules.strippedOrNull(url);
+        if (address == null) {
+            return null;
+        }
+        return URI.create(address);
         } catch (final IllegalArgumentException _) {
             // a broken address in the post: the link is kept as it is
             return null;
@@ -300,7 +309,10 @@ public final class HtmlToBlocks {
 
     private static String host(final String url) {
         final URI uri = parse(url);
-        return uri == null || uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
+        if (uri == null || uri.getHost() == null) {
+            return null;
+        }
+        return uri.getHost().toLowerCase(Locale.ROOT);
     }
 
     /** The text as a paragraph: "<p>…</p>". */

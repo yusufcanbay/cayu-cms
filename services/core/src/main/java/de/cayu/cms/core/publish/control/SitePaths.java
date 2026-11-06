@@ -63,7 +63,10 @@ public final class SitePaths {
 
     /** {@code slug} is the slug of the base language (the easy variant has none of its own). */
     public String of(final PageType type, final String slug, final String view) {
-        final String section = type == PageType.POST ? "/" + BLOG : "";
+        final String section = switch (type) {
+            case POST -> "/" + BLOG;
+            case PAGE -> "";
+        };
         return this.prefix(view) + section + "/" + slug + "/";
     }
 

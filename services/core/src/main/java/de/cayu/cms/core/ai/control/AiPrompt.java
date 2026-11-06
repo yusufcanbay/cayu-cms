@@ -68,7 +68,13 @@ public final class AiPrompt {
                 continue;
             }
             final String block = hint.path("block").asText(null);
-            final String known = block != null && blockIds.contains(block) ? block : null;
+            // a block the AI made up: the hint stays, without its place
+            final String known;
+            if (block != null && blockIds.contains(block)) {
+                known = block;
+            } else {
+                known = null;
+            }
             final String text = hint.path("text").asText("").strip();
             final String suggestion = hint.path("suggestion").asText("").strip();
             final String key = known + "\n" + text;
@@ -87,7 +93,13 @@ public final class AiPrompt {
     }
 
     private static String joined(final String first, final String second) {
-        return first.isEmpty() ? second : second.isEmpty() ? first : first + " " + second;
+        if (first.isEmpty()) {
+            return second;
+        }
+        if (second.isEmpty()) {
+            return first;
+        }
+        return first + " " + second;
     }
 
     private static String cut(final String text, final int length) {

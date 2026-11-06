@@ -206,11 +206,18 @@ public class FormSubmissionService {
      * the website's main language, value as sent, text as people read it.
      */
     public String payload(final Form form, final List<Answer> answers, final String language, final String view, final UUID delivery) {
+        // the view the form was sent from; without one the language of the website
+        final String sentIn;
+        if (view == null || view.isEmpty()) {
+            sentIn = language;
+        } else {
+            sentIn = view;
+        }
         final ObjectNode root = this.objectMapper.createObjectNode()
                 .put("version", 1)
                 .put(HOOK_ID, delivery.toString())
                 .put("sentAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString())
-                .put("language", view == null || view.isEmpty() ? language : view);
+                .put("language", sentIn);
         root.putObject("form").put(HOOK_ID, form.getId().toString()).put("name", form.getName());
         final ArrayNode fields = root.putArray(HOOK_FIELDS);
         for (final Answer answer : answers) {

@@ -261,6 +261,81 @@ class ArchitectureTest {
         assertThat(found).as("catch without a log, a throw or a comment why").isEmpty();
     }
 
+    /**
+     * A ternary ({@code a ? b : c}) only with one plain condition — nested or with {@code &&}/{@code ||} it becomes if/else or a switch, it reads badly
+     * otherwise. {@code x == null ? "" : x} ✓, {@code a ? b : c ? d : e} ✗, {@code a != null && a.ok() ? a : null} ✗.
+     */
+    @Test
+    void ternariesStayPlain() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final List<String> lines = read(file).lines().map(ArchitectureTest::codeOnly).toList();
+            for (int i = 0; i < lines.size(); i++) {
+                String statement = lines.get(i);
+                if (statement.strip().startsWith("? ") && i > 0) {
+                    // the condition stands on the line before: "final String x = a && b" ⏎ "? c : d"
+                    statement = lines.get(i - 1) + " " + statement;
+                }
+                if (!statement.contains("?")) {
+                    continue;
+                }
+                final boolean nested = count(statement, '?') > 1;
+                if (nested || CONDITION_JOINED.matcher(conditionOf(statement)).find()) {
+                    found.add(SOURCES.relativize(file) + ":" + (i + 1));
+                }
+            }
+        }
+        assertThat(found).as("ternary nested or with && / || — write if/else or a switch").isEmpty();
+    }
+
+    /** Texts, characters, comments and the wildcard of generics left out — they may hold a "?" that is no ternary. */
+    private static String codeOnly(final String line) {
+        if (line.strip().startsWith("*") || line.strip().startsWith("/*")) {
+            return "";
+        }
+        final String noTexts = TEXT_OR_CHARACTER.matcher(line).replaceAll("\"\"");
+        final int comment = noTexts.indexOf("//");
+        final String noComment = comment < 0 ? noTexts : noTexts.substring(0, comment);
+        return WILDCARD.matcher(noComment).replaceAll("<");
+    }
+
+    /**
+     * The condition of the first ternary: back from the "?" to where it starts on its own bracket level — an open "(", ",", ";", "{" or an
+     * assignment "=" (not "==", "!=", "<=", ">=").
+     */
+    private static String conditionOf(final String statement) {
+        final int question = statement.indexOf('?');
+        int depth = 0;
+        for (int i = question - 1; i >= 0; i--) {
+            final char character = statement.charAt(i);
+            if (character == ')') {
+                depth++;
+            } else if (character == '(' && depth > 0) {
+                depth--;
+            } else if (depth == 0 && (character == '(' || character == ',' || character == ';' || character == '{' || isAssignment(statement, i))) {
+                return statement.substring(i + 1, question);
+            }
+        }
+        return statement.substring(0, question);
+    }
+
+    /** "=" alone: {@code x = a} ✓, {@code a == b} ✗, {@code a != b} ✗, {@code a >= b} ✗. */
+    private static boolean isAssignment(final String statement, final int index) {
+        if (statement.charAt(index) != '=') {
+            return false;
+        }
+        final char before = index > 0 ? statement.charAt(index - 1) : ' ';
+        final char after = index + 1 < statement.length() ? statement.charAt(index + 1) : ' ';
+        return "=!<>".indexOf(before) < 0 && after != '=';
+    }
+
+    /** A text or a character in the code: {@code "a \"b\""} ✓, {@code '?'} ✓, {@code name} ✗. */
+    private static final java.util.regex.Pattern TEXT_OR_CHARACTER = java.util.regex.Pattern.compile("\"(\\\\.|[^\"\\\\])*\"|'(\\\\.|[^'\\\\])'");
+    /** The wildcard of a generic type: {@code List<?>} ✓, {@code <? extends T>} ✓, {@code a ? b : c} ✗. */
+    private static final java.util.regex.Pattern WILDCARD = java.util.regex.Pattern.compile("<\\s*\\?");
+    /** Two conditions joined: {@code a && b} ✓, {@code a || b} ✓, {@code a & b} ✗. */
+    private static final java.util.regex.Pattern CONDITION_JOINED = java.util.regex.Pattern.compile("&&|\\|\\|");
+
     /** The block of the catch in line {@code start} (up to its closing bracket) logs, throws or has a comment. */
     private static boolean handled(final List<String> lines, final int start) {
         int depth = 1;

@@ -47,6 +47,7 @@ public final class MediaProcessor {
     /** The file is bigger than allowed for its kind; the file is no image, video or subtitles CaYu can read. */
     private static final String TOO_LARGE = "media.tooLarge";
     static final String UNREADABLE = "media.unreadable";
+    private static final String UNSUPPORTED = "media.unsupportedType";
     /** Image format for pictures with see-through parts (ending and ImageIO name); the others become JPEG. */
     private static final String PNG = "png";
     public static final long MAX_BYTES = 50L * 1024 * 1024;
@@ -111,27 +112,37 @@ public final class MediaProcessor {
                 in.readNBytes(head, 0, head.length);
             }
             final FileKind kind = size == 0 ? null : FileKind.of(head);
-            if (kind == FileKind.MP4 || kind == FileKind.WEBM) {
-                if (size > MAX_VIDEO_BYTES) {
-                    throw ApiErrors.badRequest(TOO_LARGE);
+            return switch (kind) {
+                case MP4 -> video(upload, size, FileKind.MP4, "mp4");
+                case WEBM -> video(upload, size, FileKind.WEBM, "webm");
+                case VTT -> {
+                    if (size > MAX_CAPTIONS_BYTES) {
+                        throw ApiErrors.badRequest(TOO_LARGE);
+                    }
+                    yield captions(Files.readAllBytes(upload));
                 }
-                return kind == FileKind.MP4
-                        ? new Prepared(FileKind.MP4.mimeType(), "mp4", null, null, null, List.of(), List.of(), upload)
-                        : new Prepared(FileKind.WEBM.mimeType(), "webm", null, null, null, List.of(), List.of(), upload);
-            }
-            if (kind == FileKind.VTT) {
-                if (size > MAX_CAPTIONS_BYTES) {
-                    throw ApiErrors.badRequest(TOO_LARGE);
-                }
-                return captions(Files.readAllBytes(upload));
-            }
-            if (size > MAX_BYTES) {
-                throw ApiErrors.badRequest(TOO_LARGE);
-            }
-            return prepare(Files.readAllBytes(upload));
+                // photos, PDF and unknown files: read into memory and checked there — prepare(byte[]) says no to what is not taken
+                case JPEG, PNG, WEBP, GIF, PDF -> inMemory(upload, size);
+                case null -> inMemory(upload, size);
+            };
         } catch (final IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    private static Prepared inMemory(final Path upload, final long size) throws IOException {
+        if (size > MAX_BYTES) {
+            throw ApiErrors.badRequest(TOO_LARGE);
+        }
+        return prepare(Files.readAllBytes(upload));
+    }
+
+    /** A video stays the uploaded file — too large for memory, and nothing in it is changed. */
+    private static Prepared video(final Path upload, final long size, final FileKind kind, final String extension) {
+        if (size > MAX_VIDEO_BYTES) {
+            throw ApiErrors.badRequest(TOO_LARGE);
+        }
+        return new Prepared(kind.mimeType(), extension, null, null, null, List.of(), List.of(), upload);
     }
 
     /** Subtitles: strict UTF-8, without byte order mark and without control characters other than line breaks/tabs. */
@@ -157,18 +168,23 @@ public final class MediaProcessor {
             throw ApiErrors.badRequest(TOO_LARGE);
         }
         final FileKind kind = FileKind.of(upload);
-        if (kind == null || kind == FileKind.GIF || kind == FileKind.MP4 || kind == FileKind.WEBM) {
-            throw ApiErrors.badRequest("media.unsupportedType");
-        }
-        if (kind == FileKind.PDF) {
-            return new Prepared(FileKind.PDF.mimeType(), "pdf", null, null, upload, List.of());
-        }
-        if (kind == FileKind.VTT) {
-            if (upload.length > MAX_CAPTIONS_BYTES) {
-                throw ApiErrors.badRequest(TOO_LARGE);
+        return switch (kind) {
+            case JPEG, PNG, WEBP -> image(upload, kind);
+            case PDF -> new Prepared(FileKind.PDF.mimeType(), "pdf", null, null, upload, List.of());
+            case VTT -> {
+                if (upload.length > MAX_CAPTIONS_BYTES) {
+                    throw ApiErrors.badRequest(TOO_LARGE);
+                }
+                yield captions(upload);
             }
-            return captions(upload);
-        }
+            // GIF is known, but not taken; videos only come as a file (prepare(Path)), never as bytes in memory
+            case GIF, MP4, WEBM -> throw ApiErrors.badRequest(UNSUPPORTED);
+            case null -> throw ApiErrors.badRequest(UNSUPPORTED);
+        };
+    }
+
+    /** A photo: turned upright, made smaller if needed, in every width as JPEG/PNG and WebP. */
+    private static Prepared image(final byte[] upload, final FileKind kind) {
         try {
             final BufferedImage image = limited(upright(decode(upload), kind == FileKind.JPEG ? exifOrientation(upload) : 1));
             final boolean alpha = image.getColorModel().hasAlpha();
@@ -260,7 +276,11 @@ public final class MediaProcessor {
             }
             if (readShort(bytes, entry, littleEndian) == 0x0112) {
                 final int value = readShort(bytes, entry + 8, littleEndian);
-                return value >= 1 && value <= 8 ? value : 1;
+                // 1 to 8 are the EXIF orientations; anything else: as it is
+                if (value >= 1 && value <= 8) {
+                    return value;
+                }
+                return 1;
             }
         }
         return 1;
@@ -295,7 +315,9 @@ public final class MediaProcessor {
             case 8 -> { transform.translate(0, width); transform.rotate(3 * Math.PI / 2); }
             default -> { }
         }
-        final BufferedImage result = new BufferedImage(swap ? height : width, swap ? width : height, imageType(image));
+        final int newWidth = swap ? height : width;
+        final int newHeight = swap ? width : height;
+        final BufferedImage result = new BufferedImage(newWidth, newHeight, imageType(image));
         final Graphics2D graphics = result.createGraphics();
         graphics.drawImage(image, transform, null);
         graphics.dispose();

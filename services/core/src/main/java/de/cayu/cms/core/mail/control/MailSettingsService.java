@@ -17,6 +17,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -98,7 +99,7 @@ public class MailSettingsService {
 
     /** The server as typed (for a test mail): without a new password the one stored here, else the installation's. */
     public Uni<Server> typed(final MailSettingsDto given) {
-        final String username = given.username() == null || given.username().isBlank() ? null : given.username().strip();
+        final String username = TextRules.strippedOrNull(given.username());
         if (given.password() != null) {
             return Uni.createFrom().item(new Server(given.host().strip(), given.port(), given.security(), username,
                     given.password().isEmpty() ? null : given.password(), given.from().strip()));
@@ -173,6 +174,9 @@ public class MailSettingsService {
 
     private String textOrNull(final JsonNode value, final String field) {
         final JsonNode node = value == null ? null : value.get(field);
-        return node == null || !node.isTextual() || node.asText().isEmpty() ? null : node.asText();
+        if (node == null || !node.isTextual() || node.asText().isEmpty()) {
+            return null;
+        }
+        return node.asText();
     }
 }

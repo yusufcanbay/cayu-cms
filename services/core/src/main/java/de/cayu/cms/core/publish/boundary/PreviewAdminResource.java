@@ -100,7 +100,10 @@ public class PreviewAdminResource {
 
     private Response cropResponse(final UUID id, final ImageCrops.Crop crop, final boolean webp, final String mimeType) {
         final ImageCrops.Made made = this.imageCrops.ensure(id, crop);
-        final java.nio.file.Path file = made == null ? null : webp ? made.webp() : made.file();
+        if (made == null) {
+            throw new NotFoundException();
+        }
+        final java.nio.file.Path file = webp ? made.webp() : made.file();
         if (file == null) {
             throw new NotFoundException();
         }

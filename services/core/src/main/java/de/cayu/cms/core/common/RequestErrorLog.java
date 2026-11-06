@@ -32,7 +32,9 @@ public class RequestErrorLog {
     }
 
     private static String reason(final ErrorDto error) {
-        final String details = error.details() == null || error.details().isEmpty() ? "" : " " + error.details();
-        return error.code() + details;
+        if (error.details() == null || error.details().isEmpty()) {
+            return error.code();
+        }
+        return error.code() + " " + error.details();
     }
 }
