@@ -23,6 +23,7 @@ import jakarta.ws.rs.core.Response;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
@@ -102,9 +103,17 @@ public class PageAdminResource {
     @Path("/{id}/preview")
     @Produces(MediaType.TEXT_HTML)
     public Uni<String> preview(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
-        return this.pageService.requireView(id, view)
-                .flatMap(ignored -> this.siteGenerator.preview(id, view))
+        // the editor reloads its preview after every change and the browser drops the one before: its lookups finish all the same
+        final Uni<Void> required = this.pageService.requireView(id, view);
+        final Uni<Void> checked = Uninterrupted.of(required);
+        return checked
+                .flatMap(ignored -> this.draftPreview(id, view))
                 .onItem().ifNull().failWith(NotFoundException::new);
+    }
+
+    private Uni<String> draftPreview(final UUID id, final String view) {
+        final Uni<String> made = this.siteGenerator.preview(id, view);
+        return Uninterrupted.of(made);
     }
 
     @GET
@@ -125,7 +134,9 @@ public class PageAdminResource {
     @Produces(MediaType.TEXT_HTML)
     public Uni<String> revisionPreview(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId,
                                        @QueryParam("view") final String view) {
-        return this.siteGenerator.revisionPreview(id, revisionId, view).onItem().ifNull().failWith(NotFoundException::new);
+        final Uni<String> made = this.siteGenerator.revisionPreview(id, revisionId, view);
+        final Uni<String> shown = Uninterrupted.of(made);
+        return shown.onItem().ifNull().failWith(NotFoundException::new);
     }
 
     @POST

@@ -12,7 +12,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
 
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
@@ -25,7 +24,9 @@ import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.publish.control.SiteRenderer;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * Theme assets and media for the editor preview ({@code GET /api/admin/pages/{id}/preview}) — core serves them
@@ -55,18 +56,12 @@ public class PreviewAdminResource {
 
     @GET
     @Path("/assets/{path: .+}")
-    @WithSession
     public Uni<Response> asset(@PathParam("path") final String path) {
-        if (SiteAssets.DESIGN_CSS.equals(path)) {
-            return this.siteSettingsService.find(SiteSettingsService.DESIGN)
-                    .map(design -> Response.ok(this.siteRenderer.designCss(this.siteSettingsService.toDesign(design)),
-                            PreviewAssets.css()).build());
-        }
-        if (SiteAssets.THEME_CSS.equals(path)) {
-            // the chosen theme (known themes only — the design falls back otherwise), with the one it builds on
-            return this.siteSettingsService.find(SiteSettingsService.DESIGN)
-                    .map(design -> Response.ok(this.siteRenderer.themeCss(this.siteSettingsService.toDesign(design).theme()),
-                            PreviewAssets.css()).build());
+        if (SiteAssets.DESIGN_CSS.equals(path) || SiteAssets.THEME_CSS.equals(path)) {
+            // the setting is read in its own session (SiteSettingsService.find) — finished even if the browser drops the preview
+            final Uni<SiteSetting> lookup = this.siteSettingsService.find(SiteSettingsService.DESIGN);
+            final Uni<SiteSetting> found = Uninterrupted.of(lookup);
+            return found.map(design -> this.stylesheet(path, design));
         }
         return Uni.createFrom().item(() -> PreviewAssets.asset(path));
     }
@@ -75,6 +70,17 @@ public class PreviewAdminResource {
      * Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version,
      * {@code <name>-crop-40-25-150.jpg} = a section chosen in the editor (made when first asked for).
      */
+    /** design.css of the chosen design, or theme.css of the chosen theme (known themes only — the design falls back otherwise) with its base. */
+    private Response stylesheet(final String path, final SiteSetting setting) {
+        final DesignDto design = this.siteSettingsService.toDesign(setting);
+        if (SiteAssets.DESIGN_CSS.equals(path)) {
+            final String css = this.siteRenderer.designCss(design);
+            return Response.ok(css, PreviewAssets.css()).build();
+        }
+        final byte[] css = this.siteRenderer.themeCss(design.theme());
+        return Response.ok(css, PreviewAssets.css()).build();
+    }
+
     @GET
     @Path("/media/{id}/{name}")
     public Uni<Response> media(@PathParam("id") final UUID id, @PathParam("name") final String name) {
