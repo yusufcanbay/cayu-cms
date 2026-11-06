@@ -36,6 +36,7 @@ import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.WebhookAuth;
 import de.cayu.cms.core.mail.boundary.MailSettingsDto;
+import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SitePaths;
 
@@ -118,6 +119,17 @@ class ContractsTest {
         conditions.forEach(condition -> assertThat(script).as("forms.js knows the condition %s", condition).contains("'" + condition + "'"));
     }
 
+    /** The one of the three alternatives of WRITTEN_MARK that matched. */
+    private static String firstFound(final Matcher marks) {
+        if (marks.group(1) != null) {
+            return marks.group(1);
+        }
+        if (marks.group(2) != null) {
+            return marks.group(2);
+        }
+        return marks.group(3);
+    }
+
     /** Small lists: what the DTOs accept (exactly these values), what blocks may say about their views, the sections of the website. */
     @Test
     void smallListsAreTheSame() throws IOException {
@@ -143,10 +155,11 @@ class ContractsTest {
         for (final String source : List.of("EditMarks.java", "SiteRenderer.java")) {
             final Matcher marks = WRITTEN_MARK.matcher(Files.readString(PUBLISH.resolve(source)));
             while (marks.find()) {
-                written.add(marks.group(1) != null ? marks.group(1) : marks.group(2) != null ? marks.group(2) : marks.group(3));
+                written.add(firstFound(marks));
             }
         }
         assertThat(written).as("marks core writes against editor.json").containsExactlyInAnyOrderElementsOf(this.texts(file.path("marks")));
+        assertThat(this.texts(file.path("cropFields"))).as("cropFields against ImageCrops.Crop").containsExactly(Crop.FIELD_X, Crop.FIELD_Y, Crop.FIELD_ZOOM);
 
         final List<Path> templates;
         try (Stream<Path> files = Files.walk(THEME)) {

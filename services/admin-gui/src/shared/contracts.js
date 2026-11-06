@@ -38,6 +38,8 @@ export const BLOCK_SHOW = named(LISTS.blockShow);
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
 
+/** Endings of the fields beside an image whose section can be chosen: <image>CropX, …CropY, …CropZoom (core: ImageCrops.Crop). */
+export const CROP_FIELD = named(EDITOR.cropFields);
 /** What edit.site('…') marks in the theme: the logo, the name of the website, the text of the footer. */
 export const SITE_PART = named(EDITOR.siteParts);
 /** Texts of the page itself the theme marks with edit.pageField('…'). */

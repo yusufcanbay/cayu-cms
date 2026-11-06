@@ -32,7 +32,7 @@ import { describeHint, loadPageHints } from '../../accessibility/control/Accessi
 import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
 import { loadAiStatus } from '../../accessibility/control/AiControl.js';
-import { FIELD_KIND, MEDIA_KIND, MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
+import { CROP_FIELD, FIELD_KIND, MEDIA_KIND, MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -584,7 +584,7 @@ class EditorPage extends BaseElement {
         if (mediaId) {
             writeValue(block, schema, path, this.state.view, mediaId);
             // a section chosen in the old image does not fit the new one
-            for (const part of ['CropX', 'CropY', 'CropZoom']) {
+            for (const part of Object.values(CROP_FIELD)) {
                 if (fieldSchema(schema, path + part)) {
                     writeValue(block, schema, path + part, this.state.view, null);
                 }

@@ -34,6 +34,7 @@ import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.MissingText;
 import de.cayu.cms.core.content.boundary.MissingTextDto;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
@@ -214,9 +215,9 @@ public class PageService {
             return targets;
         }
         for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-            if ("form".equals(block.path(BlockJson.TYPE).asText())) {
+            if (Components.FORM.equals(block.path(BlockJson.TYPE).asText())) {
                 // no target or null: asText(null) gives null for both
-                final String target = block.path(BlockJson.DATA).path("target").asText(null);
+                final String target = block.path(BlockJson.DATA).path(Components.FIELD_TARGET).asText(null);
                 targets.put(block.path(BlockJson.ID).asText(), target);
             }
         }

@@ -29,6 +29,7 @@ import io.vertx.mutiny.core.http.HttpClient;
 import io.vertx.mutiny.core.http.HttpClientResponse;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.ErrorDto;
 
 /**
  * Sends the answers of a form as JSON to its webhook, signed so the receiver can tell they come from this website:
@@ -71,7 +72,7 @@ public class WebhookSender {
         /** The answer for the admin; a refused status or sign-in also says what the receiver answered. */
         public RuntimeException toApiError() {
             final boolean answered = STATUS.equals(this.code) || AUTH.equals(this.code);
-            return answered ? ApiErrors.badRequest(this.code, Map.of("status", this.getMessage())) : ApiErrors.badRequest(this.code);
+            return answered ? ApiErrors.badRequest(this.code, Map.of(ErrorDto.STATUS, this.getMessage())) : ApiErrors.badRequest(this.code);
         }
     }
 

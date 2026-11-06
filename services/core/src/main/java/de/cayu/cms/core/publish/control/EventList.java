@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import de.cayu.cms.core.component.control.Components;
+
 /**
  * The dates of an events block as the template shows them: in order of time, each with its date written out in the
  * page language. On the website only those not yet past — the site is made anew every night, so a date disappears
@@ -24,9 +26,6 @@ import java.util.Map;
  */
 final class EventList {
 
-    static final String TYPE = "events";
-
-    private static final String EVENTS = "events";
     /** What the template gets per event: start and end ({@code {iso, label}}), whether a time is shown, whether it is over. */
     private static final String START = "start";
     private static final String END = "end";
@@ -48,7 +47,7 @@ final class EventList {
                                         final boolean editing) {
         final Written written = new Written(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
                 DateTimeFormatter.ofPattern(shortWeekday(locale), locale));
-        final List<?> stored = data.get(EVENTS) instanceof final List<?> list ? list : List.of();
+        final List<?> stored = data.get(Components.FIELD_EVENTS) instanceof final List<?> list ? list : List.of();
         final List<Map<String, Object>> events = new ArrayList<>();
         for (int index = 0; index < stored.size(); index++) {
             if (stored.get(index) instanceof final Map<?, ?> entry && entry.get("date") instanceof final String start) {
@@ -61,7 +60,7 @@ final class EventList {
         }
         events.sort(BY_TIME);
         final Map<String, Object> prepared = new LinkedHashMap<>(data);
-        prepared.put(EVENTS, events);
+        prepared.put(Components.FIELD_EVENTS, events);
         return prepared;
     }
 

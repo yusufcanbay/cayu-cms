@@ -23,6 +23,7 @@ import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.PreviewAssets;
+import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 
@@ -56,12 +57,12 @@ public class PreviewAdminResource {
     @Path("/assets/{path: .+}")
     @WithSession
     public Uni<Response> asset(@PathParam("path") final String path) {
-        if ("design.css".equals(path)) {
+        if (SiteAssets.DESIGN_CSS.equals(path)) {
             return this.siteSettingsService.find(SiteSettingsService.DESIGN)
                     .map(design -> Response.ok(this.siteRenderer.designCss(this.siteSettingsService.toDesign(design)),
                             PreviewAssets.css()).build());
         }
-        if ("theme.css".equals(path)) {
+        if (SiteAssets.THEME_CSS.equals(path)) {
             // the chosen theme (known themes only — the design falls back otherwise), with the one it builds on
             return this.siteSettingsService.find(SiteSettingsService.DESIGN)
                     .map(design -> Response.ok(this.siteRenderer.themeCss(this.siteSettingsService.toDesign(design).theme()),

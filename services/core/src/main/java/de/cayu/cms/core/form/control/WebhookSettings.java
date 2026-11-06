@@ -11,6 +11,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.entity.Form;
@@ -87,7 +88,7 @@ public class WebhookSettings {
         final String body = this.formSubmissionService.payload(form, answers, language, language, delivery);
         final WebhookAuth auth = WebhookAuth.opened(this.secretBox, fields.getWebhookAuth());
         return this.webhookSender.send(fields.getWebhookUrl(), secret, auth, delivery, body)
-                .map(status -> Map.of("status", status))
+                .map(status -> Map.of(ErrorDto.STATUS, status))
                 .onFailure(WebhookSender.Refused.class).transform(error -> this.explained(form, fields, error));
     }
 

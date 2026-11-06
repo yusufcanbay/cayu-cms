@@ -25,6 +25,7 @@ import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.setting.boundary.DesignChoice;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -132,6 +133,11 @@ public class TemplateContent {
     }
 
     /** {@code $date:+21} → the day 21 days after {@code today}, {@code $date:+21:fri} → the first Friday from then; else unchanged. */
+    /** The kind of a page in a template — a page if it says none. */
+    static PageType pageType(final JsonNode page) {
+        return PageType.valueOf(page.path(TemplateJson.TYPE).asText(PageType.PAGE.name()));
+    }
+
     static String dayFrom(final String token, final LocalDate today) {
         final Matcher matcher = DATE.matcher(token);
         if (!matcher.matches()) {

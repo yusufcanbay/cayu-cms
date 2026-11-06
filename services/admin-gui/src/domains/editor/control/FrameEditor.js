@@ -5,7 +5,7 @@ import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
 import { attachMenuDrag } from './MenuDrag.js';
 import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
 import { createRichToolbar, pastePlain, pasteRich, runCommand, shortcut, updateToolbar } from '../../../shared/utils/richText.js';
-import { FIELD_KIND, MENU, SITE_PART } from '../../../shared/contracts.js';
+import { CROP_FIELD, FIELD_KIND, MENU, SITE_PART } from '../../../shared/contracts.js';
 
 /** Class of <body> when the menu is at the side (design-choices.json, set by core): then its entries are dragged up and down. */
 const SIDE_NAV = `${DESIGN_CHOICES.nav.class}side`;
@@ -544,19 +544,19 @@ export class FrameEditor {
      */
     _prepareCrop(image, block, schema) {
         const path = image.dataset.cayuCrop;
-        if (!fieldSchema(schema, `${path}CropZoom`)) {
+        if (!fieldSchema(schema, `${path}${CROP_FIELD.CROP_ZOOM}`)) {
             return;
         }
         const { view, label } = this.options;
         const read = (part, fallback) => Number(readValue(block, schema, `${path}${part}`, view) ?? fallback);
         attachCrop(this.doc, image, {
-            value: { x: read('CropX', CENTER), y: read('CropY', CENTER), zoom: read('CropZoom', MIN_ZOOM) },
+            value: { x: read(CROP_FIELD.CROP_X, CENTER), y: read(CROP_FIELD.CROP_Y, CENTER), zoom: read(CROP_FIELD.CROP_ZOOM, MIN_ZOOM) },
             label,
             onCommit: ({ x: cropX, y: cropY, zoom }) => {
                 const whole = cropX === CENTER && cropY === CENTER && zoom === MIN_ZOOM;
-                this.options.onChange(block.id, `${path}CropX`, whole ? null : cropX);
-                this.options.onChange(block.id, `${path}CropY`, whole ? null : cropY);
-                this.options.onChange(block.id, `${path}CropZoom`, whole ? null : zoom);
+                this.options.onChange(block.id, `${path}${CROP_FIELD.CROP_X}`, whole ? null : cropX);
+                this.options.onChange(block.id, `${path}${CROP_FIELD.CROP_Y}`, whole ? null : cropY);
+                this.options.onChange(block.id, `${path}${CROP_FIELD.CROP_ZOOM}`, whole ? null : zoom);
             },
         });
     }

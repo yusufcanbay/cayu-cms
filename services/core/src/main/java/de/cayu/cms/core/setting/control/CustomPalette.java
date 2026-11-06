@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.Scheme;
 
@@ -36,7 +37,7 @@ public final class CustomPalette {
     private static final String INVALID_COLOR = "design.invalidColor";
     /** A colour as #rrggbb (see TextRules.HEX_COLOR). */
     private static final Pattern HEX = Pattern.compile(TextRules.HEX_COLOR);
-    private static final Check CHECK = Resources.readGenerated("site-assets/design-system/css/colors/check.json", Check.class);
+    private static final Check CHECK = Resources.readGenerated(SiteAssets.resource(SiteAssets.COLORS + "check.json"), Check.class);
 
     /** A pair of roles and the contrast it needs — in check.json as {@code ["onPrimary", "primary", 4.5]}. */
     @JsonFormat(shape = JsonFormat.Shape.ARRAY)

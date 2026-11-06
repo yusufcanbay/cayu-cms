@@ -40,7 +40,7 @@ public final class PreviewAssets {
             throw new NotFoundException();
         }
         final String extension = path.substring(path.lastIndexOf('.') + 1);
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("site-assets/" + path)) {
+        try (InputStream in = SiteAssets.open(path)) {
             if (in == null) {
                 throw new NotFoundException();
             }

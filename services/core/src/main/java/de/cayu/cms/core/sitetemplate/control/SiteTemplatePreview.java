@@ -164,7 +164,7 @@ public class SiteTemplatePreview {
 
     private PageView view(final JsonNode page, final JsonNode blocks, final boolean isHome, final String language,
                           final SitePaths paths) {
-        final PageType type = PageType.valueOf(page.path(TemplateJson.TYPE).asText("PAGE"));
+        final PageType type = TemplateContent.pageType(page);
         final String path = isHome ? paths.home(language) : paths.of(type, page.path(TemplateJson.SLUG).asText(), language);
         // only a post has a lead (its teaser in the list of posts)
         final String lead = switch (type) {

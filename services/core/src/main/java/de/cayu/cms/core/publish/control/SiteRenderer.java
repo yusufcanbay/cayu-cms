@@ -55,6 +55,7 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
@@ -65,8 +66,8 @@ import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
-import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
+import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
@@ -104,14 +105,12 @@ public class SiteRenderer {
     static final Mode CHECK = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/", false);
 
     /** Block type that lists posts — the blog index of each view is rendered with it. */
-    private static final String LATEST_POSTS = "latest-posts";
     /** Files and folders of the website and of the theme. */
     private static final String INDEX_HTML = "index.html";
     private static final String INDEX_JSON = "index.json";
     private static final String ASSETS = "assets/";
     private static final String MEDIA_FILES = "media/";
     private static final String THEMES = "themes/";
-    private static final String THEME_CSS = "/theme.css";
     private static final String TOKENS_CSS = "design-system/css/tokens.css";
     private static final String FONT_FILES = "design-system/fonts/";
     private static final String NORMAL_WOFF2 = "-normal.woff2";
@@ -121,16 +120,11 @@ public class SiteRenderer {
     private static final String BLOCK_TEMPLATES = "blocks/";
     private static final String SEARCH_TEMPLATE = "search";
     /** The form block and its field with the form's id. */
-    private static final String FORM_BLOCK = "form";
-    private static final String FORM_FIELD = "form";
     /** Latest posts: the posts chosen by hand (ids). */
-    private static final String CHOSEN_POSTS = "posts";
     /** An entry of the opening hours: weekday, from, to — handed on to the footer with the same names. */
     private static final String DAY = "day";
     private static final String FROM = "from";
     private static final String TO = "to";
-    /** The zoom of a chosen section of an image ({@code <field>CropZoom}, beside CropX and CropY). */
-    private static final String CROP_ZOOM = "CropZoom";
     /** Blog index: every post (the block itself offers 3, 6 or 9). */
     private static final int ALL_POSTS = 10_000;
     /** Type of a block, used as the name of its template file: small letters, digits, "-". "text-image" ✓, "../x" ✗. */
@@ -156,8 +150,6 @@ public class SiteRenderer {
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
     private static final List<String> DESIGN_SYSTEM_ASSETS = designSystemAssets();
-    /** Class of {@code <body>} when the header stays on top while scrolling. */
-    private static final String STICKY_HEADER_CLASS = "cayu-header-sticky";
 
     @Inject
     Engine engine;
@@ -212,10 +204,10 @@ public class SiteRenderer {
         for (final String asset : DESIGN_SYSTEM_ASSETS) {
             files.put(ASSETS + asset, this.readAsset(asset));
         }
-        files.put("assets/theme.css", this.themeCss(theme));
+        files.put(ASSETS + SiteAssets.THEME_CSS, this.themeCss(theme));
         files.put(ASSETS + SEARCH_SCRIPT, this.readAsset(SEARCH_SCRIPT));
         files.put(ASSETS + FORMS_SCRIPT, this.readAsset(FORMS_SCRIPT));
-        files.put("assets/design.css", this.utf8(this.designCss(model.design())));
+        files.put(ASSETS + SiteAssets.DESIGN_CSS, this.utf8(this.designCss(model.design())));
         final MediaFile logo = this.logo(model);
         if (logo != null) {
             usedMedia.add(logo.id());
@@ -270,7 +262,7 @@ public class SiteRenderer {
             case VIVID, BRAND -> "-" + scheme.key();
         };
         final String palette = design.color() + suffix;
-        return new String(this.readAsset("design-system/css/colors/" + palette + ".css"), StandardCharsets.UTF_8);
+        return new String(this.readAsset(SiteAssets.COLORS + palette + ".css"), StandardCharsets.UTF_8);
     }
 
     /**
@@ -286,14 +278,14 @@ public class SiteRenderer {
      * the themes and palettes style them (design-choices.json).
      */
     private static String bodyClasses(final DesignDto design) {
-        final List<String> classes = new ArrayList<>(List.of("cayu-body", design.nav().bodyClass(),
+        final List<String> classes = new ArrayList<>(List.of(CoreClasses.BODY, design.nav().bodyClass(),
                 Objects.requireNonNullElse(design.background(), Background.TINTED).bodyClass()));
         final Portraits portraits = Objects.requireNonNullElse(design.portraits(), Portraits.THEME);
         if (portraits != Portraits.THEME) {
             classes.add(portraits.bodyClass());
         }
         if (design.stickyHeader()) {
-            classes.add(STICKY_HEADER_CLASS);
+            classes.add(CoreClasses.STICKY_HEADER);
         }
         return String.join(" ", classes);
     }
@@ -376,12 +368,12 @@ public class SiteRenderer {
 
     /** The theme's stylesheet — after the one of the theme it builds on, so it only needs to say what differs. */
     public byte[] themeCss(final String theme) {
-        final byte[] own = this.readAsset(THEMES + theme + THEME_CSS);
+        final byte[] own = this.readAsset(THEMES + theme + "/" + SiteAssets.THEME_CSS);
         final Optional<String> base = this.themeRegistry.base(theme);
         if (base.isEmpty()) {
             return own;
         }
-        final byte[] parent = this.readAsset(THEMES + base.get() + THEME_CSS);
+        final byte[] parent = this.readAsset(THEMES + base.get() + "/" + SiteAssets.THEME_CSS);
         final byte[] combined = new byte[parent.length + 1 + own.length];
         System.arraycopy(parent, 0, combined, 0, parent.length);
         combined[parent.length] = '\n';
@@ -440,8 +432,8 @@ public class SiteRenderer {
     /** A form on the page has several steps or conditions. */
     private boolean needsFormScript(final SiteModel model, final PageView page) {
         for (final JsonNode block : page.blocks()) {
-            final SiteModel.FormData form = FORM_BLOCK.equals(block.path(BlockJson.TYPE).asText())
-                    ? model.forms().get(block.path(BlockJson.DATA).path(FORM_FIELD).asText()) : null;
+            final SiteModel.FormData form = Components.FORM.equals(block.path(BlockJson.TYPE).asText())
+                    ? model.forms().get(block.path(BlockJson.DATA).path(Components.FIELD_FORM).asText()) : null;
             if (form != null && (FormDefinition.stepsOf(form.definition()).size() > 1
                     || FormDefinition.fields(form.definition()).stream().anyMatch(field -> field.has(FormJson.CONDITION)))) {
                 return true;
@@ -605,12 +597,12 @@ public class SiteRenderer {
     }
 
     private List<Map<String, String>> footerHours(final SiteModel model, final String view) {
-        final JsonNode data = this.firstBlock(model, view, "opening-hours");
+        final JsonNode data = this.firstBlock(model, view, Components.OPENING_HOURS);
         final List<Map<String, String>> days = new ArrayList<>();
         if (data == null) {
             return days;
         }
-        for (final JsonNode entry : data.path("days")) {
+        for (final JsonNode entry : data.path(Components.FIELD_DAYS)) {
             final Map<String, String> day = new LinkedHashMap<>();
             for (final String field : List.of(DAY, FROM, TO, "from2", "to2")) {
                 day.put(field, entry.path(field).asText(""));
@@ -636,7 +628,7 @@ public class SiteRenderer {
 
     /** A hero at the top carries the page's h1 — the layout then leaves out its own title (only one h1). */
     private boolean startsWithHero(final PageView page) {
-        return !page.blocks().isEmpty() && "hero".equals(page.blocks().get(0).path(BlockJson.TYPE).asText());
+        return !page.blocks().isEmpty() && Components.HERO.equals(page.blocks().get(0).path(BlockJson.TYPE).asText());
     }
 
     /**
@@ -683,7 +675,7 @@ public class SiteRenderer {
     /** The data of a block for its template; the dates of an events block in order, the past ones left out. */
     private Map<String, Object> blockValues(final String type, final ObjectNode data, final Locale locale, final Mode mode) {
         final Map<String, Object> values = this.objectMapper.convertValue(data, MAP);
-        if (!EventList.TYPE.equals(type)) {
+        if (!Components.EVENTS.equals(type)) {
             return values;
         }
         final LocalDate today = this.siteConfig.today();
@@ -724,7 +716,7 @@ public class SiteRenderer {
         if (data == null || !"chosen".equals(data.get("selection"))) {
             return all;
         }
-        final List<?> chosen = data.get(CHOSEN_POSTS) instanceof final List<?> ids ? ids : List.of();
+        final List<?> chosen = data.get(Components.FIELD_POSTS) instanceof final List<?> ids ? ids : List.of();
         final Map<Object, Map<String, Object>> byId = new HashMap<>();
         all.forEach(post -> byId.put(String.valueOf(post.get(TemplateData.PAGE_ID)), post));
         return chosen.stream().map(id -> byId.get(String.valueOf(id))).filter(java.util.Objects::nonNull).toList();
@@ -758,7 +750,7 @@ public class SiteRenderer {
      */
     private void renderBlogIndexes(final SiteModel model, final String theme, final Template layout,
                                    final Map<String, byte[]> files) {
-        final Template list = this.template(theme, BLOCK_TEMPLATES + LATEST_POSTS);
+        final Template list = this.template(theme, BLOCK_TEMPLATES + Components.LATEST_POSTS);
         if (list == null) {
             return;
         }
@@ -787,7 +779,7 @@ public class SiteRenderer {
             options.put("count", ALL_POSTS);
             options.put("background", "surface");
             final Map<String, Object> data = new HashMap<>();
-            data.put("heading", null);
+            data.put(Components.FIELD_HEADING, null);
             final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true).render();
             // the link to the other variant of this list, if the website has it
             String easyHref = null;
@@ -981,12 +973,12 @@ public class SiteRenderer {
     private boolean resolveCrop(final Map<String, FieldSchema> fields, final ObjectNode data, final String name,
                                 final MediaFile file, final ObjectNode resolved, final Set<String> usedMedia,
                                 final Mode mode) {
-        if (!fields.containsKey(name + CROP_ZOOM) || file.width() == null || file.height() == null) {
+        if (!fields.containsKey(name + Crop.FIELD_ZOOM) || file.width() == null || file.height() == null) {
             return false;
         }
-        final JsonNode cropX = data.get(name + "CropX");
-        final JsonNode cropY = data.get(name + "CropY");
-        final JsonNode zoom = data.get(name + CROP_ZOOM);
+        final JsonNode cropX = data.get(name + Crop.FIELD_X);
+        final JsonNode cropY = data.get(name + Crop.FIELD_Y);
+        final JsonNode zoom = data.get(name + Crop.FIELD_ZOOM);
         if (cropX == null && cropY == null && zoom == null) {
             return false;
         }
@@ -1246,7 +1238,7 @@ public class SiteRenderer {
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
     private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
-        return new RawString("<div class=\"cayu-edit-block\" " + EditMarks.BLOCK + "=\"" + attr(block.path(BlockJson.ID).asText())
+        return new RawString("<div class=\"" + CoreClasses.EDIT_BLOCK + "\" " + EditMarks.BLOCK + "=\"" + attr(block.path(BlockJson.ID).asText())
                 + "\" data-cayu-type=\"" + attr(block.path(BlockJson.TYPE).asText()) + "\""
                 + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
     }
@@ -1327,7 +1319,7 @@ public class SiteRenderer {
     }
 
     private byte[] readAsset(final String asset) {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream("site-assets/" + asset)) {
+        try (InputStream in = SiteAssets.open(asset)) {
             if (in == null) {
                 throw new IllegalStateException("site asset missing: " + asset);
             }

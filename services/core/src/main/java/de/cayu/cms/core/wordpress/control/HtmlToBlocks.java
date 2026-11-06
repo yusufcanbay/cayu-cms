@@ -21,6 +21,7 @@ import org.jsoup.nodes.TextNode;
 
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentValidator;
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.content.control.BlockJson;
 
 /**
@@ -34,10 +35,6 @@ public final class HtmlToBlocks {
     /** Below the 20 000 characters of a text field, split at paragraphs. */
     private static final int TEXT_BLOCK_LENGTH = 15_000;
     /** The components a post becomes and their fields: text (formatted), image (the medium and its description). */
-    private static final String TEXT_BLOCK = "text";
-    private static final String TEXT_FIELD = "text";
-    static final String IMAGE_BLOCK = "image";
-    static final String IMAGE_FIELD = "image";
     /** HTML of WordPress: images, their address and description, links. */
     private static final String IMG = "img";
     static final String SRC = "src";
@@ -149,7 +146,7 @@ public final class HtmlToBlocks {
             this.heading(element, Math.clamp(tag.charAt(1) - '0', 2, 4));
         } else if ("hr".equals(tag)) {
             this.flushText();
-            this.block("divider", JsonNodeFactory.instance.objectNode());
+            this.block(Components.DIVIDER, JsonNodeFactory.instance.objectNode());
         } else if (IMG.equals(tag)) {
             this.image(element, null);
         } else if ("figure".equals(tag) && element.selectFirst(IMG) != null) {
@@ -203,9 +200,9 @@ public final class HtmlToBlocks {
         }
         this.flushText();
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
-        data.putObject(TEXT_FIELD).put(this.language, cut(heading, HEADING_LENGTH));
-        data.put("level", level);
-        this.block("heading", data);
+        data.putObject(Components.FIELD_TEXT).put(this.language, cut(heading, HEADING_LENGTH));
+        data.put(Components.FIELD_LEVEL, level);
+        this.block(Components.HEADING, data);
     }
 
     private void image(final Element img, final String caption) {
@@ -220,7 +217,7 @@ public final class HtmlToBlocks {
             return;
         }
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
-        data.put(IMAGE_FIELD, mediaId);
+        data.put(Components.FIELD_IMAGE, mediaId);
         final String alt = img.attr(ALT_ATTRIBUTE).strip();
         if (!alt.isEmpty()) {
             data.putObject(ComponentValidator.ALT).put(this.language, cut(alt, ALT_LENGTH));
@@ -228,7 +225,7 @@ public final class HtmlToBlocks {
         if (caption != null && !caption.isBlank()) {
             data.putObject("caption").put(this.language, cut(caption.strip(), ALT_LENGTH));
         }
-        this.block(IMAGE_BLOCK, data);
+        this.block(Components.IMAGE, data);
     }
 
     /** One paragraph per row, cells separated by a dash — CaYu has no table component. */
@@ -266,8 +263,8 @@ public final class HtmlToBlocks {
             return;
         }
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
-        data.putObject(TEXT_FIELD).put(this.language, this.text.toString());
-        this.block(TEXT_BLOCK, data);
+        data.putObject(Components.FIELD_TEXT).put(this.language, this.text.toString());
+        this.block(Components.TEXT, data);
         this.text.setLength(0);
     }
 

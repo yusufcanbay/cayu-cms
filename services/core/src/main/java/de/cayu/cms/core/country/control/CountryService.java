@@ -23,6 +23,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -37,7 +38,6 @@ public class CountryService {
 
     public static final String KEY = "country";
     /** The field with the mistake in the error ({@code {{field}}}). */
-    private static final String FIELD = "field";
     private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
 
     @Inject
@@ -87,7 +87,7 @@ public class CountryService {
     public Uni<CountryDto> save(final CountryDto country) {
         final List<String> problems = problems(country, this.validator);
         if (!problems.isEmpty()) {
-            throw ApiErrors.badRequest("country.invalid", Map.of(FIELD, problems.getFirst()));
+            throw ApiErrors.badRequest("country.invalid", Map.of(ErrorDto.FIELD, problems.getFirst()));
         }
         return this.store(country);
     }

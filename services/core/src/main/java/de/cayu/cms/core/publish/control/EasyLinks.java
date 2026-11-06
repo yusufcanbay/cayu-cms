@@ -33,7 +33,7 @@ final class EasyLinks {
             final String href = link.group(2);
             final boolean leaves = !href.startsWith("//") && !href.startsWith(easyHome) && !href.startsWith(MEDIA);
             final String replaced = leaves
-                    ? link.group(1) + link.group(3) + " <span class=\"cayu-link-note\">" + note + "</span>" + link.group(4)
+                    ? link.group(1) + link.group(3) + " <span class=\"" + CoreClasses.LINK_NOTE + "\">" + note + "</span>" + link.group(4)
                     : link.group(0);
             link.appendReplacement(result, Matcher.quoteReplacement(replaced));
         }

@@ -79,7 +79,12 @@ public class FormSubmissionService {
      * Names in the JSON a webhook gets — a published format, receivers read it: {@code {"version": 1, "id", "sentAt",
      * "language", "form": {"id", "name"}, "fields": [{"id", "label", "type", "value", "text"}]}}.
      */
+    private static final String HOOK_VERSION = "version";
     private static final String HOOK_ID = "id";
+    private static final String HOOK_SENT_AT = "sentAt";
+    private static final String HOOK_LANGUAGE = "language";
+    private static final String HOOK_FORM = "form";
+    private static final String HOOK_NAME = "name";
     private static final String HOOK_FIELDS = "fields";
     private static final String HOOK_LABEL = "label";
     private static final String HOOK_TYPE = "type";
@@ -214,11 +219,11 @@ public class FormSubmissionService {
             sentIn = view;
         }
         final ObjectNode root = this.objectMapper.createObjectNode()
-                .put("version", 1)
+                .put(HOOK_VERSION, 1)
                 .put(HOOK_ID, delivery.toString())
-                .put("sentAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString())
-                .put("language", sentIn);
-        root.putObject("form").put(HOOK_ID, form.getId().toString()).put("name", form.getName());
+                .put(HOOK_SENT_AT, Instant.now().truncatedTo(ChronoUnit.SECONDS).toString())
+                .put(HOOK_LANGUAGE, sentIn);
+        root.putObject(HOOK_FORM).put(HOOK_ID, form.getId().toString()).put(HOOK_NAME, form.getName());
         final ArrayNode fields = root.putArray(HOOK_FIELDS);
         for (final Answer answer : answers) {
             fields.addObject().put(HOOK_ID, answer.id()).put(HOOK_LABEL, answer.label()).put(HOOK_TYPE, answer.type())

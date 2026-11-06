@@ -41,6 +41,7 @@ import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.publish.control.PreviewAssets;
+import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -67,8 +68,6 @@ public class SiteTemplateAdminResource {
 
     private static final String KEY = "{key: [a-z0-9-]{1,40}}";
     private static final String CACHE_CONTROL = "Cache-Control";
-    /** The stylesheet of the preview made from the template's design (theme.css: its theme). */
-    private static final String DESIGN_CSS = "design.css";
 
     @Inject
     SiteTemplates siteTemplates;
@@ -229,9 +228,9 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY + "/preview/assets/{path: .+}")
     @Produces({"text/css", "font/woff2", "text/javascript"})
     public Response previewAsset(@PathParam("key") final String key, @PathParam("path") final String path) {
-        if (DESIGN_CSS.equals(path) || "theme.css".equals(path)) {
+        if (SiteAssets.DESIGN_CSS.equals(path) || SiteAssets.THEME_CSS.equals(path)) {
             final DesignDto design = this.siteTemplatePreview.design(key).orElseThrow(NotFoundException::new);
-            final Object css = DESIGN_CSS.equals(path) ? this.siteRenderer.designCss(design) : this.siteRenderer.themeCss(design.theme());
+            final Object css = SiteAssets.DESIGN_CSS.equals(path) ? this.siteRenderer.designCss(design) : this.siteRenderer.themeCss(design.theme());
             return Response.ok(css, PreviewAssets.css()).build();
         }
         return PreviewAssets.asset(path);

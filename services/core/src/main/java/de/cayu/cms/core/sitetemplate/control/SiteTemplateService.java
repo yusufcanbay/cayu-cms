@@ -164,7 +164,7 @@ public class SiteTemplateService {
     private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final String from, final String language,
                               final Map<String, String> typed) {
         final Map<String, TranslationDto> translations = this.translations(page, language);
-        final PageType kind = PageType.valueOf(page.path(TemplateJson.TYPE).asText("PAGE"));
+        final PageType kind = TemplateContent.pageType(page);
         if (page.hasNonNull(TemplateJson.TEMPLATE)) {
             final Uni<JsonNode> content = this.pageTemplateService.contentFor(page.path(TemplateJson.TEMPLATE).asText(), translations.keySet());
             return content.flatMap(found -> this.fromPageTemplate(kind, translations, found, typed));

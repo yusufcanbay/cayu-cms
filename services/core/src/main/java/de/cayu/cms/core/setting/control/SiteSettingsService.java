@@ -31,6 +31,7 @@ import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
+import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.publish.control.ThemeRegistry;
 import de.cayu.cms.core.setting.boundary.DesignChoice;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -236,8 +237,7 @@ public class SiteSettingsService {
 
     /** Keys of all palettes ({@code design-system/css/colors/index.json}, written by the palette script). */
     public List<String> paletteKeys() {
-        try (InputStream in = Thread.currentThread().getContextClassLoader()
-                .getResourceAsStream("site-assets/design-system/css/colors/index.json")) {
+        try (InputStream in = SiteAssets.open(SiteAssets.COLORS + "index.json")) {
             return in == null ? List.of(DesignDto.DEFAULT.color())
                     : List.of(this.objectMapper.readValue(in, String[].class));
         } catch (final IOException exception) {
@@ -249,8 +249,7 @@ public class SiteSettingsService {
     public static boolean paletteExists(final String key) {
         // only a palette name (DesignDto.COLOR_KEY), so the key can never name a file outside that folder ("../x")
         return key != null && key.matches(DesignDto.COLOR_KEY)
-                && Thread.currentThread().getContextClassLoader()
-                        .getResource("site-assets/design-system/css/colors/" + key + ".css") != null;
+                && SiteAssets.exists(SiteAssets.COLORS + key + ".css");
     }
 
     @WithTransaction

@@ -1,6 +1,7 @@
 {
-  "$comment": "What the editor of the admin finds in the preview of the website: the marks core writes (data-cayu-<mark>, EditMarks and SiteRenderer), the fixed values of edit.site('…') and edit.pageField('…') in the theme, and the classes of the theme the editor looks for or styles. core checks that it writes all of them (ContractsTest), the admin that it uses nothing else (contracts.test.js).",
+  "$comment": "What the editor of the admin finds in the preview of the website: the marks core writes (data-cayu-<mark>, EditMarks and SiteRenderer), the endings of the fields beside an image whose section can be chosen (<image>CropX …, ImageCrops.Crop), the fixed values of edit.site('…') and edit.pageField('…') in the theme, and the classes of the theme the editor looks for or styles. core checks that it writes all of them (ContractsTest), the admin that it uses nothing else (contracts.test.js).",
   "marks": ["block", "type", "unknown", "field", "resize", "crop", "crop-src", "item", "entry", "link", "entry-add", "item-add", "site", "rating", "page-date", "page-field", "post", "form-edit", "menu", "menu-entry", "page"],
+  "cropFields": ["CropX", "CropY", "CropZoom"],
   "siteParts": ["logo", "name", "footerText"],
   "pageFields": ["title", "description"],
   "themeClasses": ["cayu-container", "cayu-visually-hidden", "cayu-header__name", "cayu-footer__text", "cayu-nav__list", "cayu-nav__mobile-list", "cayu-nav__toggle", "cayu-subnav__list", "cayu-quote__star--empty", "cayu-edit-block", "cayu-edit-image-placeholder", "cayu-hero--cover", "cayu-hero__backdrop", "cayu-hero__inner", "cayu-hero__part--hidden", "cayu-hero__pause", "cayu-hero__text"]

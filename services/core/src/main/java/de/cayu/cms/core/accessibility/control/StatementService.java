@@ -29,12 +29,13 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.accessibility.boundary.BarrierDto;
 import de.cayu.cms.core.accessibility.boundary.PageHintsDto;
-import de.cayu.cms.core.accessibility.boundary.StatementDto;
 import de.cayu.cms.core.accessibility.boundary.StatementDto.Status;
+import de.cayu.cms.core.accessibility.boundary.StatementDto;
 import de.cayu.cms.core.accessibility.boundary.StatementStateDto;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.PageUpdateDto;
@@ -51,6 +52,7 @@ import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -69,7 +71,6 @@ public class StatementService {
     private static final String GERMAN = Languages.GERMAN;
     /** Saved with the answers (setting {@value #KEY}): when the statement was first made, its page and its form. */
     private static final String SAVED_CREATED = "created";
-    private static final String SAVED_PAGE_ID = "pageId";
     private static final String SAVED_FORM_ID = "formId";
     /** The blocks CaYu made last time — so an update knows what the people of the website changed (StatementMerge). */
     private static final String SAVED_MADE = "made";
@@ -92,11 +93,6 @@ public class StatementService {
     private static final String SCOPE = "scope";
     private static final String FEEDBACK = "feedback";
     /** Components of the page and their fields. */
-    private static final String HEADING_BLOCK = "heading";
-    private static final String TEXT_BLOCK = "text";
-    private static final String TEXT_FIELD = "text";
-    private static final String FORM_BLOCK = "form";
-    private static final String FORM_FIELD = "form";
     /** Fields of the form "report a barrier" — their id is also what the browser may fill in. */
     private static final String FIELD_NAME = "name";
     private static final String FIELD_EMAIL = "email";
@@ -209,7 +205,7 @@ public class StatementService {
             return new Saved(today, null, null);
         }
         final LocalDate created = LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
-        final UUID pageId = TextRules.uuidOrNull(stored.path(SAVED_PAGE_ID).asText(null));
+        final UUID pageId = TextRules.uuidOrNull(stored.path(SiteJson.PAGE_ID).asText(null));
         final UUID formId = TextRules.uuidOrNull(stored.path(SAVED_FORM_ID).asText(null));
         return new Saved(created, pageId, formId);
     }
@@ -278,8 +274,8 @@ public class StatementService {
             blocks.addAll(this.easyBlocks(content));
         }
         if (content.formId() != null) {
-            final ObjectNode form = this.objectMapper.createObjectNode().put(BlockJson.TYPE, FORM_BLOCK).put(BlockJson.ID, "feedback-form");
-            form.putObject(BlockJson.DATA).put(FORM_FIELD, content.formId().toString());
+            final ObjectNode form = this.objectMapper.createObjectNode().put(BlockJson.TYPE, Components.FORM).put(BlockJson.ID, "feedback-form");
+            form.putObject(BlockJson.DATA).put(Components.FIELD_FORM, content.formId().toString());
             blocks.add(form);
         }
         final ObjectNode result = this.objectMapper.createObjectNode();
@@ -330,7 +326,7 @@ public class StatementService {
     }
 
     private ObjectNode heading(final String id, final String text, final int level, final String show) {
-        final ObjectNode block = this.block(HEADING_BLOCK, id, show);
+        final ObjectNode block = this.block(Components.HEADING, id, show);
         final ObjectNode data = block.putObject(BlockJson.DATA);
         // the statement is written in German: the heading of the everyday page, or of the easy one
         final String language;
@@ -339,15 +335,15 @@ public class StatementService {
         } else {
             language = Languages.easy(GERMAN);
         }
-        data.putObject(TEXT_FIELD).put(language, text);
-        data.put("level", level);
+        data.putObject(Components.FIELD_TEXT).put(language, text);
+        data.put(Components.FIELD_LEVEL, level);
         return block;
     }
 
     private ObjectNode text(final String id, final String html, final String show) {
-        final ObjectNode block = this.block(TEXT_BLOCK, id, show);
+        final ObjectNode block = this.block(Components.TEXT, id, show);
         final String view = BlockJson.SHOW_EASY.equals(show) ? Languages.easy(GERMAN) : GERMAN;
-        block.putObject(BlockJson.DATA).putObject(TEXT_FIELD).put(view, html);
+        block.putObject(BlockJson.DATA).putObject(Components.FIELD_TEXT).put(view, html);
         return block;
     }
 

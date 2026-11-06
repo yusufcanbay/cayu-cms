@@ -36,6 +36,7 @@ import io.vertx.core.Vertx;
 import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Workers;
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.BlockJson;
@@ -231,8 +232,8 @@ public class WordPressImportService {
             final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
             final String thumbnail = this.thumbnailId(item);
             if (thumbnail != null) {
-                final ObjectNode image = blocks.addObject().put(BlockJson.TYPE, HtmlToBlocks.IMAGE_BLOCK).put(BlockJson.ID, "wp0");
-                image.putObject(BlockJson.DATA).put(HtmlToBlocks.IMAGE_FIELD, thumbnail);
+                final ObjectNode image = blocks.addObject().put(BlockJson.TYPE, Components.IMAGE).put(BlockJson.ID, "wp0");
+                image.putObject(BlockJson.DATA).put(Components.FIELD_IMAGE, thumbnail);
             }
             blocks.addAll(converted.blocks());
             converted.warnings().forEach(warning -> this.warn(title, warning));

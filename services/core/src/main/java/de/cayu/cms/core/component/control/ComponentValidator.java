@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
@@ -36,7 +37,6 @@ public class ComponentValidator {
     public static final String ALT = "alt";
     public static final String DECORATIVE = "decorative";
     /** The field of a block in error messages ({@code {{field}}}, beside {@code {{blockId}}}). */
-    private static final String FIELD = "field";
     /**
      * {@code [[…]]} in a text: a spot of a template still to be filled in (e.g. the name in the legal notice). "[[",
      * at least one character that is not "]", "]]". "Inhaber: [[Name]]" ✓ (found), "[[]]" ✗, "[Name]" ✗.
@@ -98,7 +98,7 @@ public class ComponentValidator {
             final String path = prefix + entry.getKey();
             final FieldSchema field = fields.get(entry.getKey());
             if (field == null) {
-                throw ApiErrors.badRequest("block.unknownField", Map.of(BlockJson.BLOCK_ID, blockId, FIELD, path));
+                throw ApiErrors.badRequest("block.unknownField", Map.of(BlockJson.BLOCK_ID, blockId, ErrorDto.FIELD, path));
             }
             if (field.translatable() && !allowTranslatable) {
                 throw this.invalid(blockId, path);
@@ -127,7 +127,7 @@ public class ComponentValidator {
         for (final Map.Entry<String, JsonNode> entry : value.properties()) {
             if (!views.contains(entry.getKey())) {
                 throw ApiErrors.badRequest("block.languageNotEnabled",
-                        Map.of(BlockJson.BLOCK_ID, blockId, FIELD, path, "language", entry.getKey()));
+                        Map.of(BlockJson.BLOCK_ID, blockId, ErrorDto.FIELD, path, "language", entry.getKey()));
             }
             final JsonNode single = this.validateSingle(blockId, path, field, entry.getValue(), views);
             if (single != null) {
@@ -239,7 +239,7 @@ public class ComponentValidator {
         }
         final int max = field.max() != null ? field.max() : DEFAULT_LIST_SIZE;
         if (value.size() > max) {
-            throw ApiErrors.badRequest("block.tooManyItems", Map.of(BlockJson.BLOCK_ID, blockId, FIELD, path));
+            throw ApiErrors.badRequest("block.tooManyItems", Map.of(BlockJson.BLOCK_ID, blockId, ErrorDto.FIELD, path));
         }
         final ArrayNode result = JsonNodeFactory.instance.arrayNode();
         for (int index = 0; index < value.size(); index++) {
@@ -381,6 +381,6 @@ public class ComponentValidator {
 
 
     private RuntimeException invalid(final String blockId, final String path) {
-        return ApiErrors.badRequest("block.invalidValue", Map.of(BlockJson.BLOCK_ID, blockId, FIELD, path));
+        return ApiErrors.badRequest("block.invalidValue", Map.of(BlockJson.BLOCK_ID, blockId, ErrorDto.FIELD, path));
     }
 }

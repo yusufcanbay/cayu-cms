@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.JsonFields;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
 
@@ -75,7 +76,6 @@ public final class FormDefinition {
     /** Names of wrong parts in the error message that are no key of the definition. */
     private static final String INVALID_LINK = "link";
     /** The wrong part in the error message ({@code {{field}}}). */
-    private static final String ERROR_FIELD = "field";
 
     private FormDefinition() {
     }
@@ -418,6 +418,6 @@ public final class FormDefinition {
 
 
     private static RuntimeException invalid(final String what) {
-        return ApiErrors.badRequest("form.invalid", Map.of(ERROR_FIELD, what));
+        return ApiErrors.badRequest("form.invalid", Map.of(ErrorDto.FIELD, what));
     }
 }

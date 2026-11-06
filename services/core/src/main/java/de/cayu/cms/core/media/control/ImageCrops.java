@@ -43,6 +43,10 @@ public class ImageCrops {
      */
     public record Crop(int positionX, int positionY, int zoom) {
 
+        /** Endings of the three fields beside an image whose section can be chosen ({@code imageCropX}) — shared with the admin (contracts/editor.json). */
+        public static final String FIELD_X = "CropX";
+        public static final String FIELD_Y = "CropY";
+        public static final String FIELD_ZOOM = "CropZoom";
         public static final int MIN_ZOOM = 100;
         public static final int MAX_ZOOM = 400;
 
