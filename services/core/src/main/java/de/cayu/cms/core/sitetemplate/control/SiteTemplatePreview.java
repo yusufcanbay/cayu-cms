@@ -134,17 +134,28 @@ public class SiteTemplatePreview {
                 .onItem().transformToUniAndConcatenate(page -> this.blocks(page, ids, language, example)
                         .map(blocks -> this.view(page, blocks, page.path(TemplateJson.KEY).asText().equals(home), language, paths)))
                 .collect().asList();
-        return views.map(pages -> {
-            final Map<String, String> pagePaths = new LinkedHashMap<>();
-            pages.forEach(page -> pagePaths.put(page.pageId(), page.path()));
-            final DesignDto design = this.templateContent.design(template.path(TemplateJson.DESIGN));
-            final String name = example.getOrDefault(ContactField.NAME.placeholder(), template.path(TemplateJson.NAME).asText(key));
-            return new SiteModel(0, design.theme(), name, language, pages, Map.of(language, paths.home(language)),
-                    Map.of(language, this.menu(template, Menu.MAIN, pagePaths)), Map.of(language, this.menu(template, Menu.FOOTER, pagePaths)),
-                    this.media(key, template, language), design, this.forms(template, language), this.posts(pages, language), Map.of(), null,
-                    // the preview shows the template as it comes, with the country it is made for
-                    SiteModel.SiteCountry.of(this.countrySuggestions.fallback()));
-        });
+        return views.map(pages -> this.siteOf(key, template, example, paths, pages));
+    }
+
+    /** The website of the template around its pages: name, design, menus, photos, forms and posts as the template brings them. */
+    private SiteModel siteOf(final String key, final JsonNode template, final Map<String, String> example, final SitePaths paths,
+                             final List<PageView> pages) {
+        final String language = this.templateContent.language(template);
+        final Map<String, String> pagePaths = new LinkedHashMap<>();
+        pages.forEach(page -> pagePaths.put(page.pageId(), page.path()));
+        final DesignDto design = this.templateContent.design(template.path(TemplateJson.DESIGN));
+        final String templateName = template.path(TemplateJson.NAME).asText(key);
+        final String name = example.getOrDefault(ContactField.NAME.placeholder(), templateName);
+        final Map<String, String> home = Map.of(language, paths.home(language));
+        final List<MenuLink> mainMenu = this.menu(template, Menu.MAIN, pagePaths);
+        final List<MenuLink> footerMenu = this.menu(template, Menu.FOOTER, pagePaths);
+        final Map<String, MediaFile> media = this.media(key, template, language);
+        final Map<String, SiteModel.FormData> forms = this.forms(template, language);
+        final Map<String, List<PostLink>> posts = this.posts(pages, language);
+        // the preview shows the template as it comes, with the country it is made for
+        final SiteModel.SiteCountry country = SiteModel.SiteCountry.of(this.countrySuggestions.fallback());
+        return new SiteModel(0, design.theme(), name, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
+                forms, posts, Map.of(), null, country);
     }
 
     /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */

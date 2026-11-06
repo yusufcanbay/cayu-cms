@@ -1138,50 +1138,72 @@ public class SiteRenderer {
             final ArrayNode fields = step.putArray(TemplateData.FIELDS);
             for (final JsonNode field : definitionStep.path(FormJson.FIELDS)) {
                 final ObjectNode item = fields.addObject();
-                item.put(TemplateData.ID, field.path(FormJson.ID).asText());
-                item.put(TemplateData.TYPE, field.path(FormJson.TYPE).asText());
-                // a note is formatted text — sanitized again before it reaches the page
-                final String label = this.textIn(field.get(FormJson.LABEL), view);
-                item.put(TemplateData.LABEL, FormJson.TYPE_NOTE.equals(field.path(FormJson.TYPE).asText())
-                        ? this.withPageAddresses(RichTextSanitizer.sanitize(label), view, model) : label);
-                item.put(TemplateData.REQUIRED, field.path(FormJson.REQUIRED).asBoolean(false));
-                // formatted hint below the label (described-by the input)
-                final String hintText = field.has(FormJson.HINT) ? RichTextSanitizer.sanitize(this.textIn(field.get(FormJson.HINT), view)) : "";
-                final String hint = this.withPageAddresses(hintText, view, model);
-                item.put(TemplateData.HINT, hint.isBlank() ? null : hint);
-                final String linkPage = field.path(FormJson.LINK_PAGE_ID).asText(null);
-                final PageView linked = linkPage == null ? null : this.pageIn(model, linkPage, view);
-                if (linked != null) {
-                    final String linkLabel = this.textIn(field.get(FormJson.LINK_LABEL), view);
-                    item.putObject(TemplateData.LINK).put(TemplateData.HREF, linked.path()).put(TemplateData.LABEL, linkLabel.isEmpty() ? linked.title() : linkLabel);
-                } else {
-                    item.putNull(TemplateData.LINK);
-                }
-                item.set(TemplateData.MAX_LENGTH, field.has(FormJson.MAX_LENGTH) ? field.get(FormJson.MAX_LENGTH) : null);
-                item.set(TemplateData.AUTOCOMPLETE, field.has(FormJson.AUTOCOMPLETE) ? field.get(FormJson.AUTOCOMPLETE) : null);
-                final ArrayNode options = item.putArray(TemplateData.OPTIONS);
-                field.path(FormJson.OPTIONS).forEach(option -> options.addObject()
-                        .put(TemplateData.VALUE, option.path(FormJson.VALUE).asText())
-                        .put(TemplateData.LABEL, this.textIn(option.get(FormJson.LABEL), view)));
-                // shown only when an earlier answer fits: data attributes for the script, which also sets "required"
-                final JsonNode condition = field.get(FormJson.CONDITION);
-                if (condition != null) {
+                this.formField(item, field, view, model);
+                if (field.has(FormJson.CONDITION)) {
                     conditions = true;
-                    final List<String> values = new ArrayList<>();
-                    condition.path(FormJson.VALUES).forEach(value -> values.add(value.asText()));
-                    if (condition.hasNonNull(FormJson.VALUE)) {
-                        values.add(condition.get(FormJson.VALUE).asText());
-                    }
-                    item.putObject(TemplateData.CONDITION)
-                            .put(TemplateData.CONDITION_FIELD, condition.path(FormJson.CONDITION_FIELD).asText())
-                            .put(TemplateData.TYPE, condition.path(FormJson.TYPE).asText())
-                            .put(TemplateData.MATCH, String.join(" ", values));
-                } else {
-                    item.putNull(TemplateData.CONDITION);
                 }
             }
         }
         resolved.put(TemplateData.NEEDS_SCRIPT, definitionSteps.size() > 1 || conditions);
+    }
+
+    /** One field of a form as the template draws it: texts in this view, its hint, link, options and the condition it is shown on. */
+    private void formField(final ObjectNode item, final JsonNode field, final String view, final SiteModel model) {
+        final String type = field.path(FormJson.TYPE).asText();
+        item.put(TemplateData.ID, field.path(FormJson.ID).asText());
+        item.put(TemplateData.TYPE, type);
+        final String label = this.textIn(field.get(FormJson.LABEL), view);
+        if (FormJson.TYPE_NOTE.equals(type)) {
+            // a note is formatted text — sanitized again before it reaches the page
+            final String note = RichTextSanitizer.sanitize(label);
+            item.put(TemplateData.LABEL, this.withPageAddresses(note, view, model));
+        } else {
+            item.put(TemplateData.LABEL, label);
+        }
+        item.put(TemplateData.REQUIRED, field.path(FormJson.REQUIRED).asBoolean(false));
+        // formatted hint below the label (described-by the input)
+        final String hintText = this.textIn(field.get(FormJson.HINT), view);
+        final String clean = RichTextSanitizer.sanitize(hintText);
+        final String hint = this.withPageAddresses(clean, view, model);
+        item.put(TemplateData.HINT, hint.isBlank() ? null : hint);
+        this.fieldLink(item, field, view, model);
+        item.set(TemplateData.MAX_LENGTH, field.has(FormJson.MAX_LENGTH) ? field.get(FormJson.MAX_LENGTH) : null);
+        item.set(TemplateData.AUTOCOMPLETE, field.has(FormJson.AUTOCOMPLETE) ? field.get(FormJson.AUTOCOMPLETE) : null);
+        final ArrayNode options = item.putArray(TemplateData.OPTIONS);
+        for (final JsonNode option : field.path(FormJson.OPTIONS)) {
+            final String optionLabel = this.textIn(option.get(FormJson.LABEL), view);
+            options.addObject().put(TemplateData.VALUE, option.path(FormJson.VALUE).asText()).put(TemplateData.LABEL, optionLabel);
+        }
+        fieldCondition(item, field.get(FormJson.CONDITION));
+    }
+
+    /** The link below a field (e.g. to the privacy page), if its page is online in this view; its label, else the title of the page. */
+    private void fieldLink(final ObjectNode item, final JsonNode field, final String view, final SiteModel model) {
+        final String linkPage = field.path(FormJson.LINK_PAGE_ID).asText(null);
+        final PageView linked = linkPage == null ? null : this.pageIn(model, linkPage, view);
+        if (linked == null) {
+            item.putNull(TemplateData.LINK);
+            return;
+        }
+        final String linkLabel = this.textIn(field.get(FormJson.LINK_LABEL), view);
+        item.putObject(TemplateData.LINK).put(TemplateData.HREF, linked.path()).put(TemplateData.LABEL, linkLabel.isEmpty() ? linked.title() : linkLabel);
+    }
+
+    /** Shown only when an earlier answer fits: data attributes for the script, which also sets "required". Null: always shown. */
+    private static void fieldCondition(final ObjectNode item, final JsonNode condition) {
+        if (condition == null) {
+            item.putNull(TemplateData.CONDITION);
+            return;
+        }
+        final List<String> values = new ArrayList<>();
+        condition.path(FormJson.VALUES).forEach(value -> values.add(value.asText()));
+        if (condition.hasNonNull(FormJson.VALUE)) {
+            values.add(condition.get(FormJson.VALUE).asText());
+        }
+        item.putObject(TemplateData.CONDITION)
+                .put(TemplateData.CONDITION_FIELD, condition.path(FormJson.CONDITION_FIELD).asText())
+                .put(TemplateData.TYPE, condition.path(FormJson.TYPE).asText())
+                .put(TemplateData.MATCH, String.join(" ", values));
     }
 
     /** Width used for {@code src}: the largest version up to 1600 px (null = the original). */

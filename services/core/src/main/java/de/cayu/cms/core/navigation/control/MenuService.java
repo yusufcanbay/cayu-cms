@@ -89,6 +89,18 @@ public class MenuService {
 
     @WithTransaction
     public Uni<List<MenuItemDto>> replace(final Menu menu, final List<MenuItemDto> items) {
+        checkShape(menu, items);
+        final Uni<Void> languagesChecked = this.checkLanguages(menu, items);
+        return languagesChecked
+                .flatMap(_ -> this.pagesOf(items))
+                .flatMap(pages -> this.stored(menu, items, pages))
+                .call(() -> this.auditService.record(AuditAction.UPDATED, AuditEntity.MENU, menu.name()))
+                .invoke(() -> Log.infof("menu %s saved: %d entries", menu, items.size()))
+                .replaceWith(items);
+    }
+
+    /** How many entries, how deep and where buttons may be — refused before anything is read or written. */
+    private static void checkShape(final Menu menu, final List<MenuItemDto> items) {
         final int maxItems = switch (menu) {
             case MAIN -> MAX_MAIN_MENU_ITEMS;
             case FOOTER -> MAX_FOOTER_ITEMS;
@@ -115,43 +127,55 @@ public class MenuService {
         if (items.stream().anyMatch(item -> item.button() && (menu != Menu.MAIN || item.level() > 0))) {
             throw ApiErrors.badRequest("menu.buttonOnlyMain");
         }
-        // labels in a language switched off stay with the menu (switched on again, they are back) — new ones need it on
+    }
+
+    /** Labels in a language switched off stay with the menu (switched on again, they are back) — new ones need it on. */
+    private Uni<Void> checkLanguages(final Menu menu, final List<MenuItemDto> items) {
         final Uni<Set<String>> stored = this.menuItemRepository.findByMenu(menu).map(this::labelViews);
         return stored.flatMap(views -> this.siteSettingsService.languages().invoke(languages -> {
-                    final Set<String> allowed = new HashSet<>(languages.views());
-                    allowed.addAll(views);
-                    items.forEach(item -> this.check(item, allowed));
-                }))
-                .flatMap(_ -> Multi.createFrom().iterable(items)
-                        .onItem().transformToUniAndConcatenate(this::pageOf)
-                        .collect().asList())
-                .flatMap(pages -> this.menuItemRepository.deleteByMenu(menu)
-                        .flatMap(_ -> this.menuItemRepository.flush())
-                        .flatMap(ignored -> {
-                            final List<MenuItem> entities = new ArrayList<>();
-                            final MenuLevels<UUID> levels = new MenuLevels<>();
-                            for (int index = 0; index < items.size(); index++) {
-                                final MenuItem entity = new MenuItem();
-                                // ids up front: sub entries point to their parent within this insert
-                                entity.setId(UuidCreator.getTimeOrderedEpoch());
-                                final int level = items.get(index).level();
-                                final UUID parent = levels.add(entity.getId(), level);
-                                entity.setParentId(parent);
-                                entity.setMenu(menu);
-                                entity.setPosition(index);
-                                entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(index).labels())));
-                                entity.setPage(pages.get(index).orElse(null));
-                                entity.setUrl(items.get(index).url() != null ? items.get(index).url().strip() : null);
-                                entity.setIcon(items.get(index).icon());
-                                entity.setButton(items.get(index).button());
-                                entities.add(entity);
-                            }
-                            // an empty menu: nothing to insert (persisting an empty list fails)
-                            return entities.isEmpty() ? Uni.createFrom().voidItem() : this.menuItemRepository.persist(entities);
-                        }))
-                .call(() -> this.auditService.record(AuditAction.UPDATED, AuditEntity.MENU, menu.name()))
-                .invoke(() -> Log.infof("menu %s saved: %d entries", menu, items.size()))
-                .replaceWith(items);
+            final Set<String> allowed = new HashSet<>(languages.views());
+            allowed.addAll(views);
+            items.forEach(item -> this.check(item, allowed));
+        })).replaceWithVoid();
+    }
+
+    /** The page of each entry, in their order — one after another in the one session. */
+    private Uni<List<Optional<Page>>> pagesOf(final List<MenuItemDto> items) {
+        return Multi.createFrom().iterable(items)
+                .onItem().transformToUniAndConcatenate(this::pageOf)
+                .collect().asList();
+    }
+
+    /** The menu as given in place of the one stored. */
+    private Uni<Void> stored(final Menu menu, final List<MenuItemDto> items, final List<Optional<Page>> pages) {
+        final List<MenuItem> entities = this.entities(menu, items, pages);
+        return this.menuItemRepository.deleteByMenu(menu)
+                .flatMap(_ -> this.menuItemRepository.flush())
+                // an empty menu: nothing to insert (persisting an empty list fails)
+                .flatMap(_ -> entities.isEmpty() ? Uni.createFrom().voidItem() : this.menuItemRepository.persist(entities));
+    }
+
+    private List<MenuItem> entities(final Menu menu, final List<MenuItemDto> items, final List<Optional<Page>> pages) {
+        final List<MenuItem> entities = new ArrayList<>();
+        final MenuLevels<UUID> levels = new MenuLevels<>();
+        for (int index = 0; index < items.size(); index++) {
+            final MenuItemDto item = items.get(index);
+            final MenuItem entity = new MenuItem();
+            // ids up front: sub entries point to their parent within this insert
+            entity.setId(UuidCreator.getTimeOrderedEpoch());
+            final UUID parent = levels.add(entity.getId(), item.level());
+            entity.setParentId(parent);
+            entity.setMenu(menu);
+            entity.setPosition(index);
+            final Map<String, String> labels = this.stripped(item.labels());
+            entity.setLabels(this.objectMapper.valueToTree(labels));
+            entity.setPage(pages.get(index).orElse(null));
+            entity.setUrl(item.url() != null ? item.url().strip() : null);
+            entity.setIcon(item.icon());
+            entity.setButton(item.button());
+            entities.add(entity);
+        }
+        return entities;
     }
 
     /** Language views of the labels a menu has now. */

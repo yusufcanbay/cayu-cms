@@ -32,10 +32,12 @@ import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.form.control.FormService;
+import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
@@ -116,29 +118,16 @@ public class SiteTemplateService {
         final String language = site.defaultLanguage();
         final String from = this.templateContent.language(template);
         final Map<String, String> ids = new HashMap<>();
-        final Uni<Void> media = this.inOrder(template.path(TemplateJson.MEDIA), photo -> this.mediaService
-                .create(this.siteTemplates.bytes(key, photo.path(TemplateJson.FILE).asText()), photo.path(TemplateJson.FILE).asText(),
-                        Map.of(language, photo.path(TemplateJson.ALT).asText()))
-                .invoke(created -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), created.id().toString())));
-        final Uni<Void> forms = this.inOrder(template.path(TemplateJson.FORMS), form -> this.formService
-                .create(new FormSaveDto(form.path(TemplateJson.NAME).asText(), basics.email().strip(),
-                        this.templateContent.inLanguage(form.path(TemplateJson.DEFINITION).deepCopy(), from, language)))
-                .invoke(created -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), created.id().toString())));
+        final Uni<Void> media = this.inOrder(template.path(TemplateJson.MEDIA), photo -> this.createdPhoto(key, photo, language, ids));
+        final Uni<Void> forms = this.inOrder(template.path(TemplateJson.FORMS), form -> this.createdForm(form, basics, from, language, ids));
         final Map<String, String> typed = this.basics(basics);
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
         // nothing goes online yet; until it is, the pages list reminds of the legal notice and the privacy policy (SiteLaunch)
         final List<UUID> legal = new ArrayList<>();
+        final Created made = new Created(pages, legal, toFillIn);
         final Uni<Void> created = this.inOrder(template.path(TemplateJson.PAGES), page -> this.page(page, ids, from, language, typed)
-                .invoke(saved -> {
-                    pages.put(page.path(TemplateJson.KEY).asText(), saved.id());
-                    if (page.path(TemplateJson.LEGAL).asBoolean(false)) {
-                        legal.add(saved.id());
-                    }
-                    if (!saved.complete(language)) {
-                        toFillIn.add(page.path(TemplateJson.TITLE).asText());
-                    }
-                }));
+                .invoke(saved -> made.add(page, saved, language)));
         // the name, and the easy language switched on before the forms and pages that are written in it
         final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, site.languages(),
                 this.easyLanguages(template, site, language), null);
@@ -276,6 +265,38 @@ public class SiteTemplateService {
     }
 
     /** One after another (the order of pages and menu entries matters, and they share the transaction). */
+    /** A photo of the template in the media library; its key in the template now stands for its id. */
+    private Uni<MediaDto> createdPhoto(final String key, final JsonNode photo, final String language, final Map<String, String> ids) {
+        final String file = photo.path(TemplateJson.FILE).asText();
+        final byte[] bytes = this.siteTemplates.bytes(key, file);
+        final Map<String, String> alt = Map.of(language, photo.path(TemplateJson.ALT).asText());
+        return this.mediaService.create(bytes, file, alt)
+                .invoke(created -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), created.id().toString()));
+    }
+
+    /** A form of the template, sent to the mail address typed in, in the language of the website. */
+    private Uni<FormDto> createdForm(final JsonNode form, final SiteBasicsDto basics, final String from, final String language,
+                                     final Map<String, String> ids) {
+        final JsonNode definition = this.templateContent.inLanguage(form.path(TemplateJson.DEFINITION).deepCopy(), from, language);
+        final FormSaveDto saved = new FormSaveDto(form.path(TemplateJson.NAME).asText(), basics.email().strip(), definition);
+        return this.formService.create(saved)
+                .invoke(created -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), created.id().toString()));
+    }
+
+    /** What applying the template made of its pages: their ids by key, the legal ones, and the titles of those still to fill in. */
+    private record Created(Map<String, UUID> pages, List<UUID> legal, List<String> toFillIn) {
+
+        void add(final JsonNode page, final PageDto saved, final String language) {
+            this.pages.put(page.path(TemplateJson.KEY).asText(), saved.id());
+            if (page.path(TemplateJson.LEGAL).asBoolean(false)) {
+                this.legal.add(saved.id());
+            }
+            if (!saved.complete(language)) {
+                this.toFillIn.add(page.path(TemplateJson.TITLE).asText());
+            }
+        }
+    }
+
     private Uni<Void> inOrder(final JsonNode items, final Function<JsonNode, Uni<?>> step) {
         final List<JsonNode> list = new ArrayList<>();
         items.forEach(list::add);

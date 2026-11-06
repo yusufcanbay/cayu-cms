@@ -131,24 +131,34 @@ public class FormSubmissionService {
         if (!this.rateLimiter.allow(formId.toString(), client)) {
             return this.done(formId, Outcome.RATE_LIMITED);
         }
+        final String language = languages.defaultLanguage();
         final Uni<Form> found = this.findForm(formId);
-        return found
-                .flatMap(form -> {
-                    if (form == null) {
-                        return this.done(formId, Outcome.UNKNOWN_FORM);
-                    }
-                    final Outcome checked = this.check(form, params);
-                    if (checked != null) {
-                        return this.done(formId, checked);
-                    }
-                    final String language = languages.defaultLanguage();
-                    final List<Answer> answers = this.answers(form, params, language);
-                    final Uni<Delivery> delivery = this.delivery(form, this.value(params, TARGET));
-                    return delivery.flatMap(to -> to.webhookUrl() == null
-                                    ? this.mailed(form, to, answers, language, siteName, null, Outcome.SENT)
-                                    : this.toWebhook(form, to, answers, language, this.value(params, VIEW), siteName))
-                            .invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
-                });
+        return found.flatMap(form -> this.deliver(formId, form, params, language, siteName));
+    }
+
+    /** The answers checked and sent where the form says — by mail, or to its webhook. */
+    private Uni<Outcome> deliver(final UUID formId, final Form form, final MultivaluedMap<String, String> params, final String language,
+                                 final String siteName) {
+        if (form == null) {
+            return this.done(formId, Outcome.UNKNOWN_FORM);
+        }
+        final Outcome checked = this.check(form, params);
+        if (checked != null) {
+            return this.done(formId, checked);
+        }
+        final List<Answer> answers = this.answers(form, params, language);
+        final Uni<Delivery> delivery = this.delivery(form, this.value(params, TARGET));
+        final String view = this.value(params, VIEW);
+        return delivery.flatMap(to -> this.sentTo(to, form, answers, language, view, siteName))
+                .invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
+    }
+
+    private Uni<Outcome> sentTo(final Delivery to, final Form form, final List<Answer> answers, final String language, final String view,
+                                final String siteName) {
+        if (to.webhookUrl() == null) {
+            return this.mailed(form, to, answers, language, siteName, null, Outcome.SENT);
+        }
+        return this.toWebhook(form, to, answers, language, view, siteName);
     }
 
     /** The form, or null — its session closes before anything is sent (mail and webhook take their time). */

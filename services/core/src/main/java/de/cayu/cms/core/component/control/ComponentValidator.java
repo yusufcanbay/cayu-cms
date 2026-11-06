@@ -67,9 +67,13 @@ public class ComponentValidator {
      */
     public List<MissingText> missing(final String blockId, final ComponentSchema schema, final JsonNode data,
                                      final String view, final Map<String, JsonNode> mediaAltTexts) {
-        final List<MissingText> missing = new ArrayList<>();
-        this.collectMissing(blockId, schema.fields(), data, "", view, mediaAltTexts, missing);
-        return missing;
+        final Search search = new Search(blockId, view, mediaAltTexts, new ArrayList<>());
+        this.collectMissing(search, schema.fields(), data, "");
+        return search.missing();
+    }
+
+    /** What the search for missing texts carries through all fields of a block, also into its lists. */
+    private record Search(String blockId, String view, Map<String, JsonNode> mediaAltTexts, List<MissingText> missing) {
     }
 
     /**
@@ -248,35 +252,42 @@ public class ComponentValidator {
         return result;
     }
 
-    private void collectMissing(final String blockId, final Map<String, FieldSchema> fields, final JsonNode values,
-                                final String prefix, final String view, final Map<String, JsonNode> mediaAltTexts,
-                                final List<MissingText> missing) {
-        fields.forEach((name, field) -> {
-            final String path = prefix + name;
-            final JsonNode value = values != null ? values.get(name) : null;
+    private void collectMissing(final Search search, final Map<String, FieldSchema> fields, final JsonNode values, final String prefix) {
+        for (final Map.Entry<String, FieldSchema> entry : fields.entrySet()) {
+            final String path = prefix + entry.getKey();
+            final FieldSchema field = entry.getValue();
+            final JsonNode value = values != null ? values.get(entry.getKey()) : null;
             if (field.kind() == FieldKind.LIST) {
-                final int size;
-                if (value != null && value.isArray()) {
-                    size = value.size();
-                } else {
-                    size = 0;
-                }
-                if ((field.required() && size == 0) || (field.min() != null && size < field.min())) {
-                    missing.add(new MissingText(blockId, path));
-                }
-                for (int index = 0; index < size; index++) {
-                    this.collectMissing(blockId, field.fields(), value.get(index), path + "[" + index + "].", view, mediaAltTexts,
-                            missing);
-                }
-                return;
+                this.collectMissingInList(search, field, value, path);
+            } else if (this.isMissingIn(search, fields, field, values, value)) {
+                search.missing().add(new MissingText(search.blockId(), path));
             }
-            if (field.required() && this.isMissing(field, value, view)) {
-                missing.add(new MissingText(blockId, path));
-            } else if (this.needsDescription(fields, field, values, value, view, mediaAltTexts)
-                    || this.hasPlaceholder(field, value, view)) {
-                missing.add(new MissingText(blockId, path));
-            }
-        });
+        }
+    }
+
+    /** A list with too few entries counts as missing itself; each entry is searched like a block of its own. */
+    private void collectMissingInList(final Search search, final FieldSchema field, final JsonNode value, final String path) {
+        final int size;
+        if (value != null && value.isArray()) {
+            size = value.size();
+        } else {
+            size = 0;
+        }
+        if ((field.required() && size == 0) || (field.min() != null && size < field.min())) {
+            search.missing().add(new MissingText(search.blockId(), path));
+        }
+        for (int index = 0; index < size; index++) {
+            this.collectMissing(search, field.fields(), value.get(index), path + "[" + index + "].");
+        }
+    }
+
+    /** A required field not filled in, an image without a description, or a text with a placeholder still in it. */
+    private boolean isMissingIn(final Search search, final Map<String, FieldSchema> fields, final FieldSchema field, final JsonNode values,
+                                final JsonNode value) {
+        if (field.required() && this.isMissing(field, value, search.view())) {
+            return true;
+        }
+        return this.needsDescription(fields, field, values, value, search.view(), search.mediaAltTexts()) || this.hasPlaceholder(field, value, search.view());
     }
 
     /**

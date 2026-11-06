@@ -88,6 +88,8 @@ CaYuCms/
   Prüft `ArchitectureTest`
 - Logs: jede Aktion, die etwas ändert, mit `Log.infof` (was, welche Id); Auffälliges mit `warnf`; Details für die
   Fehlersuche mit `debugf`. Nie Inhalte von Formularen, E-Mail-Adressen, Passwörter oder Tokens loggen.
+- Ein Schritt einer `Uni`-Kette bekommt ein Lambda oder `this::…`, nie einen Aufruf: `.call(this.audit(id))` liefe sofort,
+  beim Zusammenbauen der Kette — vor den Schritten davor; `.call(() -> this.audit(id))`. Prüft `ArchitectureTest`
 - Keine Aufrufe als Argumente verschachteln: Zwischenergebnis in eine benannte Variable, dann die Variable übergeben
   (`final Uni<SiteModel> loaded = this.loader.load(run); return this.onWorker(loaded, …);`); längere Lambdas → eigene
   Methode (`this::renderPreview`)

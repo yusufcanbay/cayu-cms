@@ -231,37 +231,50 @@ public class PageService {
     @WithTransaction
     public Uni<PageDto> publish(final UUID id) {
         return this.findPage(id)
-                .call(page -> this.mediaRepository.altTexts().invoke(altTexts -> {
-                    final Map<String, List<MissingText>> missing =
-                            this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), altTexts);
-                    final Set<String> complete = new HashSet<>();
-                    missing.forEach((view, texts) -> {
-                        final boolean baseComplete = missing.getOrDefault(Languages.base(view), List.of()).isEmpty()
-                                && page.getTranslations().containsKey(Languages.base(view));
-                        if (texts.isEmpty() && baseComplete) {
-                            complete.add(view);
-                        }
-                    });
-                    if (complete.isEmpty()) {
-                        throw ApiErrors.badRequest("page.incomplete");
-                    }
-                    page.getTranslations().forEach((view, translation) -> {
-                        if (complete.contains(view)) {
-                            translation.publish();
-                        } else {
-                            translation.unpublish();
-                        }
-                    });
-                    page.setPublishedContent(page.getContent().deepCopy());
-                    page.setPublishedAt(Instant.now());
-                    if (page.getType() == PageType.POST && page.getPostDate() == null) {
-                        page.setPostDate(this.siteConfig.today());
-                    }
-                    page.setStatus(PageStatus.PUBLISHED);
-                }))
+                .call(this::publishCompleteViews)
                 .call(page -> this.snapshot(page, RevisionReason.PUBLISHED, AuditAction.PUBLISHED))
                 .invoke(_ -> Log.infof("page %s published", id))
                 .flatMap(this::toDto);
+    }
+
+    /** Every complete view goes online, the others go off it; none complete: refused. */
+    private Uni<Void> publishCompleteViews(final Page page) {
+        final Uni<Map<String, JsonNode>> altTexts = this.mediaRepository.altTexts();
+        return altTexts.invoke(found -> this.publishViews(page, found)).replaceWithVoid();
+    }
+
+    private void publishViews(final Page page, final Map<String, JsonNode> altTexts) {
+        final Set<String> complete = this.completeViews(page, altTexts);
+        if (complete.isEmpty()) {
+            throw ApiErrors.badRequest("page.incomplete");
+        }
+        for (final Map.Entry<String, PageTranslation> view : page.getTranslations().entrySet()) {
+            if (complete.contains(view.getKey())) {
+                view.getValue().publish();
+            } else {
+                view.getValue().unpublish();
+            }
+        }
+        page.setPublishedContent(page.getContent().deepCopy());
+        page.setPublishedAt(Instant.now());
+        if (page.getType() == PageType.POST && page.getPostDate() == null) {
+            page.setPostDate(this.siteConfig.today());
+        }
+        page.setStatus(PageStatus.PUBLISHED);
+    }
+
+    /** The views with nothing missing — an easy-language view only if its base language is complete too and there. */
+    private Set<String> completeViews(final Page page, final Map<String, JsonNode> altTexts) {
+        final Map<String, List<MissingText>> missing = this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), altTexts);
+        final Set<String> complete = new HashSet<>();
+        for (final Map.Entry<String, List<MissingText>> view : missing.entrySet()) {
+            final String base = Languages.base(view.getKey());
+            final boolean baseComplete = missing.getOrDefault(base, List.of()).isEmpty() && page.getTranslations().containsKey(base);
+            if (view.getValue().isEmpty() && baseComplete) {
+                complete.add(view.getKey());
+            }
+        }
+        return complete;
     }
 
     /** Takes the page off the public site; the draft stays. */

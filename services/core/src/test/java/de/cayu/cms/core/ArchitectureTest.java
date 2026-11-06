@@ -309,6 +309,79 @@ class ArchitectureTest {
     /** A group read by its number: {@code .group(2)} ✓, {@code .group(address)} ✗, {@code .groupCount()} ✗. */
     private static final java.util.regex.Pattern NUMBERED_GROUP = java.util.regex.Pattern.compile("\\.group\\(\\d+\\)");
 
+    /**
+     * A step of a Uni chain gets what it does as a lambda or a method reference, never as a call: {@code .call(this.audit(id))} runs audit at once,
+     * while the chain is put together — before the steps above it have happened. {@code .call(() -> this.audit(id))} ✓,
+     * {@code .call(this::audit)} ✓, {@code .replaceWith(items)} ✓ (a value, nothing runs), {@code .call(this.audit(id))} ✗.
+     */
+    @Test
+    void chainStepsWaitForTheirTurn() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final String source = read(file);
+            final java.util.regex.Matcher step = CHAIN_STEP.matcher(source);
+            while (step.find()) {
+                final String argument = argumentAt(source, step.end());
+                if (runsAtOnce(argument)) {
+                    final long line = source.substring(0, step.start()).lines().count();
+                    found.add(SOURCES.relativize(file) + ":" + line + " " + step.group() + argument + ")");
+                }
+            }
+        }
+        assertThat(found).as("a chain step called at once — give it a lambda: () -> …, x -> … or this::…").isEmpty();
+    }
+
+    /** The argument of the step, up to its closing bracket — texts and characters skipped, they may hold brackets ("(", ')'). */
+    private static String argumentAt(final String source, final int start) {
+        int depth = 1;
+        int index = start;
+        while (index < source.length() && depth > 0) {
+            final char character = source.charAt(index);
+            if (character == '"' || character == '\'') {
+                index = endOfQuoted(source, index);
+            } else if (character == '(') {
+                depth++;
+            } else if (character == ')') {
+                depth--;
+            }
+            index++;
+        }
+        return source.substring(start, index - 1).strip();
+    }
+
+    /** Where a text or a character that starts at {@code start} ends — a quote after a backslash does not end it. */
+    private static int endOfQuoted(final String source, final int start) {
+        final char quote = source.charAt(start);
+        int index = start + 1;
+        while (index < source.length() && source.charAt(index) != quote) {
+            if (source.charAt(index) == '\\') {
+                index++;
+            }
+            index++;
+        }
+        return index;
+    }
+
+    /** A call in the argument, outside of a lambda or a method reference: it would run while the chain is put together. */
+    private static boolean runsAtOnce(final String argument) {
+        final int bracket = argument.indexOf('(');
+        if (bracket < 0) {
+            // a value or a variable: nothing runs
+            return false;
+        }
+        final String head = argument.substring(0, bracket);
+        if (head.contains("::")) {
+            return false;
+        }
+        // "x -> …", "_ -> …", "() -> …" or "(a, b) -> …"
+        return !LAMBDA_START.matcher(argument).find();
+    }
+
+    /** A step of a Uni chain that takes what it does: {@code .call(} ✓, {@code .flatMap(} ✓, {@code .replaceWith(} ✓, {@code .map(} ✗ (pure, may be anything). */
+    private static final java.util.regex.Pattern CHAIN_STEP = java.util.regex.Pattern.compile("\\.(call|flatMap|chain|replaceWith|invoke|transformToUni|transformToUniAndConcatenate)\\(");
+    /** The start of a lambda: {@code page -> } ✓, {@code _ -> } ✓, {@code () -> } ✓, {@code (a, b) -> } ✓, {@code this.audit(} ✗. */
+    private static final java.util.regex.Pattern LAMBDA_START = java.util.regex.Pattern.compile("^(\\w+|\\([\\w\\s,]*\\))\\s*->");
+
     /** Texts, characters, comments and the wildcard of generics left out — they may hold a "?" that is no ternary. */
     private static String codeOnly(final String line) {
         if (line.strip().startsWith("*") || line.strip().startsWith("/*")) {
