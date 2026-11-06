@@ -1,0 +1,44 @@
+#!/bin/bash
+# Checks that requests the browser gives up on leave no errors in the log of core (see common/Uninterrupted):
+# many image requests of the editor preview, each dropped after 10-39 ms, as when the preview reloads after a change.
+#   scripts/check-aborts.sh            10 rounds of 150 requests at once
+#   scripts/check-aborts.sh 20 300     more load
+# Needs Docker running (scripts/docker.sh up) with at least one image (scripts/docker.sh demo).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+ROUNDS="${1:-10}"
+AT_ONCE="${2:-150}"
+COMPOSE=(docker compose -f docker/docker-compose.yml -p cayu)
+URL="${CAYU_URL:-http://localhost:8480}"
+
+TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2-)
+AUTH="Authorization: Bearer $TOKEN"
+MEDIUM=$(curl -sf -H "$AUTH" "$URL/api/admin/media" \
+    | python3 -I -c "import json, sys; print(next((m['id'] for m in json.load(sys.stdin) if m['mimeType'].startswith('image/')), ''))")
+if [ -z "$MEDIUM" ]; then
+    echo "Kein Bild in der Mediathek — erst scripts/docker.sh demo" >&2
+    exit 1
+fi
+
+errors() {
+    "${COMPOSE[@]}" logs core 2>/dev/null | grep -cE " ERROR |HR000089|HR000090" || true
+}
+
+before=$(errors)
+echo "$ROUNDS × $AT_ONCE abgebrochene Bild-Anfragen …"
+for _ in $(seq 1 "$ROUNDS"); do
+    for _ in $(seq 1 "$AT_ONCE"); do
+        # 0.010 to 0.039 seconds: long enough to reach core, too short for the answer
+        curl -s -o /dev/null -H "$AUTH" --max-time "0.0$((RANDOM % 3 + 1))$((RANDOM % 10))" "$URL/api/admin/preview/media/$MEDIUM/x.jpg" &
+    done
+    wait
+done
+# the log of the last requests may come a moment later
+sleep 1
+found=$(( $(errors) - before ))
+if [ "$found" -gt 0 ]; then
+    echo "$found neue Fehler im Log von core — ansehen mit: scripts/docker.sh logs" >&2
+    exit 1
+fi
+echo "Keine neuen Fehler im Log von core."

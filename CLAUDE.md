@@ -41,6 +41,7 @@ scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung 
 scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen
 scripts/docker.sh logs                # Log von core mitlesen
 scripts/docker.sh debug on|off        # mehr Details im Log (DEBUG, z. B. Grund abgelehnter Anfragen) / wieder normal
+scripts/check-aborts.sh [10 150]      # vom Browser abgebrochene Anfragen dürfen keine Fehler im Log hinterlassen (common/Uninterrupted)
 
 # admin-gui (Vanilla JS + Rollup) → core/src/main/resources/META-INF/resources/admin (nicht im Git)
 cd services/admin-gui && npm run build   # bzw. npm run watch, npm test (Vitest)

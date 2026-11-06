@@ -27,6 +27,7 @@ import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 
@@ -85,7 +86,10 @@ public class MediaAdminResource {
     @Path("/{id}/file")
     @Produces(MediaType.WILDCARD)
     public Uni<Response> file(@PathParam("id") final UUID id, @QueryParam("w") final Integer width) {
-        return this.mediaService.findById(id)
+        // thumbnails: the browser drops them when the list changes
+        final Uni<MediaDto> lookup = this.mediaService.findById(id);
+        final Uni<MediaDto> found = Uninterrupted.of(lookup);
+        return found
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(media -> this.mediaStorage.file(id, width)
                         .map(stored -> Response.ok(stored.toFile(), media.mimeType())

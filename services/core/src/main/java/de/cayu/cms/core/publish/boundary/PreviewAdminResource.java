@@ -17,6 +17,7 @@ import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaService;
@@ -83,7 +84,8 @@ public class PreviewAdminResource {
         final Matcher variant = VARIANT.matcher(name);
         final Integer width = variant.matches() ? Integer.valueOf(variant.group(1)) : null;
         // the medium is found first (its session closes on this thread), then the file is looked up on a worker thread
-        final Uni<MediaDto> found = this.mediaService.findById(id);
+        final Uni<MediaDto> lookup = this.mediaService.findById(id);
+        final Uni<MediaDto> found = Uninterrupted.of(lookup);
         return found
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(medium -> this.mediaStorage.file(id, width)
@@ -92,7 +94,8 @@ public class PreviewAdminResource {
     }
 
     private Uni<Response> crop(final UUID id, final ImageCrops.Crop crop, final boolean webp) {
-        final Uni<MediaDto> found = this.mediaService.findById(id);
+        final Uni<MediaDto> lookup = this.mediaService.findById(id);
+        final Uni<MediaDto> found = Uninterrupted.of(lookup);
         return found
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(medium -> this.cropResponse(id, crop, webp, medium.mimeType()));
