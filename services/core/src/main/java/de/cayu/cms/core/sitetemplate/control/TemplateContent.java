@@ -26,7 +26,7 @@ import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
-import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.setting.boundary.DesignChoice;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.SiteJson;
@@ -56,7 +56,7 @@ public class TemplateContent {
     ComponentRegistry componentRegistry;
 
     @Inject
-    SiteConfig siteConfig;
+    SiteClock siteClock;
 
     @Inject
     ObjectMapper objectMapper;
@@ -91,7 +91,7 @@ public class TemplateContent {
             return this.objectMapper.getNodeFactory().textNode(ids.get(node.asText()));
         }
         if (node.isTextual() && node.asText().startsWith("$date:")) {
-            final LocalDate today = this.siteConfig.today();
+            final LocalDate today = this.siteClock.today();
             return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asText(), today));
         }
         if (node.isObject()) {

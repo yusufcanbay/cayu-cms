@@ -94,7 +94,7 @@ class EventsTest {
         assertThat(preview).containsSubsequence("Projekttag", "Elternabend", "Vorbei – nicht mehr auf der Website", "Ferien")
                 .contains("data-cayu-item=\"events[1]\"", "data-cayu-item-add=\"events\"");
 
-        // all past: the website says so; the nightly run makes it anew
+        // all past: the website says so; the run for the new day makes it anew
         final Map<String, Object> past = Map.of("title", Map.of("de", "Elternabend"), "date", today.minusDays(1).toString());
         final int version = given().when().get(PAGES + "/" + id).then().extract().path("version");
         given().contentType(ContentType.JSON).body(Map.of("translations", Map.of("de", Map.of("slug", slug, "title", "Termine")),
@@ -103,7 +103,7 @@ class EventsTest {
                 .when().put(PAGES + "/" + id).then().statusCode(200);
         given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
         Files.writeString(this.siteConfig.dir().toAbsolutePath().resolve("current/" + slug + "/index.html"), "alt");
-        VertxContextSupport.subscribeAndAwait(this.siteStartup::nightly);
+        VertxContextSupport.subscribeAndAwait(() -> this.siteStartup.builtForDay(today));
         assertThat(this.read(slug)).contains("Zurzeit sind keine Termine geplant.").doesNotContain("Elternabend");
 
         given().when().delete(PAGES + "/" + id).then().statusCode(204);

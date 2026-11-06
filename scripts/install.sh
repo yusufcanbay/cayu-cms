@@ -92,6 +92,7 @@ fi
 serverZone="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
 [ -n "$serverZone" ] && [ "$serverZone" != "UTC" ] || serverZone="Europe/Berlin"
 say ""
+# only the start value: it goes into the country of the new website, after that the admin changes it (Settings → Country)
 ask CAYU_TIME_ZONE "Zeitzone der Website (z. B. Europe/Berlin, Europe/Vienna, America/New_York)" "$serverZone"
 if [ -d /usr/share/zoneinfo ] && [ ! -f "/usr/share/zoneinfo/$CAYU_TIME_ZONE" ]; then
     fail "Unbekannte Zeitzone: $CAYU_TIME_ZONE"

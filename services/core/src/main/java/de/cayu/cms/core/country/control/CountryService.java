@@ -2,12 +2,15 @@ package de.cayu.cms.core.country.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -25,6 +28,7 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.country.boundary.CountryDto;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
@@ -55,8 +59,15 @@ public class CountryService {
     @Inject
     Validator validator;
 
-    /** A country for the choice, with what CaYu suggests for it — null where it has nothing to suggest. */
-    public record Choice(String code, CountryDto suggestion) {
+    @Inject
+    SiteClock siteClock;
+
+    /** A country for the choice, with what CaYu suggests for it (null where it has nothing) and its time zones, the main one first. */
+    public record Choice(String code, CountryDto suggestion, List<String> timeZones) {
+    }
+
+    /** The zones to choose from: those of every country (time zone database), and the one the website has if it is no such place ("UTC"). */
+    public record TimeZones(List<String> all) {
     }
 
     @WithSession
@@ -77,10 +88,17 @@ public class CountryService {
     public List<Choice> choices() {
         final List<Choice> choices = new ArrayList<>();
         for (final String code : COUNTRIES) {
-            choices.add(new Choice(code, this.suggestions.find(code).orElse(null)));
+            final CountryDto suggestion = this.suggestions.find(code).orElse(null);
+            choices.add(new Choice(code, suggestion, this.suggestions.timeZones(code)));
         }
         choices.sort(Comparator.comparing(Choice::code));
         return choices;
+    }
+
+    public TimeZones timeZones() {
+        final SortedSet<String> all = new TreeSet<>(this.suggestions.allTimeZones());
+        all.add(this.siteClock.zone().getId());
+        return new TimeZones(List.copyOf(all));
     }
 
     /** The country as chosen and filled in in the admin. */
@@ -99,6 +117,9 @@ public class CountryService {
         if (country.code() != null && !COUNTRIES.contains(country.code())) {
             fields.addFirst("code");
         }
+        if (country.timeZone() != null && !ZoneId.getAvailableZoneIds().contains(country.timeZone())) {
+            fields.add("timeZone");
+        }
         return fields;
     }
 
@@ -107,7 +128,8 @@ public class CountryService {
         final JsonNode value = this.objectMapper.valueToTree(country);
         return this.siteSettingRepository.upsert(KEY, value)
                 .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY))
-                .invoke(_ -> Log.infof("country of the website saved: %s", country.code()))
+                .invoke(_ -> this.siteClock.use(country.timeZone()))
+                .invoke(_ -> Log.infof("country of the website saved: %s, time zone %s", country.code(), country.timeZone()))
                 .map(this::toCountry);
     }
 }

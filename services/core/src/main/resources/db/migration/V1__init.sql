@@ -194,6 +194,12 @@ CREATE TABLE site_setting (
     version       BIGINT       NOT NULL DEFAULT 0
 );
 
+-- The country of a new website (Settings → Country): Germany as CaYu suggests it (countries.json), with the time zone given at the
+-- installation (CAYU_TIME_ZONE → Flyway placeholder timeZone) — from then on the admin changes both in this one place
+INSERT INTO site_setting (key, value, date_created, date_modified)
+VALUES ('country', jsonb_build_object('code', 'DE', 'phone', jsonb_build_object('countryCode', '+49', 'trunkPrefix', '0'),
+                                      'addressOrder', 'POSTAL_CODE_FIRST', 'timeZone', '${timeZone}'), now(), now());
+
 -- The version of the blocks stored in page, page_revision and page_template (ContentSteps): after Flyway,
 -- ContentMigration brings older content up to the version of the running CaYu. One row; a new database starts at 1.
 CREATE TABLE content_format (

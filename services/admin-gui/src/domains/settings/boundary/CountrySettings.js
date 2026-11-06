@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { languageName } from '../../../shared/utils/views.js';
-import { loadCountry, loadCountryChoices, loadSite, saveCountry } from '../control/SettingsControl.js';
+import { loadCountry, loadCountryChoices, loadSite, loadTimeZones, saveCountry } from '../control/SettingsControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { errorText } from '../../../shared/utils/errorText.js';
@@ -13,14 +13,14 @@ const ADDRESS_ORDERS = Object.values(ADDRESS_ORDER);
 
 /**
  * <cayu-country-settings>: how the website shows what depends on its country — phone links that work from abroad, the
- * order of a postal address, dates and times as written in the language of a page and this country (shown as an
- * example). The country is chosen from all countries (search by typing); CaYu fills in what it suggests for it, and
+ * order of a postal address, the time zone in which its day changes, dates and times as written in the language of a page and this country
+ * (shown as an example). The country is chosen from all countries (search by typing); CaYu fills in what it suggests for it, and
  * anything may be changed. The law, legal pages and the like are up to the people of the website.
  */
 class CountrySettings extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, form: null, choices: [], languages: [], busy: false, message: null, error: null, noSuggestion: false };
+        this.state = { loading: true, form: null, choices: [], timeZones: [], languages: [], busy: false, message: null, error: null, noSuggestion: false };
     }
 
     connectedCallback() {
@@ -30,9 +30,9 @@ class CountrySettings extends BaseElement {
 
     async _load() {
         try {
-            const [country, choices, site] = await Promise.all([loadCountry(), loadCountryChoices(), loadSite()]);
+            const [country, choices, timeZones, site] = await Promise.all([loadCountry(), loadCountryChoices(), loadTimeZones(), loadSite()]);
             const languages = [site.defaultLanguage, ...site.languages.filter(language => language !== site.defaultLanguage)];
-            this._set({ loading: false, form: this._copy(country), choices, languages });
+            this._set({ loading: false, form: this._copy(country), choices, timeZones, languages });
         } catch {
             this._set({ loading: false, error: get('errors.generic') });
         }
@@ -57,7 +57,10 @@ class CountrySettings extends BaseElement {
     _choose(code) {
         const choice = this.state.choices.find(candidate => candidate.code === code);
         const suggestion = choice?.suggestion;
-        const form = suggestion ? this._copy(suggestion) : { code, phone: { countryCode: '', trunkPrefix: '' }, addressOrder: ADDRESS_ORDER.POSTAL_CODE_FIRST };
+        // without a suggestion: the main time zone of the country all the same, or the one chosen until now
+        const timeZone = choice?.timeZones?.[0] ?? this.state.form.timeZone;
+        const empty = { code, phone: { countryCode: '', trunkPrefix: '' }, addressOrder: ADDRESS_ORDER.POSTAL_CODE_FIRST, timeZone };
+        const form = suggestion ? this._copy(suggestion) : empty;
         this._set({ form, noSuggestion: !suggestion, message: null, error: null });
     }
 
@@ -93,6 +96,40 @@ class CountrySettings extends BaseElement {
                 <input class="pf-input" id="${id}" type="text" autocomplete="off" ?required="${extra.required}" maxlength="${extra.maxlength ?? 100}"
                     pattern="${extra.pattern ?? '.*'}" aria-describedby="${extra.hint ? `${id}-hint` : ''}"
                     .value="${value ?? ''}" @input="${(event) => onInput(event.target.value)}">
+            </div>`;
+    }
+
+    /** The time zones of the chosen country first (marked), then all others — "America/New_York" shown as "America/New York". */
+    _timeZoneOptions() {
+        const own = this.state.choices.find(candidate => candidate.code === this.state.form.code)?.timeZones ?? [];
+        const option = (zone, sublabel) => ({ value: zone, label: zone.replaceAll('_', ' '), sublabel });
+        const others = this.state.timeZones.filter(zone => !own.includes(zone));
+        return [...own.map(zone => option(zone, get('settings.country.zoneOfCountry', { country: this._name(this.state.form.code) }))),
+            ...others.map(zone => option(zone, undefined))];
+    }
+
+    /** The time there now — to see at a glance that the zone is the right one. */
+    _timeNow(zone) {
+        try {
+            return new Intl.DateTimeFormat(document.documentElement.lang || 'de', { timeStyle: 'short', timeZone: zone }).format(new Date());
+        } catch {
+            // a zone the browser does not know: no time shown
+            return null;
+        }
+    }
+
+    _timeZoneField() {
+        const { form, choices } = this.state;
+        const several = (choices.find(candidate => candidate.code === form.code)?.timeZones ?? []).length > 1;
+        const now = this._timeNow(form.timeZone);
+        return html`
+            <div class="pf-field">
+                <span class="pf-field__label" id="cayu-country-zone-label">${get('settings.country.fields.timeZone')}</span>
+                <span class="pf-hint" id="cayu-country-zone-hint">${get(several ? 'settings.country.hints.timeZoneSeveral' : 'settings.country.hints.timeZone')}</span>
+                <cayu-combobox .options="${this._timeZoneOptions()}" .value="${form.timeZone}" .label="${get('settings.country.fields.timeZone')}"
+                    .describedBy="${'cayu-country-zone-hint cayu-country-zone-now'}" .emptyText="${get('settings.country.noZone')}"
+                    @combobox-change="${(event) => this._set({ form: { ...form, timeZone: event.detail.value } })}"></cayu-combobox>
+                <span class="pf-hint" id="cayu-country-zone-now">${now ? get('settings.country.timeNow', { time: now }) : ''}</span>
             </div>`;
     }
 
@@ -165,6 +202,8 @@ class CountrySettings extends BaseElement {
                                 <option value="${order}" ?selected="${form.addressOrder === order}">${get(`settings.country.addressOrders.${order}`)}</option>`)}
                         </select>
                     </div>
+
+                    ${this._timeZoneField()}
 
                     ${this._datesPreview()}
 

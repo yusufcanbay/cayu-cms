@@ -168,6 +168,9 @@ public class SiteRenderer {
     SiteConfig siteConfig;
 
     @Inject
+    SiteClock siteClock;
+
+    @Inject
     MediaConfig mediaConfig;
 
     @Inject
@@ -682,7 +685,7 @@ public class SiteRenderer {
         if (!Components.EVENTS.equals(type)) {
             return values;
         }
-        final LocalDate today = this.siteConfig.today();
+        final LocalDate today = this.siteClock.today();
         return EventList.upcoming(values, today, locale, mode.edit().isActive());
     }
 

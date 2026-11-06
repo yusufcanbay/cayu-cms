@@ -16,3 +16,4 @@ export const testMail          = (test)   => post('/api/admin/settings/mail/test
 export const loadCountry          = ()        => get('/api/admin/settings/country').then(response => response.data);
 export const saveCountry          = (country) => put('/api/admin/settings/country', country).then(response => response.data);
 export const loadCountryChoices   = ()        => get('/api/admin/settings/country/choices').then(response => response.data);
+export const loadTimeZones        = ()        => get('/api/admin/settings/country/time-zones').then(response => response.data.all);

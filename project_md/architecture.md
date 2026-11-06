@@ -207,8 +207,11 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   **komplette** Website neu — bei kleinen Websites schnell und immer konsistent (Menü, Links, Sitemap).
   Manuell: `POST /api/admin/site/generate`.
 - **Auch ohne Änderung neu** (`SiteStartup`): bei **jedem Start** (eine neue Installation hat noch keine Website,
-  nach einem Update müssen neue Templates und Skripte auf die veröffentlichten Seiten) und **jede Nacht um 0:01**
-  in der Zeitzone der Website (`CAYU_TIME_ZONE`). Grund für die Nacht: Die Website ist reines HTML und kennt den
+  nach einem Update müssen neue Templates und Skripte auf die veröffentlichten Seiten) und **sobald ein neuer Tag
+  beginnt** in der Zeitzone der Website (jede Minute ein Datumsvergleich, `SiteStartup.newDay`). Die Zeitzone gehört
+  zum Land (Einstellungen → Land, gespeichert in der Einstellung `country`); eine neue Website bekommt die der
+  Installation (`CAYU_TIME_ZONE` → Flyway-Platzhalter in `V1__init.sql`), danach ändert sie nur noch das Admin.
+  `SiteClock` hält sie im Speicher und ist die einzige Stelle für „heute“. Grund für den Neubau: Die Website ist reines HTML und kennt den
   Tag nicht — nur ein Neubau lässt vergangene Termine aus dem Baustein „Termine“ verschwinden. Dauert Millisekunden;
   unveränderte Medien werden nicht neu geschrieben.
 - **Atomar**: schreibt nach `<cayu.site.dir>/releases/<id>/`, schaltet dann den Symlink `current` in einem

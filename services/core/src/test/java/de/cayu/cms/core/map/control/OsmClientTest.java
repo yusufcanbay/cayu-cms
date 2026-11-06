@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -50,11 +49,6 @@ class OsmClientTest {
             @Override
             public String baseUrl() {
                 return "https://praxis.example ";
-            }
-
-            @Override
-            public ZoneId timeZone() {
-                return ZoneId.of("Europe/Berlin");
             }
         };
         this.client.searchUrl = base + "/search?q=";

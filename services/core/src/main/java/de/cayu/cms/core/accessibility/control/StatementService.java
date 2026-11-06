@@ -50,6 +50,7 @@ import de.cayu.cms.core.form.control.FormService;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.setting.control.SiteJson;
@@ -123,6 +124,9 @@ public class StatementService {
     SiteConfig siteConfig;
 
     @Inject
+    SiteClock siteClock;
+
+    @Inject
     SignLanguageService signLanguageService;
 
     @Inject
@@ -175,7 +179,7 @@ public class StatementService {
 
     private Uni<UUID> writtenWith(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site,
                                   final JsonNode stored) {
-        final LocalDate today = this.siteConfig.today();
+        final LocalDate today = this.siteClock.today();
         final Saved before = this.saved(stored, today);
         final Uni<UUID> formId = this.feedbackForm(before.formId(), given.email());
         final Uni<UUID> signPageId = this.signLanguageService.pageId();

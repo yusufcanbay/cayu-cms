@@ -31,6 +31,7 @@ import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.SecretBox;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
@@ -122,6 +123,9 @@ public class FormSubmissionService {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    SiteClock siteClock;
 
     public Uni<Outcome> submit(final UUID formId, final MultivaluedMap<String, String> params, final String client,
                                final String origin, final String referer, final SiteLanguages languages, final String siteName) {
@@ -251,7 +255,7 @@ public class FormSubmissionService {
                 case FormJson.TYPE_EMAIL -> "name@example.org";
                 case FormJson.TYPE_PHONE -> "+49 30 1234567";
                 case FormJson.TYPE_NUMBER -> "42";
-                case FormJson.TYPE_DATE -> this.siteConfig.today().toString();
+                case FormJson.TYPE_DATE -> this.siteClock.today().toString();
                 case FormJson.TYPE_CHECKBOX -> CHECKBOX_ON;
                 case FormJson.TYPE_SELECT -> field.path(FormJson.OPTIONS).path(0).path(FormJson.VALUE).asText("");
                 default -> "Beispiel";

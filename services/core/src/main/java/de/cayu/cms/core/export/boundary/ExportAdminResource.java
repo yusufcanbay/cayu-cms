@@ -18,7 +18,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.export.control.ExportService;
-import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.publish.control.SiteClock;
 
 /**
  * Download of all content as a ZIP (see {@link ExportService}). Admins only.
@@ -31,14 +31,14 @@ public class ExportAdminResource {
     ExportService exportService;
 
     @Inject
-    SiteConfig siteConfig;
+    SiteClock siteClock;
 
     @GET
     @Confirmed
     @Produces("application/zip")
     public Uni<Response> download() {
         // the day of the website in the name of the file, as people there see it
-        final String name = "cayu-export-" + this.siteConfig.today() + ".zip";
+        final String name = "cayu-export-" + this.siteClock.today() + ".zip";
         return this.exportService.export().map(file -> {
             try {
                 // the temporary file goes away once it is sent

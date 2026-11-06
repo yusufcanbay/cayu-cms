@@ -21,7 +21,7 @@ import de.cayu.cms.core.publish.control.SiteGenerator;
 
 /**
  * The country of the website: chosen from all countries with what CaYu suggests, changed where it does not fit. Every
- * change makes the website anew — phone links, addresses, dates and times follow the country.
+ * change makes the website anew — phone links, addresses, dates and times and the time zone of its day follow the country.
  */
 @Path("/api/admin/settings/country")
 @Produces(MediaType.APPLICATION_JSON)
@@ -50,5 +50,12 @@ public class CountryAdminResource {
     @Path("/choices")
     public List<CountryService.Choice> choices() {
         return this.countryService.choices();
+    }
+
+    /** Every time zone to choose from — those of the chosen country come with the choices. */
+    @GET
+    @Path("/time-zones")
+    public CountryService.TimeZones timeZones() {
+        return this.countryService.timeZones();
     }
 }

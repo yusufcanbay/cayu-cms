@@ -53,7 +53,7 @@ import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.media.control.MediaRepository;
-import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -103,7 +103,7 @@ public class PageService {
     ObjectMapper objectMapper;
 
     @Inject
-    SiteConfig siteConfig;
+    SiteClock siteClock;
 
     @WithTransaction
     public Uni<List<PageSummaryDto>> findAll(final PageType type) {
@@ -258,7 +258,7 @@ public class PageService {
         page.setPublishedContent(page.getContent().deepCopy());
         page.setPublishedAt(Instant.now());
         if (page.getType() == PageType.POST && page.getPostDate() == null) {
-            page.setPostDate(this.siteConfig.today());
+            page.setPostDate(this.siteClock.today());
         }
         page.setStatus(PageStatus.PUBLISHED);
     }

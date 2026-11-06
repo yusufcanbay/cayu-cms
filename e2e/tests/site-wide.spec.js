@@ -1458,7 +1458,7 @@ test('aiCheckIsOffUntilSwitchedOnAndSaysWhatGoesWhereBeforeAnythingIsSent', asyn
     }
 });
 
-// the country of the website (settings): found by typing, filled in with what CaYu suggests, changed where it has nothing to suggest
+// the country of the website (settings): found by typing, filled in with what CaYu suggests (its time zone too), changed where it has nothing to suggest
 test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, request }) => {
     const before = await (await request.get('/api/admin/settings/country')).json();
     try {
@@ -1477,10 +1477,21 @@ test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, r
         await expect(section.getByLabel('Ländervorwahl')).toHaveValue('+1');
         await expect(section.getByLabel('Ziffer vor der Vorwahl im Inland')).toHaveValue('');
         await expect(section.getByLabel('Adresse', { exact: true })).toHaveValue('CITY_FIRST');
+        // its main time zone, with the hint that the USA have several; another one of them is found by typing
+        const zone = section.getByRole('combobox', { name: 'Zeitzone' });
+        await expect(zone).toHaveValue('America/New York');
+        await expect(section.getByText(/^Dieses Land hat mehrere Zeitzonen/)).toBeVisible();
+        await zone.click();
+        await zone.fill('Chicago');
+        await expect(section.getByRole('option', { name: /America\/Chicago/ })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        await section.getByRole('option', { name: /America\/Chicago/ }).click();
+        await expect(section.getByText(/^Dort ist es jetzt/)).toBeVisible();
         // saved by Enter in a field, as with the keyboard — the sticky save bar of the settings above may cover the button
         await section.getByLabel('Ländervorwahl').press('Enter');
         await expect(section.getByText('Gespeichert: Vereinigte Staaten. Die Website wird neu erstellt.')).toBeVisible();
-        expect(await (await request.get('/api/admin/settings/country')).json()).toMatchObject({ code: 'US', phone: { countryCode: '+1', trunkPrefix: '' }, addressOrder: 'CITY_FIRST' });
+        expect(await (await request.get('/api/admin/settings/country')).json())
+            .toMatchObject({ code: 'US', phone: { countryCode: '+1', trunkPrefix: '' }, addressOrder: 'CITY_FIRST', timeZone: 'America/Chicago' });
 
         // a country CaYu has no suggestion for: the people fill it in
         await choice.click();
@@ -1492,7 +1503,8 @@ test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, r
         await section.getByLabel('Ziffer vor der Vorwahl im Inland').fill('0');
         await section.getByLabel('Ländervorwahl').press('Enter');
         await expect(section.getByText(/^Gespeichert: Japan/)).toBeVisible();
-        expect(await (await request.get('/api/admin/settings/country')).json()).toMatchObject({ code: 'JP', phone: { countryCode: '+81', trunkPrefix: '0' } });
+        // no suggestion, but its time zone all the same
+        expect(await (await request.get('/api/admin/settings/country')).json()).toMatchObject({ code: 'JP', phone: { countryCode: '+81', trunkPrefix: '0' }, timeZone: 'Asia/Tokyo' });
     } finally {
         await request.put('/api/admin/settings/country', { data: before });
     }

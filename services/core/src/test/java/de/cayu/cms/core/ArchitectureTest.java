@@ -58,19 +58,19 @@ class ArchitectureTest {
     }
 
     /**
-     * The date of today comes only from SiteConfig.today() — in the time zone of the website. LocalDate.now() alone takes the zone of the server
+     * The date of today comes only from SiteClock.today() — in the time zone of the website (its country). LocalDate.now() alone takes the zone of the server
      * (UTC in Docker): a post published at 0:30 in Berlin got the date of the day before. Moments ({@code Instant.now()}) are fine, they have no day.
      */
     @Test
     void todayIsTheDayOfTheWebsite() {
         final List<String> found = javaFiles().stream()
-                .filter(file -> !file.endsWith("publish/control/SiteConfig.java"))
+                .filter(file -> !file.endsWith("publish/control/SiteClock.java"))
                 // a calendar asked for now: "LocalDate.now()" ✓, "LocalDateTime.now(zone)" ✓, "Instant.now()" ✗ (a moment, no day)
                 .filter(file -> java.util.regex.Pattern.compile("\\b(LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Year)\\.now\\(")
                         .matcher(read(file)).find())
                 .map(Path::toString)
                 .toList();
-        assertThat(found).as("the current date or time of a calendar — use SiteConfig.today()").isEmpty();
+        assertThat(found).as("the current date or time of a calendar — use SiteClock.today()").isEmpty();
     }
 
     /** Going back to a Vert.x context after work on a worker thread happens in one place (Workers) — with the reason, not copied. */

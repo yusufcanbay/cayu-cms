@@ -15,7 +15,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.form.entity.FormBlocked;
-import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.publish.control.SiteClock;
 
 /**
  * Counts the spam held off per form and day, so the admin sees whether the protection is enough (no captcha: those are
@@ -29,11 +29,11 @@ public class FormBlockedService {
     FormBlockedRepository formBlockedRepository;
 
     @Inject
-    SiteConfig siteConfig;
+    SiteClock siteClock;
 
     /** One more for this form today; a failure (e.g. two at the same moment) only costs the count. */
     public Uni<Void> record(final UUID formId) {
-        final LocalDate today = this.siteConfig.today();
+        final LocalDate today = this.siteClock.today();
         final LocalDate first = today.minusDays(DAYS - 1L);
         final Uni<Void> counted = this.countUp(formId, today, first);
         return counted.onFailure().recoverWithUni(failure -> {
@@ -53,7 +53,7 @@ public class FormBlockedService {
     /** Held off in the last {@link #DAYS} days, per form (forms without any are left out). */
     @WithSession
     public Uni<Map<UUID, Integer>> lastDays() {
-        final LocalDate first = this.siteConfig.today().minusDays(DAYS - 1L);
+        final LocalDate first = this.siteClock.today().minusDays(DAYS - 1L);
         final Uni<List<FormBlocked>> rows = this.formBlockedRepository.since(first);
         return rows.map(this::perForm);
     }

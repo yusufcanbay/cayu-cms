@@ -6,18 +6,21 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * How the website shows what depends on its country: phone links, the order of a postal address and, with the language
- * of a page, how dates and times are written. Chosen in the admin from a list of all countries — CaYu suggests the
+ * How the website shows what depends on its country: phone links, the order of a postal address, the time zone of its day and, with
+ * the language of a page, how dates and times are written. Chosen in the admin from a list of all countries — CaYu suggests the
  * values ({@code countries.json}), the people of the website may change them. The law, legal pages and the like are
  * up to them; the templates only suggest. The name of the country is not stored: the admin shows it in its language.
  *
  * @param code         ISO 3166 code of the country ("DE", "AT", "US"), checked against the known ones by the service
  * @param addressOrder how a postal address is written: "10115 Berlin" or "Springfield, IL 62701"
+ * @param timeZone     where the website's day changes ("Europe/Berlin", "America/New_York") — today's events, the date of a post, the new day;
+ *                     checked against the known ones by the service. A new website gets the one given at the installation.
  */
 public record CountryDto(
         @NotNull @Size(min = 2, max = 2) String code,
         @NotNull @Valid Phone phone,
-        @NotNull AddressOrder addressOrder
+        @NotNull AddressOrder addressOrder,
+        @NotNull @Size(max = 64) String timeZone
 ) {
 
     /**
