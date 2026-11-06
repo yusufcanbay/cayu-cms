@@ -38,6 +38,11 @@ dependencies {
 // Design tokens + local fonts of the design system and the themes (services/themes/<theme>/) are copied into
 // core: templates → templates/themes/<theme>/, theme.css → site-assets/themes/<theme>/, theme.json → themes/<theme>/
 processResources {
+    // the languages of the admin (AdminLanguages)
+    from('../contracts') {
+        include 'lists.json'
+        into 'contracts'
+    }
     from('../design-system/icons') {
         include 'site-icons.json'
         into 'site-icons'

@@ -17,7 +17,7 @@ import en from '../../src/lang/en.js';
  * has its text in both languages.
  */
 const SRC = join(import.meta.dirname, '../../src');
-const CONSTANTS = Object.keys(contracts).filter(name => name !== 'named' && name !== 'SITE_SECTIONS');
+const CONSTANTS = Object.keys(contracts).filter(name => name !== 'named' && name !== 'SITE_SECTIONS' && name !== 'ADMIN_LANGUAGES');
 // a constant with one of its names: "MENU.MAIN" ✓, "FIELD_KIND.RICHTEXT" ✓, "MENU.main" ✗, "menu.MAIN" ✗
 const USE = new RegExp(`\\b(${CONSTANTS.join('|')})\\.([A-Z][A-Z0-9_]*)\\b`, 'g');
 
@@ -203,5 +203,16 @@ describe('contracts', () => {
         const missing = TEXTS.flatMap(([pattern, values]) => values.map(value => pattern.replace('*', value))
             .filter(key => typeof text(lang, key) !== 'string'));
         expect(missing).toEqual([]);
+    });
+});
+
+describe('languages of the admin', () => {
+    it('has a text file and an import in App.js for each language of the list, and no other', () => {
+        const files = readdirSync(join(SRC, 'lang')).filter(name => name.endsWith('.js')).map(name => name.slice(0, -'.js'.length));
+        expect(files.sort()).toEqual([...LISTS.adminLanguages].sort());
+        const app = readFileSync(join(SRC, 'App.js'), 'utf8');
+        for (const language of LISTS.adminLanguages) {
+            expect(app, `App.js imports lang/${language}.js`).toContain(`import ${language} from './lang/${language}.js'`);
+        }
     });
 });

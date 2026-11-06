@@ -35,6 +35,8 @@ export const AUTOCOMPLETE = named(FORMS.autocomplete);
 export const WEBHOOK_AUTH = named(LISTS.webhookAuth);
 export const MAIL_SECURITY = named(LISTS.mailSecurity);
 export const BLOCK_SHOW = named(LISTS.blockShow);
+/** The languages of the admin itself, each with its lang/<code>.js — the first is the default (core: AdminLanguages). */
+export const ADMIN_LANGUAGES = Object.freeze([...LISTS.adminLanguages]);
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
 

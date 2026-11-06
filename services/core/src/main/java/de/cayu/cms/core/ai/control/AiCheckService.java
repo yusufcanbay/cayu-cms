@@ -19,6 +19,7 @@ import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 import de.cayu.cms.core.ai.boundary.AiCheckDto;
+import de.cayu.cms.core.common.AdminLanguages;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.content.control.PageService;
@@ -37,6 +38,9 @@ public class AiCheckService {
     /** The small version of a photo is enough to see what it shows. */
     static final int PHOTO_WIDTH = 480;
     private static final long MAX_PHOTO_BYTES = 1_500_000;
+
+    @Inject
+    AdminLanguages adminLanguages;
 
     @Inject
     AiSettingsService aiSettingsService;
@@ -71,7 +75,9 @@ public class AiCheckService {
     private Uni<AiCheckDto> ask(final AiSettingsService.Active settings, final UUID pageId, final String view,
                                 final String language, final String html) {
         final AiPageContent content = AiPageContent.of(html);
-        final String system = AiPrompt.system(Languages.isEasy(view), "en".equals(language) ? "English" : "German");
+        // the answer in the language of the admin (a language it does not have: its default)
+        final String answerIn = this.adminLanguages.nameInEnglish(language);
+        final String system = AiPrompt.system(Languages.isEasy(view), answerIn);
         final Uni<List<AiRequest.Photo>> photos = settings.images()
                 ? Uni.createFrom().item(() -> this.photos(content.images())).runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 : Uni.createFrom().item(List.of());
