@@ -43,10 +43,14 @@ public class TemplateContent {
             FieldKind.DATE, FieldKind.NUMBER);
     /**
      * A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then
-     * {@code $date:+21:fri}. "$date:", "+", 1 to 3 digits (group 1), optionally ":" and a weekday (group 2).
+     * {@code $date:+21:fri}. "$date:", "+", 1 to 3 digits, optionally ":" and a weekday (the groups below).
      * "$date:+7" ✓, "$date:+21:fri" ✓, "$date:-7" ✗, "$date:+21:friday" ✗ (only the first three letters).
      */
     private static final Pattern DATE = Pattern.compile("\\$date:\\+(\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
+    /** How many days later: {@code 21}. */
+    private static final int DAYS = 1;
+    /** The weekday from then on, if there is one: {@code fri} (null without). */
+    private static final int WEEKDAY = 2;
     private static final List<String> WEEKDAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
     /** Templates that do not say: written in German. */
     private static final String DEFAULT_LANGUAGE = "de";
@@ -143,11 +147,11 @@ public class TemplateContent {
         if (!matcher.matches()) {
             return token;
         }
-        final LocalDate day = today.plusDays(Long.parseLong(matcher.group(1)));
-        if (matcher.group(2) == null) {
+        final LocalDate day = today.plusDays(Long.parseLong(matcher.group(DAYS)));
+        if (matcher.group(WEEKDAY) == null) {
             return day.toString();
         }
-        final DayOfWeek weekday = DayOfWeek.of(WEEKDAYS.indexOf(matcher.group(2)) + 1);
+        final DayOfWeek weekday = DayOfWeek.of(WEEKDAYS.indexOf(matcher.group(WEEKDAY)) + 1);
         return day.with(TemporalAdjusters.nextOrSame(weekday)).toString();
     }
 

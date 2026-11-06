@@ -30,7 +30,13 @@ public final class Urls {
             return true;
         }
         final var matcher = SCHEME.matcher(trimmed);
-        return matcher.find() && SAFE_SCHEMES.contains(matcher.group(1).toLowerCase());
+        if (!matcher.find()) {
+            return false;
+        }
+        // the scheme before the first ":": https, mailto, javascript
+        final int scheme = 1;
+        final String found = matcher.group(scheme).toLowerCase();
+        return SAFE_SCHEMES.contains(found);
     }
 
     /** A link to a page of the website ({@code page:<id>}), not an address. */

@@ -114,11 +114,17 @@ public final class HtmlToBlocks {
     }
 
     private String withoutShortcodes(final String html) {
+        // the parts of a SHORTCODE
+        // "/" of a closing shortcode, else empty
+        final int closing = 1;
+        // its name: gallery
+        final int name = 2;
         final Matcher matcher = SHORTCODE.matcher(html);
         final StringBuilder result = new StringBuilder();
         while (matcher.find()) {
-            if (matcher.group(1).isEmpty()) {
-                this.warn("Shortcode [" + matcher.group(2) + "] entfernt");
+            // reported once, at its opening
+            if (matcher.group(closing).isEmpty()) {
+                this.warn("Shortcode [" + matcher.group(name) + "] entfernt");
             }
             matcher.appendReplacement(result, "");
         }

@@ -130,11 +130,18 @@ public class SiteRenderer {
     /** Type of a block, used as the name of its template file: small letters, digits, "-". "text-image" ✓, "../x" ✗. */
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     /**
-     * A link to a page in sanitized formatted text, as the sanitizer writes it: group 1 {@code <a href="}, group 2 the
-     * id after "page:", group 3 the rest of the opening tag, group 4 the linked text (shortest, over line breaks).
+     * A link to a page in sanitized formatted text, as the sanitizer writes it, in four parts (below; two are needed twice).
      * {@code <a href="page:0190…" rel="noopener">Kontakt</a>} ✓.
      */
     private static final Pattern PAGE_LINK_TAG = Pattern.compile("(<a href=\")page:([0-9a-f-]{36})(\"[^>]*>)(.*?)</a>", Pattern.DOTALL);
+    /** {@code <a href="} */
+    private static final int LINK_OPENING = 1;
+    /** The id of the page after "page:". */
+    private static final int LINK_PAGE_ID = 2;
+    /** The rest of the opening tag: {@code " rel="noopener">}. */
+    private static final int LINK_REST_OF_TAG = 3;
+    /** The linked text — the shortest up to {@code </a>}, also over line breaks. */
+    private static final int LINK_TEXT = 4;
     /** Characters not safe in a file name of a download: all but letters, digits, ".", "_", "-" (each becomes "-"). */
     private static final Pattern UNSAFE_FILE_CHARS = Pattern.compile("[^A-Za-z0-9._-]");
     private static final int SRC_MAX_WIDTH = 1600;
@@ -1081,11 +1088,14 @@ public class SiteRenderer {
         final Matcher link = PAGE_LINK_TAG.matcher(html);
         final StringBuilder result = new StringBuilder();
         while (link.find()) {
-            final PageView page = this.pageIn(model, link.group(2), view);
+            final PageView page = this.pageIn(model, link.group(LINK_PAGE_ID), view);
+            final String replaced;
             if (page == null) {
-                Log.warnf("linked page %s not online, link left out", link.group(2));
+                Log.warnf("linked page %s not online, link left out", link.group(LINK_PAGE_ID));
+                replaced = link.group(LINK_TEXT);
+            } else {
+                replaced = link.group(LINK_OPENING) + attr(page.path()) + link.group(LINK_REST_OF_TAG) + link.group(LINK_TEXT) + "</a>";
             }
-            final String replaced = page == null ? link.group(4) : link.group(1) + attr(page.path()) + link.group(3) + link.group(4) + "</a>";
             link.appendReplacement(result, Matcher.quoteReplacement(replaced));
         }
         link.appendTail(result);

@@ -38,10 +38,12 @@ final class StatementTexts {
 
     /** The text with its values; plain values are escaped, those in {@code html} go in as they are. */
     String text(final String path, final Map<String, String> plain, final Map<String, String> html) {
+        // the name between the braces: organisation
+        final int valueName = 1;
         final Matcher value = VALUE.matcher(this.text(path));
         final StringBuilder result = new StringBuilder();
         while (value.find()) {
-            final String name = value.group(1);
+            final String name = value.group(valueName);
             final String filled = html.containsKey(name) ? html.get(name) : Entities.escape(plain.getOrDefault(name, ""));
             value.appendReplacement(result, Matcher.quoteReplacement(filled));
         }

@@ -106,7 +106,10 @@ public final class AiPageContent {
         final int number = this.images.size() + 1;
         this.line("[image " + number + ": description \"" + alt + "\"" + (alt.isEmpty() ? " (marked as decorative)" : "") + "]");
         if (media.find()) {
-            this.images.add(new Image(UUID.fromString(media.group(1)), alt));
+            // the id of the medium in the address of the image
+            final int mediaId = 1;
+            final UUID id = UUID.fromString(media.group(mediaId));
+            this.images.add(new Image(id, alt));
         }
     }
 

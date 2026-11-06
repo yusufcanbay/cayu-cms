@@ -83,7 +83,14 @@ public class PreviewAdminResource {
             return this.crop(id, crop, name.endsWith(".webp"));
         }
         final Matcher variant = VARIANT.matcher(name);
-        final Integer width = variant.matches() ? Integer.valueOf(variant.group(1)) : null;
+        // the width in the name of a stored size: foto-480.webp → 480; the original has none
+        final int widthInName = 1;
+        final Integer width;
+        if (variant.matches()) {
+            width = Integer.valueOf(variant.group(widthInName));
+        } else {
+            width = null;
+        }
         // the medium is found first (its session closes on this thread), then the file is looked up on a worker thread
         final Uni<MediaDto> lookup = this.mediaService.findById(id);
         final Uni<MediaDto> found = Uninterrupted.of(lookup);

@@ -288,6 +288,27 @@ class ArchitectureTest {
         assertThat(found).as("ternary nested or with && / || — write if/else or a switch").isEmpty();
     }
 
+    /**
+     * A part of a regular expression is read by its name, never by its number: {@code final int address = 2;} with a comment what it holds, then
+     * {@code link.group(address)}. {@code matcher.group(address)} ✓, {@code matcher.group(2)} ✗.
+     */
+    @Test
+    void regexGroupsAreNamed() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final List<String> lines = read(file).lines().toList();
+            for (int i = 0; i < lines.size(); i++) {
+                if (NUMBERED_GROUP.matcher(lines.get(i)).find()) {
+                    found.add(SOURCES.relativize(file) + ":" + (i + 1));
+                }
+            }
+        }
+        assertThat(found).as("group(number) — give the part a name").isEmpty();
+    }
+
+    /** A group read by its number: {@code .group(2)} ✓, {@code .group(address)} ✗, {@code .groupCount()} ✗. */
+    private static final java.util.regex.Pattern NUMBERED_GROUP = java.util.regex.Pattern.compile("\\.group\\(\\d+\\)");
+
     /** Texts, characters, comments and the wildcard of generics left out — they may hold a "?" that is no ternary. */
     private static String codeOnly(final String line) {
         if (line.strip().startsWith("*") || line.strip().startsWith("/*")) {

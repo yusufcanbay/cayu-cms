@@ -64,8 +64,16 @@ public class ImageCrops {
             if (!matcher.matches()) {
                 return null;
             }
-            return of(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
-                    Integer.parseInt(matcher.group(3)));
+            // the parts of a NAME
+            // the focus in percent, x then y: 40, 25
+            final int focusX = 1;
+            final int focusY = 2;
+            // the zoom: 150
+            final int zoomed = 3;
+            final int positionX = Integer.parseInt(matcher.group(focusX));
+            final int positionY = Integer.parseInt(matcher.group(focusY));
+            final int zoom = Integer.parseInt(matcher.group(zoomed));
+            return of(positionX, positionY, zoom);
         }
 
         /** {@code -crop-40-25-150}: the part of the file names. */
