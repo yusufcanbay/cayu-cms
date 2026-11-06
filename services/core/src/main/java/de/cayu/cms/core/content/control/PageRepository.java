@@ -42,10 +42,12 @@ public class PageRepository implements RowDelete<Page> {
     }
 
     /**
-     * Fails with a conflict ({@code code}) while a page — draft or published state — still contains the text, e.g. the
-     * id of a medium or form it uses.
+     * Fails with a conflict ({@code code}) while a page — draft or published state — still contains the id of a medium, form or target of a form.
      */
-    public Uni<Void> refuseWhileMentioned(final String needle, final String code) {
+    public Uni<Void> refuseWhileMentioned(final UUID id, final String code) {
+        // anywhere in the content, also inside a longer text: a UUID is never part of another one, so nothing else matches — and a use is never
+        // missed (a medium, form or target still used must not go)
+        final String needle = id.toString();
         return this.listAll().invoke(pages -> {
             if (pages.stream().anyMatch(page -> mentions(page, needle))) {
                 throw ApiErrors.conflict(code);

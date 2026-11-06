@@ -179,9 +179,8 @@ public class MediaService {
     /** Refused while a page (draft or published state) still uses the medium. */
     @WithTransaction
     public Uni<Void> delete(final UUID id) {
-        final String needle = id.toString();
         return this.find(id)
-                .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "media.inUse"))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(id, "media.inUse"))
                 .call(_ -> this.mediaRepository.deleteRow(id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AuditEntity.MEDIA, id, media.getFileName()))
                 .invoke(_ -> Log.infof("medium %s deleted", id))

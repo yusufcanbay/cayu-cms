@@ -72,6 +72,10 @@ public final class FormDefinition {
             FormJson.AUTOCOMPLETE, FormJson.OPTIONS, FormJson.CONDITION, FormJson.LINK_PAGE_ID, FormJson.LINK_LABEL, FormJson.HINT);
     private static final int NOTE_LENGTH = 3000;
     private static final int HINT_LENGTH = 1000;
+    /** The space — the first character that is no control character; all below it are (NUL, tab, line breaks …). */
+    private static final int SPACE = 0x20;
+    /** DEL — the one control character above the space. */
+    private static final int DELETE = 0x7F;
     private static final Set<String> CONDITION_KEYS = Set.of(FormJson.CONDITION_FIELD, FormJson.TYPE, FormJson.VALUE, FormJson.VALUES);
     /** Names of wrong parts in the error message that are no key of the definition. */
     private static final String INVALID_LINK = "link";
@@ -410,10 +414,17 @@ public final class FormDefinition {
 
     private static String plainText(final String text, final String name, final int maxLength) {
         final String plain = text.strip();
-        if (plain.length() > maxLength || plain.chars().anyMatch(character -> character < 0x20 || character == 0x7F)) {
+        // stricter than TextRules.CONTROL_CHARACTERS, which lets tab and line breaks through for text of several lines: a label, an option or a
+        // step title is one line — in the form, in the mail and in the webhook
+        if (plain.length() > maxLength || plain.chars().anyMatch(FormDefinition::isControlCharacter)) {
             throw invalid(name);
         }
         return plain;
+    }
+
+    /** Below the space, or DEL: "\t" ✓, "\n" ✓, "a" ✗, "ä" ✗. */
+    private static boolean isControlCharacter(final int character) {
+        return character < SPACE || character == DELETE;
     }
 
 

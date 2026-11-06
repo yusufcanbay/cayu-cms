@@ -82,9 +82,8 @@ public class FormTargetService {
     /** Not while a page still sends its answers there — that page would quietly go back to the form's own target. */
     @WithTransaction
     public Uni<Void> delete(final UUID formId, final UUID targetId) {
-        final String needle = "\"" + targetId + "\"";
         return this.target(formId, targetId)
-                .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.targetInUse"))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(targetId, "form.targetInUse"))
                 .call(_ -> this.formTargetRepository.deleteRow(targetId))
                 .call(target -> this.auditService.record(AuditAction.DELETED, AuditEntity.FORM_TARGET, targetId, target.getName()))
                 .invoke(_ -> Log.infof("form %s: target %s deleted", formId, targetId))

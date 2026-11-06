@@ -89,9 +89,8 @@ public class FormService {
 
     @WithTransaction
     public Uni<Void> delete(final UUID id) {
-        final String needle = id.toString();
         return this.find(id)
-                .call(_ -> this.pageRepository.refuseWhileMentioned(needle, "form.inUse"))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(id, "form.inUse"))
                 .call(_ -> this.formRepository.deleteRow(id))
                 .call(form -> this.auditService.record(AuditAction.DELETED, AuditEntity.FORM, id, form.getName()))
                 .invoke(_ -> Log.infof("form %s deleted", id))
