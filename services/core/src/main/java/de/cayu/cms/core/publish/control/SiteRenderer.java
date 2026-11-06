@@ -38,6 +38,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -51,6 +52,7 @@ import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
@@ -113,7 +115,6 @@ public class SiteRenderer {
     private static final String THEMES = "themes/";
     private static final String TOKENS_CSS = "design-system/css/tokens.css";
     private static final String FONT_FILES = "design-system/fonts/";
-    private static final String NORMAL_WOFF2 = "-normal.woff2";
     private static final String WEBP_ENDING = ".webp";
     /** Templates of a theme: the page around everything, one per block type ("blocks/text"), the search page. */
     private static final String LAYOUT = "layout";
@@ -156,7 +157,6 @@ public class SiteRenderer {
     private static final int SEARCH_TEXT_LENGTH = 3000;
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
-    private static final List<String> DESIGN_SYSTEM_ASSETS = designSystemAssets();
 
     @Inject
     Engine engine;
@@ -181,6 +181,9 @@ public class SiteRenderer {
 
     @Inject
     ComponentValidator componentValidator;
+
+    /** What every website gets from the design system — read once at the start (loadDesignSystemAssets). */
+    private List<String> designSystemAssets;
 
     @Location("site/sitemap.xml")
     Template sitemap;
@@ -208,7 +211,7 @@ public class SiteRenderer {
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
         files.put("robots.txt", this.utf8("User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n"));
-        for (final String asset : DESIGN_SYSTEM_ASSETS) {
+        for (final String asset : this.designSystemAssets) {
             files.put(ASSETS + asset, this.readAsset(asset));
         }
         files.put(ASSETS + SiteAssets.THEME_CSS, this.themeCss(theme));
@@ -233,23 +236,17 @@ public class SiteRenderer {
         return new SiteFiles(files, media);
     }
 
-    /** tokens.css with the font files it names and their licences — a visitor's browser loads only the font in use. */
-    private static List<String> designSystemAssets() {
-        final List<String> assets = new ArrayList<>(List.of(TOKENS_CSS, "design-system/fonts/OFL.txt",
-                "design-system/fonts/roboto-latin-wght-normal.woff2", "design-system/fonts/roboto-latin-ext-wght-normal.woff2",
-                "design-system/fonts/roboto-cyrillic-wght-normal.woff2"));
-        for (final String family : List.of("atkinson-hyperlegible-next", "inter", "nunito", "playfair-display", "source-sans-3",
-                "source-serif-4")) {
-            assets.add(FONT_FILES + family + "-latin-wght-normal.woff2");
-            assets.add(FONT_FILES + family + "-latin-ext-wght-normal.woff2");
-            assets.add("design-system/fonts/OFL-" + family + ".txt");
-        }
-        for (final String weight : List.of("400", "500", "700")) {
-            assets.add("design-system/fonts/barlow-latin-" + weight + NORMAL_WOFF2);
-            assets.add("design-system/fonts/barlow-latin-ext-" + weight + NORMAL_WOFF2);
-        }
-        assets.add("design-system/fonts/OFL-barlow.txt");
-        return List.copyOf(assets);
+    /**
+     * tokens.css with the font files it names and their licences (fonts/index.json of the design system — a font is added there, not here); a
+     * visitor's browser loads only the font in use.
+     */
+    @PostConstruct
+    void loadDesignSystemAssets() {
+        final List<String> fonts = Resources.readIndex(this.objectMapper, SiteAssets.resource(FONT_FILES));
+        final List<String> assets = new ArrayList<>();
+        assets.add(TOKENS_CSS);
+        fonts.forEach(font -> assets.add(FONT_FILES + font));
+        this.designSystemAssets = List.copyOf(assets);
     }
 
     /**

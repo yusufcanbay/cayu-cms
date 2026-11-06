@@ -1,6 +1,6 @@
 /*
  * Icons for the website (cards): a chosen set of Tabler Icons (MIT, https://tabler.io/icons), written as the inner
- * SVG of each icon (and the groups) to icons/site-icons.json — core puts them inline into the page (nothing is loaded from elsewhere),
+ * SVG of each icon (with the groups and the <svg> frame around them) to icons/site-icons.json — core puts them inline into the page (nothing is loaded from elsewhere),
  * the admin shows them in the icon choice. Only the drawing elements and their geometry are taken over.
  *
  *   npm pack @tabler/icons@3 && tar -xzf tabler-icons-*.tgz
@@ -48,6 +48,13 @@ export const SITE_ICON_GROUPS = {
         'diamond', 'crown'],
 };
 
+/**
+ * The attributes of the <svg> around each icon — the drawing style of Tabler's outline icons (24×24, lines 2 wide, round ends) in the text colour.
+ * Written beside the icons, so core and the admin wrap them the same way; whether an icon is decoration (aria-hidden) each decides itself.
+ */
+const FRAME = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" '
+    + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+
 const ELEMENTS = new Set(['path', 'circle', 'rect', 'line', 'polyline', 'ellipse']);
 const ATTRIBUTES = new Set(['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points']);
 const SAFE = /^[0-9a-zA-Z .,\-]*$/;
@@ -67,5 +74,5 @@ for (const name of Object.values(SITE_ICON_GROUPS).flat()) {
         .join('');
 }
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'icons', 'site-icons.json');
-writeFileSync(out, JSON.stringify({ groups: SITE_ICON_GROUPS, icons }, null, 1) + '\n');
+writeFileSync(out, JSON.stringify({ frame: FRAME, groups: SITE_ICON_GROUPS, icons }, null, 1) + '\n');
 console.log(`${Object.keys(icons).length} icons in ${Object.keys(SITE_ICON_GROUPS).length} groups written to icons/site-icons.json`);

@@ -5,15 +5,13 @@ import { openDialog } from './Dialog.js';
 import { focusInAdmin } from '../utils/focus.js';
 
 /*
- * The website icons (cards, buttons, menu): the set comes from the server as { groups: { general: [names], … },
- * icons: { name: inner SVG } } — general and health first.
+ * The website icons (cards, buttons, menu): the set comes from the server as { frame: attributes of the <svg> around each,
+ * groups: { general: [names], … }, icons: { name: inner SVG } } — general and health first.
  */
 
-/** One website icon as SVG (inner drawing from the server's fixed set), in the text colour. */
-export function siteIcon(inner) {
-    return html`<cayu-html class="cayu-site-icon" .html="${`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
-        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        focusable="false">${inner}</svg>`}"></cayu-html>`;
+/** One website icon as SVG — its frame and inner drawing from the server's fixed set, in the text colour; decoration, the name is beside it. */
+export function siteIcon(frame, inner) {
+    return html`<cayu-html class="cayu-site-icon" .html="${`<svg ${frame} aria-hidden="true" focusable="false">${inner}</svg>`}"></cayu-html>`;
 }
 
 /** Name of an icon in the admin's language (searchable, read out by screen readers). */
@@ -74,7 +72,7 @@ export function iconDialog({ set, current }) {
                                         ${names.map(name => html`
                                             <button type="button" class="cayu-icon-choice" aria-pressed="${name === current}"
                                                 aria-label="${iconName(name)}" title="${iconName(name)}"
-                                                @click="${() => close(name)}">${siteIcon(set.icons[name])}</button>`)}
+                                                @click="${() => close(name)}">${siteIcon(set.frame, set.icons[name])}</button>`)}
                                     </div>
                                 </section>`)}
                         </div>
@@ -113,7 +111,7 @@ export function iconField({ labelId, set, value, onChange }) {
     };
     return html`
         <div class="cayu-panel__actions cayu-icon-field">
-            ${inner ? html`<span class="cayu-icon-field__preview" role="img" aria-label="${iconName(value)}">${siteIcon(inner)}</span>` : ''}
+            ${inner ? html`<span class="cayu-icon-field__preview" role="img" aria-label="${iconName(value)}">${siteIcon(set.frame, inner)}</span>` : ''}
             <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${labelId}"
                 @click="${choose}">${get(value ? 'editor.change' : 'editor.choose')}</button>
             ${value ? html`<button type="button" class="pf-btn pf-btn--text" aria-describedby="${labelId}"

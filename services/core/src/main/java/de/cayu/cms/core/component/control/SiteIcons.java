@@ -16,8 +16,11 @@ public final class SiteIcons {
     private static final IconSet SET = Resources.readGenerated("site-icons/site-icons.json", IconSet.class);
     private static final Map<String, String> ICONS = Collections.unmodifiableMap(SET.icons());
 
-    /** site-icons.json as the icon script writes it: the groups (general, health, …; each a list of names) and name → inner SVG. */
-    public record IconSet(Map<String, List<String>> groups, Map<String, String> icons) {
+    /**
+     * site-icons.json as the icon script writes it: the attributes of the {@code <svg>} around each icon (their drawing style, the same in the
+     * admin), the groups (general, health, …; each a list of names) and name → inner SVG.
+     */
+    public record IconSet(String frame, Map<String, List<String>> groups, Map<String, String> icons) {
     }
 
     private SiteIcons() {
@@ -35,8 +38,9 @@ public final class SiteIcons {
     /** The whole SVG in the text colour, hidden from screen readers; empty for an unknown icon. */
     public static String svg(final String name) {
         final String inner = ICONS.get(name);
-        return inner == null ? "" : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\""
-                + " stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
-                + " aria-hidden=\"true\" focusable=\"false\">" + inner + "</svg>";
+        if (inner == null) {
+            return "";
+        }
+        return "<svg " + SET.frame() + " aria-hidden=\"true\" focusable=\"false\">" + inner + "</svg>";
     }
 }
