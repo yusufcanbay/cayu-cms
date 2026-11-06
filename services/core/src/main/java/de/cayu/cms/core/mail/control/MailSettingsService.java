@@ -146,15 +146,10 @@ public class MailSettingsService {
                 .map(ignored -> this.toDto(null));
     }
 
-    /** null keeps the stored password, "" removes it, anything else is sealed anew. */
+    /** The password as SecretBox.resealed keeps it — spaces at its ends belong to it. */
     private String sealedPassword(final String given, final SiteSetting existing) {
-        if (given == null) {
-            return existing == null ? null : this.textOrNull(existing.getValue(), PASSWORD);
-        }
-        if (given.isEmpty()) {
-            return null;
-        }
-        return this.secretBox.seal(given);
+        final String stored = existing == null ? null : this.textOrNull(existing.getValue(), PASSWORD);
+        return this.secretBox.resealed(given, stored);
     }
 
     private MailSettingsDto toDto(final SiteSetting setting) {

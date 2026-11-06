@@ -17,6 +17,14 @@ public class AiFailure extends RuntimeException {
         this.status = status;
     }
 
+    /**
+     * The address of the AI service is checked like a webhook (WebhookSender.problem: https, no private network …), which answers in its own codes
+     * ("form.webhookHttps"). The admin says the same of the AI: "ai.addressHttps" — one text per problem on each side.
+     */
+    static String addressProblem(final String webhookProblem) {
+        return webhookProblem.replace("form.webhook", "ai.address");
+    }
+
     public String code() {
         return this.code;
     }

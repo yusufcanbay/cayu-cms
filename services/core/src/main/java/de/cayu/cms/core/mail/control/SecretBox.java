@@ -58,6 +58,20 @@ public class SecretBox {
         }
     }
 
+    /**
+     * A secret as typed in the admin, which never shows the stored one: null keeps the stored one ({@code stored}, sealed as it is kept), empty removes
+     * it, anything else is sealed anew. Taken as it is — whoever must not keep spaces at its ends strips before.
+     */
+    public String resealed(final String given, final String stored) {
+        if (given == null) {
+            return stored;
+        }
+        if (given.isEmpty()) {
+            return null;
+        }
+        return this.seal(given);
+    }
+
     /** The secret — or null if it cannot be opened (another key, damaged). */
     public String open(final String sealed) {
         final SecretKeySpec key = this.key();

@@ -89,7 +89,8 @@ public class AiService {
         final Uni<String> problem = this.webhookSender.problem(url);
         return problem.flatMap(found -> {
             if (found != null) {
-                return Uni.createFrom().failure(new AiFailure(found.replace("form.webhook", "ai.address"), null));
+                final String code = AiFailure.addressProblem(found);
+                return Uni.createFrom().failure(new AiFailure(code, null));
             }
             final ObjectNode body = anthropic ? this.anthropicBody(settings, request) : this.chatBody(settings, request);
             return this.post(url, settings, anthropic, body)

@@ -24,7 +24,6 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.webauthn.WebAuthnSecurity;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.Cookie;
-import io.vertx.core.json.DecodeException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
@@ -119,12 +118,7 @@ public class AuthResource {
     @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<Response> register(@QueryParam("token") final String token, final String body, final RoutingContext context) {
-        final JsonObject credential;
-        try {
-            credential = new JsonObject(body);
-        } catch (final DecodeException | NullPointerException _) {
-            throw ApiErrors.badRequest("auth.invalidPasskey");
-        }
+        final JsonObject credential = PasskeyBody.parsed(body, "auth.invalidPasskey");
         final Uni<AppUser> registered = this.passkeyService.addWithInvite(token, credential, context);
         return registered
                 .invoke(user -> {
@@ -142,12 +136,7 @@ public class AuthResource {
     @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<Response> login(final String body, final RoutingContext context) {
-        final JsonObject assertion;
-        try {
-            assertion = new JsonObject(body);
-        } catch (final DecodeException | NullPointerException _) {
-            throw ApiErrors.badRequest("auth.signInFailed");
-        }
+        final JsonObject assertion = PasskeyBody.parsed(body, "auth.signInFailed");
         return this.sessionService.signIn(assertion, context).map(_ -> Response.noContent().build());
     }
 
@@ -187,12 +176,7 @@ public class AuthResource {
         if (me == null) {
             throw new NotFoundException();
         }
-        final JsonObject assertion;
-        try {
-            assertion = new JsonObject(body);
-        } catch (final DecodeException | NullPointerException _) {
-            throw ApiErrors.badRequest(CONFIRM_FAILED);
-        }
+        final JsonObject assertion = PasskeyBody.parsed(body, CONFIRM_FAILED);
         return this.webAuthnSecurity.login(assertion, context)
                 .onFailure().transform(failure -> {
                     Log.infof("passkey confirmation refused: %s", failure.getMessage());

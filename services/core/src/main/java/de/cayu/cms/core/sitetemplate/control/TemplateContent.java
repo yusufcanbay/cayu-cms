@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -43,15 +43,12 @@ public class TemplateContent {
             FieldKind.DATE, FieldKind.NUMBER);
     /**
      * A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then
-     * {@code $date:+21:fri}. "$date:", "+", 1 to 3 digits, optionally ":" and a weekday (the groups below).
+     * {@code $date:+21:fri}. "$date:", "+", 1 to 3 digits, optionally ":" and a weekday (see dayFrom).
      * "$date:+7" ✓, "$date:+21:fri" ✓, "$date:-7" ✗, "$date:+21:friday" ✗ (only the first three letters).
      */
     private static final Pattern DATE = Pattern.compile("\\$date:\\+(\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
-    /** How many days later: {@code 21}. */
-    private static final int DAYS = 1;
-    /** The weekday from then on, if there is one: {@code fri} (null without). */
-    private static final int WEEKDAY = 2;
-    private static final List<String> WEEKDAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
+    /** A weekday in DATE: its first three letters, "fri". */
+    private static final int SHORT_WEEKDAY = 3;
     /** Templates that do not say: written in German. */
     private static final String DEFAULT_LANGUAGE = "de";
 
@@ -143,16 +140,33 @@ public class TemplateContent {
     }
 
     static String dayFrom(final String token, final LocalDate today) {
+        // the parts of a DATE
+        // how many days later: 21
+        final int days = 1;
+        // the weekday from then on: fri — null without
+        final int weekday = 2;
         final Matcher matcher = DATE.matcher(token);
         if (!matcher.matches()) {
             return token;
         }
-        final LocalDate day = today.plusDays(Long.parseLong(matcher.group(DAYS)));
-        if (matcher.group(WEEKDAY) == null) {
+        final LocalDate day = today.plusDays(Long.parseLong(matcher.group(days)));
+        final String weekdayName = matcher.group(weekday);
+        if (weekdayName == null) {
             return day.toString();
         }
-        final DayOfWeek weekday = DayOfWeek.of(WEEKDAYS.indexOf(matcher.group(WEEKDAY)) + 1);
-        return day.with(TemporalAdjusters.nextOrSame(weekday)).toString();
+        final DayOfWeek next = weekdayOf(weekdayName);
+        return day.with(TemporalAdjusters.nextOrSame(next)).toString();
+    }
+
+    /** "fri" → FRIDAY: by its name, never by its place in a list. DATE lets only the seven through. */
+    private static DayOfWeek weekdayOf(final String shortName) {
+        for (final DayOfWeek day : DayOfWeek.values()) {
+            final String name = day.name().substring(0, SHORT_WEEKDAY).toLowerCase(Locale.ROOT);
+            if (name.equals(shortName)) {
+                return day;
+            }
+        }
+        throw new IllegalArgumentException("no weekday: " + shortName);
     }
 
     /** A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". */

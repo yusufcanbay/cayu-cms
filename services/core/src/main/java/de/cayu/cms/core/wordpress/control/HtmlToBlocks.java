@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +23,7 @@ import org.jsoup.nodes.TextNode;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.Components;
+import de.cayu.cms.core.component.control.RichTextSanitizer;
 import de.cayu.cms.core.content.control.BlockJson;
 
 /**
@@ -102,15 +104,8 @@ public final class HtmlToBlocks {
         if (BLOCK_TAG.matcher(html).find()) {
             return html;
         }
-        final StringBuilder result = new StringBuilder();
-        // a blank line (two line breaks, maybe spaces between) separates paragraphs, as in WordPress' wpautop
-        for (final String paragraph : html.strip().split("\\r?\\n\\s*\\r?\\n")) {
-            if (!paragraph.isBlank()) {
-                // a single line break inside a paragraph (\n or \r\n) stays a line break
-                result.append(paragraph(paragraph.strip().replaceAll("\\r?\\n", "<br>"))).append("\n");
-            }
-        }
-        return result.toString();
+        // already HTML (<strong>, <a>): nothing escaped
+        return RichTextSanitizer.paragraphs(html, UnaryOperator.identity());
     }
 
     private String withoutShortcodes(final String html) {

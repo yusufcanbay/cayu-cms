@@ -101,7 +101,8 @@ public class AiSettingsService {
                 : this.webhookSender.problem(url);
         return problem.flatMap(found -> {
             if (found != null) {
-                return Uni.createFrom().failure(ApiErrors.badRequest(found.replace("form.webhook", "ai.address")));
+                final String code = AiFailure.addressProblem(found);
+                return Uni.createFrom().failure(ApiErrors.badRequest(code));
             }
             return this.store(given, url, model);
         });
@@ -133,15 +134,14 @@ public class AiSettingsService {
                 .map(this::toDto);
     }
 
-    /** null keeps the stored key, "" removes it, anything else is sealed anew. */
+    /** The key as SecretBox.resealed keeps it — without spaces at its ends, copied along by mistake; only spaces: removed. */
     private String sealedKey(final String given, final SiteSetting existing) {
-        if (given == null) {
-            if (existing == null || existing.getValue() == null) {
-                return null;
-            }
-            return existing.getValue().path(API_KEY).asText(null);
+        String stored = null;
+        if (existing != null && existing.getValue() != null) {
+            stored = existing.getValue().path(API_KEY).asText(null);
         }
-        return given.isBlank() ? null : this.secretBox.seal(given.strip());
+        final String typed = given == null ? null : given.strip();
+        return this.secretBox.resealed(typed, stored);
     }
 
     private AiSettingsDto toDto(final SiteSetting setting) {

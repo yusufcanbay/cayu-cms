@@ -18,7 +18,6 @@ import jakarta.ws.rs.core.Response;
 
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
-import io.vertx.core.json.DecodeException;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
@@ -26,7 +25,6 @@ import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.common.ApiErrors;
 
 /**
  * The signed-in person's own devices ("Meine Anmeldung"): for admins and editors alike. Adding and removing need a
@@ -57,12 +55,7 @@ public class AccountAdminResource {
     @Path("/passkeys")
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<Response> add(final String body, final RoutingContext context) {
-        final JsonObject credential;
-        try {
-            credential = new JsonObject(body);
-        } catch (final DecodeException | NullPointerException _) {
-            throw ApiErrors.badRequest("auth.invalidPasskey");
-        }
+        final JsonObject credential = PasskeyBody.parsed(body, "auth.invalidPasskey");
         return this.passkeyService.add(this.me(), credential, context)
                 .map(added -> Response.status(Response.Status.CREATED).entity(added).build());
     }

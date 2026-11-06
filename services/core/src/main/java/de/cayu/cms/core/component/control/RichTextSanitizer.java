@@ -1,6 +1,7 @@
 package de.cayu.cms.core.component.control;
 
 import java.util.Arrays;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -61,10 +62,19 @@ public final class RichTextSanitizer {
         if (text == null || TAG.matcher(text).find()) {
             return text;
         }
+        return paragraphs(text, RichTextSanitizer::escape);
+    }
+
+    /**
+     * Text with line breaks as paragraphs, as WordPress shows it too: a blank line starts a new one, a single line break stays one ({@code <br>}).
+     * {@code inside}: what happens to the text of each paragraph first — escaped when it is plain text, unchanged when it is already HTML (the
+     * WordPress import, with its {@code <strong>}).
+     */
+    public static String paragraphs(final String text, final UnaryOperator<String> inside) {
         // \R is any line break (\n, \r\n …): a blank line (two breaks, maybe spaces between) separates paragraphs
         return Arrays.stream(text.strip().split("\\R\\s*\\R"))
                 .filter(paragraph -> !paragraph.isBlank())
-                .map(paragraph -> "<p>" + escape(paragraph.strip()).replaceAll("\\R", "<br>") + "</p>")
+                .map(paragraph -> "<p>" + inside.apply(paragraph.strip()).replaceAll("\\R", "<br>") + "</p>")
                 .collect(Collectors.joining());
     }
 

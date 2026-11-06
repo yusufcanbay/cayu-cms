@@ -129,15 +129,14 @@ public class MenuService {
                         .flatMap(_ -> this.menuItemRepository.flush())
                         .flatMap(ignored -> {
                             final List<MenuItem> entities = new ArrayList<>();
-                            // the last entry of each level so far: an entry hangs below the one of the level above it
-                            final UUID[] lastOfLevel = new UUID[MenuItemDto.DEEPEST + 1];
+                            final MenuLevels<UUID> levels = new MenuLevels<>();
                             for (int index = 0; index < items.size(); index++) {
                                 final MenuItem entity = new MenuItem();
                                 // ids up front: sub entries point to their parent within this insert
                                 entity.setId(UuidCreator.getTimeOrderedEpoch());
                                 final int level = items.get(index).level();
-                                entity.setParentId(level == 0 ? null : lastOfLevel[level - 1]);
-                                lastOfLevel[level] = entity.getId();
+                                final UUID parent = levels.add(entity.getId(), level);
+                                entity.setParentId(parent);
                                 entity.setMenu(menu);
                                 entity.setPosition(index);
                                 entity.setLabels(this.objectMapper.valueToTree(this.stripped(items.get(index).labels())));
