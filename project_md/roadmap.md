@@ -95,7 +95,8 @@ Stand: 2026-10-24
 - [x] WordPress-Import (WXR): Seiten, Beiträge, Bilder mit Alt-Texten als Entwürfe, Bericht über Weggelassenes
 - [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
 - [x] Export im Admin (ZIP: content.json in offenem Format + Medien-Originale + LIESMICH.txt)
-- [ ] Import eines CaYu-Exports (z. B. Umzug ohne Server-Zugang) — erst, wenn jemand ihn braucht
+- [x] Import eines CaYu-Exports (Umzug ohne Server-Zugang, Teilen mit anderen, Grundlage für die parallele Fassung): ersetzt die Website unter den Ids des Exports, alles geprüft wie eine Eingabe, vorher Sicherung auf dem Server; Export mit Menü-Knopf, weiteren Empfängern, ohne KI-Schlüssel, frühere Versionen auf Wunsch (Format 4)
+- [x] Neue Fassung ausprobieren (Website-Vorlagen): die Website online bleibt draußen stehen (Generator wartet) samt ihren Formularen (im Admin ausgeblendet), die Verwaltung beginnt leer (Vorlage oder leer); „Diese Fassung online stellen“ (alte als Sicherung) oder „Verwerfen und zurück“ (neue als eigene Vorlage, alte unter ihren Ids zurück); Medien, Personen, Seitenvorlagen gemeinsam
 - [x] Formular-Builder wie in Praxisflow, mit Schritten, Hinweistexten und bedingten Feldern
 - [x] Impressum-/Datenschutz-Vorlagen + „Erklärung zur Barrierefreiheit“ mit Feedback-Möglichkeit (Platzhalter [[…]] halten Seiten offline, bis sie ausgefüllt sind)
 - [x] Website-Vorlagen: 5 Branchen (Praxis, Tierarzt, Handwerk, Verein, Café/Laden), vorher als ganze Website ansehen (auch Handy-Breite); online erst mit Impressum, Datenschutz und bestätigter Verantwortung

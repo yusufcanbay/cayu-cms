@@ -1,3 +1,4 @@
+import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
 
 export const loadSite          = ()      => get('/api/admin/settings/site').then(response => response.data);
@@ -18,3 +19,9 @@ export const saveCountry          = (country) => put('/api/admin/settings/countr
 export const loadCountryChoices   = ()        => get('/api/admin/settings/country/choices').then(response => response.data);
 export const loadHealth           = ()        => get('/api/admin/health').then(response => response.data);
 export const loadTimeZones        = ()        => get('/api/admin/settings/country/time-zones').then(response => response.data.all);
+/** An export (ZIP) brought back — replaces the website; the report { pages, forms, media, webhooks }. */
+export function importExport(file) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return axios.post('/api/admin/import/cayu', form).then(response => response.data);
+}

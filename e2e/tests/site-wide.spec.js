@@ -1509,3 +1509,140 @@ test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, r
         await request.put('/api/admin/settings/country', { data: before });
     }
 });
+
+/*
+ * A new version of the website beside the one online: started from "Website-Vorlagen", the admin starts empty while the website outside stays as it
+ * is; put aside, the website online comes back in the admin and the new version is kept as an own template. Only start → back here: going online
+ * replaces the website (covered by SiteVersionTest in core).
+ */
+test('aNewVersionIsTriedWhileTheWebsiteStaysOnlineAndPutAsideAgain', async ({ page, request }) => {
+    const slug = uniqueSlug('fassung-alt');
+    const old = await createPage(slug, 'Bisherige Seite');
+    await publishPage(old.id);
+    const keptTemplates = async () => (await (await request.get('/api/admin/site-templates')).json()).templates
+        .filter(template => template.own && template.name.startsWith('Neue Fassung vom'));
+    const before = (await keptTemplates()).map(template => template.key);
+    try {
+        await page.goto('/admin/site-templates');
+        const start = page.getByRole('region', { name: 'Neue Fassung ausprobieren' }).or(page.locator('section[aria-labelledby="cayu-site-version-start"]'));
+        await expect(start).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        await start.getByRole('button', { name: 'Neue Fassung anfangen' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Neue Fassung anfangen' }).click();
+
+        // the admin shows the new, empty version — and says on every page that outside nothing changed
+        const banner = page.getByRole('region', { name: 'Neue Fassung' });
+        await expect(banner).toContainText('Sie arbeiten an einer neuen Fassung');
+        await expect(page.getByRole('heading', { name: 'Womit möchten Sie anfangen?' })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        expect((await request.get(`/${slug}/`)).status()).toBe(200);
+        await page.goto('/admin/pages');
+        await expect(banner).toBeVisible();
+
+        await banner.getByRole('button', { name: 'Verwerfen und zurück' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Verwerfen und zurück' }).click();
+        await expect(banner).toHaveCount(0);
+        expect((await (await request.get(`/api/admin/pages/${old.id}`)).json()).status).toBe('PUBLISHED');
+        expect((await request.get(`/${slug}/`)).status()).toBe(200);
+    } finally {
+        const status = await (await request.get('/api/admin/site-version')).json();
+        if (status.started) {
+            await request.post('/api/admin/site-version/back', { data: { name: 'Neue Fassung vom Test' } });
+        }
+        for (const template of await keptTemplates()) {
+            if (!before.includes(template.key)) {
+                await request.delete(`/api/admin/site-templates/${template.key}`);
+            }
+        }
+        await deletePage(old.id);
+    }
+});
+
+/** The website as it is, to bring back after a test that replaces it (the Docker has no webhooks whose secret would be lost). */
+async function keptWebsite(request) {
+    const response = await request.get('/api/admin/export?revisions=true');
+    expect(response.status()).toBe(200);
+    return response.body();
+}
+
+async function websiteBack(request, zip) {
+    const status = await (await request.get('/api/admin/site-version')).json();
+    if (status.started) {
+        await request.post('/api/admin/site-version/back', { data: { name: 'Neue Fassung vom Test' } });
+    }
+    const response = await request.post('/api/admin/import/cayu', { multipart: { file: { name: 'export.zip', mimeType: 'application/zip', buffer: zip } } });
+    expect(response.status()).toBe(200);
+}
+
+/* An export brought in through the settings page: the website afterwards is the one of the file, the report says what came in. */
+test('anExportIsBroughtInThroughTheSettingsAndTheWebsiteIsTheOneOfTheFile', async ({ page, request }) => {
+    const kept = await keptWebsite(request);
+    const slug = uniqueSlug('aus-dem-export');
+    const page1 = await createPage(slug, 'Aus dem Export');
+    await publishPage(page1.id);
+    const exported = await keptWebsite(request);
+    // afterwards a page the file does not have
+    const later = await createPage(uniqueSlug('spaeter'), 'Später');
+    try {
+        await page.goto('/admin/settings');
+        const section = page.getByRole('region', { name: 'Export einspielen' });
+        await section.getByLabel('Export-Datei (.zip)').setInputFiles({ name: 'export.zip', mimeType: 'application/zip', buffer: exported });
+        await section.getByRole('button', { name: 'Export einspielen' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Ersetzen' }).click();
+
+        await expect(page.getByText(/^Eingespielt: \d+ Seiten und Beiträge/)).toBeVisible({ timeout: 30_000 });
+        expect(await violations(page)).toEqual([]);
+        expect((await request.get(`/api/admin/pages/${page1.id}`)).status()).toBe(200);
+        expect((await request.get(`/api/admin/pages/${later.id}`)).status()).toBe(404);
+        expect((await request.get(`/${slug}/`)).status()).toBe(200);
+    } finally {
+        await websiteBack(request, kept);
+    }
+});
+
+/* A broken file changes nothing and says so. */
+test('aFileThatIsNoExportIsRefusedAndNothingChanges', async ({ page, request }) => {
+    const slug = uniqueSlug('bleibt');
+    const kept = await createPage(slug, 'Bleibt');
+    try {
+        await page.goto('/admin/settings');
+        const section = page.getByRole('region', { name: 'Export einspielen' });
+        await section.getByLabel('Export-Datei (.zip)').setInputFiles({ name: 'kaputt.zip', mimeType: 'application/zip', buffer: Buffer.from('kein zip') });
+        await section.getByRole('button', { name: 'Export einspielen' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Ersetzen' }).click();
+        await expect(section.getByText('Diese Datei ist kein Export von CaYu')).toBeVisible();
+        expect((await request.get(`/api/admin/pages/${kept.id}`)).status()).toBe(200);
+    } finally {
+        await deletePage(kept.id);
+    }
+});
+
+/* A new version put online: its pages outside, the old ones gone — the website of the Docker brought back afterwards. */
+test('aNewVersionIsPutOnlineAndReplacesTheWebsiteOutside', async ({ page, request }) => {
+    const oldSlug = uniqueSlug('fassung-vorher');
+    const old = await createPage(oldSlug, 'Vorher');
+    await publishPage(old.id);
+    // with the old page: it must be back outside afterwards
+    const kept = await keptWebsite(request);
+    try {
+        expect((await request.post('/api/admin/site-version')).status()).toBe(200);
+        const newSlug = uniqueSlug('fassung-neu');
+        await createPage(newSlug, 'Neu');
+        // not outside before it goes online
+        expect((await request.get(`/${newSlug}/`)).status()).toBe(404);
+
+        await page.goto('/admin/pages');
+        const banner = page.getByRole('region', { name: 'Neue Fassung' });
+        await banner.getByRole('button', { name: 'Diese Fassung online stellen' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Diese Fassung online stellen' }).click();
+
+        await expect(banner).toHaveCount(0, { timeout: 30_000 });
+        expect((await (await request.get('/api/admin/site-version')).json()).started).toBe(false);
+        expect((await request.get(`/${newSlug}/`)).status()).toBe(200);
+        expect((await request.get(`/${oldSlug}/`)).status()).toBe(404);
+    } finally {
+        await websiteBack(request, kept);
+        expect((await request.get(`/${oldSlug}/`)).status()).toBe(200);
+        await deletePage(old.id);
+    }
+});

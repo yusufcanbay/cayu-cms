@@ -96,9 +96,22 @@ public class MediaService {
         return prepared;
     }
 
+    /**
+     * A medium of an export (an import) under its id there — pages name it by that id. Checked and prepared like an upload (metadata gone, a real
+     * picture, video or PDF, or refused).
+     */
+    public Uni<MediaDto> imported(final UUID id, final Path file, final String fileName, final Map<String, String> altTexts) {
+        return this.store(id, () -> MediaProcessor.prepare(file), fileName, altTexts);
+    }
+
     private Uni<MediaDto> store(final Supplier<MediaProcessor.Prepared> preparation, final String fileName,
                                 final Map<String, String> altTexts) {
         final UUID id = UuidCreator.getTimeOrderedEpoch();
+        return this.store(id, preparation, fileName, altTexts);
+    }
+
+    private Uni<MediaDto> store(final UUID id, final Supplier<MediaProcessor.Prepared> preparation, final String fileName,
+                                final Map<String, String> altTexts) {
         return Workers.blocking(() -> this.written(id, preparation))
                 .flatMap(prepared -> this.saved(id, fileName, prepared, altTexts))
                 .onFailure().call(_ -> Uni.createFrom().item(() -> {

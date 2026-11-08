@@ -1,5 +1,6 @@
 package de.cayu.cms.core.audit.entity;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -13,11 +14,15 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.ai.control.AiSettingsService;
+import de.cayu.cms.core.common.AdminLanguages;
 import de.cayu.cms.core.country.control.CountryService;
+import de.cayu.cms.core.export.control.ImportService;
 import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+import de.cayu.cms.core.version.control.ParkedSite;
+import de.cayu.cms.core.version.control.SiteVersions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,16 +36,18 @@ class AuditEntityTest {
     private static final Path MAIN_CODE = Path.of("src/main/java");
     /** The classes that log changes of settings, with the settings they log. */
     private static final Map<String, List<String>> LOGGED_SETTINGS = Map.of(
-            "SiteSettingsService", List.of(SiteSettingsService.SITE, SiteSettingsService.DESIGN, SiteSettingsService.HOME_PAGE),
-            "SiteLaunch", List.of(SiteLaunch.KEY),
-            "MailSettingsService", List.of(MailSettingsService.KEY),
-            "AiSettingsService", List.of(AiSettingsService.KEY),
-            "CountryService", List.of(CountryService.KEY));
+            SiteSettingsService.class.getSimpleName(), List.of(SiteSettingsService.SITE, SiteSettingsService.DESIGN, SiteSettingsService.HOME_PAGE),
+            SiteLaunch.class.getSimpleName(), List.of(SiteLaunch.KEY),
+            MailSettingsService.class.getSimpleName(), List.of(MailSettingsService.KEY),
+            AiSettingsService.class.getSimpleName(), List.of(AiSettingsService.KEY),
+            CountryService.class.getSimpleName(), List.of(CountryService.KEY),
+            ImportService.class.getSimpleName(), List.of(ImportService.LOGGED),
+            SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY));
 
     @Test
     void everyKindIsNamedInTheAdmin() throws IOException {
         final List<String> kinds = Arrays.stream(AuditEntity.values()).map(AuditEntity::key).toList();
-        for (final String language : List.of("de", "en")) {
+        for (final String language : AdminLanguages.listed(new ObjectMapper())) {
             assertThat(this.keysOf(language, "types:")).as("audit.types in %s.js", language).containsExactlyInAnyOrderElementsOf(kinds);
         }
     }
@@ -50,7 +57,7 @@ class AuditEntityTest {
         final List<String> named = new ArrayList<>();
         LOGGED_SETTINGS.values().forEach(named::addAll);
         Arrays.stream(Menu.values()).map(Menu::name).forEach(named::add);
-        for (final String language : List.of("de", "en")) {
+        for (final String language : AdminLanguages.listed(new ObjectMapper())) {
             assertThat(this.keysOf(language, "names:")).as("audit.names in %s.js", language).containsAll(named);
         }
     }

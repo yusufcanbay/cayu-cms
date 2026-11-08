@@ -6,6 +6,7 @@ import { icon } from '../../../shared/icons.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import './WordPressImportDialog.js';
+import './SiteVersion.js';
 import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateDownloadUrl, uploadSiteTemplate, siteTemplateName, updateSiteTemplate } from '../control/PageControl.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
@@ -202,7 +203,7 @@ class SiteTemplatesPage extends BaseElement {
     }
 
     view() {
-        const { loading, templates, message, error, importing } = this.state;
+        const { loading, templates, empty, message, error, importing } = this.state;
         return html`
             <div class="pf-page">
                 ${pageHeader(get('siteTemplates.collection.title'), get('siteTemplates.collection.subtitle'))}
@@ -211,6 +212,7 @@ class SiteTemplatesPage extends BaseElement {
                 </div>
                 ${errorBanner(error)}
                 ${loading ? spinner() : html`
+                    ${empty ? '' : html`<cayu-site-version-start></cayu-site-version-start>`}
                     ${this._saveForm()}
                     <section class="pf-card pf-section" aria-labelledby="cayu-stp-list">
                         <h2 class="pf-section__title" id="cayu-stp-list">${get('siteTemplates.collection.listTitle')}</h2>

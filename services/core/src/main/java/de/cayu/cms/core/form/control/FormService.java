@@ -2,6 +2,8 @@ package de.cayu.cms.core.form.control;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -22,6 +24,7 @@ import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.version.control.ParkedSite;
 
 /**
  * Forms for the admin. A form used on a page cannot be deleted.
@@ -48,11 +51,16 @@ public class FormService {
     @Inject
     AuditService auditService;
 
+    @Inject
+    ParkedSite parkedSite;
+
+    /** The forms of the website — while a new version is worked on, of that one: those of the website online are kept apart (ParkedSite). */
     @WithTransaction
     public Uni<List<FormDto>> findAll() {
         final Uni<List<FormTarget>> targets = this.formTargetRepository.listOldestFirst();
-        return targets.flatMap(all -> this.formRepository.listByName()
-                .map(forms -> forms.stream().map(form -> this.toDto(form, all)).toList()));
+        final Uni<Optional<ParkedSite.Parked>> parked = this.parkedSite.find();
+        return parked.flatMap(found -> targets.flatMap(all -> this.formRepository.listByNameBut(found.map(ParkedSite.Parked::forms).orElse(Set.of()))
+                .map(forms -> forms.stream().map(form -> this.toDto(form, all)).toList())));
     }
 
     @WithTransaction

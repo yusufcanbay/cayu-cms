@@ -20,6 +20,7 @@ public final class ExportJson {
     public static final String FORMS = "forms";
     public static final String PAGE_TEMPLATES = "pageTemplates";
     public static final String MEDIA = "media";
+    public static final String REVISIONS = "revisions";
 
     /** Of pages, forms, templates and media alike. */
     public static final String ID = "id";
@@ -47,11 +48,18 @@ public final class ExportJson {
     public static final String PARENT_ID = "parentId";
     public static final String ICON = "icon";
     public static final String LABELS = "labels";
+    public static final String BUTTON = "button";
 
     /** A form — where its answers go, its fields and steps. */
     public static final String RECIPIENT_EMAIL = "recipientEmail";
     public static final String WEBHOOK_URL = "webhookUrl";
     public static final String DEFINITION = "definition";
+    public static final String TARGETS = "targets";
+
+    /** An earlier version of a page: why it was taken and when (its texts as TRANSLATIONS and CONTENT). */
+    public static final String REASON = "reason";
+    public static final String CREATED_AT = "createdAt";
+    public static final String MODIFIED_AT = "modifiedAt";
 
     /** A medium: where it lies in the ZIP and what it is. */
     public static final String FILE = "file";

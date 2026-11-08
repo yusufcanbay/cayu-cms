@@ -1,5 +1,7 @@
 package de.cayu.cms.core.form.boundary;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.annotation.security.PermitAll;
@@ -23,6 +25,7 @@ import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
+import de.cayu.cms.core.version.control.ParkedSite;
 
 /**
  * The only public dynamic endpoint of the website. Plain HTML form post (works without JavaScript); answers with a
@@ -41,19 +44,22 @@ public class PublicFormResource {
     @Inject
     SiteSettingsService siteSettingsService;
 
+    @Inject
+    ParkedSite parkedSite;
+
     @POST
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     public Uni<Response> submit(@PathParam("id") final UUID id, final MultivaluedMap<String, String> params,
                                 @HeaderParam("Origin") final String origin, @HeaderParam("Referer") final String referer,
                                 @HeaderParam("Content-Length") final Long length, final HttpServerRequest request) {
-        final Uni<SiteSetting> setting = this.siteSettingsService.find(SiteSettingsService.SITE);
+        final Uni<JsonNode> setting = this.siteOf(id);
         return setting
                 .flatMap(site -> {
                     final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
                     final String name;
-                    if (site != null && site.getValue().hasNonNull(SiteJson.NAME)) {
-                        name = site.getValue().get(SiteJson.NAME).asText();
+                    if (site != null && site.hasNonNull(SiteJson.NAME)) {
+                        name = site.get(SiteJson.NAME).asText();
                     } else {
                         name = "";
                     }
@@ -75,7 +81,22 @@ public class PublicFormResource {
                 });
     }
 
-    private Response redirect(final UUID id, final String view, final SiteLanguages languages, final Outcome outcome) {
+    /**
+     * Name and languages of the website the form is on: while a new version is worked on, a form of the website online answers with the settings that
+     * website had (ParkedSite) — outside, it is still the one people see.
+     */
+    private Uni<JsonNode> siteOf(final UUID formId) {
+        final Uni<Optional<ParkedSite.Parked>> parked = this.parkedSite.find();
+        return parked.flatMap(found -> {
+            if (found.isPresent() && found.get().forms().contains(formId)) {
+                return Uni.createFrom().item(found.get().site());
+            }
+            final Uni<SiteSetting> site = this.siteSettingsService.find(SiteSettingsService.SITE);
+            return site.map(setting -> setting == null ? null : setting.getValue());
+        });
+    }
+
+        private Response redirect(final UUID id, final String view, final SiteLanguages languages, final Outcome outcome) {
         final SitePaths paths = SitePaths.of(languages.defaultLanguage());
         // mailed instead of sent to the webhook: arrived all the same
         final boolean thanks = outcome == Outcome.SENT || outcome == Outcome.SENT_BY_MAIL || outcome == Outcome.SPAM;

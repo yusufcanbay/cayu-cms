@@ -8,6 +8,7 @@ import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '.
 import './MailSettings.js';
 import './CountrySettings.js';
 import './ServerHealth.js';
+import './SiteImport.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
@@ -15,7 +16,7 @@ import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
  * Website settings: name, languages (default, further ones, easy language) and home page — and, apart from them, the
- * mail server of the forms and the export.
+ * mail server of the forms, the export and the import.
  */
 class SettingsPage extends BaseElement {
     constructor() {
@@ -57,7 +58,7 @@ class SettingsPage extends BaseElement {
     /** The whole website as a ZIP — protected like other dangerous actions: passkey once more, then the download. */
     async _export() {
         if (await ensureConfirmed()) {
-            location.assign('/api/admin/export');
+            location.assign(this.state.exportRevisions ? '/api/admin/export?revisions=true' : '/api/admin/export');
         }
     }
 
@@ -158,12 +159,20 @@ class SettingsPage extends BaseElement {
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">
                     <h2 class="pf-section__title" id="cayu-settings-export">${get('settings.export.title')}</h2>
                     <p class="pf-hint" id="cayu-settings-export-hint">${get('settings.export.hint')}</p>
+                    <label class="pf-checkbox">
+                        <input class="pf-checkbox__input" type="checkbox" .checked="${this.state.exportRevisions === true}"
+                            aria-describedby="cayu-settings-export-revisions-hint" @change="${(event) => this._set({ exportRevisions: event.target.checked })}">
+                        <span class="pf-checkbox__box" aria-hidden="true"></span>
+                        <span class="pf-checkbox__label">${get('settings.export.revisions')}</span>
+                    </label>
+                    <span class="pf-hint" id="cayu-settings-export-revisions-hint">${get('settings.export.revisionsHint')}</span>
                     <div class="pf-section__actions">
                         <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._export()}" aria-describedby="cayu-settings-export-hint">
                             ${icon('download')} ${get('settings.export.button')}
                         </button>
                     </div>
                 </section>
+                <cayu-site-import></cayu-site-import>
             </div>
         `;
     }

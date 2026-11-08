@@ -1,0 +1,276 @@
+package de.cayu.cms.core.export;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.TestImages;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+
+@QuarkusTest
+class ImportTest {
+
+    private static final String IMPORT = "/api/admin/import/cayu";
+    private static final String CONTENT = "content.json";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** The website of the other tests — an import replaces it, so it is brought back afterwards. */
+    private byte[] before;
+
+    @BeforeEach
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void keepTheWebsite() {
+        TestSettings.siteWithLanguages();
+        this.before = this.exported("?revisions=true");
+    }
+
+    @AfterEach
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void bringTheWebsiteBack() {
+        this.imported(this.before).statusCode(200);
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void anExportComesBackAsItWasUnderItsIds() throws IOException {
+        final String mediaId = given().multiPart("file", "import-bild.png", TestImages.png(TestImages.redBlue(40, 20)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        given().contentType(ContentType.JSON).body(Map.of("fileName", "import-bild", "altTexts", Map.of("de", "Rot und Blau", "en", "Red and blue")))
+                .when().put("/api/admin/media/" + mediaId).then().statusCode(200);
+        final String formId = given().contentType(ContentType.JSON)
+                .body(Map.of("name", "Import-Formular", "recipientEmail", "praxis@example.org", "definition", Map.of("fields", List.of(
+                        Map.of("id", "name", "type", "text", "label", Map.of("de", "Ihr Name", "en", "Your name"), "required", true)))))
+                .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
+        given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Süd", "recipientEmail", "sued@example.org"))
+                .when().post("/api/admin/forms/" + formId + "/targets").then().statusCode(201);
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "import-seite", "title", "Import-Seite"),
+                                "en", Map.of("slug", "import-page", "title", "Import page")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "image", "id", "i1", "data", Map.of("image", mediaId)),
+                                Map.of("type", "form", "id", "f1", "data", Map.of("form", formId))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(List.of(Map.of("labels", Map.of("de", "Import-Seite"), "pageId", pageId),
+                        Map.of("labels", Map.of("de", "Anrufen"), "url", "tel:+4930123456", "button", true)))
+                .when().put("/api/admin/menus/MAIN").then().statusCode(200);
+        final byte[] export = this.exported("?revisions=true");
+
+        // afterwards: the page changed, another one added — the import brings back the state of the export
+        final String later = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "spaeter", "title", "Später"))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+
+        this.imported(export).statusCode(200).body("pages", is(this.count(export, "pages"))).body("media", is(0));
+
+        given().when().get("/api/admin/pages/" + later).then().statusCode(404);
+        given().when().get("/api/admin/pages/" + pageId).then().statusCode(200)
+                .body("status", is("PUBLISHED"))
+                .body("translations.en.title", is("Import page"))
+                .body("content.blocks.data.form", hasItem(formId));
+        given().when().get("/api/admin/pages/" + pageId + "/revisions").then().statusCode(200).body("size()", is(2));
+        given().when().get("/api/admin/forms/" + formId).then().statusCode(200).body("targets[0].name", is("Praxis Süd"));
+        given().when().get("/api/admin/menus/MAIN").then().statusCode(200).body("[0].pageId", is(pageId)).body("[1].button", is(true));
+        given().when().get("/api/admin/media/" + mediaId).then().statusCode(200);
+        // the website as it was before is kept on the server
+        assertThat(this.backups()).isNotEmpty();
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void mediaOfAnotherWebsiteAreMadeAnewUnderTheirIds() throws IOException {
+        final String mediaId = given().multiPart("file", "fremd.png", TestImages.png(TestImages.redBlue(30, 30)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+        given().when().delete("/api/admin/media/" + mediaId).then().statusCode(204);
+
+        this.imported(export).statusCode(200).body("media", is(1));
+
+        given().when().get("/api/admin/media/" + mediaId).then().statusCode(200).body("fileName", is("fremd.jpg"));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void settingsTemplatesAndSubEntriesComeAlongWhatIsGoneIsLeftOut() throws IOException {
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "oben", "title", "Oben"))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final String gone = "01a1b780-0000-7000-8000-000000000000";
+        final byte[] export = this.changed(this.exported(""), content -> {
+            final ObjectNode settings = content.with("settings");
+            settings.putObject("homePage").put("pageId", gone);
+            settings.putObject("signLanguage").put("pageId", pageId);
+            settings.putObject("launch").putArray("legal").add(pageId).add(gone);
+            settings.putObject("siteTemplate").put("key", "meine-vorlage");
+            settings.putObject("design").put("theme", "sanft").put("color", "kein-farbton");
+            final ObjectNode post = content.withArray("pages").addObject().put("id", "01a1b780-0000-7000-8000-000000000007").put("type", "POST")
+                    .put("status", "DRAFT").put("postDate", "2025-05-01");
+            post.putObject("translations").putObject("de").put("slug", "alter-beitrag").put("title", "Alter Beitrag");
+            post.putObject("content").putArray("blocks");
+            final ObjectNode words = settings.putObject("accessibilityWords");
+            words.putObject("de").set("vagueLinks", MAPPER.createObjectNode().<ObjectNode>set("add", MAPPER.createArrayNode().add("klicken"))
+                    .set("ignore", MAPPER.createArrayNode()));
+            words.with("de").set("emptyAlts", MAPPER.createObjectNode().<ObjectNode>set("add", MAPPER.createArrayNode()).set("ignore", MAPPER.createArrayNode()));
+            words.putObject("fr");
+            final ObjectNode statement = settings.putObject("accessibilityStatement").put("organisation", "Praxis").put("status", "PARTIAL")
+                    .put("pageId", gone).put("formId", gone);
+            statement.putArray("made");
+            content.withArray("pageTemplates").addObject().put("id", "01a1b780-0000-7000-8000-000000000001").put("name", "Leere Vorlage")
+                    .putObject("content").putArray("blocks");
+            final ObjectNode main = content.withArray("menuItems").addObject().put("id", "01a1b780-0000-7000-8000-000000000002").put("menu", "MAIN")
+                    .put("position", 0).put("pageId", pageId);
+            main.putObject("labels").put("de", "Oben");
+            final ObjectNode sub = content.withArray("menuItems").addObject().put("id", "01a1b780-0000-7000-8000-000000000003").put("menu", "MAIN")
+                    .put("position", 0).put("url", "https://example.org").put("parentId", "01a1b780-0000-7000-8000-000000000002");
+            sub.putObject("labels").put("de", "Unten");
+            // webhooks come without their secret: their answers go by mail until they are set up again
+            final ObjectNode form = content.withArray("forms").addObject().put("id", "01a1b780-0000-7000-8000-000000000005").put("name", "Mit Webhook")
+                    .put("recipientEmail", "praxis@example.org").put("webhookUrl", "https://example.org/hook");
+            form.putObject("definition").putArray("fields").addObject().put("id", "name").put("type", "text").putObject("label").put("de", "Name");
+            form.putArray("targets").addObject().put("id", "01a1b780-0000-7000-8000-000000000006").put("name", "Nord").put("recipientEmail", "nord@example.org")
+                    .put("webhookUrl", "https://example.org/nord");
+            // an earlier version the editor would not take: left out, the page comes all the same
+            final ObjectNode revision = content.withArray("revisions").addObject().put("id", "01a1b780-0000-7000-8000-000000000004").put("pageId", pageId)
+                    .put("reason", "SAVED").put("createdAt", "2026-01-01T10:00:00Z").put("modifiedAt", "2026-01-01T10:00:00Z");
+            revision.putObject("translations").putObject("de").put("slug", "oben").put("title", "Alt");
+            revision.putObject("content").put("unknown", true).putArray("blocks");
+        });
+
+        this.imported(export).statusCode(200).body("webhooks", is(2));
+
+        given().when().get("/api/admin/forms/01a1b780-0000-7000-8000-000000000005").then().statusCode(200).body("targets[0].name", is("Nord"));
+        given().when().get("/api/admin/settings/home-page").then().statusCode(200).body("pageId", is((Object) null));
+        // a broken value of the design falls back to its default, the rest stays
+        given().when().get("/api/admin/settings/design").then().statusCode(200).body("theme", is("sanft"));
+        given().when().get("/api/admin/pages/01a1b780-0000-7000-8000-000000000007").then().statusCode(200).body("postDate", is("2025-05-01"));
+        given().when().get("/api/admin/page-templates").then().statusCode(200).body("name", hasItem("Leere Vorlage"));
+        given().when().get("/api/admin/menus/MAIN").then().statusCode(200).body("[1].level", is(1)).body("[1].url", is("https://example.org"));
+        given().when().get("/api/admin/pages/" + pageId + "/revisions").then().statusCode(200).body("size()", is(0));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void somethingWrongChangesNothing() throws IOException {
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "bleibt", "title", "Bleibt"))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+
+        this.imported("kein zip".getBytes()).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.changed(export, content -> content.put("version", 99))).statusCode(400).body("code", is("import.newerExport"));
+        this.imported(this.changed(export, content -> content.put("format", "etwas-anderes"))).statusCode(400).body("code", is("import.badExport"));
+        // a block of a known component with data it does not have, a block with an id far too long: refused like in the editor
+        this.imported(this.changed(export, content -> ((ObjectNode) content.withArray("pages").get(0)).putObject("content").putArray("blocks")
+                .addObject().put("type", "text").put("id", "x").putObject("data").put("skript", "<script>"))).statusCode(400);
+        this.imported(this.changed(export, content -> ((ObjectNode) content.withArray("pages").get(0)).putObject("content").putArray("blocks")
+                .addObject().put("type", "text").put("id", "x".repeat(60)))).statusCode(400);
+        this.imported(this.withEntry(export, "../../ausserhalb.sh", "#!/bin/sh")).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.withEntry(export, "media/keine-id/bild.jpg", "x")).statusCode(400).body("code", is("import.badExport"));
+        final String id = "01a1b780-0000-7000-8000-000000000009";
+        this.imported(this.withEntry(export, "media/" + id, "x")).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.withEntry(export, "media/" + id + "/a\\b.jpg", "x")).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.zip(Map.of("LIESMICH.txt", "nur das".getBytes()))).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.withEntry(export, CONTENT, "kein json")).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.changed(export, content -> content.put("version", 2))).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.changed(export, content -> content.put("contentVersion", 99))).statusCode(400).body("code", is("import.newerExport"));
+        this.imported(this.changed(export, content -> ((ObjectNode) content.withArray("pages").get(0)).put("status", "GEHEIM"))).statusCode(400)
+                .body("code", is("import.badExport"));
+
+        given().when().get("/api/admin/pages/" + pageId).then().statusCode(200).body("translations.de.title", is("Bleibt"));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void withoutAFileNothingHappens() {
+        given().contentType(ContentType.MULTIPART).multiPart("other", "x").when().post(IMPORT).then().statusCode(400).body("code", is("import.badExport"));
+    }
+
+    private interface Change {
+        void apply(ObjectNode content);
+    }
+
+    private byte[] exported(final String query) {
+        return given().when().get("/api/admin/export" + query).then().statusCode(200).extract().asByteArray();
+    }
+
+    private ValidatableResponse imported(final byte[] zip) {
+        return given().multiPart("file", "export.zip", zip, "application/zip").when().post(IMPORT).then().log().ifValidationFails();
+    }
+
+    private int count(final byte[] zip, final String part) {
+        try {
+            return MAPPER.readTree(this.entries(zip).get(CONTENT)).path(part).size();
+        } catch (final IOException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private byte[] changed(final byte[] zip, final Change change) throws IOException {
+        final Map<String, byte[]> entries = this.entries(zip);
+        final ObjectNode content = (ObjectNode) MAPPER.readTree(entries.get(CONTENT));
+        change.apply(content);
+        entries.put(CONTENT, MAPPER.writeValueAsBytes(content));
+        return this.zip(entries);
+    }
+
+    private byte[] withEntry(final byte[] zip, final String name, final String text) throws IOException {
+        final Map<String, byte[]> entries = this.entries(zip);
+        entries.put(name, text.getBytes());
+        return this.zip(entries);
+    }
+
+    private Map<String, byte[]> entries(final byte[] zip) {
+        final Map<String, byte[]> entries = new HashMap<>();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                entries.put(entry.getName(), in.readAllBytes());
+            }
+        } catch (final IOException exception) {
+            throw new IllegalStateException(exception);
+        }
+        return entries;
+    }
+
+    private byte[] zip(final Map<String, byte[]> entries) throws IOException {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream out = new ZipOutputStream(bytes)) {
+            for (final Map.Entry<String, byte[]> entry : entries.entrySet()) {
+                out.putNextEntry(new ZipEntry(entry.getKey()));
+                out.write(entry.getValue());
+                out.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    private List<Path> backups() {
+        try (Stream<Path> files = Files.list(Path.of("build/test-media/site-backups"))) {
+            return files.toList();
+        } catch (final IOException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+}

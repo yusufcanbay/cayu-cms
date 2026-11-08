@@ -67,6 +67,16 @@ public class PageRevision extends UuidEntity {
         return revision;
     }
 
+    /** An earlier version from an export (an import): without its author — people are not part of an export. */
+    public static PageRevision imported(final Page page, final RevisionReason reason, final JsonNode translations, final JsonNode content) {
+        final PageRevision revision = new PageRevision();
+        revision.page = page;
+        revision.reason = reason;
+        revision.translations = translations;
+        revision.content = content;
+        return revision;
+    }
+
     /** True if a save of this person still belongs to this revision: a SAVED one, started less than session ago. */
     public boolean takesSaveOf(final UUID user, final Instant now, final Duration session) {
         return this.reason == RevisionReason.SAVED && Objects.equals(this.userId, user)

@@ -21,7 +21,7 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
 @ApplicationScoped
 public class CurrentTemplate {
 
-    static final String KEY = "siteTemplate";
+    public static final String KEY = "siteTemplate";
 
     @Inject
     SiteSettingRepository siteSettingRepository;

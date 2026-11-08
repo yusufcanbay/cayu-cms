@@ -11,6 +11,7 @@ import { loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
 import { setMe } from './shared/session.js';
 import { setConfirmHandler } from './shared/services/Action.js';
 import { confirmPasskey } from './domains/auth/boundary/ConfirmPasskeyDialog.js';
+import './domains/pages/boundary/SiteVersion.js';
 
 /**
  * Starts the admin: invitation links work without sign-in; otherwise the person must be signed in (passkey) —
@@ -43,6 +44,7 @@ class AdminRoot extends HTMLElement {
                             <cayu-user-menu></cayu-user-menu>
                         </div>
                     </header>
+                    <cayu-site-version-banner></cayu-site-version-banner>
                     <main id="outlet"></main>
                 </div>
                 <cayu-update-notice></cayu-update-notice>

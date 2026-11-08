@@ -2283,6 +2283,23 @@ cayu-sidebar {
     box-shadow: var(--md-sys-elevation-level3);
 }
 
+/* a new version of the website is worked on: on every page, under the top bar */
+.cayu-site-version {
+    margin: var(--pf-space-4) var(--pf-space-4) 0;
+}
+
+.cayu-site-version__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+}
+
+/* on the colour of the banner the primary colour lacks contrast: the banner's text colour, as its outline */
+.cayu-site-version .pf-btn--outlined {
+    --_content: var(--md-sys-color-on-secondary-container);
+    --_outline: var(--md-sys-color-on-secondary-container);
+}
+
 /* ── Settings ─────────────────────────────────────────────────────────────── */
 
 /* the settings of the website as one form, the mail server and the export below on their own */

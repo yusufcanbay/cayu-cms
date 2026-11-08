@@ -278,7 +278,11 @@ public class SiteSettingsService {
     }
 
     public SiteLanguages toLanguages(final SiteSetting site) {
-        final JsonNode value = site != null ? site.getValue() : null;
+        return this.toLanguages(site != null ? site.getValue() : null);
+    }
+
+    /** The languages of a setting {@code site} as stored — or as an export brings it (null: German only). */
+    public SiteLanguages toLanguages(final JsonNode value) {
         final String defaultLanguage = this.language(value != null ? value.get(SiteJson.DEFAULT_LANGUAGE) : null, FALLBACK_LANGUAGE);
         final Set<String> languages = new LinkedHashSet<>();
         languages.add(defaultLanguage);

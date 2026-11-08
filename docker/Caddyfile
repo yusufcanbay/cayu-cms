@@ -42,7 +42,7 @@
 	}
 
 	handle /api/admin/* {
-		# large bodies only for media uploads (videos up to 100 MB), the WordPress import and website templates, everything else is small JSON
+		# large bodies only for media uploads (videos up to 100 MB), the WordPress import, website templates and exports, everything else is small JSON
 		@upload path /api/admin/media
 		request_body @upload {
 			max_size 101MB
@@ -57,7 +57,12 @@
 		request_body @templateImport {
 			max_size 101MB
 		}
-		@small not path /api/admin/media /api/admin/import/wordpress /api/admin/site-templates/import
+		# an export of CaYu brought back (content.json and the originals of all media, videos too)
+		@siteImport path /api/admin/import/cayu
+		request_body @siteImport {
+			max_size 1GB
+		}
+		@small not path /api/admin/media /api/admin/import/wordpress /api/admin/site-templates/import /api/admin/import/cayu
 		request_body @small {
 			max_size 4MB
 		}

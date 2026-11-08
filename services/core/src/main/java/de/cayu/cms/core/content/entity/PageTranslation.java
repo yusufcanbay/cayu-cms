@@ -49,6 +49,12 @@ public class PageTranslation {
         this.publishedDescription = this.description;
     }
 
+    /** What is online, as an export says (an import): may differ from the draft. */
+    public void restorePublished(final String title, final String description) {
+        this.publishedTitle = title;
+        this.publishedDescription = description;
+    }
+
     public void unpublish() {
         this.publishedTitle = null;
         this.publishedDescription = null;

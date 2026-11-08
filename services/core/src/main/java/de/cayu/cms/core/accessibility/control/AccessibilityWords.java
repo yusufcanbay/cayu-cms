@@ -43,7 +43,7 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
 @ApplicationScoped
 public class AccessibilityWords {
 
-    static final String KEY = "accessibilityWords";
+    public static final String KEY = "accessibilityWords";
     private static final String DIRECTORY = "/accessibility-words/";
     /** Words of every language ("img"). */
     private static final String ALL = "all";

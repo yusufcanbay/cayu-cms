@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -11,6 +12,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Workers;
+import de.cayu.cms.core.version.control.ParkedSite;
 
 /**
  * Rebuilds the whole public website from the published state. Small sites → a full rebuild is fast and
@@ -37,7 +39,22 @@ public class SiteGenerator {
     @Inject
     SiteBuilds siteBuilds;
 
+    @Inject
+    ParkedSite parkedSite;
+
+    /** Writes the website outside — not while a new version is worked on: until it goes online, the people see the one online (ParkedSite). */
     public Uni<Void> generate() {
+        final Uni<Optional<ParkedSite.Parked>> parked = this.parkedSite.find();
+        return parked.flatMap(found -> {
+            if (found.isPresent()) {
+                Log.debugf("website not written: a new version is worked on");
+                return Uni.createFrom().voidItem();
+            }
+            return this.written();
+        });
+    }
+
+    private Uni<Void> written() {
         // each run gets a number, so an older run never overwrites a newer website
         final long run = this.sequence.incrementAndGet();
         final Uni<SiteModel> loaded = this.siteModelLoader.load(run);

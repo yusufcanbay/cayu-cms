@@ -12,6 +12,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.cayu.cms.core.common.AdminLanguages;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -24,7 +26,7 @@ class AccessibilityRuleTest {
 
     @Test
     void everyRuleIsExplainedInTheAdmin() throws IOException {
-        for (final String language : List.of("de", "en")) {
+        for (final String language : AdminLanguages.listed(new ObjectMapper())) {
             final String texts = Files.readString(ADMIN_TEXTS.resolve(language + ".js"));
             // the lines of "rules: { … }": "altMeaningless:       { title: '…', why: '…', better: '…' },"
             final List<String> explained = texts.substring(texts.indexOf("rules: {")).lines().skip(1)

@@ -31,9 +31,14 @@ public class AdminLanguages {
 
     @PostConstruct
     void load() {
-        final Lists lists = Resources.readJson(this.objectMapper, LISTS, new TypeReference<>() {
+        this.languages = listed(this.objectMapper);
+    }
+
+    /** The admin's languages as lists.json has them, the default first — also for code without CDI (tests going through every language file). */
+    public static List<String> listed(final ObjectMapper objectMapper) {
+        final Lists lists = Resources.readJson(objectMapper, LISTS, new TypeReference<>() {
         });
-        this.languages = List.copyOf(lists.adminLanguages());
+        return List.copyOf(lists.adminLanguages());
     }
 
     /** The language a request asks for, if the admin has it — else its first one, the default. */

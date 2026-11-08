@@ -24,11 +24,16 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
+import de.cayu.cms.core.ai.control.AiSettingsService;
 import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.form.control.FormRepository;
+import de.cayu.cms.core.form.control.FormTargetRepository;
 import de.cayu.cms.core.form.entity.Form;
+import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.control.MediaStorage;
@@ -43,15 +48,16 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 /**
  * Everything the people of a website made, as one ZIP in an open format — so nobody is bound to CaYu:
  * {@code content.json} (pages with all language views, menus, forms, settings, own templates, media information),
- * {@code media/<id>/<file>} (the originals) and {@code LIESMICH.txt}. Not included: people, passkeys, the log and
- * earlier versions — no content, and access data does not belong in a file. A full backup of a server is
+ * {@code media/<id>/<file>} (the originals) and {@code LIESMICH.txt}. Earlier versions of the pages only when asked for: they can hold what was
+ * deleted on purpose (an old phone number, a person who left) — not for a file given to others. Not included: people, passkeys, the log, the
+ * mail server, the key of the AI check and the secrets of webhooks — access data does not belong in a file. A full backup of a server is
  * {@code scripts/docker.sh backup}.
  */
 @ApplicationScoped
 public class ExportService {
 
     /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
-    static final int FORMAT_VERSION = 3;
+    static final int FORMAT_VERSION = 4;
 
     private static final String README = """
             Export aus CaYu CMS
@@ -64,15 +70,19 @@ public class ExportService {
                              "de-x-easy" = Leichte Sprache) Adresse und Titel; content = Entwurf,
                              publishedContent = was online ist. Texte stehen in den Blöcken je Sprache:
                              {"de": "…", "en": "…"}; Bilder als Id eines Mediums.
+              revisions      nur wenn beim Herunterladen gewählt: frühere Versionen der Seiten (pageId, reason,
+                             translations, content), älteste zuerst
               menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse; parentId = der Eintrag,
-                             unter dem dieser steht (bis zu drei Ebenen)
-              forms          Formulare mit Feldern, Empfänger-Adresse und ggf. Webhook-Adresse
+                             unter dem dieser steht (bis zu drei Ebenen); button = als Knopf gezeigt
+              forms          Formulare mit Feldern, Empfänger-Adresse und ggf. Webhook-Adresse; targets = weitere
+                             Empfänger (Name, Adresse, ggf. Webhook-Adresse)
               pageTemplates  eigene Seitenvorlagen
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
 
             media/<id>/<datei> — die Originaldateien.
 
-            Nicht enthalten: Benutzer, Passkeys, Protokoll und frühere Versionen.
+            Nicht enthalten: Benutzer, Passkeys, Protokoll, Mail-Server, Schlüssel der KI-Prüfung und die
+            Geheimnisse der Webhooks.
             Eine vollständige Sicherung des Servers: scripts/docker.sh backup
             """;
 
@@ -95,28 +105,41 @@ public class ExportService {
     MediaRepository mediaRepository;
 
     @Inject
+    FormTargetRepository formTargetRepository;
+
+    @Inject
+    PageRevisionRepository pageRevisionRepository;
+
+    @Inject
     MediaStorage mediaStorage;
 
     @Inject
     ObjectMapper objectMapper;
 
-    record Data(List<Page> pages, List<MenuItem> menuItems, List<Form> forms, List<SiteSetting> settings,
-                        List<PageTemplate> templates, List<Media> media) {
+    record Data(List<Page> pages, List<MenuItem> menuItems, List<Form> forms, List<FormTarget> targets, List<SiteSetting> settings,
+                List<PageTemplate> templates, List<Media> media, List<PageRevision> revisions) {
     }
 
-    /** Writes the export into a temporary file (the caller sends and deletes it). */
-    public Uni<Path> export() {
-        return this.load()
+    /** Writes the export into a temporary file (the caller sends and deletes it); {@code revisions}: with the earlier versions of the pages. */
+    public Uni<Path> export(final boolean revisions) {
+        return this.load(revisions)
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(this::write);
     }
 
     /** Everything to export — in one session, closed before the file is written on a worker thread. */
     @WithSession
-    Uni<Data> load() {
+    Uni<Data> load(final boolean revisions) {
+        final Uni<List<PageRevision>> earlier;
+        if (revisions) {
+            earlier = this.pageRevisionRepository.listWithPages();
+        } else {
+            earlier = Uni.createFrom().item(List.of());
+        }
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.pageRepository.findAllSorted(null), this.menuItemRepository.listWithPages(), this.formRepository.listAll(),
-                        this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(), this.mediaRepository.listAll())
+                        this.formTargetRepository.listOldestFirst(), this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(),
+                        this.mediaRepository.listAll(), earlier)
                 .usingConcurrencyOf(1)
                 .with(Data::new);
     }
@@ -156,9 +179,9 @@ public class ExportService {
         root.put(ExportJson.CONTENT_VERSION, ContentSteps.VERSION);
         root.put(ExportJson.EXPORTED_AT, Instant.now().toString());
         final ObjectNode settings = root.putObject(ExportJson.SETTINGS);
-        // the mail server stays out: its access belongs to this installation, not to the content
+        // the mail server and the AI check stay out: their access belongs to this installation, not to the content
         data.settings().stream()
-                .filter(setting -> !MailSettingsService.KEY.equals(setting.getKey()))
+                .filter(setting -> !MailSettingsService.KEY.equals(setting.getKey()) && !AiSettingsService.KEY.equals(setting.getKey()))
                 .forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
         final ArrayNode pages = root.putArray(ExportJson.PAGES);
         for (final Page page : data.pages()) {
@@ -187,15 +210,38 @@ public class ExportService {
                 .put(ExportJson.URL, item.getUrl())
                 .put(ExportJson.PARENT_ID, item.getParentId() == null ? null : item.getParentId().toString())
                 .put(ExportJson.ICON, item.getIcon())
+                .put(ExportJson.BUTTON, item.isButton())
                 .set(ExportJson.LABELS, item.getLabels()));
         final ArrayNode forms = root.putArray(ExportJson.FORMS);
-        data.forms().forEach(form -> forms.addObject()
-                .put(ExportJson.ID, form.getId().toString())
-                .put(ExportJson.NAME, form.getName())
-                .put(ExportJson.RECIPIENT_EMAIL, form.getRecipientEmail())
-                // where the answers go — without the key of the signature, which belongs to this installation
-                .put(ExportJson.WEBHOOK_URL, form.getWebhookUrl())
-                .set(ExportJson.DEFINITION, form.getDefinition()));
+        for (final Form form : data.forms()) {
+            final ObjectNode node = forms.addObject()
+                    .put(ExportJson.ID, form.getId().toString())
+                    .put(ExportJson.NAME, form.getName())
+                    .put(ExportJson.RECIPIENT_EMAIL, form.getRecipientEmail())
+                    // where the answers go — without the key of the signature, which belongs to this installation
+                    .put(ExportJson.WEBHOOK_URL, form.getWebhookUrl());
+            node.set(ExportJson.DEFINITION, form.getDefinition());
+            final ArrayNode targets = node.putArray(ExportJson.TARGETS);
+            data.targets().stream()
+                    .filter(target -> target.getFormId().equals(form.getId()))
+                    .forEach(target -> targets.addObject()
+                            .put(ExportJson.ID, target.getId().toString())
+                            .put(ExportJson.NAME, target.getName())
+                            .put(ExportJson.RECIPIENT_EMAIL, target.getRecipientEmail())
+                            .put(ExportJson.WEBHOOK_URL, target.getWebhookUrl()));
+        }
+        if (!data.revisions().isEmpty()) {
+            final ArrayNode revisions = root.putArray(ExportJson.REVISIONS);
+            // without who made it: people are not part of the export
+            data.revisions().forEach(revision -> revisions.addObject()
+                    .put(ExportJson.ID, revision.getId().toString())
+                    .put(ExportJson.PAGE_ID, revision.getPage().getId().toString())
+                    .put(ExportJson.REASON, revision.getReason().name())
+                    .put(ExportJson.CREATED_AT, revision.getDateCreated().toString())
+                    .put(ExportJson.MODIFIED_AT, revision.getDateModified().toString())
+                    .<ObjectNode>set(ExportJson.TRANSLATIONS, revision.getTranslations())
+                    .set(ExportJson.CONTENT, revision.getContent()));
+        }
         final ArrayNode templates = root.putArray(ExportJson.PAGE_TEMPLATES);
         data.templates().forEach(template -> templates.addObject()
                 .put(ExportJson.ID, template.getId().toString())

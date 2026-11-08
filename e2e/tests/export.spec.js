@@ -4,6 +4,7 @@
  * confirm with their passkey first, see passkey.spec.js).
  */
 import { test, expect } from '@playwright/test';
+import { violations } from '../support/axe.js';
 
 test('allContentIsDownloadedAsZip', async ({ page, request }) => {
     await page.goto('/admin/settings');
@@ -17,4 +18,17 @@ test('allContentIsDownloadedAsZip', async ({ page, request }) => {
     expect(zip.subarray(0, 2).toString()).toBe('PK');
     expect(zip.includes('content.json')).toBe(true);
     expect(zip.includes('LIESMICH.txt')).toBe(true);
+});
+
+/*
+ * The way back in: an export brought in from the settings page. Only the form here — bringing one in replaces the website of the running Docker
+ * (and would leave its webhooks without their secret); ImportTest in core brings exports in and refuses broken ones.
+ */
+test('anExportCanBeBroughtInFromTheSettings', async ({ page }) => {
+    await page.goto('/admin/settings');
+    const section = page.getByRole('region', { name: 'Export einspielen' });
+    await expect(section.getByLabel('Export-Datei (.zip)')).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Export einspielen' })).toBeDisabled();
+    await expect(page.getByRole('checkbox', { name: 'Frühere Versionen der Seiten mitnehmen' })).not.toBeChecked();
+    expect(await violations(page)).toEqual([]);
 });

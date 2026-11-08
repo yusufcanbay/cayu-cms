@@ -86,3 +86,10 @@ export const siteTemplateText = (template, translate) => template.own ? template
 export const applySiteTemplate  = (key, basics) => post(`/api/admin/site-templates/${key}/apply`, basics).then(response => response.data);
 export const loadLaunch         = ()            => get('/api/admin/site-templates/launch').then(response => response.data);
 export const launchSite         = ()            => post('/api/admin/site-templates/launch').then(response => response.data);
+/** A new version of the website beside the one online: { started, since }. */
+export const loadSiteVersion  = ()     => get('/api/admin/site-version').then(response => response.data);
+export const startSiteVersion = ()     => post('/api/admin/site-version').then(response => response.data);
+/** The new version online; { published }. */
+export const putSiteVersionOnline = () => post('/api/admin/site-version/online').then(response => response.data);
+/** The new version kept as an own template { name }, the website online back. */
+export const putSiteVersionBack   = (name) => post('/api/admin/site-version/back', { name }).then(response => response.data);

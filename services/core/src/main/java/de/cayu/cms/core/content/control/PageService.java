@@ -391,8 +391,9 @@ public class PageService {
                         }));
     }
 
-    private void checkTranslationRules(final PageType type, final Map<String, TranslationDto> translations,
-                                       final SiteLanguages languages, final Set<String> existing) {
+    /** The rules of {@link #checkTranslations} without the database — also for the pages of an import, before anything is replaced. */
+    public void checkTranslationRules(final PageType type, final Map<String, TranslationDto> translations,
+                                      final SiteLanguages languages, final Set<String> existing) {
         for (final Map.Entry<String, TranslationDto> entry : translations.entrySet()) {
             final String language = entry.getKey();
             final String slug = entry.getValue().slug();

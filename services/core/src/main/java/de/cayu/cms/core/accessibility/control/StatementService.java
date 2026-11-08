@@ -68,13 +68,13 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
 @ApplicationScoped
 public class StatementService {
 
-    static final String KEY = "accessibilityStatement";
+    public static final String KEY = "accessibilityStatement";
     private static final String GERMAN = Languages.GERMAN;
     /** Saved with the answers (setting {@value #KEY}): when the statement was first made, its page and its form. */
     private static final String SAVED_CREATED = "created";
-    private static final String SAVED_FORM_ID = "formId";
+    public static final String FORM_ID = "formId";
     /** The blocks CaYu made last time — so an update knows what the people of the website changed (StatementMerge). */
-    private static final String SAVED_MADE = "made";
+    public static final String MADE = "made";
     /** Placeholders in the texts (accessibility-statement/de.json); an empty answer becomes the text "missing/<name>". */
     private static final String CREATED = "created";
     private static final String REVIEWED = "reviewed";
@@ -203,7 +203,7 @@ public class StatementService {
         final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
         final Content content = new Content(given, barriers, created, today, around.formId(), easy, easyPath, around.signPageId());
         final ObjectNode made = this.content(content);
-        final JsonNode madeBefore = stored == null ? null : stored.get(SAVED_MADE);
+        final JsonNode madeBefore = stored == null ? null : stored.get(MADE);
         final StatementMerge.Result merged = this.merged(page, made, madeBefore);
         final ObjectNode pageContent = this.objectMapper.createObjectNode();
         pageContent.putArray(BlockJson.BLOCKS).addAll(merged.blocks());
@@ -229,7 +229,7 @@ public class StatementService {
         }
         final LocalDate created = LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
         final UUID pageId = TextRules.uuidOrNull(stored.path(SiteJson.PAGE_ID).asText(null));
-        final UUID formId = TextRules.uuidOrNull(stored.path(SAVED_FORM_ID).asText(null));
+        final UUID formId = TextRules.uuidOrNull(stored.path(FORM_ID).asText(null));
         return new Saved(created, pageId, formId);
     }
 
@@ -502,9 +502,9 @@ public class StatementService {
         final StatementDto kept = new StatementDto(given.organisation().strip(), given.status(),
                 given.contactName(), given.phone(), given.email(), given.barriers(), created, reviewed, pageId);
         final ObjectNode value = this.objectMapper.valueToTree(kept);
-        value.set(SAVED_MADE, made);
+        value.set(MADE, made);
         if (formId != null) {
-            value.put(SAVED_FORM_ID, formId.toString());
+            value.put(FORM_ID, formId.toString());
         }
         return this.siteSettingRepository.upsert(KEY, value).replaceWithVoid();
     }
@@ -517,8 +517,8 @@ public class StatementService {
     private StatementDto toDto(final JsonNode stored) {
         try {
             final ObjectNode copy = stored.deepCopy();
-            copy.remove(SAVED_FORM_ID);
-            copy.remove(SAVED_MADE);
+            copy.remove(FORM_ID);
+            copy.remove(MADE);
             return this.objectMapper.treeToValue(copy, StatementDto.class);
         } catch (final JsonProcessingException exception) {
             Log.warnf("saved accessibility statement not readable: %s", exception.getMessage());

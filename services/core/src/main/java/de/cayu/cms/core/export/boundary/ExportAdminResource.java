@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
 
 import io.smallrye.mutiny.Uni;
@@ -33,13 +34,14 @@ public class ExportAdminResource {
     @Inject
     SiteClock siteClock;
 
+    /** {@code revisions}: with the earlier versions of the pages — for an own backup, not for a file given to others. */
     @GET
     @Confirmed
     @Produces("application/zip")
-    public Uni<Response> download() {
+    public Uni<Response> download(@QueryParam("revisions") final boolean revisions) {
         // the day of the website in the name of the file, as people there see it
         final String name = "cayu-export-" + this.siteClock.today() + ".zip";
-        return this.exportService.export().map(file -> {
+        return this.exportService.export(revisions).map(file -> {
             try {
                 // the temporary file goes away once it is sent
                 final InputStream in = Files.newInputStream(file, StandardOpenOption.DELETE_ON_CLOSE);
