@@ -105,7 +105,7 @@ Zum Vergleich, wie kurz ein anderes Land sein kann (`us.json`, Auszug):
 
 | Feld | Bewirkt | Heute fest im Code |
 |---|---|---|
-| `timeZones` | Vorschlag bei der Installation; `CAYU_TIME_ZONE` bleibt, falls ein Land mehrere hat | `install.sh` schlägt die des Servers vor |
+| `timeZones` | Vorschlag bei der Installation; `CAYU_TIME_ZONE` bleibt, falls ein Land mehrere hat | `install.sh` fragt seit 08.11. das Land und schlägt die Zone des Servers vor, wenn sie dazugehört, sonst die erste des Landes |
 | `phone.countryCode`, `trunkPrefix` | Telefon-Links funktionieren auch aus dem Ausland: „030 123“ → `tel:+4930123` | Link nimmt die Nummer, wie sie dasteht |
 | `address.format` | Reihenfolge in der Kontakt-Box und im Fuß; `{region}` braucht ein neues Feld (kein Schritt nötig, nur neu) | fest „Straße ⏎ PLZ Ort“ |
 | `legalPages` | Welche Seiten eine neue Website vor dem Start braucht (`SiteLaunch`) | Impressum + Datenschutz fest |

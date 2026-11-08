@@ -1,6 +1,6 @@
 # CaYu – Update-Strategie
 
-Stand: 2. November 2026 · Entwurf, vor Version 0.1 umzusetzen
+Stand: 2. November 2026, ergänzt 8. November 2026 · vor Version 0.1 umzusetzen
 
 ## Ziel
 
@@ -49,6 +49,16 @@ beides gegen das laufende Docker: ein gutes Update und ein kaputtes (ein scheite
 — Inhalte gezählt vor und nach, Sperre, Website online, kein halber Schritt. Noch offen: fertige Images (Registry, nach der
 Repo-Entscheidung GitHub/Codeberg), Update-Test von der *vorigen* Version (ab v0.1, wenn V1 eingefroren ist).
 
+**Ergänzt (08.11.2026):** Ein gescheiterter Bau bei `docker.sh up` wird gemeldet (vorher lief unbemerkt der alte Stand
+weiter). Während einer „neuen Fassung“ baut der Generator die Website im Speicher, ohne sie hinauszuschreiben — sonst
+hätte der `BuildCheck` nach einem Neustart „Bau fehlgeschlagen“ gemeldet und ein Update zurückgerollt.
+
+**Fertige Images — Plan (08.11.2026), wartet auf das öffentliche Repo:** (1) Registry von Codeberg, (2) CI baut zu jeder
+Version amd64 + arm64, Tags `0.1.0` und `latest`, (3) `docker-compose.yml` lädt das Image oder baut selbst (Entwickler),
+(4) `install.sh` und `docker.sh update` laden statt bauen, der Rückweg ist das alte Image. Gewinn: Installation und Update
+in Sekunden statt Minuten, kleine Server (1 GB) scheitern nicht am Bau, alle haben dasselbe geprüfte Image. Proben mit
+`scripts/install-test.sh`.
+
 ### 3. Alte Inhalte bleiben gültig
 
 - **Seiteninhalte bekommen eine eigene Formatversion** (wie die Vorlagen): Wird ein Baustein geändert (Option
@@ -92,6 +102,6 @@ Repo-Entscheidung GitHub/Codeberg), Update-Test von der *vorigen* Version (ab v0
 
 ## Offene Fragen
 
-- Wo liegen die Images und Versionen — GitHub oder Codeberg? (hängt an der offenen Repo-Entscheidung)
+- Wo liegen die Images und Versionen — Tendenz Codeberg (hängt an der Repo-Entscheidung und am Namen, siehe concept.md §8)
 - Wie lange bekommt eine ältere Version Sicherheitskorrekturen?
 - Automatische Fehlerkorrekturen ab Werk an oder aus?

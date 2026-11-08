@@ -7,8 +7,9 @@ Grundsatz: **Gespeichert wird neutral** (ISO-Datum `2026-11-04`, Uhrzeit `08:30`
 
 ## A. Fehler und kleine Schritte — erledigt 04.11.2026
 
-Zeitzone: gehört seit 06.11. zum Land (Einstellungen → Land, Vorschlag je Land aus der Zeitzonen-Datenbank); `CAYU_TIME_ZONE`
-(install.sh fragt, Standard die des Servers) ist nur noch der Startwert einer neuen Website. Uhrzeiten über `clock(lang)` je Sprache,
+Zeitzone: gehört seit 06.11. zum Land (Einstellungen → Land, Vorschlag je Land aus der Zeitzonen-Datenbank). Seit 08.11.
+fragt `install.sh` das Land selbst (Vorwahl, Verkehrsausscheidungsziffer, Adressform aus `countries.json`) und schlägt
+dessen Zeitzone vor; `CAYU_COUNTRY` … `CAYU_TIME_ZONE` sind nur die Startwerte einer neuen Website. Uhrzeiten über `clock(lang)` je Sprache,
 Telefon-Link ohne „(0)“, Punkt in Nummern erlaubt, Datum der Erklärung je Sprache.
 
 | # | Was | Wo | Vorschlag |

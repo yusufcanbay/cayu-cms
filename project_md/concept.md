@@ -1,6 +1,6 @@
 # CaYu CMS — Konzept
 
-Stand: 2026-10-23
+Stand: 2026-10-23, ergänzt 2026-11-08 (§5 Stand, §8 Name, §13 neue Fassung und Umzug)
 
 ## 1. Idee in einem Satz
 
@@ -60,8 +60,9 @@ CaYu CMS wird deshalb nicht mit „Java statt PHP“ beworben, sondern mit **„
 6. **SEO-Basics**: Titel, Beschreibung, saubere URLs, Sitemap, robots.txt
 7. **Kontaktformular → E-Mail** (einziger dynamischer öffentlicher Endpunkt, mit Spam-Schutz ohne Captcha-Dienst)
 8. **Rechtliches**: Impressum- und Datenschutz-Vorlagen
-9. **Import aus WordPress** (WXR-Export) — stärkstes Argument für Umsteiger
-10. **Backup/Export** mit einem Klick (Inhalte + Medien als Archiv)
+9. **Import aus WordPress** (WXR-Export) — stärkstes Argument für Umsteiger; seit 2026-11-08: wird eine eigene Vorlage,
+   die Website bleibt unberührt (siehe §13)
+10. **Backup/Export** mit einem Klick (Inhalte + Medien als Archiv) — und **Import** desselben Formats (2026-11-08)
 11. **Login mit Passkeys**, Rollen: Admin, Redakteur
 
 Später (nach MVP): Vorschau-Links, Termine/Öffnungszeiten-Block,
@@ -98,7 +99,8 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 
 - [x] Lizenz → AGPL-3.0
 - [x] Beiträge → DCO statt CLA (2026-11-04)
-- [ ] Name/Marke auf Verfügbarkeit prüfen (GitHub, DPMA/EUIPO, Domain)
+- [ ] Name/Marke prüfen (DPMA/EUIPO, Domain) — „CaYu“ ist bis dahin ein Arbeitstitel; das Repo wird öffentlich,
+      wenn der Name geklärt ist (Details in den privaten Unterlagen)
 - [x] Datenbank → PostgreSQL (wie Praxisflow; Hibernate Reactive kann kein H2/SQLite produktiv, läuft als Container in Docker Compose mit)
 - [x] Login → Passkeys direkt in Quarkus, kein Keycloak
 - [x] Editor-Datenformat → eigenes Block-JSON, siehe architecture.md
@@ -264,3 +266,16 @@ Barrierefreiheit ist Leitplanke 6 in CLAUDE.md.
 - Jede Ansicht ist eine eigene statische Seite (z. B. `/leichte-sprache/leistungen/`) — kein JavaScript,
   funktioniert mit jedem Screenreader, wird von Suchmaschinen gefunden.
 - Gleiches Prinzip wie bei den Formularen in Praxisflow (Texte pro Sprache, gleiche Struktur).
+
+## 13. Neue Fassung, Export/Import, Umzug (entschieden 2026-11-08)
+
+- **Neue Fassung ausprobieren:** Die Website online wird als Export beiseitegelegt, ihre Formulare bleiben (im Admin
+  ausgeblendet) und nehmen weiter Anfragen an; der Generator schreibt so lange nichts hinaus. Die Verwaltung beginnt
+  leer (Vorlage oder leer). „Online stellen“ (alte Website als Sicherung) oder „Verwerfen und zurück“ (neue als
+  eigene Vorlage, alte unter ihren Ids zurück). Nur eine Fassung zur Zeit — zwei versteht jeder, fünf nicht.
+- **Export/Import:** offenes Format mit Versionsnummer; Import ersetzt die Website unter den Ids des Exports, alles
+  geprüft wie eine Eingabe, vorher automatische Sicherung auf dem Server. Personen, Passkeys, Mailserver, KI und Land
+  bleiben. Frühere Versionen nur auf Wunsch (können bewusst Gelöschtes enthalten).
+- **WordPress:** wird eine eigene Vorlage („WordPress: <Name>“), die Website bleibt unberührt — die Leute sehen sie
+  sich an und probieren sie als neue Fassung aus. Menüs (klassisch und Block-Themes), Links, Beitragslisten, Farbe.
+  Nacharbeiten gehört dazu („die Leute müssen auch ein bisschen arbeiten“).

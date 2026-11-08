@@ -1,6 +1,6 @@
 # CaYu CMS — Roadmap
 
-Stand: 2026-10-24
+Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Phase 0 — Fundament ✅ / ⏳
 
@@ -75,7 +75,13 @@ Stand: 2026-10-24
 - [x] Ein-Befehl-Installation für Server (`scripts/install.sh`: HTTPS über Let's Encrypt, SMTP, Schlüssel, Admin-Zugriff schaltbar)
 - [x] Mailserver der Formulare in der Verwaltung einstellbar (Passwort versiegelt, Test-Mail vor dem Speichern, ohne Neustart)
 - [x] Formular an einen Endpunkt (Webhook, signiertes JSON) statt per Mail — antwortet er nicht, per Mail mit Hinweis
-- [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain)
+- [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain) — vorher geprobt mit `scripts/install-test.sh`
+      (frischer „Server“ per Docker in Docker, 08.11.: läuft durch, Land Österreich, ohne Java auf dem Server)
+- [x] `install.sh` bietet an, Docker einzurichten, wenn es fehlt (offizielles Skript, curl wird nachinstalliert; als
+      normaler Benutzer über sudo und Gruppe docker) — auf Debian 12 geprobt (08.11.)
+- [x] Zustand des Servers: `/q/health/ready` für Docker, Karte „Zustand des Servers“ im Admin (Datenbank, Platz,
+      letzter Bau der Website) — auch während einer neuen Fassung (Bau im Speicher)
+- [x] `docker.sh up` meldet einen gescheiterten Bau, statt mit dem alten Stand „läuft“ zu sagen
 - [x] `install.sh` fragt das Land (Standard DE; Vorwahl, Verkehrsausscheidungsziffer, Adressform aus `countries.json`) und schlägt
   dessen Zeitzone vor (die des Servers, wenn sie dazugehört, sonst die erste aus `country-time-zones.json`); alles über
   Flyway-Platzhalter in die Land-Einstellung einer neuen Website (`CAYU_COUNTRY`, `CAYU_PHONE_CODE`, `CAYU_TRUNK_PREFIX` — „-“ = keine —,
@@ -89,12 +95,20 @@ Stand: 2026-10-24
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
 - [x] Editor-Hilfen: Hinweis bei fehlendem Alt-Text und Überschriften-Sprüngen (Kontrast: nur geprüfte Paletten, alle per E2E getestet)
 - [x] Alt-Text als echte Pflicht mit Option „dekoratives Bild“ (pro Verwendung; ohne Beschreibung geht die Sprache nicht online)
-- [x] Protokoll im Admin anzeigen (audit_event, mit Namen auch nach dem Löschen; Autosave nur einmal pro Sitzung)
+- [x] Protokoll im Admin anzeigen (audit_event, mit Namen auch nach dem Löschen; Autosave nur einmal pro Sitzung);
+      seit 05.11. mit Suche, Filtern, Sortierung und Seiten
 - [x] Protokoll: Einträge nach 365 Tagen automatisch löschen (DSGVO, enthält Personenbezug)
 
 ## Phase 4 — Umsteiger & Release
 
 - [x] WordPress-Import (WXR): Seiten, Beiträge, Bilder mit Alt-Texten als Entwürfe, Bericht über Weggelassenes
+- [x] WordPress-Import mit echten Exporten geprüft (08.11.: offizielle Theme-Testdaten, OceanWP-Demos, WordPress.com,
+      Twenty Twenty-Five): wird eine eigene Vorlage („WordPress: <Name>“), die Website bleibt unberührt; Menüs
+      (nav_menu_item und wp_navigation der Block-Themes), Links auf die alte Website → neue Adressen, Beitragslisten
+      (wp:query) → „Neueste Beiträge“, Farbe aus wp_global_styles; behoben: https-Namensraum aktueller Exporte,
+      base_blog_url, Text in eckigen Klammern, &amp;
+- [ ] WordPress-Bilder von einer anderen Subdomain (files.wordpress.com) und über Weiterleitungen — Sicherheitsregel
+      (SSRF), Yusuf entscheidet
 - [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
 - [x] Export im Admin (ZIP: content.json in offenem Format + Medien-Originale + LIESMICH.txt)
 - [x] Import eines CaYu-Exports (Umzug ohne Server-Zugang, Teilen mit anderen, Grundlage für die parallele Fassung): ersetzt die Website unter den Ids des Exports, alles geprüft wie eine Eingabe, vorher Sicherung auf dem Server; Export mit Menü-Knopf, weiteren Empfängern, ohne KI-Schlüssel, frühere Versionen auf Wunsch (Format 4)

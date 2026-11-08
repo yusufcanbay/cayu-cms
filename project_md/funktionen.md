@@ -1,6 +1,6 @@
 # CaYu CMS – was es kann
 
-Stand: 2. November 2026 · CaYu ist in Entwicklung, die erste Version (0.1) steht bevor.
+Stand: 8. November 2026 · CaYu ist in Entwicklung, die erste Version (0.1) steht bevor.
 
 ## In einem Satz
 
@@ -24,6 +24,28 @@ kümmert sich CaYu.
 - **Vorher ansehen:** Jede Vorlage lässt sich vor der Wahl als ganze Website durchklicken, auch in Handy-Breite.
 - **Offene Stellen sind markiert:** Was noch auszufüllen ist, steht als `[[…]]` da. Solche Seiten gehen erst online,
   wenn sie fertig sind.
+- **Eigene Vorlagen:** Die eigene Website lässt sich als Vorlage speichern, als ZIP weitergeben und in einem anderen
+  CaYu wieder hochladen.
+
+## Etwas Neues ausprobieren, ohne dass es jemand merkt
+
+- **Neue Fassung:** Man fängt eine neue Website an – mit einer Vorlage oder leer –, während die bisherige unverändert
+  online bleibt, samt ihren Formularen: Anfragen kommen weiter an wie gewohnt. Bilder und Videos teilen sich beide.
+- **Ein Knopf entscheidet:** „Diese Fassung online stellen“ (die alte bleibt als Sicherung auf dem Server) oder
+  „Verwerfen und zurück“ (die neue wird als eigene Vorlage aufgehoben, nichts geht verloren).
+
+## Umziehen, weitergeben, zurückholen
+
+- **Export:** alle Inhalte als ZIP in einem offenen Format (beschrieben in einer LIESMICH-Datei) – Seiten in allen
+  Sprachen, Menüs, Formulare, Einstellungen, Bilder. Ohne Passwörter und andere Zugangsdaten. Frühere Versionen der
+  Seiten nur auf Wunsch, denn darin steht auch, was man bewusst gelöscht hat.
+- **Import:** Ein Export kommt mit einem Klick wieder zurück – auf denselben oder einen anderen CaYu-Server. Vorher
+  wird der jetzige Stand automatisch gesichert. Eine fehlerhafte Datei ändert nichts.
+- **Von WordPress zu CaYu:** Die Export-Datei von WordPress wird zu einer eigenen Vorlage – Seiten, Beiträge, Bilder,
+  Menüs (auch die neuen Menüs der Block-Themes), Links zwischen den Seiten und auf Wunsch die Farbe der alten Website.
+  Die eigene Website bleibt dabei unberührt; man sieht sich die Vorlage an und probiert sie als neue Fassung aus.
+  Was nicht übernommen werden kann (Kontaktformular-Plugins, Karten, Kategorien), steht im Bericht. Getestet mit
+  echten WordPress-Websites, auch von WordPress.com.
 
 ## Bearbeiten, wo man es sieht
 
@@ -37,7 +59,8 @@ kümmert sich CaYu.
   das Web – richtig herum gedreht, verkleinert, in mehreren Größen und im sparsamen Format WebP. Jedes Gerät lädt nur
   die Größe, die es braucht; die Website bleibt auch im Mobilfunknetz schnell.
 - **Beiträge** für Neuigkeiten und Elternbriefe, mit Übersicht und Suche.
-- **Versionen:** Jede Änderung lässt sich zurückholen. Ein Protokoll zeigt, wer wann was geändert hat.
+- **Versionen:** Jede Änderung lässt sich zurückholen. Ein Protokoll zeigt, wer wann was geändert hat – mit Suche,
+  Filtern und Sortierung.
 - **Formulare nach Wunsch:** Mit dem Formular-Baukasten entstehen beliebige Formulare – Anmeldung, Anfrage,
   Rückmeldung. Felder für Text, E-Mail, Telefon, Nachricht, Auswahl, Ankreuzfeld, Datum und Zahl, dazu Hinweistexte,
   Pflichtfelder, mehrere Schritte und Felder, die nur bei einer bestimmten Antwort erscheinen. Alles barrierefrei.
@@ -113,16 +136,25 @@ Geprüft wird nur auf Knopfdruck, nichts wird gespeichert, und die KI gibt nur H
 - **Muster für Impressum und Datenschutz**, passend zu dem, was CaYu tatsächlich tut.
 - **Das Protokoll** wird nach einem Jahr automatisch gelöscht.
 
-## Mehrere Sprachen
+## Mehrere Sprachen und Länder
 
 Deutsch, Englisch, Türkisch, Französisch, Spanisch, Italienisch und Polnisch – jede Seite kann in mehreren Sprachen
 erscheinen, mit Sprachumschalter. Leichte Sprache gibt es für Deutsch (und als „Easy Read“ für Englisch).
 
+CaYu passt sich dem Land der Website an: Telefonnummern (mit Vorwahl, auch von außerhalb anrufbar), Adressen
+(Postleitzahl vor oder nach dem Ort), Datum und Zeitzone. Das Land wählt man bei der Installation und ändert es später
+unter Einstellungen → Land.
+
 ## Betrieb
 
-- **Installation mit einem Befehl** auf einem eigenen Server – HTTPS-Zertifikat inklusive.
+- **Installation mit einem Befehl** auf einem eigenen Server – HTTPS-Zertifikat inklusive. Das Skript fragt Domain,
+  Land, Zeitzone und Mailserver; fehlt Docker, bietet es an, es einzurichten. Mehr braucht der Server nicht.
 - **Sicherung** jede Nacht automatisch, Wiederherstellen mit einem Befehl.
-- **Umzug und Ausstieg leicht gemacht:** Export aller Inhalte in einem offenen Format; Import aus WordPress.
+- **Sichere Updates:** Während eines Updates ist die Verwaltung kurz gesperrt, vorher wird gesichert. Läuft die neue
+  Version nicht einwandfrei, geht es automatisch zur alten zurück – ohne dass etwas verloren geht.
+- **Zustand des Servers in der Verwaltung:** Datenbank, freier Platz und der letzte Bau der Website auf einen Blick –
+  für Leute, die keinen Zugang zum Server haben.
+- **Umzug und Ausstieg leicht gemacht:** Export und Import aller Inhalte, Umzug von WordPress (siehe oben).
 - **Open Source (AGPL):** frei nutzbar, für immer. Wer will, betreibt CaYu selbst – oder lässt es betreiben.
 
 ## Was noch kommt

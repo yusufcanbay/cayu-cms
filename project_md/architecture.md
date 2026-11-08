@@ -43,8 +43,9 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `form` | Formulare (Admin), öffentlicher Endpunkt `POST /api/form/{id}` → Mail, alle Prüfungen aus concept.md §10 |
 | `mail` | Mailserver der Formulare: in der Verwaltung einstellbar (`/api/admin/settings/mail`, nur Admins), sonst der der Installation (`CAYU_SMTP_*`) |
 | `auth` | Login mit Passkeys (WebAuthn), Einladungen, Rollen ADMIN/EDITOR, Admin-Token für Skripte |
-| `importer` | WordPress-WXR-Import (Seiten, Beiträge, Medien) |
-| `backup` | Export/Import als Archiv |
+| `wordpress` | WordPress-WXR-Import: wird eine eigene Website-Vorlage (Seiten, Beiträge, Medien, Menüs, Farbe) |
+| `export` | Export und Import der ganzen Website (`content.json` + Medien), Sicherungen vor dem Ersetzen (`SiteBackups`) |
+| `version` | Neue Fassung: die Website online beiseitegelegt (`ParkedSite`), die neue in der Verwaltung; online stellen / zurück |
 | `audit` | Protokoll: wer hat wann was geändert/veröffentlicht |
 | `health` | Zustand des Servers: Datenbank, Ordner von Website und Medien (beschreibbar, ≥ 100 MB frei) — `/q/health/ready` für Docker (nur im Server), `GET /api/admin/health` für die Verwaltung (nur Admins) |
 
@@ -544,27 +545,61 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 ## Umzug von WordPress
 
 - `POST /api/admin/import/wordpress` (nur Admins, Datei bis 64 MB — eigene Grenze in Caddy): WordPress-Export (WXR).
-  `WxrParser` liest per StAX **ohne DTD und externe Entities** (kein XXE). Übernommen werden Seiten und Beiträge mit
-  Status publish/draft/pending/future/private — **immer als Entwurf**, in der Standardsprache; Beiträge behalten ihr
-  Datum, das Beitragsbild steht oben. Adressen bleiben (dekodiert, nach CaYu-Regel), belegte bekommen `-2`, `-3` …
+  **Wird eine eigene Website-Vorlage** („WordPress: <Name der alten Website>“, `WordPressTemplateImport`): die Website
+  wird kurz beiseitegelegt wie bei einer neuen Fassung, der Export dort eingespielt, als Vorlage gespeichert, die
+  Website zurück; die Bilder liegen danach nur in der Vorlage. Läuft schon eine neue Fassung, geht er direkt dort hinein.
+- `WxrParser` liest per StAX **ohne DTD und externe Entities** (kein XXE); Namensraum `http://` und `https://wordpress.org/export/`
+  (neuere WordPress). Adresse der Website: `base_blog_url`, sonst `base_site_url` (WordPress.com/Multisite: das Netzwerk).
+  Übernommen werden Seiten und Beiträge mit Status publish/draft/pending/future/private — immer als Entwurf, in der
+  Standardsprache; Beiträge behalten ihr Datum, das Beitragsbild steht oben. Adressen bleiben (dekodiert, nach CaYu-Regel),
+  belegte bekommen `-2`, `-3` … — alle werden **vorab** vergeben, damit Links zwischen den Seiten sie kennen.
 - `HtmlToBlocks` (jsoup): Überschriften → `heading` (h1/h2 → 2, h5/h6 → 4), Absätze/Listen/Zitate → `text`, Bilder
-  (auch in `figure` mit Bildunterschrift) → `image`, `hr` → `divider`, Tabellen → Text (eine Zeile je Absatz).
-  Klassischer Inhalt ohne `<p>` bekommt Absätze wie in WordPress. Links auf die alte Domain werden zu Pfaden.
-  Weggelassen und im Bericht genannt: Shortcodes, eingebettete Inhalte (iframe, video, script …).
+  (auch in `figure` mit Bildunterschrift) → `image`, `hr` → `divider`, Tabellen → Text, Beitragslisten (`wp:query`,
+  `wp:latest-posts`) → einmal je Seite `latest-posts` (3/6/9). Klassischer Inhalt ohne `<p>` bekommt Absätze wie in
+  WordPress. Links auf die alte Website führen zur neuen Adresse der Seite (Pfad, `?p=`, `?page_id=`, `/%postname%/`);
+  Links auf etwas, das nicht mitkam (Kategorie, Anhang-Seite, Datei), werden Text. Weggelassen und im Bericht genannt:
+  Shortcodes (nur klein geschriebene Namen — „[Name]“ bleibt Text), eingebettete Inhalte (iframe, video, script …).
+- Menüs (`WxrMenus`): klassische (`nav_menu_item`) und die der Block-Themes (`wp_navigation`, `WxrNavigation`: Links,
+  Untermenüs, Seitenliste) — Hauptmenü ist das mit den meisten übernommenen Seiten, das in CaYu passt (höchstens 15
+  Hauptpunkte), Fußzeile nach Namen („Footer“, „Social“ …); „#“-Überschriften führen zum ersten Unterpunkt, Kategorien
+  fallen weg, mehr als drei Ebenen rücken hoch. Nur in ein leeres Menü.
+- Farbe (`WxrColors`): aus `wp_global_styles` die Linkfarbe, sonst die kräftigste der Palette; im Bericht, in einer
+  neuen Fassung mit Knopf „Diese Farbe übernehmen“ (eigene Farbe, Paletten und Kontrast wie unter Design).
 - Bilder: `ImageDownloader` lädt jedes Bild einmal — **nur von der Domain der alten Website** (mit/ohne `www.`),
   nur http(s), ohne Weiterleitungen, höchstens 20 MB, und nie von Adressen im eigenen Netz (SSRF; Tests erlauben
   localhost über `cayu.import.allow-private-hosts`). Skalierte Kopien (`-1024x683`) führen zum Original; Alt-Text aus
-  WordPress (`_wp_attachment_image_alt`). Danach normale Prüfung wie ein Upload (neu kodiert, WebP).
-- Nicht übernommen: Menüs, Startseite, Kommentare, Kategorien, Plugins/Formulare — der Bericht sagt es.
+  WordPress (`_wp_attachment_image_alt`). Danach normale Prüfung wie ein Upload (neu kodiert, WebP). Offen: Subdomains
+  (files.wordpress.com) und Weiterleitungen.
+- Nicht übernommen: Startseite, Kommentare, Kategorien, Plugins/Formulare — der Bericht sagt es.
 
 
-## Export
+## Export und Import
 
-- `GET /api/admin/export` (nur Admins; Knopf in den Einstellungen): ZIP mit `content.json` (Format `cayu-export`,
-  Version 1: Einstellungen, Seiten mit allen Sprachansichten samt Entwurf und veröffentlichtem Stand, Menüs,
-  Formulare, eigene Vorlagen, Medien-Infos), `media/<id>/<datei>` (Originale) und `LIESMICH.txt` (beschreibt das
-  Format). Ohne Benutzer, Passkeys, Protokoll und Versionen. Wird in eine temporäre Datei geschrieben und beim
-  Senden gelöscht. Gedacht als Datenfreiheit; für einen Server-Umzug: `docker.sh backup`/`restore`.
+- `GET /api/admin/export` (nur Admins, Passkey-Bestätigung; Knopf in den Einstellungen): ZIP mit `content.json`
+  (Format `cayu-export`, Version 4: Einstellungen, Seiten mit allen Sprachansichten samt Entwurf und veröffentlichtem
+  Stand, Menüs mit Knopf, Formulare mit weiteren Empfängern, eigene Seitenvorlagen, Medien-Infos), `media/<id>/<datei>`
+  und `LIESMICH.txt`. Ohne Benutzer, Passkeys, Protokoll, Mailserver, KI-Schlüssel, Geheimnisse der Webhooks;
+  frühere Versionen nur mit `?revisions=true` (ohne Autor).
+- `POST /api/admin/import/cayu` (nur Admins, Passkey-Bestätigung, bis 1 GB — eigene Grenze in Caddy): `ImportArchive`
+  liest nur `content.json`, `LIESMICH.txt` und `media/<id>/<datei>` (Größen begrenzt, nie unter dem Namen aus der
+  Datei geschrieben), `ImportService` prüft alles wie eine Eingabe (Seiten und Blöcke wie im Editor, Formulare, Menüs,
+  Design, Medien wie ein Upload) und ersetzt dann in einer Transaktion Seiten, Menüs, Formulare, Seitenvorlagen und
+  Einstellungen **unter den Ids des Exports**. Ein Fehler → nichts geändert. Vorher legt `SiteBackups` den jetzigen
+  Stand als Export unter `media/site-backups/` ab (die neuesten 5). Bleiben: Personen, Passkeys, Mailserver, KI, Land,
+  vorhandene Medien. Verweise auf Gelöschtes, unsichere Menü-Links und kaputte frühere Versionen fallen weg wie auf
+  der Website; Blöcke eines anderen Stils bleiben stehen. Gesperrt, solange eine neue Fassung läuft.
+
+## Neue Fassung
+
+- `POST /api/admin/site-version` (Admins): die Website wird als Export nach `media/site-versions/online.zip` gelegt,
+  `ParkedSite` (Einstellung `parkedSite`) merkt sich ihre Formulare und Website-Einstellungen; Seiten, Menüs und
+  seitenbezogene Einstellungen werden geleert, die Formulare bleiben (im Admin ausgeblendet) und nehmen weiter
+  Anfragen an — mit Name und Sprachen der Website online. `SiteGenerator.generate()` baut in dieser Zeit nur im
+  Speicher (der `BuildCheck` bleibt ehrlich), nichts geht hinaus.
+- `POST …/online` (Passkey): Formulare der alten Website gelöscht, deren Export unter die Sicherungen, alle fertigen
+  Seiten veröffentlicht, Website gebaut. `POST …/back` (Passkey, `name`): die neue Fassung als eigene Vorlage, die alte
+  per `ImportService.restore` zurück (ihre Formulare und die Seitenvorlagen bleiben, wie sie sind).
+- Banner auf jeder Seite der Verwaltung (`cayu-site-version-banner`, auch für Redakteure sichtbar, Knöpfe nur für Admins).
 
 
 ## Suche auf der Website
