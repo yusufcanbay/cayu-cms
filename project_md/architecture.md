@@ -209,8 +209,9 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - **Auch ohne Änderung neu** (`SiteStartup`): bei **jedem Start** (eine neue Installation hat noch keine Website,
   nach einem Update müssen neue Templates und Skripte auf die veröffentlichten Seiten) und **sobald ein neuer Tag
   beginnt** in der Zeitzone der Website (jede Minute ein Datumsvergleich, `SiteStartup.newDay`). Die Zeitzone gehört
-  zum Land (Einstellungen → Land, gespeichert in der Einstellung `country`); eine neue Website bekommt die der
-  Installation (`CAYU_TIME_ZONE` → Flyway-Platzhalter in `V1__init.sql`), danach ändert sie nur noch das Admin.
+  zum Land (Einstellungen → Land, gespeichert in der Einstellung `country`); eine neue Website bekommt Land und Zone der
+  Installation (`install.sh` fragt das Land, `CAYU_COUNTRY` … `CAYU_TIME_ZONE` → Flyway-Platzhalter in `V1__init.sql`), danach ändert
+  sie nur noch das Admin.
   `SiteClock` hält sie im Speicher und ist die einzige Stelle für „heute“. Grund für den Neubau: Die Website ist reines HTML und kennt den
   Tag nicht — nur ein Neubau lässt vergangene Termine aus dem Baustein „Termine“ verschwinden. Dauert Millisekunden;
   unveränderte Medien werden nicht neu geschrieben.

@@ -36,8 +36,13 @@ services:
       CAYU_DB_USER: cayu
       CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
       CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
-      # The time zone of a new website (goes into its country at the first start, then Settings → Country), e.g. America/New_York
+      # The country and time zone of a new website (go into its country at the first start, then Settings → Country) — install.sh
+      # takes them from countries.json, e.g. AT, +43, 0, POSTAL_CODE_FIRST, Europe/Vienna
       CAYU_TIME_ZONE: ${CAYU_TIME_ZONE:-Europe/Berlin}
+      CAYU_COUNTRY: ${CAYU_COUNTRY:-DE}
+      CAYU_PHONE_CODE: ${CAYU_PHONE_CODE:-+49}
+      CAYU_TRUNK_PREFIX: ${CAYU_TRUNK_PREFIX-0}
+      CAYU_ADDRESS_ORDER: ${CAYU_ADDRESS_ORDER:-POSTAL_CODE_FIRST}
       # Passkeys are bound to this domain and these addresses of the admin
       CAYU_RP_ID: ${CAYU_RP_ID:-localhost}
       CAYU_ORIGINS: ${CAYU_ORIGINS:-http://localhost:8480}

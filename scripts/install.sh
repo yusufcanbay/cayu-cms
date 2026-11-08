@@ -5,7 +5,7 @@
 #   git clone … cayu && cayu/scripts/install.sh
 # Without questions (e.g. for automation): set the answers as environment variables beforehand —
 #   CAYU_DOMAIN, CAYU_SMTP_HOST, CAYU_SMTP_PORT, CAYU_SMTP_USER, CAYU_SMTP_PASSWORD, CAYU_MAIL_FROM,
-#   CAYU_ADMIN_OUTSIDE (j/n), CAYU_TIME_ZONE (e.g. Europe/Berlin). CAYU_SMTP_HOST=- skips the mail server.
+#   CAYU_ADMIN_OUTSIDE (j/n), CAYU_COUNTRY (e.g. DE, AT, US), CAYU_TIME_ZONE (e.g. Europe/Berlin). CAYU_SMTP_HOST=- skips the mail server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -88,12 +88,37 @@ if command -v getent > /dev/null && command -v ip > /dev/null; then
     fi
 fi
 
-# Time zone of the website: where its day changes (events of today, the nightly run) — the server's by default
-serverZone="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
-[ -n "$serverZone" ] && [ "$serverZone" != "UTC" ] || serverZone="Europe/Berlin"
+# Country of the website: how phone numbers and addresses are shown, and its time zone — as the admin suggests them (countries.json,
+# country-time-zones.json). Only the start values: they go into the country of the new website, then the admin changes them (Settings → Country).
+COUNTRIES=services/core/src/main/resources/countries.json
+ZONES=services/core/src/main/resources/country-time-zones.json
 say ""
-# only the start value: it goes into the country of the new website, after that the admin changes it (Settings → Country)
-ask CAYU_TIME_ZONE "Zeitzone der Website (z. B. Europe/Berlin, Europe/Vienna, America/New_York)" "$serverZone"
+ask CAYU_COUNTRY "Land der Website (Kürzel, z. B. DE, AT, CH, NL, FR, US)" "DE"
+CAYU_COUNTRY="$(printf '%s' "$CAYU_COUNTRY" | tr '[:lower:]' '[:upper:]')"
+# its line in countries.json: "AT": {"phone": {"countryCode": "+43", "trunkPrefix": "0"}, "addressOrder": "POSTAL_CODE_FIRST"},
+countryLine="$(grep -E "^[[:space:]]*\"$CAYU_COUNTRY\": \{" "$COUNTRIES" || true)"
+if [ -z "$countryLine" ] || ! printf '%s' "$CAYU_COUNTRY" | grep -qE '^[A-Z]{2}$'; then
+    fail "Für das Land „${CAYU_COUNTRY}“ hat CaYu keinen Vorschlag — wähle eins aus $COUNTRIES (oder DE) und stelle es später unter Einstellungen → Land ein."
+fi
+CAYU_PHONE_CODE="$(printf '%s' "$countryLine" | sed -E 's/.*"countryCode": "([^"]*)".*/\1/')"
+trunk="$(printf '%s' "$countryLine" | sed -E 's/.*"trunkPrefix": "([^"]*)".*/\1/')"
+# "-" = none (an empty value would count as missing and become Germany's "0")
+CAYU_TRUNK_PREFIX="${trunk:--}"
+CAYU_ADDRESS_ORDER="$(printf '%s' "$countryLine" | sed -E 's/.*"addressOrder": "([^"]*)".*/\1/')"
+if [ "$CAYU_ADDRESS_ORDER" = POSTAL_CODE_FIRST ]; then order="Postleitzahl vor dem Ort"; else order="Ort vor der Postleitzahl"; fi
+say "  Telefon-Vorwahl $CAYU_PHONE_CODE, Adressen: $order"
+
+# Time zone of the website: where its day changes (events of today, the nightly run) — the server's if it is one of the country's, else the
+# country's main one (the first in country-time-zones.json)
+countryZones="$(awk -v start="\"$CAYU_COUNTRY\": [" 'index($0, start) { found = 1; next } found && /\]/ { exit } found { gsub(/[ ",]/, ""); print }' "$ZONES")"
+serverZone="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+if [ -n "$serverZone" ] && printf '%s\n' "$countryZones" | grep -qx "$serverZone"; then
+    zone="$serverZone"
+else
+    zone="$(printf '%s\n' "$countryZones" | head -1)"
+fi
+[ -n "$zone" ] || zone="Europe/Berlin"
+ask CAYU_TIME_ZONE "Zeitzone der Website (z. B. Europe/Berlin, Europe/Vienna, America/New_York)" "$zone"
 if [ -d /usr/share/zoneinfo ] && [ ! -f "/usr/share/zoneinfo/$CAYU_TIME_ZONE" ]; then
     fail "Unbekannte Zeitzone: $CAYU_TIME_ZONE"
 fi
@@ -141,6 +166,10 @@ trap 'rm -f docker/.env.new' EXIT
     envLine CAYU_RP_ID "$domain"
     envLine CAYU_ORIGINS "https://$domain"
     envLine CAYU_TIME_ZONE "$CAYU_TIME_ZONE"
+    envLine CAYU_COUNTRY "$CAYU_COUNTRY"
+    envLine CAYU_PHONE_CODE "$CAYU_PHONE_CODE"
+    envLine CAYU_TRUNK_PREFIX "$CAYU_TRUNK_PREFIX"
+    envLine CAYU_ADDRESS_ORDER "$CAYU_ADDRESS_ORDER"
     envLine CAYU_HTTP_PORT "80"
     envLine CAYU_HTTPS_PORT "443"
     envLine CAYU_DB_PASSWORD "$(secret 40)"

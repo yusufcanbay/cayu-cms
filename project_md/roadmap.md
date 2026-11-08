@@ -76,8 +76,10 @@ Stand: 2026-10-24
 - [x] Mailserver der Formulare in der Verwaltung einstellbar (Passwort versiegelt, Test-Mail vor dem Speichern, ohne Neustart)
 - [x] Formular an einen Endpunkt (Webhook, signiertes JSON) statt per Mail — antwortet er nicht, per Mail mit Hinweis
 - [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain)
-- [ ] `install.sh` fragt auch das Land („Standard: Deutschland — ändern?“) und schlägt dessen Zeitzone vor; beides geht wie die
-  Zeitzone über Flyway-Platzhalter in die Land-Einstellung einer neuen Website (heute: Land fest Deutschland, Zone aus `CAYU_TIME_ZONE`)
+- [x] `install.sh` fragt das Land (Standard DE; Vorwahl, Verkehrsausscheidungsziffer, Adressform aus `countries.json`) und schlägt
+  dessen Zeitzone vor (die des Servers, wenn sie dazugehört, sonst die erste aus `country-time-zones.json`); alles über
+  Flyway-Platzhalter in die Land-Einstellung einer neuen Website (`CAYU_COUNTRY`, `CAYU_PHONE_CODE`, `CAYU_TRUNK_PREFIX` — „-“ = keine —,
+  `CAYU_ADDRESS_ORDER`, `CAYU_TIME_ZONE`)
 - [ ] Server absichern in `install.sh` (zusammen mit dem echten Server testen): automatische Sicherheits-Updates
       (`unattended-upgrades`), Firewall nur 22/80/443 (`ufw`), SSH nur mit Schlüssel + kein Root-Login — **erst nach
       Prüfung, dass ein Schlüssel funktioniert** (sonst Aussperren) —, `fail2ban`, Log-Grenzen für Docker, CaYu-Updates
