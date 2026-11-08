@@ -18,6 +18,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.logging.Log;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -80,11 +81,19 @@ public class AuthResource {
     @Inject
     PasskeyService passkeyService;
 
+    @ConfigProperty(name = "cayu.product-name", defaultValue = "CaYu CMS")
+    String productName;
+
+    /**
+     * Before anyone is signed in: whether the first admin is still to be set up, the name the admin shows ({@code cayu.product-name} — neutral for a
+     * demo, the final name in one place) and how many days an invitation holds.
+     */
     @GET
     @Path("/status")
     @PermitAll
-    public Uni<Map<String, Boolean>> status() {
-        return this.userService.setupRequired().map(required -> Map.of("setupRequired", required));
+    public Uni<Map<String, Object>> status() {
+        return this.userService.setupRequired().map(required -> Map.of("setupRequired", required, "productName", this.productName,
+                "inviteDays", this.inviteService.validityDays()));
     }
 
     /** First admin: setup code → person + invitation token for registering the passkey. */

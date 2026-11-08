@@ -12,6 +12,7 @@ import java.util.HexFormat;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.smallrye.mutiny.Uni;
 
@@ -19,23 +20,31 @@ import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Invite;
 
 /**
- * One-time invitations (7 days). The raw token is only returned once; the database keeps its SHA-256 hash.
+ * One-time invitations — valid {@code cayu.invite.validity-days} days (7; a demo for reviewers may want 30). The raw token is only returned once; the
+ * database keeps its SHA-256 hash.
  */
 @ApplicationScoped
 public class InviteService {
 
-    static final Duration VALIDITY = Duration.ofDays(7);
     private final SecureRandom random = new SecureRandom();
+
+    @ConfigProperty(name = "cayu.invite.validity-days", defaultValue = "7")
+    int validityDays;
 
     @Inject
     InviteRepository inviteRepository;
+
+    /** How many days an invitation holds — the admin says it next to the link. */
+    public int validityDays() {
+        return this.validityDays;
+    }
 
     /** Creates an invitation and returns the raw token (for the link). Call inside a transaction. */
     public Uni<String> create(final AppUser user) {
         final byte[] bytes = new byte[32];
         this.random.nextBytes(bytes);
         final String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        return this.inviteRepository.persist(Invite.of(hash(token), user, Instant.now().plus(VALIDITY))).replaceWith(token);
+        return this.inviteRepository.persist(Invite.of(hash(token), user, Instant.now().plus(Duration.ofDays(this.validityDays)))).replaceWith(token);
     }
 
     /** The usable invitation for a token (not used, not expired), or null — in the caller's session or its own. */

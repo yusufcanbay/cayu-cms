@@ -2,6 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
+import { inviteDays } from '../../../shared/session.js';
 import { get as apiGet, post, put, remove } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
@@ -103,7 +104,7 @@ class UsersPage extends BaseElement {
                 ${link ? html`
                     <section class="pf-card pf-section" aria-labelledby="cayu-invite-link">
                         <h2 class="pf-section__title" id="cayu-invite-link">${get('users.linkFor', { name: link.name })}</h2>
-                        <p class="pf-hint">${get('users.linkHint')}</p>
+                        <p class="pf-hint">${get('users.linkHint', { days: inviteDays() })}</p>
                         <code class="pf-code cayu-invite__url">${link.url}</code>
                         <div class="pf-section__actions">
                             <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._copy()}">${icon('copy')} ${get('users.copy')}</button>

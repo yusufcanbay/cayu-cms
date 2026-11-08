@@ -43,6 +43,9 @@ services:
       CAYU_PHONE_CODE: ${CAYU_PHONE_CODE:-+49}
       CAYU_TRUNK_PREFIX: ${CAYU_TRUNK_PREFIX-0}
       CAYU_ADDRESS_ORDER: ${CAYU_ADDRESS_ORDER:-POSTAL_CODE_FIRST}
+      # The name the admin shows (neutral for a demo) and how many days an invitation link holds
+      CAYU_PRODUCT_NAME: ${CAYU_PRODUCT_NAME:-CaYu CMS}
+      CAYU_INVITE_DAYS: ${CAYU_INVITE_DAYS:-7}
       # Passkeys are bound to this domain and these addresses of the admin
       CAYU_RP_ID: ${CAYU_RP_ID:-localhost}
       CAYU_ORIGINS: ${CAYU_ORIGINS:-http://localhost:8480}

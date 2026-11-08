@@ -125,7 +125,7 @@ test('openAdminOffersToReloadWhenCaYuWasUpdated', async ({ page }) => {
     version = 'v2';
     // looked at again (back from another tab)
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(notice).toContainText('CaYu wurde aktualisiert.');
+    await expect(notice).toContainText('Die Verwaltung wurde aktualisiert.');
     await page.unroute('**/admin/app.js');
     const reloaded = page.waitForEvent('load');
     await notice.getByRole('button', { name: 'Neu laden' }).click();

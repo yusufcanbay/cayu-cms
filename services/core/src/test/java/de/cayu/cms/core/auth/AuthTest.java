@@ -54,7 +54,9 @@ class AuthTest {
         given().when().get("/api/admin/users").then().statusCode(401);
         given().when().get("/api/auth/me").then().statusCode(401);
         // the public website endpoints of the admin stay reachable
-        given().when().get("/api/auth/status").then().statusCode(200).body("setupRequired", is(true));
+        given().when().get("/api/auth/status").then().statusCode(200).body("setupRequired", is(true))
+                // the name the admin shows and how long an invitation holds — set per installation (a demo: neutral, 30 days)
+                .body("productName", is("CaYu CMS")).body("inviteDays", is(7));
     }
 
     @Test

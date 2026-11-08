@@ -1502,7 +1502,7 @@ test('countryIsFoundByTypingFilledInWithTheSuggestionAndSaved', async ({ page, r
         await choice.click();
         await choice.fill('Japan');
         await section.getByRole('option', { name: 'Japan' }).click();
-        await expect(section.getByText(/^Für dieses Land hat CaYu keinen Vorschlag/)).toBeVisible();
+        await expect(section.getByText(/^Für dieses Land gibt es keinen Vorschlag/)).toBeVisible();
         await expect(section.getByLabel('Ländervorwahl')).toHaveValue('');
         await section.getByLabel('Ländervorwahl').fill('+81');
         await section.getByLabel('Ziffer vor der Vorwahl im Inland').fill('0');
@@ -1629,7 +1629,7 @@ test('aFileThatIsNoExportIsRefusedAndNothingChanges', async ({ page, request }) 
         await section.getByLabel('Export-Datei (.zip)').setInputFiles({ name: 'kaputt.zip', mimeType: 'application/zip', buffer: Buffer.from('kein zip') });
         await section.getByRole('button', { name: 'Export einspielen' }).click();
         await page.getByRole('alertdialog').getByRole('button', { name: 'Ersetzen' }).click();
-        await expect(section.getByText('Diese Datei ist kein Export von CaYu')).toBeVisible();
+        await expect(section.getByText('Diese Datei ist kein Export dieses Systems')).toBeVisible();
         expect((await request.get(`/api/admin/pages/${kept.id}`)).status()).toBe(200);
     } finally {
         await deletePage(kept.id);

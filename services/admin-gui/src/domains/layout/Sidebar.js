@@ -2,7 +2,7 @@ import { html } from '../../libs/lit-html.js';
 import BaseElement from '../../BaseElement.js';
 import { get } from '../../App.js';
 import { icon } from '../../shared/icons.js';
-import { isAdmin } from '../../shared/session.js';
+import { isAdmin, productName } from '../../shared/session.js';
 import { PAGES_CHANGED, isNotOnline, loadPages } from '../pages/control/PageControl.js';
 
 // Tablet and smaller: icon rail by default, full navigation opens over the content
@@ -102,7 +102,7 @@ class Sidebar extends BaseElement {
                         ${icon('menu', 24)}
                     </button>
                     <span class="pf-nav__logo">${icon('world', 24)}</span>
-                    <span class="pf-nav__name">CaYu CMS</span>
+                    <span class="pf-nav__name">${productName()}</span>
                 </div>
                 <ul class="pf-nav__list">
                     ${items.map(item => html`

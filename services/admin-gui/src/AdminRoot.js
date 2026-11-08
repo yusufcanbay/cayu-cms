@@ -8,7 +8,7 @@ import './domains/auth/boundary/InvitePage.js';
 import './domains/auth/boundary/UserMenu.js';
 import { CayuRouter } from './router/CayuRouter.js';
 import { loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
-import { setMe } from './shared/session.js';
+import { productName, setMe, setStatus } from './shared/session.js';
 import { setConfirmHandler } from './shared/services/Action.js';
 import { confirmPasskey } from './domains/auth/boundary/ConfirmPasskeyDialog.js';
 import './domains/pages/boundary/SiteVersion.js';
@@ -23,11 +23,14 @@ class AdminRoot extends HTMLElement {
             render(html`<cayu-invite-page></cayu-invite-page>`, this);
             return;
         }
+        // the name of the admin (also in the tab) and what else the server says before sign-in
+        const status = await loadStatus().catch(() => ({ setupRequired: false }));
+        setStatus(status);
+        document.title = productName();
         try {
             setMe(await loadMe());
         } catch {
-            const { setupRequired } = await loadStatus().catch(() => ({ setupRequired: false }));
-            render(html`<cayu-login-page .setupRequired="${setupRequired}"></cayu-login-page>`, this);
+            render(html`<cayu-login-page .setupRequired="${status.setupRequired}"></cayu-login-page>`, this);
             return;
         }
         // protected actions (people, devices, export …) ask for the passkey once more, then go on

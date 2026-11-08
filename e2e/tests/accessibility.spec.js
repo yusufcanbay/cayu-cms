@@ -87,7 +87,7 @@ test.describe('without sign-in', () => {
 
     test('loginPageHasNoAccessibilityViolations', async ({ page }) => {
         await page.goto('/admin/');
-        await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|CaYu CMS einrichten)$/ })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|Verwaltung einrichten)$/ })).toBeVisible();
         expect(await checked(page)).toEqual([]);
     });
 });

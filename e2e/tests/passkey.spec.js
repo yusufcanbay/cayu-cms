@@ -36,7 +36,7 @@ test('invitedPersonSetsUpPasskeySignsOutAndInAgain', async ({ page, context }) =
         await page.getByRole('button', { name }).click();
         await page.getByRole('menuitem', { name: 'Abmelden' }).click();
         // sign-in page (or setup, while no admin has a passkey — sign-in is offered there too)
-        await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|CaYu CMS einrichten)$/ })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|Verwaltung einrichten)$/ })).toBeVisible();
 
         await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
@@ -52,7 +52,7 @@ test('invitedPersonSetsUpPasskeySignsOutAndInAgain', async ({ page, context }) =
 test('withoutSignInOnlyTheLoginIsShown', async ({ page, request }) => {
     await page.goto('/admin/pages');
     // sign-in, or on a fresh installation the setup of the first admin — never the admin itself
-    await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|CaYu CMS einrichten)$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^(Anmelden|Verwaltung einrichten)$/ })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
     const response = await request.get('/api/admin/pages', { headers: { Authorization: '' } });
     expect(response.status()).toBe(401);
