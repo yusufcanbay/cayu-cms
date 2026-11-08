@@ -1646,3 +1646,44 @@ test('aNewVersionIsPutOnlineAndReplacesTheWebsiteOutside', async ({ page, reques
         await deletePage(old.id);
     }
 });
+
+/*
+ * The school template applied as a whole website and put online — in a new version, so the website of the Docker comes back afterwards: the basics
+ * go in everywhere, start and contact have their Leichte Sprache, nothing gets an accessibility hint, every page outside is accessible.
+ */
+test('theSchoolTemplateMakesAWholeAccessibleWebsiteWithLeichteSprache', async ({ page, request }) => {
+    const kept = await keptWebsite(request);
+    try {
+        expect((await request.post('/api/admin/site-version')).status()).toBe(200);
+        const basics = { name: 'Grundschule Am Testweg', street: 'Testweg 1', postalCode: '10115', city: 'Berlin', phone: '030 1234567',
+            email: 'sekretariat@example.org' };
+        expect((await request.post('/api/admin/site-templates/schule/apply', { data: basics })).status()).toBe(200);
+
+        const pages = await (await request.get('/api/admin/pages')).json();
+        expect(pages.length).toBeGreaterThanOrEqual(12);
+        const easy = [];
+        for (const found of pages) {
+            const full = await (await request.get(`/api/admin/pages/${found.id}`)).json();
+            if (full.translations['de-x-easy']) {
+                easy.push(full.translations.de.slug);
+            }
+        }
+        expect(easy).toEqual(expect.arrayContaining(['kontakt']));
+        expect(easy.length).toBeGreaterThanOrEqual(2);
+        const hints = (await (await request.get('/api/admin/accessibility')).json()).filter(view => view.hints.length > 0);
+        expect(hints.map(view => `${view.slug} ${view.view}: ${JSON.stringify(view.hints)}`)).toEqual([]);
+
+        // online as people would put it: every complete page, then each one outside as visitors see it
+        expect((await request.post('/api/admin/site-version/online')).status()).toBe(200);
+        const sitemap = await (await request.get('/sitemap.xml')).text();
+        const addresses = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map(match => match[1]);
+        expect(addresses.some(address => address.includes('leichte-sprache'))).toBe(true);
+        for (const address of addresses) {
+            await page.goto(address);
+            await expect(page.locator('body'), address).toContainText('Grundschule Am Testweg');
+            expect(await violations(page), address).toEqual([]);
+        }
+    } finally {
+        await websiteBack(request, kept);
+    }
+});
