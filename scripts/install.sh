@@ -5,7 +5,8 @@
 #   git clone … cayu && cayu/scripts/install.sh
 # Without questions (e.g. for automation): set the answers as environment variables beforehand —
 #   CAYU_DOMAIN, CAYU_SMTP_HOST, CAYU_SMTP_PORT, CAYU_SMTP_USER, CAYU_SMTP_PASSWORD, CAYU_MAIL_FROM,
-#   CAYU_ADMIN_OUTSIDE (j/n), CAYU_COUNTRY (e.g. DE, AT, US), CAYU_TIME_ZONE (e.g. Europe/Berlin). CAYU_SMTP_HOST=- skips the mail server.
+#   CAYU_ADMIN_OUTSIDE (j/n), CAYU_COUNTRY (e.g. DE, AT, US), CAYU_TIME_ZONE (e.g. Europe/Berlin), CAYU_INSTALL_DOCKER (j/n, if Docker
+#   is missing). CAYU_SMTP_HOST=- skips the mail server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,12 +47,39 @@ envLine() {
 say "CaYu CMS — Installation"
 say ""
 
-# 1) Requirements
+# 1) Requirements — Docker is all a server needs (Java and Node are only inside the build of the images)
 if ! command -v docker > /dev/null; then
-    say "Docker fehlt. Installieren lässt es sich mit dem offiziellen Skript von Docker:"
-    say "  curl -fsSL https://get.docker.com | sh"
-    say "Danach dieses Skript noch einmal starten."
-    exit 1
+    say "Docker fehlt — CaYu CMS läuft in Docker (mehr braucht der Server nicht)."
+    ask CAYU_INSTALL_DOCKER "Docker jetzt installieren? (j/n)" "j"
+    case "$CAYU_INSTALL_DOCKER" in
+        j|J|ja|Ja|y|Y|yes) ;;
+        *) say "Von Hand: curl -fsSL https://get.docker.com | sh — danach dieses Skript noch einmal starten."; exit 1 ;;
+    esac
+    # root installs itself, anyone else through sudo
+    sudo=""
+    if [ "$(id -u)" -ne 0 ]; then
+        command -v sudo > /dev/null || fail "Zum Installieren braucht es root — als root starten oder sudo einrichten."
+        sudo="sudo"
+    fi
+    if ! command -v curl > /dev/null; then
+        if command -v apt-get > /dev/null; then
+            $sudo apt-get update -qq && $sudo apt-get install -y -qq curl ca-certificates > /dev/null
+        else
+            fail "curl fehlt — bitte installieren (z. B. dnf install curl) und das Skript noch einmal starten."
+        fi
+    fi
+    # the official script of Docker: Docker Engine with Compose, for Debian, Ubuntu, Fedora, CentOS …
+    curl -fsSL https://get.docker.com | $sudo sh || fail "Docker ließ sich nicht installieren — die Meldungen stehen oben."
+    $sudo systemctl enable --now docker > /dev/null 2>&1 || true
+    if [ -n "$sudo" ]; then
+        # without being in the group "docker" every docker command would need sudo — it counts from the next login
+        $sudo usermod -aG docker "$(id -un)"
+        say ""
+        say "Docker ist installiert. Bitte einmal ab- und wieder anmelden (damit $(id -un) Docker benutzen darf)"
+        say "und dann dieses Skript noch einmal starten: scripts/install.sh"
+        exit 0
+    fi
+    say "Docker ist installiert."
 fi
 docker compose version > /dev/null 2>&1 || fail "Docker Compose fehlt (Paket docker-compose-plugin)."
 docker info > /dev/null 2>&1 || fail "Docker läuft nicht oder ist nicht erlaubt — mit sudo starten oder den Nutzer in die Gruppe docker aufnehmen."
