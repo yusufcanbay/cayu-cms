@@ -17,12 +17,38 @@ class HtmlToBlocksTest {
     private static final Map<String, String> IMAGES = Map.of(
             "https://alte-praxis.de/wp-content/uploads/2024/01/praxis-1024x768.jpg", "m1");
 
+    /** Where the pages of the old site are here — as the import gives them (WordPress' dated path of a post → its address in the blog). */
+    private static final Map<String, String> ADDRESSES = Map.of("/kontakt/", "/kontakt/", "/2010/09/10/sommerfest/", "/blog/sommerfest/");
+
     private HtmlToBlocks.Result convert(final String html) {
-        return HtmlToBlocks.convert(html, "de", OLD_SITE, IMAGES::get);
+        return HtmlToBlocks.convert(html, "de", OLD_SITE, IMAGES::get, link -> ADDRESSES.get(link.getRawPath()));
     }
 
     private List<String> types(final HtmlToBlocks.Result result) {
         return StreamSupport.stream(result.blocks().spliterator(), false).map(block -> block.path("type").asText()).toList();
+    }
+
+    /** Text in brackets written by people stays — WordPress shows it as it is; only shortcodes (small letters) go. Found in a real export. */
+    @Test
+    void textInBracketsStaysOnlyShortcodesGo() {
+        final HtmlToBlocks.Result result = this.convert("<p>Route A: [Example Area 1] - [Name] [gallery ids=\"1,2\"]</p>");
+
+        assertThat(result.blocks().get(0).at("/data/text/de").asText()).contains("Route A: [Example Area 1] - [Name]").doesNotContain("gallery");
+        assertThat(result.warnings()).containsExactly("Shortcode [gallery] entfernt");
+    }
+
+    /** Found with the official WordPress test data: dated paths of posts, relative links and links to what did not come along. */
+    @Test
+    void linksToTheOldSiteLeadToTheNewAddressesOrBecomeText() {
+        final HtmlToBlocks.Result result = this.convert("""
+                <p><a href="https://www.alte-praxis.de/2010/09/10/sommerfest/">Sommerfest</a>, <a href="/kontakt/">Kontakt</a>,
+                <a href="https://alte-praxis.de/category/news/">alle Neuigkeiten</a> und <a href="https://example.org/">anderswo</a>.</p>
+                """);
+
+        final String text = result.blocks().get(0).at("/data/text/de").asText();
+        assertThat(text).contains("<a href=\"/blog/sommerfest/\">Sommerfest</a>").contains("<a href=\"/kontakt/\">Kontakt</a>")
+                .contains("<a href=\"https://example.org/\"").contains("alle Neuigkeiten").doesNotContain("category");
+        assertThat(result.warnings()).contains("Link auf die alte Website als Text übernommen: alle Neuigkeiten");
     }
 
     @Test

@@ -2,6 +2,7 @@ package de.cayu.cms.core.version;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -16,6 +17,7 @@ import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.publish.control.SiteBuilds;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
@@ -32,6 +34,9 @@ class SiteVersionTest {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    SiteBuilds siteBuilds;
 
     /** The website of the other tests — the versions replace it, so it is brought back afterwards. */
     private byte[] before;
@@ -85,6 +90,11 @@ class SiteVersionTest {
         assertThat(this.outside("alte-seite")).exists();
         assertThat(this.outside("neue-seite")).doesNotExist();
         this.answer(formId).then().statusCode(303).header("Location", endsWith("/sent/"));
+        // built all the same, only not written: the state of the server still says whether the website can be built (an update relies on it)
+        final Instant builtBefore = this.siteBuilds.last().succeededAt();
+        given().when().post("/api/admin/site/generate").then().statusCode(204);
+        assertThat(this.siteBuilds.last().succeededAt()).isAfter(builtBefore);
+        assertThat(this.outside("neue-seite")).doesNotExist();
         // an import now would not fit the website kept for going back
         given().multiPart("file", "export.zip", this.before, "application/zip").when().post("/api/admin/import/cayu").then().statusCode(409);
 

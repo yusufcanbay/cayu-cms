@@ -26,7 +26,8 @@ export default {
         done:      'Übernommen: {{pages}} Seiten, {{posts}} Beiträge und {{media}} Bilder — alle als Entwurf.',
         skipped:   '{{count}} Einträge aus dem Papierkorb oder automatische Entwürfe wurden nicht übernommen.',
         warnings:  'Nicht übernommen ({{count}})',
-        next:      'Menü, Startseite und Formulare richten Sie in CaYu neu ein. Prüfen Sie die Seiten, bevor Sie sie veröffentlichen.',
+        menus:     'Menüs aus WordPress übernommen: {{count}} — prüfen Sie sie unter „Menü“.',
+        next:      'Startseite und Formulare richten Sie in CaYu neu ein. Prüfen Sie die Seiten, bevor Sie sie veröffentlichen.',
         close:     'Schließen',
     },
     linkTarget: {

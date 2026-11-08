@@ -26,7 +26,8 @@ export default {
         done:      'Taken over: {{pages}} pages, {{posts}} posts and {{media}} images — all as drafts.',
         skipped:   '{{count}} entries from the trash or automatic drafts were not taken over.',
         warnings:  'Not taken over ({{count}})',
-        next:      'Set up the menu, home page and forms in CaYu again. Check the pages before you publish them.',
+        menus:     'Menus taken over from WordPress: {{count}} — check them under “Menu”.',
+        next:      'Set up the home page and forms in CaYu. Check the pages before you publish them.',
         close:     'Close',
     },
     linkTarget: {

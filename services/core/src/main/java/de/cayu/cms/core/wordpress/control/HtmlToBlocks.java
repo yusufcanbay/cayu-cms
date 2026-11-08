@@ -45,11 +45,12 @@ public final class HtmlToBlocks {
     private static final int HEADING_LENGTH = 200;
     private static final int ALT_LENGTH = 300;
     /**
-     * A WordPress shortcode: "[", optional "/" (group 1, a closing one), its name (group 2: a letter, then letters,
-     * digits, "_" or "-"), optionally a space and anything up to "]". "[gallery ids=1,2]" ✓, "[/caption]" ✓,
-     * "[1]" ✗ (name must start with a letter), "[[Name]]" ✗.
+     * A WordPress shortcode: "[", optional "/" (group 1, a closing one), its name (group 2: a small letter, then small
+     * letters, digits, "_" or "-" — as WordPress and its plugins name them), optionally a space and anything up to "]".
+     * "[gallery ids=1,2]" ✓, "[/caption]" ✓, "[contact-form-7 id=5]" ✓, "[1]" ✗, "[[Name]]" ✗, and text in brackets
+     * written by people ✗: "[Example Area 1]", "[Name]" (WordPress shows those as they are — found in a real export).
      */
-    private static final Pattern SHORTCODE = Pattern.compile("\\[(/?)([a-zA-Z][\\w-]*)(?:\\s[^\\]]*)?]");
+    private static final Pattern SHORTCODE = Pattern.compile("\\[(/?)([a-z][a-z0-9_-]*)(?:\\s[^\\]]*)?]");
     /**
      * An opening block tag anywhere — then WordPress' text has its paragraphs already. "<", one of the names, then a
      * space, ">" or "/" (so "<p>" ✓, "<p class=…>" ✓, "<pre>" ✓, but "<picture>" ✗ and "<hr/>" ✓). Any case.
@@ -67,6 +68,7 @@ public final class HtmlToBlocks {
     private final String language;
     private final String oldSiteHost;
     private final Function<String, String> imageIds;
+    private final Function<URI, String> addresses;
     private final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
     private final List<String> warnings = new ArrayList<>();
     private final StringBuilder text = new StringBuilder();
@@ -76,16 +78,18 @@ public final class HtmlToBlocks {
      * @param language    view the texts go into
      * @param oldSiteUrl  address of the WordPress site — links to it become links within the new site
      * @param imageIds    image address → id of the imported medium, or null if it could not be taken over
+     * @param addresses   a link to the old site → the address of that page or post in CaYu, or null if it has none there
      */
-    private HtmlToBlocks(final String language, final String oldSiteUrl, final Function<String, String> imageIds) {
+    private HtmlToBlocks(final String language, final String oldSiteUrl, final Function<String, String> imageIds, final Function<URI, String> addresses) {
         this.language = language;
         this.oldSiteHost = host(oldSiteUrl);
         this.imageIds = imageIds;
+        this.addresses = addresses;
     }
 
     public static Result convert(final String html, final String language, final String oldSiteUrl,
-                                 final Function<String, String> imageIds) {
-        final HtmlToBlocks converter = new HtmlToBlocks(language, oldSiteUrl, imageIds);
+                                 final Function<String, String> imageIds, final Function<URI, String> addresses) {
+        final HtmlToBlocks converter = new HtmlToBlocks(language, oldSiteUrl, imageIds, addresses);
         // relative addresses (/wp-content/…) are read against the old site
         final Document document = Jsoup.parseBodyFragment(converter.withoutShortcodes(autoParagraphs(html == null ? "" : html)),
                 oldSiteUrl == null ? "" : oldSiteUrl);
@@ -240,23 +244,38 @@ public final class HtmlToBlocks {
         }
     }
 
-    /** Links to pages of the old site become addresses within this site (same paths after the import). */
+    /**
+     * Links to the old site: to a page or post that came along → its address in CaYu (WordPress' "/2010/09/10/gallery/" is "/blog/gallery/" here);
+     * to anything else there (a file, an attachment page, a category) → plain text: the old site goes away, a link would lead nowhere.
+     */
     private void rewriteLinks(final Element element) {
         if (this.oldSiteHost == null) {
             return;
         }
         for (final Element link : element.select("a[href]")) {
-            final URI uri = parse(link.attr(HREF));
-            if (uri != null && this.oldSiteHost.equalsIgnoreCase(uri.getHost()) && !uri.getPath().contains("/wp-content/")) {
-                final String path;
-                if (uri.getRawPath() == null || uri.getRawPath().isEmpty()) {
-                    path = "/";
-                } else {
-                    path = uri.getRawPath();
-                }
-                link.attr(HREF, path + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
+            final String absolute = link.absUrl(HREF);
+            final URI uri;
+            if (absolute.isEmpty()) {
+                uri = parse(link.attr(HREF));
+            } else {
+                uri = parse(absolute);
+            }
+            if (uri == null || uri.getHost() == null || !withoutWww(this.oldSiteHost).equals(withoutWww(uri.getHost()))) {
+                continue;
+            }
+            final String address = this.addresses.apply(uri);
+            if (address == null) {
+                this.warn("Link auf die alte Website als Text übernommen: " + link.text().strip());
+                link.unwrap();
+            } else {
+                link.attr(HREF, address + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
             }
         }
+    }
+
+    private static String withoutWww(final String host) {
+        final String lower = host.toLowerCase(Locale.ROOT);
+        return lower.startsWith("www.") ? lower.substring(4) : lower;
     }
 
     private void flushText() {

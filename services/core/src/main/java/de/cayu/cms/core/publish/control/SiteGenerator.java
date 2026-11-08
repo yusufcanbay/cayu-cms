@@ -47,11 +47,26 @@ public class SiteGenerator {
         final Uni<Optional<ParkedSite.Parked>> parked = this.parkedSite.find();
         return parked.flatMap(found -> {
             if (found.isPresent()) {
-                Log.debugf("website not written: a new version is worked on");
-                return Uni.createFrom().voidItem();
+                return this.renderedOnly();
             }
             return this.written();
         });
+    }
+
+    /**
+     * While a new version is worked on: built in memory and thrown away — nothing goes outside, but the state of the server still says whether the
+     * website can be built (an update checks that, and goes back if not).
+     */
+    private Uni<Void> renderedOnly() {
+        final long run = this.sequence.incrementAndGet();
+        final Uni<SiteModel> loaded = this.siteModelLoader.load(run);
+        final Uni<SiteFiles> rendered = this.onWorker(loaded, this.siteRenderer::render);
+        return rendered
+                .invoke(files -> Log.debugf("website built but not written (run %d): a new version is worked on", run))
+                .invoke(this.siteBuilds::succeeded)
+                .onFailure().invoke(this.siteBuilds::failed)
+                .onFailure().transform(SiteGenerationException::new)
+                .replaceWithVoid();
     }
 
     private Uni<Void> written() {

@@ -26,7 +26,7 @@ class WxrParserTest {
     void readsPagesPostsAndAttachments() {
         final WxrExport export = this.sample();
 
-        assertThat(export.baseSiteUrl()).isEqualTo("http://localhost:8091");
+        assertThat(export.siteUrl()).isEqualTo("http://localhost:8091");
         assertThat(export.items()).extracting(WxrExport.Item::type)
                 .containsExactly("page", "post", "page", "page", "nav_menu_item", "attachment");
         final WxrExport.Item about = export.items().get(0);
@@ -43,6 +43,23 @@ class WxrParserTest {
         final WxrExport.Item image = export.items().get(5);
         assertThat(image.attachmentUrl()).isEqualTo("http://localhost:8091/wp-content/uploads/2024/01/praxis.png");
         assertThat(image.altText()).isEqualTo("Wartezimmer mit hellen Stühlen");
+    }
+
+    /** Newer WordPress names its namespaces with https (e.g. the official theme test data) — found with a real export. */
+    @Test
+    void exportsOfNewerWordPressAreRead() {
+        final String newer = """
+                <?xml version="1.0"?>
+                <rss xmlns:excerpt="https://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/"
+                     xmlns:wp="https://wordpress.org/export/1.2/"><channel><wp:base_site_url>https://example.org</wp:base_site_url>
+                <item><title>Über uns</title><wp:post_type>page</wp:post_type><wp:status>publish</wp:status>
+                <content:encoded><![CDATA[<p>Hallo</p>]]></content:encoded><excerpt:encoded><![CDATA[Kurz]]></excerpt:encoded></item></channel></rss>""";
+
+        final WxrExport export = WxrParser.parse(new ByteArrayInputStream(newer.getBytes(StandardCharsets.UTF_8)));
+
+        assertThat(export.siteUrl()).isEqualTo("https://example.org");
+        assertThat(export.items()).extracting(WxrExport.Item::title).containsExactly("Über uns");
+        assertThat(export.items().getFirst().content()).isEqualTo("<p>Hallo</p>");
     }
 
     @Test

@@ -1,0 +1,86 @@
+package de.cayu.cms.core.wordpress.control;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
+import de.cayu.cms.core.navigation.entity.Menu;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The menus of the official WordPress theme test data, in small: which becomes the main menu, the footer, what goes. */
+class WxrMenusTest {
+
+    private static final String OLD = "https://alte-schule.de";
+    private static final UUID HOME = UUID.randomUUID();
+    private static final UUID ABOUT = UUID.randomUUID();
+    private static final UUID TEAM = UUID.randomUUID();
+    private static final Map<Long, WxrMenus.Page> PAGES = Map.of(2L, new WxrMenus.Page(HOME, "Start"), 3L, new WxrMenus.Page(ABOUT, "Über uns"),
+            4L, new WxrMenus.Page(TEAM, "Team"));
+
+    private final List<WxrExport.Item> entries = new ArrayList<>();
+
+    private void entry(final long id, final String menu, final int order, final long parent, final String type, final long object, final String url,
+                       final String title) {
+        this.entries.add(new WxrExport.Item(id, "nav_menu_item", "publish", title, "", "", null, null, null, null, null,
+                new WxrExport.MenuEntry(menu, order, parent, type, "page", object, url)));
+    }
+
+    /** An address of the old site names the page with WordPress id 4 ("/team/"), any other there names nothing; elsewhere: null. */
+    private Long oldSitePage(final String url) {
+        if (!url.startsWith(OLD)) {
+            return null;
+        }
+        return url.endsWith("/team/") ? 4L : 0L;
+    }
+
+    private WxrMenus.Result build() {
+        return WxrMenus.of(this.entries, PAGES, this::oldSitePage, "de");
+    }
+
+    @Test
+    void theMenuWithTheMostPagesIsTheMainMenuTheFooterIsNamedSo() {
+        // "Kurz": one page; "Hauptnavigation": three — it wins; "Footer": links elsewhere; "Extras": left out
+        this.entry(10, "Kurz", 1, 0, "post_type", 2, null, "");
+        this.entry(20, "Hauptnavigation", 1, 0, "post_type", 2, null, "");
+        this.entry(21, "Hauptnavigation", 2, 0, "post_type", 3, null, "Wer wir sind");
+        this.entry(22, "Hauptnavigation", 3, 21, "custom", 0, OLD + "/team/", "Unser Team");
+        this.entry(30, "Footer", 1, 0, "custom", 0, "https://example.org/verband", "Verband");
+        this.entry(40, "Extras", 1, 0, "post_type", 2, null, "Start");
+
+        final WxrMenus.Result result = this.build();
+
+        assertThat(result.menus().get(Menu.MAIN)).containsExactly(
+                new MenuItemDto(Map.of("de", "Start"), HOME, null, 0, null, false),
+                new MenuItemDto(Map.of("de", "Wer wir sind"), ABOUT, null, 0, null, false),
+                new MenuItemDto(Map.of("de", "Unser Team"), TEAM, null, 1, null, false));
+        assertThat(result.menus().get(Menu.FOOTER)).containsExactly(new MenuItemDto(Map.of("de", "Verband"), null, "https://example.org/verband", 0, null, false));
+        assertThat(result.warnings()).contains("Menü „Kurz“ nicht übernommen — CaYu hat ein Hauptmenü und eine Fußzeile",
+                "Menü „Extras“ nicht übernommen — CaYu hat ein Hauptmenü und eine Fußzeile");
+    }
+
+    @Test
+    void aHeadingLeadsToItsFirstSubEntryCategoriesGoAndDeepLevelsMoveUp() {
+        this.entry(1, "Testing Menu", 1, 0, "custom", 0, "#", "Seiten");
+        this.entry(2, "Testing Menu", 2, 1, "post_type", 3, null, "");
+        this.entry(3, "Testing Menu", 3, 0, "taxonomy", 99, null, "Neuigkeiten");
+        this.entry(4, "Testing Menu", 4, 3, "post_type", 2, null, "");
+        this.entry(5, "Testing Menu", 5, 2, "post_type", 4, null, "");
+        this.entry(6, "Testing Menu", 6, 5, "post_type", 2, null, "Ganz tief");
+        this.entry(7, "Testing Menu", 7, 0, "custom", 0, OLD + "/kategorie/alt/", "Alte Kategorie");
+        this.entry(8, "Testing Menu", 8, 0, "custom", 0, "javascript:alert(1)", "Böse");
+
+        final List<MenuItemDto> main = this.build().menus().get(Menu.MAIN);
+
+        assertThat(main).extracting(item -> item.labels().get("de") + " " + item.level())
+                .containsExactly("Seiten 0", "Über uns 1", "Team 2", "Ganz tief 2", "Start 0");
+        // the heading leads where its first sub-entry leads
+        assertThat(main.getFirst().pageId()).isEqualTo(ABOUT);
+        assertThat(this.build().warnings()).contains("Menüpunkt „Neuigkeiten“ nicht übernommen — Kategorien und Schlagwörter gibt es in CaYu nicht",
+                "Menüpunkt „Alte Kategorie“ nicht übernommen — sein Ziel kam nicht mit", "Menüpunkt „Böse“ nicht übernommen — sein Ziel kam nicht mit");
+    }
+}

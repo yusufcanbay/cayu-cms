@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -46,6 +47,9 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.media.control.MediaService;
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
+import de.cayu.cms.core.navigation.control.MenuService;
+import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteTexts;
@@ -60,6 +64,12 @@ import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
  */
 @ApplicationScoped
 public class WordPressImportService {
+
+    /** Key of a page or post by its WordPress id in the addresses ("p=12"), for links like "?p=12" or "?page_id=12". */
+    private static final String ID_QUERY = "p=";
+    /** How the report names CaYu's menus. */
+    private static final Map<Menu, String> MENU_NAMES = Map.of(Menu.MAIN, "Hauptmenü", Menu.FOOTER, "Fußzeile");
+    private static final Set<String> ID_PARAMETERS = Set.of("p", "page_id");
 
     /** Statuses of content worth taking over — not trash, auto-drafts or revisions. */
     private static final int SLUG_LENGTH = 200;
@@ -82,6 +92,9 @@ public class WordPressImportService {
 
     @Inject
     ImageDownloader imageDownloader;
+
+    @Inject
+    MenuService menuService;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -141,16 +154,25 @@ public class WordPressImportService {
         /** original image address → medium id (null: could not be taken over) */
         private final Map<String, String> media = new HashMap<>();
         private final List<String> warnings = new ArrayList<>();
+        /** The address each page and post gets here — given before any is made, so links between them can point to it. */
+        private final Map<WxrExport.Item, String> slugs = new HashMap<>();
+        /** The old address of a page or post (its path, "/2010/09/10/gallery/") or "p=<id>" → its address here. */
+        private final Map<String, String> addresses = new HashMap<>();
+        /** The same old addresses → the WordPress id of the page or post (for the menus, which point to pages, not addresses). */
+        private final Map<String, Long> oldIds = new HashMap<>();
+        /** WordPress id → the page or post it became here. */
+        private final Map<Long, WxrMenus.Page> created = new HashMap<>();
         private int pages;
         private int posts;
         private int skipped;
+        private int menus;
 
         Run(final WxrExport export, final String language, final Map<PageType, Set<String>> taken, final Context context) {
             this.export = export;
             this.language = language;
             this.taken = taken;
             this.context = context;
-            this.oldHost = host(export.baseSiteUrl());
+            this.oldHost = host(export.siteUrl());
             for (final WxrExport.Item item : export.items()) {
                 if (item.isAttachment() && item.attachmentUrl() != null) {
                     this.attachments.put(item.id(), item);
@@ -165,6 +187,7 @@ public class WordPressImportService {
                     .toList();
             this.skipped = (int) this.export.items().stream()
                     .filter(item -> (item.isPage() || item.isPost()) && !STATUSES.contains(item.status())).count();
+            content.forEach(this::addressed);
             final Set<String> images = new LinkedHashSet<>();
             content.forEach(item -> images.addAll(this.imagesOf(item)));
             return Multi.createFrom().iterable(images)
@@ -173,11 +196,73 @@ public class WordPressImportService {
                     .flatMap(ignored -> Multi.createFrom().iterable(content)
                             .onItem().transformToUniAndConcatenate(this::takeOverItem)
                             .collect().asList())
+                    .chain(this::menusTakenOver)
                     .map(ignored -> new ImportReportDto(this.pages, this.posts,
-                            (int) this.media.values().stream().filter(Objects::nonNull).count(), this.skipped,
+                            (int) this.media.values().stream().filter(Objects::nonNull).count(), this.menus, this.skipped,
                             this.warnings.size() > MAX_WARNINGS ? this.warnings.subList(0, MAX_WARNINGS) : this.warnings))
                     .invoke(report -> Log.infof("WordPress import: %d pages, %d posts, %d images, %d warnings",
                             report.pages(), report.posts(), report.media(), report.warnings().size()));
+        }
+
+        /** The page or post gets its address here; its old ones (the path of its link, ?p= / ?page_id= with its id) lead to it. */
+        private void addressed(final WxrExport.Item item) {
+            final PageType type = item.isPost() ? PageType.POST : PageType.PAGE;
+            final String slug = this.freeSlug(type, item);
+            this.slugs.put(item, slug);
+            final String address = SitePaths.of(this.language).of(type, slug, this.language);
+            this.known(ID_QUERY + item.id(), address, item);
+            final URI link = uri(item.link());
+            if (link != null && link.getRawPath() != null) {
+                this.known(pathKey(link.getRawPath()), address, item);
+            }
+            // a draft has no address of its own in WordPress ("?page_id=12"), yet links may name the one it gets: "/kontakt/" (the usual "/%postname%/")
+            if (!item.slug().isBlank()) {
+                this.addresses.putIfAbsent(pathKey("/" + item.slug() + "/"), address);
+                this.oldIds.putIfAbsent(pathKey("/" + item.slug() + "/"), item.id());
+            }
+        }
+
+        private void known(final String key, final String address, final WxrExport.Item item) {
+            this.addresses.put(key, address);
+            this.oldIds.put(key, item.id());
+        }
+
+        /** The WordPress id of the page or post an address of the old site names; 0: of the old site, but none of them; null: another site. */
+        private Long oldIdOf(final String url) {
+            final URI link = uri(url);
+            if (link == null || link.getHost() == null || this.oldHost == null || !withoutWww(link.getHost()).equals(withoutWww(this.oldHost))) {
+                return null;
+            }
+            final String key = this.keyOf(link);
+            if (key == null) {
+                return 0L;
+            }
+            return this.oldIds.getOrDefault(key, 0L);
+        }
+
+        /** Where a link to the old site leads here: by ?p= / ?page_id=, else by its path; null: to nothing that came along. */
+        private String addressOf(final URI link) {
+            final String key = this.keyOf(link);
+            // the start page of the old site is the start page here
+            if (key == null) {
+                return "/";
+            }
+            return this.addresses.get(key);
+        }
+
+        /** The key of a link to the old site in the addresses: "p=<id>" for ?p= / ?page_id=, else its path; null for the start page. */
+        private String keyOf(final URI link) {
+            final String query = link.getRawQuery() == null ? "" : link.getRawQuery();
+            for (final String part : query.split("&")) {
+                final int equals = part.indexOf('=');
+                if (equals > 0 && ID_PARAMETERS.contains(part.substring(0, equals))) {
+                    return ID_QUERY + part.substring(equals + 1);
+                }
+            }
+            if (link.getRawPath() == null || link.getRawPath().isEmpty() || "/".equals(link.getRawPath())) {
+                return null;
+            }
+            return pathKey(link.getRawPath());
         }
 
         /** Original addresses of the images the item shows (scaled copies point to their original). */
@@ -186,7 +271,7 @@ public class WordPressImportService {
             if (item.thumbnailId() != null && this.attachments.containsKey(item.thumbnailId())) {
                 images.add(this.attachments.get(item.thumbnailId()).attachmentUrl());
             }
-            Jsoup.parseBodyFragment(item.content(), this.export.baseSiteUrl() == null ? "" : this.export.baseSiteUrl())
+            Jsoup.parseBodyFragment(item.content(), this.export.siteUrl() == null ? "" : this.export.siteUrl())
                     .select("img[src]").forEach(img -> images.add(this.original(img.absUrl(HtmlToBlocks.SRC).isEmpty()
                             ? img.attr(HtmlToBlocks.SRC) : img.absUrl(HtmlToBlocks.SRC))));
             return images;
@@ -228,7 +313,7 @@ public class WordPressImportService {
             final PageType type = item.isPost() ? PageType.POST : PageType.PAGE;
             final String title = item.title().isBlank() ? SiteTexts.messages(this.language).importUntitled() : item.title();
             final HtmlToBlocks.Result converted = HtmlToBlocks.convert(item.content(), this.language,
-                    this.export.baseSiteUrl(), url -> this.media.get(this.original(url)));
+                    this.export.siteUrl(), url -> this.media.get(this.original(url)), this::addressOf);
             final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
             final String thumbnail = this.thumbnailId(item);
             if (thumbnail != null) {
@@ -239,10 +324,11 @@ public class WordPressImportService {
             converted.warnings().forEach(warning -> this.warn(title, warning));
             final ObjectNode content = JsonNodeFactory.instance.objectNode();
             content.set(BlockJson.BLOCKS, blocks);
-            final String slug = this.freeSlug(type, item);
+            final String slug = this.slugs.get(item);
             final PageCreateDto dto = new PageCreateDto(type, Map.of(this.language, new TranslationDto(slug, cut(title, 255), null)),
                     content, null);
             return WordPressImportService.this.pageService.create(dto, item.date())
+                    .invoke(page -> this.created.put(item.id(), new WxrMenus.Page(page.id(), title)))
                     .invoke(_ -> {
                         if (type == PageType.POST) {
                             this.posts++;
@@ -255,6 +341,38 @@ public class WordPressImportService {
                         this.warn(title, "nicht übernommen (" + reason(failure) + ")");
                         return null;
                     });
+        }
+
+        /** The menus (of classic themes and of block themes) — each only into an empty one: a menu made in CaYu stays as it is. */
+        private Uni<Void> menusTakenOver() {
+            final List<WxrExport.Item> entries = new ArrayList<>(this.export.items());
+            entries.addAll(WxrNavigation.entries(this.export.items()));
+            final WxrMenus.Result menus = WxrMenus.of(entries, this.created, this::oldIdOf, this.language);
+            menus.warnings().forEach(warning -> this.warnings.add(warning));
+            return Multi.createFrom().iterable(menus.menus().entrySet())
+                    .onItem().transformToUniAndConcatenate(menu -> this.menuTakenOver(menu.getKey(), menu.getValue()))
+                    .collect().last()
+                    .replaceWithVoid();
+        }
+
+        private Uni<Void> menuTakenOver(final Menu menu, final List<MenuItemDto> items) {
+            if (items.isEmpty()) {
+                return Uni.createFrom().voidItem();
+            }
+            final Uni<List<MenuItemDto>> existing = WordPressImportService.this.menuService.find(menu);
+            return existing.flatMap(found -> {
+                if (!found.isEmpty()) {
+                    this.warnings.add(MENU_NAMES.get(menu) + " nicht übernommen — es hat in CaYu schon Einträge");
+                    return Uni.createFrom().voidItem();
+                }
+                return WordPressImportService.this.menuService.replace(menu, items)
+                        .invoke(_ -> this.menus++)
+                        .replaceWithVoid()
+                        .onFailure().recoverWithItem(failure -> {
+                            this.warnings.add(MENU_NAMES.get(menu) + " nicht übernommen (" + reason(failure) + ")");
+                            return null;
+                        });
+            });
         }
 
         private String thumbnailId(final WxrExport.Item item) {
@@ -312,6 +430,30 @@ public class WordPressImportService {
             // a broken address in the export: no host, so the image is not taken as one of the old website
             return null;
         }
+    }
+
+    /** An address of the old site, null if broken. */
+    private static URI uri(final String url) {
+        if (url == null) {
+            return null;
+        }
+        try {
+            return URI.create(url.strip());
+        } catch (final IllegalArgumentException _) {
+            // a broken address in the export: links to it cannot be told apart, they become text
+            return null;
+        }
+    }
+
+    /** "/Ueber-Uns" and "/ueber-uns/" are the same page in WordPress. */
+    private static String pathKey(final String path) {
+        final String lower = path.toLowerCase(Locale.ROOT);
+        return lower.endsWith("/") ? lower : lower + "/";
+    }
+
+    private static String withoutWww(final String host) {
+        final String lower = host.toLowerCase(Locale.ROOT);
+        return lower.startsWith("www.") ? lower.substring(4) : lower;
     }
 
     private static String cut(final String text, final int length) {

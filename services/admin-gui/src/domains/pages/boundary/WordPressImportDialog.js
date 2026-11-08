@@ -68,6 +68,7 @@ class WordPressImportDialog extends BaseElement {
                 <ul class="cayu-import__warnings" tabindex="0" aria-labelledby="cayu-import-warnings">
                     ${report.warnings.map(warning => html`<li>${warning}</li>`)}
                 </ul>` : ''}
+            ${report.menus > 0 ? html`<p class="pf-hint">${get('import.menus', { count: report.menus })}</p>` : ''}
             <p class="pf-hint">${get('import.next')}</p>`;
     }
 
