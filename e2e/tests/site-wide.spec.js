@@ -4,6 +4,9 @@
  * change the design at the same time.
  */
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
 import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
@@ -13,6 +16,8 @@ import { violations } from '../support/axe.js';
 import { alfaFailures } from '../support/alfa.js';
 import { ibmViolations } from '../support/ibm.js';
 
+
+const WORDPRESS_EXPORT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../support/wordpress-export.xml');
 test.describe.configure({ mode: 'serial' });
 
 // The run starts from a known design and known languages and puts the ones in use back afterwards (support/design-state.js).
@@ -1558,8 +1563,16 @@ test('aNewVersionIsTriedWhileTheWebsiteStaysOnlineAndPutAsideAgain', async ({ pa
     }
 });
 
-/** The website as it is, to bring back after a test that replaces it (the Docker has no webhooks whose secret would be lost). */
+/**
+ * The website as it is, to bring back after a test that replaces it (the Docker has no webhooks whose secret would be lost). Not while a new version
+ * is worked on: the export would be that version, and bringing it back would put it over the website online — the test stops before it touches
+ * anything (that happened once: put the new version aside or online first).
+ */
 async function keptWebsite(request) {
+    const status = await (await request.get('/api/admin/site-version')).json();
+    if (status.started) {
+        throw new Error('A new version of the website is worked on in this Docker — put it online or aside before these tests, they would replace it.');
+    }
     const response = await request.get('/api/admin/export?revisions=true');
     expect(response.status()).toBe(200);
     return response.body();
@@ -1569,6 +1582,12 @@ async function websiteBack(request, zip) {
     const status = await (await request.get('/api/admin/site-version')).json();
     if (status.started) {
         await request.post('/api/admin/site-version/back', { data: { name: 'Neue Fassung vom Test' } });
+        // the version put aside became a template: not wanted, the test made it
+        for (const template of (await (await request.get('/api/admin/site-templates')).json()).templates) {
+            if (template.own && template.name === 'Neue Fassung vom Test') {
+                await request.delete(`/api/admin/site-templates/${template.key}`);
+            }
+        }
     }
     const response = await request.post('/api/admin/import/cayu', { multipart: { file: { name: 'export.zip', mimeType: 'application/zip', buffer: zip } } });
     expect(response.status()).toBe(200);
@@ -1685,5 +1704,85 @@ test('theSchoolTemplateMakesAWholeAccessibleWebsiteWithLeichteSprache', async ({
         }
     } finally {
         await websiteBack(request, kept);
+    }
+});
+
+/*
+ * The colour of the old website: a block theme keeps it in its styles ("wp_global_styles"), the import report shows it and takes it over as the own
+ * colour of the design — computed and checked like one chosen under "Design". The website of the Docker comes back afterwards.
+ */
+test('theColourOfTheOldWordPressWebsiteIsTakenOverForTheDesign', async ({ page, request }) => {
+    const kept = await keptWebsite(request);
+    // in a new version: there the export goes in, and the colour is for the website (outside one it would become a template)
+    expect((await request.post('/api/admin/site-version')).status()).toBe(200);
+    const tag = uniqueSlug('farbe');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="https://wordpress.org/export/1.2/"><channel>
+  <wp:base_blog_url>https://verein-alt.invalid</wp:base_blog_url>
+  <item><title>${tag} Start</title><content:encoded><![CDATA[<p>Willkommen.</p>]]></content:encoded>
+    <wp:post_id>1</wp:post_id><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+  <item><title>Custom Styles</title><wp:post_id>2</wp:post_id><wp:status>publish</wp:status><wp:post_type>wp_global_styles</wp:post_type>
+    <content:encoded><![CDATA[{"settings":{"color":{"palette":{"theme":[{"slug":"base","color":"#FFFFFF"},{"slug":"accent","color":"#1D4ED8"}]}}}}]]></content:encoded></item>
+</channel></rss>`;
+    try {
+        await page.goto('/admin/site-templates');
+        await page.getByRole('button', { name: 'Aus WordPress importieren' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Aus WordPress importieren' });
+        await dialog.getByLabel('Export-Datei (.xml)').setInputFiles({ name: 'export.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) });
+        await dialog.getByRole('button', { name: 'Importieren' }).click();
+
+        const report = page.getByRole('dialog', { name: 'Import abgeschlossen' });
+        await expect(report).toContainText('Farbe Ihrer alten Website: #1d4ed8');
+        expect(await violations(page)).toEqual([]);
+        await report.getByRole('button', { name: 'Diese Farbe übernehmen' }).click();
+        await expect(report.getByRole('status')).toContainText('Übernommen');
+
+        const design = await (await request.get('/api/admin/settings/design')).json();
+        expect(design.color).toBe('custom');
+        expect(design.customColor).toBe('#1d4ed8');
+    } finally {
+        await websiteBack(request, kept);
+    }
+});
+
+/*
+ * Moving over from WordPress: the export becomes an own website template — the website stays as it is (put aside for a moment, so this test runs
+ * alone). The report names what was left out; the template is looked at like any other.
+ */
+test('wordPressExportBecomesATemplateAndTheWebsiteStays', async ({ page, request }) => {
+    // own titles per run — the browsers run in parallel on the same site
+    const tag = uniqueSlug('wp');
+    const xml = fs.readFileSync(WORDPRESS_EXPORT, 'utf8').replaceAll('<title><![CDATA[', `<title><![CDATA[${tag} `);
+    const pagesBefore = (await (await request.get('/api/admin/pages')).json()).length;
+    const templatesBefore = (await (await request.get('/api/admin/site-templates')).json()).templates.map(template => template.key);
+    try {
+        // with the other ways to bring something in, on the page of the website templates
+        await page.goto('/admin/site-templates');
+        await page.getByRole('button', { name: 'Aus WordPress importieren' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Aus WordPress importieren' });
+        await expect(dialog).toContainText('Ihre Website hier bleibt, wie sie ist');
+        await dialog.getByLabel('Export-Datei (.xml)').setInputFiles({ name: 'export.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) });
+        expect(await violations(page)).toEqual([]);
+        await dialog.getByRole('button', { name: 'Importieren' }).click();
+
+        const report = page.getByRole('dialog', { name: 'Import abgeschlossen' });
+        await expect(report).toContainText('Übernommen: 2 Seiten, 1 Beiträge und 0 Bilder — alle als Entwurf.');
+        await expect(report).toContainText('Als Vorlage gespeichert. Ihre Website ist unverändert.');
+        await expect(report.getByRole('listitem').filter({ hasText: `„${tag} Über uns“: Shortcode [contact-form-7] entfernt` })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        // the website itself got nothing
+        expect((await (await request.get('/api/admin/pages')).json()).length).toBe(pagesBefore);
+
+        // the template, as any other, to look at
+        await report.getByRole('link', { name: 'Vorlage ansehen' }).click();
+        await expect(page).toHaveURL(/\/admin\/site-templates\/[a-z0-9-]+$/);
+        await expect(page.frameLocator('.cayu-template-preview__frame').locator('body')).toContainText(`${tag}`);
+    } finally {
+        for (const template of (await (await request.get('/api/admin/site-templates')).json()).templates) {
+            // only the one made here
+            if (template.own && !templatesBefore.includes(template.key)) {
+                await request.delete(`/api/admin/site-templates/${template.key}`);
+            }
+        }
     }
 });

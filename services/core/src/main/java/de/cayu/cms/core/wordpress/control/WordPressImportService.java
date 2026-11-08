@@ -199,7 +199,7 @@ public class WordPressImportService {
                     .chain(this::menusTakenOver)
                     .map(ignored -> new ImportReportDto(this.pages, this.posts,
                             (int) this.media.values().stream().filter(Objects::nonNull).count(), this.menus, this.skipped,
-                            this.warnings.size() > MAX_WARNINGS ? this.warnings.subList(0, MAX_WARNINGS) : this.warnings))
+                            this.warnings.size() > MAX_WARNINGS ? this.warnings.subList(0, MAX_WARNINGS) : this.warnings, WxrColors.of(this.export.items()), this.export.title(), null))
                     .invoke(report -> Log.infof("WordPress import: %d pages, %d posts, %d images, %d warnings",
                             report.pages(), report.posts(), report.media(), report.warnings().size()));
         }

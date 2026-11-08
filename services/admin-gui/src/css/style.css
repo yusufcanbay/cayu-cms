@@ -2300,6 +2300,23 @@ cayu-sidebar {
     --_outline: var(--md-sys-color-on-secondary-container);
 }
 
+/* the colour of the old website in the WordPress import, next to its button (the colour is set from the script, no inline style) */
+.cayu-import__color {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pf-space-3);
+    margin-block: var(--pf-space-3);
+}
+
+.cayu-import__swatch {
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    border: 1px solid var(--md-sys-color-outline);
+    background: var(--cayu-import-color, transparent);
+}
+
 /* ── Settings ─────────────────────────────────────────────────────────────── */
 
 /* the settings of the website as one form, the mail server and the export below on their own */

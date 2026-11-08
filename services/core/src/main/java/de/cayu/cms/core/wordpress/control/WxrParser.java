@@ -54,6 +54,7 @@ public final class WxrParser {
             final XMLStreamReader reader = factory.createXMLStreamReader(in);
             String baseSiteUrl = null;
             String baseBlogUrl = null;
+            String title = null;
             final List<WxrExport.Item> items = new ArrayList<>();
             boolean wordPress = false;
             while (reader.hasNext()) {
@@ -67,6 +68,9 @@ public final class WxrParser {
                 }
                 if ("base_site_url".equals(reader.getLocalName())) {
                     baseSiteUrl = reader.getElementText().strip();
+                } else if (TITLE.equals(reader.getLocalName()) && title == null) {
+                    // the first title is the one of the website (those of the items are read with them)
+                    title = reader.getElementText().strip();
                 } else if ("base_blog_url".equals(reader.getLocalName())) {
                     baseBlogUrl = reader.getElementText().strip();
                 } else if ("item".equals(reader.getLocalName())) {
@@ -83,7 +87,7 @@ public final class WxrParser {
             } else {
                 siteUrl = baseSiteUrl;
             }
-            return new WxrExport(siteUrl, items);
+            return new WxrExport(siteUrl, title, items);
         } catch (final XMLStreamException _) {
             throw ApiErrors.badRequest("import.unreadable");
         }

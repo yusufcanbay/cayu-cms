@@ -5,6 +5,8 @@ import { importWordPress } from '../control/PageControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { isDialogOpen } from '../../../shared/components/Dialog.js';
+import { loadDesign, saveDesign } from '../../settings/control/SettingsControl.js';
+import { paletteFailures, palettes } from '../../../../../design-system/js/sitePalette.js';
 
 /**
  * "Aus WordPress importieren": the export file (WordPress → Tools → Export) is uploaded, the server takes pages,
@@ -14,7 +16,7 @@ import { isDialogOpen } from '../../../shared/components/Dialog.js';
 class WordPressImportDialog extends BaseElement {
     constructor() {
         super();
-        this.state = { file: null, running: false, report: null, error: null };
+        this.state = { file: null, running: false, report: null, error: null, colorTaken: false, takingColor: false };
     }
 
     connectedCallback() {
@@ -58,6 +60,57 @@ class WordPressImportDialog extends BaseElement {
         }
     }
 
+    /**
+     * The colour of the old website as the own colour of the design — its shades computed and checked like a colour chosen under "Design"; one too
+     * light or too dark for readable text is refused there too.
+     */
+    async _takeColor(color) {
+        const computed = palettes(color);
+        if (paletteFailures(computed).length) {
+            this._set({ error: get('errors.design.lowContrast') });
+            return;
+        }
+        this._set({ takingColor: true, error: null });
+        try {
+            const design = await loadDesign();
+            await saveDesign({ ...design, color: 'custom', customColor: color, accentColor: null, customPalettes: computed });
+            this._set({ takingColor: false, colorTaken: true });
+        } catch (err) {
+            this._set({ takingColor: false, error: errorText(err) });
+        }
+    }
+
+    /** The colour found in the export, to take over — or a word where to choose one. A template does not change the website: only named then. */
+    _color(report) {
+        const { colorTaken, takingColor } = this.state;
+        if (!report.color) {
+            return html`<p class="pf-hint">${get('import.noColor')}</p>`;
+        }
+        if (report.template) {
+            return html`
+                <div class="cayu-import__color">
+                    <span class="cayu-import__swatch" aria-hidden="true"></span>
+                    <span>${get('import.colorInfo', { color: report.color })}</span>
+                </div>`;
+        }
+        return html`
+            <div class="cayu-import__color">
+                <span class="cayu-import__swatch" aria-hidden="true"></span>
+                <span>${get('import.color', { color: report.color })}</span>
+                ${colorTaken
+                    ? html`<span class="pf-badge pf-badge--success" role="status">${get('import.colorTaken')}</span>`
+                    : html`<button type="button" class="pf-btn pf-btn--outlined" ?disabled="${takingColor}"
+                        @click="${() => this._takeColor(report.color)}">${get('import.takeColor')}</button>`}
+            </div>`;
+    }
+
+    afterViewUpdate() {
+        const swatch = this.querySelector('.cayu-import__swatch');
+        if (swatch && this.state.report?.color) {
+            swatch.style.setProperty('--cayu-import-color', this.state.report.color);
+        }
+    }
+
     _report(report) {
         return html`
             <p>${get('import.done', { pages: report.pages, posts: report.posts, media: report.media })}</p>
@@ -68,8 +121,12 @@ class WordPressImportDialog extends BaseElement {
                 <ul class="cayu-import__warnings" tabindex="0" aria-labelledby="cayu-import-warnings">
                     ${report.warnings.map(warning => html`<li>${warning}</li>`)}
                 </ul>` : ''}
-            ${report.menus > 0 ? html`<p class="pf-hint">${get('import.menus', { count: report.menus })}</p>` : ''}
-            <p class="pf-hint">${get('import.next')}</p>`;
+            ${report.template ? html`
+                <p>${get('import.template')}</p>
+                <p><a class="pf-btn pf-btn--filled" href="/admin/site-templates/${report.template}">${get('import.viewTemplate')}</a></p>` : html`
+                ${report.menus > 0 ? html`<p class="pf-hint">${get('import.menus', { count: report.menus })}</p>` : ''}
+                <p class="pf-hint">${get('import.next')}</p>`}
+            ${this._color(report)}`;
     }
 
     view() {

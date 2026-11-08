@@ -241,6 +241,9 @@ public class SiteTemplateExport {
         final JsonNode withPlaceholders = this.withPlaceholders(template, basics);
         final JsonNode example = this.objectMapper.valueToTree(basics);
         ((ObjectNode) withPlaceholders).set(TemplateJson.EXAMPLE, example);
+        // the template's own name and description as typed — "Praxis Dr. Muster modern" stays so, not "[[Name]] modern"
+        ((ObjectNode) withPlaceholders).put(TemplateJson.NAME, name.strip());
+        ((ObjectNode) withPlaceholders).put(TemplateJson.DESCRIPTION, description == null ? "" : description.strip());
         final Map<String, UUID> photos = new LinkedHashMap<>();
         refs.usedImages.forEach(id -> photos.put(this.fileOf(id, refs), id));
         return new Made(withPlaceholders, photos);

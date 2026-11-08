@@ -1,8 +1,11 @@
 package de.cayu.cms.core.wordpress.control;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +61,19 @@ public final class HtmlToBlocks {
     private static final Pattern BLOCK_TAG = Pattern.compile("<(p|h[1-6]|ul|ol|div|figure|blockquote|table|hr|pre)[\\s>/]",
             Pattern.CASE_INSENSITIVE);
     private static final Set<String> TEXT_ELEMENTS = Set.of("p", "ul", "ol", "blockquote", "pre", "address");
+    /**
+     * A list of posts WordPress fills in when it shows the page: the block "query" (with everything inside it, the template of one post) or
+     * "latest-posts", with its settings as JSON (group 1). "<!-- wp:query {"query":{"perPage":3}} --> … <!-- /wp:query -->" ✓,
+     * "<!-- wp:latest-posts {"postsToShow":5} /-->" ✓, "<!-- wp:paragraph -->" ✗.
+     */
+    private static final Pattern POST_LIST = Pattern.compile(
+            "<!--\\s*wp:query(\\s+\\{.*?})?\\s*-->.*?<!--\\s*/wp:query\\s*-->|<!--\\s*wp:latest-posts(\\s+\\{.*?})?\\s*/-->", Pattern.DOTALL);
+    /** Where the posts were — one CaYu block for all lists of a page (a gallery of three columns is one list here). */
+    private static final String POSTS = "cayu-posts";
+    private static final String COUNT = "data-count";
+    /** CaYu shows 3, 6 or 9 latest posts. */
+    private static final List<Integer> COUNTS = List.of(3, 6, 9);
+    private static final ObjectMapper JSON = new ObjectMapper();
     private static final Set<String> DROPPED = Set.of("iframe", "video", "audio", "embed", "object", "script", "style",
             "form", "noscript", "canvas", "svg");
 
@@ -91,13 +107,73 @@ public final class HtmlToBlocks {
                                  final Function<String, String> imageIds, final Function<URI, String> addresses) {
         final HtmlToBlocks converter = new HtmlToBlocks(language, oldSiteUrl, imageIds, addresses);
         // relative addresses (/wp-content/…) are read against the old site
-        final Document document = Jsoup.parseBodyFragment(converter.withoutShortcodes(autoParagraphs(html == null ? "" : html)),
+        final String withPosts = postLists(html == null ? "" : html);
+        final Document document = Jsoup.parseBodyFragment(converter.withoutShortcodes(autoParagraphs(withPosts)),
                 oldSiteUrl == null ? "" : oldSiteUrl);
         // as written, without the line breaks and indentation jsoup adds for reading
         document.outputSettings().prettyPrint(false);
         converter.walk(document.body());
         converter.flushText();
         return new Result(converter.blocks, converter.warnings);
+    }
+
+    /** Every list of posts WordPress fills in out, one place for CaYu's latest posts where the first was — with as many as all lists showed. */
+    static String postLists(final String html) {
+        // the whole list, the settings of a query, of latest-posts
+        final int whole = 0;
+        final int query = 1;
+        final int latest = 2;
+        final Matcher list = POST_LIST.matcher(html);
+        int count = 0;
+        while (list.find()) {
+            // WordPress shows 5 latest posts, a query without a number 3 here (a row)
+            if (list.group(whole).contains("wp:latest-posts")) {
+                count += settings(list.group(latest)).path("postsToShow").asInt(5);
+            } else {
+                count += settings(list.group(query)).path("query").path("perPage").asInt(3);
+            }
+        }
+        if (count == 0) {
+            return html;
+        }
+        final int shown = count;
+        final StringBuilder result = new StringBuilder();
+        list.reset();
+        boolean first = true;
+        while (list.find()) {
+            final String replacement;
+            if (first) {
+                replacement = "<" + POSTS + " " + COUNT + "=\"" + countOf(shown) + "\"></" + POSTS + ">";
+            } else {
+                replacement = "";
+            }
+            list.appendReplacement(result, Matcher.quoteReplacement(replacement));
+            first = false;
+        }
+        list.appendTail(result);
+        return result.toString();
+    }
+
+    /** 3, 6 or 9 — the next that shows them all, at most 9. */
+    private static int countOf(final int count) {
+        for (final int option : COUNTS) {
+            if (count <= option) {
+                return option;
+            }
+        }
+        return COUNTS.getLast();
+    }
+
+    private static JsonNode settings(final String json) {
+        if (json == null) {
+            return JSON.createObjectNode();
+        }
+        try {
+            return JSON.readTree(json.strip());
+        } catch (final IOException exception) {
+            // broken settings: the defaults of WordPress
+            return JSON.createObjectNode();
+        }
     }
 
     /**
@@ -149,6 +225,9 @@ public final class HtmlToBlocks {
             this.warn(this.describeDropped(element));
         } else if (TextRules.isHeadingTag(tag)) {
             this.heading(element, Math.clamp(tag.charAt(1) - '0', 2, 4));
+        } else if (POSTS.equals(tag)) {
+            this.flushText();
+            this.latestPosts(Integer.parseInt(element.attr(COUNT)));
         } else if ("hr".equals(tag)) {
             this.flushText();
             this.block(Components.DIVIDER, JsonNodeFactory.instance.objectNode());
@@ -286,6 +365,13 @@ public final class HtmlToBlocks {
         data.putObject(Components.FIELD_TEXT).put(this.language, this.text.toString());
         this.block(Components.TEXT, data);
         this.text.setLength(0);
+    }
+
+    /** CaYu's latest posts — WordPress' lists of posts, which it filled in when it showed the page. */
+    private void latestPosts(final int count) {
+        final ObjectNode data = JsonNodeFactory.instance.objectNode().put("selection", "latest");
+        this.block(Components.LATEST_POSTS, data);
+        ((ObjectNode) this.blocks.get(this.blocks.size() - 1)).putObject(BlockJson.OPTIONS).put("count", count);
     }
 
     private void block(final String type, final ObjectNode data) {

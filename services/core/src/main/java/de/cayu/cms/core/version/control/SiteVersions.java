@@ -156,15 +156,17 @@ public class SiteVersions {
                 .chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, ParkedSite.KEY));
     }
 
-    /** The new version kept as an own template named {@code name} (if it has pages), then the website online back as it was. */
-    public Uni<Void> back(final String name) {
+    /**
+     * The new version kept as an own template named {@code name} (if it has pages; null: not kept), then the website online back as it was; the key of
+     * the template, null if none was made.
+     */
+    public Uni<String> back(final String name) {
         final Uni<ParkedSite.Parked> parked = this.required();
         return parked.flatMap(found -> this.kept(name)
-                .chain(() -> this.importService.restore(this.parkedSite.file(), found.forms()))
-                .chain(() -> this.forgotten())
-                .chain(() -> Workers.blocking(() -> this.deleted(this.parkedSite.file())))
-                .invoke(() -> Log.infof("new version of the website put aside, the website online back"))
-                .replaceWithVoid());
+                .call(() -> this.importService.restore(this.parkedSite.file(), found.forms()))
+                .call(() -> this.forgotten())
+                .call(() -> Workers.blocking(() -> this.deleted(this.parkedSite.file())))
+                .invoke(() -> Log.infof("new version of the website put aside, the website online back")));
     }
 
     @WithTransaction
@@ -172,14 +174,17 @@ public class SiteVersions {
         return this.parkedSite.forget().chain(() -> this.auditService.record(AuditAction.RESTORED, AuditEntity.SITE_SETTING, ParkedSite.KEY));
     }
 
-    /** The new version as an own template — an empty one needs none. */
-    private Uni<Void> kept(final String name) {
+    /** The new version as an own template, its key — an empty one needs none, nor one put aside without a name (null). */
+    private Uni<String> kept(final String name) {
+        if (name == null) {
+            return Uni.createFrom().nullItem();
+        }
         final Uni<Long> pages = this.pageCount();
         return pages.flatMap(count -> {
             if (count == 0) {
-                return Uni.createFrom().voidItem();
+                return Uni.createFrom().nullItem();
             }
-            return this.siteTemplateExport.save(name, "").replaceWithVoid();
+            return this.siteTemplateExport.save(name, "");
         });
     }
 

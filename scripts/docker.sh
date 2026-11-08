@@ -93,7 +93,11 @@ case "${1:-up}" in
     up)
         # admin-gui and core are built inside Docker (docker/Dockerfile)
         before=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
-        "${COMPOSE[@]}" up -d --build
+        # a build that fails must say so — else the old version keeps running and this said "läuft" all the same
+        if ! "${COMPOSE[@]}" up -d --build; then
+            echo "Bauen fehlgeschlagen — es läuft weiter der Stand davor." >&2
+            exit 1
+        fi
         # Caddy keeps its config until restarted (admin API is off) — pick up Caddyfile changes
         "${COMPOSE[@]}" restart caddy >/dev/null
         # old versions of the core image (left without a name by the build) take gigabytes after a while

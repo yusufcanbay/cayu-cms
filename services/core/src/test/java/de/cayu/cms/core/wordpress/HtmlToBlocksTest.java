@@ -28,6 +28,21 @@ class HtmlToBlocksTest {
         return StreamSupport.stream(result.blocks().spliterator(), false).map(block -> block.path("type").asText()).toList();
     }
 
+    /** Lists of posts WordPress fills in (block themes: a gallery of posts in columns) become CaYu's latest posts — once per page. Found in a real export. */
+    @Test
+    void listsOfPostsBecomeTheLatestPosts() {
+        final String query = """
+                <!-- wp:query {"queryId":30,"query":{"perPage":2,"postType":"post"}} --><div class="wp-block-query"><!-- wp:post-template -->
+                <!-- wp:post-featured-image /--><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->""";
+        final HtmlToBlocks.Result result = this.convert("<p>Unsere Bilder</p><div class=\"wp-block-columns\">" + query + query + query + "</div>"
+                + "<!-- wp:latest-posts {\"postsToShow\":2} /--><p>Ende</p>");
+
+        assertThat(this.types(result)).containsExactly("text", "latest-posts", "text");
+        // three lists of two and one of two: 8 → 9
+        assertThat(result.blocks().get(1).at("/options/count").asInt()).isEqualTo(9);
+        assertThat(result.blocks().get(1).at("/data/selection").asText()).isEqualTo("latest");
+    }
+
     /** Text in brackets written by people stays — WordPress shows it as it is; only shortcodes (small letters) go. Found in a real export. */
     @Test
     void textInBracketsStaysOnlyShortcodesGo() {

@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * What a WordPress export (WXR) holds that CaYu takes over: the address of the old site (base_blog_url, else base_site_url) and its items.
  */
-public record WxrExport(String siteUrl, List<Item> items) {
+public record WxrExport(String siteUrl, String title, List<Item> items) {
 
     /**
      * A page, post or attachment. {@code attachmentUrl} and {@code altText} only for attachments,
