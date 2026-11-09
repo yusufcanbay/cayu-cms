@@ -273,7 +273,7 @@ export class FrameEditor {
 
     /** Whether the main menu stands at the side, one entry below the other (else in a row: moved left and right). */
     isMenuAtTheSide() {
-        return this.doc?.body.classList.contains(SIDE_NAV) === true;
+        return this.doc?.body?.classList.contains(SIDE_NAV) === true;
     }
 
     /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */
