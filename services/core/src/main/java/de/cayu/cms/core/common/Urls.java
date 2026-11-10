@@ -11,6 +11,10 @@ public final class Urls {
     public static final Set<String> SAFE_SCHEMES = Set.of("http", "https", "mailto", "tel");
     /** A link to a page of the website: {@code page:<id>} — the website puts in its address in each language. */
     public static final String PAGE_PREFIX = "page:";
+    /** Calling the website: the phone of its main address — the website puts in the number it has now ({@code tel:…}). */
+    public static final String SITE_PHONE = "site:phone";
+    /** Writing to the website: the mail address of its main address ({@code mailto:…}). */
+    public static final String SITE_EMAIL = "site:email";
     /**
      * The scheme at the start of an address, up to the first ":" (group 1): a letter, then letters, digits, "+", "." or
      * "-". "https://x.de" → "https", "mailto:a@b.de" → "mailto", "javascript:alert(1)" → "javascript" (then refused).
@@ -42,6 +46,11 @@ public final class Urls {
     /** A link to a page of the website ({@code page:<id>}), not an address. */
     public static boolean isPageLink(final String url) {
         return url != null && url.startsWith(PAGE_PREFIX) && TextRules.isUuid(url.substring(PAGE_PREFIX.length()));
+    }
+
+    /** A link to the phone or the mail address of the website ({@link #SITE_PHONE}, {@link #SITE_EMAIL}), not an address. */
+    public static boolean isSiteContact(final String url) {
+        return SITE_PHONE.equals(url) || SITE_EMAIL.equals(url);
     }
 
     /** The id of the page a page link leads to. */

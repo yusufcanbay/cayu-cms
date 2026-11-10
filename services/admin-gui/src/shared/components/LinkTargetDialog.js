@@ -8,13 +8,19 @@ import { LINK_KINDS, formatLink, parseLink } from '../utils/linkTarget.js';
 /**
  * Where a link leads — a page of the website (from a list, nobody types "/kontakt/"), a phone number, an e-mail address
  * or another website. Resolves the value to store, '' when the link is removed (only where it may be left out), or null
- * when cancelled.
+ * when cancelled. With {@code website} (the phone and mail of its main address) phone and mail may be the website's
+ * own — they follow its address.
  *
- * @param {object} options { current, pages, language, pathOf(page), removable }
+ * @param {object} options { current, pages, language, pathOf(page), removable, website: { phone, email } }
  */
-export function linkTargetDialog({ current, pages, language, pathOf, removable }) {
+export function linkTargetDialog({ current, pages, language, pathOf, removable, website }) {
     return openDialog(({ host, close, draw }) => {
         const state = { ...parseLink(current, pages, pathOf), error: null };
+        // a new phone or mail link: the website's own, if it has one
+        const ownOf = (kind) => (website ?? {})[kind] ?? null;
+        if (!current && ownOf(state.kind)) {
+            state.site = true;
+        }
         const choices = [...pages].sort((first, second) => pageTitle(first, language).localeCompare(pageTitle(second, language), language));
         if (state.kind === 'page' && !state.pageId && choices.length > 0) {
             state.pageId = choices[0].id;
@@ -34,6 +40,7 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
             if (kind !== state.kind) {
                 state.kind = kind;
                 state.text = '';
+                state.site = Boolean(ownOf(kind));
                 state.error = null;
                 draw();
             }
@@ -83,7 +90,35 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable }
                     </div>`;
             }
             const types = { phone: 'tel', email: 'email', web: 'url' };
+            const own = ownOf(state.kind);
+            // the website's own number or mail — or another one typed below
+            const pick = (site) => {
+                state.site = site;
+                state.error = null;
+                draw();
+            };
+            const ownChoice = own || state.site ? html`
+                <fieldset class="cayu-link-dialog__kinds">
+                    <legend class="pf-visually-hidden">${get(`linkTarget.labels.${state.kind}`)}</legend>
+                    <div class="pf-chip-set">
+                        ${[true, false].map(site => {
+                            const chosen = site === (state.site === true);
+                            return html`
+                            <label class="pf-chip ${chosen ? 'pf-chip--selected' : ''}">
+                                <input class="pf-visually-hidden" type="radio" name="cayu-link-own" .checked="${chosen}" @change="${() => pick(site)}">
+                                ${get(site ? `linkTarget.own.${state.kind}` : `linkTarget.own.other.${state.kind}`)}
+                            </label>`;
+                        })}
+                    </div>
+                </fieldset>` : '';
+            if (state.site === true) {
+                return html`
+                    ${ownChoice}
+                    <p class="pf-hint" id="cayu-link-target" tabindex="-1">
+                        ${own ? get('linkTarget.own.now', { value: own }) : get('linkTarget.own.missing')}</p>`;
+            }
             return html`
+                ${ownChoice}
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-link-target">${get(`linkTarget.labels.${state.kind}`)}</label>
                     <span class="pf-hint" id="cayu-link-hint">${get(`linkTarget.hints.${state.kind}`)}</span>

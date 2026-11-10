@@ -1,6 +1,9 @@
+import { SITE_LINK } from '../contracts.js';
+
 /*
  * Where a link leads, as people choose it: a page of the website, a phone number, an e-mail address or another website.
- * Stored as "page:<id>" (the website puts in the page's address in each language), "tel:…", "mailto:…" or the address.
+ * Stored as "page:<id>" (the website puts in the page's address in each language), "tel:…", "mailto:…" or the address —
+ * or the phone or mail of the website itself ("site:phone", "site:email"): it follows when its address changes.
  */
 
 export const LINK_KINDS = ['page', 'phone', 'email', 'web'];
@@ -14,6 +17,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export function parseLink(value, pages = [], pathOf = () => null) {
     const link = (value ?? '').trim();
+    const own = Object.keys(SITE_LINK).find(kind => SITE_LINK[kind] === link);
+    if (own) {
+        return { kind: own, pageId: null, text: '', site: true };
+    }
     if (link.startsWith(PAGE_PREFIX)) {
         return { kind: 'page', pageId: link.slice(PAGE_PREFIX.length), text: '' };
     }
@@ -37,8 +44,11 @@ export function parseLink(value, pages = [], pathOf = () => null) {
  * The choice as the value to store — or { error } with the key of the message (editor.linkTarget.errors.*) when it is
  * not one yet.
  */
-export function formatLink({ kind, pageId, text }) {
+export function formatLink({ kind, pageId, text, site }) {
     const typed = (text ?? '').trim();
+    if (site && SITE_LINK[kind]) {
+        return { value: SITE_LINK[kind] };
+    }
     if (kind === 'page') {
         return pageId ? { value: PAGE_PREFIX + pageId } : { error: 'page' };
     }

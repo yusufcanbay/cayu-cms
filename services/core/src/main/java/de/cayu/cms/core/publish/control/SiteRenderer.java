@@ -905,7 +905,7 @@ public class SiteRenderer {
             }
             case FORM -> this.resolveForm(data, name, value.asText(), view, model);
             case ICON -> this.resolveIcon(data, name, value.asText());
-            case URL -> this.resolvePageLink(data, name, value.asText(), view, model);
+            case URL -> this.resolveLink(data, name, value.asText(), view, model);
             case RICHTEXT -> {
                 if (!mode.keepsPageLinks()) {
                     data.set(name, this.withPageAddresses(value, view, model));
@@ -917,6 +917,30 @@ public class SiteRenderer {
             // added by postsFor
             case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
             }
+        }
+    }
+
+    /**
+     * The phone or mail of the website: of its main address as it is now — {@code tel:} that works from abroad too, {@code mailto:}. Without one
+     * the link is left out (a button without a target is not shown).
+     */
+    private void resolveSiteContact(final ObjectNode data, final String name, final String link, final SiteModel model) {
+        final JsonNode main = model.addresses().main();
+        final boolean phone = Urls.SITE_PHONE.equals(link);
+        final ContactField field;
+        if (phone) {
+            field = ContactField.PHONE;
+        } else {
+            field = ContactField.EMAIL;
+        }
+        final String value = main == null ? "" : main.path(field.key()).asText("");
+        if (value.isEmpty()) {
+            Log.debugf("the website has no %s for %s, link left out", field.key(), link);
+            data.putNull(name);
+        } else if (phone) {
+            data.put(name, SiteTemplateExtensions.telHref(value, model.country()));
+        } else {
+            data.put(name, "mailto:" + value);
         }
     }
 
@@ -1066,8 +1090,11 @@ public class SiteRenderer {
      * A link to a page ({@code page:<id>}) becomes its address in this view — so it follows a new address and leads to
      * the English page from the English one. A page that is gone (or not online) leaves no link.
      */
-    private void resolvePageLink(final ObjectNode data, final String name, final String link, final String view,
-                                 final SiteModel model) {
+    private void resolveLink(final ObjectNode data, final String name, final String link, final String view, final SiteModel model) {
+        if (Urls.isSiteContact(link)) {
+            this.resolveSiteContact(data, name, link, model);
+            return;
+        }
         if (!Urls.isPageLink(link)) {
             return;
         }

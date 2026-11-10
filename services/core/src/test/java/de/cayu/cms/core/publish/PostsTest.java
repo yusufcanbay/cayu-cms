@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +18,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
@@ -39,6 +38,9 @@ class PostsTest {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    SiteClock siteClock;
 
     @BeforeEach
     void enableLanguages() {
@@ -168,7 +170,8 @@ class PostsTest {
         final Map<String, Object> translations = Map.of("de", this.translation("pt-datum", "Neu im Team", null));
         final String id = this.create("POST", translations, List.of());
         this.publish(id);
-        final String today = LocalDate.now(ZoneOffset.UTC).toString();
+        // the day where the website is (its time zone), as the server sets it — not the one in UTC (wrong after midnight)
+        final String today = this.siteClock.today().toString();
         given().when().get(PAGES + "/" + id).then().body("postDate", is(today));
         assertThat(this.read("blog/pt-datum/index.html")).contains("<p class=\"cayu-page-date\"><time datetime=\"" + today + "\">");
 

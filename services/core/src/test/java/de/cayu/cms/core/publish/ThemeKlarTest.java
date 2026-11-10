@@ -226,6 +226,28 @@ class ThemeKlarTest {
     }
 
     @Test
+    void aButtonCallsOrWritesTheWebsiteWithWhatItsAddressSaysNow() throws IOException {
+        final TestAddresses main = TestAddresses.main(Map.of("name", "Praxis Dr. Muster", "phone", "030 123", "email", "info@praxis-muster.de"));
+        try {
+            final String html = this.publishPage("klar-knopf-website", List.of(
+                    Map.of("type", "button", "id", "a1", "data", Map.of("label", Map.of("de", "Anrufen"), "link", "site:phone")),
+                    Map.of("type", "button", "id", "a2", "data", Map.of("label", Map.of("de", "Schreiben"), "link", "site:email"))));
+            assertThat(html).contains("href=\"tel:+4930123\"").contains("href=\"mailto:info@praxis-muster.de\"").doesNotContain("site:");
+
+            // without a mail address: that button has no target
+            given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Dr. Muster", "phone", "040 9"))
+                    .when().put("/api/admin/addresses/" + main.id()).then().statusCode(200);
+            final String changed = this.read("klar-knopf-website/index.html");
+            assertThat(changed).contains("href=\"tel:+49409\"").doesNotContain("mailto:").doesNotContain("site:");
+        } finally {
+            main.restore();
+        }
+        // only these two of the website
+        given().contentType(ContentType.JSON).body(this.pageBody("klar-knopf-fax", List.of(Map.of("type", "button", "id", "a1",
+                "data", Map.of("label", Map.of("de", "Fax"), "link", "site:fax"))))).when().post(PAGES).then().statusCode(400);
+    }
+
+    @Test
     void contactBoxFollowsTheCountry() throws IOException {
         final Map<String, Object> usa = TestCountries.usa();
         given().contentType(ContentType.JSON).body(usa).when().put("/api/admin/settings/country").then().statusCode(200);

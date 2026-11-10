@@ -65,6 +65,8 @@ export const createAddress = (address) => call('POST', '/api/admin/addresses', a
 
 export const deleteAddress = (id) => call('DELETE', `/api/admin/addresses/${id}`);
 
+export const saveAddress = (id, address) => call('PUT', `/api/admin/addresses/${id}`, address);
+
 export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);
 
 export const loadDesign = () => call('GET', '/api/admin/settings/design');

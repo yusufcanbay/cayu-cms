@@ -572,8 +572,11 @@ class EditorPage extends BaseElement {
     /** The dialog for a link target: the value to store, '' when removed, null when cancelled. */
     _linkTarget(current, removable) {
         const { pages, site, homePageId } = this.state;
+        // phone and mail may be the website's own (of its main address): the button follows when they change
+        const main = (this.state.addresses ?? []).find(address => address.main);
         return linkTargetDialog({ current, pages, removable, language: site.defaultLanguage,
-            pathOf: (page) => publicPath(page, site.defaultLanguage, homePageId) });
+            pathOf: (page) => publicPath(page, site.defaultLanguage, homePageId),
+            website: { phone: main?.phone ?? null, email: main?.email ?? null } });
     }
 
     /** Opens the chooser for the field's kind of media (image, video, subtitles); a map is made from the address. */

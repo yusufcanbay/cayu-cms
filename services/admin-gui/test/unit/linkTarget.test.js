@@ -14,6 +14,17 @@ describe('linkTarget', () => {
         expect(parseLink(null)).toEqual({ kind: 'page', pageId: null, text: '' });
     });
 
+    it('readsAndStoresThePhoneAndMailOfTheWebsite', () => {
+        expect(parseLink('site:phone')).toEqual({ kind: 'phone', pageId: null, text: '', site: true });
+        expect(parseLink('site:email')).toEqual({ kind: 'email', pageId: null, text: '', site: true });
+        expect(formatLink({ kind: 'phone', site: true, text: '' })).toEqual({ value: 'site:phone' });
+        expect(formatLink({ kind: 'email', site: true })).toEqual({ value: 'site:email' });
+        // another number typed: that one
+        expect(formatLink({ kind: 'phone', site: false, text: '030 1' })).toEqual({ value: 'tel:0301' });
+        // the website has no own web address or page
+        expect(formatLink({ kind: 'web', site: true, text: 'www.example.org' })).toEqual({ value: 'https://www.example.org' });
+    });
+
     it('turnsAnAddressOfAPageFromBeforeIntoThatPage', () => {
         expect(parseLink('/kontakt/', PAGES, pathOf)).toEqual({ kind: 'page', pageId: ID, text: '' });
         expect(parseLink('/gibt-es-nicht/', PAGES, pathOf)).toEqual({ kind: 'web', pageId: null, text: '/gibt-es-nicht/' });

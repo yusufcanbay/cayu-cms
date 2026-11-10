@@ -24,6 +24,7 @@ import de.cayu.cms.core.accessibility.control.WordKind;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.MediaKind;
@@ -150,6 +151,7 @@ class ContractsTest {
                 .containsExactly(BlockJson.SHOW_ALL, BlockJson.SHOW_NORMAL, BlockJson.SHOW_EASY);
         assertThat(this.texts(file.path("siteSections"))).as("siteSections against SitePaths.SECTIONS").containsExactlyInAnyOrderElementsOf(SitePaths.SECTIONS);
         assertThat(this.texts(file.path("addressFields"))).as("addressFields against ContactField").containsExactlyElementsOf(ContactField.keys());
+        assertThat(this.texts(file.path("siteContactLinks"))).as("siteContactLinks against Urls").containsExactly(Urls.SITE_PHONE, Urls.SITE_EMAIL);
     }
 
     /**

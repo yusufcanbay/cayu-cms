@@ -42,6 +42,8 @@ export const HEALTH_PROBLEM = named(LISTS.healthProblems);
 export const ADMIN_LANGUAGES = Object.freeze([...LISTS.adminLanguages]);
 /** The fields of an address of the website, in their order (core: ContactField). */
 export const ADDRESS_FIELDS = Object.freeze([...LISTS.addressFields]);
+/** A link to the phone and the mail of the website's main address, by the kind of link they are (core: Urls.SITE_PHONE, SITE_EMAIL). */
+export const SITE_LINK = Object.freeze({ phone: LISTS.siteContactLinks[0], email: LISTS.siteContactLinks[1] });
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
 

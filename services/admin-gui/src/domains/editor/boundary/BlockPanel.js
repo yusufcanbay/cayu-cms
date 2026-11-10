@@ -242,6 +242,9 @@ function linkSummary(ctx, value) {
         const page = (ctx.pages ?? []).find(candidate => candidate.id === target.pageId);
         return page ? get('linkTarget.summary.page', { title: pageTitle(page, ctx.language) }) : get('linkTarget.pageGone');
     }
+    if (target.site) {
+        return get(`linkTarget.summary.own.${target.kind}`);
+    }
     return get(`linkTarget.summary.${target.kind}`, { text: target.text });
 }
 

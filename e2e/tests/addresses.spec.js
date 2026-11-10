@@ -4,7 +4,7 @@
  * pages; the website's main address stays as it is (one is made only if there is none, and removed again).
  */
 import { test, expect } from '@playwright/test';
-import { createAddress, createPageWith, deleteAddress, deletePage, loadAddresses, loadPage, publishPage, uniqueSlug } from '../support/api.js';
+import { createAddress, createPageWith, deleteAddress, deletePage, loadAddresses, loadPage, publishPage, saveAddress, uniqueSlug } from '../support/api.js';
 
 test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page: browserPage, request }) => {
     const made = [];
@@ -84,6 +84,52 @@ test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page:
         // the last one made first: a main address made here goes after the others
         for (const id of made.reverse()) {
             await deleteAddress(id);
+        }
+    }
+});
+
+test('aButtonCallsThePhoneOfTheWebsiteAndFollowsItWhenItChanges', async ({ page: browserPage, request }) => {
+    // the main address with a phone — the website's own if it has one (given back afterwards), else one made here
+    const addresses = await loadAddresses();
+    const main = addresses.find(address => address.main);
+    const kept = main ? { ...main } : null;
+    const mainId = main ? main.id : (await createAddress({ name: 'E2E Hauptadresse' })).id;
+    const values = (phone) => ({ ...(kept ?? { name: 'E2E Hauptadresse' }), phone });
+    await saveAddress(mainId, values('030 111'));
+    let page = null;
+    try {
+        page = await createPageWith(uniqueSlug('e2e-anrufen'), { de: { title: 'E2E Anrufen' } },
+            [{ type: 'button', id: 'b1', data: { label: { de: 'Anrufen' } } }]);
+        await browserPage.goto(`/admin/pages/${page.id}`);
+        const frame = browserPage.frameLocator('.cayu-editor__frame');
+        await frame.locator('[data-cayu-block="b1"]').hover();
+        await frame.getByRole('button', { name: /Einstellungen/ }).click();
+        const panel = browserPage.getByRole('complementary');
+        await panel.getByRole('button', { name: 'Ziel wählen' }).click();
+        const dialog = browserPage.getByRole('dialog', { name: 'Wohin führt der Link?' });
+        await dialog.getByText('Telefon', { exact: true }).click();
+        // the website's own number is chosen first, with what it is now
+        await expect(dialog.getByRole('radio', { name: 'Telefon der Website' })).toBeChecked();
+        await expect(dialog.getByText(/Jetzt: 030 111/)).toBeVisible();
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect.poll(async () => (await loadPage(page.id)).content.blocks[0].data.link).toBe('site:phone');
+        await expect(panel.getByText('Anrufen: Telefon der Website')).toBeVisible();
+        await expect(frame.getByRole('link', { name: 'Anrufen' })).toHaveAttribute('href', 'tel:+4930111');
+
+        // online, and after the number of the website changed: the new one — without publishing again
+        await publishPage(page.id);
+        await saveAddress(mainId, values('040 222'));
+        const online = await (await request.get(`/${page.translations.de.slug}/`)).text();
+        expect(online).toContain('href="tel:+4940222"');
+        expect(online).not.toContain('site:phone');
+    } finally {
+        if (page) {
+            await deletePage(page.id);
+        }
+        if (kept) {
+            await saveAddress(mainId, kept);
+        } else {
+            await deleteAddress(mainId);
         }
     }
 });

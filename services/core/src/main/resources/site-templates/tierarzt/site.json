@@ -210,7 +210,7 @@
             "buttonLabel": {
               "de": "Termin vereinbaren"
             },
-            "buttonLink": "tel:[[Telefon]]",
+            "buttonLink": "site:phone",
             "buttonIcon": "phone"
           },
           "options": {

@@ -139,7 +139,9 @@ test('linkTargetIsChosenBesideTheButtonAndTheCard', async ({ page: browserPage, 
 
         // the button: its phone number is shown, a page of the website is chosen from the list instead
         await frame.locator('[data-cayu-block="button"]').getByRole('button', { name: 'Ziel des Links ändern' }).click();
-        await expect(dialog.getByRole('radio', { name: 'Telefon' })).toBeChecked();
+        await expect(dialog.getByRole('radio', { name: 'Telefon', exact: true })).toBeChecked();
+        // a number of its own, not the website's
+        await expect(dialog.getByRole('radio', { name: 'Andere Nummer' })).toBeChecked();
         await expect(dialog.getByLabel('Telefonnummer')).toHaveValue('+49301234');
         await dialog.getByText('Seite dieser Website').click();
         await dialog.getByLabel('Seite', { exact: true }).selectOption({ label: `E2E Ziel (/${target.translations.de.slug}/)` });

@@ -170,7 +170,7 @@ save("tierarzt", {
   "pages": [
     {"key": "start", "slug": "start", "title": "Willkommen", "description": "[[Name]] in [[Ort]] — für Hund, Katze und Kleintier.", "blocks": [
       b("hero", {"heading": de("[[Name]]"), "text": de("<p>Ihre Tierarztpraxis in [[Ort]] — für Hund, Katze und Kleintier.</p>"),
-        "image": "$media:hero", "buttonLabel": de("Termin vereinbaren"), "buttonLink": "tel:[[Telefon]]", "buttonIcon": "phone"}, {"imageStyle": "cover"}),
+        "image": "$media:hero", "buttonLabel": de("Termin vereinbaren"), "buttonLink": "site:phone", "buttonIcon": "phone"}, {"imageStyle": "cover"}),
       VET_HOURS,
       b("call-to-action", {"heading": de("Notfall?"), "text": de("<p>Außerhalb der Sprechzeiten hilft Ihnen der tierärztliche Notdienst weiter.</p>"),
         "buttonLabel": de("Zum Notdienst"), "buttonLink": "/notdienst/", "buttonIcon": "ambulance"}, {"background": "primary"}),

@@ -1,5 +1,5 @@
 {
-  "$comment": "Small fixed lists core and the admin both know, shared with the admin (src/shared/contracts.js); core checks its side (ContractsTest, PasskeyKindsTest). adminLanguages: the languages of the admin itself, each with its lang/<code>.js — core reads the list at runtime (AdminLanguages). The first value is the default where there is one. addressFields: the fields of an address of the website, in their order (ContactField).",
+  "$comment": "Small fixed lists core and the admin both know, shared with the admin (src/shared/contracts.js); core checks its side (ContractsTest, PasskeyKindsTest). adminLanguages: the languages of the admin itself, each with its lang/<code>.js — core reads the list at runtime (AdminLanguages). The first value is the default where there is one. addressFields: the fields of an address of the website, in their order (ContactField). siteContactLinks: a link to the phone and the mail of the website's main address (Urls).",
   "adminLanguages": ["de", "en"],
   "healthParts": ["database", "website", "media", "build"],
   "healthProblems": ["unreachable", "notWritable", "unreadable", "almostFull", "buildFailed"],
@@ -8,5 +8,6 @@
   "blockShow": ["all", "normal", "easy"],
   "siteSections": ["blog", "search", "form"],
   "addressFields": ["name", "street", "postalCode", "city", "phone", "email"],
+  "siteContactLinks": ["site:phone", "site:email"],
   "passkeyKinds": ["windows", "apple", "google", "chrome", "samsung", "onepassword", "bitwarden", "keepassxc", "securityKey", "other"]
 }
