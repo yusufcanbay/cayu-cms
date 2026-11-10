@@ -2,7 +2,8 @@
 Writes the website templates (services/core/src/main/resources/site-templates/<key>/site.json) — easier to read and
 change here than in the JSON. Run from the project folder after a change: python3 scripts/site-templates.py
 Texts in German; [[Name]], [[Straße und Hausnummer]], [[PLZ]], [[Ort]], [[Telefon]], [[E-Mail]] are filled in from what
-is typed before a template is applied. Other [[…]] keep their page offline until filled in — so pages the start page
+is typed before a template is applied — it also becomes the main address of the website, which every contact box shows
+(changed there, changed everywhere), so address, phone and mail are not typed into texts where a contact box can show them. Other [[…]] keep their page offline until filled in — so pages the start page
 links to must have none (SiteTemplateTest checks it). Photos and their sources: see LIZENZEN.md beside the templates.
 """
 import json, copy, os, sys
@@ -17,8 +18,11 @@ def b(type_, data, options=None, id_=None):
     return block
 
 def contact(heading="So erreichen Sie uns"):
-    return b("contact-box", {"heading": de(heading), "name": "[[Name]]", "street": "[[Straße und Hausnummer]]",
-             "postalCode": "[[PLZ]]", "city": "[[Ort]]", "phone": "[[Telefon]]", "email": "[[E-Mail]]"})
+    return b("contact-box", {"heading": de(heading)})
+
+def call(heading, text, background="primary"):
+    """A call to call: the phone number of the website as a button (a contact box) — it follows when the number changes."""
+    return b("contact-box", {"heading": de(heading), "note": de(text)}, {"look": "buttons", "hideEmail": True, "background": background})
 
 def hours(heading, days, note):
     return b("opening-hours", {"heading": de(heading), "days": days, "note": de(note)})
@@ -123,12 +127,11 @@ save("praxis", {
         {"question": de("Was soll ich mitbringen?"), "answer": de("<p>Ihre Versichertenkarte, Ihren Medikamentenplan und — falls vorhanden — Befunde oder Arztbriefe.</p>")},
         {"question": de("Wie bekomme ich ein Folgerezept?"), "answer": de("<p>Über das Anfrageformular oder telefonisch. Das E-Rezept können wir ausstellen, wenn Ihre Versichertenkarte in diesem Quartal bei uns eingelesen wurde.</p>")},
         {"question": de("Nehmen Sie neue Patientinnen und Patienten auf?"), "answer": de("<p>Bitte rufen Sie uns an — wir sagen Ihnen gern, ob wir derzeit neue Patientinnen und Patienten aufnehmen.</p>")}]}),
-      b("call-to-action", {"heading": de("Fragen zu einer Leistung?"), "text": de("<p>Rufen Sie uns an — wir beraten Sie gern.</p>"),
-        "buttonLabel": de("Jetzt anrufen"), "buttonLink": "tel:[[Telefon]]", "buttonIcon": "phone"}, {"background": "primary"})]},
+      call("Fragen zu einer Leistung?", "<p>Rufen Sie uns an — wir beraten Sie gern.</p>")]},
     {"key": "team", "slug": "team", "title": "Team", "blocks": [
       b("team", {"heading": de("Unser Praxisteam"), "members": [
         {"name": "[[Name, Titel]]", "role": de("[[Fachärztin/Facharzt für …]]"), "image": "$media:doctor"},
-        {"name": "[[Name]]", "role": de("Medizinische Fachangestellte, Anmeldung"), "image": "$media:assistant"}]}),
+        {"name": "[[Vorname Nachname]]", "role": de("Medizinische Fachangestellte, Anmeldung"), "image": "$media:assistant"}]}),
       b("text-image", {"heading": de("Unsere Praxis"), "text": de("<p>Die Praxis liegt im [[Stockwerk]] und ist [[stufenlos / mit Aufzug]] erreichbar.</p>"), "image": "$media:care"})]},
     {"key": "kontakt", "slug": "kontakt", "title": "Kontakt", "blocks": [
       contact(), PRAXIS_HOURS,
@@ -194,10 +197,10 @@ save("tierarzt", {
     {"key": "team", "slug": "team", "title": "Team", "blocks": [
       b("team", {"heading": de("Unser Team"), "members": [
         {"name": "[[Name, Titel]]", "role": de("Tierärztin/Tierarzt")},
-        {"name": "[[Name]]", "role": de("Tiermedizinische Fachangestellte")}]}),
+        {"name": "[[Vorname Nachname]]", "role": de("Tiermedizinische Fachangestellte")}]}),
       b("text", {"text": de("<p>[[Ein paar Sätze über Ihre Praxis: seit wann, Schwerpunkte, Ausstattung.]]</p>")})]},
     {"key": "notdienst", "slug": "notdienst", "title": "Notdienst", "blocks": [
-      b("call-to-action", {"heading": de("Tierärztlicher Notdienst"), "text": de("<p>Außerhalb der Sprechzeiten rufen Sie uns bitte an — die Ansage nennt Ihnen den diensthabenden Notdienst. Bitte rufen Sie immer vorher an, bevor Sie kommen.</p>"), "buttonLabel": de("Jetzt anrufen"), "buttonLink": "tel:[[Telefon]]", "buttonIcon": "phone"}, {"background": "primary"}),
+      call("Tierärztlicher Notdienst", "<p>Außerhalb der Sprechzeiten rufen Sie uns bitte an — die Ansage nennt Ihnen den diensthabenden Notdienst. Bitte rufen Sie immer vorher an, bevor Sie kommen.</p>"),
       b("text", {"text": de("<p>Am Wochenende und an Feiertagen übernimmt reihum eine Praxis der Region den Notdienst. Den Notdienst in Ihrer Nähe finden Sie auch über Ihre Landestierärztekammer.</p><p>Im Notdienst fallen eine gesetzliche Notdienstgebühr und mindestens der zweifache Gebührensatz nach GOT an.</p>")}),
       b("text", {"text": de("<p><strong>Bei Vergiftungsverdacht</strong> bringen Sie bitte die Verpackung oder einen Rest des Stoffes mit.</p>")})]},
     {"key": "kontakt", "slug": "kontakt", "title": "Kontakt", "blocks": [
@@ -250,8 +253,7 @@ save("handwerk", {
         {"icon": "map-pin", "title": de("2. Termin vor Ort"), "text": de("<p>Wir kommen kostenlos vorbei und sehen uns alles an.</p>")},
         {"icon": "file-text", "title": de("3. Angebot"), "text": de("<p>Sie erhalten ein schriftliches Festpreis-Angebot.</p>")},
         {"icon": "circle-check", "title": de("4. Ausführung"), "text": de("<p>Wir arbeiten sauber und übergeben besenrein.</p>")}]}, {"columns": 4, "background": "accent"}),
-      b("call-to-action", {"heading": de("Sie planen ein Projekt?"), "text": de("<p>Wir beraten Sie gern — unverbindlich und kostenlos.</p>"),
-        "buttonLabel": de("Jetzt anrufen"), "buttonLink": "tel:[[Telefon]]", "buttonIcon": "phone"}, {"background": "primary"}),
+      call("Sie planen ein Projekt?", "<p>Wir beraten Sie gern — unverbindlich und kostenlos.</p>"),
       contact()]},
     {"key": "leistungen", "slug": "leistungen", "title": "Leistungen", "blocks": [
       b("text", {"text": de("<p>Alles aus einer Hand — von der Beratung bis zur sauberen Übergabe. Hier ein Überblick über unsere Leistungen.</p>")}),
@@ -267,7 +269,7 @@ save("handwerk", {
     {"key": "ueber-uns", "slug": "ueber-uns", "title": "Über uns", "blocks": [
       b("text-image", {"heading": de("[[Name]]"), "text": de("<p>[[Familienbetrieb seit … · Inhaberin/Inhaber, Meistertitel · Zahl der Mitarbeitenden]]</p>"), "image": "$media:hero"}),
       b("team", {"heading": de("Ihre Ansprechpartner"), "members": [
-        {"name": "[[Name]]", "role": de("[[Meisterin/Meister, Inhaber]]")}, {"name": "[[Name]]", "role": de("[[Büro und Termine]]")}]}),
+        {"name": "[[Vorname Nachname]]", "role": de("[[Meisterin/Meister, Inhaber]]")}, {"name": "[[Vorname Nachname]]", "role": de("[[Büro und Termine]]")}]}),
       b("heading", {"text": de("Ausbildung und Jobs"), "level": 2}),
       b("text", {"text": de("<p>Wir bilden aus! [[Ausbildungsberuf]] — bewerben Sie sich gern per E-Mail an [[E-Mail]].</p>")})]},
     {"key": "kontakt", "slug": "kontakt", "title": "Kontakt", "blocks": [
@@ -330,8 +332,8 @@ save("verein", {
     {"key": "ueber-uns", "slug": "ueber-uns", "title": "Über uns", "blocks": [
       b("text", {"text": de("<p>[[Geschichte und Zweck des Vereins: gegründet …, Zahl der Mitglieder, wofür Sie sich einsetzen.]]</p>")}),
       b("team", {"heading": de("Vorstand"), "members": [
-        {"name": "[[Name]]", "role": de("1. Vorsitzende/r")}, {"name": "[[Name]]", "role": de("2. Vorsitzende/r")},
-        {"name": "[[Name]]", "role": de("Kasse")}, {"name": "[[Name]]", "role": de("Schriftführung")}]}, {"columns": 4}),
+        {"name": "[[Vorname Nachname]]", "role": de("1. Vorsitzende/r")}, {"name": "[[Vorname Nachname]]", "role": de("2. Vorsitzende/r")},
+        {"name": "[[Vorname Nachname]]", "role": de("Kasse")}, {"name": "[[Vorname Nachname]]", "role": de("Schriftführung")}]}, {"columns": 4}),
       b("gallery", {"heading": de("Eindrücke"), "images": [{"image": "$media:hero"}, {"image": "$media:track"}, {"image": "$media:concert"}]})]},
     {"key": "mitglied-werden", "slug": "mitglied-werden", "title": "Mitglied werden", "blocks": [
       b("text", {"text": de("<p>Werden Sie Teil unserer Gemeinschaft! Als Mitglied nehmen Sie an allen Angeboten teil und unterstützen den Verein.</p>")}),

@@ -247,13 +247,7 @@
             "heading": {
               "de": "Sekretariat",
               "de-x-easy": "So erreichen Sie uns"
-            },
-            "name": "[[Name]]",
-            "street": "[[Straße und Hausnummer]]",
-            "postalCode": "[[PLZ]]",
-            "city": "[[Ort]]",
-            "phone": "[[Telefon]]",
-            "email": "[[E-Mail]]"
+            }
           }
         }
       ]
@@ -676,12 +670,6 @@
               "de": "Sekretariat",
               "de-x-easy": "Sekretariat"
             },
-            "name": "[[Name]]",
-            "street": "[[Straße und Hausnummer]]",
-            "postalCode": "[[PLZ]]",
-            "city": "[[Ort]]",
-            "phone": "[[Telefon]]",
-            "email": "[[E-Mail]]",
             "note": {
               "de": "<p>Krankmeldungen bitte bis 8:00 Uhr per Telefon oder E-Mail.</p>",
               "de-x-easy": "<p>Ist Ihr Kind krank?</p><p>Bitte rufen Sie bis 8 Uhr an.</p>"
@@ -804,11 +792,21 @@
           }
         },
         {
+          "type": "contact-box",
+          "id": "provider-address",
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hidePhone": true,
+            "hideEmail": true
+          }
+        },
+        {
           "type": "text",
           "id": "provider",
           "data": {
             "text": {
-              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch die Schulleitung: [[Name der Schulleiterin / des Schulleiters]]</p>"
+              "de": "<p>Vertreten durch die Schulleitung: [[Name der Schulleiterin / des Schulleiters]]</p>"
             }
           }
         },
@@ -823,12 +821,13 @@
           }
         },
         {
-          "type": "text",
+          "type": "contact-box",
           "id": "contact",
-          "data": {
-            "text": {
-              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
-            }
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hideName": true,
+            "hideAddress": true
           }
         },
         {

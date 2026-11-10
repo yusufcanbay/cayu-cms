@@ -73,7 +73,7 @@ class ComponentValidationTest {
         wrong.put("data", Map.of("type", "heading", "id", "b1", "data", "nur Text"));
         wrong.put("decorative", Map.of("type", "image", "id", "b1", "data", Map.of("decorative", "ja")));
         wrong.put("label", Map.of("type", "button", "id", "b1", "data", Map.of("label", Map.of("de", 42), "link", "/")));
-        wrong.put("email", Map.of("type", "contact-box", "id", "b1", "data", Map.of("name", "Praxis", "email", 5)));
+        wrong.put("address", Map.of("type", "contact-box", "id", "b1", "data", Map.of("address", "keine-id")));
         wrong.put("lat", Map.of("type", "map", "id", "b1", "data", Map.of("lat", 91, "lon", 13)));
         wrong.put("lon", Map.of("type", "map", "id", "b1", "data", Map.of("lat", 52, "lon", "dreizehn")));
         wrong.put("items", Map.of("type", "cards", "id", "b1", "data", Map.of("items", "keine Liste")));
@@ -92,8 +92,8 @@ class ComponentValidationTest {
     @Test
     void emptyValuesAreLeftOutAndAnEmptyRequiredListIsMissing() {
         final String id = this.create("cv-leere-werte", Map.of("type", "contact-box", "id", "b1",
-                        "data", Map.of("name", "Praxis", "phone", "", "email", "")))
-                .then().statusCode(201).body("content.blocks[0].data.phone", nullValue()).extract().path("id");
+                        "data", Map.of("heading", Map.of("de", "Kontakt"), "address", "")))
+                .then().statusCode(201).body("content.blocks[0].data.address", nullValue()).extract().path("id");
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
 
         final String cards = this.create("cv-karten-leer", Map.of("type", "cards", "id", "b1", "data", Map.of("items", List.of())))

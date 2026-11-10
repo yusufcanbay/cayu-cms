@@ -1,5 +1,5 @@
 {
-  "version" : 1,
+  "version" : 2,
   "components" : {
     "button" : {
       "data.icon" : {
@@ -92,31 +92,36 @@
       }
     },
     "contact-box" : {
-      "data.city" : {
-        "kind" : "text"
-      },
-      "data.email" : {
-        "kind" : "email"
+      "data.address" : {
+        "kind" : "address"
       },
       "data.heading" : {
         "kind" : "text",
         "translatable" : true
       },
-      "data.name" : {
-        "kind" : "text"
-      },
       "data.note" : {
         "kind" : "richtext",
         "translatable" : true
       },
-      "data.phone" : {
-        "kind" : "phone"
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent", "primary" ]
       },
-      "data.postalCode" : {
-        "kind" : "text"
+      "options.hideAddress" : {
+        "kind" : "boolean"
       },
-      "data.street" : {
-        "kind" : "text"
+      "options.hideEmail" : {
+        "kind" : "boolean"
+      },
+      "options.hideName" : {
+        "kind" : "boolean"
+      },
+      "options.hidePhone" : {
+        "kind" : "boolean"
+      },
+      "options.look" : {
+        "kind" : "choice",
+        "choices" : [ "standard", "plain", "buttons" ]
       }
     },
     "divider" : {

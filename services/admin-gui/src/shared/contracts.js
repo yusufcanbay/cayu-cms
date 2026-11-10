@@ -40,6 +40,8 @@ export const HEALTH_PART = named(LISTS.healthParts);
 export const HEALTH_PROBLEM = named(LISTS.healthProblems);
 /** The languages of the admin itself, each with its lang/<code>.js — the first is the default (core: AdminLanguages). */
 export const ADMIN_LANGUAGES = Object.freeze([...LISTS.adminLanguages]);
+/** The fields of an address of the website, in their order (core: ContactField). */
+export const ADDRESS_FIELDS = Object.freeze([...LISTS.addressFields]);
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
 

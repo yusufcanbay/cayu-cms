@@ -122,7 +122,15 @@ public class TemplateArchive {
             template.put(TemplateJson.DESCRIPTION, description == null ? "" : description.strip());
         }
         if (this.siteTemplates.isOwn(key)) {
-            template.set(TemplateJson.EXAMPLE, this.neutralExample(this.templateContent.language(template)));
+            final ObjectNode example = this.neutralExample(this.templateContent.language(template));
+            template.set(TemplateJson.EXAMPLE, example);
+            // its other addresses are those of the website too: each the neutral example (the keys stay, the blocks name them)
+            for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
+                final ObjectNode entry = (ObjectNode) address;
+                for (final ContactField field : ContactField.values()) {
+                    entry.put(field.key(), example.path(field.placeholder()).asText());
+                }
+            }
         }
         try {
             final Path archive = Files.createTempFile("cayu-template-", ZIP);
@@ -275,7 +283,23 @@ public class TemplateArchive {
             ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), this.idOf(form.path(TemplateJson.KEY).asText()));
             FormDefinition.validate(form.path(TemplateJson.DEFINITION), views);
         }
+        // its addresses as well: with the example in their [[…]], each value like one of the example
+        for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
+            final String key = address.path(TemplateJson.KEY).asText();
+            if (!address.isObject() || !KEY.matcher(key).matches()) {
+                throw ApiErrors.badRequest(BAD_ZIP);
+            }
+            ids.put(TemplateJson.ADDRESS_REF + key, this.idOf(key));
+        }
         final JsonNode filled = this.templateContent.filledIn(template, this.templateContent.example(template));
+        for (final JsonNode address : filled.path(TemplateJson.ADDRESSES)) {
+            for (final ContactField field : ContactField.values()) {
+                final String value = address.path(field.key()).asText("");
+                if (!value.contains("[[") && !EXAMPLE.matcher(value).matches()) {
+                    throw ApiErrors.badRequest(BAD_ZIP);
+                }
+            }
+        }
         final Set<String> keys = new HashSet<>();
         for (final JsonNode page : filled.path(TemplateJson.PAGES)) {
             final String key = page.path(TemplateJson.KEY).asText();

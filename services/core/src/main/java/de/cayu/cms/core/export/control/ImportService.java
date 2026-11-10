@@ -41,6 +41,9 @@ import de.cayu.cms.core.accessibility.boundary.WordListDto;
 import de.cayu.cms.core.accessibility.control.AccessibilityWords;
 import de.cayu.cms.core.accessibility.control.StatementService;
 import de.cayu.cms.core.accessibility.control.WordKind;
+import de.cayu.cms.core.address.boundary.AddressDto;
+import de.cayu.cms.core.address.control.AddressBook;
+import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
@@ -99,6 +102,7 @@ public class ImportService {
 
     /** Settings of the website an export brings (the rest of what it has is left alone, see above). */
     private static final List<String> REPLACED = List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE, SiteSettingsService.DESIGN,
+            AddressService.KEY,
             StatementService.KEY, AccessibilityWords.KEY, SiteLaunch.KEY, CurrentTemplate.KEY);
     /** The key of an own website template, as SiteTemplates gives it: a UUID or small letters, digits, "-". "praxis" ✓, "01a1b246-ad77-…" ✓, "../x" ✗. */
     private static final Pattern TEMPLATE_KEY = Pattern.compile("^[a-z0-9-]{1,40}$");
@@ -168,6 +172,13 @@ public class ImportService {
 
     /** An earlier version of a page, as the export has it. */
     record Revision(UUID id, Page page, RevisionReason reason, JsonNode translations, JsonNode content, Instant created, Instant modified) {
+    }
+
+    /**
+     * The version of the export's blocks, and the addresses of the website they come to — those of the export, and those its older blocks still had
+     * in them (ContentSteps moves them there).
+     */
+    record ContentVersion(int number, AddressBook addresses) {
     }
 
     /** Everything checked, ready to be written. */
@@ -343,14 +354,15 @@ public class ImportService {
 
     private Plan planned(final ImportArchive.Read read, final Mode mode) {
         final ObjectNode content = read.content();
-        final int contentVersion = content.path(ExportJson.CONTENT_VERSION).asInt(0);
-        if (contentVersion > ContentSteps.VERSION) {
+        final int version = content.path(ExportJson.CONTENT_VERSION).asInt(0);
+        if (version > ContentSteps.VERSION) {
             throw ApiErrors.badRequest(ImportArchive.NEWER);
         }
-        if (contentVersion < 1) {
+        if (version < 1) {
             throw this.bad();
         }
         final JsonNode settings = content.path(ExportJson.SETTINGS);
+        final ContentVersion contentVersion = new ContentVersion(version, this.addresses(settings.path(AddressService.KEY)));
         final SiteSettingsDto site = this.valid(this.read(settings.path(SiteSettingsService.SITE), SiteSettingsDto.class));
         final SiteLanguages languages = this.siteSettingsService.toLanguages(settings.path(SiteSettingsService.SITE));
         final Map<UUID, Page> pages = this.pages(content.path(ExportJson.PAGES), languages, contentVersion);
@@ -380,7 +392,7 @@ public class ImportService {
                 altTexts, webhooks);
     }
 
-    private Map<UUID, Page> pages(final JsonNode list, final SiteLanguages languages, final int contentVersion) {
+    private Map<UUID, Page> pages(final JsonNode list, final SiteLanguages languages, final ContentVersion contentVersion) {
         final Map<UUID, Page> pages = new LinkedHashMap<>();
         // an address once per kind and language view, as the editor keeps it
         final Set<String> addresses = new HashSet<>();
@@ -439,7 +451,7 @@ public class ImportService {
         return pages;
     }
 
-    private List<Revision> revisions(final JsonNode list, final Map<UUID, Page> pages, final SiteLanguages languages, final int contentVersion) {
+    private List<Revision> revisions(final JsonNode list, final Map<UUID, Page> pages, final SiteLanguages languages, final ContentVersion contentVersion) {
         final List<Revision> revisions = new ArrayList<>();
         for (final JsonNode node : list) {
             final Page page = pages.get(TextRules.uuidOrNull(node.path(ExportJson.PAGE_ID).asText()));
@@ -570,7 +582,7 @@ public class ImportService {
         }
     }
 
-    private List<PageTemplate> templates(final JsonNode list, final SiteLanguages languages, final int contentVersion) {
+    private List<PageTemplate> templates(final JsonNode list, final SiteLanguages languages, final ContentVersion contentVersion) {
         final List<PageTemplate> templates = new ArrayList<>();
         for (final JsonNode node : list) {
             final String name = node.path(ExportJson.NAME).asText("").strip();
@@ -612,7 +624,7 @@ public class ImportService {
      * chosen — the website lives with that) is left out, as the website would find none.
      */
     private Map<String, JsonNode> keptSettings(final JsonNode settings, final Set<UUID> pages, final Set<UUID> forms, final SiteLanguages languages,
-                                               final int contentVersion) {
+                                               final ContentVersion contentVersion) {
         final Map<String, JsonNode> kept = new LinkedHashMap<>();
         for (final String key : List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE)) {
             final JsonNode value = settings.path(key);
@@ -647,11 +659,15 @@ public class ImportService {
         if (!statement.isMissingNode()) {
             kept.put(StatementService.KEY, this.statement(statement, pages, forms, languages, contentVersion));
         }
+        // after all blocks: older ones bring theirs along
+        if (!contentVersion.addresses().list().isEmpty()) {
+            kept.put(AddressService.KEY, AddressBook.stored(contentVersion.addresses().list()));
+        }
         return kept;
     }
 
     /** The answers of the accessibility statement, its page and form, and the blocks made last time (checked like the blocks of a page). */
-    private JsonNode statement(final JsonNode value, final Set<UUID> pages, final Set<UUID> forms, final SiteLanguages languages, final int contentVersion) {
+    private JsonNode statement(final JsonNode value, final Set<UUID> pages, final Set<UUID> forms, final SiteLanguages languages, final ContentVersion contentVersion) {
         final StatementDto given = this.valid(this.read(value, StatementDto.class));
         final StatementDto statement;
         if (given.pageId() == null || pages.contains(given.pageId())) {
@@ -722,7 +738,7 @@ public class ImportService {
      * saved before: a block of a component this CaYu does not have (one of another theme) stays as it is — the website does not show it, but it is not
      * lost; every other block is checked in full.
      */
-    private JsonNode blocks(final String what, final UUID id, final JsonNode content, final int version, final Collection<String> views) {
+    private JsonNode blocks(final String what, final UUID id, final JsonNode content, final ContentVersion version, final Collection<String> views) {
         try {
             final JsonNode current = this.current(content, version);
             return this.contentValidator.validate(current, current, views);
@@ -733,11 +749,27 @@ public class ImportService {
     }
 
     /** Blocks of an older version of the content brought up to now. */
-    private JsonNode current(final JsonNode content, final int version) {
+    private JsonNode current(final JsonNode content, final ContentVersion version) {
         if (!content.isObject()) {
             throw this.bad();
         }
-        return ContentSteps.current(content, version);
+        return ContentSteps.current(content, version.number(), version.addresses());
+    }
+
+    /** The addresses of the export (the stored setting), each checked as if it were typed in; an id once. */
+    private AddressBook addresses(final JsonNode stored) {
+        final JsonNode list = stored.path(AddressBook.LIST);
+        if (!stored.isMissingNode() && !list.isArray()) {
+            throw this.bad();
+        }
+        final Set<UUID> ids = new HashSet<>();
+        for (final JsonNode address : list) {
+            final AddressDto dto = this.valid(this.read(address, AddressDto.class));
+            if (dto.id() == null || !ids.add(dto.id())) {
+                throw this.bad();
+            }
+        }
+        return new AddressBook(AddressBook.listOf(stored), () -> UUID.randomUUID().toString());
     }
 
     private UUID id(final JsonNode node) {

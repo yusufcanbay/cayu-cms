@@ -22,12 +22,22 @@
       }
     },
     {
+      "type": "contact-box",
+      "id": "provider-address",
+      "data": {},
+      "options": {
+        "look": "plain",
+        "hidePhone": true,
+        "hideEmail": true
+      }
+    },
+    {
       "type": "text",
       "id": "provider",
       "data": {
         "text": {
-          "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>",
-          "en": "<p>[[Name of your organisation, legal form if any]]<br>[[Street and number]]<br>[[Postcode and town]]</p><p>Represented by: [[owner or authorised representatives]]</p>"
+          "de": "<p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>",
+          "en": "<p>Represented by: [[owner or authorised representatives]]</p>"
         }
       }
     },
@@ -43,13 +53,13 @@
       }
     },
     {
-      "type": "text",
+      "type": "contact-box",
       "id": "contact",
-      "data": {
-        "text": {
-          "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>",
-          "en": "<p>Phone: [[phone number]]<br>Email: [[email address]]</p>"
-        }
+      "data": {},
+      "options": {
+        "look": "plain",
+        "hideName": true,
+        "hideAddress": true
       }
     },
     {

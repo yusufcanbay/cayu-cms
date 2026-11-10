@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -31,6 +32,8 @@ import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.address.control.AddressBook;
+import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
@@ -60,6 +63,7 @@ import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * The website as an own template, in the format of the built-in ones: pages, menus, forms, the photos they show and the
@@ -115,7 +119,7 @@ public class SiteTemplateExport {
 
     /** Everything the template is made of, loaded in one session. */
     record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
-                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media) {
+                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, SiteSetting addresses) {
     }
 
     /** The template and its photos (file name → bytes), before they are written. */
@@ -152,7 +156,7 @@ public class SiteTemplateExport {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(), this.siteSettingsService.getHomePage(),
                         this.pageRepository.findAllOldestFirst(), this.menuService.find(Menu.MAIN), this.menuService.find(Menu.FOOTER),
-                        this.formService.findAll(), this.mediaService.findAll())
+                        this.formService.findAll(), this.mediaService.findAll(), this.siteSettingsService.find(AddressService.KEY))
                 .usingConcurrencyOf(1)
                 .with(Website::new);
     }
@@ -196,7 +200,8 @@ public class SiteTemplateExport {
                 .forEach(medium -> images.put(medium.id(), medium));
         final Map<UUID, FormDto> forms = new LinkedHashMap<>();
         website.forms().forEach(form -> forms.put(form.id(), form));
-        final Refs refs = new Refs(language, images, forms, pageAddresses);
+        final AddressBook addresses = AddressService.book(website.addresses());
+        final Refs refs = new Refs(language, images, forms, pageAddresses, addresses);
 
         final ObjectNode template = TemplateFormat.stamped(this.objectMapper.createObjectNode());
         // only to know later which CaYu made it — what is read depends on the format's version
@@ -217,6 +222,9 @@ public class SiteTemplateExport {
         final JsonNode design = this.design(website.design());
         final ArrayNode media = this.media(refs);
         final ArrayNode formList = this.forms(refs, pageKeys);
+        if (!refs.usedAddresses.isEmpty()) {
+            template.set(TemplateJson.ADDRESSES, this.addresses(refs));
+        }
         template.set(TemplateJson.DESIGN, design);
         template.set(TemplateJson.MEDIA, media);
         template.set(TemplateJson.FORMS, formList);
@@ -237,7 +245,7 @@ public class SiteTemplateExport {
         if (!refs.usedImages.isEmpty()) {
             template.put(TemplateJson.PHOTO, this.fileOf(refs.usedImages.getFirst(), refs));
         }
-        final Map<String, String> basics = this.basics(website, pages);
+        final Map<String, String> basics = this.basics(website, addresses);
         final JsonNode withPlaceholders = this.withPlaceholders(template, basics);
         final JsonNode example = this.objectMapper.valueToTree(basics);
         ((ObjectNode) withPlaceholders).set(TemplateJson.EXAMPLE, example);
@@ -255,15 +263,19 @@ public class SiteTemplateExport {
         final Map<UUID, MediaDto> images;
         final Map<UUID, FormDto> forms;
         final Map<String, String> pageAddresses;
+        final AddressBook addresses;
         final List<UUID> usedImages = new ArrayList<>();
         final List<UUID> usedForms = new ArrayList<>();
+        /** Addresses besides the main one, in the order the pages show them — their key in the template is {@code a1}, {@code a2} … by it. */
+        final List<String> usedAddresses = new ArrayList<>();
 
         Refs(final String language, final Map<UUID, MediaDto> images, final Map<UUID, FormDto> forms,
-             final Map<String, String> pageAddresses) {
+             final Map<String, String> pageAddresses, final AddressBook addresses) {
             this.language = language;
             this.images = images;
             this.forms = forms;
             this.pageAddresses = pageAddresses;
+            this.addresses = addresses;
         }
     }
 
@@ -380,6 +392,7 @@ public class SiteTemplateExport {
             case FORM -> this.reference(value, refs.forms.keySet(), refs.usedForms, TemplateJson.FORM_REF, id -> this.formKey(id, refs));
             // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id
             case TARGET, POSTS -> null;
+            case ADDRESS -> this.address(value, refs);
             case URL -> this.pageAddress(value, refs);
             case RICHTEXT -> this.withAddresses(value, refs);
             // the same on every website
@@ -412,6 +425,37 @@ public class SiteTemplateExport {
             used.add(id);
         }
         return this.objectMapper.getNodeFactory().textNode(prefix + key.apply(id));
+    }
+
+    /**
+     * An address of the website as the template names it: none for the main one (the template makes it from the basics) or one that is gone,
+     * {@code $address:a2} for the others — they come along in the template.
+     */
+    private JsonNode address(final JsonNode value, final Refs refs) {
+        final ObjectNode shown = refs.addresses.shown(value.asText());
+        if (shown == null || shown == refs.addresses.main()) {
+            return null;
+        }
+        final String id = shown.path(AddressBook.ID).asText();
+        if (!refs.usedAddresses.contains(id)) {
+            refs.usedAddresses.add(id);
+        }
+        return this.objectMapper.getNodeFactory().textNode(TemplateJson.ADDRESS_REF + addressKey(refs.usedAddresses.indexOf(id)));
+    }
+
+    /** The addresses besides the main one that the pages show, each with its key. */
+    private ArrayNode addresses(final Refs refs) {
+        final ArrayNode list = this.objectMapper.createArrayNode();
+        for (int index = 0; index < refs.usedAddresses.size(); index++) {
+            final ObjectNode entry = list.addObject();
+            entry.put(TemplateJson.KEY, addressKey(index));
+            entry.setAll(AddressBook.values(refs.addresses.find(refs.usedAddresses.get(index))));
+        }
+        return list;
+    }
+
+    private static String addressKey(final int index) {
+        return "a" + (index + 1);
     }
 
     /** A link to a page of this website ({@code page:<id>}) as the page's address in the template; other addresses as they are. */
@@ -591,32 +635,21 @@ public class SiteTemplateExport {
         return json;
     }
 
-    /**
-     * Name, address, phone and mail of the website: its name, and the first contact box of its pages (in the order
-     * of the template).
-     */
-    private Map<String, String> basics(final Website website, final List<Page> pages) {
+    /** Name, address, phone and mail of the website: its name, and its main address (the name of that is the website's). */
+    private Map<String, String> basics(final Website website, final AddressBook addresses) {
         final Map<String, String> basics = new LinkedHashMap<>();
         basics.put(ContactField.NAME.placeholder(), website.site().name());
-        for (final Page page : pages) {
-            for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
-                if (ContactField.BLOCK.equals(block.path(BlockJson.TYPE).asText())) {
-                    this.putContact(basics, block.path(BlockJson.DATA));
-                    return basics;
-                }
-            }
+        final ObjectNode main = addresses.main();
+        if (main == null) {
+            return basics;
         }
-        return basics;
-    }
-
-    /** Address, phone and mail of a contact box by their placeholders — the name is the website's own (set before). */
-    private void putContact(final Map<String, String> basics, final JsonNode data) {
         for (final ContactField field : ContactField.values()) {
-            final String value = data.path(field.key()).asText(null);
+            final String value = main.path(field.key()).asText(null);
             if (field != ContactField.NAME && value != null && !value.isBlank()) {
                 basics.put(field.placeholder(), value.strip());
             }
         }
+        return basics;
     }
 
     /** The basics back to their {@code [[…]]} — the longest first, so a name inside another stays whole. */
@@ -631,7 +664,11 @@ public class SiteTemplateExport {
                     continue;
                 }
                 final String quoted = this.objectMapper.writeValueAsString(basic.getValue());
-                json = json.replace(quoted.substring(1, quoted.length() - 1), "[[" + basic.getKey() + "]]");
+                final String text = quoted.substring(1, quoted.length() - 1);
+                // the value as a whole, not inside a longer word or number: "12345" ✓ in "12345 Musterstadt", ✗ in "tel:+4930123456";
+                // "Berlin" ✓ in "in Berlin.", ✗ in "Berliner Straße"
+                final Pattern whole = Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(text) + "(?![\\p{L}\\p{N}])");
+                json = whole.matcher(json).replaceAll(Matcher.quoteReplacement("[[" + basic.getKey() + "]]"));
             }
             return this.objectMapper.readTree(json);
         } catch (final JsonProcessingException exception) {

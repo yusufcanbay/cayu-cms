@@ -399,42 +399,6 @@ test('formattingBarAppearsInEveryRunningTextAndStaysInView', async ({ page: brow
     }).toPass({ timeout: 3000 });
 });
 
-test('phoneAndEmailAreTypedInTheContactBoxAndChecked', async ({ page: browserPage, request }) => {
-    const frame = await openEditor(browserPage, { de: { title: 'Kontakt' } },
-        [{ type: 'contact-box', id: 'c', data: { name: 'Praxis', phone: '+49 1', email: 'alt@example.org' } }]);
-    const data = async () => (await loadPage(page.id)).content.blocks[0].data;
-    const phone = frame.getByRole('textbox', { name: 'Telefon' });
-    const email = frame.getByRole('textbox', { name: 'E-Mail' });
-
-    await phone.click();
-    await phone.press('ControlOrMeta+a');
-    await phone.pressSequentially('+49 1234 56789');
-    await expect.poll(async () => (await data()).phone).toBe('+49 1234 56789');
-
-    // not an address yet: marked and not saved — the old one stays until it is one
-    await email.click();
-    await email.press('ControlOrMeta+a');
-    await email.pressSequentially('praxis@');
-    await expect(email).toHaveAttribute('aria-invalid', 'true');
-    await browserPage.waitForTimeout(1200);
-    expect((await data()).email).toBe('alt@example.org');
-    await email.pressSequentially('example.org');
-    await expect(email).toHaveAttribute('aria-invalid', 'false');
-    await expect.poll(async () => (await data()).email).toBe('praxis@example.org');
-
-    // no second place for them in the side panel
-    await frame.locator('[data-cayu-block="c"]').hover();
-    await frame.getByRole('button', { name: /Einstellungen/ }).click();
-    await expect(browserPage.getByRole('complementary').getByLabel('Telefon')).toHaveCount(0);
-
-    // on the website as links
-    await browserPage.getByRole('button', { name: 'Veröffentlichen' }).click();
-    await expect(browserPage.getByText(/^Veröffentlicht: DE/)).toBeVisible();
-    const html = await (await request.get(`/${(await loadPage(page.id)).translations.de.slug}/`)).text();
-    expect(html).toContain('<a href="tel:+49123456789"><span>+49 1234 56789</span></a>');
-    expect(html).toContain('<a href="mailto:praxis@example.org"><span>praxis@example.org</span></a>');
-});
-
 test('questionsAreAddedMovedAndRemovedRightInTheFaq', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Fragen' } }, [{ type: 'faq', id: 'faq', data: { items: [
         { question: { de: 'Gibt es Parkplätze?' }, answer: { de: '<p>Ja.</p>' } }] } }]);

@@ -37,7 +37,9 @@ public enum FieldKind {
     /** Repeated group of {@code fields}, e.g. cards, opening hours, team members. */
     LIST,
     /** Posts chosen by hand, in their order: ids of pages of the type POST (latest posts). */
-    POSTS;
+    POSTS,
+    /** Id of one of the website's addresses (setting "addresses") — none: its main address. */
+    ADDRESS;
 
     @JsonCreator
     public static FieldKind of(final String value) {

@@ -1546,6 +1546,32 @@ img.cayu-text-image__image {
     margin: var(--pf-space-4) 0 0;
 }
 
+/* plain: lines of a text (e.g. in the legal notice, right below its heading) — the name not set off, the block close to the one above */
+.cayu-contact-block--plain {
+    padding-block: var(--pf-space-2);
+}
+
+.cayu-contact--plain {
+    gap: 0;
+}
+
+.cayu-contact--plain .cayu-contact__name {
+    font: inherit;
+}
+
+/* buttons: the note leads to them */
+.cayu-contact__note--first {
+    margin: 0 0 var(--pf-space-4);
+}
+
+/* buttons: call and write a mail with one tap — side by side, below each other when there is no room */
+.cayu-contact__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+    margin: 0;
+}
+
 /* Call to action */
 .cayu-cta {
     padding-block: var(--pf-space-10);

@@ -273,6 +273,15 @@ Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields`
 - `GET /api/admin/components` liefert alle Schemas für den Editor.
 - Welle 1 vorhanden: `heading`, `text`, `image`, `text-image`, `cards`, `button`, `hero`, `opening-hours`,
   `contact-box`, `call-to-action`, `form`.
+- **Adressen der Website** (`address`, Einstellung `addresses = {"list": [{id, name, street, postalCode, city, phone,
+  email}]}`): einmal getippt, von jeder Kontakt-Box gezeigt — einmal geändert, überall geändert, sofort online
+  (`/api/admin/addresses`, auch für Redakteure). Die erste ist die Hauptadresse: die Fußzeile zeigt sie und jede
+  Kontakt-Box, die keine nennt (Feldart `address`, eine gelöschte zählt wie keine). Die Kontakt-Box wählt im
+  Seitenbereich die Adresse oder legt eine neue an, darunter alle Felder der Adresse; unter „Design“ die
+  Darstellung (`standard`, `plain` wie Textzeilen fürs Impressum, `buttons` zum Anrufen/Schreiben), was sie
+  ausblendet (`hideName` …) und den Hintergrund. Gelöscht wird eine Adresse nur, wenn keine Seite sie zeigt
+  (Entwurf oder online). Inhalte der Version 1 hatten die Adresse in jeder Box: `ContentSteps` (1 → 2,
+  `MoveToAddress`) legt sie als Adressen an — gleiche nur einmal, was online war zuerst (das zeigte die Fußzeile).
 - Welle 2 vorhanden: `team`, `faq` (`<details>`, im Editor immer offen, Klicks auf `<summary>` fängt der Editor ab),
   `quote` (Sterne 1–5 mit Text für Screenreader, Anführungszeichen per `open-quote` in der Seitensprache),
   `gallery` (jedes Bild verlinkt seine große Version — kein Skript; ohne Alt-Text bekommt der Link einen festen
@@ -332,8 +341,10 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - **Eigene** (`POST /api/admin/site-templates {name, description}`, `DELETE …/{key}`): die Website, wie sie im Editor
   steht (Entwürfe), im selben Format unter `<media>/site-templates/<uuid>/` — damit in jeder Sicherung. Nur die
   Hauptsprache, ohne Leichte-Sprache-Blöcke, Logo, weitere Formular-Ziele und von Hand gewählte Beiträge. Name,
-  Adresse, Telefon, E-Mail (Website-Name + erste Kontakt-Box) werden wieder zu `[[…]]`, ihr bisheriger Wert wird
-  `example`. Impressum/Datenschutz an der Adresse erkannt (`impressum`, `datenschutz`, `imprint`, `privacy` …).
+  Adresse, Telefon, E-Mail (Website-Name + Hauptadresse) werden wieder zu `[[…]]` (nur als ganzes Wort — die PLZ
+  nicht mitten in einer Telefonnummer), ihr bisheriger Wert wird `example`. Weitere Adressen, die Seiten zeigen,
+  kommen als `addresses` mit (Schlüssel `a1` …, die Box nennt `$address:a1`); beim Übernehmen entsteht die
+  Hauptadresse aus dem Getippten, dann diese. Als ZIP weitergegeben werden sie zum neutralen Beispiel. Impressum/Datenschutz an der Adresse erkannt (`impressum`, `datenschutz`, `imprint`, `privacy` …).
 - **Zugehörige Vorlage** (Einstellung `siteTemplate = {"key"}`): als sie gespeichert oder aus ihr entstanden (eigene
   Vorlage). Dann bietet „Speichern“ an, sie zu aktualisieren (`PUT …/{key}`: neue Fassung daneben geschrieben, dann
   getauscht) oder eine neue anzulegen. `GET /api/admin/site-templates` liefert sie als `current`.
@@ -366,8 +377,8 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   Seite ein Menüpunkt wie die anderen, markiert wie im Stil üblich. Fußzeile und Unterpunkte: `menu.buttonOnlyMain`. Kommt mit in Website-Vorlagen.
 - **Fußzeile** (`design.footer`): `simple` (die Links) oder `columns`: Name mit kurzem Text (`site.footerText` je
   Sprachansicht, im Editor direkt in der Fußzeile getippt; die Einstellungsseite speichert ohne ihn, er bleibt),
-  Kontakt und Öffnungszeiten aus der ersten Kontakt-Box bzw. den ersten Öffnungszeiten der Website (Startseite
-  zuerst — nichts doppelt eintippen), die Links des Fußzeilen-Menüs.
+  Kontakt aus der Hauptadresse und die ersten Öffnungszeiten der Website (Startseite zuerst — nichts doppelt
+  eintippen), die Links des Fußzeilen-Menüs.
 
 ### Medien (`media`)
 

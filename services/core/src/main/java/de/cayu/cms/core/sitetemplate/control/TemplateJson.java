@@ -32,6 +32,11 @@ public final class TemplateJson {
     public static final String HOME = "home";
     /** The photo on its tile in the collection. */
     public static final String PHOTO = "photo";
+    /**
+     * Addresses besides the main one ({@code [[Name]]}, {@code [[PLZ]]} … — what is typed before it is applied): each with its {@link #KEY} and the
+     * fields of an address (ContactField); a contact box names one by {@link #ADDRESS_REF}, or none for the main one.
+     */
+    public static final String ADDRESSES = "addresses";
     /** Name, address, phone and mail of the website it was made from — shown in its preview instead of {@code [[…]]}. */
     public static final String EXAMPLE = "example";
     /** Whether the template brings texts in easy language ({@code "de-x-easy"}) — then they are applied where the website has it. */
@@ -77,6 +82,8 @@ public final class TemplateJson {
     public static final String MEDIA_REF = "$media:";
     /** {@code $form:f1} — the form with key f1. */
     public static final String FORM_REF = "$form:";
+    /** {@code $address:a1} — the address with key a1. */
+    public static final String ADDRESS_REF = "$address:";
 
     private TemplateJson() {
     }

@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.ai.control.AiSettingsService;
 import de.cayu.cms.core.common.AdminLanguages;
 import de.cayu.cms.core.country.control.CountryService;
@@ -41,6 +42,7 @@ class AuditEntityTest {
             MailSettingsService.class.getSimpleName(), List.of(MailSettingsService.KEY),
             AiSettingsService.class.getSimpleName(), List.of(AiSettingsService.KEY),
             CountryService.class.getSimpleName(), List.of(CountryService.KEY),
+            AddressService.class.getSimpleName(), List.of(AddressService.KEY),
             ImportService.class.getSimpleName(), List.of(ImportService.LOGGED),
             SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY));
 

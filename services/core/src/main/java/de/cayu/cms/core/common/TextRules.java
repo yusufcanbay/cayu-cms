@@ -42,6 +42,9 @@ public final class TextRules {
      */
     public static final String EMAIL = "^[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,}$";
 
+    /** Like {@link #EMAIL}, or nothing at all (the field may stay empty): "praxis@example.de" ✓, "" ✓, "praxis@localhost" ✗. */
+    public static final String EMAIL_OR_EMPTY = "^([^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{2,})?$";
+
     /**
      * A phone number as people write it anywhere: an optional "+" at the start, then 3 to 30 digits, spaces, brackets,
      * "/", "." or "-". "+49 (0)30 / 123-45" ✓, "030 1234567" ✓, "555.123.4567" ✓ (USA), "030 abc" ✗, "12" ✗.

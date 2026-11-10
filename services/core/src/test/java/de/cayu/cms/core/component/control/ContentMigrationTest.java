@@ -84,6 +84,49 @@ class ContentMigrationTest {
     }
 
     @Test
+    void contactBoxesOfTheFirstVersionShowTheWebsitesAddressesAfterwards() throws SQLException {
+        try (Connection connection = this.dataSource.getConnection()) {
+            final String kept = this.query(connection, "SELECT coalesce((SELECT value::text FROM site_setting WHERE key = 'addresses'), '')");
+            this.execute(connection, "DELETE FROM site_setting WHERE key = ?", "addresses");
+            try {
+                final String old = """
+                        {"blocks": [
+                          {"type": "contact-box", "id": "k1", "data": {"name": "Praxis Alt", "city": "Altstadt", "phone": "030 1"}},
+                          {"type": "contact-box", "id": "k2", "data": {"name": "Zweigstelle Alt", "city": "Altstadt"}},
+                          {"type": "contact-box", "id": "k3", "data": {"name": "Praxis Alt", "city": "Altstadt", "phone": "030 1"}}]}""";
+                try (PreparedStatement insert = connection.prepareStatement(
+                        "INSERT INTO page (id, type, status, content, published_content) VALUES (?, 'PAGE', 'DRAFT', ?::jsonb, ?::jsonb)")) {
+                    insert.setObject(1, this.page);
+                    insert.setString(2, old);
+                    insert.setString(3, old);
+                    insert.executeUpdate();
+                }
+                this.execute(connection, VERSION, 1);
+                assertThat(this.contentMigration.migrate(connection, ContentSteps.STEPS)).isPositive();
+
+                final String addresses = this.query(connection, "SELECT value::text FROM site_setting WHERE key = 'addresses'");
+                assertThat(addresses).contains("Praxis Alt", "Zweigstelle Alt");
+                assertThat(addresses.split("Praxis Alt", -1)).as("the same values once").hasSize(2);
+                final String content = this.query(connection, "SELECT content::text FROM page WHERE id = '" + this.page + "'");
+                assertThat(content).contains("\"address\"").doesNotContain("Praxis Alt", "Altstadt");
+                final String first = this.query(connection, "SELECT content -> 'blocks' -> 0 -> 'data' ->> 'address' FROM page WHERE id = '" + this.page + "'");
+                final String third = this.query(connection, "SELECT content -> 'blocks' -> 2 -> 'data' ->> 'address' FROM page WHERE id = '" + this.page + "'");
+                assertThat(third).isEqualTo(first);
+                // online first: what the footer showed (the published page) is the main address
+                assertThat(this.query(connection, "SELECT value -> 'list' -> 0 ->> 'id' FROM site_setting WHERE key = 'addresses'")).isEqualTo(first);
+            } finally {
+                this.execute(connection, "DELETE FROM site_setting WHERE key = ?", "addresses");
+                if (!kept.isEmpty()) {
+                    try (PreparedStatement restore = connection.prepareStatement("INSERT INTO site_setting (key, value) VALUES ('addresses', ?::jsonb)")) {
+                        restore.setString(1, kept);
+                        restore.executeUpdate();
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void contentOfANewerCayuStopsTheStart() throws SQLException {
         try (Connection connection = this.dataSource.getConnection()) {
             this.execute(connection, VERSION, ContentSteps.VERSION + 1);

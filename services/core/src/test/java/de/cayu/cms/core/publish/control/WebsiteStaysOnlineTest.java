@@ -67,7 +67,7 @@ class WebsiteStaysOnlineTest {
                 throw new IllegalStateException("a template that cannot be rendered");
             }
         };
-        final SiteModel model = new SiteModel(1, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        final SiteModel model = new SiteModel(1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         assertThatThrownBy(() -> generator.renderAndWrite(model)).isInstanceOf(IllegalStateException.class);
 

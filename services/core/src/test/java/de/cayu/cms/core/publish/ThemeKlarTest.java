@@ -25,6 +25,7 @@ import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.address.TestAddresses;
 import de.cayu.cms.core.country.TestCountries;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.MediaConfig;
@@ -36,6 +37,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.is;
 
 /**
  * Components rendered by theme "Klar".
@@ -165,34 +167,76 @@ class ThemeKlarTest {
     }
 
     @Test
-    void contactBoxWithClickablePhoneAndMail() throws IOException {
-        final String html = this.publishPage("klar-kontakt", List.of(Map.of("type", "contact-box", "id", "k1", "data", Map.of(
-                "name", "Praxis Dr. Muster",
-                "street", "Hauptstraße 1",
-                "postalCode", "12345",
-                "city", "Musterstadt",
-                "phone", "+49 (0)123 / 45-67",
-                "email", "info@praxis-muster.de"))));
+    void contactBoxShowsTheMainAddressWithClickablePhoneAndMail() throws IOException {
+        final TestAddresses main = TestAddresses.main(Map.of("name", "Praxis Dr. Muster", "street", "Hauptstraße 1", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "+49 (0)123 / 45-67", "email", "info@praxis-muster.de"));
+        try {
+            final String html = this.publishPage("klar-kontakt", List.of(Map.of("type", "contact-box", "id", "k1", "data",
+                    Map.of("heading", Map.of("de", "Kontakt")))));
 
-        assertThat(html).contains("<address class=\"cayu-contact\">");
-        assertThat(html).contains("<span><span>12345</span> <span>Musterstadt</span></span>");
-        assertThat(html).contains("Telefon: <a href=\"tel:+491234567\"><span>+49 (0)123 / 45-67</span></a>");
-        assertThat(html).contains("E-Mail: <a href=\"mailto:info@praxis-muster.de\"><span>info@praxis-muster.de</span></a>");
+            assertThat(html).contains("<address class=\"cayu-contact cayu-contact--standard\">");
+            assertThat(html).contains("<span class=\"cayu-contact__name\">Praxis Dr. Muster</span>");
+            assertThat(html).contains("<span>12345 Musterstadt</span>");
+            assertThat(html).contains("Telefon: <a href=\"tel:+491234567\">+49 (0)123 / 45-67</a>");
+            assertThat(html).contains("E-Mail: <a href=\"mailto:info@praxis-muster.de\">info@praxis-muster.de</a>");
+        } finally {
+            main.restore();
+        }
+    }
+
+    @Test
+    void contactBoxShowsWhatItIsToShowAsLinesOrButtons() throws IOException {
+        final TestAddresses main = TestAddresses.main(Map.of("name", "Praxis Dr. Muster", "street", "Hauptstraße 1", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123", "email", "info@praxis-muster.de"));
+        final String branch = given().contentType(ContentType.JSON).body(Map.of("name", "Zweigstelle Nord", "city", "Nordstadt", "phone", "040 9"))
+                .when().post("/api/admin/addresses").then().statusCode(201).extract().path("id");
+        String pageId = null;
+        try {
+            pageId = this.createPage(Map.of("de", this.translation("klar-kontakt-arten", "Kontakt")), List.of(
+                    Map.of("type", "contact-box", "id", "k1", "data", Map.of(), "options", Map.of("look", "plain", "hidePhone", true, "hideEmail", true)),
+                    Map.of("type", "contact-box", "id", "k2", "data", Map.of("address", branch, "note", Map.of("de", "<p>Rufen Sie an.</p>")),
+                            "options", Map.of("look", "buttons", "background", "primary")),
+                    Map.of("type", "contact-box", "id", "k3", "data", Map.of("address", "00000000-0000-4000-8000-000000000000"),
+                            "options", Map.of("hideName", true, "hideAddress", true, "hideEmail", true))));
+            this.publish(pageId);
+            final String html = this.read("klar-kontakt-arten/index.html");
+
+            // the legal notice: name and address as lines of the text, nothing else
+            final String plain = html.substring(html.indexOf("cayu-contact-block--plain"), html.indexOf("cayu-contact-block--buttons"));
+            assertThat(plain).contains("<address class=\"cayu-contact cayu-contact--plain\">").contains("Praxis Dr. Muster").contains("Hauptstraße 1")
+                    .doesNotContain("tel:").doesNotContain("mailto:");
+            // another address as buttons: the note first, the phone as the strong button on the coloured tile, no mail it does not have
+            final String buttons = html.substring(html.indexOf("cayu-contact-block--buttons"), html.indexOf("cayu-contact-block--standard"));
+            assertThat(buttons).contains("cayu-bg-primary").contains("<p>Rufen Sie an.</p>")
+                    .contains("<a class=\"cayu-button cayu-button--inverse\" href=\"tel:+49409\">")
+                    .contains("<span class=\"cayu-visually-hidden\">Telefon: </span>040 9</span></a>").doesNotContain("mailto:");
+            assertThat(buttons.indexOf("Rufen Sie an")).isLessThan(buttons.indexOf("tel:"));
+            // an address that is gone: the main one — here only its phone
+            final String gone = html.substring(html.indexOf("cayu-contact-block--standard"));
+            assertThat(gone).contains("tel:+4930123").doesNotContain("Praxis Dr. Muster").doesNotContain("Hauptstraße").doesNotContain("mailto:");
+            // shown on a page: it stays
+            given().when().delete("/api/admin/addresses/" + branch).then().statusCode(409).body("code", is("address.inUse"));
+        } finally {
+            if (pageId != null) {
+                given().when().delete(PAGES + "/" + pageId).then().statusCode(204);
+            }
+            given().when().delete("/api/admin/addresses/" + branch).then().statusCode(204);
+            main.restore();
+        }
     }
 
     @Test
     void contactBoxFollowsTheCountry() throws IOException {
         final Map<String, Object> usa = TestCountries.usa();
         given().contentType(ContentType.JSON).body(usa).when().put("/api/admin/settings/country").then().statusCode(200);
+        final TestAddresses main = TestAddresses.main(Map.of("name", "Springfield Clinic", "city", "Springfield, IL", "postalCode", "62701",
+                "phone", "555.123.4567"));
         try {
-            final String html = this.publishPage("klar-kontakt-usa", List.of(Map.of("type", "contact-box", "id", "k1", "data", Map.of(
-                    "name", "Springfield Clinic",
-                    "city", "Springfield, IL",
-                    "postalCode", "62701",
-                    "phone", "555.123.4567"))));
-            assertThat(html).contains("<span><span>Springfield, IL</span> <span>62701</span></span>");
-            assertThat(html).contains("<a href=\"tel:+15551234567\"><span>555.123.4567</span></a>");
+            final String html = this.publishPage("klar-kontakt-usa", List.of(Map.of("type", "contact-box", "id", "k1", "data", Map.of())));
+            assertThat(html).contains("<span>Springfield, IL 62701</span>");
+            assertThat(html).contains("<a href=\"tel:+15551234567\">555.123.4567</a>");
         } finally {
+            main.restore();
             given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put("/api/admin/settings/country").then().statusCode(200);
         }
     }

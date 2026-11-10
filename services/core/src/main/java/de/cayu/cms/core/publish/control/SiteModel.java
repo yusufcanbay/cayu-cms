@@ -9,6 +9,7 @@ import java.util.Map;
 
 import io.quarkus.qute.TemplateData;
 
+import de.cayu.cms.core.address.control.AddressBook;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.boundary.CountryDto;
@@ -17,7 +18,7 @@ import de.cayu.cms.core.setting.boundary.DesignDto;
 /**
  * Detached snapshot of everything the generator needs, loaded in one database session. Everything per
  * language view ({@code "de"}, {@code "de-x-easy"}, {@code "en"} …). {@code footerTexts}: the short text of the footer
- * with columns, per view.
+ * with columns, per view; {@code addresses}: those the contact boxes show, the main one (the footer's) first.
  */
 public record SiteModel(
         long sequence,
@@ -34,7 +35,8 @@ public record SiteModel(
         Map<String, List<PostLink>> posts,
         Map<String, String> footerTexts,
         String signLanguagePageId,
-        SiteCountry country
+        SiteCountry country,
+        AddressBook addresses
 ) {
 
     /**

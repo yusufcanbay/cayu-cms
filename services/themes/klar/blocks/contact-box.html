@@ -1,31 +1,50 @@
-{#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view)}
-<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+{! one of the website's addresses (the main one unless the block names another) — typed in the side panel, the same wherever it is shown !}
+{#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view) address=data.address look=options.look}
+<section class="cayu-block cayu-contact-block cayu-contact-block--{look} cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
   <div class="cayu-container">
 {#if heading || edit.active}
     <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
 {/if}
-    <address class="cayu-contact">
-      <span class="cayu-contact__name"{edit.field('name')}>{data.name.or('')}</span>
-{#if data.street || edit.active}
-      <span{edit.field('street')}>{data.street.or('')}</span>
+{! buttons: what the note says ("Call us …") comes before them !}
+{#if look == 'buttons' && (note || edit.active)}
+    <div class="cayu-contact__note cayu-contact__note--first cayu-text"{edit.field('note')}>{note.raw}</div>
 {/if}
-{#if data.postalCode || data.city || edit.active}
-{! the order of the country: "10115 Berlin" or "London SW1A 1AA" !}
-{#if country.cityFirst}
-      <span><span{edit.field('city')}>{data.city.or('')}</span> <span{edit.field('postalCode')}>{data.postalCode.or('')}</span></span>
+{#if address}
+{#if look == 'buttons'}
+{#if (address.phone && !options.hidePhone) || (address.email && !options.hideEmail)}
+    <p class="cayu-contact__buttons">
+{#if address.phone && !options.hidePhone}
+      <a class="cayu-button cayu-button--{#if options.background == 'primary'}inverse{#else}primary{/if}" href="{address.phone.telHref(country)}"><span class="cayu-button__icon">{'phone'.siteIcon}</span><span class="cayu-button__label"><span class="cayu-visually-hidden">{site:phone}: </span>{address.phone}</span></a>
+{/if}
+{#if address.email && !options.hideEmail}
+      <a class="cayu-button cayu-button--secondary" href="mailto:{address.email}"><span class="cayu-button__icon">{'mail'.siteIcon}</span><span class="cayu-button__label"><span class="cayu-visually-hidden">{site:email}: </span>{address.email}</span></a>
+{/if}
+    </p>
+{/if}
 {#else}
-      <span><span{edit.field('postalCode')}>{data.postalCode.or('')}</span> <span{edit.field('city')}>{data.city.or('')}</span></span>
+    <address class="cayu-contact cayu-contact--{look}">
+{#if address.name && !options.hideName}
+      <span class="cayu-contact__name">{address.name}</span>
+{/if}
+{#if !options.hideAddress}
+{#if address.street}
+      <span>{address.street}</span>
+{/if}
+{#if address.postalCode || address.city}
+{! the order of the country: "10115 Berlin" or "London SW1A 1AA" !}
+      <span>{#if country.cityFirst}{address.city.or('')} {address.postalCode.or('')}{#else}{address.postalCode.or('')} {address.city.or('')}{/if}</span>
 {/if}
 {/if}
-{! phone and e-mail: typed right here in the editor (checked as you type) !}
-{#if data.phone || edit.active}
-      <span>{site:phone}: <a href="{data.phone.or('').telHref(country)}"><span{edit.field('phone')}>{data.phone.or('')}</span></a></span>
+{#if address.phone && !options.hidePhone}
+      <span>{site:phone}: <a href="{address.phone.telHref(country)}">{address.phone}</a></span>
 {/if}
-{#if data.email || edit.active}
-      <span>{site:email}: <a href="mailto:{data.email.or('')}"><span{edit.field('email')}>{data.email.or('')}</span></a></span>
+{#if address.email && !options.hideEmail}
+      <span>{site:email}: <a href="mailto:{address.email}">{address.email}</a></span>
 {/if}
     </address>
-{#if note || edit.active}
+{/if}
+{/if}
+{#if look != 'buttons' && (note || edit.active)}
     <div class="cayu-contact__note cayu-text"{edit.field('note')}>{note.raw}</div>
 {/if}
   </div>

@@ -21,6 +21,7 @@ import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
@@ -86,7 +87,8 @@ public class SiteModelLoader {
     CountryService countryService;
 
     /** The settings the generator needs, loaded together. */
-    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage, SiteSetting country) {
+    private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage, SiteSetting country,
+                            SiteSetting addresses) {
     }
 
     public Uni<SiteModel> load(final long sequence) {
@@ -111,7 +113,7 @@ public class SiteModelLoader {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.siteSettingsService.find(SiteSettingsService.SITE), this.siteSettingsService.find(SiteSettingsService.DESIGN),
                         this.siteSettingsService.find(SiteSettingsService.HOME_PAGE), this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE),
-                        this.siteSettingsService.find(CountryService.KEY))
+                        this.siteSettingsService.find(CountryService.KEY), this.siteSettingsService.find(AddressService.KEY))
                 .usingConcurrencyOf(1)
                 .with(Settings::new);
     }
@@ -242,7 +244,7 @@ public class SiteModelLoader {
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
-                SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())));
+                SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()));
     }
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */

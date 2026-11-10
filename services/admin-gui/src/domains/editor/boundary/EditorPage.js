@@ -18,6 +18,7 @@ import { addBlockDialog } from './AddBlockDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';
 import { linkTargetDialog, richTextLinkDialog } from '../../../shared/components/LinkTargetDialog.js';
 import { blockPanel, itemFields } from './BlockPanel.js';
+import { createAddress, deleteAddress, loadAddresses, saveAddress } from '../control/AddressControl.js';
 import { itemDialog } from './ItemDialog.js';
 import { pagePanel } from './PagePanel.js';
 import { versionsPanel } from './VersionsPanel.js';
@@ -32,7 +33,7 @@ import { describeHint, loadPageHints } from '../../accessibility/control/Accessi
 import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
 import { loadAiStatus } from '../../accessibility/control/AiControl.js';
-import { CROP_FIELD, FIELD_KIND, MEDIA_KIND, MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
+import { ADDRESS_FIELDS, CROP_FIELD, FIELD_KIND, MEDIA_KIND, MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 
 const AUTOSAVE_DELAY = 800;
 
@@ -90,8 +91,8 @@ class EditorPage extends BaseElement {
 
     async _load() {
         try {
-            const [page, site, components, forms, media, icons, pages, home] = await Promise.all([loadPage(this.pageId), loadSite(),
-                loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage()]);
+            const [page, site, components, forms, media, icons, pages, home, addresses] = await Promise.all([loadPage(this.pageId), loadSite(),
+                loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses()]);
             const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
             const shown = pageViews(page, site);
             // opened from a hint of the overview: its view and block (?view=de&block=b1)
@@ -99,7 +100,7 @@ class EditorPage extends BaseElement {
             const asked = params.get('view');
             const view = shown.includes(asked) ? asked : shown.includes(site.defaultLanguage) ? site.defaultLanguage : shown[0];
             const posts = postsOf(pages);
-            this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts, pages, homePageId: home.pageId });
+            this._set({ loading: false, page, site, schemas, view, forms, media, icons, posts, pages, homePageId: home.pageId, addresses });
             await this._refreshPreview();
             if (params.get('block')) {
                 await this._showBlock(view, params.get('block'));
@@ -175,6 +176,8 @@ class EditorPage extends BaseElement {
         }
         const scrollY = frame.contentWindow?.scrollY ?? 0;
         const { viewing } = this.state;
+        // the addresses too: which pages show them changes with every save
+        const addresses = loadAddresses().catch(() => this.state.addresses);
         const htmlText = viewing
             ? await loadRevisionPreview(this.state.page.id, viewing.id, this._revisionView(viewing))
             : await loadPreview(this.state.page.id, this.state.view);
@@ -182,6 +185,7 @@ class EditorPage extends BaseElement {
             frame.onload = resolve;
             frame.srcdoc = htmlText;
         });
+        this.state.addresses = await addresses;
         if (viewing) {
             // an earlier version is only looked at
             this.frameEditor = null;
@@ -974,9 +978,80 @@ class EditorPage extends BaseElement {
             posts: this.state.posts,
             language: site.defaultLanguage,
             onNewPost: () => this._newPost(block),
+            addresses: this.state.addresses,
+            onAddressChange: (address, field, value) => this._onAddressChange(address, field, value),
+            onAddressNew: () => this._newAddress(block),
+            onAddressDelete: (address) => this._deleteAddress(block, address),
             easyEnabled: (site.easyLanguages ?? []).length > 0,
             onChange,
         };
+    }
+
+    // ── Addresses ─────────────────────────────────────────────────────────────
+
+    /** A field of an address typed in the side panel: saved for the whole website — every page that shows it has it at once. */
+    async _onAddressChange(address, field, value) {
+        const values = Object.fromEntries(ADDRESS_FIELDS.map(name => [name, address[name] ?? '']));
+        values[field] = value.trim();
+        try {
+            await saveAddress(address.id, values);
+            this._set({ error: null });
+            await this._refreshPreview();
+        } catch (err) {
+            this._set({ error: errorText(err) });
+        }
+        this.triggerViewUpdate();
+    }
+
+    /** "+ New address": an empty one, shown by this contact box — the cursor goes into its name. */
+    async _newAddress(block) {
+        try {
+            const created = await createAddress({ name: '' });
+            block.data = block.data ?? {};
+            if (created.main) {
+                delete block.data.address;
+            } else {
+                block.data.address = created.id;
+            }
+            await this._saveAndRefresh();
+            this.triggerViewUpdate();
+            this.querySelector(`#cayu-field-${block.id}-address-name`)?.focus();
+        } catch (err) {
+            this._set({ error: errorText(err) });
+        }
+    }
+
+    /**
+     * Deletes an address this contact box shows — only if no other page shows it; this box shows the main address then.
+     * If the website still shows it somewhere (also in what is online), it stays and the box keeps it.
+     */
+    async _deleteAddress(block, address) {
+        const others = (address.pages ?? []).filter(pageId => pageId !== this.state.page.id)
+            .map(pageId => this.state.pages.find(page => page.id === pageId))
+            .filter(Boolean)
+            .map(page => pageTitle(page, this.state.site.defaultLanguage));
+        if (others.length) {
+            this._set({ error: get('editor.address.stillShown', { pages: others.join(', ') }) });
+            return;
+        }
+        if (!await confirmDialog({ title: get('editor.address.deleteTitle'), text: get('editor.address.deleteText', { name: address.name ?? '' }),
+            confirmLabel: get('editor.address.delete'), danger: true })) {
+            return;
+        }
+        block.data = block.data ?? {};
+        const before = block.data.address;
+        delete block.data.address;
+        await this._saveAndRefresh();
+        try {
+            await deleteAddress(address.id);
+            this._set({ error: null });
+            await this._refreshPreview();
+        } catch (err) {
+            block.data.address = before;
+            await this._saveAndRefresh();
+            this._set({ error: errorText(err) });
+        }
+        this.triggerViewUpdate();
     }
 
     /**

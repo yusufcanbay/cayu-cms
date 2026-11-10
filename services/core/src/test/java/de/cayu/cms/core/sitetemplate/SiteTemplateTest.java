@@ -247,7 +247,10 @@ class SiteTemplateTest {
         final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
         assertThat(home).contains("Ihre Praxis in Musterstadt").contains("Praxis Dr. Sonne").doesNotContain("[[");
         final String services = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leistungen/index.html"));
-        assertThat(services).as("the phone typed before is the call button's target").contains("href=\"tel:030 123456\"");
+        assertThat(services).as("the phone typed before — the website's main address — is the call button's target").contains("href=\"tel:+4930123456\"");
+        final String imprint = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/impressum/index.html"));
+        assertThat(imprint).as("the legal notice shows the main address").contains("Lindenweg 3").contains("12345 Musterstadt");
+        given().when().get("/api/admin/addresses").then().body("name", is(List.of("Praxis Dr. Sonne"))).body("[0].main", is(true));
 
         // not twice: the website is no longer empty
         given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply")
@@ -305,8 +308,8 @@ class SiteTemplateTest {
         final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
         final String withoutExample = saved.substring(0, saved.indexOf("\"example\""));
         assertThat(saved).contains("\"format\" : \"cayu-site-template\"", "\"version\" : " + TemplateFormat.VERSION, "\"cayuVersion\"");
-        assertThat(withoutExample).contains("[[Name]]", "[[Straße und Hausnummer]]", "[[E-Mail]]")
-                .doesNotContain("Lindenweg 3", "praxis@example.org", "Praxis Dr. Sonne");
+        // the address is nowhere in the pages: the contact boxes show the main one, which the basics make
+        assertThat(withoutExample).contains("[[Name]]", "[[Ort]]").doesNotContain("Lindenweg 3", "praxis@example.org", "Praxis Dr. Sonne", "\"addresses\"");
         given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
                 .body(containsString("Praxis Dr. Sonne"));
 
@@ -327,6 +330,7 @@ class SiteTemplateTest {
         final String homeId = given().when().get("/api/admin/settings/home-page").then().extract().path("pageId");
         final String homePage = given().when().get("/api/admin/pages/" + homeId).then().extract().asString();
         assertThat(homePage).contains("Anderswo").doesNotContain("Musterstadt");
+        given().when().get("/api/admin/addresses").then().body("street", is(List.of("Am Hang 9"))).body("name", is(List.of("Praxis Mond")));
 
         given().when().delete("/api/admin/site-templates/praxis").then().statusCode(404);
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
@@ -425,6 +429,59 @@ class SiteTemplateTest {
         return given().contentType(ContentType.JSON)
                 .body(Map.of("type", type, "translations", Map.of("de", translation), "content", Map.of("blocks", blocks)))
                 .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+    }
+
+    @Test
+    void anotherAddressGoesAlongWithTheTemplateTheMainOneComesFromTheBasics() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Praxis Dr. Sonne", "street", "Lindenweg 3", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        final String branch = given().contentType(ContentType.JSON).body(Map.of("name", "Zweigpraxis Nord", "street", "Nordring 7", "city", "Musterstadt"))
+                .when().post("/api/admin/addresses").then().statusCode(201).body("main", is(false)).extract().path("id");
+        this.page("PAGE", "zweigpraxis", "Zweigpraxis", List.of(Map.of("type", "contact-box", "id", "z1", "data", Map.of("address", branch))));
+        given().when().get("/api/admin/addresses").then().body("find { it.id == '" + branch + "' }.pages.size()", is(1));
+
+        final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Zwei Standorte"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final JsonPath site = new JsonPath(Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json")));
+        // the branch by its key, its city that of the main address again its [[…]]
+        assertThat(site.getMap("addresses[0]")).isEqualTo(Map.of("key", "a1", "name", "Zweigpraxis Nord", "street", "Nordring 7", "city", "[[Ort]]"));
+        assertThat(site.getString("pages.find { it.key == 'zweigpraxis' }.blocks[0].data.address")).isEqualTo("$address:a1");
+        assertThat(site.getMap("pages.find { it.key == 'kontakt' }.blocks[0].data")).doesNotContainKey("address");
+        given().when().get("/api/admin/site-templates/" + key + "/preview?path=/zweigpraxis/").then().statusCode(200)
+                .body(containsString("Zweigpraxis Nord")).body(containsString("Nordring 7"));
+        // passed on as a ZIP: the branch is the neutral example too — and it comes in again, checked
+        final byte[] zip = given().when().get("/api/admin/site-templates/" + key + "/download").then().statusCode(200).extract().asByteArray();
+        final Map<String, byte[]> entries = this.unzipped(zip);
+        final String passedOn = new String(entries.get("site.json"), StandardCharsets.UTF_8);
+        assertThat(new JsonPath(passedOn).getString("addresses[0].name")).isEqualTo("Muster GmbH");
+        assertThat(passedOn).doesNotContain("Zweigpraxis Nord", "Nordring 7");
+        final String uploaded = this.uploaded(zip).statusCode(200).extract().path("key");
+        given().when().delete("/api/admin/site-templates/" + uploaded).then().statusCode(204);
+        for (final String broken : List.of(passedOn.replace("\"key\" : \"a1\"", "\"key\" : \"A 1\""),
+                // the first one is the branch's: the addresses come before the example
+                passedOn.replaceFirst("\"Muster GmbH\"", "\"<b>Muster</b>\""))) {
+            final Map<String, byte[]> changed = new java.util.HashMap<>(entries);
+            changed.put("site.json", broken.getBytes(StandardCharsets.UTF_8));
+            this.uploaded(this.zipped(changed)).statusCode(400).body("code", is("siteTemplate.badZip"));
+        }
+
+        this.emptied();
+        final Map<String, String> other = Map.of("name", "Praxis Mond", "street", "Am Hang 9", "postalCode", "54321",
+                "city", "Anderswo", "phone", "040 987654", "email", "mond@example.org");
+        given().contentType(ContentType.JSON).body(other).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        final JsonPath addresses = new JsonPath(given().when().get("/api/admin/addresses").then().statusCode(200).extract().asString());
+        assertThat(addresses.getList("name", String.class)).containsExactly("Praxis Mond", "Zweigpraxis Nord");
+        assertThat(addresses.getString("[1].city")).isEqualTo("Anderswo");
+        final String made = addresses.getString("[1].id");
+        assertThat(addresses.getList("[1].pages", String.class)).hasSize(1);
+        final String page = given().when().get("/api/admin/pages/" + addresses.getList("[1].pages", String.class).getFirst()).then().extract().asString();
+        assertThat(page).contains(made);
+
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        this.emptied();
     }
 
     @Test

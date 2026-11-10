@@ -3,12 +3,15 @@
   "core": false,
   "fields": {
     "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
-    "name": { "kind": "text", "required": true, "maxLength": 200 },
-    "street": { "kind": "text", "maxLength": 200 },
-    "postalCode": { "kind": "text", "maxLength": 20 },
-    "city": { "kind": "text", "maxLength": 100 },
-    "phone": { "kind": "phone" },
-    "email": { "kind": "email" },
+    "address": { "kind": "address" },
     "note": { "kind": "richtext", "translatable": true, "maxLength": 1000 }
+  },
+  "options": {
+    "look": { "kind": "choice", "choices": ["standard", "plain", "buttons"], "default": "standard" },
+    "background": { "kind": "choice", "choices": ["surface", "accent", "primary"], "default": "surface" },
+    "hideName": { "kind": "boolean" },
+    "hideAddress": { "kind": "boolean" },
+    "hidePhone": { "kind": "boolean" },
+    "hideEmail": { "kind": "boolean" }
   }
 }

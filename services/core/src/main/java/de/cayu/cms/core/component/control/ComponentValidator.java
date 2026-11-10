@@ -187,7 +187,7 @@ public class ComponentValidator {
             case PHONE -> this.matching(blockId, path, value, 30, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, 5, this::isTime);
             case DATE -> this.matching(blockId, path, value, 10, TextRules::isDate);
-            case MEDIA, FORM, TARGET -> this.matching(blockId, path, value, 36, TextRules::isUuid);
+            case MEDIA, FORM, TARGET, ADDRESS -> this.matching(blockId, path, value, 36, TextRules::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
             case POSTS -> this.postIds(blockId, path, value);
         };

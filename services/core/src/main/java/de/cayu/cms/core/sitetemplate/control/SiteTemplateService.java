@@ -22,6 +22,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ContactField;
@@ -90,6 +91,9 @@ public class SiteTemplateService {
     @Inject
     CurrentTemplate currentTemplate;
 
+    @Inject
+    AddressService addressService;
+
     /** What came of it: the pages, and those that stay offline until their {@code [[…]]} are filled in. */
     public record Applied(int pages, List<String> toFillIn) {
     }
@@ -121,6 +125,8 @@ public class SiteTemplateService {
         final Uni<Void> media = this.inOrder(template.path(TemplateJson.MEDIA), photo -> this.createdPhoto(key, photo, language, ids));
         final Uni<Void> forms = this.inOrder(template.path(TemplateJson.FORMS), form -> this.createdForm(form, basics, from, language, ids));
         final Map<String, String> typed = this.basics(basics);
+        // the main address from the basics, then the template's own — before the pages, which name them
+        final ArrayNode addresses = this.templateContent.addresses(template, typed, () -> UUID.randomUUID().toString(), ids);
         final List<String> toFillIn = new ArrayList<>();
         final Map<String, UUID> pages = new LinkedHashMap<>();
         // nothing goes online yet; until it is, the pages list reminds of the legal notice and the privacy policy (SiteLaunch)
@@ -132,6 +138,7 @@ public class SiteTemplateService {
         final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, site.languages(),
                 this.easyLanguages(template, site, language), null);
         return this.siteSettingsService.saveSite(settings)
+                .chain(() -> this.addressService.replaceAll(addresses))
                 .chain(() -> media)
                 .chain(() -> forms)
                 .chain(() -> created)

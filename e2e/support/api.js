@@ -58,6 +58,13 @@ export const findMediaByName = async (fileName) =>
 
 export const loadSite = () => call('GET', '/api/admin/settings/site');
 
+/** The addresses of the website, the main one first — shared by all contact boxes. */
+export const loadAddresses = () => call('GET', '/api/admin/addresses');
+
+export const createAddress = (address) => call('POST', '/api/admin/addresses', address);
+
+export const deleteAddress = (id) => call('DELETE', `/api/admin/addresses/${id}`);
+
 export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);
 
 export const loadDesign = () => call('GET', '/api/admin/settings/design');

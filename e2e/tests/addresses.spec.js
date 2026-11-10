@@ -1,0 +1,89 @@
+/*
+ * Addresses of the website: typed in the side panel of a contact box, changed on every page that shows them — at once,
+ * also online. A new address is made right there, an unused one deleted there. The test brings its own address and
+ * pages; the website's main address stays as it is (one is made only if there is none, and removed again).
+ */
+import { test, expect } from '@playwright/test';
+import { createAddress, createPageWith, deleteAddress, deletePage, loadAddresses, loadPage, publishPage, uniqueSlug } from '../support/api.js';
+
+test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page: browserPage, request }) => {
+    const made = [];
+    const pages = [];
+    // a contact box shows the main address unless it names another — the website needs one
+    if ((await loadAddresses()).length === 0) {
+        made.push((await createAddress({ name: 'E2E Hauptadresse', city: 'Musterstadt' })).id);
+    }
+    const branch = await createAddress({ name: 'E2E Zweigstelle', street: 'Altweg 1', postalCode: '12345', city: 'Musterstadt', phone: '+49 1' });
+    made.push(branch.id);
+    try {
+        const box = (id) => [{ type: 'contact-box', id, data: { heading: { de: 'So finden Sie uns' }, address: branch.id } }];
+        const first = await createPageWith(uniqueSlug('e2e-adresse'), { de: { title: 'E2E Zweigstelle Eins' } }, box('c1'));
+        pages.push(first.id);
+        const second = await createPageWith(uniqueSlug('e2e-adresse'), { de: { title: 'E2E Zweigstelle Zwei' } }, box('c2'));
+        pages.push(second.id);
+        await publishPage(second.id);
+
+        await browserPage.goto(`/admin/pages/${first.id}`);
+        const frame = browserPage.frameLocator('.cayu-editor__frame');
+        await expect(frame.getByText('Altweg 1')).toBeVisible();
+        await frame.locator('[data-cayu-block="c1"]').hover();
+        await frame.getByRole('button', { name: /Einstellungen/ }).click();
+        const panel = browserPage.getByRole('complementary');
+        await expect(panel.getByLabel('Welche Adresse diese Kontakt-Box zeigt')).toHaveValue(branch.id);
+        // where it changes: both pages
+        await expect(panel.getByText(/E2E Zweigstelle Eins/)).toContainText('E2E Zweigstelle Zwei');
+
+        const street = panel.getByLabel('Straße und Hausnummer');
+        await expect(street).toHaveValue('Altweg 1');
+        await street.fill('Neuweg 2');
+        await street.press('Tab');
+        await expect.poll(async () => (await loadAddresses()).find(address => address.id === branch.id).street).toBe('Neuweg 2');
+        await expect(frame.getByText('Neuweg 2')).toBeVisible();
+        // the other page is online with it at once — without publishing it again
+        const online = await (await request.get(`/${second.translations.de.slug}/`)).text();
+        expect(online).toContain('Neuweg 2');
+        expect(online).not.toContain('Altweg 1');
+
+        // checked like everywhere: no phone number, nothing saved
+        const phone = panel.getByRole('textbox', { name: 'Telefon' });
+        await phone.fill('keine Nummer');
+        await phone.press('Tab');
+        await expect(browserPage.getByRole('alert')).toBeVisible();
+        expect((await loadAddresses()).find(address => address.id === branch.id).phone).toBe('+49 1');
+
+        // a new one, right here: this box shows it, the cursor is in its name
+        const before = (await loadAddresses()).length;
+        await panel.getByRole('button', { name: 'Neue Adresse' }).click();
+        await expect.poll(async () => (await loadAddresses()).length).toBe(before + 1);
+        const created = (await loadAddresses()).at(-1);
+        made.push(created.id);
+        await expect.poll(async () => (await loadPage(first.id)).content.blocks[0].data.address).toBe(created.id);
+        const name = panel.getByLabel('Name', { exact: true });
+        await expect(name).toBeFocused();
+        await name.fill('E2E Neue Stelle');
+        await name.press('Tab');
+        await expect.poll(async () => (await loadAddresses()).find(address => address.id === created.id).name).toBe('E2E Neue Stelle');
+
+        // shown nowhere else: it may go — the box shows the main address again
+        await panel.getByRole('button', { name: 'Adresse löschen' }).click();
+        await browserPage.getByRole('alertdialog', { name: 'Adresse löschen?' }).getByRole('button', { name: 'Adresse löschen' }).click();
+        await expect.poll(async () => (await loadAddresses()).some(address => address.id === created.id)).toBe(false);
+        made.splice(made.indexOf(created.id), 1);
+        expect((await loadPage(first.id)).content.blocks[0].data.address).toBeUndefined();
+
+        // the branch is still shown on the other page: it stays
+        await panel.getByLabel('Welche Adresse diese Kontakt-Box zeigt').selectOption(branch.id);
+        await expect.poll(async () => (await loadPage(first.id)).content.blocks[0].data.address).toBe(branch.id);
+        await panel.getByRole('button', { name: 'Adresse löschen' }).click();
+        await expect(browserPage.getByRole('alert')).toContainText('E2E Zweigstelle Zwei');
+        expect((await loadAddresses()).some(address => address.id === branch.id)).toBe(true);
+    } finally {
+        for (const id of pages) {
+            await deletePage(id);
+        }
+        // the last one made first: a main address made here goes after the others
+        for (const id of made.reverse()) {
+            await deleteAddress(id);
+        }
+    }
+});

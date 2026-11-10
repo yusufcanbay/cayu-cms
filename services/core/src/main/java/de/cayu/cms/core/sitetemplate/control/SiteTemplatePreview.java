@@ -1,6 +1,7 @@
 package de.cayu.cms.core.sitetemplate.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -25,6 +27,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.address.control.AddressBook;
 import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.SiteIcons;
@@ -127,6 +130,9 @@ public class SiteTemplatePreview {
         final Map<String, String> ids = new HashMap<>();
         template.path(TemplateJson.MEDIA).forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), photo.path(TemplateJson.KEY).asText()));
         template.path(TemplateJson.FORMS).forEach(form -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), form.path(TemplateJson.KEY).asText()));
+        // addresses too: numbered in the order they come, the main one (from the example) first
+        final AtomicInteger number = new AtomicInteger();
+        final ArrayNode addresses = this.templateContent.addresses(template, example, () -> "address-" + number.incrementAndGet(), ids);
         final String home = template.path(TemplateJson.HOME).asText();
         final List<JsonNode> pageList = new ArrayList<>();
         template.path(TemplateJson.PAGES).forEach(pageList::add);
@@ -134,12 +140,12 @@ public class SiteTemplatePreview {
                 .onItem().transformToUniAndConcatenate(page -> this.blocks(page, ids, language, example)
                         .map(blocks -> this.view(page, blocks, page.path(TemplateJson.KEY).asText().equals(home), language, paths)))
                 .collect().asList();
-        return views.map(pages -> this.siteOf(key, template, example, paths, pages));
+        return views.map(pages -> this.siteOf(key, template, example, paths, pages, addresses));
     }
 
     /** The website of the template around its pages: name, design, menus, photos, forms and posts as the template brings them. */
     private SiteModel siteOf(final String key, final JsonNode template, final Map<String, String> example, final SitePaths paths,
-                             final List<PageView> pages) {
+                             final List<PageView> pages, final ArrayNode addresses) {
         final String language = this.templateContent.language(template);
         final Map<String, String> pagePaths = new LinkedHashMap<>();
         pages.forEach(page -> pagePaths.put(page.pageId(), page.path()));
@@ -155,7 +161,9 @@ public class SiteTemplatePreview {
         // the preview shows the template as it comes, with the country it is made for
         final SiteModel.SiteCountry country = SiteModel.SiteCountry.of(this.countrySuggestions.fallback());
         return new SiteModel(0, design.theme(), name, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
-                forms, posts, Map.of(), null, country);
+                forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
+                    throw new IllegalStateException("the preview adds no address");
+                }));
     }
 
     /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */

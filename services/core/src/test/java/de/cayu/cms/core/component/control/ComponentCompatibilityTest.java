@@ -295,6 +295,11 @@ class ComponentCompatibilityTest {
             case ContentStep.RemoveType remove -> components.remove(remove.type()) == null ? "no component \"" + remove.type() + "\"" : null;
             case ContentStep.RenameField rename -> moveField(components, rename.type(), rename.path(), parent(rename.path()) + "." + rename.to());
             case ContentStep.RemoveField remove -> moveField(components, remove.type(), remove.path(), null);
+            // the fields leave the block (for the website's addresses); the field that names one is new, like any new field
+            case ContentStep.MoveToAddress move -> move.fields().stream()
+                    .map(field -> moveField(components, move.type(), BlockJson.DATA + "." + field, null))
+                    .filter(Objects::nonNull)
+                    .findFirst().orElse(null);
             case ContentStep.ConvertField convert -> {
                 final Map<String, FieldShape> fields = components.get(convert.type());
                 if (fields == null || !fields.containsKey(convert.path())) {
@@ -413,6 +418,9 @@ class ComponentCompatibilityTest {
             }
             if (step instanceof ContentStep.RemoveField remove && remove.type().equals(type) && remove.path().equals(field)) {
                 return "ContentSteps removes it: delete it here too";
+            }
+            if (step instanceof ContentStep.MoveToAddress move && move.type().equals(type) && move.fields().contains(field.substring(field.indexOf('.') + 1))) {
+                return "ContentSteps moves it to the website's addresses: delete it here too";
             }
         }
         return "renamed or removed? Add the step to ContentSteps and change it here too";

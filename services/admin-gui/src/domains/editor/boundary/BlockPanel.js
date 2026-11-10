@@ -5,18 +5,21 @@ import { iconField } from '../../../shared/components/IconDialog.js';
 import { icon } from '../../../shared/icons.js';
 import { parseLink } from '../../../shared/utils/linkTarget.js';
 import { pageTitle } from '../../../shared/utils/views.js';
-import { BLOCK_SHOW, FIELD_KIND, MEDIA_KIND, PAGE_STATUS } from '../../../shared/contracts.js';
+import { ADDRESS_FIELDS, BLOCK_SHOW, FIELD_KIND, MEDIA_KIND, PAGE_STATUS } from '../../../shared/contracts.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
  * choices, list entries, design options, "show in". Generated from the component schema.
  *
  * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, media (library, for
- *        names), icons (name → SVG), posts (all posts, for choosing), language (of titles), onChange(), onChooseImage(path),
- *        onNewPost() }
+ *        names), icons (name → SVG), posts (all posts, for choosing), language (of titles), addresses (of the website, the
+ *        main one first), onChange(), onChooseImage(path), onNewPost(), onAddressChange(address, field, value),
+ *        onAddressNew(), onAddressDelete(address) }
  */
 
 const INPUT_TYPES = { email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
+/** The inputs of an address: a phone number and a mail address get the keyboard for them. */
+const ADDRESS_INPUT_TYPES = { name: 'text', street: 'text', postalCode: 'text', city: 'text', phone: 'tel', email: 'email' };
 
 function fieldId(blockId, path) {
     return `cayu-field-${blockId}-${path.replace(/[^A-Za-z0-9]/g, '-')}`;
@@ -92,6 +95,9 @@ function control(ctx, path, name, field) {
     if (field.kind === FIELD_KIND.POSTS) {
         return postsControl(ctx, id, name, value ?? [], set);
     }
+    if (field.kind === FIELD_KIND.ADDRESS) {
+        return addressControl(ctx, id, value, set);
+    }
     if (field.kind === FIELD_KIND.FORM) {
         return html`
             <div class="pf-field">
@@ -144,6 +150,68 @@ function control(ctx, path, name, field) {
                 .value="${value ?? ''}"
                 @change="${(event) => set(field.kind === FIELD_KIND.NUMBER && event.target.value !== '' ? Number(event.target.value) : event.target.value)}">
         </div>`;
+}
+
+/**
+ * The address a contact box shows: one of the website's addresses (the main one unless another is chosen), or a new one —
+ * and below it all its fields. They are the address itself: typed here, changed on every page that shows it.
+ */
+function addressControl(ctx, id, value, set) {
+    const addresses = ctx.addresses ?? [];
+    const shown = addresses.find(address => address.id === value) ?? addresses.find(address => address.main) ?? null;
+    const labelOf = (address, index) => {
+        const name = address.name || get('editor.address.unnamed', { number: index + 1 });
+        return address.main ? get('editor.address.mainName', { name }) : name;
+    };
+    // the main address is named by none: a page made later shows it too
+    const choose = (event) => {
+        const chosen = addresses.find(address => address.id === event.target.value);
+        set(chosen.main ? null : chosen.id);
+    };
+    const whereId = `${id}-where`;
+    return html`
+        <fieldset class="cayu-panel__list">
+            <legend class="pf-field__label">${get('editor.address.legend')}</legend>
+            ${addresses.length ? html`
+                <label class="pf-field__label" for="${id}">${get('editor.address.choose')}</label>
+                <select class="pf-input pf-input--select" id="${id}" @change="${choose}">
+                    ${addresses.map((address, index) => html`
+                        <option value="${address.id}" ?selected="${address.id === shown?.id}">${labelOf(address, index)}</option>`)}
+                </select>` : html`<p class="pf-hint">${get('editor.address.none')}</p>`}
+            <div class="cayu-panel__actions">
+                <button type="button" class="pf-btn pf-btn--tonal" @click="${() => ctx.onAddressNew()}">${icon('plus')} ${get('editor.address.new')}</button>
+            </div>
+            ${shown ? html`
+                <p class="pf-hint" id="${whereId}">${whereShown(ctx, shown)}</p>
+                ${ADDRESS_FIELDS.map(field => addressInput(ctx, id, shown, field, whereId))}
+                ${shown.main ? '' : html`
+                    <div class="cayu-panel__actions">
+                        <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => ctx.onAddressDelete(shown)}">
+                            ${get('editor.address.delete')}</button>
+                    </div>`}` : ''}
+        </fieldset>`;
+}
+
+/** One field of an address — saved when it is left, for every page that shows the address. */
+function addressInput(ctx, id, address, field, whereId) {
+    const inputId = `${id}-${field}`;
+    return html`
+        <div class="pf-field">
+            <label class="pf-field__label" for="${inputId}">${get(`editor.address.fields.${field}`)}</label>
+            <input class="pf-input" id="${inputId}" type="${ADDRESS_INPUT_TYPES[field]}" autocomplete="off" aria-describedby="${whereId}"
+                .value="${address[field] ?? ''}"
+                @change="${(event) => ctx.onAddressChange(address, field, event.target.value)}">
+        </div>`;
+}
+
+/** "Changes everywhere it is shown: Start, Contact" — the pages whose contact boxes show it (this one too). */
+function whereShown(ctx, address) {
+    const titles = (address.pages ?? [])
+        .map(pageId => (ctx.pages ?? []).find(page => page.id === pageId))
+        .filter(Boolean)
+        .map(page => pageTitle(page, ctx.language));
+    const where = titles.length ? get('editor.address.shownOn', { pages: titles.join(', ') }) : get('editor.address.shownNowhere');
+    return address.main ? `${where} ${get('editor.address.mainHint')}` : where;
 }
 
 /** Where a link leads, in words ("Seite: Kontakt", "Anrufen: +49…"), and a button to the dialog that chooses it. */

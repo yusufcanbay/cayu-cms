@@ -47,8 +47,12 @@ function samples({ image, video, captions, form }) {
             { data: { heading: de('Termin gewünscht?'), text: de('Rufen Sie uns an.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/' }, options: { background: 'accent' } },
             { data: { heading: de('Auf Primärgrund'), text: de('Zweite Variante.'), buttonLabel: de('Kontakt'), buttonLink: '/kontakt/', buttonIcon: 'phone' }, options: { background: 'primary' } },
         ],
-        'contact-box': [{ data: { heading: de('Kontakt'), name: 'Hausarztpraxis Dr. Muster', street: 'Lindenstraße 12',
-            postalCode: '12345', city: 'Musterstadt', phone: '+49 30 1234567', email: 'praxis@example.org', note: de('Bitte vorher anrufen.') } }],
+        // the main address of the website, in each of its looks
+        'contact-box': [
+            { data: { heading: de('Kontakt'), note: de('Bitte vorher anrufen.') } },
+            { data: {}, options: { look: 'plain', hidePhone: true, hideEmail: true } },
+            { data: { heading: de('Fragen?'), note: de('Rufen Sie uns an.') }, options: { look: 'buttons', background: 'primary' } },
+        ],
         'opening-hours': [{ data: { heading: de('Sprechzeiten'), days: [
             { day: 'mon', from: '08:00', to: '12:00', from2: '14:00', to2: '18:00' }, { day: 'fri', from: '08:00', to: '12:00' }],
             note: de('Termine nach Vereinbarung.') } }],

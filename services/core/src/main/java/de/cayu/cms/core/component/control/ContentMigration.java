@@ -3,6 +3,7 @@ package de.cayu.cms.core.component.control;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -12,6 +13,7 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -23,19 +25,32 @@ import org.flywaydb.core.api.configuration.FluentConfiguration;
 import io.quarkus.flyway.FlywayConfigurationCustomizer;
 import io.quarkus.logging.Log;
 
+import de.cayu.cms.core.address.control.AddressBook;
+
 /**
  * Brings the stored blocks up to {@link ContentSteps#VERSION} right after Flyway, before CaYu serves anything: the
- * version in {@code content_format} says which steps are missing. All columns and the new version in one transaction —
- * a step that fails leaves everything as it was and stops the start. Then it warns about blocks of a type no component
- * has (they are left out of the website). The SQL stays here, not in a repository: Flyway runs before Hibernate, on its
- * own JDBC connection.
+ * version in {@code content_format} says which steps are missing. All columns, what the steps move to the website (its
+ * addresses) and the new version in one transaction — a step that fails leaves everything as it was and stops the start.
+ * Then it warns about blocks of a type no component has (they are left out of the website). The SQL stays here, not in a
+ * repository: Flyway runs before Hibernate, on its own JDBC connection.
  */
 @ApplicationScoped
 public class ContentMigration implements FlywayConfigurationCustomizer {
 
-    /** Where blocks ({@code {"blocks": [...]}}) are stored. */
-    private static final List<Column> COLUMNS = List.of(new Column("page", "content"), new Column("page", "published_content"),
-            new Column("page_revision", "content"), new Column("page_template", "content"));
+    /**
+     * The pages in the order the footer took its contact from before there were addresses: the home page first — so what the footer showed becomes
+     * the main address (the first one).
+     */
+    private static final String HOME_FIRST = " ORDER BY (id::text = (SELECT value ->> 'pageId' FROM site_setting WHERE key = 'homePage')) IS TRUE DESC,"
+            + " date_created";
+    /** Where blocks ({@code {"blocks": [...]}}) are stored — what is online first. */
+    private static final List<Column> COLUMNS = List.of(new Column("page", "published_content", HOME_FIRST), new Column("page", "content", HOME_FIRST),
+            new Column("page_revision", "content", ""), new Column("page_template", "content", ""));
+    /** The setting "addresses" (AddressService.KEY — Flyway runs before the services). */
+    private static final String READ_ADDRESSES = "SELECT value::text FROM site_setting WHERE key = 'addresses'";
+    private static final String WRITE_ADDRESSES = """
+            INSERT INTO site_setting (key, value, date_created, date_modified) VALUES ('addresses', ?::jsonb, now(), now())
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, date_modified = now(), version = site_setting.version + 1""";
     private static final String READ_VERSION = "SELECT version FROM content_format WHERE id = 1";
     private static final String WRITE_VERSION = "UPDATE content_format SET version = ? WHERE id = 1";
     /** Each block type of the pages (draft and published) with the number of pages it is in. */
@@ -50,11 +65,11 @@ public class ContentMigration implements FlywayConfigurationCustomizer {
     @Inject
     ComponentRegistry componentRegistry;
 
-    /** A column with blocks. */
-    record Column(String table, String column) {
+    /** A column with blocks, its rows in {@code order}. */
+    record Column(String table, String column, String order) {
 
         String select() {
-            return "SELECT id, " + this.column + "::text FROM " + this.table + " WHERE " + this.column + " IS NOT NULL FOR UPDATE";
+            return "SELECT id, " + this.column + "::text FROM " + this.table + " WHERE " + this.column + " IS NOT NULL" + this.order + " FOR UPDATE";
         }
 
         String update() {
@@ -79,9 +94,19 @@ public class ContentMigration implements FlywayConfigurationCustomizer {
         final boolean autoCommit = connection.getAutoCommit();
         connection.setAutoCommit(false);
         try {
+            final ArrayNode addresses = this.addresses(connection);
+            final int before = addresses.size();
+            final AddressBook book = new AddressBook(addresses, () -> UUID.randomUUID().toString());
             int changed = 0;
             for (final Column column : COLUMNS) {
-                changed += this.migrate(connection, column, stored, steps);
+                changed += this.migrate(connection, column, stored, steps, book);
+            }
+            if (addresses.size() != before) {
+                try (PreparedStatement update = connection.prepareStatement(WRITE_ADDRESSES)) {
+                    update.setString(1, AddressBook.stored(addresses).toString());
+                    update.executeUpdate();
+                }
+                Log.infof("%d addresses of the website taken from its blocks", addresses.size() - before);
             }
             try (PreparedStatement update = connection.prepareStatement(WRITE_VERSION)) {
                 update.setInt(1, now);
@@ -121,7 +146,19 @@ public class ContentMigration implements FlywayConfigurationCustomizer {
         }
     }
 
-    private int migrate(final Connection connection, final Column column, final int version, final List<ContentStep> steps) throws SQLException {
+    /** The addresses the website has so far (none before there were addresses). */
+    private ArrayNode addresses(final Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement(); ResultSet row = statement.executeQuery(READ_ADDRESSES)) {
+            if (!row.next()) {
+                return this.objectMapper.createArrayNode();
+            }
+            final JsonNode stored = this.read(row.getString(1), new Column("site_setting", "value", ""), "addresses");
+            return AddressBook.listOf(stored);
+        }
+    }
+
+    private int migrate(final Connection connection, final Column column, final int version, final List<ContentStep> steps, final ContentContext context)
+            throws SQLException {
         int changed = 0;
         try (PreparedStatement select = connection.prepareStatement(column.select());
              ResultSet rows = select.executeQuery();
@@ -129,7 +166,7 @@ public class ContentMigration implements FlywayConfigurationCustomizer {
             while (rows.next()) {
                 final Object id = rows.getObject(1);
                 final JsonNode content = this.read(rows.getString(2), column, id);
-                final ObjectNode upgraded = ContentSteps.upgrade(content, version, steps);
+                final ObjectNode upgraded = ContentSteps.upgrade(content, version, steps, context);
                 if (!upgraded.equals(content)) {
                     update.setString(1, upgraded.toString());
                     update.setObject(2, id);

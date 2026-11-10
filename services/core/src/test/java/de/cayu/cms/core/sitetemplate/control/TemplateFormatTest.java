@@ -70,6 +70,23 @@ class TemplateFormatTest {
     }
 
     @Test
+    void oldContactBoxesShowTheMainAddressOrOneTheTemplateBrings() throws Exception {
+        final String five = """
+                {"format": "cayu-site-template", "version": 5, "contentVersion": 1, "pages": [{"key": "start", "blocks": [
+                  {"type": "contact-box", "id": "k1", "data": {"name": "[[Name]]", "street": "[[Straße und Hausnummer]]", "city": "[[Ort]]"}},
+                  {"type": "contact-box", "id": "k2", "data": {"name": "Zweigstelle", "city": "[[Ort]]"}},
+                  {"type": "contact-box", "id": "k3", "data": {"city": "[[Ort]]", "name": "Zweigstelle"}}]}]}""";
+        final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(five));
+        // only the basics in their [[…]]: the main address, which the block then names not
+        assertThat(read.at("/pages/0/blocks/0/data").isEmpty()).isTrue();
+        assertThat(read.at("/pages/0/blocks/1/data/address").asText()).isEqualTo("$address:a1");
+        assertThat(read.at("/pages/0/blocks/2/data/address").asText()).isEqualTo("$address:a1");
+        assertThat(read.path("addresses")).isEqualTo(this.objectMapper.readTree("[{\"name\": \"Zweigstelle\", \"city\": \"[[Ort]]\", \"key\": \"a1\"}]"));
+        assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
+        assertThat(read.path("contentVersion").asInt()).isEqualTo(ContentSteps.VERSION);
+    }
+
+    @Test
     void templateOfANewerCayuIsRefusedNotReadHalf() throws Exception {
         final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + (TemplateFormat.VERSION + 1) + "}";
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))

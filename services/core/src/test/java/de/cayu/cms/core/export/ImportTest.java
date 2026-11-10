@@ -1,5 +1,6 @@
 package de.cayu.cms.core.export;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
@@ -10,6 +11,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -200,6 +202,38 @@ class ImportTest {
                 .body("code", is("import.badExport"));
 
         given().when().get("/api/admin/pages/" + pageId).then().statusCode(200).body("translations.de.title", is("Bleibt"));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void contactBoxesOfAnOlderExportBringTheirAddressesAlong() throws IOException {
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "import-kontakt", "title", "Kontakt"))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+        // written before there were addresses: the contact box had its own
+        final byte[] older = this.changed(export, content -> {
+            content.put("contentVersion", 1);
+            ((ObjectNode) content.path("settings")).remove("addresses");
+            for (final JsonNode page : content.path("pages")) {
+                if (pageId.equals(page.path("id").asText())) {
+                    ((ObjectNode) page.path("content")).putArray("blocks").addObject().put("type", "contact-box").put("id", "k1")
+                            .putObject("data").put("name", "Praxis Import").put("city", "Importstadt").put("phone", "030 9");
+                }
+            }
+        });
+
+        this.imported(older).statusCode(200);
+
+        final String address = given().when().get("/api/admin/addresses").then().statusCode(200)
+                .body("find { it.name == 'Praxis Import' }.city", is("Importstadt")).extract().path("find { it.name == 'Praxis Import' }.id");
+        given().when().get("/api/admin/pages/" + pageId).then().statusCode(200).body("content.blocks[0].data.address", is(address))
+                .body("content.blocks[0].data.name", is((Object) null));
+        // addresses as typed in, else nothing changes
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("settings")).putObject("addresses").putArray("list").addObject()
+                .put("id", UUID.randomUUID().toString()).put("phone", "keine Nummer"))).statusCode(400);
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("settings")).putObject("addresses").put("list", "keine Liste")))
+                .statusCode(400).body("code", is("import.badExport"));
     }
 
     @Test

@@ -7,9 +7,11 @@ import java.time.format.FormatStyle;
 import java.util.Locale;
 import java.util.Map;
 
+import io.quarkus.qute.RawString;
 import io.quarkus.qute.TemplateExtension;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.component.control.SiteIcons;
 
 /**
  * Helpers for block templates.
@@ -33,6 +35,11 @@ public class SiteTemplateExtensions {
             return text instanceof String ? text : "";
         }
         return value instanceof String ? value : "";
+    }
+
+    /** One of the website icons as SVG (decoration, hidden from screen readers), e.g. {@code {'phone'.siteIcon}}; empty for an unknown one. */
+    static RawString siteIcon(final String name) {
+        return new RawString(SiteIcons.svg(name));
     }
 
     /**

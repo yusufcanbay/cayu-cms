@@ -15,14 +15,14 @@ import de.cayu.cms.core.content.control.BlockJson;
  */
 public sealed interface ContentStep {
 
-    /** Changes the blocks of one page in place. */
-    void apply(ArrayNode blocks);
+    /** Changes the blocks of one page in place; {@code context}: where the website keeps what moves out of the blocks. */
+    void apply(ArrayNode blocks, ContentContext context);
 
     /** The component {@code from} is now called {@code to}. */
     record RenameType(String from, String to) implements ContentStep {
 
         @Override
-        public void apply(final ArrayNode blocks) {
+        public void apply(final ArrayNode blocks, final ContentContext context) {
             for (final JsonNode block : blocks) {
                 if (this.from.equals(block.path(BlockJson.TYPE).asText())) {
                     ((ObjectNode) block).put(BlockJson.TYPE, this.to);
@@ -35,7 +35,7 @@ public sealed interface ContentStep {
     record RemoveType(String type) implements ContentStep {
 
         @Override
-        public void apply(final ArrayNode blocks) {
+        public void apply(final ArrayNode blocks, final ContentContext context) {
             for (int i = blocks.size() - 1; i >= 0; i--) {
                 if (this.type.equals(blocks.get(i).path(BlockJson.TYPE).asText())) {
                     blocks.remove(i);
@@ -52,7 +52,7 @@ public sealed interface ContentStep {
         }
 
         @Override
-        public void apply(final ArrayNode blocks) {
+        public void apply(final ArrayNode blocks, final ContentContext context) {
             ContentStep.forEachHolder(blocks, this.type, this.path, this::rename);
         }
 
@@ -72,7 +72,7 @@ public sealed interface ContentStep {
         }
 
         @Override
-        public void apply(final ArrayNode blocks) {
+        public void apply(final ArrayNode blocks, final ContentContext context) {
             ContentStep.forEachHolder(blocks, this.type, this.path, ObjectNode::remove);
         }
     }
@@ -88,7 +88,7 @@ public sealed interface ContentStep {
         }
 
         @Override
-        public void apply(final ArrayNode blocks) {
+        public void apply(final ArrayNode blocks, final ContentContext context) {
             ContentStep.forEachHolder(blocks, this.type, this.path, this::convert);
         }
 
@@ -101,6 +101,43 @@ public sealed interface ContentStep {
                 holder.remove(name);
             } else {
                 holder.set(name, converted);
+            }
+        }
+    }
+
+    /**
+     * The fields {@code fields} of the blocks of {@code type} are now one of the website's addresses: their values go there (an address with the same
+     * values is used again) and the block names it in {@code to}. A block with all of them empty names none — it shows the main address.
+     */
+    record MoveToAddress(String type, List<String> fields, String to) implements ContentStep {
+
+        public MoveToAddress {
+            fields = List.copyOf(fields);
+        }
+
+        @Override
+        public void apply(final ArrayNode blocks, final ContentContext context) {
+            for (final JsonNode block : blocks) {
+                if (this.type.equals(block.path(BlockJson.TYPE).asText()) && block.path(BlockJson.DATA) instanceof ObjectNode data) {
+                    this.move(data, context);
+                }
+            }
+        }
+
+        private void move(final ObjectNode data, final ContentContext context) {
+            final ObjectNode values = data.objectNode();
+            for (final String field : this.fields) {
+                final JsonNode value = data.remove(field);
+                if (value != null && value.isTextual() && !value.asText().isBlank()) {
+                    values.put(field, value.asText().strip());
+                }
+            }
+            if (values.isEmpty()) {
+                return;
+            }
+            final String address = context.address(values);
+            if (address != null) {
+                data.put(this.to, address);
             }
         }
     }

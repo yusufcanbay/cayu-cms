@@ -376,13 +376,7 @@
           "data": {
             "heading": {
               "de": "So erreichen Sie uns"
-            },
-            "name": "[[Name]]",
-            "street": "[[Straße und Hausnummer]]",
-            "postalCode": "[[PLZ]]",
-            "city": "[[Ort]]",
-            "phone": "[[Telefon]]",
-            "email": "[[E-Mail]]"
+            }
           }
         }
       ]
@@ -531,22 +525,19 @@
       "title": "Notdienst",
       "blocks": [
         {
-          "type": "call-to-action",
+          "type": "contact-box",
           "id": "b30",
           "data": {
             "heading": {
               "de": "Tierärztlicher Notdienst"
             },
-            "text": {
+            "note": {
               "de": "<p>Außerhalb der Sprechzeiten rufen Sie uns bitte an — die Ansage nennt Ihnen den diensthabenden Notdienst. Bitte rufen Sie immer vorher an, bevor Sie kommen.</p>"
-            },
-            "buttonLabel": {
-              "de": "Jetzt anrufen"
-            },
-            "buttonLink": "tel:[[Telefon]]",
-            "buttonIcon": "phone"
+            }
           },
           "options": {
+            "look": "buttons",
+            "hideEmail": true,
             "background": "primary"
           }
         },
@@ -581,13 +572,7 @@
           "data": {
             "heading": {
               "de": "So erreichen Sie uns"
-            },
-            "name": "[[Name]]",
-            "street": "[[Straße und Hausnummer]]",
-            "postalCode": "[[PLZ]]",
-            "city": "[[Ort]]",
-            "phone": "[[Telefon]]",
-            "email": "[[E-Mail]]"
+            }
           }
         },
         {
@@ -680,11 +665,21 @@
           }
         },
         {
+          "type": "contact-box",
+          "id": "provider-address",
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hidePhone": true,
+            "hideEmail": true
+          }
+        },
+        {
           "type": "text",
           "id": "provider",
           "data": {
             "text": {
-              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+              "de": "<p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
             }
           }
         },
@@ -699,12 +694,13 @@
           }
         },
         {
-          "type": "text",
+          "type": "contact-box",
           "id": "contact",
-          "data": {
-            "text": {
-              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
-            }
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hideName": true,
+            "hideAddress": true
           }
         },
         {

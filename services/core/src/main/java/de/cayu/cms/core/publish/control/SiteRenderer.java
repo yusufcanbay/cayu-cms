@@ -554,7 +554,7 @@ public class SiteRenderer {
                 .data(TemplateData.FOOTER_MENU, model.footerMenus().getOrDefault(view, List.of()))
                 .data(TemplateData.FOOTER_COLUMNS, model.design().footer() == Footer.COLUMNS)
                 .data(TemplateData.FOOTER_TEXT, model.footerTexts().get(view))
-                .data(TemplateData.FOOTER_CONTACT, this.footerContact(model, view))
+                .data(TemplateData.FOOTER_CONTACT, this.footerContact(model))
                 .data(TemplateData.COUNTRY, model.country())
                 .data(TemplateData.FOOTER_HOURS, this.footerHours(model, view))
                 .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view))
@@ -586,21 +586,23 @@ public class SiteRenderer {
     }
 
     /**
-     * The footer with columns shows contact and opening hours of the website — nothing typed twice: those of the first
-     * contact box and the first opening hours on its pages (the home page first). Null / empty when there is none.
+     * The footer with columns shows contact and opening hours of the website — nothing typed twice: its main address and the first opening hours on
+     * its pages (the home page first). Null / empty when there is none.
      */
-    private Map<String, String> footerContact(final SiteModel model, final String view) {
-        final JsonNode data = this.firstBlock(model, view, ContactField.BLOCK);
-        if (data == null) {
+    private Map<String, String> footerContact(final SiteModel model) {
+        return this.addressValues(model.addresses().main());
+    }
+
+    /** Every field of an address (empty when not given — the templates ask for each), or null for none. */
+    private Map<String, String> addressValues(final JsonNode address) {
+        if (address == null) {
             return null;
         }
-        // every field there (empty when not given) — the template asks for each
-        final Map<String, String> contact = new LinkedHashMap<>();
+        final Map<String, String> values = new LinkedHashMap<>();
         for (final ContactField field : ContactField.values()) {
-            final String value = data.path(field.key()).asText("").strip();
-            contact.put(field.key(), value.contains("[[") ? "" : value);
+            values.put(field.key(), address.path(field.key()).asText(""));
         }
-        return contact.values().stream().allMatch(String::isEmpty) ? null : contact;
+        return values;
     }
 
     private List<Map<String, String>> footerHours(final SiteModel model, final String view) {
@@ -880,6 +882,9 @@ public class SiteRenderer {
             final JsonNode value = data.get(name);
             if (value != null && !value.isNull()) {
                 this.resolveField(fields, data, name, field, value, view, model, usedMedia, mode);
+            } else if (field.kind() == FieldKind.ADDRESS) {
+                // naming none: the main address
+                this.resolveAddress(data, name, null, model);
             }
         });
     }
@@ -907,10 +912,21 @@ public class SiteRenderer {
                 }
             }
             case MEDIA -> this.resolveMediaFile(fields, data, name, field, value, view, model.media(), usedMedia, mode);
+            case ADDRESS -> this.resolveAddress(data, name, value.asText(), model);
             // stay as they are: plain values; a form's further target only the server reads when the form is sent; posts are
             // added by postsFor
             case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
             }
+        }
+    }
+
+    /** One of the website's addresses: its fields — the main address for one that is gone; null while the website has none. */
+    private void resolveAddress(final ObjectNode data, final String name, final String id, final SiteModel model) {
+        final Map<String, String> values = this.addressValues(model.addresses().shown(id));
+        if (values == null) {
+            data.putNull(name);
+        } else {
+            data.set(name, this.objectMapper.valueToTree(values));
         }
     }
 

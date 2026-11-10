@@ -329,22 +329,19 @@
           }
         },
         {
-          "type": "call-to-action",
+          "type": "contact-box",
           "id": "b40",
           "data": {
             "heading": {
               "de": "Sie planen ein Projekt?"
             },
-            "text": {
+            "note": {
               "de": "<p>Wir beraten Sie gern — unverbindlich und kostenlos.</p>"
-            },
-            "buttonLabel": {
-              "de": "Jetzt anrufen"
-            },
-            "buttonLink": "tel:[[Telefon]]",
-            "buttonIcon": "phone"
+            }
           },
           "options": {
+            "look": "buttons",
+            "hideEmail": true,
             "background": "primary"
           }
         },
@@ -354,13 +351,7 @@
           "data": {
             "heading": {
               "de": "So erreichen Sie uns"
-            },
-            "name": "[[Name]]",
-            "street": "[[Straße und Hausnummer]]",
-            "postalCode": "[[PLZ]]",
-            "city": "[[Ort]]",
-            "phone": "[[Telefon]]",
-            "email": "[[E-Mail]]"
+            }
           }
         }
       ]
@@ -571,13 +562,7 @@
           "data": {
             "heading": {
               "de": "So erreichen Sie uns"
-            },
-            "name": "[[Name]]",
-            "street": "[[Straße und Hausnummer]]",
-            "postalCode": "[[PLZ]]",
-            "city": "[[Ort]]",
-            "phone": "[[Telefon]]",
-            "email": "[[E-Mail]]"
+            }
           }
         },
         {
@@ -657,11 +642,21 @@
           }
         },
         {
+          "type": "contact-box",
+          "id": "provider-address",
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hidePhone": true,
+            "hideEmail": true
+          }
+        },
+        {
           "type": "text",
           "id": "provider",
           "data": {
             "text": {
-              "de": "<p>[[Name]]<br>[[Straße und Hausnummer]]<br>[[PLZ]] [[Ort]]</p><p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+              "de": "<p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
             }
           }
         },
@@ -676,12 +671,13 @@
           }
         },
         {
-          "type": "text",
+          "type": "contact-box",
           "id": "contact",
-          "data": {
-            "text": {
-              "de": "<p>Telefon: [[Telefon]]<br>E-Mail: [[E-Mail]]</p>"
-            }
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hideName": true,
+            "hideAddress": true
           }
         },
         {

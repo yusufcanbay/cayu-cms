@@ -13,12 +13,14 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import de.cayu.cms.core.address.control.AddressBook;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ContactField;
@@ -169,7 +171,37 @@ public class TemplateContent {
         throw new IllegalArgumentException("no weekday: " + shortName);
     }
 
-    /** A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". */
+    /**
+     * The addresses of a website made from the template ({@code template} with the basics already in their {@code [[…]]}): the main one from the
+     * basics, then those the template brings — a value still a {@code [[…]]} (not typed in) left out, an address like one before made once. Each
+     * gets its id from {@code newId}; {@code ids} learns which one a {@code $address:a2} stands for.
+     */
+    public ArrayNode addresses(final JsonNode template, final Map<String, String> basics, final Supplier<String> newId, final Map<String, String> ids) {
+        final AddressBook book = new AddressBook(this.objectMapper.createArrayNode(), newId);
+        final ObjectNode main = this.objectMapper.createObjectNode();
+        for (final ContactField field : ContactField.values()) {
+            final String value = basics.get(field.placeholder());
+            if (value != null && !value.isBlank() && !value.contains("[[")) {
+                main.put(field.key(), value.strip());
+            }
+        }
+        if (!main.isEmpty()) {
+            book.address(main);
+        }
+        for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
+            final ObjectNode values = AddressBook.values(address);
+            values.properties().removeIf(value -> value.getValue().asText().contains("[["));
+            if (!values.isEmpty()) {
+                ids.put(TemplateJson.ADDRESS_REF + address.path(TemplateJson.KEY).asText(), book.address(values));
+            }
+        }
+        return book.list();
+    }
+
+    /**
+     * A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". So is an address the template
+     * does not bring ({@code $address:…} still there) — the block shows the main one.
+     */
     public void withoutTypedPlaceholders(final JsonNode block) {
         this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
             if (block.path(BlockJson.DATA).isObject()) {
@@ -217,6 +249,8 @@ public class TemplateContent {
                     }
                 });
             } else if (TYPED.contains(field.kind()) && entry.getValue().toString().contains("[[")) {
+                entries.remove();
+            } else if (field.kind() == FieldKind.ADDRESS && entry.getValue().asText().startsWith(TemplateJson.ADDRESS_REF)) {
                 entries.remove();
             }
         }

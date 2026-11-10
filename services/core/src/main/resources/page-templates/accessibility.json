@@ -86,11 +86,10 @@
     {
       "type": "contact-box",
       "id": "feedback-contact",
-      "data": {
-        "name": "[[Name]]",
-        "street": "[[Straße und Hausnummer]]",
-        "postalCode": "[[PLZ]]",
-        "city": "[[Ort]]"
+      "data": {},
+      "options": {
+        "hidePhone": true,
+        "hideEmail": true
       }
     },
     {

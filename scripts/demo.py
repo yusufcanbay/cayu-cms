@@ -151,14 +151,11 @@ HOURS = {"type": "opening-hours", "id": "hours", "data": {
               "Bitte machen Sie einen Termin.\nIm Notfall rufen Sie an: 116 117."),
 }}
 
+# the main address of the website — every contact box without one of its own shows it, and so does the footer
+ADDRESS = {"name": "Hausarztpraxis Dr. Muster", "street": "Lindenstraße 12", "postalCode": "12345", "city": "Musterstadt",
+           "phone": "+49 1234 56789", "email": "praxis@example.org"}
 CONTACT = {"type": "contact-box", "id": "contact", "data": {
     "heading": t("So erreichen Sie uns", "How to reach us", "So finden Sie uns"),
-    "name": "Hausarztpraxis Dr. Muster",
-    "street": "Lindenstraße 12",
-    "postalCode": "12345",
-    "city": "Musterstadt",
-    "phone": "+49 1234 56789",
-    "email": "praxis@example.org",
 }}
 
 
@@ -167,6 +164,8 @@ def main():
     call("PUT", "/api/admin/settings/site", {
         "name": "Hausarztpraxis Dr. Muster", "defaultLanguage": "de",
         "languages": ["de", "en"], "easyLanguages": ["de"]})
+    if not call("GET", "/api/admin/addresses"):
+        call("POST", "/api/admin/addresses", ADDRESS)
 
     media = {
         "hero": upload("hero-sprechstunde.jpg", t("Ein Arzt bespricht mit einer Patientin am Schreibtisch die Behandlung",

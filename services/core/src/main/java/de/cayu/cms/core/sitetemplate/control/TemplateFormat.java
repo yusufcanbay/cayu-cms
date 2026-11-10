@@ -6,6 +6,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
+import de.cayu.cms.core.address.control.AddressBook;
+import de.cayu.cms.core.component.control.ContactField;
+import de.cayu.cms.core.component.control.ContentContext;
 import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -22,13 +25,13 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
-            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels);
+            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses);
 
     private TemplateFormat() {
     }
@@ -87,12 +90,52 @@ public final class TemplateFormat {
         for (int step = version; step < VERSION; step++) {
             migrated = STEPS.get(step - 1).apply(migrated);
         }
+        final ContentContext addresses = new Addresses(migrated);
         for (final JsonNode page : migrated.path(TemplateJson.PAGES)) {
             if (page.path(BlockJson.BLOCKS) instanceof ArrayNode blocks) {
-                ContentSteps.applyTo(blocks, contentVersion);
+                ContentSteps.applyTo(blocks, contentVersion, addresses);
             }
         }
         return stamped(migrated);
+    }
+
+    /**
+     * Where the content steps put an address that moves out of a block of the template: the main one — all its values the placeholders of the
+     * basics ({@code [[Name]]} …) — stays the one typed before the template is applied; any other becomes one of the template's addresses.
+     */
+    private static final class Addresses implements ContentContext {
+
+        private final ObjectNode template;
+
+        Addresses(final ObjectNode template) {
+            this.template = template;
+        }
+
+        @Override
+        public String address(final ObjectNode values) {
+            boolean main = true;
+            for (final ContactField field : ContactField.values()) {
+                final JsonNode value = values.get(field.key());
+                main = main && (value == null || value.asText().equals("[[" + field.placeholder() + "]]"));
+            }
+            if (main) {
+                return null;
+            }
+            if (!(this.template.get(TemplateJson.ADDRESSES) instanceof ArrayNode)) {
+                this.template.putArray(TemplateJson.ADDRESSES);
+            }
+            final ArrayNode list = (ArrayNode) this.template.get(TemplateJson.ADDRESSES);
+            for (final JsonNode address : list) {
+                if (AddressBook.values(address).equals(AddressBook.values(values))) {
+                    return TemplateJson.ADDRESS_REF + address.path(TemplateJson.KEY).asText();
+                }
+            }
+            final String key = "a" + (list.size() + 1);
+            final ObjectNode added = AddressBook.values(values);
+            added.put(TemplateJson.KEY, key);
+            list.add(added);
+            return TemplateJson.ADDRESS_REF + key;
+        }
     }
 
     /**
@@ -124,6 +167,15 @@ public final class TemplateFormat {
      * as the first. Nothing to change — an older CaYu refuses the new ones instead of reading blocks it does not know.
      */
     private static ObjectNode withContentVersion(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 5 → 6: a contact box shows one of the website's addresses ({@code "address": "$address:a1"}, or none for the main one) instead of its own;
+     * addresses besides the main one come in {@code "addresses"}. Nothing to change here — the blocks follow their own step (ContentSteps); an
+     * older CaYu refuses the new ones instead of reading contact boxes without an address.
+     */
+    private static ObjectNode withAddresses(final ObjectNode template) {
         return template;
     }
 

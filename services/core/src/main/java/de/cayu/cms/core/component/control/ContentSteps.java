@@ -17,7 +17,9 @@ import de.cayu.cms.core.content.control.BlockJson;
 public final class ContentSteps {
 
     /** {@code STEPS.get(i)} turns content of version {@code i + 1} into {@code i + 2}. */
-    static final List<ContentStep> STEPS = List.of();
+    static final List<ContentStep> STEPS = List.of(
+            // 1 → 2: the contact box shows one of the website's addresses (changed once, changed everywhere) instead of its own
+            moveToAddress(ContactField.BLOCK, ContactField.keys(), ContactField.ADDRESS));
 
     /** The version of content written by this CaYu. */
     public static final int VERSION = STEPS.size() + 1;
@@ -50,14 +52,19 @@ public final class ContentSteps {
         return new ContentStep.ConvertField(type, path, converter);
     }
 
-    /** The content in the version of now — works on a copy. */
-    public static ObjectNode current(final JsonNode content, final int version) {
-        return upgrade(content, version, STEPS);
+    /** The fields are now one of the website's addresses, named in {@code to} (see {@link ContentStep.MoveToAddress}). */
+    public static ContentStep moveToAddress(final String type, final List<String> fields, final String to) {
+        return new ContentStep.MoveToAddress(type, fields, to);
+    }
+
+    /** The content in the version of now — works on a copy; what moves out of the blocks goes to {@code context}. */
+    public static ObjectNode current(final JsonNode content, final int version, final ContentContext context) {
+        return upgrade(content, version, STEPS, context);
     }
 
     /** Brings the blocks of one page (or template page) of {@code version} up to now, in place. */
-    public static void applyTo(final ArrayNode blocks, final int version) {
-        applyTo(blocks, version, STEPS);
+    public static void applyTo(final ArrayNode blocks, final int version, final ContentContext context) {
+        applyTo(blocks, version, STEPS, context);
     }
 
     /** Refuses a version this CaYu cannot read: none, or a newer one (update CaYu first). */
@@ -65,23 +72,23 @@ public final class ContentSteps {
         check(version, STEPS);
     }
 
-    static ObjectNode upgrade(final JsonNode content, final int version, final List<ContentStep> steps) {
+    static ObjectNode upgrade(final JsonNode content, final int version, final List<ContentStep> steps, final ContentContext context) {
         if (!content.isObject()) {
             throw new IllegalArgumentException("content is not an object");
         }
         final ObjectNode upgraded = content.deepCopy();
         if (upgraded.path(BlockJson.BLOCKS) instanceof ArrayNode blocks) {
-            applyTo(blocks, version, steps);
+            applyTo(blocks, version, steps, context);
         } else {
             check(version, steps);
         }
         return upgraded;
     }
 
-    static void applyTo(final ArrayNode blocks, final int version, final List<ContentStep> steps) {
+    static void applyTo(final ArrayNode blocks, final int version, final List<ContentStep> steps, final ContentContext context) {
         check(version, steps);
         for (int step = version; step <= steps.size(); step++) {
-            steps.get(step - 1).apply(blocks);
+            steps.get(step - 1).apply(blocks, context);
         }
     }
 

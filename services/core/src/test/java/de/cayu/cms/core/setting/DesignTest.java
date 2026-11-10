@@ -19,6 +19,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.address.TestAddresses;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
@@ -151,9 +152,10 @@ class DesignTest {
 
     @Test
     void headerStaysAtTheTopAndFooterShowsColumnsWithWhatThePagesSay() throws IOException {
-        // a page with contact and opening hours: the footer takes them from there — nothing typed twice
-        final Map<String, Object> contact = Map.of("type", "contact-box", "id", "c1", "data", Map.of("name", "Praxis Muster",
-                "street", "Fußzeilenweg 1", "postalCode", "12345", "city", "Fußzeilenstadt", "phone", "030 123456"));
+        // the main address and a page with opening hours: the footer shows them — nothing typed twice
+        final TestAddresses address = TestAddresses.main(Map.of("name", "Praxis Muster", "street", "Fußzeilenweg 1", "postalCode", "12345",
+                "city", "Fußzeilenstadt", "phone", "030 123456"));
+        final Map<String, Object> contact = Map.of("type", "contact-box", "id", "c1", "data", Map.of());
         final Map<String, Object> hours = Map.of("type", "opening-hours", "id", "h1", "data", Map.of("days",
                 List.of(Map.of("day", "mon", "from", "08:00", "to", "12:00"))));
         final String pageId = given().contentType(ContentType.JSON)
@@ -190,6 +192,7 @@ class DesignTest {
                     .then().statusCode(400);
         } finally {
             given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+            address.restore();
         }
     }
 
