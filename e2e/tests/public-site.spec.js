@@ -27,12 +27,18 @@ test('websiteLoadsNothingFromOtherServersAndNoJavaScript', async ({ page, baseUR
 });
 
 test('strictSecurityHeaders', async ({ request }) => {
-    const headers = (await request.get('/')).headers();
-    expect(headers['content-security-policy']).toContain("default-src 'self'");
-    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
-    expect(headers['x-content-type-options']).toBe('nosniff');
-    expect(headers['x-frame-options']).toBe('DENY');
-    expect(headers['server']).toBeUndefined();
+    // a page of the website, and an address it does not have — the 404 page is answered by a route of its own in Caddy
+    for (const [path, status] of [['/404.html', 200], ['/gibt-es-nicht-e2e/', 404]]) {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(status);
+        const headers = response.headers();
+        expect(headers['content-security-policy'], path).toContain("default-src 'self'");
+        expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
+        expect(headers['x-content-type-options'], path).toBe('nosniff');
+        expect(headers['x-frame-options'], path).toBe('DENY');
+        expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
+        expect(headers['server'], path).toBeUndefined();
+    }
 });
 
 test('pagesAreCheckedForChangesOnEveryVisitAssetsKeptForAWeek', async ({ request }) => {

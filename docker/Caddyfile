@@ -3,10 +3,9 @@
 	admin off
 }
 
-{$CAYU_SITE} {
-	encode zstd gzip
-
-	# Strict headers: only own resources, no framing, no tracking APIs
+# Strict headers: only own resources, no framing, no tracking APIs — for every answer, also the 404 page (handle_errors is a
+# route of its own: what the site block set before is not applied there)
+(strict_headers) {
 	header {
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
@@ -14,6 +13,12 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}
+}
+
+{$CAYU_SITE} {
+	encode zstd gzip
+
+	import strict_headers
 	@website not path /admin /admin/* /api/admin/* /api/auth/* /q/webauthn/*
 	header @website Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	# Admin: same, plus data: images (icons of the design system). The editor preview is a srcdoc frame — not affected by frame-ancestors
@@ -107,6 +112,7 @@
 	}
 
 	handle_errors 404 {
+		import strict_headers
 		root * /srv/site/current
 		rewrite * /404.html
 		file_server
