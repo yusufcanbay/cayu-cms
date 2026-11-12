@@ -47,7 +47,9 @@ CaYu CMS wird deshalb nicht mit „Java statt PHP“ beworben, sondern mit **„
 
 - Plugin- und Theme-Marktplatz
 - Kommentare, Shop, Foren, Mitgliederbereiche
-- Multisite
+- Multisite — bewusst: eine Installation = eine Website. Viele Websites (Dienst für Schulen, Vereine, Gemeinden,
+  Schulträger mit mehreren Schulen) = viele Installationen, verwaltet z. B. mit Kubernetes. So bleiben Daten
+  getrennt, Export/Umzug einfach, und ein Fehler trifft nur eine Website (entschieden 12.11.2026)
 - Eigene Template-Programmierung durch Endnutzer
 
 ## 5. MVP-Umfang

@@ -635,6 +635,8 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   `scripts/docker.sh debug on|off` schaltet DEBUG ein/aus (`CAYU_LOG_LEVEL`, im Dev-Modus Standard). Nie im Log:
   Formularinhalte, E-Mail-Adressen, Passwörter, Tokens.
 
+- **Eine Installation = eine Website** (keine `site_id` in den Tabellen, concept.md „Bewusst weggelassen“). Mehrere
+  Websites laufen als mehrere Installationen nebeneinander (z. B. Kubernetes), jede mit eigener Datenbank und eigenen Volumes.
 - `docker/docker-compose.yml`: PostgreSQL + core + Caddy; Volumes `db`, `site` (core schreibt, Caddy liest
   nur), `media`, Caddy-Daten. DB und core sind nicht veröffentlicht, alles läuft über Caddy.
 - **Bauen nur mit Docker**: `docker/Dockerfile` baut admin-gui (Node) und core (Gradle/JDK) in eigenen Stufen,
