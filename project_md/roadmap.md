@@ -194,21 +194,12 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
          sicher; Farbe aus dem Logo ableiten geht auch ganz ohne KI (lokal)
       2. Website aus Beschreibung → eigener großer Punkt „KI-Website-Assistent“ (oben)
       3. Vorschlag in Leichter Sprache für einen Text (Entwurf)
-- [ ] **Land einstellbar statt fest Deutschland (Yusuf, 03.11.2026)** — damit CaYu auch in Österreich, der Schweiz,
-      der Türkei … passt. Heute ist das Recht fest deutsch: `SignLanguageService` legt nur eine Seite „Deutsche
-      Gebärdensprache“ an (Titel und Adresse im Code), die Erklärung zur Barrierefreiheit kennt nur Bund, Berlin und
-      freiwillig (`StatementDto.Jurisdiction`) und nur deutsche Texte (`accessibility-statement/de.json`).
-      - Eine Einstellung „Land“ der Website; daraus die Gebärdensprache (DGS, ÖGS, DSGS, TİD … mit Seitentitel,
-        Adresse, Link-Text) und die Texte der Erklärung (je Land eine Datei: Gesetz, Beschwerdestelle, Muster)
-      - Neue Länder über Textdateien, nicht über Code — wie die Wörterlisten der Prüfung
-      - Zuerst Österreich (gleiche Sprache, gleiche EU-Grundlage EN 301 549; neu: Web-Zugänglichkeits-Gesetz,
-        Beschwerdestelle, ÖGS); Türkei braucht mehr (Verwaltung auf Türkisch, Recht ohne EU-Richtlinie, TİD)
-      - Rechtslage je Land vor dem Bau genau prüfen
-      - Bis dahin: an Erklärung und Gebärdensprache nichts noch fester an Deutschland binden
-- [ ] Mehrere Menüebenen — erst, wenn ein größerer Kunde es verlangt: **eine** Baum-Komponente (ruft sich je Ebene
-      selbst auf) für Website (alle Menü-Varianten, Desktop + Handy), Menü-Editor (ein-/ausrücken) und
-      Brotkrumen-Navigation (Weg nach oben im Baum); Hauptarbeit: barrierefreie Untermenüs in allen Stilen
-      (Tastatur, Escape, Fokus, Screenreader) per E2E/axe; wer nur eine Ebene braucht, merkt nichts davon
+- [x] Land der Website (04.11.2026, 42ea0c0, d79f658): regelt **nur die Darstellung** — Telefon (Vorwahl), Adresse
+      (PLZ vor/nach Ort), Datum und Uhrzeit aus Sprache und Land; Auswahl aus einer Liste mit Suche. Recht,
+      Pflicht-Seiten, Gebärdensprache und Erklärung sind Sache der Leute, Vorlagen schlagen nur vor (der Plan „Recht
+      je Land“ wurde gebaut und bewusst zurückgenommen, 63ad4aa)
+- [x] Menü mit drei Ebenen (04.11.2026, aa7f915, ccfc08e, 5161165): Daten und API, zweite Tab-Reihe und Brotkrumen
+      auf der Website, Verwaltung
 - [ ] Idee: Website auf billigen Webspace veröffentlichen — CaYu läuft auf dem eigenen PC/Mac (Docker), Knopf
       „Auf Webspace veröffentlichen“ lädt nur die fertigen statischen Dateien hoch (SFTP/FTP); Webspace braucht kein
       PHP/keine Datenbank, nichts zu hacken. **Offen: Formulare** (einziger dynamischer Teil, `/api/form/*` braucht das
