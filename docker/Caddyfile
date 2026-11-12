@@ -1,6 +1,16 @@
 # Public website = static files from core's generator. Only /admin and /api/admin/* go to core.
 {
 	admin off
+	# Caddy keeps no access log — but an error it logs (e.g. the 404 page missing right after installing, before the
+	# first website is made) names the visitor: IP address and port are taken out, as the privacy policy says no logs
+	log {
+		format filter {
+			wrap json
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+		}
+	}
 }
 
 # Strict headers: only own resources, no framing, no tracking APIs — for every answer, also the 404 page (handle_errors is a
