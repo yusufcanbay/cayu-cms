@@ -1,17 +1,25 @@
 /*
  * The website the tests look at — like the demo (scripts/demo.py): a start page in German, English and easy language,
- * "Leistungen" with two sub pages, team, about us, contact, legal pages and a post, a main menu and a footer. Made at the
+ * "Leistungen" with two sub pages, team, about us, contact, legal pages and a post, a main menu, a footer and a main address
+ * (the one every contact box shows that names none). Made at the
  * start of a run and removed at its end, so no test depends on the pages the website happens to have. The pages have
  * addresses of their own (e2e-site-…) beside the website's pages; start page and menus are put aside and back by
  * design-state.js. Leftovers of a run that was cut off are removed before a new one is made.
  */
-import { createForm, createPageWith, deleteForm, deleteMedia, deletePage, loadForms, loadMediaList, loadPages, publishPage,
-    saveHomePage, saveMenu, uploadMedia } from './api.js';
+import { createAddress, createForm, createPageWith, deleteAddress, deleteForm, deleteMedia, deletePage, loadAddresses, loadForms,
+    loadMediaList, loadPages, publishPage, saveAddress, saveHomePage, saveMenu, uploadMedia } from './api.js';
 import { png } from './images.js';
 import { phoneMp4, vtt } from './videos.js';
 
 const PREFIX = 'e2e-site';
 const FORM_NAME = 'E2E Test-Website';
+
+/**
+ * The main address while the tests run — the website's own one is put aside by design-state.js. The e-mail is long on
+ * purpose: on a phone it must break inside the button of a contact box (WCAG 1.4.10).
+ */
+export const ADDRESS = { name: 'E2E Hausarztpraxis Dr. Muster', street: 'Lindenstraße 12', postalCode: '12345', city: 'Musterstadt',
+    phone: '030 1234567', email: 'hausarztpraxis-dr-muster@beispiel.de' };
 
 /** The addresses of the test website. */
 export const SITE = {
@@ -55,6 +63,7 @@ const text = (id, de, en) => ({ type: 'text', id, data: { text: t(`<p>${de}</p>`
 
 export async function createTestSite() {
     await removeTestSite();
+    await useTestAddress();
     const media = {
         photo: await uploadMedia(`${PREFIX}-foto.png`, png(1200, 800, [60, 120, 160]),
             t('Ärztin im Gespräch mit einer Patientin', 'Doctor talking to a patient', 'Eine Ärztin spricht mit einer Frau')),
@@ -134,7 +143,19 @@ async function made(translations, blocks, type = 'PAGE') {
     return page.id;
 }
 
-/** Removes pages, form and media of the test website — call after start page and menus are back (design-state.js). */
+/** The test address as the main one: the website's main address gets its values (put back by design-state.js), or it is made. */
+async function useTestAddress() {
+    const main = (await loadAddresses()).find(address => address.main);
+    if (main) {
+        await saveAddress(main.id, { ...main, ...ADDRESS });
+    } else {
+        await createAddress(ADDRESS);
+    }
+}
+
+/**
+ * Removes pages, form and media of the test website — call after start page and menus are back (design-state.js).
+ */
 export async function removeTestSite() {
     for (const page of await loadPages()) {
         if (page.translations.de?.slug?.startsWith(PREFIX)) {
@@ -149,6 +170,15 @@ export async function removeTestSite() {
     for (const medium of await loadMediaList()) {
         if (medium.fileName.startsWith(PREFIX)) {
             await deleteMedia(medium.id);
+        }
+    }
+}
+
+/** The main address made for a website that had none (design-state.js has put back any other). */
+export async function removeTestAddress() {
+    for (const address of await loadAddresses()) {
+        if (address.name === ADDRESS.name) {
+            await deleteAddress(address.id);
         }
     }
 }

@@ -1,15 +1,15 @@
 /*
  * The design and the website settings in use when the tests start are put aside and known ones set — tests choose
  * colours, switch languages on and off and expect what they chose; they must not depend on how the website happens to
- * be set up. The menus, the start page and the country are put aside as they are (the test website, test-site.js, brings
- * its own menus and start page). At the end all are put back — also what a test cut off by a timeout could not put back
+ * be set up. The menus, the start page, the main address and the country are put aside as they are (the test website,
+ * test-site.js, brings its own menus, start page and main address). At the end all are put back — also what a test cut off by a timeout could not put back
  * itself (its finally never runs). Global setup and teardown run once per test run, however many workers
  * Playwright starts; a file outside the repository keeps them, so a run that was cut off still gives them back next time.
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadDesign, loadHomePage, loadMenu, loadSite, saveDesign, saveHomePage, saveMenu, saveSite } from './api.js';
+import { loadAddresses, loadDesign, loadHomePage, loadMenu, loadSite, saveAddress, saveDesign, saveHomePage, saveMenu, saveSite } from './api.js';
 import { adminToken } from './token.js';
 
 const url = (path) => (process.env.E2E_URL ?? 'http://localhost:8480') + path;
@@ -34,9 +34,11 @@ export async function setUp() {
     const menus = { MAIN: await loadMenu('MAIN'), FOOTER: await loadMenu('FOOTER') };
     const country = await (await fetch(url(COUNTRY), { headers: headers() })).json();
     const homePage = await loadHomePage();
+    // null: the website has none — the test website then makes one and removes it again
+    const mainAddress = (await loadAddresses()).find(address => address.main) ?? null;
     // a file left by a run that was cut off holds the real settings — the current ones are then the start settings
     if (!existsSync(KEPT)) {
-        writeFileSync(KEPT, JSON.stringify({ design, site, menus, country, homePage }));
+        writeFileSync(KEPT, JSON.stringify({ design, site, menus, country, homePage, mainAddress }));
     }
     await saveSite({ ...site, ...START_SITE });
     await saveDesign({ ...design, ...START_DESIGN });
@@ -48,7 +50,10 @@ export async function tearDown() {
     }
     const kept = JSON.parse(readFileSync(KEPT, 'utf8'));
     // a file of an older run holds the design alone
-    const { design, site, menus, country, homePage } = kept.design ? kept : { design: kept, site: null };
+    const { design, site, menus, country, homePage, mainAddress } = kept.design ? kept : { design: kept, site: null };
+    if (mainAddress) {
+        await saveAddress(mainAddress.id, mainAddress);
+    }
     if (homePage) {
         await saveHomePage(homePage);
     }
