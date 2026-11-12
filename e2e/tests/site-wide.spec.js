@@ -13,6 +13,7 @@ import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
 import { violations } from '../support/axe.js';
+import { HOME_TITLE, SITE, TITLES } from '../support/test-site.js';
 import { alfaFailures } from '../support/alfa.js';
 import { ibmViolations } from '../support/ibm.js';
 
@@ -43,7 +44,7 @@ test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) 
         await footer.getByRole('button', { name: 'Fußzeile speichern' }).click();
         await expect(page.getByText('Fußzeile ist gespeichert.')).toBeVisible();
 
-        const html = await (await request.get('/kontakt/')).text();
+        const html = await (await request.get(SITE.contact)).text();
         const footerHtml = html.slice(html.indexOf('<footer'));
         expect(footerHtml.indexOf('>Ärzteverband</a>')).toBeGreaterThan(-1);
         expect(footerHtml.indexOf('>Ärzteverband</a>')).toBeLessThan(footerHtml.indexOf('>Impressum</a>'));
@@ -76,7 +77,7 @@ test('websiteNameAndLanguagesAreChanged', async ({ page, request }) => {
         expect(site.languages).toEqual(['de', 'en', 'fr']);
         expect(site.easyLanguages).toEqual([]);
         const html = await (await request.get('/')).text();
-        expect(html).toContain('<title>Willkommen – Praxis am Markt</title>');
+        expect(html).toContain(`<title>${HOME_TITLE} – Praxis am Markt</title>`);
         expect(html).not.toContain('Leichte Sprache</a>');
     } finally {
         await saveSite(before);
@@ -128,7 +129,7 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
             await saveDesign({ ...before, nav });
             for (const [device, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
                 await page.setViewportSize(viewport);
-                await page.goto('/kontakt/');
+                await page.goto(SITE.contact);
                 found[`${nav}-${device}`] = await violations(page);
                 // the menu can always be reached: as a list or behind the menu button
                 const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
@@ -440,7 +441,7 @@ test('mainEntryWithSubPagesShowsAndSaysIt', async ({ page }) => {
 });
 
 test('subPagesAreTabsOfTheirSection', async ({ page }) => {
-    // the demo has "Impfungen" and "Hausbesuche" below "Leistungen" — its menu only, entries added meanwhile come back
+    // the test website has "Impfungen" and "Hausbesuche" below "Leistungen" — its menu only, entries added meanwhile come back
     const before = await loadDesign();
     const menuBefore = await loadMenu('MAIN');
     const found = {};
@@ -449,7 +450,7 @@ test('subPagesAreTabsOfTheirSection', async ({ page }) => {
         await saveMenu('MAIN', menuBefore.filter(entry => demo.includes(entry.labels.de)));
         for (const theme of THEMES) {
             await saveDesign({ ...before, theme, nav: 'top' });
-            await page.goto('/impfungen/');
+            await page.goto(SITE.vaccinations);
             // the header shows only main entries; the section's main entry is marked
             const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
             await expect(menu.getByRole('link', { name: 'Leistungen' }).first()).toHaveClass(/cayu-nav__link--section/);
@@ -460,17 +461,17 @@ test('subPagesAreTabsOfTheirSection', async ({ page }) => {
             await expect(tabs.getByRole('link', { name: 'Impfungen' })).toHaveAttribute('aria-current', 'page');
             found[theme] = await violations(page);
             await tabs.getByRole('link', { name: 'Übersicht' }).click();
-            await expect(page).toHaveURL(/\/leistungen\/$/);
+            await expect(page).toHaveURL(new RegExp(`${SITE.services}$`));
             await expect(page.getByRole('navigation', { name: 'Untermenü Leistungen' })
                 .getByRole('link', { name: 'Übersicht' })).toHaveAttribute('aria-current', 'page');
         }
         // pages without sub pages have no tabs
-        await page.goto('/team/');
+        await page.goto(SITE.team);
         await expect(page.locator('.cayu-subnav')).toHaveCount(0);
         // the side navigation too: only main entries in its column, the sub pages as tabs above the content
         await saveDesign({ ...before, nav: 'side' });
         await page.setViewportSize({ width: 1280, height: 800 });
-        await page.goto('/impfungen/');
+        await page.goto(SITE.vaccinations);
         const column = page.getByRole('navigation', { name: 'Hauptmenü' });
         await expect(column.getByRole('link', { name: 'Hausbesuche' })).toHaveCount(0);
         await expect(column.getByRole('link', { name: 'Leistungen (mit Unterseiten)' }).first()).toBeVisible();
@@ -616,7 +617,7 @@ test('tabsOfASectionAreMovedLikeTheMainEntries', async ({ page }) => {
         await saveMenu('MAIN', before.filter(entry => demo.includes(entry.labels.de)));
         await saveDesign({ ...design, nav: 'top' });
         await page.goto('/admin/pages');
-        await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
+        await page.getByRole('link', { name: TITLES.services, exact: true }).click();
         const tabs = page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Untermenü Leistungen' });
         await expect(tabs.getByRole('link', { name: /Hausbesuche/ })).toBeVisible();
         // "Hausbesuche" one to the left with the arrow that shows on the tab (dragging moves the same)
@@ -648,7 +649,7 @@ test('aSubPageIsTakenOffTheWebsiteFromTheMenuPanel', async ({ page }) => {
         await saveDesign({ ...design, nav: 'top' });
 
         await page.goto('/admin/pages');
-        await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
+        await page.getByRole('link', { name: TITLES.services, exact: true }).click();
         await page.frameLocator('.cayu-editor__frame').getByRole('navigation', { name: 'Hauptmenü' })
             .getByRole('link', { name: 'Menüpunkt „Leistungen“ bearbeiten' }).first().click();
         const panel = page.getByRole('complementary');
@@ -680,7 +681,7 @@ test('activeMenuEntryIsEditedBesideThePageAndOtherEntriesOpenTheirPage', async (
         // the menu as a row (the installation may use the menu button)
         await saveDesign({ ...design, nav: 'top' });
         await page.goto('/admin/pages');
-        await page.getByRole('link', { name: 'Leistungen', exact: true }).click();
+        await page.getByRole('link', { name: TITLES.services, exact: true }).click();
         const frame = page.frameLocator('.cayu-editor__frame');
         const menu = frame.getByRole('navigation', { name: 'Hauptmenü' });
 
@@ -731,7 +732,7 @@ test('labelOfThePagesMenuEntryIsTypedRightInTheMenu', async ({ page }) => {
     try {
         await saveDesign({ ...design, nav: 'top' });
         await page.goto('/admin/pages');
-        await page.getByRole('link', { name: 'Team', exact: true }).click();
+        await page.getByRole('link', { name: TITLES.team, exact: true }).click();
         const frame = page.frameLocator('.cayu-editor__frame');
         const menu = frame.getByRole('navigation', { name: 'Hauptmenü' });
 
@@ -958,12 +959,15 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
 
         // checked and published: on the website, and in the footer of every page
         await publishPage(made.pageId);
-        const statement = await (await request.get('/barrierefreiheit/')).text();
+        // "barrierefreiheit" — or the next free address, if the website has a page of that name already
+        const address = `/${(await loadPage(made.pageId)).translations.de.slug}/`;
+        expect(address).toMatch(/^\/barrierefreiheit(-\d+)?\/$/);
+        const statement = await (await request.get(address)).text();
         expect(statement).toContain('E2E Grundschule am Park');
         expect(statement).toContain('Alte Elternbriefe als PDF');
         expect(statement).toContain('WCAG');
         const home = await (await request.get('/')).text();
-        expect(home.slice(home.indexOf('<footer'))).toContain('href="/barrierefreiheit/"');
+        expect(home.slice(home.indexOf('<footer'))).toContain(`href="${address}"`);
     } finally {
         if (made?.pageId) {
             const pageData = await loadPage(made.pageId);
@@ -1110,7 +1114,7 @@ test('everyFontIsChosenInTheDesignAndReallyLoadsOnTheWebsite', async ({ page }) 
 
         for (const [option, [text, heading]] of Object.entries(fonts)) {
             await saveDesign({ ...before, font: option });
-            await page.goto('/kontakt/');
+            await page.goto(SITE.contact);
             const used = await page.evaluate(async () => {
                 await document.fonts.ready;
                 return {
@@ -1141,7 +1145,7 @@ test('accentColourAndBackgroundAreChosenInTheDesignAndReachTheWebsite', async ({
         const saved = await loadDesign();
         expect(saved).toMatchObject({ color: 'blue', accentColor: '#ff9800', background: 'colored' });
 
-        await page.goto('/kontakt/');
+        await page.goto(SITE.contact);
         await expect(page.locator('body')).toHaveClass(/cayu-surface-colored/);
         const shown = await page.evaluate(() => ['tertiary-container', 'surface']
             .map(role => getComputedStyle(document.body).getPropertyValue(`--md-sys-color-${role}`).trim()));
@@ -1288,7 +1292,7 @@ test('siteNameAndLogoAreChangedInTheHeaderOfAnyPage', async ({ page, request }) 
         await page.getByRole('dialog', { name: 'Bild auswählen' }).getByRole('button', { name: new RegExp(name) }).click();
         await expect.poll(async () => (await loadDesign()).logoId).toBe(logo.id);
         await expect(frame.getByRole('button', { name: 'Logo ändern — gilt für alle Seiten' })).toBeVisible();
-        const html = await (await request.get('/kontakt/')).text();
+        const html = await (await request.get(SITE.contact)).text();
         expect(html).toContain('class="cayu-header__logo"');
         expect(html).toContain('<span class="cayu-header__name">Praxis am Park</span>');
     } finally {

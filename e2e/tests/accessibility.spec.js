@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import { deleteMedia, uniqueSlug, uploadMedia } from '../support/api.js';
 import { png } from '../support/images.js';
 import { violations } from '../support/axe.js';
+import { HOME_TITLE, SITE } from '../support/test-site.js';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -13,20 +14,20 @@ const checked = (page) => violations(page, { minPasses: 6 });
 
 test('websitePagesHaveNoAccessibilityViolations', async ({ page }) => {
     const found = {};
-    // the demo uses every component: images, gallery, video (about us), map (contact), team photos
-    for (const path of ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/team/', '/ueber-uns/', '/en/about-us/', '/kontakt/', '/datenschutz/',
-        '/blog/', '/blog/grippeimpfung/', '/gibt-es-nicht/']) {
+    // the test website has images, a gallery (services), video (about us), map and form (contact), team photos
+    const paths = [SITE.home, SITE.homeEnglish, SITE.homeEasy, SITE.services, SITE.team, SITE.about, SITE.aboutEnglish, SITE.contact,
+        SITE.privacy, SITE.blog, SITE.post, '/gibt-es-nicht/'];
+    for (const path of paths) {
         await page.goto(path);
         found[path] = await checked(page);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto(SITE.home);
     await page.getByRole('navigation', { name: 'Hauptmenü' }).getByText('Menü', { exact: true }).filter({ visible: true }).click();
     found.mobileMenuOpen = await checked(page);
 
     expect(found).toEqual({
-        '/': [], '/en/': [], '/leichte-sprache/': [], '/leistungen/': [], '/team/': [], '/ueber-uns/': [], '/en/about-us/': [], '/kontakt/': [],
-        '/datenschutz/': [], '/blog/': [], '/blog/grippeimpfung/': [], '/gibt-es-nicht/': [],
+        ...Object.fromEntries(paths.map(path => [path, []])),
         mobileMenuOpen: [],
     });
 });
@@ -35,7 +36,7 @@ test('hoveredActiveNavigationAndSelectedChipKeepTheirContrast', async ({ page })
     await page.goto('/admin/pages');
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Seiten', exact: true }).hover();
     const found = { navigation: await checked(page) };
-    await page.getByRole('link', { name: 'Willkommen', exact: true }).click();
+    await page.getByRole('link', { name: HOME_TITLE, exact: true }).click();
     await page.getByRole('group', { name: 'Sprache der Seite' }).getByRole('button', { pressed: true }).hover();
     found.chip = await checked(page);
     expect(found).toEqual({ navigation: [], chip: [] });
@@ -43,7 +44,7 @@ test('hoveredActiveNavigationAndSelectedChipKeepTheirContrast', async ({ page })
 
 test('adminPagesHaveNoAccessibilityViolations', async ({ page }) => {
     await page.goto('/admin/pages');
-    await expect(page.getByRole('row', { name: /Willkommen/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: new RegExp(HOME_TITLE) })).toBeVisible();
     const found = { pageList: await checked(page) };
 
     await page.getByRole('button', { name: 'Neue Seite' }).click();
@@ -94,7 +95,7 @@ test.describe('without sign-in', () => {
 
 test('editorHasNoAccessibilityViolations', async ({ page }) => {
     await page.goto('/admin/pages');
-    await page.getByRole('link', { name: 'Willkommen', exact: true }).click();
+    await page.getByRole('link', { name: HOME_TITLE, exact: true }).click();
     const frame = page.frameLocator('.cayu-editor__frame');
     await expect(frame.locator('[data-cayu-block]').first()).toBeVisible();
     const found = { editor: await checked(page) };

@@ -51,6 +51,16 @@ export const createPageWith = (slug, translations, blocks, type = 'PAGE') => {
 
 export const loadPage = (id) => call('GET', `/api/admin/pages/${id}`);
 
+export const loadPages = () => call('GET', '/api/admin/pages');
+
+export const loadHomePage = () => call('GET', '/api/admin/settings/home-page');
+
+export const saveHomePage = (homePage) => call('PUT', '/api/admin/settings/home-page', homePage);
+
+export const loadMediaList = () => call('GET', '/api/admin/media');
+
+export const loadForms = () => call('GET', '/api/admin/forms');
+
 export const deleteMedia = (id) => call('DELETE', `/api/admin/media/${id}`);
 
 export const findMediaByName = async (fileName) =>

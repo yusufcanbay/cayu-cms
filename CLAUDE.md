@@ -51,7 +51,7 @@ cd services/admin-gui && npm run build   # bzw. npm run watch, npm test (Vitest)
 # Farbpaletten neu erzeugen (prüft WCAG-Kontrast, bricht bei Fehlern ab)
 node services/design-system/scripts/generate-site-colors.mjs
 
-# E2E (Playwright, gegen Docker mit Demo-Inhalten)
+# E2E (Playwright, gegen Docker — legt eine eigene Test-Website an und räumt sie danach weg, die Inhalte dort bleiben)
 cd e2e && npx playwright test
 ```
 

@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import { adminToken } from './support/token.js';
 
 /*
- * End-to-end tests against the running Docker environment with demo content:
- *   scripts/docker.sh up && scripts/docker.sh demo && (cd e2e && npm test)
+ * End-to-end tests against the running Docker environment, whatever the website holds — the global setup makes a test
+ * website of its own (support/test-site.js) and removes it at the end:
+ *   scripts/docker.sh up && (cd e2e && npm test)
  * Other address: E2E_URL=http://<host>:8480 npm test
  */
 export default defineConfig({

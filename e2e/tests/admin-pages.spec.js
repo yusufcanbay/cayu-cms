@@ -3,18 +3,19 @@
  */
 import { test, expect } from '@playwright/test';
 import { createPage, createPageWith, deletePage, uniqueSlug } from '../support/api.js';
+import { HOME_TITLE } from '../support/test-site.js';
 
 test('typedAdminAddressKeepsThePort', async ({ page, baseURL }) => {
     await page.goto('/admin');
     await expect(page).toHaveURL(new URL('/admin/pages', baseURL).href);
 });
 
-test('pageListShowsDemoPagesWithLanguagesAndHomePage', async ({ page }) => {
+test('pageListShowsPagesWithLanguagesAndHomePage', async ({ page }) => {
     await page.goto('/admin/');
     await expect(page).toHaveURL(/\/admin\/pages$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
 
-    const home = page.getByRole('row', { name: /Willkommen/ });
+    const home = page.getByRole('row', { name: new RegExp(HOME_TITLE) });
     await expect(home.getByText('Startseite', { exact: true })).toBeVisible();
     await expect(home.getByRole('listitem').filter({ hasText: 'DE Leicht' })).toBeVisible();
     // online — with or without changes not yet published (the start page may just have been edited)

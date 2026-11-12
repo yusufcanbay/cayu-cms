@@ -1,14 +1,15 @@
 /*
  * The design and the website settings in use when the tests start are put aside and known ones set — tests choose
  * colours, switch languages on and off and expect what they chose; they must not depend on how the website happens to
- * be set up. The menus and the country are put aside as they are. At the end all are put back — also what a test cut
- * off by a timeout could not put back itself (its finally never runs). Global setup and teardown run once per test run, however many workers
+ * be set up. The menus, the start page and the country are put aside as they are (the test website, test-site.js, brings
+ * its own menus and start page). At the end all are put back — also what a test cut off by a timeout could not put back
+ * itself (its finally never runs). Global setup and teardown run once per test run, however many workers
  * Playwright starts; a file outside the repository keeps them, so a run that was cut off still gives them back next time.
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadDesign, loadMenu, loadSite, saveDesign, saveMenu, saveSite } from './api.js';
+import { loadDesign, loadHomePage, loadMenu, loadSite, saveDesign, saveHomePage, saveMenu, saveSite } from './api.js';
 import { adminToken } from './token.js';
 
 const url = (path) => (process.env.E2E_URL ?? 'http://localhost:8480') + path;
@@ -32,9 +33,10 @@ export async function setUp() {
     const site = await loadSite();
     const menus = { MAIN: await loadMenu('MAIN'), FOOTER: await loadMenu('FOOTER') };
     const country = await (await fetch(url(COUNTRY), { headers: headers() })).json();
+    const homePage = await loadHomePage();
     // a file left by a run that was cut off holds the real settings — the current ones are then the start settings
     if (!existsSync(KEPT)) {
-        writeFileSync(KEPT, JSON.stringify({ design, site, menus, country }));
+        writeFileSync(KEPT, JSON.stringify({ design, site, menus, country, homePage }));
     }
     await saveSite({ ...site, ...START_SITE });
     await saveDesign({ ...design, ...START_DESIGN });
@@ -46,7 +48,10 @@ export async function tearDown() {
     }
     const kept = JSON.parse(readFileSync(KEPT, 'utf8'));
     // a file of an older run holds the design alone
-    const { design, site, menus, country } = kept.design ? kept : { design: kept, site: null };
+    const { design, site, menus, country, homePage } = kept.design ? kept : { design: kept, site: null };
+    if (homePage) {
+        await saveHomePage(homePage);
+    }
     if (site) {
         await saveSite(site);
     }

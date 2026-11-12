@@ -3,8 +3,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { violations } from '../support/axe.js';
+import { SITE } from '../support/test-site.js';
 
-const PAGES = ['/', '/en/', '/leichte-sprache/', '/leistungen/', '/kontakt/', '/impressum/', '/datenschutz/', '/blog/', '/blog/grippeimpfung/'];
+const PAGES = [SITE.home, SITE.homeEnglish, SITE.homeEasy, SITE.services, SITE.contact, SITE.imprint, SITE.privacy, SITE.blog, SITE.post];
 
 test('websiteLoadsNothingFromOtherServersAndNoJavaScript', async ({ page, baseURL }) => {
     const origin = new URL(baseURL).origin;
@@ -19,7 +20,8 @@ test('websiteLoadsNothingFromOtherServersAndNoJavaScript', async ({ page, baseUR
         }
     });
     for (const path of PAGES) {
-        await page.goto(path);
+        const response = await page.goto(path);
+        expect(response.status(), path).toBe(200);
         await expect(page.locator('h1')).toHaveCount(1);
     }
     expect(foreign).toEqual([]);
@@ -43,7 +45,7 @@ test('strictSecurityHeaders', async ({ request }) => {
 
 test('pagesAreCheckedForChangesOnEveryVisitAssetsKeptForAWeek', async ({ request }) => {
     // a changed page (opening hours, design) must show at once, not after the browser's own guess
-    for (const path of ['/', '/kontakt/', '/blog/', '/search/']) {
+    for (const path of [SITE.home, SITE.contact, SITE.blog, '/search/']) {
         expect((await request.get(path)).headers()['cache-control'], path).toBe('no-cache');
     }
     // stylesheets come under a new address (?v=) when they change — they may stay a week
@@ -174,7 +176,7 @@ test('olderBrowsersKeepTheDetailsMenus', async ({ browser, baseURL }) => {
     const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
     await menu.locator('summary').click();
     await menu.getByRole('link', { name: 'Kontakt' }).click();
-    await expect(page).toHaveURL(/\/kontakt\/$/);
+    await expect(page).toHaveURL(new RegExp(`${SITE.contact}$`));
     await context.close();
 });
 
@@ -205,6 +207,6 @@ test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
 
     await menu.getByText('Menü', { exact: true }).filter({ visible: true }).click();
     await menu.getByRole('link', { name: 'Kontakt' }).click();
-    await expect(page).toHaveURL(/\/kontakt\/$/);
+    await expect(page).toHaveURL(new RegExp(`${SITE.contact}$`));
     await context.close();
 });
