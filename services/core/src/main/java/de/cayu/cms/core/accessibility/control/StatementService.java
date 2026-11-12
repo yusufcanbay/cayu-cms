@@ -187,7 +187,15 @@ public class StatementService {
         // one after another (concurrency 1): all share one database session, which takes no two at once
         return Uni.combine().all().unis(formId, signPageId, page).usingConcurrencyOf(1)
                 .with(Around::new)
-                .flatMap(around -> this.pageWritten(given, barriers, site, stored, before.created(), today, around));
+                .flatMap(around -> this.slugOf(around.page()).flatMap(slug -> this.pageWritten(given, barriers, site, stored, before.created(), today, around, slug)));
+    }
+
+    /** The address of the page made before — or, for a new one, "barrierefreiheit" or the next free one, if the website has such a page already. */
+    private Uni<String> slugOf(final PageDto page) {
+        if (page == null) {
+            return this.pageService.freeSlug(this.texts.text("slug"));
+        }
+        return Uni.createFrom().item(page.translations().get(GERMAN).slug());
     }
 
     /** What the page of the statement links or replaces: the feedback form, the page in sign language, the page made before (null: none yet). */
@@ -195,9 +203,8 @@ public class StatementService {
     }
 
     private Uni<UUID> pageWritten(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site, final JsonNode stored,
-                                  final LocalDate created, final LocalDate today, final Around around) {
+                                  final LocalDate created, final LocalDate today, final Around around, final String slug) {
         final PageDto page = around.page();
-        final String slug = page == null ? this.texts.text("slug") : page.translations().get(GERMAN).slug();
         final boolean easy = site.easyLanguages().contains(GERMAN);
         final SitePaths paths = SitePaths.of(site.defaultLanguage());
         final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));

@@ -158,6 +158,29 @@ class StatementTest {
     }
 
     @Test
+    void aWebsiteWithItsOwnPageCalledBarrierefreiheitGetsTheStatementOnTheNextFreeAddress() {
+        this.pageWithBarrier();
+        final String own = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "barrierefreiheit", "title", "Barrierefreiheit"))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final String pageId = given().contentType(ContentType.JSON).body(this.statement("PARTIAL")).when().put(STATEMENT).then().statusCode(200)
+                .extract().path("statement.pageId");
+        given().when().get("/api/admin/pages/" + pageId).then().statusCode(200).body("translations.de.slug", is("barrierefreiheit-2"));
+        // brought up to date: the page keeps its address
+        given().contentType(ContentType.JSON).body(this.statement("PARTIAL")).when().put(STATEMENT).then().statusCode(200)
+                .body("statement.pageId", is(pageId));
+        given().when().get("/api/admin/pages/" + pageId).then().body("translations.de.slug", is("barrierefreiheit-2"));
+
+        final List<Map<String, Object>> blocks = given().when().get("/api/admin/pages/" + pageId).then().extract().path("content.blocks");
+        final Object formId = blocks.stream().filter(block -> "form".equals(block.get("type"))).findFirst()
+                .map(block -> ((Map<?, ?>) block.get("data")).get("form")).orElseThrow();
+        given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+        given().when().delete("/api/admin/pages/" + own).then().statusCode(204);
+        given().when().delete("/api/admin/forms/" + formId).then().statusCode(204);
+        given().when().delete(STATEMENT).then().statusCode(204);
+    }
+
+    @Test
     @TestSecurity(user = "test-editor", roles = "EDITOR")
     void onlyAdminsWriteTheStatement() {
         given().when().get(STATEMENT).then().statusCode(403);

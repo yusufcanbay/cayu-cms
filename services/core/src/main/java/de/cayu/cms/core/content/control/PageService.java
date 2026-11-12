@@ -21,6 +21,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
@@ -140,6 +141,21 @@ public class PageService {
     @WithTransaction
     public Uni<PageDto> create(final PageCreateDto dto) {
         return this.create(dto, null);
+    }
+
+    /**
+     * An address for a page CaYu makes itself (sign language, accessibility statement): {@code wanted} — or, if a page has
+     * that address in German already, {@code wanted-2} and so on.
+     */
+    @WithSession
+    public Uni<String> freeSlug(final String wanted) {
+        return this.freeSlug(wanted, 1);
+    }
+
+    private Uni<String> freeSlug(final String wanted, final int number) {
+        final String slug = number == 1 ? wanted : wanted + "-" + number;
+        final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, Languages.GERMAN, slug, null);
+        return taken.flatMap(isTaken -> isTaken ? this.freeSlug(wanted, number + 1) : Uni.createFrom().item(slug));
     }
 
     /** Like {@link #create(PageCreateDto)}, for a post with its date from elsewhere (an import). */

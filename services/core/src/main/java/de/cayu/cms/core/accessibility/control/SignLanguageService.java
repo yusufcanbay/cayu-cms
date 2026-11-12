@@ -8,7 +8,6 @@ import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -18,7 +17,6 @@ import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
-import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.publish.control.SiteGenerator;
@@ -46,9 +44,6 @@ public class SignLanguageService {
 
     @Inject
     PageService pageService;
-
-    @Inject
-    PageRepository pageRepository;
 
     @Inject
     SiteGenerator siteGenerator;
@@ -96,7 +91,7 @@ public class SignLanguageService {
      */
     private Uni<UUID> create() {
         final String title = SiteTexts.messages(Languages.GERMAN).signLanguage();
-        final Uni<String> slug = this.freeSlug(TextRules.slug(title, SLUG_LENGTH), 1);
+        final Uni<String> slug = this.pageService.freeSlug(TextRules.slug(title, SLUG_LENGTH));
         return slug.flatMap(free -> {
             final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(free, title, null)), null, TEMPLATE);
             return this.pageService.create(page);
@@ -107,14 +102,6 @@ public class SignLanguageService {
     @WithTransaction
     Uni<Void> forgetChoice() {
         return this.siteSettingRepository.deleteById(SiteSettingsService.SIGN_LANGUAGE).replaceWithVoid();
-    }
-
-    /** {@code gebaerdensprache} — or, if a page has that address already, {@code gebaerdensprache-2} and so on. */
-    @WithSession
-    Uni<String> freeSlug(final String wanted, final int number) {
-        final String slug = number == 1 ? wanted : wanted + "-" + number;
-        final Uni<Boolean> taken = this.pageRepository.isSlugTaken(PageType.PAGE, Languages.GERMAN, slug, null);
-        return taken.flatMap(isTaken -> isTaken ? this.freeSlug(wanted, number + 1) : Uni.createFrom().item(slug));
     }
 
     @WithTransaction
