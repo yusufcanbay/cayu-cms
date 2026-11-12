@@ -951,6 +951,13 @@ img.cayu-text-image__image {
     text-decoration: none;
 }
 
+/* a long word (an e-mail address, more so in capitals with letter spacing) breaks inside the button instead of pushing it
+   out of a narrow screen (WCAG 1.4.10) */
+.cayu-button__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 /* M3 button hierarchy: filled (primary) for the main action, tonal (secondary container) for the next one */
 .cayu-button--primary {
     background: var(--md-sys-color-primary);
