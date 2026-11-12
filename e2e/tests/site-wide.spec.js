@@ -119,6 +119,33 @@ test('websiteIsKeptOutOfSearchEnginesAndLetInAgain', async ({ page, request }) =
     }
 });
 
+test('headerKeepsNameAndAidsInTheFirstRowAndTheMenuBelow', async ({ page }) => {
+    const before = await loadSite();
+    const boxes = async () => ({
+        name: await page.locator('.cayu-header__brand').boundingBox(),
+        tools: await page.locator('.cayu-header__tools').boundingBox(),
+        menu: await page.getByRole('navigation', { name: 'Hauptmenü' }).boundingBox(),
+    });
+    try {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        for (const name of ['Hausarztpraxis Dr. Muster', 'Städtische Gemeinschaftsschule mit gymnasialer Oberstufe am Lindenpark Musterstadt']) {
+            await saveSite({ ...before, name });
+            await page.goto(SITE.home);
+            const { name: brand, tools, menu } = await boxes();
+            // search and easy language at the top right, beside the name — the menu in a row of its own below both
+            expect(tools.y, name).toBeLessThan(brand.y + brand.height);
+            // right edge of the row: where the menu below ends too (the container's padding aside)
+            expect(Math.abs(tools.x + tools.width - (menu.x + menu.width)), name).toBeLessThanOrEqual(2);
+            expect(brand.x + brand.width, name).toBeLessThanOrEqual(tools.x);
+            expect(menu.y, name).toBeGreaterThanOrEqual(Math.max(brand.y + brand.height, tools.y + tools.height));
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), name).toBe(true);
+        }
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveSite(before);
+    }
+});
+
 test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
     const before = await loadDesign();
     try {
