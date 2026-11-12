@@ -116,6 +116,23 @@ public class PageAdminResource {
         return Uninterrupted.of(made);
     }
 
+    /** The draft in one language view as the website will show it — the design preview, which has no editor around it. */
+    @GET
+    @Path("/{id}/preview/website")
+    @Produces(MediaType.TEXT_HTML)
+    public Uni<String> previewAsOnWebsite(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
+        final Uni<Void> required = this.pageService.requireView(id, view);
+        final Uni<Void> checked = Uninterrupted.of(required);
+        return checked
+                .flatMap(ignored -> this.websitePreview(id, view))
+                .onItem().ifNull().failWith(NotFoundException::new);
+    }
+
+    private Uni<String> websitePreview(final UUID id, final String view) {
+        final Uni<String> made = this.siteGenerator.previewAsOnWebsite(id, view);
+        return Uninterrupted.of(made);
+    }
+
     @GET
     @Path("/{id}/revisions")
     public Uni<List<RevisionSummaryDto>> getRevisions(@PathParam("id") final UUID id) {

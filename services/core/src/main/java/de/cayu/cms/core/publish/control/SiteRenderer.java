@@ -96,15 +96,21 @@ public class SiteRenderer {
     /**
      * How a page is rendered: the public website, or the editor preview (marks on, assets and media served by the admin API).
      * {@code keepsPageLinks}: links to pages in formatted text stay {@code page:<id>} — the editor saves a text as it stands in the page,
-     * so there they must not turn into fixed addresses.
+     * so there they must not turn into fixed addresses. {@code webp}: images also offer their WebP files — not through the admin API,
+     * which serves the stored JPEG/PNG only.
      */
-    record Mode(EditMarks edit, String assetBase, String mediaBase, boolean keepsPageLinks) {
+    record Mode(EditMarks edit, String assetBase, String mediaBase, boolean keepsPageLinks, boolean webp) {
     }
 
-    static final Mode PUBLIC = new Mode(EditMarks.OFF, "/assets/", "/media/", false);
-    static final Mode PREVIEW = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/", true);
+    private static final String PREVIEW_ASSETS = "/api/admin/preview/assets/";
+    private static final String PREVIEW_MEDIA = "/api/admin/preview/media/";
+
+    static final Mode PUBLIC = new Mode(EditMarks.OFF, "/assets/", "/media/", false, true);
+    static final Mode PREVIEW = new Mode(EditMarks.ON, PREVIEW_ASSETS, PREVIEW_MEDIA, true, false);
     /** For the accessibility check: the blocks marked like in the editor, the links as visitors get them. */
-    static final Mode CHECK = new Mode(EditMarks.ON, "/api/admin/preview/assets/", "/api/admin/preview/media/", false);
+    static final Mode CHECK = new Mode(EditMarks.ON, PREVIEW_ASSETS, PREVIEW_MEDIA, false, false);
+    /** A draft as the website will show it — no edit marks, no empty fields to fill in (design preview), files through the admin API. */
+    static final Mode AS_ON_WEBSITE = new Mode(EditMarks.OFF, PREVIEW_ASSETS, PREVIEW_MEDIA, false, false);
 
     /** Block type that lists posts — the blog index of each view is rendered with it. */
     /** Files and folders of the website and of the theme. */
@@ -338,6 +344,12 @@ public class SiteRenderer {
                 new LinkedHashSet<>(), PREVIEW);
     }
 
+    /** One page draft as the website will show it — for the design preview, which has no editor around it. */
+    public String renderAsOnWebsite(final SiteModel model, final PageView page) {
+        final String theme = this.themeOf(model);
+        return this.renderPage(model, theme, this.template(theme, LAYOUT), page, new LinkedHashSet<>(), AS_ON_WEBSITE);
+    }
+
     /** One page with the blocks marked as in the editor and its links as on the website — for the accessibility check. */
     public String renderForCheck(final SiteModel model, final PageView page) {
         final String theme = this.themeOf(model);
@@ -350,7 +362,7 @@ public class SiteRenderer {
      */
     public String renderTemplatePreview(final SiteModel model, final PageView page, final String base) {
         final String theme = this.themeOf(model);
-        final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/", false);
+        final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/", false, true);
         return this.renderPage(model, theme, this.template(theme, LAYOUT), page, new LinkedHashSet<>(), mode);
     }
 
@@ -1000,8 +1012,7 @@ public class SiteRenderer {
         usedMedia.add(file.id());
         resolved.put(TemplateData.SRC, this.mediaUrl(mode, file, this.srcWidth(file)));
         resolved.put(TemplateData.SRCSET, this.srcset(mode, file));
-        // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
-        resolved.put(TemplateData.WEBP, mode.edit() == EditMarks.OFF ? this.webpSrcset(mode, file) : null);
+        resolved.put(TemplateData.WEBP, mode.webp() ? this.webpSrcset(mode, file) : null);
         resolved.put(TemplateData.ALT, alt);
         if (file.width() != null && file.height() != null) {
             resolved.put(TemplateData.WIDTH, file.width());
@@ -1046,9 +1057,8 @@ public class SiteRenderer {
         final String src = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, false);
         resolved.put(TemplateData.SRC, src);
         resolved.put(TemplateData.SRCSET, src + " " + side + "w");
-        // the editor preview loads media through the admin API, which serves the stored JPEG/PNG only
         String webp = null;
-        if (mode.edit() == EditMarks.OFF && made.webp() != null) {
+        if (mode.webp() && made.webp() != null) {
             webp = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, true) + " " + side + "w";
         }
         resolved.put(TemplateData.WEBP, webp);

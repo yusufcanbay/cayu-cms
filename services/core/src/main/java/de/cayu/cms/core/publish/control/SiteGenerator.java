@@ -94,6 +94,19 @@ public class SiteGenerator {
         return this.onWorker(loaded, this::renderPreview);
     }
 
+    /** HTML of a page draft as the website will show it (no edit marks); null if the page does not exist. */
+    public Uni<String> previewAsOnWebsite(final UUID pageId, final String view) {
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);
+        return this.onWorker(loaded, this::renderAsOnWebsite);
+    }
+
+    private String renderAsOnWebsite(final SiteModelLoader.Preview preview) {
+        if (preview == null) {
+            return null;
+        }
+        return this.siteRenderer.renderAsOnWebsite(preview.model(), preview.page());
+    }
+
     /** HTML of a page draft for the accessibility check (blocks marked, links as on the website); null if none. */
     public Uni<String> forCheck(final UUID pageId, final String view) {
         final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);

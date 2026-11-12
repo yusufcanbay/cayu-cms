@@ -332,6 +332,25 @@ class PageAdminResourceTest {
     }
 
     @Test
+    void websitePreviewShowsTheDraftAsVisitorsWillSeeIt() {
+        // a card with a link but no link text of its own: the editor shows an empty field to type it, the website the card's title
+        final Map<String, Object> card = Map.of("title", Map.of("de", "Vorsorge"), "link", "/kontakt/");
+        final Map<String, Object> cards = Map.of("type", "cards", "id", "c1", "data", Map.of("items", List.of(card)));
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", this.translation("vorschau-website", "Vorschau")),
+                        "content", Map.of("blocks", List.of(cards))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+
+        given().queryParam("view", "de").when().get(PAGES + "/" + id + "/preview/website")
+                .then().statusCode(200)
+                .body(containsString("<a class=\"cayu-card__link\" href=\"/kontakt/\">Vorsorge</a>"))
+                .body(not(containsString("data-cayu-")))
+                .body(containsString("/api/admin/preview/assets/"));
+        given().queryParam("view", "de").when().get(PAGES + "/" + id + "/preview")
+                .then().statusCode(200).body(containsString("data-cayu-field"));
+    }
+
+    @Test
     void revisionOfAnotherPageIsNotFound() {
         final String first = this.createdId("fremd-eins", "Eins");
         final String second = this.createdId("fremd-zwei", "Zwei");

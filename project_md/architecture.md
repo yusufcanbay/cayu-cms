@@ -78,6 +78,9 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
     (`EditMarks`: `data-cayu-block`, `data-cayu-field="items[1].title"`), leere Felder werden mit ausgegeben.
     Öffentlich rendert `EditMarks.OFF` nichts davon. Theme-CSS, Schriften und Medien liefert
     `/api/admin/preview/assets|media/*` (nur erlaubte Dateien).
+  - `GET /api/admin/pages/{id}/preview/website?view=` zeigt denselben Entwurf ohne Markierungen, so wie die Website ihn
+    zeigen wird (Modus `AS_ON_WEBSITE`) — für die Vorschau unter „Design“, um die kein Editor steht (sonst stünden dort
+    leere Felder, z. B. ein Karten-Link ohne Text).
   - Die Vorschau steht als `srcdoc`-iframe (gleicher Ursprung, kein Skript im iframe); `FrameEditor` macht
     Texte bearbeitbar (`contenteditable`, beim Einfügen nur reiner Text), setzt pro Komponente eine Leiste
     (↑ ↓ Einstellungen Einfügen Löschen) und markiert fehlende Texte; `editor-frame.css` nur im Editor.

@@ -37,6 +37,9 @@ export async function addToMainMenu(pageId, language, label, mainIndex = null) {
 export const loadPage       = (id)       => get(`/api/admin/pages/${id}`).then(response => response.data);
 export const savePage       = (id, body) => put(`/api/admin/pages/${id}`, body).then(response => response.data);
 export const loadPreview    = (id, view) => get(`/api/admin/pages/${id}/preview?view=${encodeURIComponent(view)}`).then(response => response.data);
+/** The draft as the website will show it — no edit marks (the design preview has no editor around it). */
+export const loadWebsitePreview = (id, view) =>
+    get(`/api/admin/pages/${id}/preview/website?view=${encodeURIComponent(view)}`).then(response => response.data);
 export const loadRevisions  = (id)       => get(`/api/admin/pages/${id}/revisions`).then(response => response.data);
 export const loadRevisionPreview = (id, revisionId, view) =>
     get(`/api/admin/pages/${id}/revisions/${revisionId}/preview?view=${encodeURIComponent(view)}`).then(response => response.data);

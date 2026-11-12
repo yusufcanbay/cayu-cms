@@ -1,7 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { loadPages, loadPreview } from '../../pages/control/PageControl.js';
+import { loadPages, loadWebsitePreview } from '../../pages/control/PageControl.js';
 import { loadColors, loadDesign, loadHomePage, loadSite, loadThemes, saveDesign } from '../../settings/control/SettingsControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
@@ -58,7 +58,7 @@ class DesignPage extends BaseElement {
             frame.dataset.wired = 'true';
             frame.addEventListener('load', () => this._stayInPreview(frame.contentDocument));
         }
-        frame.srcdoc = await loadPreview(previewPage.id, previewView);
+        frame.srcdoc = await loadWebsitePreview(previewPage.id, previewView);
     }
 
     /**
