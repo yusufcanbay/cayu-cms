@@ -85,7 +85,7 @@ public class WordPressTemplateImport {
         final String clean = siteTitle.replace('\r', ' ').replace('\n', ' ').strip();
         final String title = clean.length() <= SITE_NAME_LENGTH ? clean : clean.substring(0, SITE_NAME_LENGTH);
         return site.flatMap(found -> this.siteSettingsService.saveSite(new SiteSettingsDto(title, found.defaultLanguage(), found.languages(),
-                found.easyLanguages(), found.footerText()))).replaceWithVoid();
+                found.easyLanguages(), found.footerText(), null))).replaceWithVoid();
     }
 
     /** The photos of the import are in the template now — out of the media of the website. */

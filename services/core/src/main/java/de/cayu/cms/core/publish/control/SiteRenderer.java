@@ -219,7 +219,7 @@ public class SiteRenderer {
         files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
-        files.put("robots.txt", this.utf8("User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n"));
+        files.put("robots.txt", this.utf8(this.robotsTxt(model)));
         for (final String asset : this.designSystemAssets) {
             files.put(ASSETS + asset, this.readAsset(asset));
         }
@@ -364,6 +364,14 @@ public class SiteRenderer {
         final String theme = this.themeOf(model);
         final Mode mode = new Mode(EditMarks.OFF, base + "assets/", base + "media/", false, true);
         return this.renderPage(model, theme, this.template(theme, LAYOUT), page, new LinkedHashSet<>(), mode);
+    }
+
+    /** Search engines welcome (with the sitemap) — or, switched off in the settings, kept out of every page. */
+    private String robotsTxt(final SiteModel model) {
+        if (model.searchEngines()) {
+            return "User-agent: *\nAllow: /\nSitemap: " + this.baseUrl() + "/sitemap.xml\n";
+        }
+        return "User-agent: *\nDisallow: /\n";
     }
 
     /** Theme from the settings if it exists, otherwise the default theme. */
@@ -558,6 +566,7 @@ public class SiteRenderer {
                         TemplateData.HEIGHT, String.valueOf(logo.height())))
                 .data(TemplateData.LANG, language)
                 .data(TemplateData.SITE_NAME, model.siteName())
+                .data(TemplateData.NOINDEX, !model.searchEngines())
                 .data(TemplateData.HOME_HREF, model.homeHrefs().getOrDefault(view, "/"))
                 .data(TemplateData.CURRENT_PATH, currentPath)
                 .data(TemplateData.MAIN_MENU, model.mainMenus().getOrDefault(view, List.of()))

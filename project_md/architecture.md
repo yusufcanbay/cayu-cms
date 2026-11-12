@@ -231,6 +231,8 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   Sprache“, `hreflang` + `x-default` zwischen echten Sprachversionen, Menü pro Ansicht.
 - **Ausgabe**: `index.html` je Seite, `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (Tokens + lokale
   Schriften aus dem design-system, `site.css`).
+- **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
+  `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
 - **Sicherheit**: alles escaped; Blöcke je Typ über `templates/site/blocks/<typ>.html`, unbekannte oder
   fehlerhafte Blöcke werden übersprungen (ein kaputter Block legt nie die Website lahm); Menü-Links nur

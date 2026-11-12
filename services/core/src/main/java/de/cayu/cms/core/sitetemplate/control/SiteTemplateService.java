@@ -136,7 +136,7 @@ public class SiteTemplateService {
                 .invoke(saved -> made.add(page, saved, language)));
         // the name, and the easy language switched on before the forms and pages that are written in it
         final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, site.languages(),
-                this.easyLanguages(template, site, language), null);
+                this.easyLanguages(template, site, language), null, null);
         return this.siteSettingsService.saveSite(settings)
                 .chain(() -> this.addressService.replaceAll(addresses))
                 .chain(() -> media)

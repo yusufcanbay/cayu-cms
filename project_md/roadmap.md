@@ -121,6 +121,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Website-Vorlage bearbeiten: die Website wird zur Vorlage, der jetzige Stand vorher in seiner Vorlage bzw. als neue gesichert
 - [x] Website-Vorlage als ZIP herunterladen und in einem anderen CaYu hochladen (Format-Version, geprüft wie Eingabe/Upload); WordPress-Import auf derselben Seite
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
+- [x] Schalter „Suchmaschinen dürfen die Website finden“ (12.11.2026): aus → robots.txt `Disallow`, `noindex` in jeder Seite
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
 - [x] Gebärdensprache (DGS) auf der Startseite — Pflicht für öffentliche Stellen (Gemeinden, Behörden; BITV 2.0 /
       Landesrecht, in Berlin BIKTG — Schulen/Kitas dort weitgehend ausgenommen, außer „wesentlichen Informationen“): z. B. Komponente „Video in Gebärdensprache“ mit Link im Kopf wie „Leichte Sprache“;

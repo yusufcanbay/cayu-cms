@@ -18,12 +18,14 @@ import de.cayu.cms.core.setting.boundary.DesignDto;
 /**
  * Detached snapshot of everything the generator needs, loaded in one database session. Everything per
  * language view ({@code "de"}, {@code "de-x-easy"}, {@code "en"} …). {@code footerTexts}: the short text of the footer
- * with columns, per view; {@code addresses}: those the contact boxes show, the main one (the footer's) first.
+ * with columns, per view; {@code addresses}: those the contact boxes show, the main one (the footer's) first;
+ * {@code searchEngines}: whether search engines may take up the website (robots.txt, {@code noindex}).
  */
 public record SiteModel(
         long sequence,
         String theme,
         String siteName,
+        boolean searchEngines,
         String defaultLanguage,
         List<PageView> pages,
         Map<String, String> homeHrefs,

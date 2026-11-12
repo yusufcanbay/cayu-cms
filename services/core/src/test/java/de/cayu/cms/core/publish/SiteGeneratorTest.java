@@ -31,12 +31,14 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.is;
 
 @QuarkusTest
 @TestSecurity(user = "test-admin", roles = "ADMIN")
 class SiteGeneratorTest {
 
     private static final String PAGES = "/api/admin/pages";
+    private static final String SITE = "/api/admin/settings/site";
 
     @Inject
     SiteConfig siteConfig;
@@ -214,6 +216,29 @@ class SiteGeneratorTest {
         given().contentType(ContentType.JSON).body(body).when().put(PAGES + "/" + id).then().statusCode(200);
 
         assertThat(this.read("gen-stand/index.html")).contains("Alter Titel").doesNotContain("Neuer Titel");
+    }
+
+    @Test
+    void websiteIsKeptOutOfSearchEnginesUntilSwitchedOnAgain() throws IOException {
+        final String id = this.createPage(Map.of("de", this.translation("gen-suchmaschinen", "Im Aufbau")), List.of());
+        this.publish(id);
+        assertThat(this.read("gen-suchmaschinen/index.html")).doesNotContain("noindex");
+
+        final Map<String, Object> site = new LinkedHashMap<>(given().when().get(SITE).then().statusCode(200)
+                .body("searchEngines", is(true)).extract().path("$"));
+        site.put("searchEngines", false);
+        given().contentType(ContentType.JSON).body(site).when().put(SITE).then().statusCode(200).body("searchEngines", is(false));
+        assertThat(this.read("robots.txt")).isEqualTo("User-agent: *\nDisallow: /\n");
+        assertThat(this.read("gen-suchmaschinen/index.html")).contains("<meta name=\"robots\" content=\"noindex\">");
+
+        // a save without the choice (a website template, an import) keeps it
+        site.remove("searchEngines");
+        given().contentType(ContentType.JSON).body(site).when().put(SITE).then().statusCode(200).body("searchEngines", is(false));
+
+        site.put("searchEngines", true);
+        given().contentType(ContentType.JSON).body(site).when().put(SITE).then().statusCode(200).body("searchEngines", is(true));
+        assertThat(this.read("robots.txt")).contains("Allow: /").contains("Sitemap:");
+        assertThat(this.read("gen-suchmaschinen/index.html")).doesNotContain("noindex");
     }
 
     @Test

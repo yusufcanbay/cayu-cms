@@ -238,7 +238,7 @@ public class SiteModelLoader {
         }
         final String name = this.text(site, SiteJson.NAME);
         final DesignDto design = this.siteSettingsService.toDesign(settings.design());
-        return new SiteModel(sequence, design.theme(), name != null ? name : FALLBACK_NAME,
+        return new SiteModel(sequence, design.theme(), name != null ? name : FALLBACK_NAME, SiteSettingsService.searchEngines(site),
                 languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
                 design,
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),

@@ -14,6 +14,8 @@ public final class SiteJson {
     public static final String EASY_LANGUAGES = "easyLanguages";
     /** Setting "site": the text in the footer, per view. */
     public static final String FOOTER_TEXT = "footerText";
+    /** Setting "site": whether search engines may take up the website (missing: yes — as every website was before). */
+    public static final String SEARCH_ENGINES = "searchEngines";
 
     /** Setting "design": the palette and the fixed choices ({@link de.cayu.cms.core.setting.boundary.DesignChoice}). */
     public static final String COLOR = "color";

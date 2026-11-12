@@ -26,6 +26,8 @@ public final class TemplateData {
     public static final String SCRIPTS = "scripts";
     public static final String BLOCKS = "blocks";
     public static final String NOTICE = "notice";
+    /** The website is kept out of search engines (setting "site", searchEngines off): every page says {@code noindex}. */
+    public static final String NOINDEX = "noindex";
     public static final String IS_POST = "isPost";
     public static final String POST_DATE = "postDate";
     public static final String HERO_FIRST = "heroFirst";

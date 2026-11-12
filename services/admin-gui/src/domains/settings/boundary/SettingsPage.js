@@ -42,6 +42,7 @@ class SettingsPage extends BaseElement {
                 languages: [...site.languages],
                 easyLanguages: [...site.easyLanguages],
                 homePageId: home.pageId ?? '',
+                searchEngines: site.searchEngines !== false,
             },
         });
     }
@@ -72,6 +73,7 @@ class SettingsPage extends BaseElement {
                 defaultLanguage: form.defaultLanguage,
                 languages: form.languages,
                 easyLanguages: form.easyLanguages,
+                searchEngines: form.searchEngines,
                 theme: 'klar',
             });
             await saveHomePage(form.homePageId || null);
@@ -109,6 +111,15 @@ class SettingsPage extends BaseElement {
                             ${pages.map(page => html`
                                 <option value="${page.id}" ?selected="${page.id === form.homePageId}">${pageTitle(page, form.defaultLanguage)}</option>`)}
                         </select>
+                    </div>
+                    <div class="pf-field">
+                        <label class="pf-checkbox">
+                            <input class="pf-checkbox__input" type="checkbox" aria-describedby="cayu-settings-search-engines-hint"
+                                .checked="${form.searchEngines}" @change="${(event) => { form.searchEngines = event.target.checked; }}">
+                            <span class="pf-checkbox__box" aria-hidden="true"></span>
+                            <span class="pf-checkbox__label">${get('settings.searchEngines')}</span>
+                        </label>
+                        <span class="pf-hint" id="cayu-settings-search-engines-hint">${get('settings.searchEnginesHint')}</span>
                     </div>
                 </section>
 

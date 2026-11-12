@@ -84,6 +84,41 @@ test('websiteNameAndLanguagesAreChanged', async ({ page, request }) => {
     }
 });
 
+test('websiteIsKeptOutOfSearchEnginesAndLetInAgain', async ({ page, request }) => {
+    const before = await loadSite();
+    const box = page.getByRole('checkbox', { name: 'Suchmaschinen dürfen die Website finden' });
+    const save = async () => {
+        await page.locator('form.cayu-settings__form').getByRole('button', { name: 'Speichern' }).click();
+        await expect(page.getByText('Die Einstellungen sind gespeichert.')).toBeVisible();
+    };
+    try {
+        // on as it comes: robots.txt lets them in, the pages say nothing against it
+        await page.goto('/admin/settings');
+        await expect(box).toBeChecked();
+        expect(await (await request.get('/robots.txt')).text()).toContain('Allow: /');
+
+        // off while the website is being built: robots.txt and every page keep them out — also a page published later
+        await box.uncheck();
+        await save();
+        expect((await loadSite()).searchEngines).toBe(false);
+        expect(await (await request.get('/robots.txt')).text()).toBe('User-agent: *\nDisallow: /\n');
+        for (const path of [SITE.home, SITE.contact, SITE.post]) {
+            expect(await (await request.get(path)).text(), path).toContain('<meta name="robots" content="noindex">');
+        }
+        await page.reload();
+        await expect(box).not.toBeChecked();
+        expect(await violations(page)).toEqual([]);
+
+        // on again: as before
+        await box.check();
+        await save();
+        expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap:');
+        expect(await (await request.get(SITE.home)).text()).not.toContain('noindex');
+    } finally {
+        await saveSite(before);
+    }
+});
+
 test('designIsChosenAndAppliedToTheWebsite', async ({ page, request }) => {
     const before = await loadDesign();
     try {

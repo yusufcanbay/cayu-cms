@@ -1146,6 +1146,8 @@ export default {
         nameHint:         'Steht oben links und im Browser-Tab, z. B. „Hausarztpraxis Dr. Muster“.',
         homePage:         'Startseite',
         noHomePage:       'Keine',
+        searchEngines:    'Suchmaschinen dürfen die Website finden',
+        searchEnginesHint: 'Ausschalten, solange die Website noch im Aufbau ist: Google und andere nehmen sie dann nicht auf. Wer die Adresse kennt, sieht sie trotzdem.',
         languages:        'Sprachen',
         defaultLanguage:  'Hauptsprache',
         furtherLanguages: 'Weitere Sprachen',

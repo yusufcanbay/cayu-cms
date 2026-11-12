@@ -1146,6 +1146,8 @@ export default {
         nameHint:         'Shown at the top left and in the browser tab, e.g. “Family practice Dr. Muster”.',
         homePage:         'Home page',
         noHomePage:       'None',
+        searchEngines:    'Search engines may find the website',
+        searchEnginesHint: 'Switch off while the website is still being built: Google and others then leave it out. Anyone who knows the address can still see it.',
         languages:        'Languages',
         defaultLanguage:  'Main language',
         furtherLanguages: 'Further languages',

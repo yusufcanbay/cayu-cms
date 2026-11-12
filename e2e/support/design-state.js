@@ -24,7 +24,7 @@ export const START_DESIGN = { color: 'blue', scheme: 'calm', accentColor: null, 
 
 /** The languages of the demo (scripts/demo.py): German with easy language, and English. */
 export const START_SITE = { name: 'Hausarztpraxis Dr. Muster', defaultLanguage: 'de', languages: ['de', 'en'],
-    easyLanguages: ['de'] };
+    easyLanguages: ['de'], searchEngines: true };
 
 const COUNTRY = '/api/admin/settings/country';
 

@@ -120,10 +120,12 @@ public class SiteSettingsService {
             if (footerText != null) {
                 value.set(SiteJson.FOOTER_TEXT, footerText);
             }
+            value.put(SiteJson.SEARCH_ENGINES, this.searchEngines(dto, existing));
             return this.save(SITE, value);
         });
         return saved
-                .invoke(() -> Log.infof("site settings saved: languages %s, easy language %s", languages, easy))
+                .invoke(stored -> Log.infof("site settings saved: languages %s, easy language %s, search engines %s", languages, easy,
+                        searchEngines(stored)))
                 .map(this::toSiteDto);
     }
 
@@ -311,7 +313,20 @@ public class SiteSettingsService {
             value.path(SiteJson.FOOTER_TEXT).properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asText()));
         }
         return new SiteSettingsDto(name, languages.defaultLanguage(), languages.languages(),
-                languages.languages().stream().filter(languages.easyLanguages()::contains).toList(), footerText);
+                languages.languages().stream().filter(languages.easyLanguages()::contains).toList(), footerText, searchEngines(setting));
+    }
+
+    /** Whether search engines may take up the website — yes unless it was switched off. */
+    public static boolean searchEngines(final SiteSetting site) {
+        return site == null || site.getValue().path(SiteJson.SEARCH_ENGINES).asBoolean(true);
+    }
+
+    /** The choice sent, or — without one (a template, an import) — the one saved. */
+    private boolean searchEngines(final SiteSettingsDto dto, final SiteSetting existing) {
+        if (dto.searchEngines() != null) {
+            return dto.searchEngines();
+        }
+        return searchEngines(existing);
     }
 
     /** The footer text per view: one line or a few, plain text (stripped; empty ones left out). */

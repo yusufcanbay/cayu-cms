@@ -160,7 +160,7 @@ public class SiteTemplatePreview {
         final Map<String, List<PostLink>> posts = this.posts(pages, language);
         // the preview shows the template as it comes, with the country it is made for
         final SiteModel.SiteCountry country = SiteModel.SiteCountry.of(this.countrySuggestions.fallback());
-        return new SiteModel(0, design.theme(), name, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
+        return new SiteModel(0, design.theme(), name, true, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
                 forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
                     throw new IllegalStateException("the preview adds no address");
                 }));
