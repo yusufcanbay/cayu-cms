@@ -67,9 +67,12 @@ test('imageIsDroppedIntoThePickerInTheEditor', async ({ page }) => {
         await frame.getByRole('button', { name: 'Bild auswählen' }).click();
         const picker = page.getByRole('dialog', { name: 'Bild auswählen' });
         await expect(picker.getByText('Bilder (JPEG, PNG, WebP) bis 50 MB.')).toBeVisible();
-        const transfer = await dropFile(picker, `${name}.png`, png(400, 300));
+        // the drag events go to the dialog found by its class: by role and name (aria-labelledby) the Firefox 159 of
+        // Playwright 1.65.0 crashes (https://github.com/microsoft/playwright/issues/43967) — then back to `picker`
+        const dropTarget = page.locator('.cayu-media-picker');
+        const transfer = await dropFile(dropTarget, `${name}.png`, png(400, 300));
         await expect(picker.getByText('Loslassen zum Hochladen')).toBeVisible();
-        await picker.dispatchEvent('drop', { dataTransfer: transfer });
+        await dropTarget.dispatchEvent('drop', { dataTransfer: transfer });
         // one new image: that is the choice
         await expect(frame.getByRole('button', { name: 'Bild ändern' })).toBeVisible();
     } finally {
