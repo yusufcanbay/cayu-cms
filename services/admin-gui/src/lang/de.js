@@ -1115,6 +1115,7 @@ export default {
             fields:   { host: 'Mailserver (SMTP)', security: 'Verschlüsselung', port: 'Port', username: 'Benutzername',
                 password: 'Passwort', from: 'Absender-Adresse' },
             hints:    { host: 'Steht beim E-Mail-Anbieter, z. B. smtp.ionos.de oder smtp.strato.de.',
+                port: 'Meist 587 (STARTTLS) oder 465 (SSL/TLS). Sperrt der Server-Anbieter diese Ports, nehmen viele Versanddienste auch 2525.',
                 username: 'Meist die E-Mail-Adresse des Postfachs.',
                 password: 'Das Passwort des Postfachs — es wird verschlüsselt gespeichert.',
                 passwordSaved: 'Gespeichert (verschlüsselt). Leer lassen, um es zu behalten.',
@@ -1556,7 +1557,7 @@ export default {
         },
         mail: {
             authFailed:  'Der Mailserver lehnt Benutzername oder Passwort ab. Bitte prüfen Sie beides — bei manchen Anbietern braucht es ein eigenes App-Passwort.',
-            unreachable: 'Der Mailserver ist nicht erreichbar. Bitte prüfen Sie Name und Port.',
+            unreachable: 'Der Mailserver ist nicht erreichbar. Bitte prüfen Sie Name und Port. Manche Server-Anbieter sperren die üblichen Mail-Ports (25, 465, 587) — viele Versanddienste nehmen dann auch Port 2525.',
             tls:         'Die verschlüsselte Verbindung klappt nicht. Bitte prüfen Sie Verschlüsselung und Port (STARTTLS meist 587, SSL/TLS meist 465).',
             rejected:    'Der Mailserver nimmt die Mail nicht an — meist darf die Absender-Adresse über dieses Postfach nicht senden.',
             closed:      'Der Mailserver hat die Verbindung beendet — meist lehnt er Benutzername oder Passwort ab. Bitte prüfen Sie beides.',

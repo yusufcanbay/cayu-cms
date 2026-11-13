@@ -172,6 +172,20 @@ ask CAYU_MAIL_FROM "Absender-Adresse der Mails" "website@$domain"
 [ "$CAYU_SMTP_USER" = "-" ] && CAYU_SMTP_USER=""
 [ "$CAYU_SMTP_PASSWORD" = "-" ] && CAYU_SMTP_PASSWORD=""
 [[ "$CAYU_SMTP_PORT" =~ ^[0-9]+$ ]] || fail "SMTP-Port muss eine Zahl sein."
+# Many hosting providers block the usual mail ports (25, 465, 587) on new servers — better to know now than at the first form
+if [ "$CAYU_SMTP_HOST" != "localhost" ] && command -v timeout > /dev/null; then
+    while ! timeout 8 bash -c "exec 3<> /dev/tcp/$CAYU_SMTP_HOST/$CAYU_SMTP_PORT" 2> /dev/null; do
+        say "Achtung: $CAYU_SMTP_HOST ist über Port $CAYU_SMTP_PORT von diesem Server aus nicht erreichbar."
+        say "Manche Server-Anbieter sperren die Mail-Ports 25, 465 und 587 — viele Versanddienste (z. B. Brevo) nehmen auch Port 2525."
+        other=""
+        ask other "Anderen Port versuchen (leer = $CAYU_SMTP_PORT lassen, später unter Einstellungen → E-Mail-Versand ändern)" ""
+        if [ -z "$other" ]; then
+            break
+        fi
+        [[ "$other" =~ ^[0-9]+$ ]] || fail "SMTP-Port muss eine Zahl sein."
+        CAYU_SMTP_PORT="$other"
+    done
+fi
 
 # 4) Admin access
 say ""

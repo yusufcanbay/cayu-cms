@@ -1115,6 +1115,7 @@ export default {
             fields:   { host: 'Mail server (SMTP)', security: 'Encryption', port: 'Port', username: 'User name',
                 password: 'Password', from: 'Sender address' },
             hints:    { host: 'Given by your e-mail provider, e.g. smtp.example.com.',
+                port: 'Usually 587 (STARTTLS) or 465 (SSL/TLS). If the hosting provider blocks these ports, many sending services also take 2525.',
                 username: 'Usually the e-mail address of the mailbox.',
                 password: 'The password of the mailbox — it is stored encrypted.',
                 passwordSaved: 'Saved (encrypted). Leave empty to keep it.',
@@ -1556,7 +1557,7 @@ export default {
         },
         mail: {
             authFailed:  'The mail server refuses the user name or password. Please check both — some providers need a separate app password.',
-            unreachable: 'The mail server cannot be reached. Please check its name and port.',
+            unreachable: 'The mail server cannot be reached. Please check its name and port. Some hosting providers block the usual mail ports (25, 465, 587) — many sending services then also take port 2525.',
             tls:         'The encrypted connection does not work. Please check encryption and port (STARTTLS usually 587, SSL/TLS usually 465).',
             rejected:    'The mail server does not take the mail — usually the sender address may not send over this mailbox.',
             closed:      'The mail server ended the connection — usually it refuses the user name or password. Please check both.',

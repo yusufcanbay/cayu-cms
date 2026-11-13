@@ -158,7 +158,7 @@ class MailSettings extends BaseElement {
                                 <option value="${security}" ?selected="${form.security === security}">${get(`settings.mail.security.${security}`)}</option>`)}
                         </select>
                     </div>
-                    ${field('port', 'number', { required: true, min: 1, max: 65535 })}
+                    ${field('port', 'number', { required: true, min: 1, max: 65535, hint: get('settings.mail.hints.port') })}
                     ${field('username', 'text', { maxlength: 254, autocomplete: 'username', hint: get('settings.mail.hints.username') })}
                     ${field('password', 'password', { maxlength: 500, autocomplete: 'new-password', value: password,
                         hint: get(saved.hasPassword ? 'settings.mail.hints.passwordSaved' : 'settings.mail.hints.password'),
