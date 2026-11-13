@@ -16,7 +16,8 @@ import de.cayu.cms.core.setting.control.CustomPalette;
  * variants computed from it by the admin ({@code {"calm": {"primary": "#…", …}, "vivid": {…}}}, checked by
  * CustomPalette). They stay stored when another colour is chosen, so the own colour is still there. With an
  * {@code accentColor} (a second colour for the accent tiles) the admin computes the palettes of a preset colour the same
- * way. {@code stickyHeader} = the header stays at the top while scrolling (on wide screens only).
+ * way. {@code stickyHeader} = the header stays at the top while scrolling (on wide screens only). {@code width} = how wide the pages may get on
+ * large screens (missing: as before).
  */
 public record DesignDto(
         @NotNull @Pattern(regexp = COLOR_KEY) String color,
@@ -34,14 +35,15 @@ public record DesignDto(
         @Pattern(regexp = TextRules.HEX_COLOR) String accentColor,
         Portraits portraits,
         boolean stickyHeader,
-        Footer footer
+        Footer footer,
+        Width width
 ) {
 
     /** Name of a colour palette (a file of that name): 2 to 20 small letters — "ocean" ✓, "Ocean" ✗, "../x" ✗. */
     public static final String COLOR_KEY = "^[a-z]{2,20}$";
 
     public static final DesignDto DEFAULT = new DesignDto("blue", Scheme.CALM, Corners.ROUNDED, Font.ROBOTO, Nav.TOP, null, true, "klar",
-            null, null, Background.TINTED, null, Portraits.THEME, false, Footer.SIMPLE);
+            null, null, Background.TINTED, null, Portraits.THEME, false, Footer.SIMPLE, Width.NORMAL);
 
     /** Palettes computed by the admin are in use: an own colour, or a second colour for the accent. */
     public boolean usesComputedPalettes() {

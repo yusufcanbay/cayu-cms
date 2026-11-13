@@ -178,7 +178,8 @@ public class SiteSettingsService {
                 given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME, customColor, palettes,
                 given.background() != null ? given.background() : DesignDto.DEFAULT.background(), accentColor,
                 given.portraits() != null ? given.portraits() : DesignDto.DEFAULT.portraits(), given.stickyHeader(),
-                given.footer() != null ? given.footer() : DesignDto.DEFAULT.footer());
+                given.footer() != null ? given.footer() : DesignDto.DEFAULT.footer(),
+                given.width() != null ? given.width() : DesignDto.DEFAULT.width());
         if (!custom && !paletteExists(dto.color())) {
             throw ApiErrors.badRequest("design.unknownColor");
         }
@@ -226,7 +227,8 @@ public class SiteSettingsService {
                 DesignChoice.read(value, SiteJson.BACKGROUND, fallback.background()), accentColor,
                 DesignChoice.read(value, SiteJson.PORTRAITS, fallback.portraits()),
                 value.path(SiteJson.STICKY_HEADER).asBoolean(fallback.stickyHeader()),
-                DesignChoice.read(value, SiteJson.FOOTER, fallback.footer()));
+                DesignChoice.read(value, SiteJson.FOOTER, fallback.footer()),
+                DesignChoice.read(value, SiteJson.WIDTH, fallback.width()));
     }
 
     private String choice(final JsonNode value, final String field, final String fallback) {

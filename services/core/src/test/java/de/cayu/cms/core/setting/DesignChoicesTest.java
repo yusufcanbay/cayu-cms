@@ -21,6 +21,7 @@ import de.cayu.cms.core.setting.boundary.Font;
 import de.cayu.cms.core.setting.boundary.Footer;
 import de.cayu.cms.core.setting.boundary.Nav;
 import de.cayu.cms.core.setting.boundary.Portraits;
+import de.cayu.cms.core.setting.boundary.Width;
 import de.cayu.cms.core.setting.boundary.Scheme;
 import de.cayu.cms.core.setting.control.SiteJson;
 
@@ -45,7 +46,8 @@ class DesignChoicesTest {
             SiteJson.NAV, Nav.class,
             SiteJson.BACKGROUND, Background.class,
             SiteJson.PORTRAITS, Portraits.class,
-            SiteJson.FOOTER, Footer.class);
+            SiteJson.FOOTER, Footer.class,
+            SiteJson.WIDTH, Width.class);
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -68,7 +70,8 @@ class DesignChoicesTest {
         final JsonNode choices = this.choices();
         final DesignDto design = DesignDto.DEFAULT;
         final Map<String, DesignChoice> defaults = Map.of(SiteJson.SCHEME, design.scheme(), SiteJson.CORNERS, design.corners(), SiteJson.FONT, design.font(),
-                SiteJson.NAV, design.nav(), SiteJson.BACKGROUND, design.background(), SiteJson.PORTRAITS, design.portraits(), SiteJson.FOOTER, design.footer());
+                SiteJson.NAV, design.nav(), SiteJson.BACKGROUND, design.background(), SiteJson.PORTRAITS, design.portraits(), SiteJson.FOOTER, design.footer(),
+                SiteJson.WIDTH, design.width());
         defaults.forEach((field, choice) -> assertThat(choice.key()).as("default of %s", field).isEqualTo(this.values(choices, field).getFirst()));
     }
 
@@ -78,6 +81,7 @@ class DesignChoicesTest {
         assertThat(choices.path(SiteJson.NAV).path(CLASS).asText()).isEqualTo(Nav.CLASS_PREFIX);
         assertThat(choices.path(SiteJson.BACKGROUND).path(CLASS).asText()).isEqualTo(Background.CLASS_PREFIX);
         assertThat(choices.path(SiteJson.PORTRAITS).path(CLASS).asText()).isEqualTo(Portraits.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.WIDTH).path(CLASS).asText()).isEqualTo(Width.CLASS_PREFIX);
         assertThat(choices.path(SiteJson.CORNERS).path(CLASS).asText()).isEqualTo(Corners.CLASS_PREFIX);
         assertThat(choices.path(SiteJson.FONT).path(CLASS).asText()).isEqualTo(Font.CLASS_PREFIX);
         // a class in the file that core does not set would be styled for nothing
@@ -107,13 +111,14 @@ class DesignChoicesTest {
         }
     }
 
-    /** Every theme (with the one it builds on) styles every menu and every shape of portraits but the default. */
+    /** Every theme (with the one it builds on) styles every menu, every shape of portraits and every width but the default. */
     @Test
     void everyThemeStylesEveryChoice() throws IOException {
         final JsonNode choices = this.choices();
         for (final JsonNode theme : this.objectMapper.readTree(THEMES.resolve("index.json").toFile())) {
             final String css = this.themeCss(theme.asText());
-            for (final Map.Entry<String, String> choice : Map.of(SiteJson.NAV, Nav.CLASS_PREFIX, SiteJson.PORTRAITS, Portraits.CLASS_PREFIX).entrySet()) {
+            final Map<String, String> styled = Map.of(SiteJson.NAV, Nav.CLASS_PREFIX, SiteJson.PORTRAITS, Portraits.CLASS_PREFIX, SiteJson.WIDTH, Width.CLASS_PREFIX);
+            for (final Map.Entry<String, String> choice : styled.entrySet()) {
                 final List<String> values = this.values(choices, choice.getKey());
                 for (final String value : values.subList(1, values.size())) {
                     assertThat(this.hasRule(css, choice.getValue() + value)).as("theme %s styles %s%s", theme.asText(), choice.getValue(), value).isTrue();

@@ -1216,6 +1216,13 @@ export default {
         navHint:     { top: 'Logo left, menu right', centered: 'Logo centred, menu below', side: 'Menu as a column (large screens)', hamburger: 'Menu behind a button, also on computers' },
         stickyHeader: 'Header stays at the top while scrolling',
         stickyHeaderHint: 'The menu is always at hand — on large screens only, so nothing is hidden on phones.',
+        width:       'Width of the website',
+        widthHint:   'Only on large screens: pages and text get wider, pictures and tiles bigger. On phones and laptops everything stays as it is — which is why the preview here hardly shows it. To see it: open the website in a large window.',
+        widths: {
+            normal: { name: 'Normal', description: 'As before — at most about 1150 pixels wide' },
+            wide:   { name: 'Wide', description: 'At most about 1450 pixels — for large screens' },
+            wider:  { name: 'Very wide', description: 'At most about 1900 pixels — for very large screens' },
+        },
         footer:      'Footer',
         footers: {
             simple:  { name: 'Simple', description: 'Only the links (legal notice, privacy …)' },

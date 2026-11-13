@@ -18,6 +18,18 @@
     --cayu-text-width: 48rem;   /* running text, forms, FAQ — easy to read */
 }
 
+/* wider, chosen under Design ("Breite der Website") — always "at most": small screens stay as they are. Running text grows less than the page:
+   longer lines are harder to read */
+.cayu-width-wide {
+    --cayu-page-width: 90rem;
+    --cayu-text-width: 54rem;
+}
+
+.cayu-width-wider {
+    --cayu-page-width: 120rem;
+    --cayu-text-width: 60rem;
+}
+
 .cayu-body {
     margin: 0;
     min-height: 100vh;

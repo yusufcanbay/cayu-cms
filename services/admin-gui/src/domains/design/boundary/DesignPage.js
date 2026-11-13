@@ -18,6 +18,7 @@ const BACKGROUNDS = DESIGN_CHOICES.background.values;
 const CORNERS = DESIGN_CHOICES.corners.values;
 const PORTRAITS = DESIGN_CHOICES.portraits.values;
 const FOOTERS = DESIGN_CHOICES.footer.values;
+const WIDTHS = DESIGN_CHOICES.width.values;
 const FONTS = DESIGN_CHOICES.font.values;
 /** Start of the colour picker when there is no own colour yet: the Material 3 default. */
 const CUSTOM_START = '#6750a4';
@@ -319,6 +320,17 @@ class DesignPage extends BaseElement {
                             <span class="pf-checkbox__label">${get('design.stickyHeader')}</span>
                         </label>
                         <span class="pf-hint" id="cayu-design-sticky-hint">${get('design.stickyHeaderHint')}</span>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group" aria-describedby="cayu-design-width-hint">
+                        <legend class="pf-section__title">${get('design.width')}</legend>
+                        <span class="pf-hint" id="cayu-design-width-hint">${get('design.widthHint')}</span>
+                        <div class="cayu-choices">
+                            ${this._radios('width', WIDTHS, design.width ?? WIDTHS[0], (width) => html`
+                                <span class="cayu-width-sketch cayu-width-sketch--${width}" aria-hidden="true"><span></span></span>
+                                <span class="cayu-choice__label">${get(`design.widths.${width}.name`)}</span>
+                                <span class="pf-hint pf-hint--small">${get(`design.widths.${width}.description`)}</span>`)}
+                        </div>
                     </fieldset>
 
                     <fieldset class="cayu-design__group">

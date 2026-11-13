@@ -63,6 +63,8 @@ const TEXTS = [
     ['design.footers.*.description', DESIGN.footer.values],
     ['design.portraitOptions.*.name', DESIGN.portraits.values],
     ['design.portraitOptions.*.description', DESIGN.portraits.values],
+    ['design.widths.*.name', DESIGN.width.values],
+    ['design.widths.*.description', DESIGN.width.values],
 ];
 
 function jsFiles(dir) {

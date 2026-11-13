@@ -26,6 +26,7 @@ public final class SiteJson {
     public static final String BACKGROUND = "background";
     public static final String PORTRAITS = "portraits";
     public static final String FOOTER = "footer";
+    public static final String WIDTH = "width";
     /** Setting "design": an own colour {@code #rrggbb}, the palettes made from it and their accent colour. */
     public static final String CUSTOM_COLOR = "customColor";
     public static final String CUSTOM_PALETTES = "customPalettes";

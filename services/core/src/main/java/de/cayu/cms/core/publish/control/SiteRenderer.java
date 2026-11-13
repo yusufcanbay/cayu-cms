@@ -80,6 +80,7 @@ import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.Footer;
 import de.cayu.cms.core.setting.boundary.Portraits;
+import de.cayu.cms.core.setting.boundary.Width;
 import de.cayu.cms.core.setting.boundary.Scheme;
 import de.cayu.cms.core.setting.control.CustomPalette;
 
@@ -287,7 +288,7 @@ public class SiteRenderer {
     }
 
     /**
-     * Classes of {@code <body>} from the design: menu, background, shape of portraits (only when chosen), sticky header —
+     * Classes of {@code <body>} from the design: menu, background, shape of portraits and width (each only when chosen), sticky header —
      * the themes and palettes style them (design-choices.json).
      */
     private static String bodyClasses(final DesignDto design) {
@@ -296,6 +297,10 @@ public class SiteRenderer {
         final Portraits portraits = Objects.requireNonNullElse(design.portraits(), Portraits.THEME);
         if (portraits != Portraits.THEME) {
             classes.add(portraits.bodyClass());
+        }
+        final Width width = Objects.requireNonNullElse(design.width(), Width.NORMAL);
+        if (width != Width.NORMAL) {
+            classes.add(width.bodyClass());
         }
         if (design.stickyHeader()) {
             classes.add(CoreClasses.STICKY_HEADER);

@@ -1321,6 +1321,28 @@ cayu-sidebar {
     border-top: 3px solid var(--md-sys-color-outline);
 }
 
+/* the width of the website (DesignPage): a screen, the page in it as wide as chosen */
+.cayu-width-sketch {
+    display: flex;
+    justify-content: center;
+    width: 72px;
+    height: 40px;
+    padding: var(--pf-space-1);
+    border: var(--pf-border);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-lowest);
+}
+
+.cayu-width-sketch span {
+    height: 100%;
+    border-inline: 2px solid var(--md-sys-color-outline);
+    background: var(--md-sys-color-primary-container);
+}
+
+.cayu-width-sketch--normal span { width: 50%; }
+.cayu-width-sketch--wide span { width: 70%; }
+.cayu-width-sketch--wider span { width: 92%; }
+
 .cayu-corner-sketch {
     width: 48px;
     height: 32px;

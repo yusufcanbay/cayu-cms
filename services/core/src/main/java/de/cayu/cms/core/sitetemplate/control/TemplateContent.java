@@ -219,7 +219,8 @@ public class TemplateContent {
                 null, true, given.path(SiteJson.THEME).asText(base.theme()), given.path(SiteJson.CUSTOM_COLOR).asText(null),
                 palettes.isObject() ? palettes : null, DesignChoice.read(given, SiteJson.BACKGROUND, base.background()),
                 given.path(SiteJson.ACCENT_COLOR).asText(null), DesignChoice.read(given, SiteJson.PORTRAITS, base.portraits()),
-                given.path(SiteJson.STICKY_HEADER).asBoolean(base.stickyHeader()), DesignChoice.read(given, SiteJson.FOOTER, base.footer()));
+                given.path(SiteJson.STICKY_HEADER).asBoolean(base.stickyHeader()), DesignChoice.read(given, SiteJson.FOOTER, base.footer()),
+                DesignChoice.read(given, SiteJson.WIDTH, base.width()));
     }
 
     /** The basics a template is shown with before it is applied ({@code "example"}), as placeholder name → value. */

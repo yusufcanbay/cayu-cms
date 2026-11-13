@@ -151,6 +151,20 @@ class DesignTest {
     }
 
     @Test
+    void widthIsAClassOfThePagesOnlyWhenWider() throws IOException {
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "width", "wider"))
+                .then().statusCode(200).body("width", is("wider"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-tinted cayu-width-wider\">");
+        assertThat(this.read("assets/theme.css")).contains(".cayu-width-wider {", "--cayu-page-width: 120rem;");
+        // without a choice: as before, no class
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
+                .then().statusCode(200).body("width", is("normal"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-tinted\">");
+        this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "width", "huge"))
+                .then().statusCode(400);
+    }
+
+    @Test
     void headerStaysAtTheTopAndFooterShowsColumnsWithWhatThePagesSay() throws IOException {
         // the main address and a page with opening hours: the footer shows them — nothing typed twice
         final TestAddresses address = TestAddresses.main(Map.of("name", "Praxis Muster", "street", "Fußzeilenweg 1", "postalCode", "12345",

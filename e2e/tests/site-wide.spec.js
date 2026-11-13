@@ -1269,6 +1269,47 @@ test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ pag
     }
 });
 
+test('widthOfTheWebsiteIsChosenAndOnlyLargeScreensSeeIt', async ({ page }) => {
+    // the pages and their running text get wider on large screens — in every style; small screens stay as they are
+    const before = await loadDesign();
+    const widths = async () => page.evaluate(() => ({
+        page: document.querySelector('main .cayu-container').getBoundingClientRect().width,
+        text: getComputedStyle(document.body).getPropertyValue('--cayu-text-width').trim(),
+    }));
+    try {
+        await saveDesign({ ...before, width: 'normal' });
+        await page.goto('/admin/design');
+        await colourGroup(page, 'Breite der Website').locator('label').filter({ has: page.getByText('Breit', { exact: true }) }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        expect((await loadDesign()).width).toBe('wide');
+        expect(await violations(page)).toEqual([]);
+
+        await page.setViewportSize({ width: 2200, height: 1200 });
+        for (const theme of THEMES) {
+            for (const [width, rem, text] of [['normal', 72, '48rem'], ['wide', 90, '54rem'], ['wider', 120, '60rem']]) {
+                await saveDesign({ ...before, theme, width });
+                await page.goto('/');
+                const found = await widths();
+                // the container has the page width as its outer size (padding inside)
+                expect(found.page, `${theme} ${width}`).toBe(rem * 16);
+                expect(found.text, `${theme} ${width}`).toBe(text);
+            }
+        }
+        // a laptop: the same, however wide the website may get
+        await page.setViewportSize({ width: 1024, height: 800 });
+        await saveDesign({ ...before, width: 'wider' });
+        await page.goto('/');
+        const wider = (await widths()).page;
+        await saveDesign({ ...before, width: 'normal' });
+        await page.goto('/');
+        expect(wider).toBe((await widths()).page);
+        await expect(page.locator('body')).not.toHaveClass(/cayu-width-/);
+    } finally {
+        await saveDesign(before);
+    }
+});
+
 test('darkAccentTilesKeepTheirCardsReadable', async ({ page }) => {
     // a bright own colour "true to brand" with a dark accent (petrol): accent tiles get light text — cards on them
     // must keep their own colours (once their links were white on white)

@@ -130,6 +130,8 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Suche auf der Website über statischen Index (je Sprache, ohne JavaScript Liste aller Seiten)
 - [x] Schalter „Suchmaschinen dürfen die Website finden“ (12.11.2026): aus → robots.txt `Disallow`, `noindex` in jeder Seite
 - [x] 2 weitere Themes: „Sanft“ (warm) und „Solide“ (sachlich), Auswahl unter Design — alle mit allen Paletten geprüft
+- [x] Breite der Website unter Design (13.11.2026): Normal / Breit / Sehr breit (Seite ≈ 1150 / 1450 / 1900 px, Fließtext mit) —
+      Stufen statt Prozent, damit Zeilen lesbar bleiben; E2E misst alle 8 Stile bei großem und kleinem Fenster
 - [x] Gebärdensprache (DGS) auf der Startseite — Pflicht für öffentliche Stellen (Gemeinden, Behörden; BITV 2.0 /
       Landesrecht, in Berlin BIKTG — Schulen/Kitas dort weitgehend ausgenommen, außer „wesentlichen Informationen“): z. B. Komponente „Video in Gebärdensprache“ mit Link im Kopf wie „Leichte Sprache“;
       Inhalt laut BITV: worum es auf der Website geht, wie man sich zurechtfindet, wo die Erklärung zur Barrierefreiheit steht

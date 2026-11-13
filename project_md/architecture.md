@@ -102,6 +102,10 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
 - Der Build kopiert Templates nach `templates/themes/<id>/`, CSS nach `site-assets/themes/<id>/` und
   `index.json`/`theme.json` nach `themes/` in core.
 - Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes Theme wird abgelehnt bzw. → `klar`).
+- **Breiten**: nur `klar` setzt `--cayu-page-width` (Seite, 72rem) und `--cayu-text-width` (Fließtext, Formulare, FAQ, 48rem);
+  alle Themes bauen darauf auf. Unter Design „Breite der Website“ (`design.width`): `normal`, `wide` (90rem / 54rem),
+  `wider` (120rem / 60rem) als Klasse `cayu-width-…` auf `<body>` — immer „höchstens“, kleine Bildschirme bleiben gleich;
+  der Fließtext wächst weniger als die Seite (lange Zeilen lesen sich schwer).
 - Kein JavaScript in Themes, außer kleinen, im Projekt geprüften Helfern (z. B. Galerie). Das Handy-Menü
   läuft ohne JS über `<details>`. Unterpunkte des Hauptmenüs: oben nur die Hauptpunkte; ist man in einem Bereich
   mit Unterseiten (Hauptpunkt oder eine seiner Unterseiten), stehen dessen Seiten als Reiter unter dem Kopf

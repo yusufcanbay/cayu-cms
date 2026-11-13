@@ -1216,6 +1216,13 @@ export default {
         navHint:     { top: 'Logo links, Menü rechts', centered: 'Logo mittig, Menü darunter', side: 'Menü als Spalte (große Bildschirme)', hamburger: 'Menü auch am Computer hinter einem Knopf' },
         stickyHeader: 'Kopf bleibt beim Scrollen oben',
         stickyHeaderHint: 'Das Menü ist immer erreichbar — nur auf großen Bildschirmen, damit auf dem Handy nichts verdeckt wird.',
+        width:       'Breite der Website',
+        widthHint:   'Wirkt nur auf großen Bildschirmen: Seiten und Text werden breiter, Bilder und Kacheln größer. Auf Handy und Laptop bleibt alles, wie es ist — deshalb sieht man es in der Vorschau hier kaum. Ansehen: die Website in einem großen Fenster öffnen.',
+        widths: {
+            normal: { name: 'Normal', description: 'Wie bisher — höchstens etwa 1150 Pixel breit' },
+            wide:   { name: 'Breit', description: 'Höchstens etwa 1450 Pixel — für große Bildschirme' },
+            wider:  { name: 'Sehr breit', description: 'Höchstens etwa 1900 Pixel — für sehr große Bildschirme' },
+        },
         footer:      'Fußzeile',
         footers: {
             simple:  { name: 'Einfach', description: 'Nur die Links (Impressum, Datenschutz …)' },
