@@ -680,7 +680,8 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).
   `install.sh` trägt eine nächtliche Sicherung (3:30, die letzten 14) in die crontab ein.
 - **Server absichern**: `scripts/secure-server.sh` (von `install.sh` angeboten, jederzeit wiederholbar, Debian/Ubuntu):
-  `unattended-upgrades` nur mit Sicherheits-Updates, Neustart bei Bedarf um 4:30 (nach der Sicherung; die Container kommen
+  `unattended-upgrades` mit seiner Voreinstellung (Sicherheits-Updates, unter Debian auch die Korrekturen der stabilen Version
+  13.x; Docker selbst und Debian 13 → 14 bleiben von Hand), Neustart bei Bedarf um 4:30 (nach der Sicherung; die Container kommen
   über `restart: unless-stopped` wieder). SSH: `/etc/ssh/sshd_config.d/10-cayu.conf` (`PasswordAuthentication no`,
   `PermitRootLogin prohibit-password`, `MaxAuthTries 3`; `10-` vor den Dateien des Anbieters wie `50-cloud-init.conf`, bei
   sshd gilt der erste Wert) — nur, wenn die laufende Sitzung mit Schlüssel kam: im SSH-Log steht

@@ -33,8 +33,8 @@ writeFile() {
 say "Server absichern"
 say ""
 
-# 1) Automatic security updates — only the security updates of the system (the default of unattended-upgrades); Docker itself and
-# big upgrades (Debian 13 → 14) stay by hand
+# 1) Automatic security updates — what unattended-upgrades takes by default: the security updates (Ubuntu), on Debian also the fixes of
+# the stable release (13.1, 13.2 …, just as careful); Docker itself and big upgrades (Debian 13 → 14) stay by hand
 if command -v apt-get > /dev/null; then
     if ! dpkg -s unattended-upgrades > /dev/null 2>&1; then
         say "Installiere automatische Sicherheits-Updates …"
