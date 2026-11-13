@@ -201,6 +201,101 @@ public interface SiteMessages {
     @Message
     String mailTestText(String site);
 
+    /** Mail of a warning (ServerWarnings): something new is wrong on the server. */
+    @Message
+    String warningSubject(String site);
+
+    /** Something is fine again, something else still wrong. */
+    @Message
+    String warningBetterSubject(String site);
+
+    /** Once a day, while something is still wrong. */
+    @Message
+    String warningReminderSubject(String site);
+
+    /** All fine again. */
+    @Message
+    String warningClearSubject(String site);
+
+    @Message
+    String warningIntro(String site);
+
+    @Message
+    String warningClearText(String site);
+
+    /** Headings of the lists in the mail. */
+    @Message
+    String warningNew();
+
+    @Message
+    String warningStill();
+
+    @Message
+    String warningSolved();
+
+    /** Where to see more (the settings of the admin) and where the address of these mails is set. */
+    @Message
+    String warningFooter(String admin);
+
+    /** The parts of the server, as the mail names them (HealthPart). */
+    @Message
+    String warningPartDatabase();
+
+    @Message
+    String warningPartWebsite();
+
+    @Message
+    String warningPartMedia();
+
+    @Message
+    String warningPartBuild();
+
+    @Message
+    String warningPartDisk();
+
+    @Message
+    String warningPartBackup();
+
+    @Message
+    String warningPartOutside();
+
+    @Message
+    String warningPartCertificate();
+
+    /** What is wrong and what to do (HealthProblem). */
+    @Message
+    String warningProblemUnreachable();
+
+    @Message
+    String warningProblemNotWritable();
+
+    @Message
+    String warningProblemUnreadable();
+
+    @Message
+    String warningProblemAlmostFull();
+
+    @Message
+    String warningProblemBuildFailed();
+
+    @Message
+    String warningProblemDiskLow();
+
+    @Message
+    String warningProblemNoBackup();
+
+    @Message
+    String warningProblemBackupOld();
+
+    @Message
+    String warningProblemNotReachable();
+
+    @Message
+    String warningProblemCertificateInvalid();
+
+    @Message
+    String warningProblemCertificateExpiring();
+
     @Message
     String search();
 

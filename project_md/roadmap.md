@@ -92,8 +92,11 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Log-Grenzen für Docker (`docker-compose.yml`, 3 × 10 MB). Bewusst weggelassen: Firewall (Docker öffnet seine Ports an
       `ufw` vorbei, offen sind ohnehin nur 22/80/443), `fail2ban` (ohne Passwörter läuft Raten ins Leere), root ganz verbieten
       (eigener Nutzer mit sudo = ein Schritt mehr für die Zielgruppe). Anlass: 9.600 Passwort-Versuche am ersten Tag der Demo
-- [ ] Warn-Mail über den eingestellten SMTP (Website nicht erreichbar, Sicherung fehlgeschlagen, Platte fast voll);
-      CaYu-Updates automatisch (erst mit fertigen Images, siehe `update-strategie.md`); bleibt von Hand: große OS-Upgrades,
+- [x] Warn-Mail über den eingestellten SMTP: Website von außen nicht erreichbar, HTTPS-Zertifikat läuft ab, Sicherung fehlt
+      oder älter als 26 h, Platte fast voll (unter 2 GB / 10 %), dazu die bisherigen Prüfungen; Mail bei Neuem, bei Behobenem und
+      täglich als Erinnerung; Empfänger unter E-Mail-Versand („Warnungen an“, leer = Hauptadresse). Nicht möglich: Server ganz
+      aus — das bräuchte eine Prüfung von außen
+- [ ] CaYu-Updates automatisch (erst mit fertigen Images, siehe `update-strategie.md`); bleibt von Hand: große OS-Upgrades,
       Docker selbst, auf Warnungen reagieren
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen

@@ -90,6 +90,11 @@ export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);
 /** Back to the mail server of the installation (the settings test changes it). */
 export const resetMailServer = () => call('DELETE', '/api/admin/settings/mail');
 
+/** Where the mails of a warning go: { to, defaultTo } — to = "" means the mail address of the main address. */
+export const loadWarnings = () => call('GET', '/api/admin/settings/warnings');
+
+export const saveWarnings = (warnings) => call('PUT', '/api/admin/settings/warnings', warnings);
+
 export const createForm = (form) => call('POST', '/api/admin/forms', form);
 
 export const deleteForm = (id) => call('DELETE', `/api/admin/forms/${id}`);

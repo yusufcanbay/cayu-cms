@@ -837,7 +837,8 @@ test('mailServerIsTestedBeforeSavingAndResetInTheSettings', async ({ page }) => 
         await section.getByRole('button', { name: 'Test-Mail senden' }).click();
         await expect(section.getByText('Testbetrieb: Die Test-Mail an praxis@example.org steht nur im Protokoll des Servers.')).toBeVisible();
 
-        await section.getByRole('button', { name: 'Speichern' }).click();
+        // exact: below, "Adresse für Warnungen speichern" has the word too
+        await section.getByRole('button', { name: 'Speichern', exact: true }).click();
         await expect(section.getByText('Der Mailserver ist gespeichert — Formulare nutzen ihn ab sofort.')).toBeVisible();
         // the password is never shown again
         await expect(section.getByLabel('Passwort', { exact: true })).toHaveValue('');

@@ -2366,8 +2366,9 @@ cayu-sidebar {
     min-width: 12rem;
 }
 
-/* the test mail: below the saved settings, set apart */
-.cayu-mail-settings__test {
+/* the test mail and the address for warnings: below the saved settings, each set apart */
+.cayu-mail-settings__test,
+.cayu-mail-settings__warnings {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-4);

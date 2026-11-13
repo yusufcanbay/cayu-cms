@@ -18,6 +18,7 @@ import de.cayu.cms.core.ai.control.AiSettingsService;
 import de.cayu.cms.core.common.AdminLanguages;
 import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.export.control.ImportService;
+import de.cayu.cms.core.health.control.WarningSettings;
 import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -40,6 +41,7 @@ class AuditEntityTest {
             SiteSettingsService.class.getSimpleName(), List.of(SiteSettingsService.SITE, SiteSettingsService.DESIGN, SiteSettingsService.HOME_PAGE),
             SiteLaunch.class.getSimpleName(), List.of(SiteLaunch.KEY),
             MailSettingsService.class.getSimpleName(), List.of(MailSettingsService.KEY),
+            WarningSettings.class.getSimpleName(), List.of(WarningSettings.KEY),
             AiSettingsService.class.getSimpleName(), List.of(AiSettingsService.KEY),
             CountryService.class.getSimpleName(), List.of(CountryService.KEY),
             AddressService.class.getSimpleName(), List.of(AddressService.KEY),

@@ -1,24 +1,24 @@
 import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { loadMail, resetMail, saveMail, testMail } from '../control/SettingsControl.js';
+import { loadMail, loadWarnings, resetMail, saveMail, saveWarnings, testMail } from '../control/SettingsControl.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { MAIL_SECURITY } from '../../../shared/contracts.js';
 
 /** The usual port of each kind of encryption — chosen along when the port was the other usual one. */
-/** The usual port of each kind of encryption. */
 const PORTS = { [MAIL_SECURITY.STARTTLS]: 587, [MAIL_SECURITY.TLS]: 465 };
 
 /**
  * <cayu-mail-settings>: the mail server the forms send their mails over — changed here without a restart. A test
  * mail goes out with what is typed (before saving), so a mistake shows before it counts. The password is never shown:
- * left empty, the saved one stays.
+ * left empty, the saved one stays. Below, on its own, where the mails of a warning go (Settings → State of the server checks, the server mails):
+ * saved apart from the mail server — that one may well be the installation's, which this form must not turn into a setting of its own.
  */
 class MailSettings extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, form: null, saved: null, password: '', to: '', busy: false, message: null, error: null };
+        this.state = { loading: true, form: null, saved: null, password: '', to: '', warnings: null, busy: false, message: null, error: null };
     }
 
     connectedCallback() {
@@ -28,8 +28,8 @@ class MailSettings extends BaseElement {
 
     async _load() {
         try {
-            const saved = await loadMail();
-            this._set({ loading: false, saved, form: { ...saved }, password: '' });
+            const [saved, warnings] = await Promise.all([loadMail(), loadWarnings()]);
+            this._set({ loading: false, saved, form: { ...saved }, password: '', warnings });
         } catch {
             this._set({ loading: false, error: get('errors.generic') });
         }
@@ -66,6 +66,41 @@ class MailSettings extends BaseElement {
         } catch (err) {
             this._set({ busy: false, error: errorText(err, 'settings.mail.invalid') });
         }
+    }
+
+    async _saveWarnings(event) {
+        event.preventDefault();
+        this._set({ busy: true, message: null, error: null });
+        try {
+            const warnings = await saveWarnings({ to: this.state.warnings.to.trim() });
+            const message = warnings.to
+                ? get('settings.mail.warningsSaved', { to: warnings.to })
+                : get('settings.mail.warningsSavedDefault');
+            this._set({ busy: false, warnings, message });
+        } catch (err) {
+            this._set({ busy: false, error: errorText(err, 'settings.mail.warningsInvalid') });
+        }
+    }
+
+    _warningsView() {
+        const { warnings, busy } = this.state;
+        const hint = warnings.defaultTo
+            ? get('settings.mail.warningsHint', { mail: warnings.defaultTo })
+            : get('settings.mail.warningsHintNone');
+        return html`
+            <form class="cayu-mail-settings__warnings" aria-labelledby="cayu-mail-warnings-title" @submit="${(event) => this._saveWarnings(event)}">
+                <h3 class="pf-label" id="cayu-mail-warnings-title">${get('settings.mail.warningsTitle')}</h3>
+                <div class="pf-field">
+                    <label class="pf-field__label" for="cayu-mail-warnings">${get('settings.mail.warningsTo')}</label>
+                    <span class="pf-hint" id="cayu-mail-warnings-hint">${hint}</span>
+                    <input class="pf-input" id="cayu-mail-warnings" type="email" autocomplete="email" maxlength="254"
+                        aria-describedby="cayu-mail-warnings-hint" placeholder="${warnings.defaultTo ?? nothing}"
+                        .value="${warnings.to}" @input="${(event) => { warnings.to = event.target.value; }}">
+                </div>
+                <div class="pf-section__actions">
+                    <button type="submit" class="pf-btn pf-btn--outlined" ?disabled="${busy}">${get('settings.mail.warningsSave')}</button>
+                </div>
+            </form>`;
     }
 
     async _reset() {
@@ -113,7 +148,8 @@ class MailSettings extends BaseElement {
                 ${saved.testMode ? html`<div class="pf-banner pf-banner--info">${get('settings.mail.testMode')}</div>` : ''}
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
-                <form class="cayu-mail-settings__form" @submit="${(event) => this._save(event)}">
+                <!-- two forms in this card: each with its own name (the mail server = the card's title) -->
+                <form class="cayu-mail-settings__form" aria-labelledby="cayu-settings-mail" @submit="${(event) => this._save(event)}">
                     ${field('host', 'text', { required: true, maxlength: 253, hint: get('settings.mail.hints.host') })}
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-mail-security">${get('settings.mail.fields.security')}</label>
@@ -146,6 +182,7 @@ class MailSettings extends BaseElement {
                             ${get(busy ? 'settings.mail.sending' : 'settings.mail.test')}</button>
                     </div>
                 </div>
+                ${this._warningsView()}
             </section>`;
     }
 }

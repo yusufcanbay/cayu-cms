@@ -233,6 +233,9 @@ case "${1:-up}" in
         file="backups/cayu-$(date +%Y%m%d-%H%M%S).tar.gz"
         tar -C "$tmp" -czf "$file" db.dump media.tar version
         chmod 600 "$file"
+        # core warns when this is older than a day (Settings → State of the server, mail). Not fatal: during the update to the version that
+        # has the folder, the backup is made while the one before still runs
+        "${COMPOSE[@]}" exec -T core touch /srv/state/backup-done 2> /dev/null || echo "(core hat noch keinen Ordner /srv/state — ab der nächsten Sicherung)" >&2
         if [ -n "$keep" ]; then
             ls -1t backups/cayu-*.tar.gz | tail -n +"$((keep + 1))" | xargs rm -f
         fi

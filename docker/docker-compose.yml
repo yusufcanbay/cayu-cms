@@ -73,6 +73,8 @@ services:
     volumes:
       - site:/srv/site
       - media:/srv/media
+      # What scripts tell core: scripts/docker.sh backup touches backup-done after each backup (the warnings check its age)
+      - state:/srv/state
     # Ready = the database answers, the folders of website and media can be written to and have room (HealthService). /q/* is
     # closed to the outside (Caddyfile) — the admin shows the same under Settings → State of the server
     healthcheck:
@@ -119,5 +121,6 @@ volumes:
   db:
   site:
   media:
+  state:
   caddy_data:
   caddy_config:

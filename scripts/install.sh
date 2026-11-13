@@ -221,6 +221,8 @@ scripts/docker.sh up
 backupNote="Automatische Sicherung: jede Nacht nach backups/ (die letzten 14)."
 mkdir -p backups
 chmod 700 backups
+# the first one right away: the website starts with a backup, and core knows that backups work (it warns when the last one is old)
+scripts/docker.sh backup 14 > /dev/null || backupNote="Die erste Sicherung hat nicht geklappt — bitte prüfen: scripts/docker.sh backup"
 if command -v crontab > /dev/null; then
     { crontab -l 2> /dev/null | grep -v 'scripts/docker.sh backup' || true
       echo "30 3 * * * cd '$PWD' && scripts/docker.sh backup 14 >> backups/backup.log 2>&1"

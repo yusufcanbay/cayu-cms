@@ -675,6 +675,18 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   dasselbe unter Einstellungen → „Zustand des Servers“ (`GET /api/admin/health`, nur Admins), in Worten und mit
   dem freien Platz. Caddy wartet bewusst nicht auf core: die statische Website bleibt online, auch wenn core
   gerade neu startet.
+- **Warnungen** (`ServerWatch`, `ServerWarnings`): Prüfungen, die nur warnen und nie über „bereit“ entscheiden (eine alte
+  Sicherung darf ein Update nicht zurückrollen): Speicherplatz (unter 2 GB oder 10 % frei, gemessen am Medien-Ordner = Platte
+  von Docker); nur auf einem Server (Adresse mit `https://`, lokal nicht) auch die Sicherung (`/srv/state/backup-done`, Volume
+  `state`, von `docker.sh backup` nach jeder gelungenen Sicherung angefasst; älter als 26 h oder fehlt → Warnung; `install.sh` macht
+  gleich die erste), die Website von außen (`WebsiteProbe`: `HEAD` auf die eigene Adresse über DNS, Caddy und Zertifikat — zählt
+  erst, wenn sie zweimal hintereinander nicht antwortet) und das HTTPS-Zertifikat (weniger als 14 Tage gültig: Caddy erneuert
+  30 Tage vorher, die Erneuerung hängt also). Die Karte zeigt alles mit; alle 15 Minuten vergleicht `ServerWarnings` mit der
+  letzten Mail: Mail bei Neuem, bei Behobenem und täglich, solange etwas offen ist — in der Sprache der Website
+  (`site_*.properties`, `warning*`). Was gemailt wurde, steht nur im Speicher (nach einem Neustart kommt ein offenes Problem
+  einmal mehr). Empfänger: Einstellungen → E-Mail-Versand → „Warnungen an“ (Einstellung `warnings`, `PUT
+  /api/admin/settings/warnings`, mit Bestätigung; nicht im Export), leer = Mail-Adresse der Hauptadresse. Grenze: Ist der
+  Server aus oder läuft core nicht, kann er selbst nichts melden — dafür bräuchte es eine Prüfung von außen.
 - **Sicherung**: `scripts/docker.sh backup [N]` → `backups/cayu-<Zeit>.tar.gz` mit `db.dump` (`pg_dump -Fc`, samt
   Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
   (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).

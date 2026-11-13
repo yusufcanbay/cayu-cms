@@ -33,7 +33,7 @@ class HealthTest {
     void theAdminSeesEveryPartInItsOrderWithTheFreeSpace() {
         given().when().get(ADMIN_HEALTH).then().statusCode(200)
                 .body("up", is(true))
-                .body("parts.name", contains("database", "website", "media", "build"))
+                .body("parts.name", contains("database", "website", "media", "build", "disk"))
                 // built at the start already
                 .body("parts.find { it.name == 'build' }.builtAt", notNullValue())
                 .body("parts.up", everyItem(is(true)))

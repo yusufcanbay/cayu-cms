@@ -14,6 +14,8 @@ export const loadMail          = ()       => get('/api/admin/settings/mail').the
 export const saveMail          = (mail)   => put('/api/admin/settings/mail', mail).then(response => response.data);
 export const resetMail         = ()       => remove('/api/admin/settings/mail').then(response => response.data);
 export const testMail          = (test)   => post('/api/admin/settings/mail/test', test).then(response => response.data);
+export const loadWarnings      = ()         => get('/api/admin/settings/warnings').then(response => response.data);
+export const saveWarnings      = (warnings) => put('/api/admin/settings/warnings', warnings).then(response => response.data);
 export const loadCountry          = ()        => get('/api/admin/settings/country').then(response => response.data);
 export const saveCountry          = (country) => put('/api/admin/settings/country', country).then(response => response.data);
 export const loadCountryChoices   = ()        => get('/api/admin/settings/country/choices').then(response => response.data);
