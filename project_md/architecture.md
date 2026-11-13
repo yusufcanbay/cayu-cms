@@ -679,6 +679,15 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
   (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).
   `install.sh` trägt eine nächtliche Sicherung (3:30, die letzten 14) in die crontab ein.
+- **Server absichern**: `scripts/secure-server.sh` (von `install.sh` angeboten, jederzeit wiederholbar, Debian/Ubuntu):
+  `unattended-upgrades` nur mit Sicherheits-Updates, Neustart bei Bedarf um 4:30 (nach der Sicherung; die Container kommen
+  über `restart: unless-stopped` wieder). SSH: `/etc/ssh/sshd_config.d/10-cayu.conf` (`PasswordAuthentication no`,
+  `PermitRootLogin prohibit-password`, `MaxAuthTries 3`; `10-` vor den Dateien des Anbieters wie `50-cloud-init.conf`, bei
+  sshd gilt der erste Wert) — nur, wenn die laufende Sitzung mit Schlüssel kam: im SSH-Log steht
+  `sshd-session[pid]: Accepted publickey …` mit der PID eines Vorfahren des Skripts (klappt auch durch sudo), in tmux/screen
+  über Adresse + Port aus `SSH_CONNECTION`. Danach `sshd -t`, Prüfung mit `sshd -T`, `reload` (laufende Sitzungen bleiben).
+  Keine Firewall: Docker veröffentlicht Ports an `ufw` vorbei. Container-Logs: höchstens 3 × 10 MB (`x-logging` in
+  `docker-compose.yml`).
 - **Wiederherstellen**: `scripts/docker.sh restore <Datei>` (fragt nach; `--yes` ohne Rückfrage) — stoppt core,
   ersetzt Datenbank (`dropdb`/`pg_restore`) und Medien, löscht `site/current`; beim Start erzeugt core die Website
   neu (`SiteStartup`). Funktioniert auch auf einem frisch installierten Server (Umzug).

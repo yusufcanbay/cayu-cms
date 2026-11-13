@@ -3,6 +3,13 @@
 # certificate from Let's Encrypt by itself.
 name: cayu
 
+# Logs of each container: at most 3 files of 10 MB — without a limit Docker keeps them for ever and over months they fill the disk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:18
@@ -20,6 +27,7 @@ services:
       start_period: 60s
     # Not published: only core talks to the database
     restart: unless-stopped
+    logging: *logging
 
   core:
     build:
@@ -76,6 +84,7 @@ services:
       start_interval: 2s
     # Not published: reachable only through Caddy
     restart: unless-stopped
+    logging: *logging
 
   caddy:
     image: caddy:2
@@ -98,6 +107,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     restart: unless-stopped
+    logging: *logging
 
 # IPv6 inside the network: otherwise Docker forwards IPv6 visitors through a proxy and Caddy only sees an internal
 # address — the admin restriction (CAYU_ADMIN_FROM) would then let everybody in over IPv6

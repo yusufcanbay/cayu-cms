@@ -83,7 +83,7 @@ in Sekunden statt Minuten, kleine Server (1 GB) scheitern nicht am Bau, alle hab
 - **Neue Funktionen und Hauptversionen**: nur nach Bestätigung durch eine Admin-Person
 - In der Verwaltung: Hinweis „Neue Version verfügbar“ mit dem Änderungsprotokoll. Die Prüfung macht der Server, nicht
   der Browser der Besucher; abschaltbar, ohne Zähler und ohne Kennung der Installation (Datenschutz)
-- Das Betriebssystem des Servers bekommt automatische Sicherheitsupdates (`install.sh`, steht schon auf der Roadmap)
+- Das Betriebssystem des Servers bekommt automatische Sicherheitsupdates (`scripts/secure-server.sh`, von `install.sh` angeboten)
 
 ### 5. Tests und Zusagen
 

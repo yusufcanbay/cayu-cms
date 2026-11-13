@@ -36,6 +36,7 @@ scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__i
 # Server (Linux mit Docker, Domain zeigt auf den Server): fragt Domain, SMTP, Admin-Zugriff → HTTPS automatisch
 scripts/install.sh
 scripts/install-test.sh start|shell|stop   # frischer „Server“ (Docker in Docker) zum Ausprobieren von install.sh, Domain cayu.localhost
+scripts/secure-server.sh              # Server absichern (install.sh bietet es an): Sicherheits-Updates automatisch, SSH nur mit Schlüssel
 scripts/docker.sh update              # neue Version sicher: Verwaltung gesperrt, Sicherung, bauen, bereit? sonst automatisch zurück (--no-pull: der Stand hier)
 scripts/update-test.sh                # gutes und kaputtes Update gegen das laufende Docker ausprobieren (Rückweg, Sperre, Inhalte)
 scripts/docker.sh backup [14]         # Datenbank + Medien nach backups/ (die neuesten 14 behalten)

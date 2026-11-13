@@ -6,7 +6,8 @@
 # Without questions (e.g. for automation): set the answers as environment variables beforehand —
 #   CAYU_DOMAIN, CAYU_SMTP_HOST, CAYU_SMTP_PORT, CAYU_SMTP_USER, CAYU_SMTP_PASSWORD, CAYU_MAIL_FROM,
 #   CAYU_ADMIN_OUTSIDE (j/n), CAYU_COUNTRY (e.g. DE, AT, US), CAYU_TIME_ZONE (e.g. Europe/Berlin), CAYU_INSTALL_DOCKER (j/n, if Docker
-#   is missing). CAYU_SMTP_HOST=- skips the mail server.
+#   is missing), CAYU_SECURE_SERVER (j/n: automatic security updates, SSH only with a key — scripts/secure-server.sh).
+#   CAYU_SMTP_HOST=- skips the mail server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -227,6 +228,20 @@ if command -v crontab > /dev/null; then
 else
     backupNote="Keine automatische Sicherung (crontab fehlt) — von Hand: scripts/docker.sh backup"
 fi
+
+# 8) Secure the server: automatic security updates, SSH only with a key (only if this session came in with one)
+say ""
+say "Der Server lässt sich absichern: Sicherheits-Updates automatisch, SSH nur noch mit Schlüssel"
+say "(nur wenn Sie gerade mit einem Schlüssel angemeldet sind — sonst ändert sich an SSH nichts)."
+ask CAYU_SECURE_SERVER "Server absichern? (j/n)" "j"
+case "$CAYU_SECURE_SERVER" in
+    j|J|ja|Ja|y|Y|yes)
+        say ""
+        # the website already runs — a failed step does not undo the installation
+        scripts/secure-server.sh || say "Absichern hat nicht ganz geklappt (Meldung oben) — später noch einmal: scripts/secure-server.sh"
+        ;;
+    *) say "Später: scripts/secure-server.sh" ;;
+esac
 
 say ""
 code=""

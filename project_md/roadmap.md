@@ -86,11 +86,15 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
   dessen Zeitzone vor (die des Servers, wenn sie dazugehört, sonst die erste aus `country-time-zones.json`); alles über
   Flyway-Platzhalter in die Land-Einstellung einer neuen Website (`CAYU_COUNTRY`, `CAYU_PHONE_CODE`, `CAYU_TRUNK_PREFIX` — „-“ = keine —,
   `CAYU_ADDRESS_ORDER`, `CAYU_TIME_ZONE`)
-- [ ] Server absichern in `install.sh` (zusammen mit dem echten Server testen): automatische Sicherheits-Updates
-      (`unattended-upgrades`), Firewall nur 22/80/443 (`ufw`), SSH nur mit Schlüssel + kein Root-Login — **erst nach
-      Prüfung, dass ein Schlüssel funktioniert** (sonst Aussperren) —, `fail2ban`, Log-Grenzen für Docker, CaYu-Updates
-      automatisch (z. B. wöchentlich `docker.sh update`), Warn-Mail über den eingestellten SMTP (Website nicht
-      erreichbar, Sicherung fehlgeschlagen, Platte fast voll); bleibt von Hand: große OS-Upgrades, auf Warnungen reagieren
+- [x] Server absichern (`scripts/secure-server.sh`, `install.sh` bietet es an): Sicherheits-Updates automatisch
+      (`unattended-upgrades`, Neustart bei Bedarf um 4:30 nach der Sicherung), SSH nur mit Schlüssel, root nur mit Schlüssel —
+      **nur wenn die laufende Sitzung selbst mit Schlüssel kam** (sonst Anleitung `ssh-copy-id`, nichts geändert);
+      Log-Grenzen für Docker (`docker-compose.yml`, 3 × 10 MB). Bewusst weggelassen: Firewall (Docker öffnet seine Ports an
+      `ufw` vorbei, offen sind ohnehin nur 22/80/443), `fail2ban` (ohne Passwörter läuft Raten ins Leere), root ganz verbieten
+      (eigener Nutzer mit sudo = ein Schritt mehr für die Zielgruppe). Anlass: 9.600 Passwort-Versuche am ersten Tag der Demo
+- [ ] Warn-Mail über den eingestellten SMTP (Website nicht erreichbar, Sicherung fehlgeschlagen, Platte fast voll);
+      CaYu-Updates automatisch (erst mit fertigen Images, siehe `update-strategie.md`); bleibt von Hand: große OS-Upgrades,
+      Docker selbst, auf Warnungen reagieren
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
 - [x] Editor-Hilfen: Hinweis bei fehlendem Alt-Text und Überschriften-Sprüngen (Kontrast: nur geprüfte Paletten, alle per E2E getestet)
