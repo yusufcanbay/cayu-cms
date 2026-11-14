@@ -2,10 +2,10 @@
 # Secures the server CaYu CMS runs on (Debian, Ubuntu):
 #   - automatic security updates of the system; if one needs a restart, the server restarts at 4:30 (after the backup at 3:30)
 #   - SSH only with a key, root only with a key — but only if this very session came in with a key, so nobody locks themselves out
+#   - fail2ban: an address that keeps failing at SSH is shut out for a while (bots try thousands of names a day)
 # Can run again at any time (it writes its own files and leaves the rest alone). Called by scripts/install.sh; on a server set up before:
 #   scripts/secure-server.sh
-# Left out on purpose: a firewall (Docker opens its ports past ufw, and nothing but 22, 80 and 443 listens) and fail2ban (without
-# passwords guessing leads nowhere).
+# Left out on purpose: a firewall (Docker opens its ports past ufw, and nothing but 22, 80 and 443 listens).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,6 +15,7 @@ fail() { printf 'Fehler: %s\n' "$*" >&2; exit 1; }
 UPDATES_ON=/etc/apt/apt.conf.d/20auto-upgrades
 UPDATES_CAYU=/etc/apt/apt.conf.d/52cayu-unattended-upgrades
 SSH_CAYU=/etc/ssh/sshd_config.d/10-cayu.conf
+BAN_CAYU=/etc/fail2ban/jail.d/cayu.local
 RESTART_TIME="04:30"
 
 # root does it itself, anyone else through sudo
@@ -133,4 +134,42 @@ EOF
         say "  Wichtig: Bitte melden Sie sich jetzt in einem zweiten Fenster neu an, bevor Sie dieses schließen."
         say "  Klappt das nicht: hier  ${sudo:+sudo }rm $SSH_CAYU && ${sudo:+sudo }systemctl reload ssh"
     fi
+fi
+say ""
+
+# 3) fail2ban — without passwords guessing leads nowhere anyway; this keeps the bots out of the log and off the CPU. Reads the journal
+# (Debian 13 has no auth.log); the own networks are never shut out, and a key login does not fail, so nobody locks themselves out.
+if command -v apt-get > /dev/null; then
+    if ! dpkg -s fail2ban > /dev/null 2>&1; then
+        say "Installiere fail2ban …"
+        $sudo apt-get update -qq
+        $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fail2ban python3-systemd nftables > /dev/null
+    fi
+    writeFile "$BAN_CAYU" << 'EOF'
+# Written by CaYu CMS (scripts/secure-server.sh): 5 failed SSH logins within 10 minutes → shut out for 1 hour, each time again longer
+# (up to a week). Undo: delete this file, then systemctl restart fail2ban
+[DEFAULT]
+ignoreip = 127.0.0.0/8 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+banaction = nftables-multiport
+banaction_allports = nftables-allports
+
+[sshd]
+enabled = true
+backend = systemd
+# all of the SSH service: since OpenSSH 9.8 (Debian 13) the failures come from sshd-session, which the default match (_COMM=sshd) misses
+journalmatch = _SYSTEMD_UNIT=ssh.service
+maxretry = 5
+findtime = 10m
+bantime = 1h
+bantime.increment = true
+bantime.maxtime = 1w
+EOF
+    if $sudo systemctl enable fail2ban > /dev/null 2>&1 && $sudo systemctl restart fail2ban && sleep 2 && $sudo fail2ban-client status sshd > /dev/null 2>&1; then
+        say "✓ fail2ban: wer 5-mal in 10 Minuten bei SSH scheitert, ist 1 Stunde gesperrt (bei Wiederholung länger)."
+        say "  Gesperrte ansehen: ${sudo:+sudo }fail2ban-client status sshd"
+    else
+        say "– fail2ban ließ sich nicht starten — Meldung: ${sudo:+sudo }journalctl -u fail2ban -n 30"
+    fi
+else
+    say "– fail2ban richtet dieses Skript nur unter Debian und Ubuntu ein."
 fi

@@ -89,8 +89,11 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Server absichern (`scripts/secure-server.sh`, `install.sh` bietet es an): Sicherheits-Updates automatisch
       (`unattended-upgrades`, Neustart bei Bedarf um 4:30 nach der Sicherung), SSH nur mit Schlüssel, root nur mit Schlüssel —
       **nur wenn die laufende Sitzung selbst mit Schlüssel kam** (sonst Anleitung `ssh-copy-id`, nichts geändert);
-      Log-Grenzen für Docker (`docker-compose.yml`, 3 × 10 MB). Bewusst weggelassen: Firewall (Docker öffnet seine Ports an
-      `ufw` vorbei, offen sind ohnehin nur 22/80/443), `fail2ban` (ohne Passwörter läuft Raten ins Leere), root ganz verbieten
+      Log-Grenzen für Docker (`docker-compose.yml`, 3 × 10 MB); `fail2ban` (14.11.: 5 Fehlversuche in 10 Min. → 1 Std. gesperrt,
+      bei Wiederholung länger bis 1 Woche, private Netze nie; liest das Journal von `ssh.service`, weil Debian 13 über
+      `sshd-session` loggt). Anlass für fail2ban: ~21.000 Fehlversuche in 48 Std. auf der Demo, ohne Passwörter ungefährlich,
+      aber Rauschen im Log. Bewusst weggelassen: Firewall (Docker öffnet seine Ports an
+      `ufw` vorbei, offen sind ohnehin nur 22/80/443), root ganz verbieten
       (eigener Nutzer mit sudo = ein Schritt mehr für die Zielgruppe). Anlass: 9.600 Passwort-Versuche am ersten Tag der Demo
 - [x] Warn-Mail über den eingestellten SMTP: Website von außen nicht erreichbar, HTTPS-Zertifikat läuft ab, Sicherung fehlt
       oder älter als 26 h, Platte fast voll (unter 2 GB / 10 %), dazu die bisherigen Prüfungen; Mail bei Neuem, bei Behobenem und
