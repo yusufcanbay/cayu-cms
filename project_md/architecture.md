@@ -654,9 +654,14 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   Admin-API.
 - **Server-Installation**: `git clone … && scripts/install.sh` — fragt Domain, Mailserver (SMTP) und ob die
   Verwaltung aus dem Internet erreichbar sein soll, prüft Ports 80/443 und den DNS-Eintrag, erzeugt
-  DB-Passwort und Session-Schlüssel und schreibt alles nach `docker/.env` (nur für den Besitzer lesbar, kein
+  den Session-Schlüssel und schreibt alles nach `docker/.env` (nur für den Besitzer lesbar, kein
   Admin-Token). Caddy holt das Zertifikat selbst (Let's Encrypt) und verlängert es. Ohne Rückfragen: Antworten
   als Umgebungsvariablen (`CAYU_DOMAIN`, `CAYU_SMTP_*`, `CAYU_MAIL_FROM`, `CAYU_ADMIN_OUTSIDE`).
+- **DB-Passwort**: zufällig (40 Zeichen), von `scripts/docker.sh` beim ersten Start erzeugt, als Datei in `docker/secrets/`
+  (Ordner nur für den Besitzer) — `db_password` für PostgreSQL (`POSTGRES_PASSWORD_FILE`), `db.properties` für core
+  (`QUARKUS_CONFIG_LOCATIONS`). Nicht als Umgebungsvariable, die zeigt `docker inspect`. Ältere Installationen mit
+  `CAYU_DB_PASSWORD` in `docker/.env`: beim nächsten Aufruf zieht es in die Dateien um, die Datenbank behält es.
+  Wechseln: `scripts/docker.sh db-password` (erst in der Datenbank, dann in den Dateien, core neu; nicht bereit → zurück).
 - Updates: `scripts/docker.sh update` — sicher mit Sperre, Sicherung, Gesundheitsprüfung und automatischem Rückweg
   (Ablauf in `update-strategie.md`), ausprobiert mit `scripts/update-test.sh`. Fertige Images aus einer Registry erst mit
   öffentlichem Repo.
@@ -693,7 +698,7 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   Server aus oder läuft core nicht, kann er selbst nichts melden — dafür bräuchte es eine Prüfung von außen.
 - **Sicherung**: `scripts/docker.sh backup [N]` → `backups/cayu-<Zeit>.tar.gz` mit `db.dump` (`pg_dump -Fc`, samt
   Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
-  (wird aus der DB erzeugt), `docker/.env` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).
+  (wird aus der DB erzeugt), `docker/.env` und `docker/secrets/` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).
   `install.sh` trägt eine nächtliche Sicherung (3:30, die letzten 14) in die crontab ein.
 - **Server absichern**: `scripts/secure-server.sh` (von `install.sh` angeboten, jederzeit wiederholbar, Debian/Ubuntu):
   `unattended-upgrades` mit seiner Voreinstellung (Sicherheits-Updates, unter Debian auch die Korrekturen der stabilen Version

@@ -8,6 +8,7 @@
 #   scripts/docker.sh logs    follow core's log
 #   scripts/docker.sh setup-code   show the one-time code for creating the first admin
 #   scripts/docker.sh recovery "Name"   emergency link for an admin (lost passkey) — only on the server
+#   scripts/docker.sh db-password   a new random database password (back to the old one if core does not get ready with it)
 #   scripts/docker.sh backup [N]   back up database + media to backups/ (keep only the newest N, if given)
 #   scripts/docker.sh restore FILE  replace everything with a backup (asks first)
 #   scripts/docker.sh down    stop (data stays)
@@ -26,6 +27,43 @@ if [ ! -f docker/.env ]; then
         echo "CAYU_MAIL_MOCK=true"
     } > docker/.env
     chmod 600 docker/.env
+fi
+
+# The database password as two files in docker/secrets/ (not in git): db_password for PostgreSQL, db.properties for core. Not in
+# docker/.env: variables of a container show in docker inspect. The folder is only open to its owner; the files inside are readable
+# for all, because the containers read them as their own users (postgres 999, core 1001).
+write_db_secret() {
+    mkdir -p docker/secrets
+    chmod 700 docker/secrets
+    printf '%s' "$1" > docker/secrets/db_password.new
+    printf 'quarkus.datasource.password=%s\n' "$1" > docker/secrets/db.properties.new
+    chmod 644 docker/secrets/db_password.new docker/secrets/db.properties.new
+    mv docker/secrets/db_password.new docker/secrets/db_password
+    mv docker/secrets/db.properties.new docker/secrets/db.properties
+}
+
+# random secret of $1 hex digits (safe in SQL and in a properties file) — not tr < /dev/urandom | head: tr then dies of SIGPIPE and
+# pipefail ends the script without a word
+random_secret() {
+    openssl rand -hex "$(($1 / 2))"
+}
+
+if [ ! -f docker/secrets/db_password ]; then
+    # Installations before the files had it in docker/.env (install.sh) — it moves over, the database keeps it. Without one: a database that
+    # exists already got Compose's default "cayu" at its first start (locally); a new one gets a random password.
+    password=$(sed -n 's/^CAYU_DB_PASSWORD=//p' docker/.env | tr -d "'")
+    if [ -z "$password" ]; then
+        if docker volume inspect cayu_db > /dev/null 2>&1; then
+            password=cayu
+        else
+            password=$(random_secret 40)
+        fi
+    fi
+    write_db_secret "$password"
+    grep -v '^CAYU_DB_PASSWORD=' docker/.env > docker/.env.new || true
+    chmod 600 docker/.env.new
+    mv docker/.env.new docker/.env
+    echo "Datenbank-Passwort liegt jetzt in docker/secrets/."
 fi
 
 # Waits until core is ready (Docker's health check: database, folders, website built) — 0 when it is; else 1, with what the log or the
@@ -219,8 +257,29 @@ case "${1:-up}" in
     setup-code)
         "${COMPOSE[@]}" logs --no-log-prefix core 2>&1 | grep -A1 "Einrichtungs-Code" | tail -1 | grep -oE '[A-Z0-9]{16}' || echo "kein Code — es gibt schon eine Admin-Person" >&2
         ;;
+    db-password)
+        # A new password: first in the database, then in the files, then core anew with it (a file mounted into a container keeps its old
+        # content when replaced — so recreate). Not ready → the old one back in both places. PostgreSQL reads its file only at the first
+        # start, so it needs no new start. Hex digits only, so the quotes in the SQL hold.
+        old=$(cat docker/secrets/db_password)
+        new=$(random_secret 40)
+        "${COMPOSE[@]}" up -d --wait db
+        "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q -c "ALTER USER cayu PASSWORD '$new'"
+        write_db_secret "$new"
+        "${COMPOSE[@]}" up -d --no-build --force-recreate --no-deps core
+        if wait_core_ready; then
+            echo "Neues Datenbank-Passwort gilt, core läuft damit."
+            exit 0
+        fi
+        echo "core wird mit dem neuen Passwort nicht bereit — zurück zum alten …" >&2
+        "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q -c "ALTER USER cayu PASSWORD '$old'"
+        write_db_secret "$old"
+        "${COMPOSE[@]}" up -d --no-build --force-recreate --no-deps core
+        wait_core_ready || true
+        exit 1
+        ;;
     backup)
-        # Database (pg_dump, incl. accounts and passkeys) and media — not docker/.env: it holds the secrets, a new
+        # Database (pg_dump, incl. accounts and passkeys) and media — not docker/.env and docker/secrets/: they hold the secrets, a new
         # server gets its own from install.sh. The website itself is generated again from the database.
         keep="${2:-}"
         mkdir -p backups
@@ -263,7 +322,7 @@ case "${1:-up}" in
         "${COMPOSE[@]}" down -v
         ;;
     *)
-        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|backup|restore|down|reset|fresh]" >&2
+        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|db-password|backup|restore|down|reset|fresh]" >&2
         exit 1
         ;;
 esac

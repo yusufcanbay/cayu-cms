@@ -199,7 +199,7 @@ case "$CAYU_ADMIN_OUTSIDE" in
     *) fail "Bitte j oder n." ;;
 esac
 
-# 5) docker/.env with fresh secrets — only readable by its owner
+# 5) docker/.env with fresh secrets — only readable by its owner (the database password: scripts/docker.sh, docker/secrets/)
 umask 077
 trap 'rm -f docker/.env.new' EXIT
 {
@@ -215,7 +215,6 @@ trap 'rm -f docker/.env.new' EXIT
     envLine CAYU_ADDRESS_ORDER "$CAYU_ADDRESS_ORDER"
     envLine CAYU_HTTP_PORT "80"
     envLine CAYU_HTTPS_PORT "443"
-    envLine CAYU_DB_PASSWORD "$(secret 40)"
     envLine CAYU_SESSION_KEY "$(secret 64)"
     envLine CAYU_SMTP_HOST "$CAYU_SMTP_HOST"
     envLine CAYU_SMTP_PORT "$CAYU_SMTP_PORT"

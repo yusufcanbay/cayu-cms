@@ -16,7 +16,10 @@ services:
     environment:
       POSTGRES_DB: cayu
       POSTGRES_USER: cayu
-      POSTGRES_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
+      # read only at the first start, when the database is created — scripts/docker.sh db-password changes it later
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
     volumes:
       - db:/var/lib/postgresql
     healthcheck:
@@ -42,7 +45,8 @@ services:
       CAYU_LOG_LEVEL: ${CAYU_LOG_LEVEL:-INFO}
       CAYU_DB_JDBC_URL: jdbc:postgresql://db:5432/cayu
       CAYU_DB_USER: cayu
-      CAYU_DB_PASSWORD: ${CAYU_DB_PASSWORD:-cayu}
+      # the password as a file, not as a variable here: variables show in docker inspect
+      QUARKUS_CONFIG_LOCATIONS: /run/secrets/db.properties
       CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
       # The country and time zone of a new website (go into its country at the first start, then Settings → Country) — install.sh
       # takes them from countries.json, e.g. AT, +43, 0, POSTAL_CODE_FIRST, Europe/Vienna
@@ -70,6 +74,8 @@ services:
       CAYU_MAIL_MOCK: ${CAYU_MAIL_MOCK:-false}
       # Webhooks of forms may go to this server's own network (e.g. a booking system next to CaYu) — off by default
       CAYU_WEBHOOK_ALLOW_PRIVATE: ${CAYU_WEBHOOK_ALLOW_PRIVATE:-false}
+    secrets:
+      - db.properties
     volumes:
       - site:/srv/site
       - media:/srv/media
@@ -116,6 +122,13 @@ services:
 networks:
   default:
     enable_ipv6: true
+
+# The database password, written by scripts/docker.sh (docker/secrets/ is not in git and only readable by its owner)
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  db.properties:
+    file: ./secrets/db.properties
 
 volumes:
   db:

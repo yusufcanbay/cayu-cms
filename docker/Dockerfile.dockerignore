@@ -9,4 +9,5 @@
 e2e/
 project_md/
 docker/.env
+docker/secrets/
 services/core/src/main/resources/META-INF/resources/

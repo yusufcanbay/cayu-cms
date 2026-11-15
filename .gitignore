@@ -25,3 +25,6 @@ e2e/test-results/
 
 # backups of database and media (scripts/docker.sh backup)
 backups/
+
+# database password (scripts/docker.sh)
+docker/secrets/
