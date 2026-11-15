@@ -35,9 +35,28 @@ PostgreSQL braucht dafür keinen Neustart.
 
 Hinweis: Eine Änderung nur an der Datei wirkt nicht auf eine Datenbank, die es schon gibt. Immer `db-password` benutzen.
 
+## Passwort ansehen, in die Datenbank schauen
+
+Auf dem Server in `/opt/cayu`:
+
+```bash
+cat docker/secrets/db_password; echo     # das Passwort (die Datei hat kein Zeilenende, darum "; echo")
+cat docker/secrets/db.properties         # dasselbe, so wie core es liest
+```
+
+`echo docker/secrets/db_password` zeigt nur den Dateinamen, nicht den Inhalt.
+
+In die Datenbank geht es auch ohne Passwort (im Container ist der lokale Zugang ohne Passwort erlaubt):
+
+```bash
+docker compose -f docker/docker-compose.yml exec db psql -U cayu cayu
+```
+
+Das Passwort nirgends hineinkopieren (Chat, Mail, Notizen). Ist es doch passiert: `scripts/docker.sh db-password` setzt ein neues.
+
 ## ⚠ Noch offen / nicht vergessen
 
-- [ ] **Demo-Server einmal von Hand**: `scripts/docker.sh update` läuft dort noch mit dem alten Skript, das die
+- [x] **Demo-Server einmal von Hand** (erledigt 15.11.: auf 8741c24, danach `db-password`): `scripts/docker.sh update` läuft dort noch mit dem alten Skript, das die
       Umstellung nicht kennt. Das Update würde scheitern und automatisch zurückgehen. Darum: neuen Stand holen (git bundle)
       und dann `scripts/docker.sh up`. Danach prüfen, ob `docker/secrets/` da ist und ob `CAYU_DB_PASSWORD` aus `.env` weg ist.
 - [ ] **Rückweg von `db-password` testen**: Der Fall, dass core mit dem neuen Passwort nicht bereit wird, ist noch nicht ausprobiert.
