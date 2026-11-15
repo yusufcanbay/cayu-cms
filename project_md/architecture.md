@@ -700,6 +700,8 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   Zugängen und Passkeys), `media.tar` und der Version; mit `N` bleiben nur die neuesten N. `site/` fehlt bewusst
   (wird aus der DB erzeugt), `docker/.env` und `docker/secrets/` auch (Geheimnisse — ein neuer Server bekommt eigene von `install.sh`).
   `install.sh` trägt eine nächtliche Sicherung (3:30, die letzten 14) in die crontab ein.
+  Außerhalb des Servers: `scripts/fetch-backups.sh root@server` auf dem eigenen Rechner holt die Sicherungen, die dort noch
+  fehlen, nach `~/CaYu-Sicherungen/<server>/` (Ordner 700, Dateien 600, löscht nichts) und prüft, ob sich die neueste lesen lässt.
 - **Server absichern**: `scripts/secure-server.sh` (von `install.sh` angeboten, jederzeit wiederholbar, Debian/Ubuntu):
   `unattended-upgrades` mit seiner Voreinstellung (Sicherheits-Updates, unter Debian auch die Korrekturen der stabilen Version
   13.x; Docker selbst und Debian 13 → 14 bleiben von Hand), Neustart bei Bedarf um 4:30 (nach der Sicherung; die Container kommen

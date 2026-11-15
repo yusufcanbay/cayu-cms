@@ -41,6 +41,7 @@ scripts/docker.sh update              # neue Version sicher: Verwaltung gesperrt
 scripts/update-test.sh                # gutes und kaputtes Update gegen das laufende Docker ausprobieren (Rückweg, Sperre, Inhalte)
 scripts/docker.sh backup [14]         # Datenbank + Medien nach backups/ (die neuesten 14 behalten)
 scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung ersetzen
+scripts/fetch-backups.sh root@server  # auf dem eigenen Rechner: Sicherungen des Servers nach ~/CaYu-Sicherungen/ holen (nur neue)
 scripts/docker.sh db-password         # neues zufälliges Datenbank-Passwort (docker/secrets/), nicht bereit → zurück zum alten
 scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen
 scripts/docker.sh logs                # Log von core mitlesen
