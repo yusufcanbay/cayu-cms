@@ -175,6 +175,17 @@ case "${1:-up}" in
         # the image running now: the way back
         docker tag cayu/core:local cayu/core:previous
         [ -n "$pull" ] && git merge --ff-only --quiet "@{u}"
+        # Go on with the new version of this script: bash keeps reading the file it started with, so without this the script of the
+        # version before would build the new one — and know nothing of what the new one changed here (e.g. docker/secrets/ in 8741c24)
+        trap - EXIT
+        exec "$0" update-merged "$old" "$backup" "$pull"
+        ;;
+    update-merged)
+        # The second half of update, already with the new script (only called by update): build, switch, ready? Else back.
+        old="$2"
+        backup="$3"
+        pull="${4:-}"
+        trap unlock_admin EXIT
         echo "Die neue Version wird gebaut — Website und Verwaltung laufen weiter …"
         "${COMPOSE[@]}" build core
         "${COMPOSE[@]}" up -d --no-build

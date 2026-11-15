@@ -59,12 +59,12 @@ Das Passwort nirgends hineinkopieren (Chat, Mail, Notizen). Ist es doch passiert
 - [x] **Demo-Server einmal von Hand** (erledigt 15.11.: auf 8741c24, danach `db-password`): `scripts/docker.sh update` läuft dort noch mit dem alten Skript, das die
       Umstellung nicht kennt. Das Update würde scheitern und automatisch zurückgehen. Darum: neuen Stand holen (git bundle)
       und dann `scripts/docker.sh up`. Danach prüfen, ob `docker/secrets/` da ist und ob `CAYU_DB_PASSWORD` aus `.env` weg ist.
-- [ ] **Rückweg von `db-password` testen**: Der Fall, dass core mit dem neuen Passwort nicht bereit wird, ist noch nicht ausprobiert.
-- [ ] **Update-Skript für die Zukunft**: `update` läuft nach `git merge` mit dem alten Skript weiter. Ändert eine neue
-      Version das Skript selbst (wie hier), klappt das erste Update nicht. Idee: nach dem Merge mit dem neuen Skript
-      weitermachen (`exec "$0" …`).
-- [ ] `update-test.sh` meldet lokal „Website online: 404“, weil die lokale Startseite ein nicht veröffentlichter Entwurf ist.
-      Das liegt nicht an dieser Änderung. Die Prüfung könnte vorher selbst etwas veröffentlichen.
+- [x] **Rückweg von `db-password` testen** (erledigt 15.11.): Eine Kopie des Skripts schrieb ein falsches Passwort. core scheiterte
+      („password authentication failed“), das alte Passwort kam in Datenbank und Dateien zurück, core war wieder bereit.
+- [x] **Update-Skript für die Zukunft** (erledigt 15.11.): `update` macht nach dem `git merge` mit der neuen Fassung weiter
+      (`exec "$0" update-merged …`). Gilt ab dem Update, das von dieser Fassung aus startet.
+- [x] `update-test.sh` prüft „Website online“ jetzt über `robots.txt` (erledigt 15.11.). Die Datei ist in jeder
+      veröffentlichten Fassung, auch wenn die Startseite ein Entwurf ist.
 - [ ] Rest-Risiko (bewusst so gelassen): Wer root auf dem Server ist, kann die Datei lesen. Im PostgreSQL-Container
       bleibt `POSTGRES_PASSWORD` nach dem Start in der Umgebung des Prozesses (das macht das offizielle Image so).
       Ein externer Secret-Manager (Vault) ist für eine Installation pro Server zu viel.

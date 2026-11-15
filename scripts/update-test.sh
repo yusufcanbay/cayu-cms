@@ -66,14 +66,15 @@ country=$(curl -s -H "$AUTH" "$URL/api/admin/settings/country")
 check "Ändern abgelehnt (503 update.running)" \
     "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "$AUTH" -H 'Content-Type: application/json' -d "$country" "$URL/api/admin/settings/country")" 503
 check "Ansehen geht weiter" "$(curl -s -o /dev/null -w '%{http_code}' -H "$AUTH" "$URL/api/admin/pages")" 200
-check "Website online während des Updates" "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" 200
+# robots.txt: in every published version, also without a published page (the start page may be a draft) — so 200 = Caddy serves the website
+check "Website online während des Updates" "$(curl -s -o /dev/null -w '%{http_code}' "$URL/robots.txt")" 200
 if wait "$update"; then broken=0; else broken=$?; fi
 rm -f "$BROKEN"
 check "Update meldet den Rückweg" "$broken" 1
 check "core bereit (vorige Version)" "$(health)" healthy
 check "alle Inhalte da" "$(content)" "$before"
 check "Verwaltung wieder frei" "$(locked)" no
-check "Website online" "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" 200
+check "Website online" "$(curl -s -o /dev/null -w '%{http_code}' "$URL/robots.txt")" 200
 check "kein halber Datenbank-Schritt" \
     "$("${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -tAc "select count(*) from flyway_schema_history where version = '2'")" 0
 
