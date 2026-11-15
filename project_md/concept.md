@@ -202,9 +202,10 @@ Bewusst nicht: Berechnungen, Zahlungen, Umfragen mit Auswertung.
 
 **Prüfungen im Backend — alles, was vom Browser kommt, ist nicht vertrauenswürdig**
 
-1. **Vor dem Lesen**: Größenlimit der Anfrage (z. B. 64 KB ohne Upload), Rate-Limit pro IP und
-   Gesamtlimit pro Formular, nur `POST`, nur erlaubte Content-Types, `Origin` = eigene Domain.
-2. **Formular**: Formular-ID existiert und ist veröffentlicht; unbekannte Felder → ablehnen.
+1. **Vor dem Lesen**: Größenlimit der Anfrage (z. B. 64 KB ohne Upload), nur `POST`, nur erlaubte Content-Types,
+   `Origin` = eigene Domain.
+2. **Formular**: Formular-ID existiert und ist veröffentlicht; dann Rate-Limit pro Absender (IPv6 je /64), Gesamtlimit
+   pro Formular und für die ganze Website (erfundene IDs zählen nicht und füllen den Zähler nicht); unbekannte Felder → ablehnen.
 3. **Spam**: Honeypot leer; Bots bekommen trotzdem „Danke“. *Umgesetzt ohne Zeitprüfung* (2026-10-23): Seiten
    sind statisch und oft Tage alt erzeugt — ohne JavaScript weiß der Server nicht, wann die Seite geladen wurde.
    Stattdessen: Honeypot + Rate-Limit + `Origin`-Prüfung + strenge Feldprüfung.

@@ -39,7 +39,7 @@ import de.cayu.cms.core.setting.control.SiteLanguages;
 
 /**
  * Checks a submission (everything from the browser is untrusted) and mails it. Order as in concept §10: origin and
- * rate limit before anything else, then the form, unknown fields, honeypot, every field against the definition,
+ * the form, then the rate limit (only for a form that exists), unknown fields, honeypot, every field against the definition,
  * consent — then the mail (recipient only from the admin, never from the request). Logs reasons, never contents.
  */
 @ApplicationScoped
@@ -132,19 +132,20 @@ public class FormSubmissionService {
         if (!this.fromOwnSite(origin, referer)) {
             return this.done(formId, Outcome.FOREIGN_ORIGIN);
         }
-        if (!this.rateLimiter.allow(formId.toString(), client)) {
-            return this.done(formId, Outcome.RATE_LIMITED);
-        }
         final String language = languages.defaultLanguage();
         final Uni<Form> found = this.findForm(formId);
-        return found.flatMap(form -> this.deliver(formId, form, params, language, siteName));
+        return found.flatMap(form -> this.deliver(formId, form, params, client, language, siteName));
     }
 
     /** The answers checked and sent where the form says — by mail, or to its webhook. */
-    private Uni<Outcome> deliver(final UUID formId, final Form form, final MultivaluedMap<String, String> params, final String language,
-                                 final String siteName) {
+    private Uni<Outcome> deliver(final UUID formId, final Form form, final MultivaluedMap<String, String> params, final String client,
+                                 final String language, final String siteName) {
         if (form == null) {
             return this.done(formId, Outcome.UNKNOWN_FORM);
+        }
+        // counted only for a form that exists: made-up ids would fill the limiter and count against nothing
+        if (!this.rateLimiter.allow(formId.toString(), client)) {
+            return this.done(formId, Outcome.RATE_LIMITED);
         }
         final Outcome checked = this.check(form, params);
         if (checked != null) {

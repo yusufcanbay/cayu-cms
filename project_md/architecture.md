@@ -512,8 +512,10 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
   (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`), Pflicht-Einwilligung mit Link zur Datenschutzseite in
   der jeweiligen Sprache. Browser prüft Pflicht/Format per HTML-Attribut, funktioniert ohne JavaScript.
-- `POST /api/form/{id}` (öffentlich, Caddy: max. 64 KB): `Origin`/`Referer` = eigene Website → Rate-Limit (5 je
-  10 min je IP und Formular, 30/h je Formular) → Formular → unbekannte/mehrfache Felder → Honeypot (dann still
+- `POST /api/form/{id}` (öffentlich, Caddy: max. 64 KB): `Origin`/`Referer` = eigene Website → Formular → Rate-Limit
+  (nur für ein Formular, das es gibt: 5 je 10 min je Absender und Formular, IPv6 je /64-Netz; 30/h je Formular; 100/h
+  für die ganze Website. Bei zu vielen Absendern vergisst es nur diese, nie die Zähler der Formulare und der Website,
+  `RateLimiter`) → unbekannte/mehrfache Felder → Honeypot (dann still
   „Danke“) → jedes Feld gegen die Definition (Pflicht, Format, Länge, Option, keine Steuerzeichen/Zeilenumbrüche
   außer Nachricht, Unicode NFC) → Einwilligung → Mail (Text, Reply-To nur aus geprüftem E-Mail-Feld).
   Antwort: relative Weiterleitung auf statische Seiten `…/form/<id>/sent/` bzw. `…/failed/` (pro Sprache, `noindex`).
