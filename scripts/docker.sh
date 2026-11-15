@@ -99,6 +99,43 @@ wait_core_ready() {
     return 1
 }
 
+# The images CaYu runs on: PostgreSQL and Caddy (docker-compose.yml) and the bases core is built from (FROM in docker/Dockerfile).
+# Docker never fetches a newer one by itself — without this the security fixes of PostgreSQL, Caddy, Java and the system in them
+# would never arrive (secure-server.sh only updates the server itself).
+images() {
+    echo postgres:18
+    echo caddy:2
+    sed -n 's/^FROM \([^ ]*\).*/\1/p' docker/Dockerfile
+}
+
+image_ids() {
+    local image
+    for image in $(images); do
+        docker image inspect -f '{{.Id}}' "$image" 2> /dev/null || echo none
+    done
+}
+
+# Fetches the newest of each image — 0 if one of them changed (then an update is worth it even without new code), 1 if not
+pull_images() {
+    local before image
+    before=$(image_ids)
+    for image in $(images); do
+        docker pull --quiet "$image" > /dev/null
+    done
+    [ "$before" != "$(image_ids)" ]
+}
+
+# A token on a server: whoever has it gets into the admin without a passkey — meant only for a short task (demo content), then empty
+warn_admin_token() {
+    local url token
+    url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
+    token=$(sed -n 's/^CAYU_ADMIN_TOKEN=//p' docker/.env | tr -d "'")
+    if [[ "$url" == https://* ]] && [ -n "$token" ]; then
+        echo "Achtung: CAYU_ADMIN_TOKEN ist gesetzt — damit kommt man ohne Passkey in die Verwaltung. Wenn nicht mehr gebraucht:" >&2
+        echo "  sed -i 's/^CAYU_ADMIN_TOKEN=.*/CAYU_ADMIN_TOKEN=/' docker/.env && scripts/docker.sh up" >&2
+    fi
+}
+
 # While an update runs the admin takes no changes (core: UpdateLock) — a change after the backup would be lost if the update goes back.
 # The file holds the start, so a lock left behind by a broken-off update no longer counts after 30 minutes.
 lock_admin() {
@@ -147,6 +184,7 @@ case "${1:-up}" in
         fi
         url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
         echo "CaYu CMS läuft: ${url:-http://localhost:8480}"
+        warn_admin_token
         ;;
     update)
         # A safe update (project_md/update-strategie.md): admin locked → backup → the new version built while the old one keeps running →
@@ -158,12 +196,20 @@ case "${1:-up}" in
         old=$(git rev-parse HEAD)
         if [ -n "$pull" ]; then
             git fetch --quiet
+            echo "Hole die neuesten Images (Sicherheits-Updates von PostgreSQL, Caddy, Java) …"
+            newImages=""
+            pull_images && newImages=yes
             if [ "$old" = "$(git rev-parse '@{u}')" ]; then
-                echo "CaYu ist schon auf dem neuesten Stand ($(git rev-parse --short HEAD))."
-                exit 0
+                if [ -z "$newImages" ]; then
+                    echo "CaYu ist schon auf dem neuesten Stand ($(git rev-parse --short HEAD)), die Images auch."
+                    warn_admin_token
+                    exit 0
+                fi
+                echo "Der Code ist aktuell, aber es gibt neue Images — das Update baut damit neu."
+            else
+                echo "Neu seit $(git rev-parse --short HEAD):"
+                git log --oneline "HEAD..@{u}" | sed 's/^/  /'
             fi
-            echo "Neu seit $(git rev-parse --short HEAD):"
-            git log --oneline "HEAD..@{u}" | sed 's/^/  /'
         fi
         echo "Verwaltung gesperrt — Ansehen geht, Ändern erst nach dem Update."
         lock_admin
@@ -174,6 +220,7 @@ case "${1:-up}" in
         backup=${backup%% (*}
         # the image running now: the way back
         docker tag cayu/core:local cayu/core:previous
+        # a fast-forward also when only the images are new (then nothing to merge)
         [ -n "$pull" ] && git merge --ff-only --quiet "@{u}"
         # Go on with the new version of this script: bash keeps reading the file it started with, so without this the script of the
         # version before would build the new one — and know nothing of what the new one changed here (e.g. docker/secrets/ in 8741c24)
@@ -195,11 +242,13 @@ case "${1:-up}" in
             trap - EXIT
             docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
             echo "Update fertig: $(git rev-parse --short HEAD) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
+            warn_admin_token
             exit 0
         fi
         echo "Die neue Version ist nicht bereit — zurück zur vorigen und zur Sicherung $backup …" >&2
         [ -n "$pull" ] && git reset --hard --quiet "$old"
         docker tag cayu/core:previous cayu/core:local
+        # PostgreSQL and Caddy stay on the images just fetched: within the same major version (18, 2) they work with the data as before
         # the website from before is still there: it stays online the whole time
         restore_data "$backup" keep-site
         "${COMPOSE[@]}" up -d --no-build --force-recreate

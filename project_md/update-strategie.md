@@ -49,6 +49,14 @@ beides gegen das laufende Docker: ein gutes Update und ein kaputtes (ein scheite
 — Inhalte gezählt vor und nach, Sperre, Website online, kein halber Schritt. Noch offen: fertige Images (Registry, nach der
 Repo-Entscheidung GitHub/Codeberg), Update-Test von der *vorigen* Version (ab v0.1, wenn V1 eingefroren ist).
 
+**Ergänzt (15.11.2026):** Nach dem `git merge` macht `update` mit der neuen Fassung des Skripts weiter (`exec … update-merged`),
+sonst kennt das alte Skript die Änderungen der neuen Version an sich selbst nicht. Außerdem holt `update` vorher die
+neuesten Images (`postgres:18`, `caddy:2` und die `FROM`-Images aus `docker/Dockerfile`). Docker holt sie nie von selbst,
+ohne das kämen die Sicherheits-Updates von PostgreSQL, Caddy und Java nie an. Gibt es keinen neuen Code, aber neue Images,
+läuft das Update trotzdem (gleicher Ablauf, Sicherung, Rückweg). Der Rückweg nimmt nur core zurück. PostgreSQL und Caddy
+bleiben auf dem neuen Image, Patch-Versionen innerhalb derselben Hauptversion (18, 2) sind kompatibel.
+`up` und `update` warnen auf einem Server (`https://`), wenn `CAYU_ADMIN_TOKEN` gesetzt ist.
+
 **Ergänzt (08.11.2026):** Ein gescheiterter Bau bei `docker.sh up` wird gemeldet (vorher lief unbemerkt der alte Stand
 weiter). Während einer „neuen Fassung“ baut der Generator die Website im Speicher, ohne sie hinauszuschreiben — sonst
 hätte der `BuildCheck` nach einem Neustart „Bau fehlgeschlagen“ gemeldet und ein Update zurückgerollt.
