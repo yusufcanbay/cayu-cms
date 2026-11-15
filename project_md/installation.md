@@ -1,0 +1,188 @@
+# Installation unter Linux
+
+Diese Anleitung führt Schritt für Schritt durch die Installation. Es gibt zwei Wege:
+
+- **A. Auf dem eigenen Linux-Rechner ausprobieren.** Die Website läuft dann unter http://localhost:8480, nur auf diesem
+  Rechner. Für den Anfang ist das der richtige Weg.
+- **B. Auf einem Server mit eigener Domain.** Die Website ist dann im Internet erreichbar, mit HTTPS.
+
+Beide Wege brauchen dasselbe: Linux, Docker und den Code. CaYu läuft komplett in Docker. Java, Node oder PostgreSQL
+musst du nicht selbst installieren.
+
+## Was der Rechner braucht
+
+- Linux: Debian, Ubuntu, Fedora oder ähnlich. Getestet mit Debian 12/13 und Ubuntu 24.04.
+- Mindestens 4 GB Arbeitsspeicher, 8 GB sind besser. Beim ersten Start baut Docker das Programm selbst, das braucht
+  Speicher. Danach reichen etwa 1 GB.
+- Etwa 10 GB freier Platz auf der Platte.
+- Internet beim ersten Start: Docker lädt PostgreSQL, Caddy, Java und Node.
+- Die Programme `git`, `curl`, `openssl` und `python3`. Meistens sind sie schon da. Wenn nicht:
+  ```bash
+  sudo apt install git curl openssl python3      # Debian, Ubuntu
+  sudo dnf install git curl openssl python3      # Fedora
+  ```
+
+## Schritt 1: Docker installieren
+
+Prüfen, ob Docker schon da ist:
+
+```bash
+docker compose version
+```
+
+Wenn eine Version erscheint (z. B. `Docker Compose version v2.…`), weiter mit Schritt 2. Sonst Docker installieren:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+```
+
+Der zweite Befehl erlaubt deinem Benutzer, Docker ohne `sudo` zu benutzen. Das gilt erst nach einer **neuen Anmeldung**.
+Also einmal abmelden und wieder anmelden, oder den Rechner neu starten. Danach prüfen:
+
+```bash
+docker run --rm hello-world
+```
+
+Es muss „Hello from Docker!“ erscheinen.
+
+## Schritt 2: Den Code holen
+
+Solange es noch kein öffentliches Repository gibt, kommt der Code als eine Datei (`cayu.bundle`). Yusuf erzeugt sie mit
+`git bundle create cayu.bundle main` und schickt sie dir.
+
+```bash
+cd ~
+git clone ~/Downloads/cayu.bundle cayu
+cd cayu
+```
+
+Den Pfad zur Datei anpassen, wenn sie woanders liegt. Ab jetzt laufen alle Befehle im Ordner `~/cayu`.
+
+Ein neuer Stand später: neue `cayu.bundle` an dieselbe Stelle legen, dann `scripts/docker.sh update` (siehe unten).
+
+## A. Auf dem eigenen Rechner ausprobieren
+
+### Starten
+
+```bash
+scripts/docker.sh up
+```
+
+Beim ersten Mal dauert das 5 bis 15 Minuten, weil Docker das Programm baut. Am Ende steht:
+
+```
+CaYu CMS läuft: http://localhost:8480
+```
+
+Dabei legt das Skript selbst an, was es braucht:
+
+- `docker/.env` mit einem Sitzungs-Schlüssel und einem Admin-Token für Skripte. Mails gehen hier nicht wirklich
+  hinaus, sie stehen nur im Log.
+- `docker/secrets/` mit einem zufälligen Passwort für die Datenbank.
+
+Beide gehören nicht ins Git und bleiben auf deinem Rechner.
+
+### Als erste Admin-Person anmelden
+
+CaYu hat kein Passwort, die Anmeldung geht nur mit einem Passkey.
+
+1. Den Einrichtungs-Code holen:
+   ```bash
+   scripts/docker.sh setup-code
+   ```
+   Es erscheint ein Code aus 16 Zeichen.
+2. Im Browser http://localhost:8480/admin/ öffnen.
+3. Den Code und deinen Namen eingeben, dann „Passkey einrichten“.
+4. Mit Fingerabdruck, Geräte-PIN, Handy oder Sicherheitsschlüssel bestätigen.
+
+Passkeys unter Linux: Am einfachsten geht es mit **Chrome oder Chromium** und dem **Handy**. Beim Einrichten
+„anderes Gerät“ wählen, den QR-Code mit dem Handy scannen und dort bestätigen. Der Rechner braucht dafür Bluetooth.
+Ein USB-Sicherheitsschlüssel (z. B. YubiKey) geht in jedem Browser. Mehr dazu steht in `anleitung-anmeldung.md`.
+
+### Demo-Inhalte laden (wenn du willst)
+
+```bash
+scripts/docker.sh demo
+```
+
+Das füllt die Website mit einer Beispiel-Praxis in Deutsch, Englisch und Leichter Sprache. Danach unter
+http://localhost:8480/ ansehen. Ganz leer anfangen: `scripts/docker.sh fresh` (löscht alles und lädt die Demo neu).
+
+### Wichtige Befehle
+
+```bash
+scripts/docker.sh up          # starten (oder nach einer Änderung neu bauen)
+scripts/docker.sh down        # anhalten, die Daten bleiben
+scripts/docker.sh logs        # das Log von core mitlesen (beenden mit Strg+C)
+scripts/docker.sh backup      # Sicherung nach backups/
+scripts/docker.sh reset       # anhalten und ALLE Daten löschen
+```
+
+### Wenn etwas nicht klappt
+
+| Meldung | Was tun |
+|---|---|
+| `permission denied … docker.sock` | Der Benutzer darf Docker noch nicht benutzen. Schritt 1: `usermod`, dann neu anmelden. |
+| `port is already allocated` (8480 oder 8443) | Ein anderes Programm benutzt den Port. In `docker/.env` z. B. `CAYU_HTTP_PORT=8580` **und** `CAYU_ORIGINS=http://localhost:8580` eintragen, sonst geht der Passkey nicht. Dann `scripts/docker.sh up`. |
+| `No space left on device` | Docker hat keinen Platz mehr. `docker system df` zeigt, was Platz belegt, `docker system prune` räumt alte Reste weg. |
+| `V1__init.sql hat sich geändert` | Nach einem neuen Stand passt die Datenbank nicht mehr (nur bis zum ersten Release). `scripts/docker.sh fresh` |
+| Der Passkey-Dialog erscheint nicht | Die Adresse muss genau `http://localhost:8480` sein, nicht `127.0.0.1` oder die IP des Rechners. |
+| Bau bricht mit „Killed“ ab | Zu wenig Arbeitsspeicher. Andere Programme schließen oder mehr Speicher geben. |
+
+Die Website lässt sich so nur auf diesem Rechner öffnen. Von einem anderen Gerät im WLAN geht die Website, die
+Anmeldung nicht: Passkeys sind an die Adresse `localhost` gebunden. Für den Zugriff von überall ist Weg B da.
+
+## B. Auf einem Server mit eigener Domain
+
+Voraussetzungen zusätzlich zu oben:
+
+- Ein Server mit fester IP-Adresse, auf dem die Ports **80 und 443** frei sind (kein anderer Webserver).
+- Eine Domain oder Subdomain (z. B. `test.example.de`), deren **DNS-Eintrag (A, gern auch AAAA) auf diesen Server
+  zeigt**. Ohne diesen Eintrag gibt es kein HTTPS-Zertifikat. Den Eintrag vorher setzen, er braucht manchmal eine Stunde.
+- Für die Mails der Formulare: die Zugangsdaten eines Mailservers (SMTP). Das kann auch später in der Verwaltung
+  eingetragen werden.
+
+Dann, nach Schritt 1 und 2:
+
+```bash
+scripts/install.sh
+```
+
+Das Skript fragt nacheinander:
+
+1. Docker installieren, falls es fehlt.
+2. Die **Domain** der Website. Es prüft gleich, ob der DNS-Eintrag auf den Server zeigt.
+3. Das **Land** (z. B. `DE`) und die **Zeitzone** (z. B. `Europe/Berlin`). Das bestimmt, wie Telefonnummern, Adressen
+   und Datum aussehen.
+4. Den **Mailserver** (SMTP-Server, Port, Benutzer, Passwort, Absender). Leer lassen geht, dann später unter
+   Einstellungen → E-Mail-Versand. Sperrt der Anbieter die Mail-Ports, schlägt das Skript Port 2525 vor.
+5. Ob die **Verwaltung aus dem Internet** erreichbar sein soll. Auf einem gemieteten Server meistens ja (`j`).
+6. Ob der **Server abgesichert** werden soll: automatische Sicherheits-Updates, SSH nur mit Schlüssel, fail2ban.
+   Empfohlen: ja. SSH wird nur umgestellt, wenn du gerade selbst mit einem SSH-Schlüssel angemeldet bist, damit du dich
+   nicht aussperrst.
+
+Danach baut und startet es alles. Caddy holt das HTTPS-Zertifikat von Let's Encrypt selbst. Außerdem trägt das Skript
+eine nächtliche Sicherung ein (3:30 Uhr, die neuesten 14 bleiben).
+
+Anmelden wie bei A: `scripts/docker.sh setup-code`, dann `https://<deine-domain>/admin/` öffnen.
+
+### Auf dem Server später
+
+```bash
+scripts/docker.sh update                 # neue Version: sperrt die Verwaltung, sichert, baut, prüft; geht es schief, automatisch zurück
+scripts/docker.sh backup                 # Sicherung jetzt
+scripts/docker.sh admin-access on|off    # Verwaltung von überall / nur aus privaten Netzen
+scripts/docker.sh db-password            # neues Passwort für die Datenbank
+scripts/docker.sh recovery "Name"        # Notfall-Link, wenn die einzige Admin-Person ihren Passkey verloren hat
+```
+
+Die Sicherungen auch außerhalb des Servers aufbewahren. Auf dem eigenen Rechner (nicht auf dem Server):
+`scripts/fetch-backups.sh root@<server>` holt alle, die noch fehlen.
+
+Nicht vergessen: Docker selbst wird nicht automatisch aktualisiert. Ab und zu `sudo apt update && sudo apt upgrade`.
+
+## Rückmeldung
+
+Was nicht geklappt hat oder unklar war, bitte mit der genauen Meldung an Yusuf. Die meisten Hinweise stehen am Ende
+von `scripts/docker.sh logs` oder in der Ausgabe von `scripts/docker.sh up`.
