@@ -111,6 +111,11 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Phase 4 — Umsteiger & Release
 
+- [ ] **Dateien zum Herunterladen (Idee von Atanas, 16.11.) — vor den Pilotschulen im Dezember:** PDFs liegen schon in den
+      Medien, lassen sich aber nirgends anbieten. 1) „Datei“ als Ziel im Link-Dialog (PDF aus den Medien, Link zeigt Art und
+      Größe, z. B. „Elternbrief (PDF, 240 KB)“, Hinweis „Link auf ein PDF“ wie bisher, nichts blockiert); 2) Baustein „Downloads“
+      (Liste mit Titel, Art, Größe) für die Schul-Vorlage. Nur PDF; auf die Website kommen nur verlinkte PDFs.
+      Nicht verwechseln: die **PDF-Prüfung nach PDF/UA** steht im Förderantrag (Modul 2) und wird erst in der Förderung gebaut.
 - [x] WordPress-Import (WXR): Seiten, Beiträge, Bilder mit Alt-Texten als Entwürfe, Bericht über Weggelassenes
 - [x] WordPress-Import mit echten Exporten geprüft (08.11.: offizielle Theme-Testdaten, OceanWP-Demos, WordPress.com,
       Twenty Twenty-Five): wird eine eigene Vorlage („WordPress: <Name>“), die Website bleibt unberührt; Menüs
