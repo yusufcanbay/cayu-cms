@@ -226,6 +226,8 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       (Quarkus, evtl. native): Formular-ID je Kunde, nur eingetragene Domains, Prüfung/Spam-Schutz/Mail/Webhook wie in
       core, speichert nichts; AVV nötig; als bezahlter Dienst; Open Source → auch selbst betreibbar; evtl. derselbe
       Dienst wie das „Relay“ der Terminbuchungs-Idee. Bearbeiten nur von diesem PC, Backups lokal
+- [ ] Offener Feed (Neuigkeiten, Termine, z. B. RSS/Atom, iCal) als statische Datei, damit andere Dienste Inhalte
+      einer Website abholen können — erst, wenn es verlangt wird
 - [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
