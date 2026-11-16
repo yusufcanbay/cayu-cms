@@ -348,7 +348,8 @@
           "id": "sick-heading",
           "data": {
             "text": {
-              "de": "Krankmeldung"
+              "de": "Krankmeldung",
+              "de-x-easy": "Ihr Kind ist krank"
             },
             "level": 2
           }
@@ -358,7 +359,8 @@
           "id": "sick",
           "data": {
             "text": {
-              "de": "<p>Ist Ihr Kind krank, melden Sie es bitte <strong>am ersten Tag bis 8:00 Uhr</strong> im Sekretariat: telefonisch unter [[Telefon]] oder per E-Mail an [[E-Mail]].</p><p>Bitte nennen Sie nur Namen, Klasse und wie lange Ihr Kind voraussichtlich fehlt — Angaben zur Krankheit brauchen wir nicht. Ab dem dritten Tag bringt Ihr Kind bitte eine schriftliche Entschuldigung mit. Ein kurzer Zettel mit Datum, Grund und Ihrer Unterschrift reicht. Das Sekretariat ist ab 7:30 Uhr besetzt, vorher sprechen Sie bitte auf den Anrufbeantworter.</p>"
+              "de": "<p>Ist Ihr Kind krank, melden Sie es bitte <strong>am ersten Tag bis 8:00 Uhr</strong> im Sekretariat: telefonisch unter [[Telefon]] oder per E-Mail an [[E-Mail]].</p><p>Bitte nennen Sie nur Namen, Klasse und wie lange Ihr Kind voraussichtlich fehlt — Angaben zur Krankheit brauchen wir nicht. Ab dem dritten Tag bringt Ihr Kind bitte eine schriftliche Entschuldigung mit. Ein kurzer Zettel mit Datum, Grund und Ihrer Unterschrift reicht. Das Sekretariat ist ab 7:30 Uhr besetzt, vorher sprechen Sie bitte auf den Anrufbeantworter.</p>",
+              "de-x-easy": "<p>Ist Ihr Kind krank?</p><p>Dann sagen Sie es bitte der Schule.</p><p>Rufen Sie im Sekretariat an: [[Telefon]]</p><p>Oder schreiben Sie eine E-Mail: [[E-Mail]]</p><p>Machen Sie das am 1. Tag. Und zwar vor 8 Uhr.</p><p>Sagen Sie uns:</p><ul><li>den Namen von Ihrem Kind</li><li>die Klasse</li><li>wie lange Ihr Kind wohl fehlt</li></ul><p>Sie müssen <strong>nicht</strong> sagen, welche Krankheit Ihr Kind hat.</p><p>Ist Ihr Kind 3 Tage krank oder länger? Dann braucht es eine Entschuldigung. Das ist ein Zettel von Ihnen.</p><p>Auf den Zettel schreiben Sie:</p><ul><li>das Datum</li><li>warum Ihr Kind gefehlt hat</li><li>Ihre Unterschrift</li></ul>"
             }
           }
         },
@@ -367,7 +369,8 @@
           "id": "talk-heading",
           "data": {
             "text": {
-              "de": "Sprechzeiten der Lehrkräfte"
+              "de": "Sprechzeiten der Lehrkräfte",
+              "de-x-easy": "Mit der Lehrerin oder dem Lehrer sprechen"
             },
             "level": 2
           }
@@ -377,7 +380,8 @@
           "id": "talk",
           "data": {
             "text": {
-              "de": "<p>Jede Lehrkraft hat eine feste Sprechstunde in der Woche. Wann, steht in der Schul-App und hängt am Eingang aus. Einen Termin vereinbaren Sie bitte über das Mitteilungsheft Ihres Kindes oder über das Sekretariat.</p><p>Elternsprechtage stehen unter <a href=\"/termine/\">Termine</a>.</p>"
+              "de": "<p>Jede Lehrkraft hat eine feste Sprechstunde in der Woche. Wann, steht in der Schul-App und hängt am Eingang aus. Einen Termin vereinbaren Sie bitte über das Mitteilungsheft Ihres Kindes oder über das Sekretariat.</p><p>Elternsprechtage stehen unter <a href=\"/termine/\">Termine</a>.</p>",
+              "de-x-easy": "<p>Sie möchten mit der Lehrerin oder dem Lehrer sprechen?</p><p>Dann machen Sie bitte einen Termin.</p><p>Schreiben Sie dafür in das Mitteilungs-Heft von Ihrem Kind. Oder rufen Sie im Sekretariat an.</p><p>Jede Lehrerin und jeder Lehrer hat 1 feste Zeit in der Woche für Gespräche.</p><p>Die Zeit steht in der Schul-App. Und auf einem Zettel am Eingang.</p>"
             }
           }
         },
@@ -386,7 +390,8 @@
           "id": "bell-heading",
           "data": {
             "text": {
-              "de": "Klingelzeiten"
+              "de": "Klingelzeiten",
+              "de-x-easy": "Wann ist Unterricht?"
             },
             "level": 2
           }
@@ -396,7 +401,8 @@
           "id": "bells",
           "data": {
             "text": {
-              "de": "<ul><li>1. Stunde: 8:00–8:45 Uhr</li><li>2. Stunde: 8:50–9:35 Uhr</li><li>Hofpause: 9:35–9:55 Uhr</li><li>3. Stunde: 9:55–10:40 Uhr</li><li>4. Stunde: 10:45–11:30 Uhr</li><li>Hofpause: 11:30–11:45 Uhr</li><li>5. Stunde: 11:45–12:30 Uhr</li><li>6. Stunde: 12:35–13:20 Uhr</li></ul>"
+              "de": "<ul><li>1. Stunde: 8:00–8:45 Uhr</li><li>2. Stunde: 8:50–9:35 Uhr</li><li>Hofpause: 9:35–9:55 Uhr</li><li>3. Stunde: 9:55–10:40 Uhr</li><li>4. Stunde: 10:45–11:30 Uhr</li><li>Hofpause: 11:30–11:45 Uhr</li><li>5. Stunde: 11:45–12:30 Uhr</li><li>6. Stunde: 12:35–13:20 Uhr</li></ul>",
+              "de-x-easy": "<p>Der Unterricht fängt um 8 Uhr an.</p><p>Eine Schul-Stunde dauert 45 Minuten.</p><p>Das sind die Zeiten:</p><ul><li>1. Stunde: 8:00 bis 8:45 Uhr</li><li>2. Stunde: 8:50 bis 9:35 Uhr</li><li>Pause auf dem Hof: 9:35 bis 9:55 Uhr</li><li>3. Stunde: 9:55 bis 10:40 Uhr</li><li>4. Stunde: 10:45 bis 11:30 Uhr</li><li>Pause auf dem Hof: 11:30 bis 11:45 Uhr</li><li>5. Stunde: 11:45 bis 12:30 Uhr</li><li>6. Stunde: 12:35 bis 13:20 Uhr</li></ul>"
             }
           }
         },
@@ -405,7 +411,8 @@
           "id": "plan-heading",
           "data": {
             "text": {
-              "de": "Stundenplan und Vertretungsplan"
+              "de": "Stundenplan und Vertretungsplan",
+              "de-x-easy": "Stunden-Plan"
             },
             "level": 2
           }
@@ -415,7 +422,8 @@
           "id": "plan",
           "data": {
             "text": {
-              "de": "<p>Den Stundenplan und den Vertretungsplan Ihres Kindes sehen Sie in der Schul-App. Im Vertretungsplan steht, wenn Unterricht ausfällt oder eine andere Lehrkraft unterrichtet. Welche App wir nutzen, steht im Elternbrief zum Schuljahresbeginn. Die Zugangsdaten bekommen Sie von der Klassenleitung.</p>"
+              "de": "<p>Den Stundenplan und den Vertretungsplan Ihres Kindes sehen Sie in der Schul-App. Im Vertretungsplan steht, wenn Unterricht ausfällt oder eine andere Lehrkraft unterrichtet. Welche App wir nutzen, steht im Elternbrief zum Schuljahresbeginn. Die Zugangsdaten bekommen Sie von der Klassenleitung.</p>",
+              "de-x-easy": "<p>Im Stunden-Plan steht: Wann hat Ihr Kind welches Fach?</p><p>Manchmal fällt eine Stunde aus. Oder eine andere Lehrerin kommt. Das steht im Vertretungs-Plan.</p><p>Beide Pläne finden Sie in der Schul-App.</p><p>Für die App brauchen Sie Zugangs-Daten. Die bekommen Sie von der Klassen-Lehrerin oder dem Klassen-Lehrer.</p>"
             }
           }
         },
@@ -424,37 +432,45 @@
           "id": "faq",
           "data": {
             "heading": {
-              "de": "Häufige Fragen"
+              "de": "Häufige Fragen",
+              "de-x-easy": "Fragen und Antworten"
             },
             "items": [
               {
                 "question": {
-                  "de": "Was passiert, wenn Unterricht ausfällt?"
+                  "de": "Was passiert, wenn Unterricht ausfällt?",
+                  "de-x-easy": "Was ist, wenn Unterricht ausfällt?"
                 },
                 "answer": {
-                  "de": "<p>Kinder der Klassen 1 und 2 werden bis zum Ende der regulären Unterrichtszeit betreut. Ältere Kinder dürfen früher nach Hause gehen, wenn Sie das schriftlich erlaubt haben. Wenn wir schon vorher wissen, dass Unterricht ausfällt, steht das im Vertretungsplan.</p>"
+                  "de": "<p>Kinder der Klassen 1 und 2 werden bis zum Ende der regulären Unterrichtszeit betreut. Ältere Kinder dürfen früher nach Hause gehen, wenn Sie das schriftlich erlaubt haben. Wenn wir schon vorher wissen, dass Unterricht ausfällt, steht das im Vertretungsplan.</p>",
+                  "de-x-easy": "<p>Ihr Kind ist in Klasse 1 oder 2? Dann bleibt es in der Schule. Jemand passt auf Ihr Kind auf. So lange, wie sonst Unterricht wäre.</p><p>Ihr Kind ist älter? Dann darf es früher nach Hause gehen. Aber nur, wenn Sie das vorher schriftlich erlaubt haben.</p>"
                 }
               },
               {
                 "question": {
-                  "de": "Kann ich mein Kind vom Unterricht befreien lassen?"
+                  "de": "Kann ich mein Kind vom Unterricht befreien lassen?",
+                  "de-x-easy": "Darf mein Kind einen Tag frei bekommen?"
                 },
                 "answer": {
-                  "de": "<p>Nur aus wichtigem Grund. Bitte stellen Sie den Antrag mindestens zwei Wochen vorher schriftlich bei der Klassenleitung, für Tage direkt vor oder nach den Ferien bei der Schulleitung.</p>"
+                  "de": "<p>Nur aus wichtigem Grund. Bitte stellen Sie den Antrag mindestens zwei Wochen vorher schriftlich bei der Klassenleitung, für Tage direkt vor oder nach den Ferien bei der Schulleitung.</p>",
+                  "de-x-easy": "<p>Nur, wenn es einen wichtigen Grund gibt.</p><p>Schreiben Sie dann bitte einen Brief an die Schule. Geben Sie den Brief 2 Wochen vorher ab.</p><p>Ist der Tag direkt vor den Ferien oder direkt nach den Ferien? Dann geben Sie den Brief der Schul-Leitung.</p><p>Sonst geben Sie den Brief der Klassen-Lehrerin oder dem Klassen-Lehrer.</p>"
                 }
               },
               {
                 "question": {
-                  "de": "Mein Kind hat etwas verloren — wo finde ich es?"
+                  "de": "Mein Kind hat etwas verloren — wo finde ich es?",
+                  "de-x-easy": "Mein Kind hat etwas verloren. Wo ist es?"
                 },
                 "answer": {
-                  "de": "<p>Fundsachen sammelt der Hausmeister im Erdgeschoss. Sie können sie montags bis freitags bis 15 Uhr abholen. Was bis zu den nächsten Ferien nicht abgeholt wird, spenden wir.</p>"
+                  "de": "<p>Fundsachen sammelt der Hausmeister im Erdgeschoss. Sie können sie montags bis freitags bis 15 Uhr abholen. Was bis zu den nächsten Ferien nicht abgeholt wird, spenden wir.</p>",
+                  "de-x-easy": "<p>Der Haus-Meister sammelt alle verlorenen Sachen. Sein Raum ist im Erd-Geschoss.</p><p>Dort können Sie die Sachen abholen: Montag bis Freitag, bis 15 Uhr.</p><p>Wir heben die Sachen bis zu den nächsten Ferien auf. Danach verschenken wir sie.</p>"
                 }
               }
             ]
           }
         }
-      ]
+      ],
+      "easyTitle": "Für Eltern"
     },
     {
       "key": "schulessen",
@@ -467,11 +483,13 @@
           "id": "intro",
           "data": {
             "heading": {
-              "de": "Mittagessen"
+              "de": "Mittagessen",
+              "de-x-easy": "Mittag-Essen"
             },
             "image": "$media:lunch",
             "text": {
-              "de": "<p>Mittags gibt es ein warmes Essen, jeden Tag auch vegetarisch. Anmelden und bezahlen Sie das Essen direkt beim Caterer; die Zugangsdaten bekommen Sie im Sekretariat.</p><p>Welche Allergene in einem Gericht sind, steht im Speiseplan des Caterers. Braucht Ihr Kind besonderes Essen, sprechen Sie uns bitte an.</p>"
+              "de": "<p>Mittags gibt es ein warmes Essen, jeden Tag auch vegetarisch. Anmelden und bezahlen Sie das Essen direkt beim Caterer; die Zugangsdaten bekommen Sie im Sekretariat.</p><p>Welche Allergene in einem Gericht sind, steht im Speiseplan des Caterers. Braucht Ihr Kind besonderes Essen, sprechen Sie uns bitte an.</p>",
+              "de-x-easy": "<p>Jeden Mittag gibt es warmes Essen.</p><p>Jeden Tag gibt es auch ein Essen ohne Fleisch.</p><p>Das Essen kommt von einer Firma. Bei der Firma melden Sie Ihr Kind für das Essen an. Und dort bezahlen Sie das Essen.</p><p>Für die Anmeldung brauchen Sie Zugangs-Daten. Die bekommen Sie im Sekretariat.</p><p>Ihr Kind verträgt manches Essen nicht? Oder es braucht besonderes Essen? Dann sprechen Sie bitte mit uns.</p>"
             }
           }
         },
@@ -480,7 +498,8 @@
           "id": "week-heading",
           "data": {
             "text": {
-              "de": "Speiseplan dieser Woche"
+              "de": "Speiseplan dieser Woche",
+              "de-x-easy": "Das gibt es diese Woche"
             },
             "level": 2
           }
@@ -490,11 +509,13 @@
           "id": "week",
           "data": {
             "text": {
-              "de": "<ul><li><strong>Montag:</strong> Nudeln mit Tomatensoße, dazu Gurkensalat</li><li><strong>Dienstag:</strong> Gemüsereis mit Hähnchen oder mit Tofu</li><li><strong>Mittwoch:</strong> Kartoffelsuppe mit Brötchen, Obst</li><li><strong>Donnerstag:</strong> Fischstäbchen oder Gemüsebratlinge mit Kartoffelpüree</li><li><strong>Freitag:</strong> Milchreis mit Apfelmus</li></ul><p>Den Plan der nächsten Woche schreiben wir jeden Freitag hier hin.</p>"
+              "de": "<ul><li><strong>Montag:</strong> Nudeln mit Tomatensoße, dazu Gurkensalat</li><li><strong>Dienstag:</strong> Gemüsereis mit Hähnchen oder mit Tofu</li><li><strong>Mittwoch:</strong> Kartoffelsuppe mit Brötchen, Obst</li><li><strong>Donnerstag:</strong> Fischstäbchen oder Gemüsebratlinge mit Kartoffelpüree</li><li><strong>Freitag:</strong> Milchreis mit Apfelmus</li></ul><p>Den Plan der nächsten Woche schreiben wir jeden Freitag hier hin.</p>",
+              "de-x-easy": "<ul><li><strong>Montag:</strong> Nudeln mit Tomaten-Soße. Dazu Gurken-Salat.</li><li><strong>Dienstag:</strong> Gemüse-Reis mit Hähnchen. Oder mit Tofu.</li><li><strong>Mittwoch:</strong> Kartoffel-Suppe mit Brötchen. Dazu Obst.</li><li><strong>Donnerstag:</strong> Kartoffel-Brei mit Fisch-Stäbchen. Oder mit Gemüse-Bratlingen.</li><li><strong>Freitag:</strong> Milch-Reis mit Apfel-Mus.</li></ul><p>Jeden Freitag schreiben wir hier den Plan für die nächste Woche hin.</p>"
             }
           }
         }
-      ]
+      ],
+      "easyTitle": "Essen in der Schule"
     },
     {
       "key": "termine",
@@ -509,86 +530,104 @@
             "events": [
               {
                 "title": {
-                  "de": "Elternabend der 1. Klassen"
+                  "de": "Elternabend der 1. Klassen",
+                  "de-x-easy": "Eltern-Abend für die 1. Klassen"
                 },
                 "date": "$date:+9:tue",
                 "from": "19:00",
                 "to": "20:30",
                 "place": {
-                  "de": "Aula"
+                  "de": "Aula",
+                  "de-x-easy": "Aula. Das ist der große Saal in der Schule."
                 },
                 "note": {
-                  "de": "Für alle Eltern der neuen 1. Klassen."
+                  "de": "Für alle Eltern der neuen 1. Klassen.",
+                  "de-x-easy": "Für alle Eltern von Kindern in der 1. Klasse."
                 }
               },
               {
                 "title": {
-                  "de": "Sportfest"
+                  "de": "Sportfest",
+                  "de-x-easy": "Sport-Fest"
                 },
                 "date": "$date:+16:thu",
                 "place": {
-                  "de": "Sportplatz"
+                  "de": "Sportplatz",
+                  "de-x-easy": "Sport-Platz"
                 },
                 "note": {
-                  "de": "Bei Regen am Freitag. Bitte Sportsachen und etwas zu trinken mitgeben."
+                  "de": "Bei Regen am Freitag. Bitte Sportsachen und etwas zu trinken mitgeben.",
+                  "de-x-easy": "Regnet es? Dann ist das Sport-Fest am Freitag. Bitte geben Sie Ihrem Kind Sport-Sachen mit. Und etwas zum Trinken."
                 }
               },
               {
                 "title": {
-                  "de": "Klassenfahrt der 4. Klassen"
+                  "de": "Klassenfahrt der 4. Klassen",
+                  "de-x-easy": "Klassen-Fahrt der 4. Klassen"
                 },
                 "date": "$date:+23:mon",
                 "until": "$date:+25:wed",
                 "from": "08:00",
                 "to": "15:30",
                 "place": {
-                  "de": "Jugendherberge am See"
+                  "de": "Jugendherberge am See",
+                  "de-x-easy": "Jugend-Herberge am See"
                 },
                 "note": {
-                  "de": "Abfahrt und Rückkehr am Schulhof."
+                  "de": "Abfahrt und Rückkehr am Schulhof.",
+                  "de-x-easy": "Die Fahrt beginnt auf dem Schul-Hof. Und sie endet auch dort."
                 }
               },
               {
                 "title": {
-                  "de": "Projektwoche „Unsere Umwelt“"
+                  "de": "Projektwoche „Unsere Umwelt“",
+                  "de-x-easy": "Projekt-Woche: Unsere Umwelt"
                 },
                 "date": "$date:+30:mon",
                 "until": "$date:+34:fri",
                 "note": {
-                  "de": "Täglich 8:00–12:30 Uhr, danach wie immer Ganztag und Hort."
+                  "de": "Täglich 8:00–12:30 Uhr, danach wie immer Ganztag und Hort.",
+                  "de-x-easy": "Jeden Tag ist Schule von 8 Uhr bis 12:30 Uhr. Danach ist alles wie immer. Zum Beispiel der Hort."
                 }
               },
               {
                 "title": {
-                  "de": "Schulfest"
+                  "de": "Schulfest",
+                  "de-x-easy": "Schul-Fest"
                 },
                 "date": "$date:+40:sat",
                 "from": "10:00",
                 "to": "14:00",
                 "place": {
-                  "de": "Schulhof"
+                  "de": "Schulhof",
+                  "de-x-easy": "Schul-Hof"
                 },
                 "note": {
-                  "de": "Mit den Ergebnissen der Projektwoche."
+                  "de": "Mit den Ergebnissen der Projektwoche.",
+                  "de-x-easy": "Die Kinder zeigen, was sie in der Projekt-Woche gemacht haben."
                 }
               },
               {
                 "title": {
-                  "de": "Ferien"
+                  "de": "Ferien",
+                  "de-x-easy": "Ferien"
                 },
                 "date": "$date:+44:mon",
                 "until": "$date:+55:fri",
                 "note": {
-                  "de": "Kein Unterricht."
+                  "de": "Kein Unterricht.",
+                  "de-x-easy": "Keine Schule."
                 }
               }
             ],
             "note": {
-              "de": "<p>Kurzfristige Änderungen stehen unter Aktuelles auf der Startseite. Die Ferientermine gibt das Land vor.</p>"
+              "de": "<p>Kurzfristige Änderungen stehen unter Aktuelles auf der Startseite. Die Ferientermine gibt das Land vor.</p>",
+              "de-x-easy": "<p>Manchmal ändert sich ein Termin. Das steht dann auf der Start-Seite. Unter: Neues von der Schule.</p><p>Die Ferien legt das Land fest.</p>"
             }
           }
         }
-      ]
+      ],
+      "easyTitle": "Termine"
     },
     {
       "key": "anmeldung",
@@ -601,11 +640,13 @@
           "id": "intro",
           "data": {
             "heading": {
-              "de": "Anmeldung für die 1. Klasse"
+              "de": "Anmeldung für die 1. Klasse",
+              "de-x-easy": "Ihr Kind kommt in die 1. Klasse"
             },
             "image": "$media:notebook",
             "text": {
-              "de": "<p>Kinder, die bis zum 30. September sechs Jahre alt werden (Stichtag in Berlin, in anderen Ländern kann er anders sein), kommen im Sommer in die Schule. Das Schulamt schickt Ihnen einen Brief mit dem Zeitraum für die Anmeldung, meist im Herbst des Jahres davor. Die Anmeldung ist im Sekretariat, bitte machen Sie vorher einen Termin und bringen Sie Ihr Kind mit. Den Zeitraum finden Sie auch unter <a href=\"/termine/\">Termine</a>.</p>"
+              "de": "<p>Kinder, die bis zum 30. September sechs Jahre alt werden (Stichtag in Berlin, in anderen Ländern kann er anders sein), kommen im Sommer in die Schule. Das Schulamt schickt Ihnen einen Brief mit dem Zeitraum für die Anmeldung, meist im Herbst des Jahres davor. Die Anmeldung ist im Sekretariat, bitte machen Sie vorher einen Termin und bringen Sie Ihr Kind mit. Den Zeitraum finden Sie auch unter <a href=\"/termine/\">Termine</a>.</p>",
+              "de-x-easy": "<p>Ist Ihr Kind am 30. September schon 6 Jahre alt? Dann kommt es im Sommer in die Schule.</p><p>Das gilt in Berlin. In anderen Bundes-Ländern kann der Tag anders sein.</p><p>Sie bekommen einen Brief vom Schul-Amt. Meistens im Herbst. Im Brief steht: Wann können Sie Ihr Kind anmelden?</p><p>Die Anmeldung ist im Sekretariat. Machen Sie bitte vorher einen Termin. Bringen Sie Ihr Kind zur Anmeldung mit.</p>"
             }
           }
         },
@@ -614,7 +655,8 @@
           "id": "bring-heading",
           "data": {
             "text": {
-              "de": "Was Sie zur Anmeldung mitbringen"
+              "de": "Was Sie zur Anmeldung mitbringen",
+              "de-x-easy": "Das bringen Sie mit"
             },
             "level": 2
           }
@@ -624,7 +666,8 @@
           "id": "bring",
           "data": {
             "text": {
-              "de": "<ul><li>Geburtsurkunde des Kindes</li><li>Ihren Personalausweis</li><li>Nachweis über den Masernschutz (Impfpass)</li><li>bei getrennt lebenden Eltern: Nachweis über das Sorgerecht, zum Beispiel eine Bescheinigung vom Jugendamt oder ein Beschluss des Familiengerichts</li></ul>"
+              "de": "<ul><li>Geburtsurkunde des Kindes</li><li>Ihren Personalausweis</li><li>Nachweis über den Masernschutz (Impfpass)</li><li>bei getrennt lebenden Eltern: Nachweis über das Sorgerecht, zum Beispiel eine Bescheinigung vom Jugendamt oder ein Beschluss des Familiengerichts</li></ul>",
+              "de-x-easy": "<ul><li>die Geburts-Urkunde von Ihrem Kind</li><li>Ihren Personal-Ausweis</li><li>den Impf-Pass von Ihrem Kind. Darin steht: Ihr Kind ist gegen Masern geimpft.</li></ul><p>Leben Sie getrennt vom anderen Eltern-Teil? Dann bringen Sie bitte noch ein Papier mit. Darin steht: Sie haben das Sorge-Recht.</p><p>Das Papier bekommen Sie vom Jugend-Amt. Oder vom Familien-Gericht.</p>"
             }
           }
         },
@@ -633,7 +676,8 @@
           "id": "later",
           "data": {
             "text": {
-              "de": "<p>Ziehen Sie während des Schuljahres zu? Dann rufen Sie uns bitte an — wir finden gemeinsam einen Termin.</p>"
+              "de": "<p>Ziehen Sie während des Schuljahres zu? Dann rufen Sie uns bitte an — wir finden gemeinsam einen Termin.</p>",
+              "de-x-easy": "<p>Sie ziehen während des Schul-Jahres zu uns? Dann rufen Sie uns bitte an. Wir machen zusammen einen Termin.</p>"
             }
           }
         },
@@ -642,19 +686,23 @@
           "id": "call",
           "data": {
             "heading": {
-              "de": "Fragen zur Anmeldung?"
+              "de": "Fragen zur Anmeldung?",
+              "de-x-easy": "Haben Sie Fragen?"
             },
             "text": {
-              "de": "<p>Das Sekretariat hilft Ihnen gern weiter.</p>"
+              "de": "<p>Das Sekretariat hilft Ihnen gern weiter.</p>",
+              "de-x-easy": "<p>Das Sekretariat hilft Ihnen gern.</p>"
             },
             "buttonLabel": {
-              "de": "Kontakt zum Sekretariat"
+              "de": "Kontakt zum Sekretariat",
+              "de-x-easy": "Zum Sekretariat"
             },
             "buttonLink": "/kontakt/",
             "buttonIcon": "phone"
           }
         }
-      ]
+      ],
+      "easyTitle": "Anmeldung"
     },
     {
       "key": "kontakt",
