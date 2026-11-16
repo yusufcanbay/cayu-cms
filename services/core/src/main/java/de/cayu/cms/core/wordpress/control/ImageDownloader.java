@@ -43,7 +43,8 @@ public class ImageDownloader {
     public byte[] download(final String url, final String allowedHost) {
         try {
             final URI uri = URI.create(url);
-            if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) || uri.getHost() == null
+            // no address of the old website in the export (allowedHost null): no image is known to be its own
+            if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) || uri.getHost() == null || allowedHost == null
                     || !withoutWww(uri.getHost()).equals(withoutWww(allowedHost))) {
                 return null;
             }

@@ -20,6 +20,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -109,21 +111,26 @@ public class WordPressImportService {
 
     /** Reads the uploaded export and takes it over. */
     public Uni<ImportReportDto> importFile(final Path file) {
+        return this.importFile(file, ConcurrentHashMap.newKeySet());
+    }
+
+    /** The same; {@code made} gets the id of each medium made — also when the import fails afterwards. */
+    public Uni<ImportReportDto> importFile(final Path file, final Set<UUID> made) {
         // each image later goes back to this context, so it is kept for the whole import
         final Context context = Vertx.currentContext();
         return Workers.blocking(context, () -> this.parsed(file))
-                .flatMap(export -> this.prepare(export, context))
+                .flatMap(export -> this.prepare(export, context, made))
                 // outside that session: pages and media open their own transactions
                 .flatMap(Run::start);
     }
 
     /** Language and the addresses already used — in one session, closed before pages and media are made. */
     @WithSession
-    Uni<Run> prepare(final WxrExport export, final Context context) {
+    Uni<Run> prepare(final WxrExport export, final Context context, final Set<UUID> made) {
         return this.siteSettingsService.find(SiteSettingsService.SITE)
                 .flatMap(site -> this.pageRepository.findAllSorted(null)
                         .map(pages -> new Run(export, this.siteSettingsService.toLanguages(site).defaultLanguage(),
-                                takenSlugs(pages), context)));
+                                takenSlugs(pages), context, made)));
     }
 
     /** Addresses already used per kind (pages and posts live in different paths). */
@@ -148,6 +155,8 @@ public class WordPressImportService {
         private final String language;
         private final Map<PageType, Set<String>> taken;
         private final Context context;
+        /** The ids of the media made by this import. */
+        private final Set<UUID> made;
         private final String oldHost;
         private final Map<Long, WxrExport.Item> attachments = new HashMap<>();
         private final Map<String, WxrExport.Item> attachmentsByUrl = new HashMap<>();
@@ -167,11 +176,12 @@ public class WordPressImportService {
         private int skipped;
         private int menus;
 
-        Run(final WxrExport export, final String language, final Map<PageType, Set<String>> taken, final Context context) {
+        Run(final WxrExport export, final String language, final Map<PageType, Set<String>> taken, final Context context, final Set<UUID> made) {
             this.export = export;
             this.language = language;
             this.taken = taken;
             this.context = context;
+            this.made = made;
             this.oldHost = host(export.siteUrl());
             for (final WxrExport.Item item : export.items()) {
                 if (item.isAttachment() && item.attachmentUrl() != null) {
@@ -300,7 +310,10 @@ public class WordPressImportService {
                             alt = Map.of();
                         }
                         return WordPressImportService.this.mediaService.create(bytes, fileName(url), alt)
-                                .invoke(created -> this.media.put(url, created.id().toString()))
+                                .invoke(created -> {
+                                    this.made.add(created.id());
+                                    this.media.put(url, created.id().toString());
+                                })
                                 .onFailure().recoverWithItem(_ -> {
                                     this.media.put(url, null);
                                     return null;

@@ -1,11 +1,10 @@
 package de.cayu.cms.core.wordpress.control;
 
 import java.nio.file.Path;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -14,7 +13,6 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
-import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -62,18 +60,28 @@ public class WordPressTemplateImport {
         });
     }
 
+    /**
+     * Beside the website: a new version started, the import into it, kept as a template, the website back. The photos of the import go out of the
+     * media afterwards (the template has its own copies) — exactly those it made, not one someone else uploaded meanwhile.
+     */
     private Uni<ImportReportDto> asTemplate(final Path file) {
-        final Uni<Set<UUID>> before = this.mediaIds();
-        return before.flatMap(media -> this.siteVersions.start()
-                .chain(() -> this.importService.importFile(file))
-                // something went wrong: the website back, nothing kept
-                .onFailure().call(() -> this.siteVersions.back(null).onFailure().invoke(failure -> Log.warnf("website not back after a failed import: %s",
-                        failure.getMessage())))
-                .call(report -> this.named(report.siteTitle()))
-                .flatMap(report -> this.siteVersions.back(name(report.siteTitle()))
-                        .call(() -> this.withoutNewMedia(media))
-                        .map(report::asTemplate)))
+        final Set<UUID> made = ConcurrentHashMap.newKeySet();
+        return this.siteVersions.start()
+                .chain(() -> this.importService.importFile(file, made)
+                        .call(report -> this.named(report.siteTitle()))
+                        .flatMap(report -> this.siteVersions.back(name(report.siteTitle())).map(report::asTemplate))
+                        // anything went wrong after the start (also naming or going back): the website back, nothing kept
+                        .onFailure().call(this::backAfterFailure))
+                .onTermination().call(() -> this.withoutMedia(made))
                 .invoke(report -> Log.infof("WordPress import kept as site template %s", report.template()));
+    }
+
+    private Uni<String> backAfterFailure() {
+        final Uni<String> back = this.siteVersions.back(null);
+        return back.onFailure().recoverWithItem(failure -> {
+            Log.warnf("website not back after a failed import: %s", failure.getMessage());
+            return null;
+        });
     }
 
     /** The website of the template has the name of the WordPress website — not the one of the website it was made beside. */
@@ -88,22 +96,20 @@ public class WordPressTemplateImport {
                 found.easyLanguages(), found.footerText(), null))).replaceWithVoid();
     }
 
-    /** The photos of the import are in the template now — out of the media of the website. */
-    private Uni<Void> withoutNewMedia(final Set<UUID> before) {
-        final Uni<List<MediaDto>> all = this.mediaService.findAll();
-        return all.flatMap(media -> Multi.createFrom().iterable(media)
-                .filter(medium -> !before.contains(medium.id()))
-                .onItem().transformToUniAndConcatenate(medium -> this.mediaService.delete(medium.id()))
+    /** The media the import made out of the media of the website: in the template now, or the import failed. */
+    private Uni<Void> withoutMedia(final Set<UUID> made) {
+        return Multi.createFrom().iterable(made)
+                .onItem().transformToUniAndConcatenate(this::withoutMedium)
                 .collect().last()
-                .replaceWithVoid());
+                .replaceWithVoid();
     }
 
-    private Uni<Set<UUID>> mediaIds() {
-        final Uni<List<MediaDto>> all = this.mediaService.findAll();
-        return all.map(media -> {
-            final Set<UUID> ids = new HashSet<>();
-            media.forEach(medium -> ids.add(medium.id()));
-            return ids;
+    /** Not deleted (e.g. still on a page when going back failed): only a medium too many, the outcome of the import stays. */
+    private Uni<Void> withoutMedium(final UUID id) {
+        final Uni<Void> deleted = this.mediaService.delete(id);
+        return deleted.onFailure().recoverWithItem(failure -> {
+            Log.warnf("medium %s of a WordPress import not deleted: %s", id, failure.getMessage());
+            return null;
         });
     }
 

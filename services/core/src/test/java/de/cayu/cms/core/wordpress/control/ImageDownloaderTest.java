@@ -29,5 +29,7 @@ class ImageDownloaderTest {
         assertThat(this.downloader.download("file:///etc/passwd", "alte-praxis.de")).isNull();
         // the old site's name, but pointing at this machine (allowPrivateHosts is off outside Quarkus tests)
         assertThat(this.downloader.download("http://localhost/wp-content/bild.png", "localhost")).isNull();
+        // an export without the address of its website: no image is its own (before: a NullPointerException ended the whole import)
+        assertThat(this.downloader.download("https://alte-praxis.de/bild.png", null)).isNull();
     }
 }
