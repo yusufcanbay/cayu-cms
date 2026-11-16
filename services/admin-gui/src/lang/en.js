@@ -1198,7 +1198,7 @@ export default {
             klassisch:  { name: 'Klassisch (classic)', description: 'Familiar and down to earth, like a sheet of paper — for trades, inns, associations' },
             minimal:    { name: 'Minimal', description: 'Reduced, colour only in links and buttons — for architecture, photography, design' },
             freundlich: { name: 'Freundlich (friendly)', description: 'Round and playful — for nurseries, vets, associations, cafés' },
-            amtlich:    { name: 'Amtlich (official)', description: 'Factual and plain, strong lines — for schools, municipalities, associations' },
+            amtlich:    { name: 'Amtlich (official)', description: 'Factual and plain, clear lines — for schools, municipalities, associations' },
         },
         color:       'Colour',
         colorHint:   'Every colour gives a whole matching palette — always with enough contrast.',

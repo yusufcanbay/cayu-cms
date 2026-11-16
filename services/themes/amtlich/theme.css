@@ -1,7 +1,7 @@
 /*
  * Theme "Amtlich" — factual and plain like the pages of an authority or a school board: for schools, municipalities,
  * associations. Builds on "klar" and says only what differs: white surfaces, straight edges, bold headings with a
- * strong line above each section, underlined links, cards with a thin frame, a light grey footer.
+ * line above each section, underlined links, cards with a thin frame, a light grey footer.
  * Only design-system tokens and M3 colour pairs, so text contrast stays WCAG AA in every palette.
  */
 
@@ -9,10 +9,10 @@
     background: var(--md-sys-color-surface);
 }
 
-/* Header: white, a strong line below; the name bold like the name of an office */
+/* Header: white, a thin line below; the name bold like the name of an office */
 .cayu-header {
     background: var(--md-sys-color-surface);
-    border-bottom: 2px solid var(--md-sys-color-on-surface);
+    border-bottom: 1px solid var(--md-sys-color-on-surface);
 }
 
 .cayu-header__name {
@@ -39,7 +39,7 @@
     background: none;
 }
 
-/* headings: bold; every heading of a section with a strong line above it, as on official pages */
+/* headings: bold; every heading of a section with a line above it, as on official pages */
 .cayu-page-title,
 .cayu-heading,
 .cayu-cta__heading,
@@ -50,7 +50,7 @@
 
 .cayu-heading {
     padding-top: var(--pf-space-4);
-    border-top: 4px solid var(--md-sys-color-on-surface);
+    border-top: 2px solid var(--md-sys-color-on-surface);
 }
 
 /* links in texts: always underlined, not colour alone */
@@ -110,10 +110,10 @@
     border-radius: 0;
 }
 
-/* footer: light grey, a strong line above */
+/* footer: light grey, a line above */
 .cayu-footer {
     background: var(--md-sys-color-surface-container);
-    border-top: 4px solid var(--md-sys-color-on-surface);
+    border-top: 2px solid var(--md-sys-color-on-surface);
 }
 
 /* the heading of a large hero sets its size with a more precise rule — the look of the theme still goes with it */

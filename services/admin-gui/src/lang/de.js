@@ -1198,7 +1198,7 @@ export default {
             klassisch:  { name: 'Klassisch', description: 'Vertraut und bodenständig, wie ein Blatt Papier — für Handwerk, Gasthöfe, Vereine' },
             minimal:    { name: 'Minimal', description: 'Reduziert, Farbe nur in Links und Knöpfen — für Architektur, Fotografie, Design' },
             freundlich: { name: 'Freundlich', description: 'Rund und verspielt — für Kitas, Tierarztpraxen, Vereine, Cafés' },
-            amtlich:    { name: 'Amtlich', description: 'Sachlich und schlicht, kräftige Linien — für Schulen, Gemeinden, Vereine' },
+            amtlich:    { name: 'Amtlich', description: 'Sachlich und schlicht, klare Linien — für Schulen, Gemeinden, Vereine' },
         },
         color:       'Farbe',
         colorHint:   'Jede Farbe ergibt eine ganze, aufeinander abgestimmte Palette — immer mit ausreichendem Kontrast.',
