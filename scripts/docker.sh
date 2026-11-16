@@ -141,7 +141,8 @@ warn_admin_token() {
 # While an update runs the admin takes no changes (core: UpdateLock) — a change after the backup would be lost if the update goes back.
 # The file holds the start, so a lock left behind by a broken-off update no longer counts after 30 minutes.
 lock_admin() {
-    "${COMPOSE[@]}" exec -T core sh -c 'date +%s > /srv/site/update-running'
+    # through a one-off container, as unlock_admin: core may be just the one that does not start (an update that fixes it)
+    "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c 'date +%s > /srv/site/update-running' >/dev/null
 }
 
 unlock_admin() {
@@ -341,8 +342,9 @@ case "${1:-up}" in
         # start, so it needs no new start. Hex digits only, so the quotes in the SQL hold.
         old=$(cat docker/secrets/db_password)
         new=$(random_secret 40)
+        # the SQL through stdin, not as an argument: there the passwords would show in the process list of the host
         "${COMPOSE[@]}" up -d --wait db
-        "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q -c "ALTER USER cayu PASSWORD '$new'"
+        "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q <<< "ALTER USER cayu PASSWORD '$new'"
         write_db_secret "$new"
         "${COMPOSE[@]}" up -d --no-build --force-recreate --no-deps core
         if wait_core_ready; then
@@ -350,7 +352,7 @@ case "${1:-up}" in
             exit 0
         fi
         echo "core wird mit dem neuen Passwort nicht bereit — zurück zum alten …" >&2
-        "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q -c "ALTER USER cayu PASSWORD '$old'"
+        "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q <<< "ALTER USER cayu PASSWORD '$old'"
         write_db_secret "$old"
         "${COMPOSE[@]}" up -d --no-build --force-recreate --no-deps core
         wait_core_ready || true
@@ -360,20 +362,26 @@ case "${1:-up}" in
         # Database (pg_dump, incl. accounts and passkeys) and media — not docker/.env and docker/secrets/: they hold the secrets, a new
         # server gets its own from install.sh. The website itself is generated again from the database.
         keep="${2:-}"
+        # a number of at least 1: "backup 0" would delete them all, the one just made too
+        if [ -n "$keep" ] && ! [[ $keep =~ ^[1-9][0-9]*$ ]]; then
+            echo "Wie viele behalten? Eine Zahl ab 1, z. B. scripts/docker.sh backup 14" >&2
+            exit 1
+        fi
         mkdir -p backups
         chmod 700 backups
         # not in /tmp (RAM on Debian 13), see restore_data
         tmp=$(mktemp -d backups/.tmp.XXXXXX)
         trap 'rm -rf "$tmp"' EXIT
         "${COMPOSE[@]}" exec -T db pg_dump -U cayu -Fc cayu > "$tmp/db.dump"
-        "${COMPOSE[@]}" exec -T core tar -C /srv/media -cf - . > "$tmp/media.tar"
+        # through a one-off container: a backup also when core does not start (before an update that fixes it)
+        "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint tar core -C /srv/media -cf - . > "$tmp/media.tar"
         git rev-parse --short HEAD > "$tmp/version" 2> /dev/null || echo unknown > "$tmp/version"
         file="backups/cayu-$(date +%Y%m%d-%H%M%S).tar.gz"
         tar -C "$tmp" -czf "$file" db.dump media.tar version
         chmod 600 "$file"
         # core warns when this is older than a day (Settings → State of the server, mail). Not fatal: during the update to the version that
         # has the folder, the backup is made while the one before still runs
-        "${COMPOSE[@]}" exec -T core touch /srv/state/backup-done 2> /dev/null || echo "(core hat noch keinen Ordner /srv/state — ab der nächsten Sicherung)" >&2
+        "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint touch core /srv/state/backup-done 2> /dev/null || echo "(core hat noch keinen Ordner /srv/state — ab der nächsten Sicherung)" >&2
         if [ -n "$keep" ]; then
             ls -1t backups/cayu-*.tar.gz | tail -n +"$((keep + 1))" | xargs rm -f
         fi

@@ -23,28 +23,41 @@ chmod 700 "$target"
 remote=$(ssh "$server" "cd '$remoteDir' && { ls -1 cayu-*.tar.gz 2> /dev/null || true; }")
 missing=()
 for name in $remote; do
-    case "$name" in
-        # only names as docker.sh backup writes them — nothing else goes back into the command over there
-        cayu-[0-9]*-[0-9]*.tar.gz) [ -f "$target/$name" ] || missing+=("$name") ;;
-        *) echo "Übersprungen (unbekannter Name): $name" >&2 ;;
-    esac
+    # only names exactly as docker.sh backup writes them — nothing else goes back into the command over there.
+    # "cayu-20261115-120752.tar.gz" ✓, "cayu-1x-2.tar.gz" ✗, "cayu-20261115-120752.tar.gz;rm" ✗
+    if [[ $name =~ ^cayu-[0-9]{8}-[0-9]{6}\.tar\.gz$ ]]; then
+        [ -f "$target/$name" ] || missing+=("$name")
+    else
+        echo "Übersprungen (unbekannter Name): $name" >&2
+    fi
 done
-before=$(find "$target" -name 'cayu-*.tar.gz' | wc -l | tr -d ' ')
+before=$(find "$target" -maxdepth 1 -name 'cayu-*.tar.gz' | wc -l | tr -d ' ')
+broken=0
 if [ ${#missing[@]} -gt 0 ]; then
-    # a backup never changes after it is made — what is here stays as it is; in one connection, as a tar stream
-    ssh "$server" "cd '$remoteDir' && tar -cf - ${missing[*]}" | tar -xf - -C "$target"
+    # in one connection, as a tar stream — first into a folder of its own: a connection broken off leaves no half file under a backup's name
+    # (it would never be fetched again), and a server broken into cannot overwrite the backups here with what it sends
+    incoming=$(mktemp -d "$target/.incoming.XXXXXX")
+    trap 'rm -rf "$incoming"' EXIT
+    ssh "$server" "cd '$remoteDir' && tar -cf - ${missing[*]}" | tar -xf - -C "$incoming" || echo "Die Übertragung brach ab — nur vollständige Sicherungen werden behalten." >&2
+    for name in "${missing[@]}"; do
+        file="$incoming/$name"
+        # a file that does not unpack is no backup: not kept, fetched again next time
+        if [ -f "$file" ] && [ ! -L "$file" ] && tar -tzf "$file" > /dev/null 2>&1; then
+            mv -n "$file" "$target/$name"
+        else
+            echo "Nicht vollständig, beim nächsten Mal noch einmal: $name" >&2
+            broken=1
+        fi
+    done
+    rm -rf "$incoming"
 fi
-find "$target" -name 'cayu-*.tar.gz' -exec chmod 600 {} +
-after=$(find "$target" -name 'cayu-*.tar.gz' | wc -l | tr -d ' ')
-newest=$(find "$target" -name 'cayu-*.tar.gz' | sort | tail -1)
+find "$target" -maxdepth 1 -name 'cayu-*.tar.gz' -exec chmod 600 {} +
+after=$(find "$target" -maxdepth 1 -name 'cayu-*.tar.gz' | wc -l | tr -d ' ')
+newest=$(find "$target" -maxdepth 1 -name 'cayu-*.tar.gz' | sort | tail -1)
 
 echo "$((after - before)) neue Sicherung(en) geholt, jetzt $after in $target"
 if [ -n "$newest" ]; then
-    # a file that does not unpack is no backup — check the newest one
-    if tar -tzf "$newest" > /dev/null 2>&1; then
-        echo "Neueste: $(basename "$newest") ($(du -h "$newest" | cut -f1)) — lässt sich lesen."
-    else
-        echo "Achtung: $(basename "$newest") lässt sich nicht lesen — bitte auf dem Server prüfen." >&2
-        exit 1
-    fi
+    # each new one was checked before it was kept
+    echo "Neueste: $(basename "$newest") ($(du -h "$newest" | cut -f1)) — lässt sich lesen."
 fi
+exit "$broken"

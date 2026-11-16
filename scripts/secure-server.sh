@@ -69,8 +69,12 @@ say ""
 # also through sudo. In tmux or screen it is no parent any more: then the client address and port from SSH_CONNECTION (kept by tmux).
 sessionKey() {
     local log pid parents="" address port accepted
-    # the journal and /var/log/auth.log (systems with rsyslog; Ubuntu has both) — only the logins; -q: no "-- No entries --"
-    log="$( { $sudo journalctl -q --no-pager -t sshd -t sshd-session; $sudo cat /var/log/auth.log; } 2> /dev/null | grep -F 'Accepted ' || true)"
+    # only this boot (-b): process ids start small again after each, an old login could have the id of a parent now. /var/log/auth.log
+    # (rsyslog) only without a journal — it holds earlier boots too. Only the logins; -q: no "-- No entries --"
+    log="$($sudo journalctl -b -q --no-pager -t sshd -t sshd-session 2> /dev/null | grep -F 'Accepted ' || true)"
+    if [ -z "$log" ]; then
+        log="$($sudo cat /var/log/auth.log 2> /dev/null | grep -F 'Accepted ' || true)"
+    fi
     [ -n "$log" ] || return 1
     pid=$$
     while [ "${pid:-0}" -gt 1 ]; do
@@ -78,7 +82,9 @@ sessionKey() {
         pid="$(awk '/^PPid:/ {print $2}' "/proc/$pid/status" 2> /dev/null || true)"
     done
     for pid in $parents; do
-        if grep -qF "[$pid]: Accepted publickey for " <<< "$log"; then
+        # the last login of this process id counts — with auth.log one of an earlier boot may come before it
+        accepted="$(grep -F "[$pid]: Accepted " <<< "$log" | tail -1 || true)"
+        if [[ "$accepted" == *"Accepted publickey for "* ]]; then
             return 0
         fi
     done
