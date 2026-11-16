@@ -130,6 +130,18 @@ class AccessibilityCheckTest {
     }
 
     @Test
+    void addressesAreOneWordWhateverTheyLookLike() {
+        // no "www.", a long path, in brackets, capitals — each one word; "/" still splits ordinary words
+        final String text = "<p>Mehr hier: https://grundschulfoerdervereinmusterstadt.de/schulanmeldungsformulare</p>"
+                + "<p>Oder (www.grundschulfoerdervereinmusterstadt.de) und Www.grundschulfoerdervereinmusterstadt.de.</p>"
+                + "<p>Schreiben Sie an SEKRETARIAT@GRUNDSCHULE-AM-TESTWEG.ORG.</p><p>Eltern/Kinder/Großeltern/Lehrkräfte.</p>";
+        assertThat(this.check(text, "de-x-easy")).isEmpty();
+        final String many = "<p>Eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn "
+                + "https://a.de/b/c/d/e/f/g/h.</p>";
+        assertThat(this.check(many, "de-x-easy")).isEmpty();
+    }
+
+    @Test
     void onlyTheBlocksAreChecked() {
         final String html = "<header><a href=\"/\">hier</a></header><main><h1>Seite</h1><p><a href=\"/x/\">hier</a></p></main>";
         assertThat(AccessibilityCheck.of(html, "de", GERMAN)).isEmpty();

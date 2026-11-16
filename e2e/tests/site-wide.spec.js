@@ -515,6 +515,21 @@ test('panelOpensFromTheRightWithSubPagesToOpen', async ({ page }) => {
                 await page.keyboard.press('Escape');
                 await expect(panel).toBeHidden();
             }
+            // on a sub page: the way to it is open from the start, its entries marked — readable in every theme
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.goto('/');
+            await page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('button', { name: 'Menü', exact: true }).click();
+            const panel = page.locator('#cayu-nav-popover');
+            await panel.locator('summary', { hasText: 'Unterseiten von Leistungen' }).click();
+            const sub = panel.locator('summary', { hasText: 'Unterseiten von Leistungen' }).locator('xpath=following-sibling::ul').getByRole('link').first();
+            const href = await sub.getAttribute('href');
+            await page.goto(href);
+            await page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('button', { name: 'Menü', exact: true }).click();
+            // a modal dialog: the page behind it cannot be reached
+            await expect.poll(() => panel.evaluate(element => element.matches(':modal'))).toBe(true);
+            await expect(panel.locator(`a[href="${href}"]`)).toHaveAttribute('aria-current', 'page');
+            await expect(panel.locator(`a[href="${href}"]`)).toBeVisible();
+            expect(await violations(page), `${theme} sub page`).toEqual([]);
         }
     } finally {
         await saveDesign(before);

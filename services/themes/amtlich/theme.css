@@ -34,11 +34,6 @@
     text-underline-offset: 6px;
 }
 
-/* the panel keeps its marks: bold and underlined (above), no colour of its own */
-.cayu-panel__link.cayu-nav__link--section {
-    background: none;
-}
-
 /* headings: bold; every heading of a section with a line above it, as on official pages */
 .cayu-page-title,
 .cayu-heading,

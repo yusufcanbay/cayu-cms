@@ -94,7 +94,7 @@ export function attachCrop(doc, image, options) {
     image.title = label('editor.crop.hint');
     image.setAttribute('aria-description', label('editor.crop.keys'));
 
-    // the zoom below the image, shown while the pointer is on the entry or the slider has the focus
+    // the zoom at the lower edge inside the image, shown while the pointer is on the image or the slider has the focus
     const bar = doc.createElement('span');
     bar.className = 'cayu-edit-crop';
     const slider = doc.createElement('input');

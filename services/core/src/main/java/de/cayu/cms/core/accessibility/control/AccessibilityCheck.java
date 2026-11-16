@@ -48,6 +48,10 @@ public final class AccessibilityCheck {
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
     /** Between words: spaces and "/" ("Eltern/Kinder" are two words). */
     private static final Pattern WORD_SPLIT = Pattern.compile("[\\s/]+");
+    /** Between the parts of a sentence: spaces only — "Mail an info@x.de" → "Mail", "an", "info@x.de"; "Eltern/Kinder" stays one part. */
+    private static final Pattern SPACES = Pattern.compile("\\s+");
+    /** Between words inside a part that is no address: "/" — "Eltern/Kinder" → "Eltern", "Kinder"; "Eltern" stays as it is. */
+    private static final Pattern SLASH = Pattern.compile("/+");
     /** Everything that is not a letter (any language): "AOK," → "AOK", "3x" → "x". */
     private static final Pattern NOT_A_LETTER = Pattern.compile("[^\\p{L}]");
     /** Like NOT_A_LETTER, but "-" and "·" stay — they split long words in Leichte Sprache ("Kranken-Kasse"). */
@@ -269,16 +273,47 @@ public final class AccessibilityCheck {
         return ("strong".equals(only.normalName()) || "b".equals(only.normalName())) && only.text().strip().equals(text);
     }
 
-    /** An e-mail or web address typed in a text: "info@praxis.de" ✓, "https://praxis.de" ✓, "www.praxis.de" ✓, "Kranken-Kasse" ✗. */
-    private static boolean isAddress(final String word) {
+    /**
+     * An e-mail or web address typed in a text — in any case, also after an opening bracket or quote: "info@praxis.de" ✓,
+     * "HTTPS://praxis.de/pfad" ✓, "(www.praxis.de)" ✓, "Www.praxis.de" ✓, "Kranken-Kasse" ✗, "praxis.de" ✗ (looks like a word).
+     */
+    private static boolean isAddress(final String part) {
+        int start = 0;
+        while (start < part.length() && !Character.isLetterOrDigit(part.charAt(start))) {
+            start++;
+        }
+        final String word = part.substring(start).toLowerCase(Locale.ROOT);
         return word.contains("@") || word.startsWith("http://") || word.startsWith("https://") || word.startsWith("www.");
+    }
+
+    /**
+     * The words of a sentence for Leichte Sprache: an address is one word whose length does not count (nobody can split
+     * it), everything else is also split at "/" ("Eltern/Kinder" are two words).
+     */
+    private static List<String> easyWords(final String sentence) {
+        final List<String> words = new ArrayList<>();
+        for (final String part : SPACES.split(sentence.strip())) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (isAddress(part)) {
+                words.add(part);
+                continue;
+            }
+            for (final String word : SLASH.split(part)) {
+                if (!word.isEmpty()) {
+                    words.add(word);
+                }
+            }
+        }
+        return words;
     }
 
     private void easyLanguage(final Element element, final String text) {
         for (final String sentence : SENTENCE_END.split(text)) {
-            final String[] words = WORD_SPLIT.split(sentence.strip());
-            if (words.length > EASY_SENTENCE_WORDS) {
-                final Map<String, String> counts = Map.of(AccessibilityHint.WORDS, String.valueOf(words.length), AccessibilityHint.MAX, String.valueOf(EASY_SENTENCE_WORDS));
+            final List<String> words = easyWords(sentence);
+            if (words.size() > EASY_SENTENCE_WORDS) {
+                final Map<String, String> counts = Map.of(AccessibilityHint.WORDS, String.valueOf(words.size()), AccessibilityHint.MAX, String.valueOf(EASY_SENTENCE_WORDS));
                 this.add(AccessibilityRule.EASY_SENTENCE_LONG, element, sentence, counts);
             }
             for (final String word : words) {
