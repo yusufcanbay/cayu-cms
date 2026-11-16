@@ -1250,6 +1250,18 @@ cayu-sidebar {
     background: transparent;
 }
 
+.cayu-theme-sketch--amtlich .cayu-theme-sketch__bar {
+    background: var(--md-sys-color-surface);
+    border-bottom: 2px solid var(--md-sys-color-on-surface);
+}
+
+.cayu-theme-sketch--amtlich .cayu-theme-sketch__card {
+    border: 1px solid var(--md-sys-color-outline);
+    border-top: 3px solid var(--md-sys-color-on-surface);
+    border-radius: 0;
+    background: var(--md-sys-color-surface);
+}
+
 .cayu-theme-sketch--freundlich .cayu-theme-sketch__bar {
     background: var(--md-sys-color-secondary-container);
     border-bottom: 0;

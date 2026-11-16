@@ -409,7 +409,7 @@ class DesignTest {
 
     @Test
     void themeBuildsOnKlarAndBringsOnlyItsOwnStyles() throws IOException {
-        given().when().get(DESIGN + "/themes").then().statusCode(200).body("", contains("klar", "sanft", "solide", "elegant", "frisch", "klassisch", "minimal", "freundlich"));
+        given().when().get(DESIGN + "/themes").then().statusCode(200).body("", contains("klar", "sanft", "solide", "elegant", "frisch", "klassisch", "minimal", "freundlich", "amtlich"));
         final Map<String, Object> design = new HashMap<>(Map.of("color", "teal", "corners", "rounded", "font", "roboto",
                 "nav", "top", "showName", true));
         design.put("theme", "solide");

@@ -1,0 +1,123 @@
+/*
+ * Theme "Amtlich" — factual and plain like the pages of an authority or a school board: for schools, municipalities,
+ * associations. Builds on "klar" and says only what differs: white surfaces, straight edges, bold headings with a
+ * strong line above each section, underlined links, cards with a thin frame, a light grey footer.
+ * Only design-system tokens and M3 colour pairs, so text contrast stays WCAG AA in every palette.
+ */
+
+.cayu-body {
+    background: var(--md-sys-color-surface);
+}
+
+/* Header: white, a strong line below; the name bold like the name of an office */
+.cayu-header {
+    background: var(--md-sys-color-surface);
+    border-bottom: 2px solid var(--md-sys-color-on-surface);
+}
+
+.cayu-header__name {
+    font-weight: 700;
+}
+
+/* menu: plain words, the current page bold and underlined — no pill */
+.cayu-nav__link,
+.cayu-subnav__link {
+    border-radius: 0;
+}
+
+.cayu-nav__link[aria-current="page"],
+.cayu-nav__link--section {
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+}
+
+/* the panel keeps its marks: bold and underlined (above), no colour of its own */
+.cayu-panel__link.cayu-nav__link--section {
+    background: none;
+}
+
+/* headings: bold; every heading of a section with a strong line above it, as on official pages */
+.cayu-page-title,
+.cayu-heading,
+.cayu-cta__heading,
+.cayu-text-image__heading {
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.cayu-heading {
+    padding-top: var(--pf-space-4);
+    border-top: 4px solid var(--md-sys-color-on-surface);
+}
+
+/* links in texts: always underlined, not colour alone */
+.cayu-text a,
+.cayu-faq a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* tiles: a light grey area instead of colour */
+.cayu-bg-accent,
+.cayu-bg-primary {
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    border-radius: 0;
+}
+
+.cayu-bg-accent a:not(.cayu-button),
+.cayu-bg-primary a:not(.cayu-button) {
+    color: var(--md-sys-color-primary);
+}
+
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-image__caption,
+    .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-form__hint, .cayu-map__credit) {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* cards: a thin frame, no shadow, no tint */
+.cayu-card,
+.cayu-post {
+    background: var(--md-sys-color-surface);
+    border: var(--pf-border-strong);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.cayu-card__icon {
+    border-radius: 0;
+}
+
+/* everything straight-edged */
+.cayu-button,
+.cayu-easy-link,
+.cayu-search-link,
+.cayu-nav__toggle,
+.cayu-languages__toggle,
+.cayu-languages__link,
+.cayu-faq__item,
+.cayu-card__image,
+.cayu-text-image__image,
+.cayu-image img,
+.cayu-hero__image,
+.cayu-hero--tile,
+.cayu-gallery__image,
+.cayu-map__image,
+.cayu-panel__close {
+    border-radius: 0;
+}
+
+/* footer: light grey, a strong line above */
+.cayu-footer {
+    background: var(--md-sys-color-surface-container);
+    border-top: 4px solid var(--md-sys-color-on-surface);
+}
+
+/* the heading of a large hero sets its size with a more precise rule — the look of the theme still goes with it */
+.cayu-body .cayu-hero__heading {
+    font-weight: 700;
+    letter-spacing: 0;
+}

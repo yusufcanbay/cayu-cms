@@ -23,7 +23,7 @@ test.describe.configure({ mode: 'serial' });
 
 // The run starts from a known design and known languages and puts the ones in use back afterwards (support/design-state.js).
 
-const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich'];
+const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich', 'amtlich'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
 const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
 
