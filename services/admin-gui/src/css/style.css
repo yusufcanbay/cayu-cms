@@ -1296,6 +1296,12 @@ cayu-sidebar {
     grid-template-rows: 51px;
     grid-template-columns: 16px 1fr;
 }
+/* panel: a column on the right edge, over the page */
+.cayu-nav-sketch--panel {
+    grid-template-rows: 51px;
+    grid-template-columns: 1fr 20px;
+}
+.cayu-nav-sketch--panel .cayu-nav-sketch__bar { order: 2; }
 
 /* footer: one row of links, or columns */
 .cayu-footer-sketch {

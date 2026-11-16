@@ -187,7 +187,7 @@ test('everyNavigationVariantIsAccessibleOnDesktopAndPhone', async ({ page }) => 
     const before = await loadDesign();
     const found = {};
     try {
-        for (const nav of ['top', 'centered', 'side', 'hamburger']) {
+        for (const nav of ['top', 'centered', 'side', 'hamburger', 'panel']) {
             await saveDesign({ ...before, nav });
             for (const [device, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
                 await page.setViewportSize(viewport);
@@ -481,6 +481,43 @@ test('secondLanguageIsSwitchedOffAndOnAgainWithoutLosingAnything', async ({ page
         if (medium) {
             await deleteMedia(medium.id);
         }
+    }
+});
+
+test('panelOpensFromTheRightWithSubPagesToOpen', async ({ page }) => {
+    const before = await loadDesign();
+    try {
+        for (const theme of THEMES) {
+            await saveDesign({ ...before, theme, nav: 'panel' });
+            for (const width of [1280, 390]) {
+                await page.setViewportSize({ width, height: 800 });
+                await page.goto('/');
+                const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+                await menu.getByRole('button', { name: 'Menü', exact: true }).click();
+                const panel = page.locator('#cayu-nav-popover');
+                await expect(panel).toBeVisible();
+                // over the whole height at the right edge
+                // (once it has slid in)
+                await expect.poll(() => panel.boundingBox().then(box => Math.round(box.x + box.width)), theme).toBe(width);
+                expect(Math.round((await panel.boundingBox()).height)).toBe(800);
+                // the sub pages are closed until their arrow opens them; the name stays a link
+                const services = panel.getByRole('link', { name: 'Leistungen', exact: true });
+                await expect(services).toBeVisible();
+                const open = panel.locator('summary', { hasText: 'Unterseiten von Leistungen' });
+                const sub = open.locator('xpath=following-sibling::ul');
+                await expect(sub).toBeHidden();
+                await open.click();
+                await expect(sub).toBeVisible();
+                expect(await violations(page), `${theme} ${width}`).toEqual([]);
+                await page.getByRole('button', { name: 'Menü schließen' }).click();
+                await expect(panel).toBeHidden();
+                await menu.getByRole('button', { name: 'Menü', exact: true }).click();
+                await page.keyboard.press('Escape');
+                await expect(panel).toBeHidden();
+            }
+        }
+    } finally {
+        await saveDesign(before);
     }
 });
 

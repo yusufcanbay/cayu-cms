@@ -61,11 +61,12 @@ export class FrameEditor {
 
     /**
      * The preview is not for navigating — links must not leave the editor, forms not send; FAQ entries stay open.
-     * The menu button still opens, so every menu entry can be reached (sub pages also as tabs of their section).
+     * The menu button still opens, so every menu entry can be reached (sub pages also as tabs of their section);
+     * in the panel menu also the arrows that open the sub entries.
      */
     static stayInPreview(doc) {
         doc.addEventListener('click', (event) => {
-            if (event.target.closest('a, summary:not(.cayu-nav__toggle)')) {
+            if (event.target.closest('a, summary:not(.cayu-nav__toggle, .cayu-panel__open)')) {
                 event.preventDefault();
             }
         }, true);
@@ -242,7 +243,7 @@ export class FrameEditor {
             }
         });
         if (this.options.menu) {
-            doc.querySelectorAll(`[data-cayu-menu="${MENU.MAIN}"] :is(.cayu-nav__list, .cayu-nav__mobile-list)`)
+            doc.querySelectorAll(`[data-cayu-menu="${MENU.MAIN}"] :is(.cayu-nav__list, .cayu-nav__mobile-list, .cayu-panel > .cayu-panel__list)`)
                 .forEach(list => this._prepareMenuAdd(list));
             this._prepareMenuMove(doc);
         }

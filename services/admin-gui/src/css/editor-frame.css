@@ -333,13 +333,16 @@ a[data-cayu-post]:hover {
     background: var(--md-sys-color-inverse-surface);
     color: var(--md-sys-color-inverse-on-surface);
     box-shadow: var(--md-sys-elevation-level2);
-    transform: translate(-50%, -50%);
+    /* inside the image at its lower edge — not over the name below it, which must stay clickable */
+    transform: translate(-50%, calc(-100% - var(--pf-space-2)));
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--md-sys-motion-duration-short);
 }
 
-.cayu-edit-entry:hover > .cayu-edit-crop,
+/* only while the pointer is on the image (or on the slider itself) — the texts of the entry stay free to edit */
+.cayu-edit-entry:has(> * > .cayu-edit-crop-image:hover, > .cayu-edit-crop-image:hover) > .cayu-edit-crop,
+.cayu-edit-crop:hover,
 .cayu-edit-crop:focus-within {
     opacity: 1;
     pointer-events: auto;
@@ -611,6 +614,11 @@ a[data-cayu-post]:hover {
 
 .cayu-edit-menu-add__button:hover {
     background: var(--md-sys-color-surface-container-high);
+}
+
+/* in the panel menu: a row of its own below the last entry */
+.cayu-panel__list > .cayu-edit-menu-add {
+    padding: var(--pf-space-3) var(--pf-space-4);
 }
 
 /* the logo in the header: click to choose another; without one a small "+ Logo" */

@@ -335,7 +335,7 @@ summary:focus-visible {
 }
 
 .cayu-nav__toggle::before {
-    content: "☰ ";
+    content: "☰ " / "";
 }
 
 /* the open menu: an M3 menu surface below the button, over the page — the header keeps its height */
@@ -569,6 +569,194 @@ button.cayu-languages__toggle {
     }
 }
 
+/*
+ * Panel (design "panel"): the menu button opens a panel over the whole height on the right, the page behind it darkened.
+ * Each entry is a link; the arrow beside it (a <details>) opens its sub entries below, each level a shade darker.
+ * Without popover support the same list opens below the button (<details>, see above).
+ */
+.cayu-panel__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-panel__item {
+    position: relative;
+    border-bottom: var(--pf-border);
+}
+
+.cayu-panel__item:last-child {
+    border-bottom: 0;
+}
+
+.cayu-panel__link {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    min-height: 3.5rem;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+    text-decoration: none;
+}
+
+/* room for the arrow: it lies over the right end of the row */
+.cayu-panel__item:has(> .cayu-panel__group) > .cayu-panel__link {
+    padding-inline-end: 4rem;
+}
+
+.cayu-panel__link:hover {
+    background: var(--pf-state-hover-current);
+    text-decoration: underline;
+}
+
+.cayu-panel__link[aria-current="page"] {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+/* the arrow: at the top right of its entry, as high as the row, a thin line separates it from the link */
+.cayu-panel__open {
+    position: absolute;
+    top: var(--pf-space-2);
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 2.5rem;
+    border-inline-start: var(--pf-border-strong);
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cayu-panel__open::-webkit-details-marker {
+    display: none;
+}
+
+.cayu-panel__open:hover {
+    background: var(--pf-state-hover-current);
+}
+
+.cayu-panel__open svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cayu-panel__group[open] > .cayu-panel__open svg {
+    transform: rotate(180deg);
+}
+
+/* each level a little further in and a shade darker */
+.cayu-panel__list--deeper {
+    padding-inline-start: var(--pf-space-4);
+    background: var(--md-sys-color-surface-container-high);
+    border-top: var(--pf-border);
+}
+
+.cayu-panel__list--deeper .cayu-panel__list--deeper {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+/* the panel is a light surface of its own — styles with a dark header (solide, freundlich) colour the header's links light */
+.cayu-header .cayu-panel,
+.cayu-header .cayu-panel a,
+.cayu-header .cayu-panel summary,
+.cayu-header .cayu-panel button {
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-4) var(--pf-space-4) var(--pf-space-4) var(--pf-space-6);
+    border-bottom: var(--pf-border-strong);
+}
+
+.cayu-panel__title {
+    font: var(--md-sys-typescale-title-large);
+    font-weight: 700;
+}
+
+.cayu-panel__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+}
+
+.cayu-panel__close:hover {
+    background: var(--pf-state-hover-current);
+}
+
+.cayu-panel__close svg {
+    width: 2rem;
+    height: 2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+@supports selector(:popover-open) and (anchor-name: --cayu-anchor) {
+    .cayu-header div.cayu-panel:popover-open {
+        display: flex;
+    }
+
+    .cayu-header .cayu-panel {
+        position: fixed;
+        inset: 0 0 0 auto;
+        flex-direction: column;
+        width: min(26rem, 100vw);
+        height: 100dvh;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow-y: auto;
+        background: var(--md-sys-color-surface);
+        color: var(--md-sys-color-on-surface);
+        box-shadow: var(--md-sys-elevation-level3);
+        transition: translate 0.2s ease-out, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+        translate: 100% 0;
+    }
+
+    .cayu-header .cayu-panel:popover-open {
+        translate: 0 0;
+    }
+
+    @starting-style {
+        .cayu-header .cayu-panel:popover-open {
+            translate: 100% 0;
+        }
+    }
+
+    .cayu-header .cayu-panel::backdrop {
+        background: color-mix(in srgb, var(--md-sys-color-scrim) 45%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cayu-header .cayu-panel {
+        transition: none;
+    }
+}
+
 /* ── Navigation variants (design settings) ─────────────────────────────────── */
 
 /* Centred: name/logo in the middle, menu below */
@@ -595,6 +783,24 @@ button.cayu-languages__toggle {
 }
 
 .cayu-nav-hamburger .cayu-header__tools {
+    order: 1;
+    margin-left: auto;
+}
+
+/* Panel: like the menu button above, the button opens the panel from the right */
+.cayu-nav-panel .cayu-nav__list {
+    display: none;
+}
+
+.cayu-nav-panel .cayu-nav__mobile {
+    display: block;
+}
+
+.cayu-nav-panel .cayu-nav {
+    order: 2;
+}
+
+.cayu-nav-panel .cayu-header__tools {
     order: 1;
     margin-left: auto;
 }

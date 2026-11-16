@@ -16,6 +16,14 @@ public interface SiteMessages {
     @Message
     String mainMenu();
 
+    /** Button that closes the menu panel. */
+    @Message
+    String closeMenu();
+
+    /** Button that opens the sub entries of a menu entry in the menu panel. */
+    @Message
+    String subPagesOf(String label);
+
     /** Name of the tabs with the sub pages of a main menu entry. */
     @Message
     String submenuOf(String label);

@@ -79,7 +79,11 @@ test('clickOnThePhotoStillChangesTheImageAndWholeImageResets', async ({ page: br
     await frame.getByRole('button', { name: 'Bild ändern' }).focus();
     await browserPage.keyboard.press('+');
     await expect.poll(() => member().then(current => current.imageCropZoom)).toBe(110);
-    await frame.locator('[data-cayu-entry]').first().hover();
+    // over the name the slider stays hidden — the name must stay free to click and type
+    await frame.locator('.cayu-team__name').first().hover();
+    await expect(frame.locator('.cayu-edit-crop').first()).toHaveCSS('opacity', '0');
+    await expect(frame.locator('.cayu-edit-crop').first()).toHaveCSS('pointer-events', 'none');
+    await frame.getByRole('button', { name: 'Bild ändern' }).hover();
     await frame.getByRole('button', { name: 'Ganzes Bild' }).click();
     await expect.poll(() => member().then(current => current.imageCropZoom ?? null)).toBeNull();
 });

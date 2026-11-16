@@ -50,6 +50,8 @@ public final class TemplateData {
     public static final String SECTION = "section";
     public static final String FOOTER_MENU = "footerMenu";
     public static final String FOOTER_COLUMNS = "footerColumns";
+    /** The main menu as a panel from the right with sub entries to open ({@code Nav.PANEL}). */
+    public static final String NAV_PANEL = "navPanel";
     public static final String FOOTER_TEXT = "footerText";
     public static final String FOOTER_CONTACT = "footerContact";
     public static final String FOOTER_HOURS = "footerHours";

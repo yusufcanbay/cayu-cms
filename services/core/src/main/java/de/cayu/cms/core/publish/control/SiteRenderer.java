@@ -79,6 +79,7 @@ import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.Footer;
+import de.cayu.cms.core.setting.boundary.Nav;
 import de.cayu.cms.core.setting.boundary.Portraits;
 import de.cayu.cms.core.setting.boundary.Width;
 import de.cayu.cms.core.setting.boundary.Scheme;
@@ -564,6 +565,7 @@ public class SiteRenderer {
                 .data(TemplateData.EDIT, mode.edit())
                 .data(TemplateData.HTML_CLASSES, htmlClasses(model.design()))
                 .data(TemplateData.BODY_CLASSES, bodyClasses(model.design()))
+                .data(TemplateData.NAV_PANEL, model.design().nav() == Nav.PANEL)
                 .data(TemplateData.SHOW_NAME, model.design().showName() || logo == null)
                 .data(TemplateData.LOGO, logo == null ? null : Map.of(
                         TemplateData.SRC, this.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),

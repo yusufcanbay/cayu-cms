@@ -3,7 +3,7 @@
   "scheme": { "values": ["calm", "vivid", "brand"] },
   "corners": { "class": "cayu-corners-", "values": ["rounded", "soft", "square"] },
   "font": { "class": "cayu-font-", "values": ["roboto", "atkinson", "inter", "nunito", "barlow", "source", "elegant", "system"] },
-  "nav": { "class": "cayu-nav-", "values": ["top", "centered", "side", "hamburger"] },
+  "nav": { "class": "cayu-nav-", "values": ["top", "centered", "side", "hamburger", "panel"] },
   "background": { "class": "cayu-surface-", "values": ["tinted", "white", "colored"] },
   "portraits": { "class": "cayu-portraits-", "values": ["theme", "round", "rounded", "square"] },
   "footer": { "values": ["simple", "columns"] },
