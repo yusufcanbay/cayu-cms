@@ -15,6 +15,8 @@
 #   scripts/docker.sh reset   stop and delete all data
 #   scripts/docker.sh fresh   reset + up + demo (needed after a change of V1__init.sql until the first release)
 set -euo pipefail
+# absolute: "$0" is relative to the folder it was called from, which the cd below leaves
+SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
 COMPOSE=(docker compose -f docker/docker-compose.yml)
 
@@ -77,17 +79,17 @@ wait_core_ready() {
             return 0
         fi
         log=$("${COMPOSE[@]}" logs --since 3m core 2>&1 || true)
-        if echo "$log" | grep -q "Failed to start"; then
+        if grep -q -e "Failed to start" <<< "$log"; then
             break
         fi
         sleep 2
     done
     # known causes in the log first: a core that fails restarts over and over and looks "starting" all the time
-    if echo "$log" | grep -q FlywayValidateException; then
+    if grep -q -e FlywayValidateException <<< "$log"; then
         echo "V1__init.sql hat sich geändert — die Datenbank passt nicht mehr: scripts/docker.sh fresh" >&2
-    elif echo "$log" | grep -q "No space left on device"; then
+    elif grep -q -e "No space left on device" <<< "$log"; then
         echo "core startet nicht: Der Speicher von Docker ist voll (docker system df zeigt, was Platz belegt)." >&2
-    elif echo "$log" | grep -q "started in"; then
+    elif grep -q -e "started in" <<< "$log"; then
         # it runs, but a check fails: which one, as the health check answered
         echo "core läuft, ist aber nicht bereit (Datenbank, Ordner oder Erstellen der Website) — Einstellungen → Zustand des Servers, oder:" >&2
         docker inspect -f '{{range .State.Health.Log}}{{.Output}}{{end}}' "$container" 2>/dev/null | tail -c 600 >&2
@@ -151,17 +153,23 @@ unlock_admin() {
 # website from before is still there); otherwise it is removed and core makes it anew from the restored database.
 restore_data() {
     local file="$1" site="${2:-}" tmp
-    tmp=$(mktemp -d)
-    tar -C "$tmp" -xzf "$file" db.dump media.tar
-    "${COMPOSE[@]}" up -d db
-    "${COMPOSE[@]}" stop core
-    "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists cayu && createdb -U cayu cayu'
-    "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump"
+    # next to the backups, not in /tmp: on Debian 13 that is a tmpfs in RAM, too small for the media of a small server
+    mkdir -p backups
+    tmp=$(mktemp -d backups/.tmp.XXXXXX)
     local removeSite='rm -f /srv/site/current'
     [ "$site" = keep-site ] && removeSite=true
-    "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
-        "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar"
+    # each step checked by hand: called as "if ! restore_data", where bash ignores set -e
+    local result=0
+    tar -C "$tmp" -xzf "$file" db.dump media.tar \
+        && "${COMPOSE[@]}" up -d db \
+        && "${COMPOSE[@]}" stop core \
+        && "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists cayu && createdb -U cayu cayu' \
+        && "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump" \
+        && "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
+            "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar" \
+        || result=$?
     rm -rf "$tmp"
+    return "$result"
 }
 
 case "${1:-up}" in
@@ -194,6 +202,11 @@ case "${1:-up}" in
         pull=yes
         [ "${2:-}" = --no-pull ] && pull=""
         old=$(git rev-parse HEAD)
+        # the way back resets git to $old: changes made here by hand (e.g. the Caddyfile) would be lost without a word
+        if [ -n "$pull" ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "Hier sind Dateien von Hand geändert (git status) — erst sichern oder zurücknehmen, dann das Update." >&2
+            exit 1
+        fi
         if [ -n "$pull" ]; then
             git fetch --quiet
             echo "Hole die neuesten Images (Sicherheits-Updates von PostgreSQL, Caddy, Java) …"
@@ -214,7 +227,7 @@ case "${1:-up}" in
         echo "Verwaltung gesperrt — Ansehen geht, Ändern erst nach dem Update."
         lock_admin
         trap unlock_admin EXIT
-        saved=$("$0" backup | tail -1)
+        saved=$("$SELF" backup | tail -1)
         echo "$saved"
         backup=${saved#Sicherung: }
         backup=${backup%% (*}
@@ -225,7 +238,7 @@ case "${1:-up}" in
         # Go on with the new version of this script: bash keeps reading the file it started with, so without this the script of the
         # version before would build the new one — and know nothing of what the new one changed here (e.g. docker/secrets/ in 8741c24)
         trap - EXIT
-        exec "$0" update-merged "$old" "$backup" "$pull"
+        exec "$SELF" update-merged "$old" "$backup" "$pull"
         ;;
     update-merged)
         # The second half of update, already with the new script (only called by update): build, switch, ready? Else back.
@@ -234,10 +247,13 @@ case "${1:-up}" in
         pull="${4:-}"
         trap unlock_admin EXIT
         echo "Die neue Version wird gebaut — Website und Verwaltung laufen weiter …"
-        "${COMPOSE[@]}" build core
-        "${COMPOSE[@]}" up -d --no-build
-        "${COMPOSE[@]}" restart caddy >/dev/null
-        if wait_core_ready; then
+        if ! "${COMPOSE[@]}" build core; then
+            # the old version still runs: only git goes back, else the next update would find nothing new
+            [ -n "$pull" ] && git reset --hard --quiet "$old"
+            echo "Die neue Version ließ sich nicht bauen — die vorige läuft weiter, nichts geändert. Sicherung: $backup" >&2
+            exit 1
+        fi
+        if "${COMPOSE[@]}" up -d --no-build && "${COMPOSE[@]}" restart caddy >/dev/null && wait_core_ready; then
             unlock_admin
             trap - EXIT
             docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
@@ -250,10 +266,12 @@ case "${1:-up}" in
         docker tag cayu/core:previous cayu/core:local
         # PostgreSQL and Caddy stay on the images just fetched: within the same major version (18, 2) they work with the data as before
         # the website from before is still there: it stays online the whole time
-        restore_data "$backup" keep-site
-        "${COMPOSE[@]}" up -d --no-build --force-recreate
-        "${COMPOSE[@]}" restart caddy >/dev/null
-        if wait_core_ready; then
+        # set -e would end the script here without the hint where the backup is
+        if ! restore_data "$backup" keep-site; then
+            echo "Die Sicherung ließ sich nicht zurückspielen — core ist gestoppt. Sicherung: $backup (scripts/docker.sh restore)." >&2
+            exit 1
+        fi
+        if "${COMPOSE[@]}" up -d --no-build --force-recreate && "${COMPOSE[@]}" restart caddy >/dev/null && wait_core_ready; then
             unlock_admin
             trap - EXIT
             echo "Zurück auf $(git rev-parse --short "$old"): alles wie vor dem Update, die Verwaltung ist wieder frei. Sicherung: $backup" >&2
@@ -297,8 +315,8 @@ case "${1:-up}" in
         ;;
     fresh)
         "${COMPOSE[@]}" down -v
-        "$0" up
-        "$0" demo
+        "$SELF" up
+        "$SELF" demo
         ;;
     demo)
         python3 scripts/demo.py "http://localhost:${CAYU_HTTP_PORT:-8480}"
@@ -344,7 +362,8 @@ case "${1:-up}" in
         keep="${2:-}"
         mkdir -p backups
         chmod 700 backups
-        tmp=$(mktemp -d)
+        # not in /tmp (RAM on Debian 13), see restore_data
+        tmp=$(mktemp -d backups/.tmp.XXXXXX)
         trap 'rm -rf "$tmp"' EXIT
         "${COMPOSE[@]}" exec -T db pg_dump -U cayu -Fc cayu > "$tmp/db.dump"
         "${COMPOSE[@]}" exec -T core tar -C /srv/media -cf - . > "$tmp/media.tar"
