@@ -1651,6 +1651,7 @@ export default {
         version: {
             started:    'Es wird schon an einer neuen Fassung gearbeitet. Stellen Sie sie zuerst online oder verwerfen Sie sie.',
             notStarted: 'Es wird gerade an keiner neuen Fassung gearbeitet.',
+            busy:       'Gerade läuft schon ein Wechsel der Fassung. Warten Sie einen Moment und laden Sie die Seite neu.',
         },
         versionConflict: 'Jemand anderes hat diese Seite gerade geändert. Bitte neu laden.',
         page: {

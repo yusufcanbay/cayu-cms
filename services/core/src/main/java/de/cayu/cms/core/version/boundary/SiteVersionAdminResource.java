@@ -17,6 +17,7 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.sitetemplate.boundary.TemplateSaveDto;
 import de.cayu.cms.core.version.control.SiteVersions;
@@ -47,7 +48,9 @@ public class SiteVersionAdminResource {
     @POST
     @Consumes(MediaType.WILDCARD)
     public Uni<SiteVersions.Status> start() {
-        return this.siteVersions.start().chain(() -> this.siteVersions.status());
+        // runs to its end when the tab is closed: half started, the website online would be emptied but not kept
+        final Uni<Void> started = Uninterrupted.of(this.siteVersions.start());
+        return started.chain(() -> this.siteVersions.status());
     }
 
     /** The new version goes online; how many pages went online. */
@@ -56,7 +59,9 @@ public class SiteVersionAdminResource {
     @Path("/online")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, Integer>> online() {
-        return this.siteVersions.goOnline().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
+        // runs to its end when the tab is closed: else published, but the website outside not written anew
+        final Uni<Integer> online = Uninterrupted.of(this.siteVersions.goOnline().call(this.siteGenerator::generate));
+        return online.map(published -> Map.of("published", published));
     }
 
     /** The new version put aside as an own template ({@code name}), the website online back in the admin. */
@@ -65,6 +70,8 @@ public class SiteVersionAdminResource {
     @Path("/back")
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<SiteVersions.Status> back(@NotNull @Valid final TemplateSaveDto dto) {
-        return this.siteVersions.back(dto.name().strip()).call(this.siteGenerator::generate).chain(() -> this.siteVersions.status());
+        // runs to its end when the tab is closed, as going online
+        final Uni<String> back = Uninterrupted.of(this.siteVersions.back(dto.name().strip()).call(this.siteGenerator::generate));
+        return back.chain(() -> this.siteVersions.status());
     }
 }

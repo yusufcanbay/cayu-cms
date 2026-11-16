@@ -1651,6 +1651,7 @@ export default {
         version: {
             started:    'A new version is being worked on already. Put it online or put it aside first.',
             notStarted: 'No new version is being worked on.',
+            busy:       'A change of version is running already. Wait a moment and reload the page.',
         },
         versionConflict: 'Someone else just changed this page. Please reload.',
         page: {

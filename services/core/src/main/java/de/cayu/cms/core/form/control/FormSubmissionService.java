@@ -143,13 +143,14 @@ public class FormSubmissionService {
         if (form == null) {
             return this.done(formId, Outcome.UNKNOWN_FORM);
         }
-        // counted only for a form that exists: made-up ids would fill the limiter and count against nothing
-        if (!this.rateLimiter.allow(formId.toString(), client)) {
-            return this.done(formId, Outcome.RATE_LIMITED);
-        }
         final Outcome checked = this.check(form, params);
         if (checked != null) {
             return this.done(formId, checked);
+        }
+        // counted only for answers that would go out, of a form that exists: spam caught by the checks (honeypot, invalid) sends nothing, and
+        // counted it would use up the limits of the form and the website — a bot could close the form for everyone; made-up ids count against nothing
+        if (!this.rateLimiter.allow(formId.toString(), client)) {
+            return this.done(formId, Outcome.RATE_LIMITED);
         }
         final List<Answer> answers = this.answers(form, params, language);
         final Uni<Delivery> delivery = this.delivery(form, this.value(params, TARGET));

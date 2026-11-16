@@ -126,6 +126,31 @@ class SiteVersionTest {
         this.back("Nichts").statusCode(409).body("code", is("version.notStarted"));
     }
 
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void theNewVersionGoesOnlineAlsoWhenTheOldWebsiteCannotBeKeptAsABackup() throws Exception {
+        given().when().post(VERSION).then().statusCode(200);
+        this.page("ohne-sicherung", "Ohne Sicherung");
+        // a file where the folder of the backups should be: the old website cannot be moved there
+        final Path backups = Path.of("build/test-media/site-backups");
+        final Path aside = Path.of("build/test-media/site-backups-aside");
+        final boolean existed = Files.exists(backups);
+        if (existed) {
+            Files.move(backups, aside);
+        }
+        Files.writeString(backups, "kein Ordner");
+        try {
+            given().when().post(VERSION + "/online").then().statusCode(200).body("published", is(1));
+            given().when().get(VERSION).then().statusCode(200).body("started", is(false));
+            assertThat(this.outside("ohne-sicherung")).exists();
+        } finally {
+            Files.delete(backups);
+            if (existed) {
+                Files.move(aside, backups);
+            }
+        }
+    }
+
     private io.restassured.response.ValidatableResponse back(final String name) {
         return given().contentType(ContentType.JSON).body(Map.of("name", name)).when().post(VERSION + "/back").then();
     }

@@ -64,7 +64,27 @@ public class ImportArchive {
     public record Medium(String fileName, Path file) {
     }
 
+    /** How much a ZIP may hold: a file from elsewhere is limited like an upload, the website's own export (parked by a new version) not at all. */
+    private record Limits(int entries, long content, long medium, long total) {
+    }
+
+    private static final Limits UPLOAD = new Limits(MAX_ENTRIES, MAX_CONTENT_BYTES, MAX_MEDIUM_BYTES, MAX_TOTAL_BYTES);
+    /** content.json is read into one array: its largest size. */
+    private static final Limits OWN = new Limits(Integer.MAX_VALUE, Integer.MAX_VALUE - 8L, Long.MAX_VALUE, Long.MAX_VALUE);
+
     public Read read(final Path upload) {
+        return this.read(upload, UPLOAD);
+    }
+
+    /**
+     * The website's own export, written here: its names are checked like any other, its size not — the website online with more than an upload may
+     * hold (e.g. many videos) must come back after a new version is put aside.
+     */
+    public Read readOwn(final Path export) {
+        return this.read(export, OWN);
+    }
+
+    private Read read(final Path upload, final Limits limits) {
         final Path directory;
         try {
             directory = Files.createTempDirectory("cayu-import-");
@@ -72,7 +92,7 @@ public class ImportArchive {
             throw new UncheckedIOException(exception);
         }
         try {
-            return this.readInto(upload, directory);
+            return this.readInto(upload, directory, limits);
         } catch (final RuntimeException exception) {
             this.delete(directory);
             throw exception;
@@ -88,12 +108,12 @@ public class ImportArchive {
         }
     }
 
-    private Read readInto(final Path upload, final Path directory) {
+    private Read readInto(final Path upload, final Path directory, final Limits limits) {
         byte[] content = null;
         final Map<UUID, Medium> media = new HashMap<>();
         long total = 0;
         try (ZipFile zip = new ZipFile(upload.toFile())) {
-            if (zip.size() > MAX_ENTRIES) {
+            if (zip.size() > limits.entries()) {
                 throw ApiErrors.badRequest(TOO_LARGE);
             }
             final Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -105,10 +125,10 @@ public class ImportArchive {
                 }
                 if (CONTENT.equals(name)) {
                     try (InputStream in = zip.getInputStream(entry)) {
-                        content = in.readNBytes((int) MAX_CONTENT_BYTES + 1);
+                        content = in.readNBytes((int) Math.min(limits.content() + 1, Integer.MAX_VALUE - 8L));
                     }
                     total += content.length;
-                    if (content.length > MAX_CONTENT_BYTES) {
+                    if (content.length > limits.content()) {
                         throw ApiErrors.badRequest(TOO_LARGE);
                     }
                     continue;
@@ -116,7 +136,7 @@ public class ImportArchive {
                 final Medium medium = this.medium(name, directory, media.size());
                 final UUID id = this.idOf(name);
                 try (InputStream in = zip.getInputStream(entry)) {
-                    total += this.copied(in, medium.file(), MAX_TOTAL_BYTES - total);
+                    total += this.copied(in, medium.file(), Math.min(limits.medium(), limits.total() - total));
                 }
                 media.put(id, medium);
             }
@@ -160,9 +180,8 @@ public class ImportArchive {
         return id;
     }
 
-    /** Copies at most the size of one medium and what is left of the whole; more → refused. */
-    private long copied(final InputStream in, final Path file, final long left) throws IOException {
-        final long limit = Math.min(MAX_MEDIUM_BYTES, left);
+    /** Copies at most {@code limit} bytes (one medium, or what is left of the whole); more → refused. */
+    private long copied(final InputStream in, final Path file, final long limit) throws IOException {
         final byte[] buffer = new byte[64 * 1024];
         long copied = 0;
         try (OutputStream out = Files.newOutputStream(file)) {

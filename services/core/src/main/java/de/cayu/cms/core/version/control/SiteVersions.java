@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -59,6 +61,8 @@ public class SiteVersions {
     /** A new version is worked on already — or none, for going online or back. */
     private static final String STARTED = "version.started";
     private static final String NOT_STARTED = "version.notStarted";
+    /** Starting, going online or back runs already (a double click, a second admin, an import from WordPress). */
+    private static final String BUSY = "version.busy";
     /** Settings of the website online the new one does not take over: its pages are gone (the design stays until a template brings its own). */
     private static final List<String> LEFT = List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE, StatementService.KEY, SiteLaunch.KEY,
             CurrentTemplate.KEY);
@@ -96,6 +100,12 @@ public class SiteVersions {
     @Inject
     AuditService auditService;
 
+    /**
+     * Only one of start, going online and back at a time: each checks first and acts afterwards, so two at once could both pass the check — a second
+     * start would export the website already emptied over the kept one. In memory: one core per installation.
+     */
+    private final AtomicBoolean busy = new AtomicBoolean();
+
     /** Whether a new version is worked on, since when. */
     public record Status(boolean started, String since) {
     }
@@ -107,6 +117,10 @@ public class SiteVersions {
 
     /** Keeps the website online and empties the admin for the new version. */
     public Uni<Void> start() {
+        return this.alone(this::started);
+    }
+
+    private Uni<Void> started() {
         final Uni<Optional<ParkedSite.Parked>> parked = this.parkedSite.find();
         return parked
                 .invoke(found -> {
@@ -136,14 +150,31 @@ public class SiteVersions {
                 .chain(() -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_SETTING, ParkedSite.KEY));
     }
 
-    /** The new version outside: its complete pages online, the old forms gone, the old website kept as a backup; how many pages went online. */
+    /**
+     * The new version outside: its complete pages online, the old forms gone, the old website kept as a backup; how many pages went online. Published
+     * first, forgotten last: fails the launch, the website online is still kept and going online can be tried again.
+     */
     public Uni<Integer> goOnline() {
+        return this.alone(this::wentOnline);
+    }
+
+    private Uni<Integer> wentOnline() {
         final Uni<ParkedSite.Parked> parked = this.required();
-        return parked
-                .flatMap(this::unparked)
-                .chain(() -> Workers.blocking(() -> this.siteBackups.adopt(this.parkedSite.file())))
-                .chain(() -> this.siteLaunch.launch())
-                .invoke(published -> Log.infof("new version of the website online: %d pages", published));
+        return parked.flatMap(found -> this.siteLaunch.launch()
+                .call(() -> this.unparked(found))
+                .call(() -> Workers.blocking(this::adopted))
+                .invoke(published -> Log.infof("new version of the website online: %d pages", published)));
+    }
+
+    /** The old website into the backups; not there, the new one is online all the same (a later start replaces the file). */
+    private Path adopted() {
+        final Path file = this.parkedSite.file();
+        try {
+            return this.siteBackups.adopt(file);
+        } catch (final UncheckedIOException exception) {
+            Log.warnf(exception, "website online before not kept as a backup, still at %s", file);
+            return file;
+        }
     }
 
     /** The old forms out and the website online forgotten — in one transaction; the website outside is written again afterwards. */
@@ -161,6 +192,10 @@ public class SiteVersions {
      * the template, null if none was made.
      */
     public Uni<String> back(final String name) {
+        return this.alone(() -> this.wentBack(name));
+    }
+
+    private Uni<String> wentBack(final String name) {
         final Uni<ParkedSite.Parked> parked = this.required();
         return parked.flatMap(found -> this.kept(name)
                 .call(() -> this.importService.restore(this.parkedSite.file(), found.forms()))
@@ -191,6 +226,17 @@ public class SiteVersions {
     @WithSession
     Uni<Long> pageCount() {
         return this.pageRepository.count();
+    }
+
+    /** {@code work} unless another of start, online, back runs (409); free again when it ends, however. */
+    private <T> Uni<T> alone(final Supplier<Uni<T>> work) {
+        return Uni.createFrom().deferred(() -> {
+            if (!this.busy.compareAndSet(false, true)) {
+                throw ApiErrors.conflict(BUSY);
+            }
+            final Uni<T> running = work.get();
+            return running.onTermination().invoke(() -> this.busy.set(false));
+        });
     }
 
     private Uni<ParkedSite.Parked> required() {

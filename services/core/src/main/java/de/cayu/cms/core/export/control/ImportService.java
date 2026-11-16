@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -198,18 +199,18 @@ public class ImportService {
     }
 
     public Uni<Report> importFile(final Path upload) {
-        return this.run(upload, Mode.IMPORT);
+        return this.run(upload, Mode.IMPORT, this.importArchive::read);
     }
 
     /** The website online again, from the export kept when a new version was started; {@code keptForms}: its forms, which never left. */
     public Uni<Report> restore(final Path kept, final Set<UUID> keptForms) {
-        return this.run(kept, new Mode(false, keptForms, false));
+        return this.run(kept, new Mode(false, keptForms, false), this.importArchive::readOwn);
     }
 
-    private Uni<Report> run(final Path zip, final Mode mode) {
+    private Uni<Report> run(final Path zip, final Mode mode, final Function<Path, ImportArchive.Read> reader) {
         // the media later go back to this context, so it is kept for the whole import
         final Context context = Vertx.currentContext();
-        final Uni<ImportArchive.Read> read = Workers.blocking(context, () -> this.importArchive.read(zip));
+        final Uni<ImportArchive.Read> read = Workers.blocking(context, () -> reader.apply(zip));
         return read.flatMap(found -> this.imported(found, mode, context)
                 .onTermination().invoke(() -> this.importArchive.delete(found.directory())));
     }
