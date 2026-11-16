@@ -68,11 +68,16 @@ public class SiteStartup {
 
     /** The website made anew for this day — a failure is logged, the website of the day before stays online. */
     public Uni<Void> builtForDay(final LocalDate day) {
+        // set before: a build taking longer than a minute is not started a second time; failed → the day before again, tried the next minute
+        final LocalDate before = this.builtFor;
         this.builtFor = day;
         final Uni<Void> generated = this.siteGenerator.generate();
         return generated
                 .invoke(() -> Log.infof("website generated for the new day %s", day))
-                .onFailure().invoke(exception -> Log.warnf("website could not be generated for the new day: %s", exception.getMessage()))
+                .onFailure().invoke(exception -> {
+                    this.builtFor = before;
+                    Log.warnf("website could not be generated for the new day, tried again in a minute: %s", exception.getMessage());
+                })
                 .onFailure().recoverWithNull();
     }
 }

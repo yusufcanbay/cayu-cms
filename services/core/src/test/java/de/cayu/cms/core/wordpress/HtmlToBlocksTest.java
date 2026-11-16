@@ -24,6 +24,14 @@ class HtmlToBlocksTest {
         return HtmlToBlocks.convert(html, "de", OLD_SITE, IMAGES::get, link -> ADDRESSES.get(link.getRawPath()));
     }
 
+    @Test
+    void aMarkerOfLatestPostsInTheContentItselfTakesTheSmallestCount() {
+        // in the WordPress content as it came (not made by the import): no count — before, the whole import ended
+        final HtmlToBlocks.Result result = this.convert("<p>Neues</p><cayu-posts></cayu-posts>");
+        assertThat(this.types(result)).containsExactly("text", "latest-posts");
+        assertThat(result.blocks().get(1).at("/options/count").asInt()).isEqualTo(3);
+    }
+
     private List<String> types(final HtmlToBlocks.Result result) {
         return StreamSupport.stream(result.blocks().spliterator(), false).map(block -> block.path("type").asText()).toList();
     }

@@ -3,6 +3,8 @@ package de.cayu.cms.core.publish;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -107,6 +109,22 @@ class EventsTest {
         assertThat(this.read(slug)).contains("Zurzeit sind keine Termine geplant.").doesNotContain("Elternabend");
 
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
+    }
+
+    @Test
+    void aFailedBuildForTheNewDayLeavesTheWebsiteOnline() throws Throwable {
+        final Path site = this.siteConfig.dir().toAbsolutePath();
+        final Path current = site.resolve("current");
+        final Path online = current.toRealPath();
+        // the folder of the website not writable: the build for the new day fails
+        Files.setPosixFilePermissions(site, PosixFilePermissions.fromString("r-xr-xr-x"));
+        try {
+            VertxContextSupport.subscribeAndAwait(() -> this.siteStartup.builtForDay(LocalDate.now(ZONE).plusDays(1)));
+        } finally {
+            Files.setPosixFilePermissions(site, PosixFilePermissions.fromString("rwxr-xr-x"));
+        }
+        // no error out of it, the website of the day before still there
+        assertThat(current.toRealPath()).isEqualTo(online);
     }
 
     @Test

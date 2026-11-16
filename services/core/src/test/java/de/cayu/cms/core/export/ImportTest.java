@@ -246,6 +246,28 @@ class ImportTest {
         void apply(ObjectNode content);
     }
 
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void anImportLeavesWhetherSearchEnginesMayTakeUpTheWebsite() {
+        final String site = "/api/admin/settings/site";
+        final Map<String, Object> settings = new HashMap<>(given().when().get(site).then().statusCode(200).extract().path("$"));
+        final Object saved = settings.get("searchEngines");
+        try {
+            // an export of a website kept from search engines (a demo) …
+            settings.put("searchEngines", false);
+            given().contentType(ContentType.JSON).body(settings).when().put(site).then().statusCode(200);
+            final byte[] hidden = this.exported("");
+            // … into a website that may be found: it stays found
+            settings.put("searchEngines", true);
+            given().contentType(ContentType.JSON).body(settings).when().put(site).then().statusCode(200);
+            this.imported(hidden).statusCode(200);
+            given().when().get(site).then().statusCode(200).body("searchEngines", is(true));
+        } finally {
+            settings.put("searchEngines", saved);
+            given().contentType(ContentType.JSON).body(settings).when().put(site).then().statusCode(200);
+        }
+    }
+
     private byte[] exported(final String query) {
         return given().when().get("/api/admin/export" + query).then().statusCode(200).extract().asByteArray();
     }

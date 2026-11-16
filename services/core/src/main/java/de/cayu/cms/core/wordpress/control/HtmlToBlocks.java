@@ -155,6 +155,16 @@ public final class HtmlToBlocks {
     }
 
     /** 3, 6 or 9 — the next that shows them all, at most 9. */
+    /** The count of the marker made above — or, for a {@value #POSTS} that was in the WordPress content itself, the smallest one. */
+    private static int postCount(final String count) {
+        try {
+            return countOf(Integer.parseInt(count));
+        } catch (final NumberFormatException exception) {
+            // not one of ours: no count, the smallest choice
+            return COUNTS.getFirst();
+        }
+    }
+
     private static int countOf(final int count) {
         for (final int option : COUNTS) {
             if (count <= option) {
@@ -227,7 +237,7 @@ public final class HtmlToBlocks {
             this.heading(element, Math.clamp(tag.charAt(1) - '0', 2, 4));
         } else if (POSTS.equals(tag)) {
             this.flushText();
-            this.latestPosts(Integer.parseInt(element.attr(COUNT)));
+            this.latestPosts(postCount(element.attr(COUNT)));
         } else if ("hr".equals(tag)) {
             this.flushText();
             this.block(Components.DIVIDER, JsonNodeFactory.instance.objectNode());

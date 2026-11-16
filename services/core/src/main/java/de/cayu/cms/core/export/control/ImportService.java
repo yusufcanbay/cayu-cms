@@ -353,6 +353,17 @@ public class ImportService {
 
     // ---- checks: everything of the export as if it were typed in, before anything is changed ----
 
+    /**
+     * Whether search engines may take up the website: a file from elsewhere does not decide it (a demo exported with "no" would hide the real website
+     * — null keeps the one saved here); the website online brought back keeps its own.
+     */
+    private SiteSettingsDto searchEnginesOf(final SiteSettingsDto site, final Mode mode) {
+        if (!mode.backup()) {
+            return site;
+        }
+        return new SiteSettingsDto(site.name(), site.defaultLanguage(), site.languages(), site.easyLanguages(), site.footerText(), null);
+    }
+
     private Plan planned(final ImportArchive.Read read, final Mode mode) {
         final ObjectNode content = read.content();
         final int version = content.path(ExportJson.CONTENT_VERSION).asInt(0);
@@ -364,7 +375,8 @@ public class ImportService {
         }
         final JsonNode settings = content.path(ExportJson.SETTINGS);
         final ContentVersion contentVersion = new ContentVersion(version, this.addresses(settings.path(AddressService.KEY)));
-        final SiteSettingsDto site = this.valid(this.read(settings.path(SiteSettingsService.SITE), SiteSettingsDto.class));
+        final SiteSettingsDto exported = this.valid(this.read(settings.path(SiteSettingsService.SITE), SiteSettingsDto.class));
+        final SiteSettingsDto site = this.searchEnginesOf(exported, mode);
         final SiteLanguages languages = this.siteSettingsService.toLanguages(settings.path(SiteSettingsService.SITE));
         final Map<UUID, Page> pages = this.pages(content.path(ExportJson.PAGES), languages, contentVersion);
         final List<Revision> revisions = this.revisions(content.path(ExportJson.REVISIONS), pages, languages, contentVersion);
