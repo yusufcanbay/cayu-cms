@@ -269,6 +269,11 @@ public final class AccessibilityCheck {
         return ("strong".equals(only.normalName()) || "b".equals(only.normalName())) && only.text().strip().equals(text);
     }
 
+    /** An e-mail or web address typed in a text: "info@praxis.de" ✓, "https://praxis.de" ✓, "www.praxis.de" ✓, "Kranken-Kasse" ✗. */
+    private static boolean isAddress(final String word) {
+        return word.contains("@") || word.startsWith("http://") || word.startsWith("https://") || word.startsWith("www.");
+    }
+
     private void easyLanguage(final Element element, final String text) {
         for (final String sentence : SENTENCE_END.split(text)) {
             final String[] words = WORD_SPLIT.split(sentence.strip());
@@ -277,6 +282,10 @@ public final class AccessibilityCheck {
                 this.add(AccessibilityRule.EASY_SENTENCE_LONG, element, sentence, counts);
             }
             for (final String word : words) {
+                if (isAddress(word)) {
+                    // an e-mail or web address cannot be split into shorter words — "sekretariat@example.org" is fine
+                    continue;
+                }
                 final String letters = NOT_A_LETTER_OR_SPLIT.matcher(word).replaceAll("");
                 final boolean split = letters.contains("-") || letters.contains("·");
                 if (!split && letters.length() > EASY_WORD_LETTERS) {

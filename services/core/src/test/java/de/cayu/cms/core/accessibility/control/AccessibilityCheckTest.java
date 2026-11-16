@@ -122,6 +122,14 @@ class AccessibilityCheckTest {
     }
 
     @Test
+    void addressesInEasyLanguageAreNoLongWords() {
+        final String text = "<p>Schreiben Sie: sekretariat@grundschule-am-testweg.org</p><p>Mehr hier: https://www.grundschule-am-testweg.org/anmeldung</p>"
+                + "<p>Oder hier: www.grundschulfoerderverein.de</p><p>Die Krankenversicherungskarte bitte.</p>";
+        final List<AccessibilityHint> easy = this.check(text, "de-x-easy");
+        assertThat(easy).extracting(AccessibilityHint::text).containsExactly("Krankenversicherungskarte");
+    }
+
+    @Test
     void onlyTheBlocksAreChecked() {
         final String html = "<header><a href=\"/\">hier</a></header><main><h1>Seite</h1><p><a href=\"/x/\">hier</a></p></main>";
         assertThat(AccessibilityCheck.of(html, "de", GERMAN)).isEmpty();
