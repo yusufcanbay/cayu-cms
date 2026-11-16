@@ -254,6 +254,8 @@ case "${1:-up}" in
             echo "Die neue Version ließ sich nicht bauen — die vorige läuft weiter, nichts geändert. Sicherung: $backup" >&2
             exit 1
         fi
+        # anew from now: the lock counts 30 minutes from its start, a slow build on a small server must not end it before the switch
+        lock_admin
         if "${COMPOSE[@]}" up -d --no-build && "${COMPOSE[@]}" restart caddy >/dev/null && wait_core_ready; then
             unlock_admin
             trap - EXIT
@@ -265,6 +267,8 @@ case "${1:-up}" in
         echo "Die neue Version ist nicht bereit — zurück zur vorigen und zur Sicherung $backup …" >&2
         [ -n "$pull" ] && git reset --hard --quiet "$old"
         docker tag cayu/core:previous cayu/core:local
+        # anew for the way back too (it may take as long again)
+        lock_admin || true
         # PostgreSQL and Caddy stay on the images just fetched: within the same major version (18, 2) they work with the data as before
         # the website from before is still there: it stays online the whole time
         # set -e would end the script here without the hint where the backup is

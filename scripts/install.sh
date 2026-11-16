@@ -225,17 +225,11 @@ trap 'rm -f docker/.env.new' EXIT
 } > docker/.env.new
 mv docker/.env.new docker/.env
 
-# 6) Build and start (the first build takes a few minutes)
-say ""
-say "Baue und starte CaYu CMS — beim ersten Mal dauert das einige Minuten …"
-scripts/docker.sh up
-
-# 7) Nightly backup at 3:30 (database + media, the newest 14 are kept) — in the crontab of this user
+# 6) Nightly backup at 3:30 (database + media, the newest 14 are kept) — in the crontab of this user. Before the first build: docker/.env
+# exists from here on and a second run of this script is refused, so a build that breaks off must not leave the server without backups
 backupNote="Automatische Sicherung: jede Nacht nach backups/ (die letzten 14)."
 mkdir -p backups
 chmod 700 backups
-# the first one right away: the website starts with a backup, and core knows that backups work (it warns when the last one is old)
-scripts/docker.sh backup 14 > /dev/null || backupNote="Die erste Sicherung hat nicht geklappt — bitte prüfen: scripts/docker.sh backup"
 if command -v crontab > /dev/null; then
     { crontab -l 2> /dev/null | grep -v 'scripts/docker.sh backup' || true
       echo "30 3 * * * cd '$PWD' && scripts/docker.sh backup 14 >> backups/backup.log 2>&1"
@@ -243,6 +237,18 @@ if command -v crontab > /dev/null; then
 else
     backupNote="Keine automatische Sicherung (crontab fehlt) — von Hand: scripts/docker.sh backup"
 fi
+
+# 7) Build and start (the first build takes a few minutes)
+say ""
+say "Baue und starte CaYu CMS — beim ersten Mal dauert das einige Minuten …"
+if ! scripts/docker.sh up; then
+    say ""
+    say "Der Start hat nicht geklappt (Meldung oben). Die Einstellungen sind gespeichert, die nächtliche Sicherung ist eingerichtet."
+    say "Weiter mit: scripts/docker.sh up — danach den Server absichern: scripts/secure-server.sh"
+    exit 1
+fi
+# the first backup right away: the website starts with one, and core knows that backups work (it warns when the last one is old)
+scripts/docker.sh backup 14 > /dev/null || backupNote="Die erste Sicherung hat nicht geklappt — bitte prüfen: scripts/docker.sh backup"
 
 # 8) Secure the server: automatic security updates, SSH only with a key (only if this session came in with one)
 say ""

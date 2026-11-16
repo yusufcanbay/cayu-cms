@@ -20,6 +20,7 @@ import de.cayu.cms.core.update.control.UpdateLock;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 
 /** While an update runs, the admin may look but not change anything — and a lock left behind by a broken-off update no longer counts. */
 @QuarkusTest
@@ -53,6 +54,15 @@ class UpdateLockTest {
                 .body("code", is("update.running"));
         this.unlock();
         given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put(COUNTRY).then().statusCode(200);
+    }
+
+    @Test
+    void whileAnUpdateRunsNoPasskeyIsMadeTheWayBackWouldRemoveIt() throws IOException {
+        this.lockSince(Instant.now());
+        given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/register").then().statusCode(503).body("code", is("update.running"));
+        given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/setup").then().statusCode(503).body("code", is("update.running"));
+        // signing in stays possible
+        given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/login").then().statusCode(not(503));
     }
 
     @Test

@@ -19,6 +19,8 @@ import de.cayu.cms.core.update.control.UpdateLock;
 public class UpdateLockFilter {
 
     private static final String ADMIN_API = "/api/admin/";
+    /** Outside the admin API, but they make a person or a passkey — the way back of a failed update would remove it again. Signing in stays possible. */
+    private static final Set<String> MAKING_ACCESS = Set.of("/api/auth/setup", "/api/auth/register");
     /** Only looking: these change nothing. */
     private static final Set<String> READING = Set.of("GET", "HEAD", "OPTIONS");
 
@@ -28,7 +30,8 @@ public class UpdateLockFilter {
     @ServerRequestFilter
     public Optional<Response> refuseChangesWhileUpdating(final ContainerRequestContext request) {
         final String path = request.getUriInfo().getPath();
-        if (!path.startsWith(ADMIN_API) || READING.contains(request.getMethod()) || !this.updateLock.active()) {
+        final boolean changing = path.startsWith(ADMIN_API) || MAKING_ACCESS.contains(path);
+        if (!changing || READING.contains(request.getMethod()) || !this.updateLock.active()) {
             return Optional.empty();
         }
         Log.infof("%s %s refused: an update runs", request.getMethod(), path);
