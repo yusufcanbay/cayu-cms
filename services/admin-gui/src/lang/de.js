@@ -936,7 +936,7 @@ export default {
         look: 'Darstellung', hideName: 'Name ausblenden', hideAddress: 'Anschrift ausblenden', hidePhone: 'Telefon ausblenden', hideEmail: 'E-Mail ausblenden',
         routeInNewTab: 'Route in neuem Tab öffnen',
         slides: 'Weitere Bilder (wechseln, nur Hintergrund)',
-        coverSize: 'Größe (Hintergrundbild)', imageFocus: 'Wichtige Stelle im Bild (Hintergrundbild)',
+        coverSize: 'Größe (Hintergrundbild)', edge: 'Unterer Rand (Hintergrundbild)', imageFocus: 'Wichtige Stelle im Bild (Hintergrundbild)',
         imageStyle: 'Bildanordnung', motion: 'Bewegung (Hintergrundbild)',
         buttonIcon: 'Symbol im Knopf',
         icon: 'Symbol',
@@ -980,6 +980,7 @@ export default {
         imageWidth: '{{value}} %',
     },
     choices: {
+        edge:          { straight: 'Gerade', curve: 'Bogen', wave: 'Welle', slant: 'Schräg' },
         coverSize:     { full: 'Ganze Breite und Höhe', tile: 'Als Kachel', low: 'Flach über die ganze Breite' },
         imageFocus:    { center: 'Mitte', top: 'Oben', bottom: 'Unten', left: 'Links', right: 'Rechts', 'top-left': 'Oben links', 'top-right': 'Oben rechts', 'bottom-left': 'Unten links', 'bottom-right': 'Unten rechts' },
         imageStyle:    { side: 'Neben dem Text', cover: 'Als Hintergrund' },

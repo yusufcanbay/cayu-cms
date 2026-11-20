@@ -1409,6 +1409,37 @@ img.cayu-text-image__image {
 .cayu-hero--focus-bottom-left .cayu-hero__backdrop { object-position: 0% 100%; transform-origin: 0% 100%; }
 .cayu-hero--focus-bottom-right .cayu-hero__backdrop { object-position: 100% 100%; transform-origin: 100% 100%; }
 
+/*
+ * The bottom edge as a shape: cut off with clip-path, so the page shows through whatever lies below (no colour to
+ * match, no image — the website's CSP allows none from data:). The text keeps a gap of the same height above the cut.
+ * Curve and wave need shape(); a browser without it shows the straight edge — nothing gets lost.
+ */
+.cayu-hero--edge-curve,
+.cayu-hero--edge-wave,
+.cayu-hero--edge-slant {
+    --cayu-hero-edge: clamp(1.5rem, 5vw, 4rem);
+    padding-bottom: var(--cayu-hero-edge);
+}
+
+.cayu-hero--edge-slant {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cayu-hero-edge)), 0 100%);
+}
+
+@supports (clip-path: shape(from 0 0, line to 100% 0)) {
+    /* deepest in the middle, the sides a step higher */
+    .cayu-hero--edge-curve {
+        clip-path: shape(from 0 0, line to 100% 0, line to 100% calc(100% - var(--cayu-hero-edge)),
+            curve to 0 calc(100% - var(--cayu-hero-edge)) with 50% calc(100% + var(--cayu-hero-edge)), close);
+    }
+
+    /* one wave: down on the right, up on the left */
+    .cayu-hero--edge-wave {
+        clip-path: shape(from 0 0, line to 100% 0, line to 100% calc(100% - var(--cayu-hero-edge) / 2),
+            curve to 50% calc(100% - var(--cayu-hero-edge) / 2) with 75% calc(100% + var(--cayu-hero-edge) / 2),
+            curve to 0 calc(100% - var(--cayu-hero-edge) / 2) with 25% calc(100% - var(--cayu-hero-edge) * 1.5), close);
+    }
+}
+
 /* a step larger than the other heroes — on a phone the same size, a long word must still fit (WCAG 1.4.10) */
 @media (min-width: 48rem) {
     .cayu-hero--full .cayu-hero__heading {

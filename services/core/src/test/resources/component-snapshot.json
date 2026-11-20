@@ -302,6 +302,10 @@
         "kind" : "choice",
         "choices" : [ "full", "tile", "low" ]
       },
+      "options.edge" : {
+        "kind" : "choice",
+        "choices" : [ "straight", "curve", "wave", "slant" ]
+      },
       "options.hideButton" : {
         "kind" : "boolean"
       },

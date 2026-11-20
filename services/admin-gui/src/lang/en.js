@@ -936,7 +936,7 @@ export default {
         look: 'Appearance', hideName: 'Hide name', hideAddress: 'Hide postal address', hidePhone: 'Hide phone', hideEmail: 'Hide email',
         routeInNewTab: 'Open the route in a new tab',
         slides: 'More images (changing, background only)',
-        coverSize: 'Size (background image)', imageFocus: 'Important part of the image (background image)',
+        coverSize: 'Size (background image)', edge: 'Bottom edge (background image)', imageFocus: 'Important part of the image (background image)',
         imageStyle: 'Image layout', motion: 'Motion (background image)',
         buttonIcon: 'Button icon',
         icon: 'Icon',
@@ -980,6 +980,7 @@ export default {
         imageWidth: '{{value}} %',
     },
     choices: {
+        edge:          { straight: 'Straight', curve: 'Curve', wave: 'Wave', slant: 'Slanted' },
         coverSize:     { full: 'Full width and height', tile: 'As a tile', low: 'Flat across the full width' },
         imageFocus:    { center: 'Centre', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right', 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' },
         imageStyle:    { side: 'Beside the text', cover: 'As background' },
