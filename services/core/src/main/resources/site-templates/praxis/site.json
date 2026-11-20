@@ -16,7 +16,8 @@
     "theme": "klar",
     "font": "atkinson",
     "corners": "rounded",
-    "nav": "top"
+    "nav": "top",
+    "footer": "columns"
   },
   "media": [
     {
@@ -160,10 +161,10 @@
           "id": "b2",
           "data": {
             "heading": {
-              "de": "[[Name]]"
+              "de": "Hausarztpraxis in [[Ort]]"
             },
             "text": {
-              "de": "<p>Ihre Praxis in [[Ort]] — persönlich, nah und mit Zeit für Sie.</p>"
+              "de": "<p>[[Name]] — persönlich, nah und mit Zeit für Sie.</p>"
             },
             "image": "$media:hero",
             "buttonLabel": {
@@ -425,6 +426,14 @@
                 "answer": {
                   "de": "<p>Bitte rufen Sie uns an — wir sagen Ihnen gern, ob wir derzeit neue Patientinnen und Patienten aufnehmen.</p>"
                 }
+              },
+              {
+                "question": {
+                  "de": "Wer vertritt Sie im Urlaub?"
+                },
+                "answer": {
+                  "de": "<p>Wenn wir im Urlaub sind, nennen wir Ihnen die Vertretungspraxis rechtzeitig hier auf der Website und auf unserem Anrufbeantworter.</p>"
+                }
               }
             ]
           }
@@ -483,10 +492,10 @@
           "id": "b12",
           "data": {
             "heading": {
-              "de": "Unsere Praxis"
+              "de": "Unsere Praxis und die Anfahrt"
             },
             "text": {
-              "de": "<p>Die Praxis liegt im [[Stockwerk]] und ist [[stufenlos / mit Aufzug]] erreichbar.</p>"
+              "de": "<p>Die Praxis liegt im [[Stockwerk]] und ist [[stufenlos / mit Aufzug]] erreichbar.</p><p>Bus und Bahn: [[Haltestelle und Linien]]<br>Parken: [[Parkplätze, auch für Menschen mit Behinderung]]</p>"
             },
             "image": "$media:care"
           }

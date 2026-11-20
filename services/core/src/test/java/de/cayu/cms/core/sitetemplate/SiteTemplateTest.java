@@ -245,7 +245,7 @@ class SiteTemplateTest {
                 .body("[0].definition.consentPageId", not(is((Object) null)));
 
         final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
-        assertThat(home).contains("Ihre Praxis in Musterstadt").contains("Praxis Dr. Sonne").doesNotContain("[[");
+        assertThat(home).contains("Hausarztpraxis in Musterstadt").contains("Praxis Dr. Sonne").doesNotContain("[[");
         final String services = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leistungen/index.html"));
         assertThat(services).as("the phone typed before — the website's main address — is the call button's target").contains("href=\"tel:+4930123456\"");
         final String imprint = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/impressum/index.html"));
