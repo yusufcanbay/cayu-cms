@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.boundary;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,6 +33,7 @@ import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.control.PasskeyService;
+import de.cayu.cms.core.auth.control.PasswordLoginService;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.SetupCode;
@@ -45,7 +47,8 @@ import de.cayu.cms.core.common.ApiErrors;
 /**
  * Signing in with passkeys, here and not at the WebAuthn extension's endpoint (switched off): the session carries the
  * person's session generation, so "sign out everywhere" can end it. Registering a passkey is only possible here, with a
- * valid invitation (or the setup code for the first admin).
+ * valid invitation (or the setup code for the first admin). Without a passkey store (Linux): password + app code instead,
+ * set up with an invitation too.
  */
 @Path("/api/auth")
 @Produces(MediaType.APPLICATION_JSON)
@@ -80,6 +83,9 @@ public class AuthResource {
 
     @Inject
     PasskeyService passkeyService;
+
+    @Inject
+    PasswordLoginService passwordLoginService;
 
     @ConfigProperty(name = "cayu.product-name", defaultValue = "CaYu CMS")
     String productName;
@@ -137,6 +143,49 @@ public class AuthResource {
                     this.sessionService.keep(user.getId(), user.getSessionGeneration(), context);
                 })
                 .map(ignored -> Response.noContent().build());
+    }
+
+    /** Without a passkey: a new secret for the authenticator app of the invited person, with QR code (nothing is stored yet). */
+    @GET
+    @Path("/invite/{token}/totp")
+    @PermitAll
+    public Uni<TotpSetupDto> totp(@PathParam("token") final String token) {
+        return this.passwordLoginService.totpFor(token);
+    }
+
+    /**
+     * Without a passkey: login name, password and the app (proved by its code) for the person of a valid invitation. Signs the person in;
+     * the answer carries the recovery codes — shown this once.
+     */
+    @POST
+    @Path("/register-password")
+    @PermitAll
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Map<String, List<String>>> registerPassword(@QueryParam("token") final String token, @NotNull @Valid final PasswordSetupDto dto,
+                                                           final RoutingContext context) {
+        final Uni<PasswordLoginService.Registered> registered = this.passwordLoginService.register(token, dto);
+        return registered
+                .invoke(done -> {
+                    final AppUser user = done.user();
+                    if (user.getRole() == Role.ADMIN) {
+                        this.setupCode.close();
+                    }
+                    this.sessionService.keep(user.getId(), user.getSessionGeneration(), context);
+                })
+                .map(done -> Map.of("recoveryCodes", done.recoveryCodes()));
+    }
+
+    /** Signing in with login name, password and the app code (or a recovery code). */
+    @POST
+    @Path("/password-login")
+    @PermitAll
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Response> passwordLogin(@NotNull @Valid final PasswordSignInDto dto, final RoutingContext context) {
+        final String client = context.request().remoteAddress().host();
+        final Uni<AppUser> user = this.passwordLoginService.signIn(dto, client);
+        return user
+                .invoke(found -> this.sessionService.keep(found.getId(), found.getSessionGeneration(), context))
+                .map(_ -> Response.noContent().build());
     }
 
     /** Signing in with a passkey of this device; body = JSON of webauthn.js loginClientSteps(). */
@@ -198,6 +247,23 @@ public class AuthResource {
                     }
                     return this.userProvider.update(record.getCredentialID(), record.getCounter());
                 })
+                .invoke(_ -> this.confirmation.confirm(me, context))
+                .map(_ -> Response.noContent().build());
+    }
+
+    /** Confirming with the app code (or a recovery code) instead of a passkey; holds 15 minutes in this browser, like a passkey. */
+    @POST
+    @Path("/confirm-code")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Response> confirmWithCode(@NotNull @Valid final CodeDto dto, final RoutingContext context) {
+        final UUID me = UserIds.parse(this.identity.getPrincipal().getName());
+        if (me == null) {
+            throw new NotFoundException();
+        }
+        final String client = context.request().remoteAddress().host();
+        final Uni<Void> confirmed = this.passwordLoginService.confirm(me, dto.code(), client);
+        return confirmed
                 .invoke(_ -> this.confirmation.confirm(me, context))
                 .map(_ -> Response.noContent().build());
     }

@@ -48,6 +48,9 @@ public class PasskeyService {
     AppUserRepository appUserRepository;
 
     @Inject
+    PasswordLoginRepository passwordLoginRepository;
+
+    @Inject
     WebAuthnSecurity webAuthnSecurity;
 
     @Inject
@@ -138,11 +141,13 @@ public class PasskeyService {
                 .map(PasskeyService::toDto);
     }
 
-    /** The last passkey goes only if the person is not the one asking and no admin who can sign in is lost. */
+    /**
+     * The last passkey goes only if the person has password + code, or is not the one asking and no admin who can sign in is lost.
+     */
     private Uni<Void> requireAnotherWayIn(final AppUser user, final UUID me) {
         final Uni<Long> passkeys = this.credentialRepository.countByUser(user.getId());
-        return passkeys.flatMap(count -> {
-            if (count > 1) {
+        return passkeys.flatMap(count -> this.passwordLoginRepository.findById(user.getId()).flatMap(login -> {
+            if (count > 1 || login != null) {
                 return Uni.createFrom().voidItem();
             }
             if (Objects.equals(user.getId(), me)) {
@@ -151,14 +156,14 @@ public class PasskeyService {
             if (user.getRole() != Role.ADMIN) {
                 return Uni.createFrom().voidItem();
             }
-            return this.appUserRepository.countOtherAdminsWithPasskey(user.getId())
+            return this.appUserRepository.countOtherAdminsWhoCanSignIn(user.getId())
                     .invoke(admins -> {
                         if (admins == 0) {
                             throw ApiErrors.conflict("users.lastAdmin");
                         }
                     })
                     .replaceWithVoid();
-        });
+        }));
     }
 
     private Uni<AppUser> findUser(final UUID userId) {

@@ -16,15 +16,22 @@ import de.cayu.cms.core.common.RowDelete;
 @ApplicationScoped
 public class AppUserRepository implements RowDelete<AppUser> {
 
+    /** Someone who can actually sign in: with a passkey or with password + code. */
+    private static final String CAN_SIGN_IN = "(exists (from WebAuthnCredential c where c.user = u) or exists (from PasswordLogin p where p.user = u))";
+
     /** Admins who can actually sign in, apart from the given person. */
-    public Uni<Long> countOtherAdminsWithPasskey(final UUID except) {
-        return this.count("from AppUser u where u.role = ?1 and u.id <> ?2 and exists (from WebAuthnCredential c where c.user = u)",
-                Role.ADMIN, except);
+    public Uni<Long> countOtherAdminsWhoCanSignIn(final UUID except) {
+        return this.count("from AppUser u where u.role = ?1 and u.id <> ?2 and " + CAN_SIGN_IN, Role.ADMIN, except);
     }
 
-    /** Admins who can actually sign in (have at least one passkey). */
-    public Uni<Long> countAdminsWithPasskey() {
-        return this.count("from AppUser u where u.role = ?1 and exists (from WebAuthnCredential c where c.user = u)", Role.ADMIN);
+    /** Admins who can actually sign in (a passkey or password + code). */
+    public Uni<Long> countAdminsWhoCanSignIn() {
+        return this.count("from AppUser u where u.role = ?1 and " + CAN_SIGN_IN, Role.ADMIN);
+    }
+
+    /** Whether this person can sign in at all (1) or not yet (0) — an open invitation does not count. */
+    public Uni<Long> countIfCanSignIn(final UUID id) {
+        return this.count("from AppUser u where u.id = ?1 and " + CAN_SIGN_IN, id);
     }
 
     /** The admin of this name (any case), or null. */

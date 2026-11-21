@@ -44,3 +44,18 @@ export async function addPasskey() {
     const credential = await new WebAuthn().registerClientSteps({ username: person.id, displayName: person.name });
     return post('/api/admin/account/passkeys', credential).then(response => response.data);
 }
+
+/* Without a passkey (e.g. Linux): login name, password and a code from an authenticator app. */
+
+/** A new secret for the app of the invited person: { secret, uri, qrSvg } — nothing is stored before the setup. */
+export const loadTotp          = (token) => get(`/api/auth/invite/${encodeURIComponent(token)}/totp`).then(response => response.data);
+/** Sets up password + code and signs in; returns the recovery codes (shown once). */
+export const registerPassword  = (token, data) => post(`/api/auth/register-password?token=${encodeURIComponent(token)}`, data)
+    .then(response => response.data.recoveryCodes);
+export const signInWithPassword = (data) => post('/api/auth/password-login', data);
+/** Confirms a protected action with the app code (or a recovery code) instead of a passkey. */
+export const confirmWithCode   = (code) => post('/api/auth/confirm-code', { code });
+/** { passkeys, password, loginName, recoveryCodes } of the signed-in person. */
+export const loadSignInWays    = () => get('/api/admin/account/sign-in-ways').then(response => response.data);
+/** New recovery codes, the old ones are void. Needs a confirmation first. */
+export const newRecoveryCodes  = () => post('/api/admin/account/recovery-codes').then(response => response.data.recoveryCodes);

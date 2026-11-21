@@ -4,7 +4,7 @@
   "pageType": ["PAGE", "POST"],
   "pageStatus": ["DRAFT", "PUBLISHED"],
   "role": ["ADMIN", "EDITOR"],
-  "auditEntity": ["Page", "PageTemplate", "Media", "Menu", "Form", "FormTarget", "SiteSetting", "SiteTemplate", "AccessibilityWords", "User", "Passkey", "Recovery"],
+  "auditEntity": ["Page", "PageTemplate", "Media", "Menu", "Form", "FormTarget", "SiteSetting", "SiteTemplate", "AccessibilityWords", "User", "Passkey", "PasswordLogin", "Recovery"],
   "auditAction": ["CREATED", "UPDATED", "PUBLISHED", "UNPUBLISHED", "RESTORED", "DELETED"],
   "revisionReason": ["CREATED", "SAVED", "PUBLISHED", "RESTORED"],
   "statementStatus": ["FULL", "PARTIAL", "NONE"],

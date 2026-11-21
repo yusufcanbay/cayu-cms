@@ -24,6 +24,7 @@ dependencies {
     implementation libs.com.twelvemonkeys.imageio.jpeg
     implementation libs.com.twelvemonkeys.imageio.webp
     implementation libs.org.jsoup
+    implementation libs.io.nayuki.qrcodegen
 
     testImplementation libs.io.quarkus.junit5
     testImplementation libs.io.quarkus.jacoco

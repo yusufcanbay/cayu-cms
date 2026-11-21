@@ -1,7 +1,8 @@
 # Anmeldung — wie es abläuft
 
-Stand 03.11.2026. Es gibt kein Passwort. Der private Schlüssel bleibt immer auf dem Gerät, der Server kennt nur den
-öffentlichen (`webauthn_credential.public_key`). Siehe auch `entitaeten.md` und `anleitung-anmeldung.md`.
+Stand 03.11.2026, ergänzt 21.11.2026. Normal ist der Passkey: Der private Schlüssel bleibt immer auf dem Gerät, der
+Server kennt nur den öffentlichen (`webauthn_credential.public_key`). Wo kein Passkey geht (Linux ohne Passkey-Speicher,
+kein Handy), richtet man stattdessen Passwort + Code ein (Abschnitt 6). Siehe auch `entitaeten.md` und `anleitung-anmeldung.md`.
 
 ## Die Bausteine
 
@@ -14,6 +15,7 @@ Stand 03.11.2026. Es gibt kein Passwort. Der private Schlüssel bleibt immer auf
 | `RoleAugmentor` | core | bei **jeder** Anfrage: Person, Rolle, Generation aus der Datenbank |
 | `PasskeyConfirmation` + `@Confirmed` | core | erneute Bestätigung bei gefährlichen Aktionen |
 | `PasskeyService` | core | Geräte auflisten, hinzufügen, entfernen |
+| `PasswordLoginService` | core | Passwort + Code: einrichten, anmelden, mit Code bestätigen, Notfall-Codes |
 
 Abgeschaltet sind die Endpunkte `/q/webauthn/register` und `/q/webauthn/login` der Erweiterung: Registrieren geht nur
 mit Einladung, und die Sitzung soll die Generation tragen.
@@ -122,3 +124,40 @@ flowchart LR
 - Selbst entfernt: dieser Browser bleibt angemeldet. Admin entfernt bei jemand anderem: diese Person ist überall
   abgemeldet.
 - Das eigene letzte Gerät bleibt immer (`passkeys.last`), die letzte Admin-Person mit Passkey auch (`users.lastAdmin`).
+
+## 6. Ohne Passkey: Passwort + Code
+
+Anlass (21.11.2026): Unter Ubuntu bot Chrome nur einen USB-Sicherheitsschlüssel an, keinen QR-Code fürs Handy. Ohne
+Stick und ohne Fingerabdruck kam man nicht hinein. Darum gibt es einen zweiten Weg, je Person wählbar auf der
+Einladungsseite. Zwei Faktoren bleiben: etwas, das man weiß (Passwort), und etwas, das man hat (Handy mit App).
+
+```mermaid
+sequenceDiagram
+    actor P as Person
+    participant S as core
+    participant DB as Datenbank
+    P->>S: GET /api/auth/invite/{token}/totp
+    S-->>P: neues Geheimnis + QR-Code (SVG, im core erzeugt) — noch nichts gespeichert
+    P->>P: App scannt den QR-Code, zeigt alle 30 s einen Code
+    P->>S: POST /api/auth/register-password?token=… {Anmeldename, Passwort, Geheimnis, Code}
+    S->>S: Code passt zum Geheimnis? Passwort hashen (PBKDF2, Worker-Thread)
+    S->>DB: password_login + 10 recovery_code (nur SHA-256), Einladung verbraucht
+    S-->>P: Notfall-Codes (nur dieses eine Mal) + Sitzungs-Cookie
+```
+
+- **Daten:** `password_login` (eine Zeile je Person, nur wer es gewählt hat) und `recovery_code` — eigene Tabellen,
+  nicht leere Spalten in `app_user`. Migration `V2__password_login.sql`, die erste nach V1: Demo und bestehende
+  Installationen behalten ihre Daten.
+- **Passwort:** mindestens 12 Zeichen, sonst keine Regeln. PBKDF2-HMAC-SHA256 mit 600 000 Runden und Salz, aus Java
+  selbst (`PasswordHashing`). Unbekannter Name dauert genauso lange wie ein falsches Passwort.
+- **Code:** TOTP nach RFC 6238 (`Totp`), der Code davor und danach zählt mit; jeder Code nur einmal
+  (`last_totp_step`). Statt des Codes geht ein Notfall-Code, der danach gelöscht ist.
+- **Raten bremsen:** `SignInLimiter`, je Anmeldename 10 und je Absender 30 Versuche in 15 Minuten, sonst 429.
+  Jede Fehlerursache gibt dieselbe Antwort `auth.signInFailed`.
+- **Bestätigen:** Wer Passwort + Code hat, bestätigt gefährliche Aktionen mit dem App-Code (`POST /api/auth/confirm-code`),
+  sonst wie beim Passkey.
+- **Handy weg oder Passwort vergessen:** Die Admin-Person schickt einen neuen Einladungslink. Damit richtet die Person
+  beides neu ein, alle ihre Sitzungen enden. Notfall-Codes neu: „Meine Anmeldung“ (mit Bestätigung).
+- **Letzter Admin:** zählt jede Person, die sich anmelden kann, mit Passkey oder mit Passwort + Code.
+- Das App-Geheimnis liegt im Klartext in der Datenbank (der Server muss es lesen können). Wer die Datenbank hat, hat
+  ohnehin alles.

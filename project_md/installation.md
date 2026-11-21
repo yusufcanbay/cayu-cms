@@ -48,18 +48,24 @@ Es muss „Hello from Docker!“ erscheinen.
 
 ## Schritt 2: Den Code holen
 
-Solange es noch kein öffentliches Repository gibt, kommt der Code als eine Datei (`cayu.bundle`). Yusuf erzeugt sie mit
-`git bundle create cayu.bundle main` und schickt sie dir.
+Solange es noch kein öffentliches Repository gibt, kommt der Code als eine Datei, z. B. `cayu-97fa353.bundle` (die
+Zeichen am Ende sind der Stand). Yusuf erzeugt sie mit `git bundle create cayu-$(git rev-parse --short HEAD).bundle HEAD main`
+und schickt sie dir.
+
+Die Datei zuerst in `cayu.bundle` umbenennen — unter diesem Namen holt `scripts/docker.sh update` später neue Stände:
 
 ```bash
+mv ~/Downloads/cayu-*.bundle ~/Downloads/cayu.bundle
 cd ~
-git clone ~/Downloads/cayu.bundle cayu
+git clone --branch main ~/Downloads/cayu.bundle cayu
 cd cayu
 ```
 
-Den Pfad zur Datei anpassen, wenn sie woanders liegt. Ab jetzt laufen alle Befehle im Ordner `~/cayu`.
+Den Pfad anpassen, wenn die Datei woanders liegt. `--branch main` ist wichtig: sonst landest du auf einem leeren Zweig
+`master` (dann hilft `git switch main`). Ab jetzt laufen alle Befehle im Ordner `~/cayu`.
 
-Ein neuer Stand später: neue `cayu.bundle` an dieselbe Stelle legen, dann `scripts/docker.sh update` (siehe unten).
+Ein neuer Stand später: die neue Datei wieder als `~/Downloads/cayu.bundle` ablegen (alte ersetzen), dann
+`scripts/docker.sh update` (siehe unten).
 
 ## A. Auf dem eigenen Rechner ausprobieren
 
@@ -85,7 +91,7 @@ Beide gehören nicht ins Git und bleiben auf deinem Rechner.
 
 ### Als erste Admin-Person anmelden
 
-CaYu hat kein Passwort, die Anmeldung geht nur mit einem Passkey.
+Die Anmeldung geht mit einem Passkey oder, wo das nicht klappt, mit Passwort und Code aus einer Authenticator-App.
 
 1. Den Einrichtungs-Code holen:
    ```bash
@@ -93,12 +99,13 @@ CaYu hat kein Passwort, die Anmeldung geht nur mit einem Passkey.
    ```
    Es erscheint ein Code aus 16 Zeichen.
 2. Im Browser http://localhost:8480/admin/ öffnen.
-3. Den Code und deinen Namen eingeben, dann „Passkey einrichten“.
-4. Mit Fingerabdruck, Geräte-PIN, Handy oder Sicherheitsschlüssel bestätigen.
+3. Den Code und deinen Namen eingeben, dann „Weiter“.
+4. „Passkey einrichten“ und mit Fingerabdruck, Geräte-PIN, Handy oder Sicherheitsschlüssel bestätigen.
+   Geht das nicht (unter Linux oft so): „Passwort und Code einrichten“, mit einer Authenticator-App auf dem Handy
+   (Google Authenticator, Microsoft Authenticator, FreeOTP …) den QR-Code scannen, dann die Notfall-Codes aufschreiben.
 
-Passkeys unter Linux: Am einfachsten geht es mit **Chrome oder Chromium** und dem **Handy**. Beim Einrichten
-„anderes Gerät“ wählen, den QR-Code mit dem Handy scannen und dort bestätigen. Der Rechner braucht dafür Bluetooth.
-Ein USB-Sicherheitsschlüssel (z. B. YubiKey) geht in jedem Browser. Mehr dazu steht in `anleitung-anmeldung.md`.
+Passkeys unter Linux: Bietet der Browser einen QR-Code an, geht es mit dem Handy (der Rechner braucht Bluetooth).
+Bietet er nur einen Sicherheitsschlüssel an, nimm Passwort und Code. Mehr dazu steht in `anleitung-anmeldung.md`.
 
 ### Demo-Inhalte laden (wenn du willst)
 

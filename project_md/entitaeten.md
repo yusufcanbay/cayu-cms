@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 03.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql`.
+Stand 21.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` und `V2__password_login.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -8,6 +8,8 @@ Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwend
 erDiagram
     app_user ||--o{ webauthn_credential : "hat Geräte (Passkeys)"
     app_user ||--o{ invite : "hat Einladungen"
+    app_user ||--o| password_login : "ohne Passkey: Passwort + Code"
+    app_user ||--o{ recovery_code : "Notfall-Codes"
     app_user |o--o{ page_revision : "hat gespeichert"
     app_user |o--o{ audit_event : "hat getan"
 
@@ -45,6 +47,17 @@ erDiagram
         UUID user_id FK
         time expires_at
         time used_at
+    }
+    password_login {
+        UUID user_id PK, FK
+        string login_name "eindeutig, klein"
+        string password_hash "PBKDF2"
+        string totp_secret "Authenticator-App"
+        long last_totp_step "jeder Code einmal"
+    }
+    recovery_code {
+        string code_hash PK "nur SHA-256"
+        UUID user_id FK
     }
     page {
         UUID id PK
@@ -127,7 +140,7 @@ erDiagram
 
 | Wird gelöscht | Folge |
 |---|---|
-| Person (`app_user`) | Passkeys und Einladungen weg; Versionen und Protokoll bleiben, `user_id` wird leer |
+| Person (`app_user`) | Passkeys, Passwort + Code, Notfall-Codes und Einladungen weg; Versionen und Protokoll bleiben, `user_id` wird leer |
 | Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte |
 | Formular (`form`) | weitere Ziele und Spam-Zahlen weg |
 | Medium, Formular, Seite im JSON | kein Fremdschlüssel — die Dienste prüfen vorher, ob es noch verwendet wird |

@@ -50,6 +50,10 @@ class EndpointAccessTest {
             "POST /api/auth/setup",
             "GET /api/auth/invite/{token}",
             "POST /api/auth/register",
+            // without a passkey (21.11.2026): the app secret for an invitation, setting up password + code with it, signing in with them
+            "GET /api/auth/invite/{token}/totp",
+            "POST /api/auth/register-password",
+            "POST /api/auth/password-login",
             "POST /api/auth/logout");
 
     private static final String MAIN_CLASSES = "build/classes/java/main";

@@ -1,6 +1,6 @@
 # So richten Sie Ihre Anmeldung bei CaYu ein
 
-CaYu hat kein Passwort. Sie melden sich mit einem Passkey an. Das ist ein Schlüssel, der auf Ihrem Gerät liegt und
+Sie melden sich bei CaYu mit einem Passkey an. Das ist ein Schlüssel, der auf Ihrem Gerät liegt und
 nur zusammen mit Ihrem Fingerabdruck, Ihrem Gesicht oder Ihrer Geräte-PIN funktioniert. Niemand kann ihn erraten,
 und auf einer falschen Internetseite funktioniert er nicht.
 
@@ -28,6 +28,21 @@ dafür Bluetooth. Fast alle Laptops haben das, manche ältere Büro-PCs nicht.
 
 Sicherheitsschlüssel: Das ist ein kleiner USB-Stick, zum Beispiel ein YubiKey (etwa 25 bis 60 Euro). Sie stecken ihn
 ein und bestätigen mit seiner PIN. Gut für Rechner ohne Bluetooth.
+
+## Es geht kein Passkey, zum Beispiel unter Linux
+
+Manche Rechner bieten nur einen USB-Sicherheitsschlüssel an. Dann gibt es einen zweiten Weg: Passwort und Code.
+
+1. Klicken Sie auf der Einladungsseite auf „Passwort und Code einrichten“.
+2. Wählen Sie einen Anmeldenamen und ein Passwort mit mindestens 12 Zeichen. Ein ganzer Satz ist gut.
+3. Öffnen Sie auf Ihrem Handy eine Authenticator-App, zum Beispiel Google Authenticator, Microsoft Authenticator
+   oder FreeOTP. Scannen Sie damit den QR-Code.
+4. Tippen Sie den Code ein, den die App zeigt, und klicken Sie auf „Einrichten“.
+5. CaYu zeigt Ihnen 10 Notfall-Codes. Schreiben Sie sie auf oder drucken Sie sie aus. Ist das Handy einmal nicht da,
+   nehmen Sie einen davon statt des App-Codes. Jeder gilt nur einmal.
+
+Beim nächsten Mal klicken Sie auf „Mit Passwort und Code anmelden“. Neues Passwort oder neues Handy: Bitten Sie
+Ihre Admin-Person um einen neuen Einladungslink.
 
 ## Am gemeinsamen Rechner, zum Beispiel im Sekretariat
 

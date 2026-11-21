@@ -152,10 +152,12 @@ class UsersPage extends BaseElement {
                                                 ${ROLES.map(role => html`<option value="${role}" ?selected="${role === user.role}">${get(`users.roles.${role}`)}</option>`)}
                                             </select>
                                         </td>
-                                        <td>${user.passkeys === 0
-                                            ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending')}</span>`
-                                            : html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
-                                                aria-label="${get('users.devicesLabel', { count: user.passkeys, name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>`}</td>
+                                        <td>${user.passkeys === 0 && !user.password
+                                            ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending')}</span>` : ''}
+                                            ${user.passkeys > 0
+                                            ? html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
+                                                aria-label="${get('users.devicesLabel', { count: user.passkeys, name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>` : ''}
+                                            ${user.password ? html`<span class="pf-badge">${get('users.passwordLogin')}</span>` : ''}</td>
                                         <td>
                                             <div class="cayu-row-actions">
                                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._reinvite(user)}"

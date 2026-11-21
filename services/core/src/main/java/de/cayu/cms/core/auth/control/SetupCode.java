@@ -30,7 +30,7 @@ public class SetupCode {
     void onStart(@Observes final StartupEvent event) {
         try {
             final long admins = VertxContextSupport.subscribeAndAwait(
-                    () -> this.userService.adminsWithPasskey());
+                    () -> this.userService.adminsWhoCanSignIn());
             if (admins == 0) {
                 this.code = this.generate();
                 Log.warnf("""

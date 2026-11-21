@@ -64,7 +64,7 @@ public class RateLimiter {
     }
 
     /** Who counts as one sender: an IPv4 address, or the /64 network of an IPv6 address. */
-    static String sender(final String client) {
+    public static String sender(final String client) {
         if (client == null) {
             return "";
         }

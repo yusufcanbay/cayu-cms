@@ -23,6 +23,7 @@ public enum AuditEntity {
     ACCESSIBILITY_WORDS("AccessibilityWords"),
     USER("User"),
     PASSKEY("Passkey"),
+    PASSWORD_LOGIN("PasswordLogin"),
     RECOVERY("Recovery");
 
     private final String key;

@@ -1,6 +1,7 @@
 package de.cayu.cms.core.auth.boundary;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.annotation.security.RolesAllowed;
@@ -22,6 +23,7 @@ import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.RoutingContext;
 
 import de.cayu.cms.core.auth.control.PasskeyService;
+import de.cayu.cms.core.auth.control.PasswordLoginService;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.entity.Role;
@@ -40,6 +42,9 @@ public class AccountAdminResource {
 
     @Inject
     SessionService sessionService;
+
+    @Inject
+    PasswordLoginService passwordLoginService;
 
     @Inject
     SecurityIdentity identity;
@@ -69,6 +74,30 @@ public class AccountAdminResource {
         return this.passkeyService.remove(me, credentialId, me)
                 .invoke(generation -> this.sessionService.keep(me, generation, context))
                 .map(_ -> Response.noContent().build());
+    }
+
+    /** Passkeys and password + code of the signed-in person — what "Meine Anmeldung" and the confirmation offer. */
+    @GET
+    @Path("/sign-in-ways")
+    public Uni<SignInWaysDto> signInWays() {
+        final UUID me = this.me();
+        if (me == null) {
+            throw new NotFoundException();
+        }
+        return this.passwordLoginService.signInWays(me);
+    }
+
+    /** New recovery codes (the old ones are void), shown this once. */
+    @POST
+    @Confirmed
+    @Path("/recovery-codes")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, List<String>>> newRecoveryCodes() {
+        final UUID me = this.me();
+        if (me == null) {
+            throw new NotFoundException();
+        }
+        return this.passwordLoginService.newRecoveryCodes(me).map(codes -> Map.of("recoveryCodes", codes));
     }
 
     /** Signed in somewhere else, e.g. on a lost phone: those sessions end, this one stays. */

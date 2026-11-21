@@ -5,20 +5,21 @@ import { icon } from '../../../shared/icons.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
-import { addPasskey, loadMyPasskeys, removeMyPasskey, signOutOthers } from '../control/AuthControl.js';
+import { addPasskey, loadMyPasskeys, loadSignInWays, newRecoveryCodes, removeMyPasskey, signOutOthers } from '../control/AuthControl.js';
+import { recoveryCodesView } from './RecoveryCodes.js';
 import { ensureConfirmed } from './ConfirmPasskeyDialog.js';
 import { deviceTable } from './DeviceTable.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { passkeyHelp } from './PasskeyHelp.js';
 
 /**
- * "Meine Anmeldung" for everybody: the own devices, add another one, remove a lost one (never the last), sign out on
- * all other devices.
+ * "Meine Anmeldung" for everybody: the own devices, add another one, remove a lost one (never the last way in), password + code with new
+ * recovery codes, sign out on all other devices.
  */
 class AccountPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, devices: [], busy: false, message: null, error: null };
+        this.state = { loading: true, devices: [], ways: null, codes: null, busy: false, message: null, error: null };
     }
 
     connectedCallback() {
@@ -28,8 +29,8 @@ class AccountPage extends BaseElement {
 
     async _load() {
         try {
-            const devices = await loadMyPasskeys();
-            this._set({ loading: false, devices });
+            const [devices, ways] = await Promise.all([loadMyPasskeys(), loadSignInWays()]);
+            this._set({ loading: false, devices, ways });
         } catch (err) {
             this._set({ loading: false, error: errorText(err) });
         }
@@ -65,6 +66,42 @@ class AccountPage extends BaseElement {
         }
     }
 
+    async _newCodes() {
+        if (!await confirmDialog({ title: get('password.newCodesTitle'), text: get('password.newCodesText'),
+            confirmLabel: get('password.newCodes') })) {
+            return;
+        }
+        this._set({ busy: true, message: null, error: null });
+        try {
+            if (!await ensureConfirmed()) {
+                this._set({ busy: false });
+                return;
+            }
+            const codes = await newRecoveryCodes();
+            this._set({ busy: false, codes });
+            await this._load();
+        } catch (err) {
+            this._set({ busy: false, error: errorText(err) });
+        }
+    }
+
+    _passwordSection() {
+        const { ways, codes, busy } = this.state;
+        return html`
+            <section class="pf-card pf-section" aria-labelledby="cayu-account-password">
+                <h2 class="pf-section__title" id="cayu-account-password">${get('password.sectionTitle')}</h2>
+                <p class="pf-hint">${get('password.sectionText', { loginName: ways.loginName, count: ways.recoveryCodes })}</p>
+                ${ways.recoveryCodes < 3 ? html`<p class="pf-banner pf-banner--warning">${get('password.fewCodes')}</p>` : ''}
+                ${codes ? recoveryCodesView(codes) : ''}
+                <p class="pf-hint">${get('password.changeHint')}</p>
+                <div class="pf-section__actions">
+                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._newCodes()}">
+                        ${icon('refresh')} ${get('password.newCodes')}
+                    </button>
+                </div>
+            </section>`;
+    }
+
     async _signOutOthers() {
         if (!await confirmDialog({ title: get('account.signOutOthersTitle'), text: get('account.signOutOthersText'),
             confirmLabel: get('account.signOutOthersButton') })) {
@@ -79,8 +116,10 @@ class AccountPage extends BaseElement {
     }
 
     view() {
-        const { loading, devices, busy, message, error } = this.state;
-        const onlyOne = devices.length === 1;
+        const { loading, devices, ways, busy, message, error } = this.state;
+        const password = ways?.password === true;
+        // with password + code, the last passkey may go too: there is still a way in
+        const onlyOne = devices.length === 1 && !password;
         return html`
             <div class="pf-page pf-page--narrow">
                 ${pageHeader(get('account.title'), get('account.subtitle'))}
@@ -92,6 +131,7 @@ class AccountPage extends BaseElement {
                         : deviceTable(devices, 'cayu-account-devices', get('account.devices'), onlyOne ? null : (device) => this._remove(device))}
                 </section>
                 ${onlyOne ? html`<p class="pf-hint">${get('account.lastHint')}</p>` : ''}
+                ${password ? this._passwordSection() : ''}
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-account-add">
                     <h2 class="pf-section__title" id="cayu-account-add">${get('account.add')}</h2>
