@@ -155,6 +155,17 @@ class ThemeKlarTest {
     }
 
     @Test
+    void openingHoursWithANewEmptyRowStillShowTheBlock() {
+        // a block just inserted in the editor starts with one empty row — without times it must still be shown, or it cannot be filled in
+        final List<Map<String, Object>> blocks = List.of(Map.of("type", "opening-hours", "id", "o1", "data",
+                Map.of("heading", Map.of("de", "Neue Zeiten"), "days", List.of(Map.of()))));
+        final String id = this.createPage(Map.of("de", this.translation("klar-zeiten-neu", "Neue Zeiten")), blocks);
+        final String html = given().when().get(PAGES + "/" + id + "/preview?view=de").then().statusCode(200).extract().asString();
+
+        assertThat(html).contains("Neue Zeiten").contains("<table class=\"cayu-hours\">");
+    }
+
+    @Test
     void openingHoursRejectInvalidTimeAndDay() {
         given().contentType(ContentType.JSON)
                 .body(this.pageBody("klar-zeit-falsch", List.of(Map.of("type", "opening-hours", "id", "o1", "data",
