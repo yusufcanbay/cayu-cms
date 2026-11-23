@@ -34,7 +34,7 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
                     aria-describedby="cayu-hints-intro">
                     <h2 class="pf-dialog__title" id="cayu-hints-title">${get('accessibility.dialogTitle')}</h2>
                     <p class="pf-dialog__text" id="cayu-hints-intro">${count
-                        ? get('accessibility.dialogIntro', { count }) : get('accessibility.ai.beforePublishing')}</p>
+                        ? introText(count) : get('accessibility.ai.beforePublishing')}</p>
                     ${groups.map(group => html`
                         ${several ? html`<h3 class="cayu-hints__view">${viewName(group.view)}</h3>` : ''}
                         ${hintList(group.hints, hint => html`
@@ -55,4 +55,12 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
         // the safe way first: Enter by mistake does not publish
         return { view, focus: '.cayu-hints-dialog .pf-dialog__actions .pf-btn--text' };
     });
+}
+
+/** One hint in the singular ("1 Hinweis … ihn beheben"), more in the plural. */
+function introText(count) {
+    if (count === 1) {
+        return get('accessibility.dialogIntroOne');
+    }
+    return get('accessibility.dialogIntro', { count });
 }

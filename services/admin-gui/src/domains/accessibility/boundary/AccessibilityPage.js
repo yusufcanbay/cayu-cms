@@ -74,7 +74,7 @@ class AccessibilityPage extends BaseElement {
                 ${!loading && !error && withHints.length === 0 ? html`
                     <p class="pf-banner pf-banner--success" role="status">${get('accessibility.allGood')}</p>` : ''}
                 ${!loading && withHints.length > 0 ? html`
-                    <p class="cayu-hints__summary" role="status">${get('accessibility.summary', { pages: withHints.length, hints: count })}</p>
+                    <p class="cayu-hints__summary" role="status">${summaryText(withHints.length, count)}</p>
                     ${withHints.map(page => this._page(page))}` : ''}
                 ${ai.enabled && !loading && pages.length ? this._aiPages(pages) : ''}
                 ${isAdmin() ? html`<cayu-accessibility-words @cayu-words-saved="${() => this._load()}"></cayu-accessibility-words>
@@ -114,3 +114,14 @@ class AccessibilityPage extends BaseElement {
 }
 
 customElements.define('cayu-accessibility-page', AccessibilityPage);
+
+/** German and English need the singular for one page and one hint ("1 Seite mit 1 Hinweis"); several hints always mean "Hinweisen". */
+function summaryText(pages, hints) {
+    if (hints === 1) {
+        return get('accessibility.summaryOne');
+    }
+    if (pages === 1) {
+        return get('accessibility.summaryOnePage', { hints });
+    }
+    return get('accessibility.summary', { pages, hints });
+}
