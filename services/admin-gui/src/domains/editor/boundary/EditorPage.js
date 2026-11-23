@@ -17,7 +17,7 @@ import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, readValue,
 import { addBlockDialog } from './AddBlockDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';
 import { linkTargetDialog, richTextLinkDialog } from '../../../shared/components/LinkTargetDialog.js';
-import { blockPanel, itemFields } from './BlockPanel.js';
+import { blockPanel, hasPanel, itemFields } from './BlockPanel.js';
 import { createAddress, deleteAddress, loadAddresses, saveAddress } from '../control/AddressControl.js';
 import { itemDialog } from './ItemDialog.js';
 import { pagePanel } from './PagePanel.js';
@@ -212,6 +212,7 @@ class EditorPage extends BaseElement {
             onSiteFooterText: (text) => this._onSiteFooterText(text),
             onMenuLabel: (menu, text) => this._onMenuLabel(menu, text),
             onLink: (current) => this._richTextLink(current),
+            hasPanel: (blockId) => this._hasPanel(blockId),
             pageId: this.pageId,
             // forms with their targets: where the answers of a form block go
             forms: this.state.forms,
@@ -958,6 +959,32 @@ class EditorPage extends BaseElement {
     }
 
     /**
+     * "Publish" in the colour and words of the page's state — whoever forgot sees at once whether the page is online: a draft
+     * or changes not online yet (warning colour), online as it is (success colour). Not by the colour alone (WCAG 1.4.1).
+     */
+    _publishButton(page, viewing) {
+        let state = 'online';
+        if (page.status === PAGE_STATUS.DRAFT) {
+            state = 'draft';
+        } else if (page.unpublishedChanges) {
+            state = 'changed';
+        }
+        const look = state === 'online' ? 'pf-btn--success' : 'pf-btn--warning';
+        return html`
+            <button type="button" class="pf-btn ${look}" ?disabled="${viewing}" title="${get(`editor.publishState.${state}.hint`)}"
+                @click="${() => this._publish()}">${state === 'online' ? icon('check') : ''} ${get(`editor.publishState.${state}.label`)}</button>`;
+    }
+
+    /** Whether the side panel of a block would show anything (the ⚙ is left out otherwise). */
+    _hasPanel(blockId) {
+        const block = this.state.page.content.blocks.find(candidate => candidate.id === blockId);
+        if (!block || !this.state.schemas[block.type]) {
+            return false;
+        }
+        return hasPanel(this._blockContext(block, () => {}));
+    }
+
+    /**
      * What the controls of a block need (side panel, dialog of a list entry): its schema and view, what is edited in the
      * page itself (texts, stars, list entries), the media, forms, icons and posts to choose from.
      */
@@ -1180,8 +1207,7 @@ class EditorPage extends BaseElement {
                     ${page.status === PAGE_STATUS.PUBLISHED ? html`
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                             @click="${() => this._unpublish()}">${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
-                    <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}"
-                        @click="${() => this._publish()}">${get('pages.actions.publishShort')}</button>
+                    ${this._publishButton(page, viewing)}
                 </header>
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}

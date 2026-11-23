@@ -933,7 +933,7 @@ public class SiteRenderer {
             }
             case FORM -> this.resolveForm(data, name, value.asText(), view, model);
             case ICON -> this.resolveIcon(data, name, value.asText());
-            case URL -> this.resolveLink(data, name, value.asText(), view, model);
+            case URL -> this.resolveLink(data, name, value.asText(), view, model, mode);
             case RICHTEXT -> {
                 if (!mode.keepsPageLinks()) {
                     data.set(name, this.withPageAddresses(value, view, model));
@@ -1114,9 +1114,9 @@ public class SiteRenderer {
 
     /**
      * A link to a page ({@code page:<id>}) becomes its address in this view — so it follows a new address and leads to
-     * the English page from the English one. A page that is gone (or not online) leaves no link.
+     * the English page from the English one. A page that is gone (or not online) leaves no link — but in the editor, where it is changed.
      */
-    private void resolveLink(final ObjectNode data, final String name, final String link, final String view, final SiteModel model) {
+    private void resolveLink(final ObjectNode data, final String name, final String link, final String view, final SiteModel model, final Mode mode) {
         if (Urls.isSiteContact(link)) {
             this.resolveSiteContact(data, name, link, model);
             return;
@@ -1125,6 +1125,10 @@ public class SiteRenderer {
             return;
         }
         final PageView page = this.pageIn(model, Urls.pageIdOf(link), view);
+        if (page == null && mode.keepsPageLinks()) {
+            // a page not online yet (a draft): in the editor the link stays, so it can be seen and changed — on the website (and in the check) it is left out
+            return;
+        }
         if (page == null) {
             Log.warnf("linked page %s not online, link left out", Urls.pageIdOf(link));
             data.putNull(name);

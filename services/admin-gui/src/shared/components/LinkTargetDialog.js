@@ -42,6 +42,10 @@ export function linkTargetDialog({ current, pages, language, pathOf, removable, 
                 state.text = '';
                 state.site = Boolean(ownOf(kind));
                 state.error = null;
+                // the list shows its first page as chosen — so it is
+                if (kind === 'page' && !state.pageId && choices.length > 0) {
+                    state.pageId = choices[0].id;
+                }
                 draw();
             }
         };

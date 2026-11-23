@@ -527,6 +527,11 @@ export default {
         closePanel:      'Einstellungen schließen',
         previewTitle:    'Bearbeitbare Vorschau: {{title}} ({{view}})',
         status:          { saved: 'Gespeichert', unsaved: 'Ungespeicherte Änderungen', saving: 'Speichert …', error: 'Nicht gespeichert' },
+        publishState:    {
+            draft:   { label: 'Veröffentlichen', hint: 'Entwurf: Diese Seite ist noch nicht auf der Website.' },
+            changed: { label: 'Änderungen veröffentlichen', hint: 'Die Seite ist online, Ihre letzten Änderungen aber noch nicht.' },
+            online:  { label: 'Ist online', hint: 'Die Seite ist so auf der Website, wie Sie sie hier sehen.' },
+        },
         published:       'Veröffentlicht: {{online}}.',
         publishedPartly: 'Veröffentlicht: {{online}}. Noch nicht: {{offline}}.',
         componentToolbar:'Komponente {{name}}',

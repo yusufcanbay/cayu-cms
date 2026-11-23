@@ -373,7 +373,8 @@ export class FrameEditor {
             ['settings', 'settings', Boolean(schema)],
             ['insert', 'plus', true],
             ['delete', 'trash', true],
-        ];
+        // no ⚙ when the panel would be empty: everything of some blocks (opening hours) is edited in the page
+        ].filter(([action]) => action !== 'settings' || !schema || (this.options.hasPanel?.(blockId) ?? true));
         for (const [action, iconName, enabled] of actions) {
             const button = this.doc.createElement('button');
             button.type = 'button';

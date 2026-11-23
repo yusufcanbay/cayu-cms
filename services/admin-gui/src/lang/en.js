@@ -527,6 +527,11 @@ export default {
         closePanel:      'Close settings',
         previewTitle:    'Editable preview: {{title}} ({{view}})',
         status:          { saved: 'Saved', unsaved: 'Unsaved changes', saving: 'Saving …', error: 'Not saved' },
+        publishState:    {
+            draft:   { label: 'Publish', hint: 'Draft: this page is not on the website yet.' },
+            changed: { label: 'Publish changes', hint: 'The page is online, but your latest changes are not yet.' },
+            online:  { label: 'Is online', hint: 'The page is on the website as you see it here.' },
+        },
         published:       'Published: {{online}}.',
         publishedPartly: 'Published: {{online}}. Not yet: {{offline}}.',
         componentToolbar:'Component {{name}}',

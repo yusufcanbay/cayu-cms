@@ -149,6 +149,11 @@ img, svg { display: block; max-width: 100%; }
     --_content: var(--pf-sys-color-on-success);
 }
 
+.pf-btn--warning {
+    --_container: var(--pf-sys-color-warning);
+    --_content: var(--pf-sys-color-on-warning);
+}
+
 /* On a coloured background (e.g. inside the top app bar) */
 .pf-btn--on-color {
     --_container: transparent;

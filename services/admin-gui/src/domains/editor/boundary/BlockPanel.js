@@ -387,13 +387,18 @@ const BELONGS_TO = { alt: 'image', decorative: 'image', linkLabel: 'link' };
  * A list whose entries are added, moved and typed in the page (cards, team, questions): here only what the page does not
  * show of each entry (the alt text of a photo, "decorative") — entries without such fields are left out.
  */
-function entryExtras(ctx, name, field) {
+/** The entries of a list edited in the page that still have something for the panel (an image's text, a link's label). */
+function extraEntries(ctx, name, field) {
     const items = ctx.block.data?.[name] ?? [];
-    const entries = items
+    return items
         .map((item, index) => ({ item, index, fields: panelFields(ctx, field.fields, `${name}[${index}].`)
             .filter(([child]) => !ctx.inlinePaths.has(`${name}[${index}].${child}`))
             .filter(([child]) => !BELONGS_TO[child] || item[BELONGS_TO[child]]) }))
         .filter(entry => entry.fields.length > 0);
+}
+
+function entryExtras(ctx, name, field) {
+    const entries = extraEntries(ctx, name, field);
     if (entries.length === 0) {
         return '';
     }
@@ -424,9 +429,9 @@ export function itemFields(ctx, name, index) {
         control(ctx, `${name}[${index}].${child}`, child, childField));
 }
 
-export function blockPanel(ctx) {
-    const { block, schema, easyEnabled } = ctx;
-    const show = block.show ?? BLOCK_SHOW.ALL;
+/** What the side panel of a block shows: its fields, lists, the extras of entries edited in the page, design options. */
+function panelParts(ctx) {
+    const { block, schema } = ctx;
     // lists whose entries are edited by clicking them in the page are not repeated here
     const lists = Object.entries(schema.fields ?? {})
         .filter(([name, field]) => field.kind === FIELD_KIND.LIST && !(ctx.itemLists ?? new Set()).has(name));
@@ -435,10 +440,30 @@ export function blockPanel(ctx) {
     // posts chosen by hand: all of them appear — their number does not apply
     const options = Object.entries(schema.options ?? {})
         .filter(([name]) => !(name === 'count' && block.data?.selection === 'chosen'));
+    return { fields: panelFields(ctx, schema.fields ?? {}, ''), lists, entryLists, options };
+}
+
+/**
+ * Whether the side panel of a block has anything to show — everything of some blocks (opening hours) is edited in the page:
+ * then there is no ⚙ that would open an empty panel.
+ */
+export function hasPanel(ctx) {
+    if ((ctx.notices ?? []).length > 0 || ctx.easyEnabled) {
+        return true;
+    }
+    const { fields, lists, entryLists, options } = panelParts(ctx);
+    return fields.length > 0 || lists.length > 0 || options.length > 0
+        || entryLists.some(([name, field]) => extraEntries(ctx, name, field).length > 0);
+}
+
+export function blockPanel(ctx) {
+    const { block, schema, easyEnabled } = ctx;
+    const show = block.show ?? BLOCK_SHOW.ALL;
+    const { fields, lists, entryLists, options } = panelParts(ctx);
     return html`
         ${(ctx.notices ?? []).map(text => html`<div class="pf-banner pf-banner--warning">${text}</div>`)}
         <div class="cayu-panel__section">
-            ${panelFields(ctx, schema.fields ?? {}, '').map(([name, field]) => control(ctx, name, name, field))}
+            ${fields.map(([name, field]) => control(ctx, name, name, field))}
             ${lists.map(([name, field]) => list(ctx, name, field))}
             ${entryLists.map(([name, field]) => entryExtras(ctx, name, field))}
         </div>

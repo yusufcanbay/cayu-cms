@@ -127,6 +127,52 @@ test('dialogsOpenedInThePageTakeTheFocusSoTheKeyboardWorksInThem', async ({ page
     await expect(browserPage.locator('.cayu-editor__panel h2')).toBeFocused();
 });
 
+test('publishSaysWhetherThePageIsOnline', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Online?' } }, [HERO, HOURS]);
+    // opening hours are edited in the page: a ⚙ only because the test website has easy language ("show in") — never an empty panel
+    await frame.locator('[data-cayu-block="hours"]').hover();
+    await frame.getByRole('button', { name: 'Einstellungen von Öffnungszeiten' }).click();
+    await expect(browserPage.getByRole('complementary', { name: 'Einstellungen' }).getByLabel('Zeigen in')).toBeVisible();
+    await browserPage.getByRole('button', { name: 'Einstellungen schließen' }).click();
+
+    // a draft, online, changed again: the button says which — not by its colour alone
+    const publish = browserPage.locator('.cayu-editor__bar').getByRole('button', { name: /^(Veröffentlichen|Änderungen veröffentlichen|Ist online)$/ });
+    await expect(publish).toHaveText('Veröffentlichen');
+    await expect(publish).toHaveClass(/pf-btn--warning/);
+    await publish.click();
+    await expect(publish).toHaveText('Ist online');
+    await expect(publish).toHaveClass(/pf-btn--success/);
+    const heading = frame.getByRole('textbox', { name: 'Überschrift' }).first();
+    await heading.click();
+    await heading.press('End');
+    await heading.pressSequentially('!');
+    await saved(browserPage);
+    await expect(publish).toHaveText('Änderungen veröffentlichen');
+    await expect(publish).toHaveClass(/pf-btn--warning/);
+});
+
+test('aCardLinksToAPageNotOnlineYet', async ({ page: browserPage }) => {
+    const target = await createPageWith(uniqueSlug('e2e-entwurf'), { de: { title: 'E2E Entwurf' } }, []);
+    try {
+        const frame = await openEditor(browserPage, { de: { title: 'Link auf Entwurf' } },
+            [{ type: 'cards', id: 'cards', data: { items: [{ title: { de: 'Vorsorge' } }] } }]);
+        const dialog = browserPage.getByRole('dialog', { name: 'Wohin führt der Link?' });
+        const cards = frame.locator('[data-cayu-block="cards"]');
+        await cards.getByRole('button', { name: 'Link hinzufügen' }).click();
+        // back and forth between the kinds: the page shown in the list is the one chosen
+        await dialog.getByText('Telefon', { exact: true }).click();
+        await dialog.getByText('Seite dieser Website').click();
+        await dialog.getByLabel('Seite', { exact: true }).selectOption({ label: `E2E Entwurf (/${target.translations.de.slug}/)` });
+        await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(dialog).toBeHidden();
+        await expect.poll(async () => (await loadPage(page.id)).content.blocks[0].data.items[0].link).toBe(`page:${target.id}`);
+        // the page is a draft: in the editor the link is there all the same
+        await expect(cards.getByRole('button', { name: 'Ziel des Links ändern' })).toBeVisible();
+    } finally {
+        await deletePage(target.id);
+    }
+});
+
 test('linkTargetIsChosenBesideTheButtonAndTheCard', async ({ page: browserPage, request }) => {
     const target = await createPageWith(uniqueSlug('e2e-ziel'), { de: { title: 'E2E Ziel' } }, []);
     try {
