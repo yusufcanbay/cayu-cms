@@ -1,6 +1,7 @@
 import { configureStore } from '../libs/redux-toolkit.esm.js';
 import audit from '../domains/audit/entity/AuditSlice.js';
 import country from '../domains/settings/entity/CountrySlice.js';
+import forms from '../domains/forms/entity/FormsSlice.js';
 import health from '../domains/settings/entity/HealthSlice.js';
 import mail from '../domains/settings/entity/MailSlice.js';
 import media from '../domains/media/entity/MediaSlice.js';
@@ -20,6 +21,7 @@ const store = configureStore({
     reducer: {
         audit,
         country,
+        forms,
         health,
         mail,
         media,

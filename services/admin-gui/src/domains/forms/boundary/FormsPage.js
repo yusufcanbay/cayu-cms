@@ -1,27 +1,26 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
+import store from '../../../store/Store.js';
 import { icon } from '../../../shared/icons.js';
 import { promptDialog } from '../../../shared/components/PromptDialog.js';
-import { loadSite } from '../../pages/control/PageControl.js';
-import { contactForm, createForm, loadBlocked, loadForms } from '../control/FormControl.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import { createContactForm, openForms } from '../control/FormsRequests.js';
+import { selectForms } from '../entity/FormsSlice.js';
 import { answerCount } from '../control/FormModel.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**
- * List of forms; a new form starts as a classic contact form.
+ * List of forms; a new form starts as a classic contact form. The list lives in the store (entity/FormsSlice.js).
  */
 class FormsPage extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, forms: [], blocked: {}, error: null };
+    extractState(state) {
+        return { ...state.forms, forms: selectForms(state.forms) };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        // the count of held-off spam is extra: without it the list still shows
-        const blocked = loadBlocked().catch(() => ({}));
-        Promise.all([loadForms(), blocked]).then(([forms, counts]) => this._set({ loading: false, forms, blocked: counts }));
+        store.dispatch(openForms());
     }
 
     async _create() {
@@ -31,38 +30,51 @@ class FormsPage extends BaseElement {
         if (!recipient) {
             return;
         }
-        const site = await loadSite();
-        try {
-            const form = await createForm(contactForm(site.defaultLanguage, {
-                name: get('forms.defaultName'), recipient,
-                fieldName: get('forms.defaultFields.name'), fieldEmail: get('forms.defaultFields.email'),
-                fieldMessage: get('forms.defaultFields.message'),
-            }));
-            location.assign(`/admin/forms/${form.id}`);
-        } catch {
-            this._set({ error: get('forms.recipientInvalid') });
+        const created = await store.dispatch(createContactForm({
+            name: get('forms.defaultName'), recipient,
+            fieldName: get('forms.defaultFields.name'), fieldEmail: get('forms.defaultFields.email'),
+            fieldMessage: get('forms.defaultFields.message'),
+        }));
+        if (createContactForm.fulfilled.match(created)) {
+            location.assign(`/admin/forms/${created.payload}`);
         }
     }
 
+    /** How much spam the form held off, or that there was none. */
+    _blocked(form) {
+        const count = this.state.blocked[form.id];
+        if (count) {
+            return get('forms.blocked', { count });
+        }
+        return get('forms.blockedNone');
+    }
+
+    _list() {
+        const { loading, forms } = this.state;
+        if (loading) {
+            return spinner();
+        }
+        if (forms.length === 0) {
+            return html`<div class="pf-empty">${get('forms.empty')}</div>`;
+        }
+        return html`
+            <ul class="pf-card cayu-forms__list" role="list">
+                ${forms.map(form => html`
+                    <li class="cayu-forms__item">
+                        <a class="cayu-page-link" href="/admin/forms/${form.id}">${form.name}</a>
+                        <span class="cayu-page-address">${get('forms.summary', { count: answerCount(form.definition), recipient: form.recipientEmail })}</span>
+                        <span class="cayu-page-address">${this._blocked(form)}</span>
+                    </li>`)}
+            </ul>`;
+    }
+
     view() {
-        const { loading, forms, blocked, error } = this.state;
         return html`
             <div class="pf-page pf-page--narrow">
                 ${pageHeader(get('forms.title'), get('forms.subtitle'), html`
                     <button type="button" class="pf-btn pf-btn--filled" @click="${() => this._create()}">${icon('plus')} ${get('forms.new')}</button>`)}
-                ${errorBanner(error)}
-                ${loading ? spinner()
-                    : forms.length === 0 ? html`<div class="pf-empty">${get('forms.empty')}</div>`
-                    : html`
-                        <ul class="pf-card cayu-forms__list" role="list">
-                            ${forms.map(form => html`
-                                <li class="cayu-forms__item">
-                                    <a class="cayu-page-link" href="/admin/forms/${form.id}">${form.name}</a>
-                                    <span class="cayu-page-address">${get('forms.summary', { count: answerCount(form.definition), recipient: form.recipientEmail })}</span>
-                                    <span class="cayu-page-address">${blocked[form.id]
-                                        ? get('forms.blocked', { count: blocked[form.id] }) : get('forms.blockedNone')}</span>
-                                </li>`)}
-                        </ul>`}
+                ${errorBanner(infoText(this.state.error))}
+                ${this._list()}
             </div>
         `;
     }

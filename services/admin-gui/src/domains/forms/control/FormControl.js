@@ -1,5 +1,4 @@
 import { get, post, put, remove } from '../../../shared/services/Action.js';
-import { AUTOCOMPLETE, FIELD_TYPE } from '../../../shared/contracts.js';
 
 export const loadForms  = ()         => get('/api/admin/forms').then(response => response.data);
 /** Spam held off in the last 30 days, per form id. */
@@ -14,21 +13,6 @@ export const loadDelivery      = (id)           => get(`/api/admin/forms/${id}/d
 export const saveDelivery      = (id, delivery) => put(`/api/admin/forms/${id}/delivery`, delivery).then(response => response.data);
 export const newDeliverySecret = (id)           => post(`/api/admin/forms/${id}/delivery/secret`).then(response => response.data);
 export const testDelivery      = (id)           => post(`/api/admin/forms/${id}/delivery/test`).then(response => response.data);
-
-/** Starting point for a new form: name, email, message — the classic contact form. */
-export function contactForm(language, texts) {
-    return {
-        name: texts.name,
-        recipientEmail: texts.recipient,
-        definition: {
-            steps: [{ id: 's1', title: {}, fields: [
-                { id: 'name', type: FIELD_TYPE.TEXT, label: { [language]: texts.fieldName }, required: true, maxLength: 200, autocomplete: AUTOCOMPLETE.NAME },
-                { id: 'email', type: FIELD_TYPE.EMAIL, label: { [language]: texts.fieldEmail }, required: true, autocomplete: AUTOCOMPLETE.EMAIL },
-                { id: 'message', type: FIELD_TYPE.TEXTAREA, label: { [language]: texts.fieldMessage }, required: true, maxLength: 5000 },
-            ] }],
-        },
-    };
-}
 
 /** More targets of a form besides its own — a page chooses one at its form block. */
 export const loadTargets     = (id)                 => get(`/api/admin/forms/${id}/targets`).then(response => response.data);
