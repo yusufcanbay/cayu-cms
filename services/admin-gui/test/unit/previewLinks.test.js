@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageOfLink } from '../../src/domains/design/control/PreviewLinks.js';
+import { pageOfLink } from '../../src/domains/design/entity/PreviewLinks.js';
 
 const site = { defaultLanguage: 'de', languages: ['de', 'en'], easyLanguages: ['de'] };
 const home = { id: 'h', type: 'PAGE', translations: { de: { slug: 'start' }, en: { slug: 'home' } } };

@@ -15,7 +15,6 @@ const LONGER_FOR_NOW = {
     'domains/editor/boundary/EditorPage.js': 1244,
     'domains/editor/control/FrameEditor.js': 1045,
     'domains/forms/boundary/FormBuilderPage.js': 792,
-    'domains/design/boundary/DesignPage.js': 408,
     'domains/editor/boundary/BlockPanel.js': 505,
 };
 
