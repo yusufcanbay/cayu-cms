@@ -23,7 +23,7 @@ Die admin-gui läuft, ist aber auf Dauer schwer weiterzuentwickeln:
 | `domains/*/entity/`: Reducer + reine Funktionen (z. B. `expiryBadge`) | neu, mit Vitest-Tests ohne DOM |
 | `BaseElement`: `extractState(state)` → `view()`, meldet sich am Store an und ab | `BaseElement` erweitert, `_set()` bleibt für den Übergang |
 | `control/`: nur Aufrufe an den Server, Ergebnis per `dispatch` in den Store | `control/` gibt es schon, wird auf `dispatch` umgestellt |
-| `shared/components/`: Input, Select, Form, Modal, Tabs … als Custom Elements | `cayu-input`, `cayu-select`, `cayu-field` … nach Bedarf |
+| `shared/components/`: Input, Select, Form, Modal, Tabs … als Custom Elements | `shared/components/Field/`: `cayu-input`, `cayu-select`, `cayu-checkbox` |
 
 Gleich bleiben: Vanilla JS, Rollup, lit-html, lit-translate, Vaadin Router, Design-System-Tokens, i18n, keine
 Inline-Styles, Barrierefreiheit (axe in den E2E-Tests).
@@ -62,7 +62,7 @@ abstimmen) und wird danach nach `main` zusammengeführt. So bleiben die Konflikt
 | 1 | Grundgerüst | `store/Store.js`, `BaseElement` mit `extractState` (das alte `_set` geht weiter), Test für die Dateigröße mit Ausnahmeliste, Regeln in `CLAUDE.md` | klein |
 | 2 | Muster-Bereich | `audit` oder `users` komplett umgestellt: entity + Slice, control mit dispatch, boundary nur Ansicht. **Atanas und Yusuf schauen es an, bevor es weitergeht.** | klein |
 | 3 | Gemeinsamer Zustand | `session`, `site` (Website-Einstellungen, Sprachen), `pages` in den Store, die 10 einzelnen `loadSite` fallen weg | mittel |
-| 4 | Bausteine | `cayu-input`, `cayu-select`, `cayu-field` (Label, Hilfetext, Fehler, barrierefrei), Seiten nach und nach umstellen | mittel |
+| 4 | Bausteine | `cayu-input`, `cayu-select`, `cayu-checkbox` auf `FieldElement` (Label, Hinweis, Fehler, für Screenreader verknüpft); als Beispiel Protokoll-Filter und Einstellungen, die übrigen Seiten mit ihrem Bereich in Schritt 5. Kein `cayu-field`: ohne Shadow DOM kann es keinen fremden Inhalt umschließen | mittel |
 | 5 | Übrige Bereiche | settings, design, menu, media, accessibility, forms (Liste), pages, je ein Bereich pro Schritt | mittel |
 | 6 | Formular-Baukasten | `FormBuilderPage.js` teilen: Vorschau, Einstellungen Formular, Schritt, Feld, Sichtbarkeit, Spaltenbreite | mittel |
 | 7 | Editor | `EditorPage.js` teilen: Speichern/Vorschau, Menü neben der Seite, Versionen, Medien- und Link-Auswahl, Website-Felder (Name, Logo, Fußtext). `FrameEditor.js` teilen: Menü, Blöcke und Einträge, Felder, Werkzeugleiste für Text, Ziehen/Ablegen, Größe/Ausschnitt | groß |

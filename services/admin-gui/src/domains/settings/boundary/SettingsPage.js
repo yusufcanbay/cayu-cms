@@ -3,6 +3,9 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { languageName, pageTitle } from '../../../shared/utils/views.js';
+import '../../../shared/components/Field/CayuInput.js';
+import '../../../shared/components/Field/CayuSelect.js';
+import '../../../shared/components/Field/CayuCheckbox.js';
 import { loadPages } from '../../pages/control/PageControl.js';
 import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '../control/SettingsControl.js';
 import './MailSettings.js';
@@ -83,6 +86,12 @@ class SettingsPage extends BaseElement {
         }
     }
 
+    /** No start page, or one of the pages by its title in the default language. */
+    _homePageOptions(pages, language) {
+        const none = { value: '', label: get('settings.noHomePage') };
+        return [none, ...pages.map(page => ({ value: page.id, label: pageTitle(page, language) }))];
+    }
+
     view() {
         const { loading, form, supported, easySupported, pages, saving, message, error } = this.state;
         if (loading) {
@@ -97,42 +106,20 @@ class SettingsPage extends BaseElement {
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-site">
                     <h2 class="pf-section__title" id="cayu-settings-site">${get('settings.website')}</h2>
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-settings-name">${get('settings.name')}</label>
-                        <span class="pf-hint" id="cayu-settings-name-hint">${get('settings.nameHint')}</span>
-                        <input class="pf-input" id="cayu-settings-name" required maxlength="100" aria-describedby="cayu-settings-name-hint"
-                            .value="${form.name}" @input="${(event) => { form.name = event.target.value; }}">
-                    </div>
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-settings-home">${get('settings.homePage')}</label>
-                        <select class="pf-input pf-input--select" id="cayu-settings-home"
-                            @change="${(event) => { form.homePageId = event.target.value; }}">
-                            <option value="" ?selected="${!form.homePageId}">${get('settings.noHomePage')}</option>
-                            ${pages.map(page => html`
-                                <option value="${page.id}" ?selected="${page.id === form.homePageId}">${pageTitle(page, form.defaultLanguage)}</option>`)}
-                        </select>
-                    </div>
-                    <div class="pf-field">
-                        <label class="pf-checkbox">
-                            <input class="pf-checkbox__input" type="checkbox" aria-describedby="cayu-settings-search-engines-hint"
-                                .checked="${form.searchEngines}" @change="${(event) => { form.searchEngines = event.target.checked; }}">
-                            <span class="pf-checkbox__box" aria-hidden="true"></span>
-                            <span class="pf-checkbox__label">${get('settings.searchEngines')}</span>
-                        </label>
-                        <span class="pf-hint" id="cayu-settings-search-engines-hint">${get('settings.searchEnginesHint')}</span>
-                    </div>
+                    <cayu-input control-id="cayu-settings-name" required maxlength="100" .label="${get('settings.name')}"
+                        .hint="${get('settings.nameHint')}" .value="${form.name}" @field-change="${(event) => { form.name = event.detail.value; }}"></cayu-input>
+                    <cayu-select control-id="cayu-settings-home" .label="${get('settings.homePage')}" .value="${form.homePageId ?? ''}"
+                        .options="${this._homePageOptions(pages, form.defaultLanguage)}"
+                        @field-change="${(event) => { form.homePageId = event.detail.value; }}"></cayu-select>
+                    <cayu-checkbox .label="${get('settings.searchEngines')}" .hint="${get('settings.searchEnginesHint')}" .checked="${form.searchEngines}"
+                        @field-change="${(event) => { form.searchEngines = event.detail.value; }}"></cayu-checkbox>
                 </section>
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-languages">
                     <h2 class="pf-section__title" id="cayu-settings-languages">${get('settings.languages')}</h2>
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-settings-default">${get('settings.defaultLanguage')}</label>
-                        <select class="pf-input pf-input--select" id="cayu-settings-default"
-                            @change="${(event) => { form.defaultLanguage = event.target.value; this._toggle('languages', event.target.value, true); }}">
-                            ${supported.map(code => html`
-                                <option value="${code}" lang="${code}" ?selected="${code === form.defaultLanguage}">${languageName(code)}</option>`)}
-                        </select>
-                    </div>
+                    <cayu-select control-id="cayu-settings-default" .label="${get('settings.defaultLanguage')}" .value="${form.defaultLanguage}"
+                        .options="${supported.map(code => ({ value: code, label: languageName(code), lang: code }))}"
+                        @field-change="${(event) => { form.defaultLanguage = event.detail.value; this._toggle('languages', event.detail.value, true); }}"></cayu-select>
                     <fieldset class="cayu-settings__group">
                         <legend class="pf-field__label">${get('settings.furtherLanguages')}</legend>
                         <p class="pf-hint">${get('settings.languagesHint')}</p>

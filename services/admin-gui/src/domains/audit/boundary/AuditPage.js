@@ -8,6 +8,7 @@ import { PERSON, TIME } from '../entity/AuditSlice.js';
 import { auditPerson, auditSubject } from '../entity/AuditEvents.js';
 import { changeAuditView, openAudit } from '../control/AuditControl.js';
 import '../../../shared/components/Table/CayuTable.js';
+import '../../../shared/components/Field/CayuSelect.js';
 
 /**
  * The log: who changed what and when, searched by name or person, filtered by kind and action, sorted, page by
@@ -51,15 +52,11 @@ class AuditPage extends BaseElement {
     }
 
     _filter(name, label, values, texts) {
-        const id = `cayu-audit-${name}`;
+        const all = { value: '', label: get('audit.filter.all') };
+        const options = [all, ...values.map(value => ({ value, label: get(`${texts}.${value}`) }))];
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${label}</label>
-                <select class="pf-input pf-input--select" id="${id}" @change="${(event) => changeAuditView({ [name]: event.target.value }, true)}">
-                    <option value="" ?selected="${!this.state[name]}">${get('audit.filter.all')}</option>
-                    ${values.map(value => html`<option value="${value}" ?selected="${this.state[name] === value}">${get(`${texts}.${value}`)}</option>`)}
-                </select>
-            </div>`;
+            <cayu-select control-id="cayu-audit-${name}" .label="${label}" .value="${this.state[name]}" .options="${options}"
+                @field-change="${(event) => changeAuditView({ [name]: event.detail.value }, true)}"></cayu-select>`;
     }
 
     view() {
