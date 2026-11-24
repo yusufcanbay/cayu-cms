@@ -12,7 +12,7 @@ const NOT_CHECKED = ['libs', 'lang'];
  * once split. At the end of the rebuild the list is empty.
  */
 const LONGER_FOR_NOW = {
-    'domains/editor/boundary/EditorPage.js': 1246,
+    'domains/editor/boundary/EditorPage.js': 1244,
     'domains/editor/control/FrameEditor.js': 1045,
     'domains/forms/boundary/FormBuilderPage.js': 792,
     'domains/design/boundary/DesignPage.js': 408,

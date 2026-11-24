@@ -1,8 +1,9 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
-import { describeHint, hintWord, ignoreHintWord } from '../control/AccessibilityControl.js';
-import { hintList, viewName } from './HintList.js';
+import { ignoreHintWord } from '../control/AccessibilityControl.js';
+import { hintWord } from '../entity/AccessibilityModel.js';
+import { describeHint, hintList, viewName } from './HintList.js';
 
 /**
  * Before a page goes online: its accessibility hints, view by view. Resolves 'publish' (publish anyway), { view, hint }

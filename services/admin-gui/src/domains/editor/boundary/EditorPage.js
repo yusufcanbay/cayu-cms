@@ -29,7 +29,8 @@ import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
-import { describeHint, loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
+import { loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
+import { hintSentence } from '../../accessibility/boundary/HintList.js';
 import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
 import { loadAiStatus } from '../../accessibility/control/AiControl.js';
@@ -233,10 +234,7 @@ class EditorPage extends BaseElement {
         const { page, schemas, view, hints } = this.state;
         const local = page.content.blocks.flatMap(block => blockNotices(block, schemas[block.type], view, this.state.media)
             .map(key => ({ blockId: block.id, text: get(`editor.notice.${key}`, { view: this._viewLabel(view) }) })));
-        const checked = hints.map((hint) => {
-            const text = describeHint(hint);
-            return { blockId: hint.blockId, text: `${text.title} — ${text.why} ${text.better}` };
-        });
+        const checked = hints.map(hint => ({ blockId: hint.blockId, text: hintSentence(hint) }));
         return [...local, ...checked];
     }
 

@@ -19,12 +19,3 @@ export const loadAiStatus = () => apiGet(`${AI}/status`).then(response => respon
 /** The AI's view of one page in one view, in the admin's language: { hints: [{ blockId, text, problem, suggestion }], provider, model }. */
 export const checkWithAi = (pageId, view) => apiPost(`${AI}/pages/${pageId}?view=${encodeURIComponent(view)}`
     + `&lang=${encodeURIComponent(document.documentElement.lang || 'de')}`).then(response => response.data);
-
-/** The address and a model to start with, per service — the admin may change both. */
-export const AI_PRESETS = {
-    mistral:   { url: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
-    ollama:    { url: 'http://host.docker.internal:11434/v1', model: 'gemma3' },
-    openai:    { url: 'https://api.openai.com/v1', model: '' },
-    anthropic: { url: 'https://api.anthropic.com', model: 'claude-opus-5-5' },
-    custom:    { url: '', model: '' },
-};

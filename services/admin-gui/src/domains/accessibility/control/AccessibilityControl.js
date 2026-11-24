@@ -1,7 +1,5 @@
-import { get } from '../../../App.js';
 import { get as apiGet, post as apiPost, put as apiPut } from '../../../shared/services/Action.js';
-
-export { hintHref, statementDue } from './AccessibilityModel.js';
+import { hintWord, ignoreKind, languageOfView } from '../entity/AccessibilityModel.js';
 
 /*
  * Accessibility hints on the content (the server checks the page as the website shows it). Only hints — nothing is
@@ -15,31 +13,16 @@ export const loadPageHints = (pageId, view) =>
 /** Every page in every view switched on: [{ pageId, type, view, title, slug, hints }]. */
 export const loadSiteHints = () => apiGet('/api/admin/accessibility').then(response => response.data);
 
-/** A hint as people read it: what (title), why it matters, what is better. */
-export function describeHint(hint) {
-    const values = { text: hint.text, ...(hint.values ?? {}) };
-    return {
-        title: get(`accessibility.rules.${hint.rule}.title`, values),
-        why: get(`accessibility.rules.${hint.rule}.why`, values),
-        better: get(`accessibility.rules.${hint.rule}.better`, values),
-    };
-}
-
-
 /** The words of the checks per language of the website: [{ language, vagueLinks, emptyAlts }], each { defaults, add, ignore }. */
 export const loadWords = () => apiGet('/api/admin/accessibility/words').then(response => response.data);
 
 /** Saves what the website adds and ignores in one language (admins). */
 export const saveWords = (words) => apiPut('/api/admin/accessibility/words', words).then(response => response.data);
 
-/** The word of a hint ("hier", "Bild") — only hints about a word of the lists have one. */
-export const hintWord = (hint) => hint.values?.word ?? null;
-
 /** "Do not report this word on this website any more", straight from a hint (everybody who writes). */
 export function ignoreHintWord(hint, view) {
-    const kind = hint.rule === 'altMeaningless' ? 'EMPTY_ALTS' : 'VAGUE_LINKS';
-    const language = view.split('-')[0];
-    return apiPost(`/api/admin/accessibility/words/${encodeURIComponent(language)}/ignore`, { kind, word: hintWord(hint) })
+    const language = languageOfView(view);
+    return apiPost(`/api/admin/accessibility/words/${encodeURIComponent(language)}/ignore`, { kind: ignoreKind(hint), word: hintWord(hint) })
         .then(response => response.data);
 }
 

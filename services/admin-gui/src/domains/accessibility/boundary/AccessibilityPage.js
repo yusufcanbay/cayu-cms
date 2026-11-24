@@ -2,11 +2,12 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
-import { describeHint, hintHref, hintWord, ignoreHintWord, loadSiteHints } from '../control/AccessibilityControl.js';
-import { loadAiStatus } from '../control/AiControl.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import store from '../../../store/Store.js';
+import { askAiStatus, checkSite, ignoreWord } from '../control/AccessibilityRequests.js';
+import { hintHref, withHints } from '../entity/AccessibilityModel.js';
 import { aiCheckDialog } from './AiCheckDialog.js';
-import { hintList, viewName } from './HintList.js';
+import { describeHint, hintList, viewName } from './HintList.js';
 import { isAdmin } from '../../../shared/session.js';
 import './StatementSection.js';
 import './SignLanguageSection.js';
@@ -15,18 +16,18 @@ import './WordsSection.js';
 
 /**
  * Accessibility of the whole website: the pages whose content has hints, each hint with the way to its place in the
- * editor. Checked when opened (and again on request) — the server looks at every page as the website shows it.
+ * editor. Checked when opened (and again on request) — the server looks at every page as the website shows it. The
+ * state lives in the store (entity/AccessibilitySlice.js), each card reads its own part.
  */
 class AccessibilityPage extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, pages: [], ai: { enabled: false }, message: null, error: null };
+    extractState(state) {
+        return state.accessibility;
     }
 
     connectedCallback() {
         super.connectedCallback();
-        this._load();
-        loadAiStatus().then(ai => this._set({ ai }));
+        store.dispatch(checkSite());
+        store.dispatch(askAiStatus());
     }
 
     /** The AI's view of one page — on request only; "Show" opens the editor at that place. */
@@ -38,46 +39,40 @@ class AccessibilityPage extends BaseElement {
     }
 
     /** The word is not reported on this website any more: the pages are checked again, the own words shown anew. */
-    async _ignore(hint, view) {
-        try {
-            await ignoreHintWord(hint, view);
-            this._set({ message: get('accessibility.wordIgnored', { word: hintWord(hint) }) });
-            this.querySelector('cayu-accessibility-words')?.reload();
-            await this._load();
-        } catch (err) {
-            this._set({ error: errorText(err) });
-        }
+    _ignore(hint, view) {
+        store.dispatch(ignoreWord({ hint, view }));
     }
 
-    async _load() {
-        this._set({ loading: true, error: null });
-        try {
-            const pages = await loadSiteHints();
-            this._set({ loading: false, pages });
-        } catch {
-            this._set({ loading: false, error: get('errors.load') });
+    /** All good, or how many hints on how many pages and the pages with them. */
+    _hints() {
+        const { checking, pages, error } = this.state;
+        if (checking) {
+            return spinner();
         }
+        const found = withHints(pages);
+        if (found.pages.length === 0) {
+            if (error) {
+                return '';
+            }
+            return html`<p class="pf-banner pf-banner--success" role="status">${get('accessibility.allGood')}</p>`;
+        }
+        return html`
+            <p class="cayu-hints__summary" role="status">${summaryText(found.pages.length, found.hints)}</p>
+            ${found.pages.map(page => this._page(page))}`;
     }
 
     view() {
-        const { loading, pages, ai, message, error } = this.state;
-        const withHints = pages.filter(page => page.hints.length > 0);
-        const count = withHints.reduce((sum, page) => sum + page.hints.length, 0);
-        const again = html`<button type="button" class="pf-btn pf-btn--tonal" ?disabled="${loading}"
-            @click="${() => this._load()}">${get('accessibility.check')}</button>`;
+        const { checking, pages, ai, message, error } = this.state;
+        const again = html`<button type="button" class="pf-btn pf-btn--tonal" ?disabled="${checking}"
+            @click="${() => store.dispatch(checkSite())}">${get('accessibility.check')}</button>`;
         return html`
             <div class="pf-page">
                 ${pageHeader(get('accessibility.title'), get('accessibility.subtitle'), again)}
-                <cayu-notice .message="${message}"></cayu-notice>
-                ${errorBanner(error)}
-                ${loading ? spinner() : ''}
-                ${!loading && !error && withHints.length === 0 ? html`
-                    <p class="pf-banner pf-banner--success" role="status">${get('accessibility.allGood')}</p>` : ''}
-                ${!loading && withHints.length > 0 ? html`
-                    <p class="cayu-hints__summary" role="status">${summaryText(withHints.length, count)}</p>
-                    ${withHints.map(page => this._page(page))}` : ''}
-                ${ai.enabled && !loading && pages.length ? this._aiPages(pages) : ''}
-                ${isAdmin() ? html`<cayu-accessibility-words @cayu-words-saved="${() => this._load()}"></cayu-accessibility-words>
+                <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
+                ${errorBanner(infoText(error))}
+                ${this._hints()}
+                ${ai.enabled && !checking && pages.length ? this._aiPages(pages) : ''}
+                ${isAdmin() ? html`<cayu-accessibility-words></cayu-accessibility-words>
                     <cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language><cayu-ai-settings></cayu-ai-settings>` : ''}
             </div>`;
     }

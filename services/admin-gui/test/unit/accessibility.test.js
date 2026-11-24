@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hintHref, statementDue } from '../../src/domains/accessibility/control/AccessibilityModel.js';
+import { hintHref, statementDue } from '../../src/domains/accessibility/entity/AccessibilityModel.js';
 
 describe('accessibility', () => {
     it('statementIsDueElevenMonthsAfterItsLastCheck', () => {

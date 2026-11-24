@@ -1,4 +1,6 @@
 import { configureStore } from '../libs/redux-toolkit.esm.js';
+import accessibility from '../domains/accessibility/entity/AccessibilitySlice.js';
+import aiSettings from '../domains/accessibility/entity/AiSettingsSlice.js';
 import audit from '../domains/audit/entity/AuditSlice.js';
 import country from '../domains/settings/entity/CountrySlice.js';
 import forms from '../domains/forms/entity/FormsSlice.js';
@@ -9,6 +11,7 @@ import menu from '../domains/menu/entity/MenuSlice.js';
 import session from '../domains/auth/entity/SessionSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
 import settings from '../domains/settings/entity/SettingsSlice.js';
+import statement from '../domains/accessibility/entity/StatementSlice.js';
 import site from '../domains/settings/entity/SiteSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
 
@@ -19,6 +22,8 @@ import users from '../domains/users/entity/UsersSlice.js';
  */
 const store = configureStore({
     reducer: {
+        accessibility,
+        aiSettings,
         audit,
         country,
         forms,
@@ -30,6 +35,7 @@ const store = configureStore({
         settings,
         pages,
         site,
+        statement,
         users,
     },
 });

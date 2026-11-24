@@ -1,6 +1,22 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { describeHint, hintWord } from '../control/AccessibilityControl.js';
+import { hintWord } from '../entity/AccessibilityModel.js';
+
+/** A hint as people read it: what (title), why it matters, what is better. */
+export function describeHint(hint) {
+    const values = { text: hint.text, ...(hint.values ?? {}) };
+    return {
+        title: get(`accessibility.rules.${hint.rule}.title`, values),
+        why: get(`accessibility.rules.${hint.rule}.why`, values),
+        better: get(`accessibility.rules.${hint.rule}.better`, values),
+    };
+}
+
+/** A hint in one sentence, e.g. beside its block in the editor: what — why it matters, what is better. */
+export function hintSentence(hint) {
+    const text = describeHint(hint);
+    return `${text.title} — ${text.why} ${text.better}`;
+}
 
 /**
  * Hints as a list: what, why it matters, what is better — and a way to the place. show(hint) gives the button or link

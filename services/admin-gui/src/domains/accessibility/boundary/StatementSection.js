@@ -2,58 +2,52 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
-import { loadSite } from '../../pages/control/PageControl.js';
-import { loadStatement, saveStatement, statementDue } from '../control/AccessibilityControl.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import store from '../../../store/Store.js';
+import { openStatement, saveStatementDraft } from '../control/AccessibilityRequests.js';
+import { fullBlocked, statementDue } from '../entity/AccessibilityModel.js';
+import { barrierAdded, barrierChanged, barrierRemoved, statementChanged } from '../entity/StatementSlice.js';
 import { STATEMENT_STATUS } from '../../../shared/contracts.js';
 
 const STATUSES = Object.values(STATEMENT_STATUS);
+/** Each field of a further barrier with its longest text (core: BarrierDto). */
 const BARRIER_FIELDS = [['title', 120], ['description', 1000], ['measure', 500], ['schedule', 200], ['alternative', 500]];
+/** Fields longer than this get a box of several lines. */
+const ONE_LINE_MAX = 200;
+/** Lines of such a box. */
+const BARRIER_ROWS = 2;
+/** The longest organisation or contact person, phone and email address (core: StatementDto; email: RFC 5321). */
+const NAME_MAX = 200;
+const PHONE_MAX = 30;
+const EMAIL_MAX = 254;
 
 /**
  * The accessibility statement (admins): what CaYu cannot know — who is responsible, how accessible, further barriers.
  * Saving makes the page as a draft; the person responsible checks and publishes it. The law and the complaints body of
- * a public body are written on the page itself — they stay there when the statement is brought up to date.
+ * a public body are written on the page itself — they stay there when the statement is brought up to date. The draft
+ * lives in the store (entity/StatementSlice.js).
  */
 class StatementSection extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, form: null, automatic: [], saving: false, written: null, error: null };
+    extractState(state) {
+        return { ...state.statement, form: state.statement.draft };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        this._load();
+        store.dispatch(openStatement());
     }
 
-    async _load() {
-        try {
-            const [{ statement, automatic }, site] = await Promise.all([loadStatement(), loadSite()]);
-            const form = statement ?? { organisation: site.name, status: STATEMENT_STATUS.PARTIAL, contactName: '', phone: '', email: '', barriers: [] };
-            this._set({ loading: false, form: { ...form, barriers: [...(form.barriers ?? [])] }, automatic });
-        } catch {
-            this._set({ loading: false, error: get('errors.load') });
-        }
-    }
-
-    async _save(event) {
+    _save(event) {
         event.preventDefault();
-        this._set({ saving: true, error: null, written: null });
-        try {
-            const { statement, automatic } = await saveStatement(this.state.form);
-            this._set({ saving: false, form: { ...statement, barriers: [...(statement.barriers ?? [])] }, automatic, written: statement.pageId });
-        } catch (err) {
-            this._set({ saving: false, error: errorText(err) });
-        }
+        store.dispatch(saveStatementDraft());
     }
 
     _change(name, value) {
-        this._set({ form: { ...this.state.form, [name]: value } });
+        store.dispatch(statementChanged({ [name]: value }));
     }
 
     _changeBarrier(index, name, value) {
-        const barriers = this.state.form.barriers.map((barrier, at) => at === index ? { ...barrier, [name]: value } : barrier);
-        this._change('barriers', barriers);
+        store.dispatch(barrierChanged({ index, changes: { [name]: value } }));
     }
 
     view() {
@@ -62,7 +56,7 @@ class StatementSection extends BaseElement {
             return spinner();
         }
         if (!form) {
-            return errorBanner(error);
+            return errorBanner(infoText(error));
         }
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-statement-title">
@@ -72,18 +66,18 @@ class StatementSection extends BaseElement {
                 ${statementDue(form.reviewed) ? html`<p class="pf-banner pf-banner--warning" role="status">${get('accessibility.statement.due')}</p>` : ''}
                 <form class="cayu-statement" @submit="${(event) => this._save(event)}" novalidate>
                     <p class="pf-banner pf-banner--info">${get('accessibility.statement.ownTexts')}</p>
-                    ${this._input('organisation', 200, 'organisation', get('accessibility.statement.organisationHint'))}
+                    ${this._input('organisation', NAME_MAX, 'organisation', get('accessibility.statement.organisationHint'))}
                     ${this._choices('status', STATUSES, 'statuses', get('accessibility.statement.statusHint'))}
                     <fieldset class="cayu-statement__group">
                         <legend class="pf-field__label">${get('accessibility.statement.contactName')}</legend>
                         <p class="pf-hint" id="cayu-statement-contact-hint">${get('accessibility.statement.contactHint')}</p>
-                        ${this._input('contactName', 200, 'contactName')}
-                        ${this._input('phone', 30, 'phone', null, 'tel')}
-                        ${this._input('email', 254, 'email', null, 'email')}
+                        ${this._input('contactName', NAME_MAX, 'contactName')}
+                        ${this._input('phone', PHONE_MAX, 'phone', null, 'tel')}
+                        ${this._input('email', EMAIL_MAX, 'email', null, 'email')}
                     </fieldset>
                     ${this._automatic()}
                     ${this._own()}
-                    ${errorBanner(this.state.error)}
+                    ${errorBanner(infoText(this.state.error))}
                     ${this.state.written ? html`
                         <p class="pf-banner pf-banner--success" role="status">${get('accessibility.statement.written')}
                             <a href="/admin/pages/${this.state.written}">${get('accessibility.statement.open')}</a></p>` : ''}
@@ -97,7 +91,7 @@ class StatementSection extends BaseElement {
 
     _choices(name, values, texts, hint = null) {
         const { form, automatic } = this.state;
-        const known = automatic.length + form.barriers.length > 0;
+        const known = fullBlocked(automatic, form.barriers);
         const hintId = hint ? `cayu-statement-${name}-hint` : null;
         return html`
             <fieldset class="cayu-statement__group" aria-describedby="${hintId ?? ''}">
@@ -163,19 +157,19 @@ class StatementSection extends BaseElement {
                             return html`
                                 <div class="pf-field">
                                     <label class="pf-field__label" for="${id}">${label}</label>
-                                    ${max > 200
-                                        ? html`<textarea class="pf-input pf-input--textarea" id="${id}" rows="2" maxlength="${max}"
+                                    ${max > ONE_LINE_MAX
+                                        ? html`<textarea class="pf-input pf-input--textarea" id="${id}" rows="${BARRIER_ROWS}" maxlength="${max}"
                                             .value="${barrier[name] ?? ''}" @input="${(event) => this._changeBarrier(index, name, event.target.value)}"></textarea>`
                                         : html`<input class="pf-input" id="${id}" maxlength="${max}" .value="${barrier[name] ?? ''}"
                                             @input="${(event) => this._changeBarrier(index, name, event.target.value)}">`}
                                 </div>`;
                         })}
                         <button type="button" class="pf-btn pf-btn--text pf-btn--danger"
-                            @click="${() => this._change('barriers', barriers.filter((_, at) => at !== index))}">
+                            @click="${() => store.dispatch(barrierRemoved(index))}">
                             ${get('accessibility.statement.remove', { number: index + 1 })}</button>
                     </fieldset>`)}
                 <button type="button" class="pf-btn pf-btn--tonal"
-                    @click="${() => this._change('barriers', [...barriers, { title: '', description: '', measure: '', schedule: '', alternative: '' }])}">
+                    @click="${() => store.dispatch(barrierAdded())}">
                     ${get('accessibility.statement.add')}</button>
             </div>`;
     }

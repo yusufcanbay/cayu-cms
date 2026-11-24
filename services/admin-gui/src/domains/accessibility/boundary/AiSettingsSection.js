@@ -2,47 +2,40 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
-import { AI_PRESETS, loadAiSettings, saveAiSettings } from '../control/AiControl.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import store from '../../../store/Store.js';
+import { openAiSettings, saveAiDraft } from '../control/AccessibilityRequests.js';
+import { PROVIDERS } from '../entity/AiPresets.js';
+import { aiChanged, keyTyped, providerChosen } from '../entity/AiSettingsSlice.js';
 
-const PROVIDERS = ['mistral', 'ollama', 'openai', 'anthropic', 'custom'];
+/** The longest address, model name and key the server keeps (core: AiSettingsDto). */
+const URL_MAX = 1000;
+const MODEL_MAX = 100;
+const KEY_MAX = 500;
 
 /**
  * The AI check (admins): off by default. Switched on, a page goes to the chosen service when someone asks for it —
  * the section says plainly what leaves the website and that a contract (AVV) is needed with a service on the internet.
+ * The draft lives in the store (entity/AiSettingsSlice.js).
  */
 class AiSettingsSection extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, form: null, apiKey: '', saving: false, saved: false, error: null };
+    extractState(state) {
+        return { ...state.aiSettings, form: state.aiSettings.draft };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        loadAiSettings()
-            .then(settings => this._set({ loading: false, form: { ...settings, url: settings.url ?? '', model: settings.model ?? '' } }))
-            .catch(() => this._set({ loading: false, error: get('errors.load') }));
-    }
-
-    _provider(provider) {
-        const preset = AI_PRESETS[provider];
-        this._set({ form: { ...this.state.form, provider, url: preset.url, model: preset.model }, saved: false });
+        store.dispatch(openAiSettings());
     }
 
     _change(name, value) {
-        this._set({ form: { ...this.state.form, [name]: value }, saved: false });
+        store.dispatch(aiChanged({ [name]: value }));
     }
 
-    async _save(event, removeKey = false) {
+    /** removeKey: the stored key goes (the button beside it); else a key typed replaces it. */
+    _save(event, removeKey = false) {
         event?.preventDefault();
-        const { form, apiKey } = this.state;
-        this._set({ saving: true, error: null, saved: false });
-        try {
-            const saved = await saveAiSettings({ ...form, apiKey: removeKey ? '' : (apiKey || null) });
-            this._set({ saving: false, saved: true, apiKey: '', form: { ...saved, url: saved.url ?? '', model: saved.model ?? '' } });
-        } catch (err) {
-            this._set({ saving: false, error: errorText(err) });
-        }
+        store.dispatch(saveAiDraft(removeKey));
     }
 
     view() {
@@ -52,7 +45,7 @@ class AiSettingsSection extends BaseElement {
                 <h2 class="pf-section__title" id="cayu-ai-title">${get('accessibility.ai.title')}</h2>
                 <p class="pf-hint">${get('accessibility.ai.intro')}</p>
                 <p class="pf-banner pf-banner--warning">${get('accessibility.ai.warning')}</p>
-                ${errorBanner(error)}
+                ${errorBanner(infoText(error))}
                 ${loading || !form ? '' : html`
                     <form class="cayu-ai-settings" @submit="${(event) => this._save(event)}" novalidate>
                         ${this._checkbox('enabled', 'accessibility.ai.enabled', null)}
@@ -60,19 +53,19 @@ class AiSettingsSection extends BaseElement {
                             <label class="pf-field__label" for="cayu-ai-provider">${get('accessibility.ai.provider')}</label>
                             <p class="pf-hint" id="cayu-ai-provider-hint">${get(`accessibility.ai.providerHints.${form.provider}`)}</p>
                             <select class="pf-input pf-input--select" id="cayu-ai-provider" aria-describedby="cayu-ai-provider-hint"
-                                @change="${(event) => this._provider(event.target.value)}">
+                                @change="${(event) => store.dispatch(providerChosen(event.target.value))}">
                                 ${PROVIDERS.map(provider => html`
                                     <option value="${provider}" ?selected="${form.provider === provider}">${get(`accessibility.ai.providers.${provider}`)}</option>`)}
                             </select>
                         </div>
-                        ${this._input('url', 'url', form.url, 1000)}
-                        ${this._input('model', 'text', form.model, 100)}
+                        ${this._input('url', 'url', form.url, URL_MAX)}
+                        ${this._input('model', 'text', form.model, MODEL_MAX)}
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-ai-key">${get('accessibility.ai.apiKey')}</label>
                             <p class="pf-hint" id="cayu-ai-key-hint">${get(form.hasKey ? 'accessibility.ai.keyStored' : 'accessibility.ai.keyHint')}</p>
-                            <input class="pf-input" id="cayu-ai-key" type="password" autocomplete="off" maxlength="500"
+                            <input class="pf-input" id="cayu-ai-key" type="password" autocomplete="off" maxlength="${KEY_MAX}"
                                 aria-describedby="cayu-ai-key-hint" .value="${apiKey}"
-                                @input="${(event) => this._set({ apiKey: event.target.value, saved: false })}">
+                                @input="${(event) => store.dispatch(keyTyped(event.target.value))}">
                             ${form.hasKey ? html`
                                 <div class="cayu-panel__actions">
                                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${saving}"
