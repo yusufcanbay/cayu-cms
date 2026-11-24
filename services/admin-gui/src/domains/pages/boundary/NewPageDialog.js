@@ -6,7 +6,7 @@ import { slugify, SLUG_PATTERN } from '../../../shared/utils/slug.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { isAdmin } from '../../../shared/session.js';
 import { addToMainMenu, createPage, deletePageTemplate, loadMenu, loadPageTemplates, templateName } from '../control/PageControl.js';
-import { canHaveSubEntries, levelOf } from '../../menu/control/MenuModel.js';
+import { canHaveSubEntries, levelOf } from '../../menu/entity/MenuModel.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { isDialogOpen } from '../../../shared/components/Dialog.js';
 import { MENU, PAGE_TYPE } from '../../../shared/contracts.js';

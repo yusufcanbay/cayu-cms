@@ -9,7 +9,7 @@ import { baseLanguage, isEasy, pageTitle, pageViews, publicPath } from '../../..
 import { loadComponents, loadForms, loadPage, loadPreview, loadRevisionPreview, loadRevisions, loadSite, publishPage, restoreRevision,
     loadIcons, loadMenu, loadPages, saveMenu, savePage, savePageTemplate, unpublishPage } from '../../pages/control/PageControl.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
-import { addEntry, forSaving, moveBranchBefore } from '../../menu/control/MenuModel.js';
+import { addEntry, forSaving, moveBranchBefore } from '../../menu/entity/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
 import { isAdmin } from '../../../shared/session.js';
 import { FrameEditor } from '../control/FrameEditor.js';

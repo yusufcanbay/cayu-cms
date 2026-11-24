@@ -4,6 +4,7 @@ import country from '../domains/settings/entity/CountrySlice.js';
 import health from '../domains/settings/entity/HealthSlice.js';
 import mail from '../domains/settings/entity/MailSlice.js';
 import media from '../domains/media/entity/MediaSlice.js';
+import menu from '../domains/menu/entity/MenuSlice.js';
 import session from '../domains/auth/entity/SessionSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
 import settings from '../domains/settings/entity/SettingsSlice.js';
@@ -22,6 +23,7 @@ const store = configureStore({
         health,
         mail,
         media,
+        menu,
         session,
         settings,
         pages,

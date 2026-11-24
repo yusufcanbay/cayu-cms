@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addEntry, branchEnd, canHaveSubEntries, canIndent, canMove, childrenOf, forSaving, groupAt, indent, mainOf, moveBranchBefore, moveEntry, moveGroupBefore,
-    outdent, parentOf, removeEntry } from '../../src/domains/menu/control/MenuModel.js';
+    outdent, parentOf, removeEntry } from '../../src/domains/menu/entity/MenuModel.js';
 
 /** "A" = main entry, "-a" = level 1, "--a" = level 2 */
 const menu = (...names) => names.map(name => ({ name: name.replace(/^-+/, ''), level: name.match(/^-*/)[0].length }));

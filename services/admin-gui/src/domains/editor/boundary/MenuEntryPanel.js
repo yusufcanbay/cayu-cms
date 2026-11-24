@@ -1,7 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { pageTitle, siteViews } from '../../../shared/utils/views.js';
-import { canHaveSubEntries, canIndent, canMove, childrenOf, indent, indentTarget, levelOf, moveEntry, outdent, parentOf, removeEntry } from '../../menu/control/MenuModel.js';
+import { canHaveSubEntries, canIndent, canMove, childrenOf, indent, indentTarget, levelOf, moveEntry, outdent, parentOf, removeEntry } from '../../menu/entity/MenuModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { icon } from '../../../shared/icons.js';
 import { MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';

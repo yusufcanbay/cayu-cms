@@ -1,6 +1,6 @@
 import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
-import { addEntry } from '../../menu/control/MenuModel.js';
+import { addEntry } from '../../menu/entity/MenuModel.js';
 import { MENU } from '../../../shared/contracts.js';
 import store from '../../../store/Store.js';
 import { pagesLoaded } from '../entity/PagesSlice.js';
