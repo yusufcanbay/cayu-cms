@@ -2,6 +2,7 @@ import { configureStore } from '../libs/redux-toolkit.esm.js';
 import audit from '../domains/audit/entity/AuditSlice.js';
 import session from '../domains/auth/entity/SessionSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
+import settings from '../domains/settings/entity/SettingsSlice.js';
 import site from '../domains/settings/entity/SiteSlice.js';
 
 /**
@@ -13,6 +14,7 @@ const store = configureStore({
     reducer: {
         audit,
         session,
+        settings,
         pages,
         site,
     },

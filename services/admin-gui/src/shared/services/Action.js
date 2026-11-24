@@ -43,3 +43,14 @@ export const isCancelled = (err) => err?.cayuCancelled === true;
 
 /** Stable error code of the admin API ({"code": "page.slugTaken"}), or null. */
 export const errorCode = (err) => err?.response?.data?.code ?? null;
+
+/**
+ * What went wrong, as plain data for the store (an error object cannot go there): the code and its details, whether
+ * the person cancelled, and the text key to show when there is no text for the code. errorText() makes the words.
+ */
+export const errorInfo = (err, fallbackKey = 'errors.generic') => ({
+    code: errorCode(err),
+    details: err?.response?.data?.details ?? {},
+    cancelled: isCancelled(err),
+    fallbackKey,
+});

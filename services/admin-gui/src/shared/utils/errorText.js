@@ -1,5 +1,5 @@
 import { get } from '../../App.js';
-import { errorCode, isCancelled } from '../services/Action.js';
+import { errorInfo } from '../services/Action.js';
 
 /**
  * What went wrong, in words for the person: the text for the error code of the admin API, else the fallback — also
@@ -7,12 +7,15 @@ import { errorCode, isCancelled } from '../services/Action.js';
  * webhook) or {{max}} (a limit). Null when the person cancelled the passkey confirmation: then nothing went wrong.
  */
 export function errorText(err, fallbackKey = 'errors.generic') {
+    return infoText(errorInfo(err, fallbackKey));
+}
+
+/** The words for an error kept in the store (errorInfo), null when there is none or the person cancelled. */
+export function infoText(info) {
     // cancelled at the passkey: nothing to report (null — the page shows no error)
-    if (isCancelled(err)) {
+    if (!info || info.cancelled) {
         return null;
     }
-    const code = errorCode(err);
-    const details = err?.response?.data?.details ?? {};
-    const text = code ? get(`errors.${code}`, details) : '';
-    return text && !text.startsWith('[') ? text : get(fallbackKey);
+    const text = info.code ? get(`errors.${info.code}`, info.details) : '';
+    return text && !text.startsWith('[') ? text : get(info.fallbackKey);
 }
