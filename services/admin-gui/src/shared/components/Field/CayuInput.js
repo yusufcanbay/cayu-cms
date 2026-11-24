@@ -5,7 +5,7 @@ import FieldElement from './FieldElement.js';
  * A text field with its label, hint and error (FieldElement).
  *
  * Properties besides those of FieldElement: value, type (text, email, url, tel, number, password, date), maxlength,
- * autocomplete, placeholder, inputmode.
+ * autocomplete, placeholder, inputmode, min, max (number), pattern.
  * Event: field-change { value } on every key typed.
  *
  *   <cayu-input .label="${get('settings.name')}" .hint="${get('settings.nameHint')}" .value="${form.name}" required
@@ -14,11 +14,12 @@ import FieldElement from './FieldElement.js';
 class CayuInput extends FieldElement {
     constructor() {
         super();
-        Object.assign(this._props, { value: '', type: 'text', maxlength: null, autocomplete: null, placeholder: null, inputmode: null });
+        Object.assign(this._props, { value: '', type: 'text', maxlength: null, autocomplete: null, placeholder: null, inputmode: null,
+            min: null, max: null, pattern: null });
     }
 
     static get textAttributes() {
-        return ['type', 'maxlength', 'autocomplete', 'placeholder', 'inputmode'];
+        return ['type', 'maxlength', 'autocomplete', 'placeholder', 'inputmode', 'min', 'max', 'pattern'];
     }
 
     /** The text field itself, e.g. to put the cursor into it. */
@@ -38,6 +39,7 @@ class CayuInput extends FieldElement {
             <input class="pf-input${size}" id="${this.controlId}" type="${p.type}" .value="${p.value ?? ''}"
                 ?required="${p.required}" ?disabled="${p.disabled}" maxlength="${p.maxlength ?? nothing}"
                 autocomplete="${p.autocomplete ?? nothing}" placeholder="${p.placeholder ?? nothing}" inputmode="${p.inputmode ?? nothing}"
+                min="${p.min ?? nothing}" max="${p.max ?? nothing}" pattern="${p.pattern ?? nothing}"
                 aria-describedby="${this.describedBy()}" aria-invalid="${p.error ? 'true' : nothing}"
                 @input="${(event) => this._typed(event)}">
             ${this.errorPart()}`;
@@ -51,5 +53,5 @@ class CayuInput extends FieldElement {
     }
 }
 
-CayuInput.defineProps(['value', 'type', 'maxlength', 'autocomplete', 'placeholder', 'inputmode']);
+CayuInput.defineProps(['value', 'type', 'maxlength', 'autocomplete', 'placeholder', 'inputmode', 'min', 'max', 'pattern']);
 customElements.define('cayu-input', CayuInput);

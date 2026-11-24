@@ -12,6 +12,7 @@ import { importExport } from '../control/SettingsControl.js';
  * <cayu-site-import>: an export brought back — from this website or another CaYu. It replaces the website, so it asks first, then for the passkey;
  * the website as it was is kept on the server before (the way back for people without access to it). Says afterwards what came in and which webhooks
  * need setting up again (their secret stays on the server they were made on).
+ * Keeps its state itself, not in the store: the chosen file is no plain data (the store holds only such), and nothing else needs it.
  */
 class SiteImport extends BaseElement {
     constructor() {

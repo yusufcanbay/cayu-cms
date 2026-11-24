@@ -3,7 +3,9 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { loadHealth } from '../control/SettingsControl.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import store from '../../../store/Store.js';
+import { checkHealth } from '../control/HealthRequests.js';
 
 const BYTES_PER_MB = 1000 * 1000;
 const BYTES_PER_GB = 1000 * BYTES_PER_MB;
@@ -13,11 +15,11 @@ const BYTES_PER_GB = 1000 * BYTES_PER_MB;
  * no access to it: the database answers, the folders of the website and of the media can be written to and have room — and what only warns: the
  * room on the disk, on a server the last backup, the website from outside and its certificate. Each part says in words whether it is fine (not
  * by colour alone) and, if not, what to do; with the times that matter (last built, last backup, certificate valid until).
+ * The state lives in the store (entity/HealthSlice.js).
  */
 class ServerHealth extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, checking: false, health: null, error: null };
+    extractState(state) {
+        return state.health;
     }
 
     connectedCallback() {
@@ -25,14 +27,8 @@ class ServerHealth extends BaseElement {
         this._check();
     }
 
-    async _check() {
-        this._set({ checking: true });
-        try {
-            const health = await loadHealth();
-            this._set({ loading: false, checking: false, health, error: null });
-        } catch {
-            this._set({ loading: false, checking: false, error: get('errors.generic') });
-        }
+    _check() {
+        store.dispatch(checkHealth());
     }
 
     /** Free space as people read it: "12.3 GB", "450 MB". */
@@ -86,7 +82,7 @@ class ServerHealth extends BaseElement {
                 ${title}
                 <p class="pf-hint">${get('settings.health.intro')}</p>
                 <p class="pf-hint">${get('settings.health.warned')}</p>
-                ${errorBanner(error)}
+                ${errorBanner(infoText(error))}
                 ${summary ?? ''}
                 ${health ? html`<ul class="cayu-server-health__parts">${health.parts.map(part => this._part(part))}</ul>` : ''}
                 <div class="pf-section__actions">
