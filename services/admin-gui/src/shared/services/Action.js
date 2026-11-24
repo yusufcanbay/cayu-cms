@@ -32,7 +32,8 @@ api.interceptors.response.use((res) => res, async (err) => {
     return Promise.reject(err);
 });
 
-export const get    = (url)        => api.get(url);
+// options: e.g. { signal } so that a request no longer needed can be stopped
+export const get    = (url, options) => api.get(url, options);
 export const post   = (url, data)  => api.post(url, data);
 export const put    = (url, data)  => api.put(url, data);
 export const remove = (url)        => api.delete(url);

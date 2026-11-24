@@ -102,8 +102,11 @@ CaYuCms/
 - Kommentare auf Englisch, Doku auf Deutsch
 - admin-gui wie die bridge-gui (Umbau läuft, `project_md/admin-gui-umbau.md`): `boundary/` nur Ansicht und Ereignisse,
   `control/` die Aufrufe an den Server mit `store.dispatch`, `entity/` der Slice (Redux Toolkit, `src/store/Store.js`)
-  und reine Funktionen mit Vitest-Test. Ein Element liest den Store über `extractState(state)`; was nur ein Element
-  braucht (offener Dialog, Eingabe vor dem Speichern), bleibt in ihm (`_set`). Höchstens 400 Zeilen je Datei
+  und reine Funktionen mit Vitest-Test. Ein Element liest den Store über `extractState(state)`. Aktionen heißen nach
+  dem Ereignis (`pagesLoaded`, `draftChanged`), nie `setX`; Anfragen an den Server als `createAsyncThunk` (läuft/
+  fertig/Fehler von selbst, nur die neueste Antwort zählt); Formular-Entwürfe liegen im Store (`draftChanged`), die
+  Feld-Bausteine (`cayu-input` …) halten keinen eigenen. Nur Reines der Ansicht (offener Dialog, Fokus) bleibt im
+  Element (`_set`). Höchstens 400 Zeilen je Datei
   (`fileSize.test.js`, Ausnahmeliste darf nur schrumpfen)
 - Keine inline styles im Frontend — immer CSS-Klassen
 - Alle sichtbaren Strings über i18n

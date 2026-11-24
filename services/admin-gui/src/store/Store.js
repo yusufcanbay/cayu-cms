@@ -6,7 +6,8 @@ import site from '../domains/settings/entity/SiteSlice.js';
 
 /**
  * The shared state of the admin: one slice per domain (domains/<name>/entity/). Only what several elements need or
- * what should stay when the page changes lives here — an open dialog or a text being typed stays in its element.
+ * what should stay when the page changes lives here, also drafts of forms (draftChanged) — only the view itself (an
+ * open dialog, the focus) stays in its element.
  */
 const store = configureStore({
     reducer: {

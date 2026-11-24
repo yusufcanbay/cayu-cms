@@ -72,10 +72,20 @@ Der Editor kommt zuletzt, weil er am größten ist und am meisten Tests hat. Bis
 ## Regeln nach dem Umbau
 
 - `boundary/`: nur Ansicht und Ereignisse. Kein `fetch`/`axios`, keine Geschäftslogik.
-- `control/`: nur Aufrufe an `/api/admin/*`, das Ergebnis per `dispatch` in den Store.
-- `entity/`: Slice und reine Funktionen, ohne DOM. Jede Funktion bekommt einen Vitest-Test.
-- Gemeinsamer Zustand (Sitzung, Website, Seiten, Sprachen) liegt im Store. Was nur eine Seite braucht (offener
-  Dialog, Eingabe vor dem Speichern), bleibt im Element.
+- `control/`: nur Aufrufe an `/api/admin/*`, als `createAsyncThunk` (`pending`/`fulfilled`/`rejected` entstehen von
+  selbst, statt eigener `loadStarted`/`loaded`/`loadFailed`). Eine neuere Anfrage bricht die ältere ab (`abort()`),
+  und der Slice nimmt nur die Antwort der neuesten (`meta.requestId`). Muster: `domains/audit/control/AuditRequests.js`.
+- `entity/`: Slice und reine Funktionen, ohne DOM. Jede Funktion bekommt einen Vitest-Test, Reducer auch.
+- Aktionen heißen nach dem Ereignis (`pagesLoaded`, `draftChanged`), nicht `setX`. Ein Ereignis darf mehrere Slices
+  ändern (`extraReducers`), statt mehrere Aufrufe hintereinander aus `control/`.
+- Formular-Entwürfe liegen im Store (Ereignis `draftChanged`), nicht im Element. Die Feld-Bausteine halten keinen
+  eigenen Entwurf, sie melden `field-change`. Kind-Elemente bekommen keine Objekte zum Ändern (`.form=…`), sondern
+  lesen den Store selbst oder bekommen nur IDs. Im Element bleibt nur die Ansicht (offener Dialog, Fokus).
+- Listen, deren Einträge einzeln geändert werden, nach ID mit `createEntityAdapter`. Kein RTK Query (zweiter Weg zum
+  Server neben axios).
+
+Diese Regeln kommen aus Praxisflow (`../Praxisflow/project_md/roadmap-frontend-store.md`), das sie bewusst anders als
+die bridge-gui macht: dort gibt es viele `set…`-Aktionen und Ladezähler je Seite.
 - Eine Datei höchstens 400 Zeilen (Test).
 
 ## Risiken

@@ -4,7 +4,8 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn() }));
 
 import { get as apiGet } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import reducer, { countFailed, counted, loaded, loadFailed, loadStarted, opened, viewChanged } from '../../../src/domains/audit/entity/AuditSlice.js';
+import reducer, { opened, viewChanged } from '../../../src/domains/audit/entity/AuditSlice.js';
+import { countAudit, loadAuditPage } from '../../../src/domains/audit/control/AuditRequests.js';
 import { auditPerson, auditQuery, auditSubject } from '../../../src/domains/audit/entity/AuditEvents.js';
 import { changeAuditView, openAudit } from '../../../src/domains/audit/control/AuditControl.js';
 
@@ -24,17 +25,30 @@ describe('AuditSlice', () => {
         expect(state).toMatchObject({ page: 0, type: 'Page' });
     });
 
-    it('countsAgainOnlyWhenAskedAndKeepsAnErrorKey', () => {
-        let state = reducer(undefined, counted(7));
-        state = reducer(state, loadStarted(false));
+    it('keepsTheNumberWhileOnlyThePageLoadsAndKeepsAnErrorKey', () => {
+        let state = reducer(undefined, countAudit.pending('c1'));
+        state = reducer(state, countAudit.fulfilled(7, 'c1'));
+        state = reducer(state, loadAuditPage.pending('p1'));
         expect(state).toMatchObject({ loading: true, counting: false, total: 7, error: null });
-        state = reducer(state, loadFailed());
+        state = reducer(state, loadAuditPage.rejected(new Error('down'), 'p1'));
         expect(state).toMatchObject({ loading: false, error: 'errors.load' });
-        state = reducer(state, loadStarted(true));
-        state = reducer(state, countFailed());
+        state = reducer(state, countAudit.pending('c2'));
+        state = reducer(state, countAudit.rejected(new Error('down'), 'c2'));
         expect(state).toMatchObject({ counting: false, error: 'errors.load' });
-        state = reducer(state, loaded([{ id: 1 }]));
+        state = reducer(state, loadAuditPage.pending('p2'));
+        state = reducer(state, loadAuditPage.fulfilled([{ id: 1 }], 'p2'));
         expect(state.events).toEqual([{ id: 1 }]);
+    });
+
+    it('takesOnlyTheAnswerOfTheNewestRequest', () => {
+        let state = reducer(undefined, loadAuditPage.pending('old'));
+        state = reducer(state, loadAuditPage.pending('new'));
+        state = reducer(state, loadAuditPage.fulfilled([{ id: 'old' }], 'old'));
+        expect(state).toMatchObject({ loading: true, events: [] });
+        state = reducer(state, loadAuditPage.rejected(new Error('aborted'), 'old'));
+        expect(state).toMatchObject({ loading: true, error: null });
+        state = reducer(state, loadAuditPage.fulfilled([{ id: 'new' }], 'new'));
+        expect(state).toMatchObject({ loading: false, events: [{ id: 'new' }] });
     });
 
     it('forgetsTheFiltersWhenOpenedAgain', () => {
@@ -79,8 +93,8 @@ describe('AuditControl', () => {
         await openAudit();
         await vi.waitFor(() => expect(store.getState().audit.counting).toBe(false));
         expect(store.getState().audit).toMatchObject({ loading: false, events: [{ id: 'e1' }], total: 42, error: null });
-        expect(apiGet).toHaveBeenCalledWith('/api/admin/audit?q=&sort=time&dir=desc&page=0&size=20');
-        expect(apiGet).toHaveBeenCalledWith('/api/admin/audit/count?q=');
+        expect(apiGet).toHaveBeenCalledWith('/api/admin/audit?q=&sort=time&dir=desc&page=0&size=20', expect.anything());
+        expect(apiGet).toHaveBeenCalledWith('/api/admin/audit/count?q=', expect.anything());
     });
 
     it('dropsTheAnswerOfAnOlderRequest', async () => {
