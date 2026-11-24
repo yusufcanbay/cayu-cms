@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 21.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` und `V2__password_login.sql`.
+Stand 24.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` und `V2__password_login.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -134,7 +134,14 @@ erDiagram
         string label "Name zur Zeit"
         UUID user_id FK
     }
+    content_format {
+        int id PK "immer 1"
+        int version "Format der Inhalte"
+    }
 ```
+
+`content_format` hat genau eine Zeile und keine Verbindungen: die Format-Version der Inhalte (Bausteine im JSON).
+Beim Start (gleich nach Flyway) bringt `ContentMigration` die Inhalte auf die Version im Code und schreibt die neue Version dazu.
 
 ## Was beim Löschen passiert
 
