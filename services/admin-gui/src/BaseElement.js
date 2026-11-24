@@ -19,7 +19,7 @@ export default class BaseElement extends HTMLElement {
         this._removeLangListener = listenForLangChanged(() => this.triggerViewUpdate());
         // only elements reading the store follow it: the others would draw again on every change for nothing
         if (this._usesStore()) {
-            this._unsubscribe = store.subscribe(() => this.triggerViewUpdate());
+            this._unsubscribe = store.subscribe(() => this._scheduleUpdate());
         }
         this.triggerViewUpdate();
     }
@@ -27,6 +27,24 @@ export default class BaseElement extends HTMLElement {
     disconnectedCallback() {
         this._removeLangListener?.();
         this._unsubscribe?.();
+    }
+
+    /**
+     * Draws again once after the store changed, not at once: an element put into the page while another one draws may
+     * change the store right then (it starts loading) — drawing at once would draw the other one again inside its own
+     * drawing. Several changes in a row also draw only once.
+     */
+    _scheduleUpdate() {
+        if (this._updatePending) {
+            return;
+        }
+        this._updatePending = true;
+        queueMicrotask(() => {
+            this._updatePending = false;
+            if (this.isConnected) {
+                this.triggerViewUpdate();
+            }
+        });
     }
 
     triggerViewUpdate() {
