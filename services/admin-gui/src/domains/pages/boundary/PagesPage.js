@@ -5,57 +5,55 @@ import { icon } from '../../../shared/icons.js';
 import { isAdmin } from '../../../shared/session.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../../shared/utils/views.js';
-import { deletePage, isNotOnline, loadHomePage, loadLinkedFrom, loadPages, loadSite, publishPage, unpublishPage } from '../control/PageControl.js';
+import store from '../../../store/Store.js';
+import { loadLinkedFrom } from '../control/PageControl.js';
+import { openPageList, runPageAction } from '../control/PagesRequests.js';
+import { asksNotOnline, linkingPages, listAddress, listedPages, pageStatus, viewState } from '../entity/PageList.js';
+import { filterChosen, pageListSaid } from '../entity/PageListSlice.js';
 import './NewPageDialog.js';
 import './SiteTemplates.js';
 import './SiteLaunch.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import { PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 
+/** The badge of a language view in the list, by its state (PageList.viewState). */
+const VIEW_BADGES = { published: 'pf-badge--success', missing: 'pf-badge--warning', notPublished: '' };
+
 /**
- * Page list: all pages and posts with their language views, status and actions.
+ * Page list: all pages and posts with their language views, status and actions. The pages are in the store (pages slice),
+ * what the list says in its own (entity/PageListSlice.js); only whether the dialog for a new page is open stays here.
  */
 class PagesPage extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, pages: [], site: null, homePageId: null, message: null, error: null, creating: false,
-            // from the red number at "Seiten": only the pages not (completely) online
-            notOnlineOnly: new URLSearchParams(location.search).get('filter') === 'not-online' };
+    extractState(state) {
+        return { ...state.pageList, pages: state.pages.list, site: state.site.site, homePageId: state.site.homePageId };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        this._load();
+        // from the red number at "Seiten": only the pages not (completely) online
+        store.dispatch(filterChosen(asksNotOnline(location.search)));
+        store.dispatch(openPageList());
     }
 
-    async _load() {
-        try {
-            const [pages, site, home] = await Promise.all([loadPages(), loadSite(), loadHomePage()]);
-            this._set({ loading: false, pages, site, homePageId: home.pageId, error: null });
-        } catch {
-            this._set({ loading: false, error: get('errors.load') });
-        }
+    _run(action, page) {
+        store.dispatch(runPageAction({ action, id: page.id, title: this._title(page) }));
     }
 
-    async _run(action, successKey, page) {
-        this._set({ message: null, error: null });
-        try {
-            await action(page.id);
-            this._set({ message: get(successKey, { title: this._title(page) }) });
-            await this._load();
-        } catch (err) {
-            this._set({ error: errorText(err) });
-        }
+    _say(key, values) {
+        store.dispatch(pageListSaid({ key, values }));
+    }
+
+    _creating(creating) {
+        this._dialogOpen = creating;
+        this.triggerViewUpdate();
     }
 
     async _delete(page) {
         // buttons and links on other pages that lead here fall away — say which pages, so they can be changed first
+        // without the answer the question is asked all the same, only without the pages that link here
         const linkedFrom = await loadLinkedFrom(page.id).catch(() => []);
-        const linking = linkedFrom
-            .map(id => this.state.pages.find(candidate => candidate.id === id))
-            .filter(Boolean)
-            .map(candidate => `„${this._title(candidate)}“`);
+        const linking = linkingPages(linkedFrom, this.state.pages).map(candidate => `„${this._title(candidate)}“`);
         const text = get('pages.delete.text', { title: this._title(page) });
         const confirmed = await confirmDialog({
             title: get('pages.delete.title'),
@@ -64,20 +62,26 @@ class PagesPage extends BaseElement {
             danger: true,
         });
         if (confirmed) {
-            await this._run(deletePage, 'pages.delete.done', page);
+            this._run('delete', page);
         }
     }
 
     /** A website from a template: not online yet — the launch box says what is missing. */
     _applied() {
-        this._set({ message: get('siteTemplates.done') });
+        this._say('siteTemplates.done', {});
         this.querySelector('cayu-site-launch')?.refresh();
-        this._load();
+        store.dispatch(openPageList());
     }
 
     _launched(result) {
-        this._set({ message: get('siteLaunch.launched', { count: result.published }) });
-        this._load();
+        this._say('siteLaunch.launched', { count: result.published });
+        store.dispatch(openPageList());
+    }
+
+    /** The new page is in the list (createPage loaded it again); the dialog closes. */
+    _created(page) {
+        this._dialogOpen = false;
+        this._say('pages.new.done', { title: this._title(page) });
     }
 
     _title(page) {
@@ -90,13 +94,15 @@ class PagesPage extends BaseElement {
     }
 
     _status(page) {
-        if (page.status === PAGE_STATUS.DRAFT) {
-            return html`<span class="pf-badge">${get('pages.status.draft')}</span>`;
+        const status = pageStatus(page);
+        switch (status) {
+            case 'draft':
+                return html`<span class="pf-badge">${get('pages.status.draft')}</span>`;
+            case 'changed':
+                return html`<span class="pf-badge pf-badge--warning">${get('pages.status.changed')}</span>`;
+            case 'published':
+                return html`<span class="pf-badge pf-badge--success">${get('pages.status.published')}</span>`;
         }
-        if (page.unpublishedChanges) {
-            return html`<span class="pf-badge pf-badge--warning">${get('pages.status.changed')}</span>`;
-        }
-        return html`<span class="pf-badge pf-badge--success">${get('pages.status.published')}</span>`;
     }
 
     _views(page) {
@@ -104,14 +110,10 @@ class PagesPage extends BaseElement {
         return html`
             <ul class="cayu-views" role="list">
                 ${views.map(view => {
-                    const state = page.views[view];
-                    const missing = state.missing.length;
-                    const text = state.published
-                        ? get('views.published')
-                        : missing > 0 ? get('views.missing', { count: missing }) : get('views.notPublished');
+                    const { kind, missing } = viewState(page.views[view]);
+                    const text = get(`views.${kind}`, { count: missing });
                     return html`
-                        <li class="pf-badge ${state.published ? 'pf-badge--success' : missing > 0 ? 'pf-badge--warning' : ''}"
-                            title="${text}">
+                        <li class="pf-badge ${VIEW_BADGES[kind]}" title="${text}">
                             ${this._viewLabel(view)}<span class="pf-visually-hidden">: ${text}</span>
                         </li>`;
                 })}
@@ -146,13 +148,13 @@ class PagesPage extends BaseElement {
                             </a>` : ''}
                         <button class="pf-icon-btn" aria-label="${get('pages.actions.publish', { title })}"
                             title="${get('pages.actions.publishShort')}"
-                            @click="${() => this._run(publishPage, 'pages.publish.done', page)}">
+                            @click="${() => this._run('publish', page)}">
                             ${icon('send')}
                         </button>
                         ${published ? html`
                             <button class="pf-icon-btn" aria-label="${get('pages.actions.unpublish', { title })}"
                                 title="${get('pages.actions.unpublishShort')}"
-                                @click="${() => this._run(unpublishPage, 'pages.unpublish.done', page)}">
+                                @click="${() => this._run('unpublish', page)}">
                                 ${icon('arrow-back-up')}
                             </button>` : ''}
                         <button class="pf-icon-btn pf-icon-btn--danger" aria-label="${get('pages.actions.delete', { title })}"
@@ -169,30 +171,30 @@ class PagesPage extends BaseElement {
     /** The router has set the address: the red number at "Seiten" leads here with ?filter=not-online. */
     onAfterEnter(routerLocation) {
         const search = routerLocation?.search ?? location.search;
-        this._set({ notOnlineOnly: new URLSearchParams(search).get('filter') === 'not-online' });
+        store.dispatch(filterChosen(asksNotOnline(search)));
     }
 
     /** All pages, or only those not (completely) online — kept in the address, so the red number leads here. */
     _filter(notOnlineOnly) {
-        history.replaceState(null, '', notOnlineOnly ? '/admin/pages?filter=not-online' : '/admin/pages');
-        this._set({ notOnlineOnly });
+        history.replaceState(null, '', listAddress(notOnlineOnly));
+        store.dispatch(filterChosen(notOnlineOnly));
     }
 
     view() {
-        const { loading, message, error, creating, site, notOnlineOnly } = this.state;
-        const notOnline = this.state.pages.filter(isNotOnline);
-        const pages = notOnlineOnly ? notOnline : this.state.pages;
+        const { loading, message, error, site, notOnlineOnly } = this.state;
+        const { shown: pages, notOnline } = listedPages(this.state.pages, notOnlineOnly);
+        const creating = this._dialogOpen;
         return html`
             <div class="pf-page">
                 ${pageHeader(get('pages.title'), get('pages.subtitle'), html`
-                    <button class="pf-btn pf-btn--filled" @click="${() => this._set({ creating: true, message: null })}">
+                    <button class="pf-btn pf-btn--filled" @click="${() => this._creating(true)}">
                         ${icon('plus')} ${get('pages.new.button')}
                     </button>`)}
 
                 <div aria-live="polite">
-                    <cayu-notice .message="${message}"></cayu-notice>
+                    <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
                 </div>
-                ${errorBanner(error)}
+                ${errorBanner(infoText(error))}
 
                 ${isAdmin() ? html`
                     <cayu-site-launch @launched="${(event) => this._launched(event.detail)}"></cayu-site-launch>` : ''}
@@ -230,8 +232,8 @@ class PagesPage extends BaseElement {
             </div>
             ${creating ? html`
                 <cayu-new-page-dialog .language="${site?.defaultLanguage ?? 'de'}"
-                    @cancel="${() => this._set({ creating: false })}"
-                    @page-created="${(event) => { this._set({ creating: false, message: get('pages.new.done', { title: this._title(event.detail) }) }); this._load(); }}">
+                    @cancel="${() => this._creating(false)}"
+                    @page-created="${(event) => this._created(event.detail)}">
                 </cayu-new-page-dialog>` : ''}
 
         `;

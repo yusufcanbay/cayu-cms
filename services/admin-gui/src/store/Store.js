@@ -10,6 +10,7 @@ import mail from '../domains/settings/entity/MailSlice.js';
 import media from '../domains/media/entity/MediaSlice.js';
 import menu from '../domains/menu/entity/MenuSlice.js';
 import session from '../domains/auth/entity/SessionSlice.js';
+import pageList from '../domains/pages/entity/PageListSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
 import settings from '../domains/settings/entity/SettingsSlice.js';
 import statement from '../domains/accessibility/entity/StatementSlice.js';
@@ -35,6 +36,7 @@ const store = configureStore({
         menu,
         session,
         settings,
+        pageList,
         pages,
         site,
         statement,
