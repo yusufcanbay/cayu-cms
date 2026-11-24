@@ -76,6 +76,17 @@ class LoginPage extends BaseElement {
             </form>`;
     }
 
+    /** Sign in with password and code instead: first a button, then the form. */
+    _passwordChoice(busy, password) {
+        if (password) {
+            return this._passwordForm(busy);
+        }
+        return html`
+            <button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}" @click="${() => this._set({ password: true, error: null })}">
+                ${icon('lock')} ${get('password.signInInstead')}
+            </button>`;
+    }
+
     view() {
         const { busy, error, password } = this.state;
         return html`
@@ -103,6 +114,8 @@ class LoginPage extends BaseElement {
                         <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._signIn()}">
                             ${icon('key')} ${get('auth.signIn')}
                         </button>
+                        <!-- someone invited before the first admin (password + code) signs in here too -->
+                        ${this._passwordChoice(busy, password)}
                     ` : html`
                         <h1 class="pf-page__title">${get('auth.title')}</h1>
                         <p class="pf-page__subtitle">${get('auth.text')}</p>
@@ -110,10 +123,7 @@ class LoginPage extends BaseElement {
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._signIn()}">
                             ${icon('key')} ${get('auth.signIn')}
                         </button>
-                        ${password ? this._passwordForm(busy) : html`
-                            <button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}" @click="${() => this._set({ password: true, error: null })}">
-                                ${icon('lock')} ${get('password.signInInstead')}
-                            </button>`}
+                        ${this._passwordChoice(busy, password)}
                         <p class="pf-hint">${get('auth.noPasskey')}</p>
                     `}
                 </div>
