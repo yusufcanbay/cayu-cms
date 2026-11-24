@@ -12,17 +12,22 @@ import { openCountry, saveCountryDraft } from '../../../src/domains/settings/con
 import healthReducer from '../../../src/domains/settings/entity/HealthSlice.js';
 import { checkHealth } from '../../../src/domains/settings/control/HealthRequests.js';
 
-const MAIL = { host: ' smtp.example.org ', port: '587', security: 'starttls', username: ' ', from: ' a@example.org ', source: 'admin', hasPassword: true };
+/** The usual ports (RFC 6409: submission with STARTTLS, RFC 8314: implicit TLS) and one of a provider's own (Mailtrap). */
+const STARTTLS_PORT = 587;
+const TLS_PORT = 465;
+const OWN_PORT = 2525;
+
+const MAIL = { host: ' smtp.example.org ', port: String(STARTTLS_PORT), security: 'starttls', username: ' ', from: ' a@example.org ', source: 'admin', hasPassword: true };
 
 describe('MailDraft', () => {
     it('keepsTheSavedPasswordWhenNoneIsTyped', () => {
-        expect(typedMail(MAIL, '')).toEqual({ host: 'smtp.example.org', port: 587, security: 'starttls', username: null, from: 'a@example.org', password: null });
+        expect(typedMail(MAIL, '')).toEqual({ host: 'smtp.example.org', port: STARTTLS_PORT, security: 'starttls', username: null, from: 'a@example.org', password: null });
         expect(typedMail(MAIL, 'geheim').password).toBe('geheim');
     });
 
     it('changesThePortOnlyWhenItWasTheUsualOne', () => {
-        expect(withSecurity(MAIL, 'tls')).toMatchObject({ security: 'tls', port: 465 });
-        expect(withSecurity({ ...MAIL, port: 2525 }, 'tls')).toMatchObject({ security: 'tls', port: 2525 });
+        expect(withSecurity(MAIL, 'tls')).toMatchObject({ security: 'tls', port: TLS_PORT });
+        expect(withSecurity({ ...MAIL, port: OWN_PORT }, 'tls')).toMatchObject({ security: 'tls', port: OWN_PORT });
     });
 
     it('namesWhereWarningsGo', () => {
@@ -50,6 +55,9 @@ describe('MailSlice', () => {
     });
 });
 
+/** Calling code of the Australian Antarctic Territory (ITU-T E.164): a country CaYu has no suggestion for. */
+const ANTARCTICA_CALLING = '+672';
+
 const DE = { code: 'DE', phone: { countryCode: '+49', trunkPrefix: '0' }, addressOrder: 'POSTAL_CODE_FIRST', timeZone: 'Europe/Berlin' };
 const CHOICES = [{ code: 'DE', suggestion: DE, timeZones: ['Europe/Berlin'] }, { code: 'AQ', timeZones: ['Antarctica/Troll', 'Antarctica/Casey'] }];
 
@@ -62,7 +70,7 @@ describe('CountryDraft', () => {
 
     it('trimsThePhoneAndListsTheDefaultLanguageFirst', () => {
         expect(typedCountry({ ...DE, phone: { countryCode: ' +49 ', trunkPrefix: ' 0' } }).phone).toEqual({ countryCode: '+49', trunkPrefix: '0' });
-        expect(zonesOfCountry(CHOICES, 'AQ')).toHaveLength(2);
+        expect(zonesOfCountry(CHOICES, 'AQ')).toEqual(['Antarctica/Troll', 'Antarctica/Casey']);
         expect(siteLanguages({ defaultLanguage: 'en', languages: ['de', 'en'] })).toEqual(['en', 'de']);
     });
 });
@@ -72,8 +80,8 @@ describe('CountrySlice', () => {
         let state = countryReducer(undefined, openCountry.fulfilled({ country: DE, choices: CHOICES, timeZones: [], languages: ['de'] }, 'o1'));
         state = countryReducer(state, countryChosen('AQ'));
         expect(state).toMatchObject({ noSuggestion: true, draft: { code: 'AQ' } });
-        state = countryReducer(state, phoneChanged({ countryCode: '+672' }));
-        expect(state.draft.phone.countryCode).toBe('+672');
+        state = countryReducer(state, phoneChanged({ countryCode: ANTARCTICA_CALLING }));
+        expect(state.draft.phone.countryCode).toBe(ANTARCTICA_CALLING);
         state = countryReducer(state, saveCountryDraft.fulfilled({ ...DE, code: 'AQ' }, 's1'));
         expect(state).toMatchObject({ busy: false, savedCode: 'AQ', noSuggestion: false });
     });

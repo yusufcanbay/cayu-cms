@@ -6,6 +6,9 @@ import '../../../src/shared/components/Field/CayuInput.js';
 import '../../../src/shared/components/Field/CayuSelect.js';
 import '../../../src/shared/components/Field/CayuCheckbox.js';
 
+/** The longest name of a website (core: SiteSettings, 100 characters). */
+const NAME_MAX = 100;
+
 function mount(tag, props, attributes = {}) {
     const field = document.createElement(tag);
     Object.entries(attributes).forEach(([name, value]) => field.setAttribute(name, value));
@@ -20,11 +23,11 @@ afterEach(() => {
 
 describe('cayu-input', () => {
     it('isFoundByItsLabelAndDescribedByItsHint', () => {
-        mount('cayu-input', { label: 'Name', hint: 'Steht oben auf jeder Seite', value: 'Praxis' }, { required: '', maxlength: '100' });
+        mount('cayu-input', { label: 'Name', hint: 'Steht oben auf jeder Seite', value: 'Praxis' }, { required: '', maxlength: String(NAME_MAX) });
         const input = screen.getByRole('textbox', { name: /Name/ });
         expect(input.value).toBe('Praxis');
         expect(input.required).toBe(true);
-        expect(input.maxLength).toBe(100);
+        expect(input.maxLength).toBe(NAME_MAX);
         const hint = document.getElementById(input.getAttribute('aria-describedby'));
         expect(hint.textContent).toBe('Steht oben auf jeder Seite');
     });

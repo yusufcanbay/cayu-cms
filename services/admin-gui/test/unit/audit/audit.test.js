@@ -17,19 +17,28 @@ const translate = (key) => {
     return `text(${key})`;
 };
 
+/** A page chosen further on, a page size chosen instead of the usual one (AuditSlice: 20) and numbers of entries the server could answer. */
+const LATER_PAGE = 3;
+/** Asked for first, answered last: its answer must not count. */
+const OLDER_PAGE = 1;
+const BIGGER_SIZE = 50;
+const USUAL_SIZE = 20;
+const SOME_ENTRIES = 7;
+const MANY_ENTRIES = 42;
+
 describe('AuditSlice', () => {
     it('startsAnotherFilterOnTheFirstPageButKeepsAChosenPage', () => {
-        let state = reducer(undefined, viewChanged({ page: 3 }));
-        expect(state.page).toBe(3);
+        let state = reducer(undefined, viewChanged({ page: LATER_PAGE }));
+        expect(state.page).toBe(LATER_PAGE);
         state = reducer(state, viewChanged({ type: 'Page' }));
         expect(state).toMatchObject({ page: 0, type: 'Page' });
     });
 
     it('keepsTheNumberWhileOnlyThePageLoadsAndKeepsAnErrorKey', () => {
         let state = reducer(undefined, countAudit.pending('c1'));
-        state = reducer(state, countAudit.fulfilled(7, 'c1'));
+        state = reducer(state, countAudit.fulfilled(SOME_ENTRIES, 'c1'));
         state = reducer(state, loadAuditPage.pending('p1'));
-        expect(state).toMatchObject({ loading: true, counting: false, total: 7, error: null });
+        expect(state).toMatchObject({ loading: true, counting: false, total: SOME_ENTRIES, error: null });
         state = reducer(state, loadAuditPage.rejected(new Error('down'), 'p1'));
         expect(state).toMatchObject({ loading: false, error: 'errors.load' });
         state = reducer(state, countAudit.pending('c2'));
@@ -52,16 +61,16 @@ describe('AuditSlice', () => {
     });
 
     it('forgetsTheFiltersWhenOpenedAgain', () => {
-        const state = reducer(reducer(undefined, viewChanged({ q: 'Kontakt', size: 50 })), opened());
-        expect(state).toMatchObject({ q: '', size: 20, page: 0, events: [] });
+        const state = reducer(reducer(undefined, viewChanged({ q: 'Kontakt', size: BIGGER_SIZE })), opened());
+        expect(state).toMatchObject({ q: '', size: USUAL_SIZE, page: 0, events: [] });
     });
 });
 
 describe('AuditEvents', () => {
     it('buildsTheQueryWithOnlyTheChosenFilters', () => {
-        const { filters, query } = auditQuery({ q: 'a b', type: '', action: 'DELETE', sort: 'time', dir: 'desc', page: 2, size: 20 });
+        const { filters, query } = auditQuery({ q: 'a b', type: '', action: 'DELETE', sort: 'time', dir: 'desc', page: LATER_PAGE, size: USUAL_SIZE });
         expect(filters.toString()).toBe('q=a+b&action=DELETE');
-        expect(query.toString()).toBe('q=a+b&action=DELETE&sort=time&dir=desc&page=2&size=20');
+        expect(query.toString()).toBe(`q=a+b&action=DELETE&sort=time&dir=desc&page=${LATER_PAGE}&size=${USUAL_SIZE}`);
     });
 
     it('namesTheSubjectByKindAndNameOrByItsOwnName', () => {
@@ -86,14 +95,14 @@ describe('AuditControl', () => {
     it('loadsThePageAndTheNumberIntoTheStore', async () => {
         apiGet.mockImplementation(async (url) => {
             if (url.includes('/count')) {
-                return { data: 42 };
+                return { data: MANY_ENTRIES };
             }
             return { data: [{ id: 'e1' }] };
         });
         await openAudit();
         await vi.waitFor(() => expect(store.getState().audit.counting).toBe(false));
-        expect(store.getState().audit).toMatchObject({ loading: false, events: [{ id: 'e1' }], total: 42, error: null });
-        expect(apiGet).toHaveBeenCalledWith('/api/admin/audit?q=&sort=time&dir=desc&page=0&size=20', expect.anything());
+        expect(store.getState().audit).toMatchObject({ loading: false, events: [{ id: 'e1' }], total: MANY_ENTRIES, error: null });
+        expect(apiGet).toHaveBeenCalledWith(`/api/admin/audit?q=&sort=time&dir=desc&page=0&size=${USUAL_SIZE}`, expect.anything());
         expect(apiGet).toHaveBeenCalledWith('/api/admin/audit/count?q=', expect.anything());
     });
 
@@ -101,11 +110,11 @@ describe('AuditControl', () => {
         let answerFirst;
         apiGet.mockImplementationOnce(() => new Promise(resolve => { answerFirst = resolve; }));
         apiGet.mockResolvedValue({ data: [{ id: 'new' }] });
-        const first = changeAuditView({ page: 1 }, false);
-        await changeAuditView({ page: 2 }, false);
+        const first = changeAuditView({ page: OLDER_PAGE }, false);
+        await changeAuditView({ page: LATER_PAGE }, false);
         answerFirst({ data: [{ id: 'old' }] });
         await first;
-        expect(store.getState().audit).toMatchObject({ page: 2, events: [{ id: 'new' }] });
+        expect(store.getState().audit).toMatchObject({ page: LATER_PAGE, events: [{ id: 'new' }] });
     });
 
     it('showsTheLoadErrorWhenTheServerFails', async () => {
