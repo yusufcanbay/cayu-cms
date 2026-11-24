@@ -3,7 +3,8 @@ import BaseElement from '../../BaseElement.js';
 import { get } from '../../App.js';
 import { icon } from '../../shared/icons.js';
 import { isAdmin, productName } from '../../shared/session.js';
-import { PAGES_CHANGED, isNotOnline, loadPages } from '../pages/control/PageControl.js';
+import { loadPages } from '../pages/control/PageControl.js';
+import { notOnlineCount } from '../pages/entity/PagesSlice.js';
 
 // Tablet and smaller: icon rail by default, full navigation opens over the content
 const COMPACT = window.matchMedia('(max-width: 1279px)');
@@ -12,19 +13,11 @@ class Sidebar extends BaseElement {
     constructor() {
         super();
         this._expanded = !COMPACT.matches;
-        this._notOnline = 0;
     }
 
-    /** How many pages are not (completely) online — the red number at "Seiten"; a failure only leaves it out. */
-    async _countNotOnline() {
-        try {
-            const pages = await loadPages();
-            this._notOnline = pages.filter(isNotOnline).length;
-        } catch {
-            // no number: the pages list itself says what is wrong
-            this._notOnline = 0;
-        }
-        this.triggerViewUpdate();
+    /** The pages in the store: how many are not (completely) online is the red number at "Seiten". */
+    extractState(state) {
+        return { notOnline: notOnlineCount(state.pages.list) };
     }
 
     connectedCallback() {
@@ -34,7 +27,6 @@ class Sidebar extends BaseElement {
             }
             this.triggerViewUpdate();
         };
-        this._onPagesChanged = () => this._countNotOnline();
         this._onCompactChange = () => {
             this._expanded = !COMPACT.matches;
             this.triggerViewUpdate();
@@ -46,16 +38,15 @@ class Sidebar extends BaseElement {
         };
         window.addEventListener('vaadin-router-location-changed', this._onRouteChange);
         window.addEventListener('keydown', this._onKeydown);
-        window.addEventListener(PAGES_CHANGED, this._onPagesChanged);
         COMPACT.addEventListener('change', this._onCompactChange);
         super.connectedCallback();
-        this._countNotOnline();
+        // no number on a failure: the pages list itself says what is wrong
+        loadPages().catch(() => {});
     }
 
     disconnectedCallback() {
         window.removeEventListener('vaadin-router-location-changed', this._onRouteChange);
         window.removeEventListener('keydown', this._onKeydown);
-        window.removeEventListener(PAGES_CHANGED, this._onPagesChanged);
         COMPACT.removeEventListener('change', this._onCompactChange);
         super.disconnectedCallback();
     }
@@ -115,10 +106,10 @@ class Sidebar extends BaseElement {
                                 ${icon(item.icon, 24)}
                                 <span class="pf-nav__label">${item.label}</span>
                             </a>
-                            ${item.href === '/pages' && this._notOnline > 0 ? html`
+                            ${item.href === '/pages' && this.state.notOnline > 0 ? html`
                                 <a class="cayu-nav-count" href="/admin/pages?filter=not-online"
-                                    aria-label="${get('nav.notOnline', { count: this._notOnline })}" title="${get('nav.notOnline', { count: this._notOnline })}">
-                                    ${this._notOnline}</a>` : ''}
+                                    aria-label="${get('nav.notOnline', { count: this.state.notOnline })}" title="${get('nav.notOnline', { count: this.state.notOnline })}">
+                                    ${this.state.notOnline}</a>` : ''}
                         </li>
                     `)}
                 </ul>

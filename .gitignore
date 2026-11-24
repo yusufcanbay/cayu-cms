@@ -4,7 +4,8 @@ build/
 *.class
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
-node_modules/
+# without a slash: also the link to node_modules a worktree uses (git worktree, project_md/admin-gui-umbau.md)
+node_modules
 dist/
 test-results/
 .env

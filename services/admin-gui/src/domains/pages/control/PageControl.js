@@ -1,13 +1,23 @@
 import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
 import { addEntry } from '../../menu/control/MenuModel.js';
-import { MENU, PAGE_STATUS } from '../../../shared/contracts.js';
+import { MENU } from '../../../shared/contracts.js';
+import store from '../../../store/Store.js';
+import { pagesLoaded } from '../entity/PagesSlice.js';
 
-export const loadPages     = ()         => get('/api/admin/pages').then(response => response.data);
-/** Something about which pages are online changed — the number of pages not online (Sidebar) is counted again. */
-export const PAGES_CHANGED = 'cayu-pages-changed';
+export { isNotOnline } from '../entity/PagesSlice.js';
+export { loadHomePage, loadSite } from '../../settings/control/SettingsControl.js';
+
+/** All pages, also into the store (a copy: the store freezes what it holds, the caller may change its own). */
+export const loadPages     = ()         => get('/api/admin/pages').then((response) => {
+    store.dispatch(pagesLoaded(structuredClone(response.data)));
+    return response.data;
+});
+
+/** Something about which pages are online changed: the list in the store (the number at "Seiten") is loaded again. */
 const changed = (result) => {
-    window.dispatchEvent(new CustomEvent(PAGES_CHANGED));
+    // the change itself worked: a failed reload only keeps the old number, the pages list says what is wrong
+    loadPages().catch(() => {});
     return result;
 };
 
@@ -16,11 +26,7 @@ export const publishPage   = (id)       => post(`/api/admin/pages/${id}/publish`
 export const unpublishPage = (id)       => post(`/api/admin/pages/${id}/unpublish`).then(response => changed(response.data));
 export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`).then(changed);
 
-/** Pages not (completely) online: drafts and pages with changes not published yet. */
-export const isNotOnline = (page) => page.status === PAGE_STATUS.DRAFT || page.unpublishedChanges === true;
 export const loadLinkedFrom = (id)      => get(`/api/admin/pages/${id}/linked-from`).then(response => response.data);
-export const loadSite      = ()         => get('/api/admin/settings/site').then(response => response.data);
-export const loadHomePage  = ()         => get('/api/admin/settings/home-page').then(response => response.data);
 export const loadMenu      = (menu)     => get(`/api/admin/menus/${menu}`).then(response => response.data);
 export const saveMenu      = (menu, items) => put(`/api/admin/menus/${menu}`, items).then(response => response.data);
 

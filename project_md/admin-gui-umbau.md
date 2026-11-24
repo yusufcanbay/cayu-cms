@@ -48,6 +48,11 @@ Nicht übernehmen: alles, was die admin-gui nicht braucht (Plotly, Flatpickr). I
 
 ## Schritte
 
+Stand: Schritt 1 + 2 fertig (0d44d31). Schritt 3 gebaut: Sitzung, Website-Einstellungen, Startseite und Seitenliste
+liegen im Store, `loadSite` gibt es nur noch einmal (SettingsControl), die Seitenleiste liest die rote Zahl aus dem
+Store statt über das Ereignis `cayu-pages-changed`. Die Seiten laden beim Öffnen weiter selbst (jemand anderes kann
+etwas geändert haben); dass sie aus dem Store lesen, kommt mit ihrem Bereich in Schritt 5.
+
 Jeder Schritt endet mit `npm test`, `npm run build`, den E2E-Tests (`cd e2e && npx playwright test`, vorher mit Yusuf
 abstimmen) und wird danach nach `main` zusammengeführt. So bleiben die Konflikte klein.
 

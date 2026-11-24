@@ -1,11 +1,26 @@
 import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
+import store from '../../../store/Store.js';
+import { homePageLoaded, siteLoaded } from '../entity/SiteSlice.js';
 
-export const loadSite          = ()      => get('/api/admin/settings/site').then(response => response.data);
-export const saveSite          = (site)  => put('/api/admin/settings/site', site).then(response => response.data);
+/*
+ * The settings of the website and its start page also go into the store (entity/SiteSlice.js), so every element shows
+ * the same. The store freezes what it holds: it gets a copy, the caller keeps its own object to change in a form.
+ */
+const intoSite = (site) => {
+    store.dispatch(siteLoaded(structuredClone(site)));
+    return site;
+};
+const intoHomePage = (home) => {
+    store.dispatch(homePageLoaded(home?.pageId ?? null));
+    return home;
+};
+
+export const loadSite          = ()      => get('/api/admin/settings/site').then(response => intoSite(response.data));
+export const saveSite          = (site)  => put('/api/admin/settings/site', site).then(response => intoSite(response.data));
 export const loadLanguages     = ()      => get('/api/admin/settings/languages').then(response => response.data);
-export const loadHomePage      = ()      => get('/api/admin/settings/home-page').then(response => response.data);
-export const saveHomePage      = (id)    => put('/api/admin/settings/home-page', { pageId: id }).then(response => response.data);
+export const loadHomePage      = ()      => get('/api/admin/settings/home-page').then(response => intoHomePage(response.data));
+export const saveHomePage      = (id)    => put('/api/admin/settings/home-page', { pageId: id }).then(response => intoHomePage(response.data));
 export const loadDesign        = ()       => get('/api/admin/settings/design').then(response => response.data);
 export const saveDesign        = (design) => put('/api/admin/settings/design', design).then(response => response.data);
 export const loadColors        = ()       => get('/api/admin/settings/design/colors').then(response => response.data);

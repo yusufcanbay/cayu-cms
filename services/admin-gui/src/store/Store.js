@@ -1,5 +1,8 @@
 import { configureStore } from '../libs/redux-toolkit.esm.js';
 import audit from '../domains/audit/entity/AuditSlice.js';
+import session from '../domains/auth/entity/SessionSlice.js';
+import pages from '../domains/pages/entity/PagesSlice.js';
+import site from '../domains/settings/entity/SiteSlice.js';
 
 /**
  * The shared state of the admin: one slice per domain (domains/<name>/entity/). Only what several elements need or
@@ -8,6 +11,9 @@ import audit from '../domains/audit/entity/AuditSlice.js';
 const store = configureStore({
     reducer: {
         audit,
+        session,
+        pages,
+        site,
     },
 });
 
