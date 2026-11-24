@@ -1,5 +1,8 @@
-import { get, post, put, remove } from '../../../shared/services/Action.js';
+import { errorInfo, get, post, put, remove } from '../../../shared/services/Action.js';
 import axios from '../../../libs/axios.min.js';
+import { maxUploadBytes } from '../entity/MediaFiles.js';
+
+// the requests of the media library; what only looks at a medium (its address, its kind) is in entity/MediaFiles.js
 
 export const loadMedia   = ()         => get('/api/admin/media').then(response => response.data);
 export const updateMedia = (id, body) => put(`/api/admin/media/${id}`, body).then(response => response.data);
@@ -15,36 +18,23 @@ export function uploadMedia(file) {
     return axios.post('/api/admin/media', form).then(response => response.data);
 }
 
-/** Thumbnail / preview URL (smallest version that is at least `width` wide, else the original). */
-export function mediaUrl(media, width) {
-    const variant = (media.variants ?? []).find(candidate => candidate >= width);
-    return `/api/admin/media/${media.id}/file${variant ? `?w=${variant}` : ''}`;
-}
-
-export const isImage = (media) => media.mimeType?.startsWith('image/');
-export const isVideo = (media) => media.mimeType?.startsWith('video/');
-export const isCaptions = (media) => media.mimeType === 'text/vtt';
-
-/** Media kinds of component fields ("accept" in the schema): which media fit and which files the chooser offers. */
-export const MEDIA_KINDS = {
-    image:    { matches: isImage, accept: 'image/jpeg,image/png,image/webp' },
-    video:    { matches: isVideo, accept: 'video/mp4,video/webm,video/quicktime' },
-    captions: { matches: isCaptions, accept: '.vtt,text/vtt' },
-};
-
-/** Everything the media library takes. */
-export const ALL_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,video/mp4,video/webm,video/quicktime,.vtt,text/vtt';
-
-/** Same limits as the server (MediaProcessor): videos 100 MB, subtitles 512 KB, images and PDF 50 MB. */
-export function maxUploadBytes(file) {
-    if (file.type.startsWith('video/')) {
-        return 100 * 1024 * 1024;
+/**
+ * Uploads files one after the other: the media that came in, and for each file that did not why — as data
+ * ({ name, tooLarge, info }: too large for the server, else the error of the request; uploadErrorText makes the words).
+ */
+export async function uploadFiles(files) {
+    const uploaded = [];
+    const errors = [];
+    for (const file of files) {
+        if (file.size > maxUploadBytes(file)) {
+            errors.push({ name: file.name, tooLarge: true, info: null });
+            continue;
+        }
+        try {
+            uploaded.push(await uploadMedia(file));
+        } catch (err) {
+            errors.push({ name: file.name, tooLarge: false, info: errorInfo(err) });
+        }
     }
-    if (file.name.toLowerCase().endsWith('.vtt')) {
-        return 512 * 1024;
-    }
-    return 50 * 1024 * 1024;
+    return { uploaded, errors };
 }
-
-/** Icon of a medium that has no image preview. */
-export const fileIcon = (media) => isVideo(media) ? 'movie' : isCaptions(media) ? 'badge-cc' : 'file-type-pdf';

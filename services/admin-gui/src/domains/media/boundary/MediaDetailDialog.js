@@ -3,10 +3,14 @@ import { get } from '../../../App.js';
 import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
-import { deleteMedia, isImage, isVideo, mediaUrl, updateMedia } from '../control/MediaControl.js';
+import { deleteMedia, updateMedia } from '../control/MediaControl.js';
+import { isImage, isVideo, mediaUrl, sizeInKb } from '../entity/MediaFiles.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
+
+/** Width of the preview asked for: the whole width of the dialog, sharp also on screens with dense pixels. */
+const DETAIL_PREVIEW_WIDTH = 960;
 
 function viewLabel(view) {
     const language = baseLanguage(view).toUpperCase();
@@ -57,12 +61,12 @@ export function mediaDetailDialog(media, views) {
                     <h2 class="pf-dialog__title" id="cayu-media-title">${get('media.details')}</h2>
                     ${errorBanner(error)}
                     <div class="cayu-media-detail__preview">
-                        ${isImage(media) ? html`<img src="${mediaUrl(media, 960)}" alt="">`
+                        ${isImage(media) ? html`<img src="${mediaUrl(media, DETAIL_PREVIEW_WIDTH)}" alt="">`
                             : isVideo(media) ? html`<video src="${mediaUrl(media)}" controls preload="metadata"></video>`
                             : html`<span>${media.fileName}</span>`}
                     </div>
                     <p class="pf-dialog__text">
-                        ${media.width ? `${media.width} × ${media.height} px · ` : ''}${Math.max(1, Math.round(media.sizeBytes / 1024))} KB
+                        ${media.width ? `${media.width} × ${media.height} px · ` : ''}${sizeInKb(media.sizeBytes)} KB
                         ${media.variants?.length ? html`<br>${get('media.variants', { widths: media.variants.join(', ') })}` : ''}
                     </p>
                     <div class="pf-field">

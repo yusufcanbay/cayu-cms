@@ -1,8 +1,9 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { MEDIA_KINDS, loadMedia } from '../control/MediaControl.js';
+import { loadMedia, uploadFiles } from '../control/MediaControl.js';
+import { MEDIA_KINDS } from '../entity/MediaFiles.js';
 import { mediaGrid } from './MediaGrid.js';
-import { dropZone, fileDrop } from './UploadButton.js';
+import { dropZone, fileDrop, uploadErrorText } from './UploadButton.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 
@@ -21,20 +22,21 @@ export function pickMedia({ language, kind = 'image' }) {
             items = (await loadMedia()).filter(matches);
             draw();
         };
-        const handlers = () => ({
-            onStart: () => { busy = true; errors = []; draw(); },
-            onDone: async (uploaded, failed) => {
-                busy = false;
-                errors = failed;
-                // one new file: that is the choice
-                if (uploaded.length === 1 && failed.length === 0) {
-                    close(uploaded[0].id);
-                    return;
-                }
-                await load();
-            },
-        });
-        const drop = fileDrop((active) => { dragging = active; draw(); }, handlers);
+        const upload = async (files) => {
+            busy = true;
+            errors = [];
+            draw();
+            const { uploaded, errors: failed } = await uploadFiles(files);
+            busy = false;
+            errors = failed.map(uploadErrorText);
+            // one new file: that is the choice
+            if (uploaded.length === 1 && failed.length === 0) {
+                close(uploaded[0].id);
+                return;
+            }
+            await load();
+        };
+        const drop = fileDrop((active) => { dragging = active; draw(); }, upload);
         const view = () => html`
             <div class="pf-dialog-scrim">
                 <div class="pf-dialog cayu-media-picker" role="dialog" aria-modal="true" aria-labelledby="cayu-picker-title"
@@ -42,7 +44,7 @@ export function pickMedia({ language, kind = 'image' }) {
                     <div class="pf-dialog__header">
                         <h2 class="pf-dialog__title" id="cayu-picker-title">${get(`media.pick.${kind}`)}</h2>
                     </div>
-                    ${dropZone({ id: 'cayu-picker-upload', accept, active: dragging, hint: get(`media.drop.hints.${kind}`), ...handlers() })}
+                    ${dropZone({ id: 'cayu-picker-upload', accept, active: dragging, hint: get(`media.drop.hints.${kind}`), onFiles: upload })}
                     <div aria-live="polite">${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}</div>
                     ${errorBanner(errors)}
                     ${items.length === 0 ? html`<div class="pf-empty">${get('media.empty')}</div>`
