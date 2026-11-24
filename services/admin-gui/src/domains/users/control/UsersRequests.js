@@ -1,0 +1,58 @@
+import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
+import { errorInfo, get, post, put, remove } from '../../../shared/services/Action.js';
+
+const USERS = '/api/admin/users';
+
+// own file: the slice needs these for its extraReducers (one file with the slice's actions would be a cycle, like audit)
+
+/** All people who may sign in. */
+export const loadUsers = createAsyncThunk('users/load', async (_, { rejectWithValue }) => {
+    try {
+        return (await get(USERS)).data;
+    } catch (err) {
+        return rejectWithValue(errorInfo(err, 'errors.load'));
+    }
+});
+
+/** A new person from the draft: the link of the invitation comes back (once — the server keeps only its hash). */
+export const inviteUser = createAsyncThunk('users/invite', async (_, { getState, dispatch, rejectWithValue }) => {
+    const { draft } = getState().users;
+    try {
+        const { data } = await post(USERS, { name: draft.name.trim(), role: draft.role });
+        dispatch(loadUsers());
+        return { name: data.user.name, token: data.inviteToken };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
+});
+
+/** A new link for a person, e.g. for another device. */
+export const reinviteUser = createAsyncThunk('users/reinvite', async (user, { rejectWithValue }) => {
+    try {
+        const { data } = await post(`${USERS}/${user.id}/invite`);
+        return { name: user.name, token: data.inviteToken };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
+});
+
+/** Another role; the list is loaded again either way (a refused change shows the role as it is). */
+export const changeRole = createAsyncThunk('users/role', async ({ user, role }, { dispatch, rejectWithValue }) => {
+    try {
+        await put(`${USERS}/${user.id}`, { name: user.name, role });
+        return { name: user.name };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    } finally {
+        dispatch(loadUsers());
+    }
+});
+
+export const removeUser = createAsyncThunk('users/remove', async (user, { rejectWithValue }) => {
+    try {
+        await remove(`${USERS}/${user.id}`);
+        return { id: user.id, name: user.name };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
+});

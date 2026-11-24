@@ -7,6 +7,7 @@ import session from '../domains/auth/entity/SessionSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
 import settings from '../domains/settings/entity/SettingsSlice.js';
 import site from '../domains/settings/entity/SiteSlice.js';
+import users from '../domains/users/entity/UsersSlice.js';
 
 /**
  * The shared state of the admin: one slice per domain (domains/<name>/entity/). Only what several elements need or
@@ -23,6 +24,7 @@ const store = configureStore({
         settings,
         pages,
         site,
+        users,
     },
 });
 
