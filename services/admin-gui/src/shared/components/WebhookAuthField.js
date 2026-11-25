@@ -77,8 +77,3 @@ class WebhookAuthField extends HTMLElement {
 }
 
 customElements.define('cayu-webhook-auth', WebhookAuthField);
-
-/** What goes to the server: the secret only when typed (empty keeps the saved one). */
-export const authBody = (auth) => auth && auth.kind !== WEBHOOK_AUTH.NONE
-    ? { kind: auth.kind, headerName: auth.headerName || null, username: auth.username || null, secret: auth.secret || null }
-    : { kind: WEBHOOK_AUTH.NONE };

@@ -1,126 +1,96 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { authBody } from '../../../shared/components/WebhookAuthField.js';
-import { loadDelivery, newDeliverySecret, saveDelivery, testDelivery } from '../control/FormControl.js';
+import store from '../../../store/Store.js';
+import '../../../shared/components/WebhookAuthField.js';
+import { applyDelivery, openDelivery, renewDeliverySecret, tryDelivery } from '../control/DeliveryRequests.js';
+import { DELIVERY_KINDS, deliveryChanged } from '../entity/Delivery.js';
+import { deliveryDraftChanged, deliveryKindChosen, deliverySecretCopied } from '../entity/FormDeliverySlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-form-delivery .formId="…">: where the answers of a form go — by mail to the recipient, or as JSON to an
  * endpoint (webhook), signed with a key the receiver checks — and signed in if the endpoint wants it. If the endpoint does not answer, the answers are mailed to
- * the recipient with a note — nothing gets lost. Saved on its own, apart from the form.
+ * the recipient with a note — nothing gets lost. Saved on its own, apart from the form; the draft is in the store (formDelivery).
  */
 class FormDelivery extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, saved: null, kind: 'mail', url: '', auth: null, busy: false, message: null, error: null };
+    extractState(state) {
+        return state.formDelivery;
     }
 
     set formId(id) {
         this._formId = id;
         if (this.isConnected) {
-            this._load();
+            store.dispatch(openDelivery(id));
         }
     }
 
     connectedCallback() {
         super.connectedCallback();
         if (this._formId) {
-            this._load();
+            store.dispatch(openDelivery(this._formId));
         }
     }
 
-    async _load() {
-        try {
-            const saved = await loadDelivery(this._formId);
-            this._set({ loading: false, saved, kind: saved.webhookUrl ? 'webhook' : 'mail', url: saved.webhookUrl ?? '', auth: this._auth(saved) });
-        } catch {
-            this._set({ loading: false, error: get('errors.generic') });
-        }
-    }
-
-    /** The sign-in as saved — the secret field empty (it is never shown). */
-    _auth(saved) {
-        return { ...saved.auth, secret: '' };
-    }
-
-    async _run(action, done) {
-        this._set({ busy: true, message: null, error: null });
-        try {
-            const result = await action();
-            this._set({ busy: false, ...done(result) });
-        } catch (err) {
-            this._set({ busy: false, error: errorText(err) });
+    _choose(kind) {
+        store.dispatch(deliveryKindChosen(kind));
+        // back to mail: applies at once — there is nothing to type
+        if (kind === 'mail' && this.state.saved?.webhookUrl) {
+            store.dispatch(applyDelivery());
         }
     }
 
     _save(event) {
-        event?.preventDefault();
-        const webhookUrl = this.state.kind === 'webhook' ? this.state.url.trim() : null;
-        const auth = authBody(this.state.auth);
-        return this._run(() => saveDelivery(this._formId, { webhookUrl, auth }), (saved) => ({ saved, url: saved.webhookUrl ?? '',
-            auth: this._auth(saved),
-            message: get(saved.webhookUrl ? 'forms.delivery.savedWebhook' : 'forms.delivery.savedMail') }));
+        event.preventDefault();
+        store.dispatch(applyDelivery());
     }
 
-    _choose(kind) {
-        this._set({ kind, message: null, error: null });
-        // back to mail: applies at once — there is nothing to type
-        if (kind === 'mail' && this.state.saved?.webhookUrl) {
-            this._save();
-        }
-    }
-
-    _test() {
-        return this._run(() => testDelivery(this._formId), (result) => ({ message: get('forms.delivery.tested', { status: result.status }) }));
-    }
-
-    _renew() {
-        return this._run(() => newDeliverySecret(this._formId), (saved) => ({ saved, message: get('forms.delivery.renewed') }));
+    _change(key, value) {
+        store.dispatch(deliveryDraftChanged({ key, value }));
     }
 
     async _copy() {
         await navigator.clipboard?.writeText(this.state.saved.secret);
-        this._set({ message: get('forms.delivery.copied') });
+        store.dispatch(deliverySecretCopied());
     }
 
     view() {
-        const { loading, saved, kind, url, auth, busy, message, error } = this.state;
+        const { loading, saved, draft, busy, message, error } = this.state;
         if (loading || !saved) {
-            return errorBanner(error);
+            return errorBanner(infoText(error));
         }
-        const changed = kind === 'webhook' && (url.trim() !== (saved.webhookUrl ?? '')
-            || JSON.stringify(authBody(auth)) !== JSON.stringify(authBody(this._auth(saved))));
+        const { kind, url, auth } = draft;
+        const changed = deliveryChanged(draft, saved);
         return html`
             <fieldset class="cayu-form-delivery">
                 <legend class="pf-label">${get('forms.delivery.title')}</legend>
                 <div class="pf-chip-set">
-                    ${['mail', 'webhook'].map(option => html`
+                    ${DELIVERY_KINDS.map(option => html`
                         <label class="pf-chip cayu-form-delivery__kind ${kind === option ? 'pf-chip--selected' : ''}">
                             <input class="pf-visually-hidden" type="radio" name="cayu-form-delivery" .value="${option}"
                                 .checked="${kind === option}" @change="${() => this._choose(option)}">
                             ${get(`forms.delivery.kinds.${option}`)}
                         </label>`)}
                 </div>
-                <cayu-notice .message="${message}"></cayu-notice>
-                ${errorBanner(error)}
+                <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
+                ${errorBanner(infoText(error))}
                 ${kind === 'webhook' ? html`
                     <form class="cayu-form-delivery__webhook" @submit="${(event) => this._save(event)}">
                         <div class="pf-label">
                             <label for="cayu-fd-url">${get('forms.delivery.url')}</label>
                             <input id="cayu-fd-url" class="pf-input" type="url" required maxlength="1000" autocomplete="off"
                                 aria-describedby="cayu-fd-url-hint" placeholder="https://"
-                                .value="${url}" @input="${(event) => this._set({ url: event.target.value })}">
+                                .value="${url}" @input="${(event) => this._change('url', event.target.value)}">
                             <span class="pf-hint pf-hint--small" id="cayu-fd-url-hint">${get(saved.allowsPrivate ? 'forms.delivery.urlHintPrivate' : 'forms.delivery.urlHint')}</span>
                         </div>
-                        <cayu-webhook-auth .key="${'fd'}" .value="${auth}" @auth-change="${(event) => this._set({ auth: event.detail })}"></cayu-webhook-auth>
+                        <cayu-webhook-auth .key="${'fd'}" .value="${auth}" @auth-change="${(event) => this._change('auth', event.detail)}"></cayu-webhook-auth>
                         <p class="pf-hint pf-hint--small">${get('forms.delivery.fallback')}</p>
                         <div class="cayu-form-delivery__actions">
                             <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy || (!changed && saved.webhookUrl)}">
                                 ${get('forms.delivery.apply')}</button>
                             ${saved.webhookUrl && !changed ? html`
-                                <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${busy}" @click="${() => this._test()}">
+                                <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${busy}" @click="${() => store.dispatch(tryDelivery())}">
                                     ${get(busy ? 'forms.delivery.testing' : 'forms.delivery.test')}</button>` : ''}
                         </div>
                     </form>
@@ -132,7 +102,7 @@ class FormDelivery extends BaseElement {
                             <span class="pf-hint pf-hint--small" id="cayu-fd-secret-hint">${get('forms.delivery.secretHint')}</span>
                             <div class="cayu-form-delivery__actions">
                                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._copy()}">${get('forms.delivery.copy')}</button>
-                                <button type="button" class="pf-btn pf-btn--text pf-btn--small" ?disabled="${busy}" @click="${() => this._renew()}">
+                                <button type="button" class="pf-btn pf-btn--text pf-btn--small" ?disabled="${busy}" @click="${() => store.dispatch(renewDeliverySecret())}">
                                     ${get('forms.delivery.renew')}</button>
                             </div>
                         </div>

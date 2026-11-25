@@ -2,125 +2,72 @@ import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
-import { authBody } from '../../../shared/components/WebhookAuthField.js';
-import { createTarget, deleteTarget, loadTargets, newTargetSecret, saveTarget, testTarget } from '../control/FormControl.js';
+import store from '../../../store/Store.js';
+import '../../../shared/components/WebhookAuthField.js';
+import { addTarget, applyTarget, openTargets, removeTarget, renewTargetSecret, tryTarget } from '../control/DeliveryRequests.js';
+import { DELIVERY_KINDS, targetChanged } from '../entity/Delivery.js';
+import { NEW_TARGET, selectTargets, targetAddCancelled, targetAddStarted, targetDraftChanged, targetSecretCopied } from '../entity/FormTargetsSlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
-import { WEBHOOK_AUTH } from '../../../shared/contracts.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-form-targets .formId="…">: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
  * form, several purposes. Each has a mail address and, if wanted, an endpoint (with its own key); a page chooses the
- * target below its form. Saved on their own, apart from the form.
+ * target below its form. Saved on their own, apart from the form; the targets and their drafts are in the store (formTargets).
  */
 class FormTargets extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, targets: [], drafts: {}, busy: null, message: null, error: null, adding: false };
+    extractState(state) {
+        return { ...state.formTargets, targets: selectTargets(state.formTargets) };
     }
 
     set formId(id) {
         this._formId = id;
         if (this.isConnected) {
-            this._load();
+            store.dispatch(openTargets(id));
         }
     }
 
     connectedCallback() {
         super.connectedCallback();
         if (this._formId) {
-            this._load();
+            store.dispatch(openTargets(this._formId));
         }
-    }
-
-    async _load() {
-        try {
-            const targets = await loadTargets(this._formId);
-            this._set({ loading: false, targets, drafts: Object.fromEntries(targets.map(target => [target.id, this._draft(target)])) });
-        } catch {
-            this._set({ loading: false, error: get('errors.generic') });
-        }
-    }
-
-    _draft(target) {
-        return { name: target?.name ?? '', recipientEmail: target?.recipientEmail ?? '', webhookUrl: target?.webhookUrl ?? '',
-            kind: target?.webhookUrl ? 'webhook' : 'mail', auth: { ...target?.auth, secret: '' } };
-    }
-
-    async _run(key, action, done) {
-        this._set({ busy: key, message: null, error: null });
-        try {
-            const result = await action();
-            this._set({ busy: null, ...done(result) });
-        } catch (err) {
-            this._set({ busy: null, error: errorText(err, 'forms.targets.invalid') });
-        }
-    }
-
-    _body(draft) {
-        return { name: draft.name.trim(), recipientEmail: draft.recipientEmail.trim(),
-            webhookUrl: draft.kind === 'webhook' ? draft.webhookUrl.trim() : null,
-            auth: draft.kind === 'webhook' ? authBody(draft.auth) : { kind: WEBHOOK_AUTH.NONE } };
-    }
-
-    _replace(saved) {
-        const targets = this.state.targets.map(target => target.id === saved.id ? saved : target);
-        return { targets, drafts: { ...this.state.drafts, [saved.id]: this._draft(saved) } };
     }
 
     _save(event, target) {
         event.preventDefault();
-        const draft = this.state.drafts[target.id];
-        return this._run(target.id, () => saveTarget(this._formId, target.id, this._body(draft)),
-            (saved) => ({ ...this._replace(saved), message: get('forms.targets.saved', { name: saved.name }) }));
+        store.dispatch(applyTarget({ id: target.id }));
     }
 
     _create(event) {
         event.preventDefault();
-        const draft = this.state.drafts.new;
-        return this._run('new', () => createTarget(this._formId, this._body(draft)), (saved) => ({
-            adding: false, targets: [...this.state.targets, saved],
-            drafts: { ...this.state.drafts, [saved.id]: this._draft(saved), new: undefined },
-            message: get('forms.targets.created', { name: saved.name }) }));
+        store.dispatch(addTarget());
     }
 
     async _delete(target) {
         const confirmed = await confirmDialog({ title: get('forms.targets.deleteTitle', { name: target.name }),
             text: get('forms.targets.deleteText'), confirmLabel: get('forms.targets.delete'), danger: true });
-        if (!confirmed) {
-            return;
+        if (confirmed) {
+            store.dispatch(removeTarget({ id: target.id, name: target.name }));
         }
-        await this._run(target.id, () => deleteTarget(this._formId, target.id), () => ({
-            targets: this.state.targets.filter(other => other.id !== target.id),
-            message: get('forms.targets.deleted', { name: target.name }) }));
-    }
-
-    _test(target) {
-        return this._run(target.id, () => testTarget(this._formId, target.id),
-            (result) => ({ message: get('forms.delivery.tested', { status: result.status }) }));
-    }
-
-    _renew(target) {
-        return this._run(target.id, () => newTargetSecret(this._formId, target.id),
-            (saved) => ({ ...this._replace(saved), message: get('forms.delivery.renewed') }));
     }
 
     async _copy(target) {
         await navigator.clipboard?.writeText(target.secret);
-        this._set({ message: get('forms.delivery.copied') });
+        store.dispatch(targetSecretCopied());
     }
 
     _add() {
-        this._set({ adding: true, drafts: { ...this.state.drafts, new: this._draft(null) } });
+        store.dispatch(targetAddStarted());
+        // the store draws on the next microtask: the field must be there now to get the focus
+        this.triggerViewUpdate();
         this.querySelector('#cayu-ft-new-name')?.focus();
     }
 
     /** The fields of a target — the same for a new one and a saved one. */
     _fields(key, draft) {
-        const change = (field) => (event) => {
-            draft[field] = event.target.value;
-            this.triggerViewUpdate();
-        };
+        const changeTo = (field, value) => store.dispatch(targetDraftChanged({ key, field, value }));
+        const change = (field) => (event) => changeTo(field, event.target.value);
         return html`
             <div class="pf-label">
                 <label for="cayu-ft-${key}-name">${get('forms.targets.name')}</label>
@@ -133,10 +80,10 @@ class FormTargets extends BaseElement {
                     @input="${change('recipientEmail')}">
             </div>
             <div class="pf-chip-set" role="radiogroup" aria-label="${get('forms.delivery.title')}">
-                ${['mail', 'webhook'].map(option => html`
+                ${DELIVERY_KINDS.map(option => html`
                     <label class="pf-chip cayu-form-delivery__kind ${draft.kind === option ? 'pf-chip--selected' : ''}">
                         <input class="pf-visually-hidden" type="radio" name="cayu-ft-${key}-kind" .value="${option}"
-                            .checked="${draft.kind === option}" @change="${() => { draft.kind = option; this.triggerViewUpdate(); }}">
+                            .checked="${draft.kind === option}" @change="${() => changeTo('kind', option)}">
                         ${get(`forms.delivery.kinds.${option}`)}
                     </label>`)}
             </div>
@@ -147,13 +94,13 @@ class FormTargets extends BaseElement {
                         .value="${draft.webhookUrl}" @input="${change('webhookUrl')}">
                 </div>
                 <cayu-webhook-auth .key="${`ft-${key}`}" .value="${draft.auth}"
-                    @auth-change="${(event) => { draft.auth = event.detail; this.triggerViewUpdate(); }}"></cayu-webhook-auth>` : ''}`;
+                    @auth-change="${(event) => changeTo('auth', event.detail)}"></cayu-webhook-auth>` : ''}`;
     }
 
     _target(target) {
         const draft = this.state.drafts[target.id];
         const busy = this.state.busy === target.id;
-        const changed = JSON.stringify(this._body(draft)) !== JSON.stringify(this._body(this._draft(target)));
+        const changed = targetChanged(draft, target);
         return html`
             <li class="cayu-form-targets__item">
                 <form class="cayu-form-delivery__webhook" aria-label="${target.name}" @submit="${(event) => this._save(event, target)}">
@@ -161,7 +108,7 @@ class FormTargets extends BaseElement {
                     <div class="cayu-form-delivery__actions">
                         <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy || !changed}">${get('forms.delivery.apply')}</button>
                         ${target.webhookUrl && !changed ? html`<button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${busy}"
-                            @click="${() => this._test(target)}">${get('forms.delivery.test')}</button>` : ''}
+                            @click="${() => store.dispatch(tryTarget({ id: target.id }))}">${get('forms.delivery.test')}</button>` : ''}
                         <button type="button" class="pf-btn pf-btn--text pf-btn--danger pf-btn--small" ?disabled="${busy}"
                             @click="${() => this._delete(target)}">${get('forms.targets.delete')}</button>
                     </div>
@@ -173,14 +120,15 @@ class FormTargets extends BaseElement {
                         <div class="cayu-form-delivery__actions">
                             <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._copy(target)}">${get('forms.delivery.copy')}</button>
                             <button type="button" class="pf-btn pf-btn--text pf-btn--small" ?disabled="${busy}"
-                                @click="${() => this._renew(target)}">${get('forms.delivery.renew')}</button>
+                                @click="${() => store.dispatch(renewTargetSecret({ id: target.id }))}">${get('forms.delivery.renew')}</button>
                         </div>
                     </div>` : ''}
             </li>`;
     }
 
     view() {
-        const { loading, targets, drafts, busy, message, error, adding } = this.state;
+        const { loading, targets, drafts, busy, message, error } = this.state;
+        const adding = Boolean(drafts[NEW_TARGET]);
         if (loading) {
             return nothing;
         }
@@ -188,17 +136,17 @@ class FormTargets extends BaseElement {
             <section class="cayu-form-targets" aria-labelledby="cayu-ft-title">
                 <h3 class="pf-label" id="cayu-ft-title">${get('forms.targets.title')}</h3>
                 <p class="pf-hint pf-hint--small" id="cayu-ft-name-hint">${get('forms.targets.hint')}</p>
-                <cayu-notice .message="${message}"></cayu-notice>
-                ${errorBanner(error)}
+                <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
+                ${errorBanner(infoText(error))}
                 ${targets.length ? html`<ul class="cayu-form-targets__list" role="list">${targets.map(target => this._target(target))}</ul>` : ''}
                 ${adding ? html`
                     <form class="cayu-form-delivery__webhook cayu-form-targets__item" aria-label="${get('forms.targets.new')}"
                         @submit="${(event) => this._create(event)}">
-                        ${this._fields('new', drafts.new)}
+                        ${this._fields(NEW_TARGET, drafts[NEW_TARGET])}
                         <div class="cayu-form-delivery__actions">
-                            <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy === 'new'}">${get('forms.targets.create')}</button>
+                            <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy === NEW_TARGET}">${get('forms.targets.create')}</button>
                             <button type="button" class="pf-btn pf-btn--text pf-btn--small"
-                                @click="${() => this._set({ adding: false })}">${get('common.cancel')}</button>
+                                @click="${() => store.dispatch(targetAddCancelled())}">${get('common.cancel')}</button>
                         </div>
                     </form>` : html`
                     <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" @click="${() => this._add()}">+ ${get('forms.targets.add')}</button>`}
