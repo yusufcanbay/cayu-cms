@@ -4,8 +4,26 @@ import { focusInAdmin } from '../utils/focus.js';
 // dialogs open right now, the newest last — Escape only closes the one on top
 const openDialogs = [];
 
-/** Whether a dialog of openDialog is open — a dialog of its own (an element) then leaves Escape to it. */
-export const isDialogOpen = () => openDialogs.length > 0;
+/**
+ * A dialog that is an element of its own (not made by openDialog) takes part in the same order: Escape only reaches
+ * the one on top (a question opened above it takes Escape itself), and the focus goes back to where it was when it
+ * closes. Call when it opens; the function returned when it closes.
+ */
+export function holdEscape(dialog, onEscape) {
+    const opener = document.activeElement;
+    const onKey = (event) => {
+        if (event.key === 'Escape' && openDialogs.at(-1) === dialog) {
+            onEscape();
+        }
+    };
+    openDialogs.push(dialog);
+    document.addEventListener('keydown', onKey);
+    return () => {
+        document.removeEventListener('keydown', onKey);
+        openDialogs.splice(openDialogs.indexOf(dialog), 1);
+        opener?.focus?.();
+    };
+}
 
 /**
  * Opens a modal dialog in its own place below <body>; resolves with what it was closed with.

@@ -11,7 +11,7 @@ import { newPageChosen, newPageOpened, newPageSlugRefused, newPageSlugTyped, new
 import { infoText } from '../../../shared/utils/errorText.js';
 import { canHaveSubEntries, levelOf } from '../../menu/entity/MenuModel.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { isDialogOpen } from '../../../shared/components/Dialog.js';
+import { holdEscape } from '../../../shared/components/Dialog.js';
 import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
@@ -32,14 +32,12 @@ class NewPageDialog extends BaseElement {
     }
 
     connectedCallback() {
-        this._opener = document.activeElement;
-        this._onKey = (event) => {
-            // a question on top of it (delete a template?) takes Escape itself
-            if (event.key === 'Escape' && !this.state.saving && !isDialogOpen()) {
+        // a question on top of it (delete a template?) takes Escape itself; while saving it stays
+        this._release = holdEscape(this, () => {
+            if (!this.state.saving) {
                 this._cancel();
             }
-        };
-        document.addEventListener('keydown', this._onKey);
+        });
         store.dispatch(newPageOpened({ type: this.presetType ?? PAGE_TYPE.PAGE, menu: this._presetMenu() }));
         super.connectedCallback();
         this.querySelector('#cayu-new-title')?.focus();
@@ -72,8 +70,7 @@ class NewPageDialog extends BaseElement {
     }
 
     disconnectedCallback() {
-        document.removeEventListener('keydown', this._onKey);
-        this._opener?.focus?.();
+        this._release();
         super.disconnectedCallback();
     }
 
@@ -93,6 +90,29 @@ class NewPageDialog extends BaseElement {
         }
     }
 
+    /** Empty page, the templates that come with CaYu, the own ones (a group only when there are some). */
+    _templateOptions(templates) {
+        const own = templates.filter(candidate => !candidate.builtIn);
+        const builtIn = templates.filter(candidate => candidate.builtIn).map(choice => ({ value: choice.id, label: templateName(choice, get) }));
+        const options = [{ value: '', label: get('pages.templates.empty') }, { group: get('pages.templates.builtIn'), options: builtIn }];
+        if (own.length) {
+            options.push({ group: get('pages.templates.own'), options: own.map(choice => ({ value: choice.id, label: choice.name })) });
+        }
+        return options;
+    }
+
+    /** Own entry of the main menu, below one of its entries (indented by level), or none. */
+    _menuOptions(mainMenu) {
+        const parents = mainMenu.map((entry, index) => ({ entry, index })).filter(({ index }) => canHaveSubEntries(mainMenu, index))
+            .map(({ entry, index }) => ({ value: String(index), label: `${'\u00a0\u00a0\u00a0'.repeat(levelOf(entry))}${this._entryLabel(entry)}` }));
+        const options = [{ value: 'main', label: get('pages.new.menuMain') }];
+        if (parents.length) {
+            options.push({ group: get('pages.new.menuSubOf'), options: parents });
+        }
+        options.push({ value: 'none', label: get('pages.new.menuNone') });
+        return options;
+    }
+
     _choose(key, value) {
         store.dispatch(newPageChosen({ key, value }));
     }
@@ -101,7 +121,6 @@ class NewPageDialog extends BaseElement {
         const { type, title, slug, menu, mainMenu, saving, error, slugError, templates, template } = this.state;
         const prefix = type === PAGE_TYPE.POST ? '/blog/' : '/';
         const chosen = templates.find(candidate => candidate.id === template);
-        const own = templates.filter(candidate => !candidate.builtIn);
         const description = !chosen ? get('pages.templates.emptyHint')
             : chosen.builtIn ? get(`pages.templates.${chosen.id}.description`)
             : chosen.blockTypes.map(blockType => get(`components.${blockType}`)).join(', ');
@@ -112,62 +131,24 @@ class NewPageDialog extends BaseElement {
                     <h2 class="pf-dialog__title" id="cayu-new-heading">${get('pages.new.title')}</h2>
                     ${errorBanner(infoText(error))}
                     <div class="pf-dialog__body">
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="cayu-new-type">${get('pages.new.type')}</label>
-                            <select class="pf-input pf-input--select" id="cayu-new-type"
-                                @change="${(event) => this._choose('type', event.target.value)}">
-                                <option value="${PAGE_TYPE.PAGE}" ?selected="${type === PAGE_TYPE.PAGE}">${get(`pages.type.${PAGE_TYPE.PAGE}`)}</option>
-                                <option value="${PAGE_TYPE.POST}" ?selected="${type === PAGE_TYPE.POST}">${get(`pages.type.${PAGE_TYPE.POST}`)}</option>
-                            </select>
-                        </div>
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="cayu-new-title">${get('pages.new.pageTitle')}</label>
-                            <input class="pf-input" id="cayu-new-title" required maxlength="255" autocomplete="off"
-                                .value="${title}" @input="${(event) => store.dispatch(newPageTitleTyped(event.target.value))}">
-                        </div>
-                        <div class="pf-field ${slugError ? 'pf-field--error' : ''}">
-                            <label class="pf-field__label" for="cayu-new-slug">${get('pages.new.address')}</label>
-                            <span class="pf-hint" id="cayu-new-slug-hint">${get('pages.new.addressHint', { prefix })}</span>
-                            <input class="pf-input" id="cayu-new-slug" required maxlength="200" autocomplete="off"
-                                aria-describedby="cayu-new-slug-hint ${slugError ? 'cayu-new-slug-error' : ''}"
-                                aria-invalid="${slugError ? 'true' : 'false'}"
-                                .value="${slug}" @input="${(event) => store.dispatch(newPageSlugTyped(event.target.value))}">
-                            ${slugError ? html`<span class="pf-field__error" id="cayu-new-slug-error">${get(slugError)}</span>` : ''}
-                        </div>
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="cayu-new-template">${get('pages.templates.label')}</label>
-                            <select class="pf-input pf-input--select" id="cayu-new-template" aria-describedby="cayu-new-template-hint"
-                                @change="${(event) => this._choose('template', event.target.value)}">
-                                <option value="" ?selected="${!template}">${get('pages.templates.empty')}</option>
-                                <optgroup label="${get('pages.templates.builtIn')}">
-                                    ${templates.filter(candidate => candidate.builtIn).map(choice => html`
-                                        <option value="${choice.id}" ?selected="${choice.id === template}">${templateName(choice, get)}</option>`)}
-                                </optgroup>
-                                ${own.length ? html`
-                                    <optgroup label="${get('pages.templates.own')}">
-                                        ${own.map(choice => html`<option value="${choice.id}" ?selected="${choice.id === template}">${choice.name}</option>`)}
-                                    </optgroup>` : ''}
-                            </select>
-                            <span class="pf-hint" id="cayu-new-template-hint">${description}</span>
-                            ${chosen && !chosen.builtIn ? html`
-                                <button type="button" class="pf-btn pf-btn--text pf-btn--small"
-                                    @click="${() => this._deleteTemplate(chosen)}">${get('pages.templates.delete')}</button>` : ''}
-                        </div>
+                        <cayu-select control-id="cayu-new-type" .label="${get('pages.new.type')}" .value="${type}"
+                            .options="${[PAGE_TYPE.PAGE, PAGE_TYPE.POST].map(value => ({ value, label: get(`pages.type.${value}`) }))}"
+                            @field-change="${(event) => this._choose('type', event.detail.value)}"></cayu-select>
+                        <cayu-input control-id="cayu-new-title" required maxlength="255" autocomplete="off" .label="${get('pages.new.pageTitle')}"
+                            .value="${title}" @field-change="${(event) => store.dispatch(newPageTitleTyped(event.detail.value))}"></cayu-input>
+                        <cayu-input control-id="cayu-new-slug" required maxlength="200" autocomplete="off" .label="${get('pages.new.address')}"
+                            .hint="${get('pages.new.addressHint', { prefix })}" .error="${slugError ? get(slugError) : null}"
+                            .value="${slug}" @field-change="${(event) => store.dispatch(newPageSlugTyped(event.detail.value))}"></cayu-input>
+                        <cayu-select control-id="cayu-new-template" .label="${get('pages.templates.label')}" .hint="${description}" .value="${template}"
+                            .options="${this._templateOptions(templates)}"
+                            @field-change="${(event) => this._choose('template', event.detail.value)}"></cayu-select>
+                        ${chosen && !chosen.builtIn ? html`
+                            <button type="button" class="pf-btn pf-btn--text pf-btn--small"
+                                @click="${() => this._deleteTemplate(chosen)}">${get('pages.templates.delete')}</button>` : ''}
                         ${type === PAGE_TYPE.PAGE && isAdmin() ? html`
-                            <div class="pf-field">
-                                <label class="pf-field__label" for="cayu-new-menu">${get('pages.new.inMenu')}</label>
-                                <select class="pf-input pf-input--select" id="cayu-new-menu"
-                                    @change="${(event) => this._choose('menu', event.target.value)}">
-                                    <option value="main" ?selected="${menu === 'main'}">${get('pages.new.menuMain')}</option>
-                                    ${mainMenu.some((entry, index) => canHaveSubEntries(mainMenu, index)) ? html`
-                                        <optgroup label="${get('pages.new.menuSubOf')}">
-                                            ${mainMenu.map((entry, index) => canHaveSubEntries(mainMenu, index) ? html`
-                                                <option value="${index}" ?selected="${menu === String(index)}">${'\u00a0\u00a0\u00a0'.repeat(levelOf(entry))}${this._entryLabel(entry)}</option>` : '')}
-                                        </optgroup>` : ''}
-                                    <option value="none" ?selected="${menu === 'none'}">${get('pages.new.menuNone')}</option>
-                                </select>
-                            </div>
-                        ` : ''}
+                            <cayu-select control-id="cayu-new-menu" .label="${get('pages.new.inMenu')}" .value="${menu}"
+                                .options="${this._menuOptions(mainMenu)}"
+                                @field-change="${(event) => this._choose('menu', event.detail.value)}"></cayu-select>` : ''}
                     </div>
                     <div class="pf-dialog__actions">
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${saving}" @click="${() => this._cancel()}">${get('common.cancel')}</button>

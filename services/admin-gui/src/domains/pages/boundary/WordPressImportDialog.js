@@ -6,7 +6,7 @@ import { runWordPressImport, takeOldColor } from '../control/SiteTemplateRequest
 import { importFileChosen, wordPressImportOpened } from '../entity/WordPressImportSlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
-import { isDialogOpen } from '../../../shared/components/Dialog.js';
+import { holdEscape } from '../../../shared/components/Dialog.js';
 
 /**
  * "Aus WordPress importieren": the export file (WordPress → Tools → Export) is uploaded, the server takes pages,
@@ -21,21 +21,18 @@ class WordPressImportDialog extends BaseElement {
 
     connectedCallback() {
         store.dispatch(wordPressImportOpened());
-        this._opener = document.activeElement;
-        this._onKey = (event) => {
-            // a dialog opened on top of it takes Escape itself
-            if (event.key === 'Escape' && !this.state.running && !isDialogOpen()) {
+        // a dialog opened on top of it takes Escape itself; while the import runs it stays
+        this._release = holdEscape(this, () => {
+            if (!this.state.running) {
                 this._close();
             }
-        };
-        document.addEventListener('keydown', this._onKey);
+        });
         super.connectedCallback();
         this.querySelector('#cayu-import-file')?.focus();
     }
 
     disconnectedCallback() {
-        document.removeEventListener('keydown', this._onKey);
-        this._opener?.focus?.();
+        this._release();
         super.disconnectedCallback();
     }
 
@@ -126,13 +123,9 @@ class WordPressImportDialog extends BaseElement {
                     <div class="pf-dialog__body">
                         ${report ? this._report(report) : html`
                             <p>${get('import.intro')}</p>
-                            <div class="pf-field">
-                                <label class="pf-field__label" for="cayu-import-file">${get('import.file')}</label>
-                                <span class="pf-hint" id="cayu-import-file-hint">${get('import.fileHint')}</span>
-                                <input class="pf-input" id="cayu-import-file" type="file" accept=".xml,text/xml,application/xml" required
-                                    aria-describedby="cayu-import-file-hint" ?disabled="${running}"
-                                    @change="${(event) => this._chooseFile(event.target.files[0] ?? null)}">
-                            </div>
+                            <cayu-file-field control-id="cayu-import-file" accept=".xml,text/xml,application/xml" required .disabled="${running}"
+                                .label="${get('import.file')}" .hint="${get('import.fileHint')}"
+                                @field-change="${(event) => this._chooseFile(event.detail.value)}"></cayu-file-field>
                             ${running ? html`
                                 <div class="cayu-import__running" role="status">
                                     <div class="pf-spinner" aria-hidden="true"></div>
