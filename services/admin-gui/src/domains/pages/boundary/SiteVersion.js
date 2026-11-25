@@ -4,35 +4,46 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
 import { isAdmin } from '../../../shared/session.js';
-import { loadSiteVersion, putSiteVersionBack, putSiteVersionOnline, startSiteVersion } from '../control/PageControl.js';
+import store from '../../../store/Store.js';
+import { changeSiteVersion, openSiteVersion } from '../control/SiteVersionRequests.js';
 
 /** After a change of version the whole admin shows another website: start again from its home. */
 const reloadAdmin = () => location.assign('/admin/');
+
+/** The version of the website changed (after the passkey once more, it replaces a whole website): then the admin starts again. */
+async function change(request) {
+    if (!await ensureConfirmed()) {
+        return;
+    }
+    const changed = await store.dispatch(changeSiteVersion(request));
+    if (!changed.error) {
+        reloadAdmin();
+    }
+}
 
 /**
  * <cayu-site-version-banner>: while a new version of the website is worked on, says so on every page of the admin — outside, the people still see
  * the website online — and offers both ways out: put the new version online, or put it aside (kept as an own template) and go back.
  */
 class SiteVersionBanner extends BaseElement {
-    constructor() {
-        super();
-        this.state = { version: null, busy: false, error: null };
+    extractState(state) {
+        return state.siteVersion;
     }
 
     connectedCallback() {
         super.connectedCallback();
-        loadSiteVersion().then(version => this._set({ version })).catch(() => this._set({ version: null }));
+        store.dispatch(openSiteVersion());
     }
 
     async _online() {
         if (!await confirmDialog({ title: get('siteVersion.onlineTitle'), text: get('siteVersion.onlineText'), confirmLabel: get('siteVersion.online') })) {
             return;
         }
-        await this._run(() => putSiteVersionOnline());
+        await change({ change: 'online' });
     }
 
     async _back() {
@@ -41,21 +52,7 @@ class SiteVersionBanner extends BaseElement {
             danger: true })) {
             return;
         }
-        await this._run(() => putSiteVersionBack(name));
-    }
-
-    /** Both replace a whole website: the passkey once more, then the admin starts again. */
-    async _run(action) {
-        if (!await ensureConfirmed()) {
-            return;
-        }
-        this._set({ busy: true, error: null });
-        try {
-            await action();
-            reloadAdmin();
-        } catch (err) {
-            this._set({ busy: false, error: errorText(err) });
-        }
+        await change({ change: 'back', name });
     }
 
     view() {
@@ -72,7 +69,7 @@ class SiteVersionBanner extends BaseElement {
                     <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._back()}">${get('siteVersion.back')}</button>
                 </span>` : ''}
             </div>
-            ${errorBanner(error)}`;
+            ${errorBanner(infoText(error))}`;
     }
 }
 
@@ -81,26 +78,23 @@ class SiteVersionBanner extends BaseElement {
  * while the website online stays as it is outside, with its forms.
  */
 class SiteVersionStart extends BaseElement {
-    constructor() {
-        super();
-        this.state = { version: null, busy: false, error: null };
+    extractState(state) {
+        return state.siteVersion;
     }
 
     connectedCallback() {
         super.connectedCallback();
-        loadSiteVersion().then(version => this._set({ version })).catch(() => this._set({ version: null }));
+        store.dispatch(openSiteVersion());
     }
 
     async _start() {
         if (!await confirmDialog({ title: get('siteVersion.startTitle'), text: get('siteVersion.startText'), confirmLabel: get('siteVersion.start') })) {
             return;
         }
-        this._set({ busy: true, error: null });
-        try {
-            await startSiteVersion();
+        // a new version is started without the passkey once more: the website online stays as it is
+        const started = await store.dispatch(changeSiteVersion({ change: 'start' }));
+        if (!started.error) {
             reloadAdmin();
-        } catch (err) {
-            this._set({ busy: false, error: errorText(err) });
         }
     }
 
@@ -113,7 +107,7 @@ class SiteVersionStart extends BaseElement {
             <section class="pf-card pf-section" aria-labelledby="cayu-site-version-start">
                 <h2 class="pf-section__title" id="cayu-site-version-start">${get('siteVersion.startTitle')}</h2>
                 <p class="pf-hint">${get('siteVersion.startHint')}</p>
-                ${errorBanner(error)}
+                ${errorBanner(infoText(error))}
                 <div class="pf-section__actions">
                     <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._start()}">
                         ${icon('copy')} ${get('siteVersion.start')}</button>
