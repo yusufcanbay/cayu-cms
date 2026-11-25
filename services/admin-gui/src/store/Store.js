@@ -12,6 +12,10 @@ import menu from '../domains/menu/entity/MenuSlice.js';
 import session from '../domains/auth/entity/SessionSlice.js';
 import pageList from '../domains/pages/entity/PageListSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
+import siteLaunch from '../domains/pages/entity/SiteLaunchSlice.js';
+import siteTemplates from '../domains/pages/entity/SiteTemplatesSlice.js';
+import templatePreview from '../domains/pages/entity/TemplatePreviewSlice.js';
+import wordPressImport from '../domains/pages/entity/WordPressImportSlice.js';
 import settings from '../domains/settings/entity/SettingsSlice.js';
 import statement from '../domains/accessibility/entity/StatementSlice.js';
 import site from '../domains/settings/entity/SiteSlice.js';
@@ -39,8 +43,12 @@ const store = configureStore({
         pageList,
         pages,
         site,
+        siteLaunch,
+        siteTemplates,
         statement,
+        templatePreview,
         users,
+        wordPressImport,
     },
 });
 

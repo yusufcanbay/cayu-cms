@@ -1,5 +1,6 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { openPageList, runPageAction } from '../control/PagesRequests.js';
+import { applyChosenTemplate, launchWebsite } from '../control/SiteTemplateRequests.js';
 
 /**
  * The page list: loading, only the pages not online (from the address), message { key, values }, error: errorInfo.
@@ -41,6 +42,12 @@ const pageListSlice = createSlice({
             })
             .addCase(runPageAction.rejected, (state, { payload }) => {
                 state.error = payload;
+            })
+            .addCase(applyChosenTemplate.fulfilled, (state) => {
+                state.message = { key: 'siteTemplates.done', values: {} };
+            })
+            .addCase(launchWebsite.fulfilled, (state, { payload }) => {
+                state.message = { key: 'siteLaunch.launched', values: { count: payload.published } };
             });
     },
 });

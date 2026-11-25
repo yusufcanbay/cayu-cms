@@ -3,19 +3,23 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { icon } from '../../../shared/icons.js';
-import { loadSiteTemplates, loadTemplatePage, loadTemplatePages, siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+import store from '../../../store/Store.js';
+import { siteTemplateName, siteTemplateText } from '../control/PageControl.js';
+import { openTemplatePreview, showTemplatePage } from '../control/SiteTemplateRequests.js';
+import { previewPath } from '../entity/SiteTemplates.js';
+import { PREVIEW_WIDTHS, widthChosen } from '../entity/TemplatePreviewSlice.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import { keepInPreview } from '../../../shared/utils/previewFrame.js';
 
 /**
  * A website template as a whole website, before it is chosen — to click through its pages (also to show it to a
  * customer), on a computer or as on a phone. Nothing is saved; on an empty website it can be taken from here.
- * Admins only.
+ * Admins only. The template, its pages and the page shown are in the store (templatePreview).
  */
 class SiteTemplatePreviewPage extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, template: null, pages: [], path: '/', width: 'wide', available: false, error: null };
+    extractState(state) {
+        return state.templatePreview;
     }
 
     onBeforeEnter(location) {
@@ -24,30 +28,11 @@ class SiteTemplatePreviewPage extends BaseElement {
 
     connectedCallback() {
         super.connectedCallback();
-        this._load();
+        store.dispatch(openTemplatePreview(this.templateKey));
     }
 
-    async _load() {
-        try {
-            const [{ available, templates }, pages] = await Promise.all([loadSiteTemplates(), loadTemplatePages(this.templateKey)]);
-            const template = templates.find(found => found.key === this.templateKey);
-            if (!template) {
-                this._set({ loading: false, error: get('siteTemplates.preview.notFound') });
-                return;
-            }
-            this._set({ loading: false, template, pages, available });
-            await this._show(pages[0]?.path ?? '/');
-        } catch {
-            this._set({ loading: false, error: get('siteTemplates.preview.notFound') });
-        }
-    }
-
-    async _show(path) {
-        this._set({ path });
-        const frame = this.querySelector('.cayu-template-preview__frame');
-        if (frame) {
-            frame.srcdoc = await loadTemplatePage(this.templateKey, path);
-        }
+    _show(path) {
+        store.dispatch(showTemplatePage({ key: this.templateKey, path }));
     }
 
     /**
@@ -59,8 +44,8 @@ class SiteTemplatePreviewPage extends BaseElement {
     }
 
     _openInPreview(href) {
-        const path = href.split(/[?#]/)[0];
-        if (this.state.pages.some(page => page.path === path)) {
+        const path = previewPath(href, this.state.pages);
+        if (path) {
             this._show(path);
         }
     }
@@ -71,6 +56,11 @@ class SiteTemplatePreviewPage extends BaseElement {
             frame.dataset.wired = 'true';
             this._wire(frame);
         }
+        // the page asked for last, once it is there (also again after the frame was drawn anew)
+        if (frame && this.state.shown && frame.dataset.shown !== this.state.shown) {
+            frame.dataset.shown = this.state.shown;
+            frame.srcdoc = this.state.html;
+        }
     }
 
     view() {
@@ -79,7 +69,7 @@ class SiteTemplatePreviewPage extends BaseElement {
         return html`
             <div class="pf-page cayu-template-preview">
                 <a class="cayu-template-preview__back" href="/admin/site-templates">${icon('arrow-left', 18)} ${get('siteTemplates.preview.back')}</a>
-                ${errorBanner(error)}
+                ${errorBanner(infoText(error))}
                 ${loading ? spinner() : ''}
                 ${template ? html`
                     ${pageHeader(name, siteTemplateText(template, get), available ? html`
@@ -93,10 +83,10 @@ class SiteTemplatePreviewPage extends BaseElement {
                             </select>
                         </div>
                         <div class="pf-chip-set" role="radiogroup" aria-label="${get('siteTemplates.preview.width')}">
-                            ${['wide', 'phone'].map(option => html`
+                            ${PREVIEW_WIDTHS.map(option => html`
                                 <label class="pf-chip ${width === option ? 'pf-chip--selected' : ''}">
                                     <input class="pf-visually-hidden" type="radio" name="cayu-tp-width" .value="${option}"
-                                        .checked="${width === option}" @change="${() => this._set({ width: option })}">
+                                        .checked="${width === option}" @change="${() => store.dispatch(widthChosen(option))}">
                                     ${icon(option === 'phone' ? 'device-mobile' : 'device-tv', 18)} ${get(`siteTemplates.preview.widths.${option}`)}
                                 </label>`)}
                         </div>

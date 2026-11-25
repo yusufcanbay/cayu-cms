@@ -66,18 +66,6 @@ class PagesPage extends BaseElement {
         }
     }
 
-    /** A website from a template: not online yet — the launch box says what is missing. */
-    _applied() {
-        this._say('siteTemplates.done', {});
-        this.querySelector('cayu-site-launch')?.refresh();
-        store.dispatch(openPageList());
-    }
-
-    _launched(result) {
-        this._say('siteLaunch.launched', { count: result.published });
-        store.dispatch(openPageList());
-    }
-
     /** The new page is in the list (createPage loaded it again); the dialog closes. */
     _created(page) {
         this._dialogOpen = false;
@@ -197,9 +185,9 @@ class PagesPage extends BaseElement {
                 ${errorBanner(infoText(error))}
 
                 ${isAdmin() ? html`
-                    <cayu-site-launch @launched="${(event) => this._launched(event.detail)}"></cayu-site-launch>` : ''}
+                    <cayu-site-launch></cayu-site-launch>` : ''}
                 ${!loading && pages.length === 0 && isAdmin() ? html`
-                    <cayu-site-templates @applied="${(event) => this._applied(event.detail)}"></cayu-site-templates>` : ''}
+                    <cayu-site-templates></cayu-site-templates>` : ''}
 
                 ${notOnline.length > 0 || notOnlineOnly ? html`
                     <div class="pf-chip-set cayu-pages__filter" role="group" aria-label="${get('pages.filter.label')}">

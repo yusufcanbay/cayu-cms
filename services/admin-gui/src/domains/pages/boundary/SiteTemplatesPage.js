@@ -7,64 +7,45 @@ import { Router } from '../../../libs/vaadin-router.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import './WordPressImportDialog.js';
 import './SiteVersion.js';
-import { deleteSiteTemplate, loadSiteTemplates, openSiteTemplate, saveSiteTemplate, siteTemplateDownloadUrl, uploadSiteTemplate, siteTemplateName, updateSiteTemplate } from '../control/PageControl.js';
+import store from '../../../store/Store.js';
+import { siteTemplateDownloadUrl, siteTemplateName } from '../control/PageControl.js';
+import { openSiteTemplates, removeTemplate, saveWebsiteAsTemplate, uploadTemplate, workOnTemplate } from '../control/SiteTemplateRequests.js';
+import { currentTemplate, openTextKey } from '../entity/SiteTemplates.js';
+import { draftChanged, importOpened } from '../entity/SiteTemplatesSlice.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
-import { errorText } from '../../../shared/utils/errorText.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import { siteTemplateTile } from './SiteTemplateTile.js';
 
 /**
  * The collection of website templates: those that come with CaYu and the own ones — each to look at as a whole website
  * before it is chosen. The website as it is now can be kept as a template of its own (e.g. to show it to the next
  * customer); a website that belongs to one of them (saved as it or made from it) can bring it up to date instead.
- * Admins only.
+ * Admins only. The templates and the form are in the store (siteTemplates); only the ZIP chosen (a file is no data for
+ * the store) and whether the WordPress import is open stay here.
  */
 class SiteTemplatesPage extends BaseElement {
-    constructor() {
-        super();
-        this.state = { loading: true, templates: [], empty: true, current: null, form: { name: '', description: '' }, saving: false,
-            upload: null, uploading: false, importing: false,
-            message: null, error: null };
+    extractState(state) {
+        const templates = state.siteTemplates;
+        return { ...templates, empty: templates.available, current: currentTemplate(templates.templates, templates.current) };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        this._load();
-    }
-
-    async _load() {
-        try {
-            const { available, templates, current } = await loadSiteTemplates();
-            const own = templates.find(template => template.key === current) ?? null;
-            // the template the website belongs to: its name and description to start from
-            const form = own && !this.state.form.name ? { name: own.name, description: own.description ?? '' } : this.state.form;
-            this._set({ loading: false, templates, empty: available, current: own, form });
-        } catch {
-            this._set({ loading: false, error: get('errors.load') });
-        }
+        store.dispatch(openSiteTemplates());
     }
 
     /** {@code asNew}: one more template; otherwise the one the website belongs to is brought up to date. */
     async _save(event, asNew) {
         event.preventDefault();
-        const { form, current } = this.state;
-        const update = current && !asNew;
-        if (update && !await confirmDialog({
+        const { current } = this.state;
+        if (current && !asNew && !await confirmDialog({
             title: get('siteTemplates.collection.updateTitle'),
             text: get('siteTemplates.collection.updateText', { name: current.name }),
             confirmLabel: get('siteTemplates.collection.update', { name: current.name }),
         })) {
             return;
         }
-        const template = { name: form.name.trim(), description: form.description.trim() };
-        this._set({ saving: true, message: null, error: null });
-        try {
-            const saved = update ? await updateSiteTemplate(current.key, template) : await saveSiteTemplate(template);
-            const done = update ? 'siteTemplates.collection.updated' : 'siteTemplates.collection.saved';
-            this._set({ saving: false, message: get(done, { name: saved.name }) });
-            await this._load();
-        } catch (err) {
-            this._set({ saving: false, error: errorText(err) });
-        }
+        store.dispatch(saveWebsiteAsTemplate({ asNew }));
     }
 
     /**
@@ -75,42 +56,47 @@ class SiteTemplatesPage extends BaseElement {
         const { current, empty } = this.state;
         const name = siteTemplateName(template, get);
         const backupName = get('siteTemplates.collection.backupName', { date: formatDateTime(new Date().toISOString()) });
-        const kept = empty ? 'siteTemplates.collection.openEmpty'
-            : current ? 'siteTemplates.collection.openKeepsCurrent' : 'siteTemplates.collection.openKeepsNew';
         const confirmed = await confirmDialog({
             title: get('siteTemplates.collection.openTitle', { name }),
-            text: get(kept, { name, current: current?.name, backup: backupName }),
+            text: get(openTextKey(empty, current), { name, current: current?.name, backup: backupName }),
             confirmLabel: get('siteTemplates.collection.open'),
         });
         if (!confirmed) {
             return;
         }
-        this._set({ saving: true, message: null, error: null });
-        try {
-            await openSiteTemplate(template.key, backupName);
+        const opened = await store.dispatch(workOnTemplate({ key: template.key, backupName }));
+        if (!opened.error) {
             Router.go('/admin/pages');
-        } catch (err) {
-            this._set({ saving: false, error: errorText(err) });
         }
     }
 
     async _upload(event) {
         event.preventDefault();
-        const { upload } = this.state;
-        this._set({ uploading: true, message: null, error: null });
-        try {
-            const uploaded = await uploadSiteTemplate(upload);
-            event.target.reset();
-            this._set({ uploading: false, upload: null, message: get('siteTemplates.collection.uploaded', { name: uploaded.name }) });
-            await this._load();
-        } catch (err) {
-            this._set({ uploading: false, error: errorText(err) });
+        const form = event.target;
+        const uploaded = await store.dispatch(uploadTemplate(this._zip));
+        if (!uploaded.error) {
+            form.reset();
+            this._chooseZip(null);
         }
+    }
+
+    _chooseZip(file) {
+        this._zip = file;
+        this.triggerViewUpdate();
+    }
+
+    _importing(importing) {
+        this._importOpen = importing;
+        if (importing) {
+            store.dispatch(importOpened());
+        }
+        this.triggerViewUpdate();
     }
 
     /** Bring in from elsewhere: a template as ZIP (into the collection), a WordPress website (into this website). */
     _uploads() {
-        const { upload, uploading } = this.state;
+        const { uploading } = this.state;
+        const upload = this._zip;
         return html`
             <section class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-upload">
                 <h2 class="pf-section__title" id="cayu-stp-upload">${get('siteTemplates.collection.uploadTitle')}</h2>
@@ -119,7 +105,7 @@ class SiteTemplatesPage extends BaseElement {
                         <label class="pf-field__label" for="cayu-stp-zip">${get('siteTemplates.collection.uploadFile')}</label>
                         <span class="pf-hint" id="cayu-stp-zip-hint">${get('siteTemplates.collection.uploadHint')}</span>
                         <input class="pf-input" id="cayu-stp-zip" type="file" accept=".zip,application/zip" required
-                            aria-describedby="cayu-stp-zip-hint" @change="${(event) => this._set({ upload: event.target.files[0] ?? null })}">
+                            aria-describedby="cayu-stp-zip-hint" @change="${(event) => this._chooseZip(event.target.files[0] ?? null)}">
                     </div>
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${uploading || !upload}">
@@ -130,7 +116,7 @@ class SiteTemplatesPage extends BaseElement {
                     <h3 class="cayu-site-templates__name">${get('import.title')}</h3>
                     <p class="cayu-site-templates__text">${get('siteTemplates.collection.wordpressHint')}</p>
                     <div class="pf-section__actions">
-                        <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._set({ importing: true, message: null })}">
+                        <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._importing(true)}">
                             ${icon('upload')} ${get('import.button')}</button>
                     </div>
                 </div>
@@ -145,15 +131,8 @@ class SiteTemplatesPage extends BaseElement {
             confirmLabel: get('siteTemplates.collection.delete'),
             danger: true,
         });
-        if (!confirmed) {
-            return;
-        }
-        try {
-            await deleteSiteTemplate(template.key);
-            this._set({ message: get('siteTemplates.collection.deleted', { name }), error: null });
-            await this._load();
-        } catch {
-            this._set({ error: get('errors.generic') });
+        if (confirmed) {
+            store.dispatch(removeTemplate({ key: template.key, name }));
         }
     }
 
@@ -169,12 +148,12 @@ class SiteTemplatesPage extends BaseElement {
                         <label class="pf-field__label" for="cayu-stp-name">${get('siteTemplates.collection.name')}</label>
                         <span class="pf-hint" id="cayu-stp-name-hint">${get('siteTemplates.collection.nameHint')}</span>
                         <input class="pf-input" id="cayu-stp-name" type="text" required maxlength="80" autocomplete="off"
-                            aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(event) => { form.name = event.target.value; }}">
+                            aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(event) => store.dispatch(draftChanged({ name: 'name', value: event.target.value }))}">
                     </div>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-stp-description">${get('siteTemplates.collection.description')}</label>
                         <textarea class="pf-input pf-input--textarea" id="cayu-stp-description" rows="4" maxlength="300"
-                            .value="${form.description}" @input="${(event) => { form.description = event.target.value; }}"></textarea>
+                            .value="${form.description}" @input="${(event) => store.dispatch(draftChanged({ name: 'description', value: event.target.value }))}"></textarea>
                     </div>
                     <div class="pf-section__actions">
                         ${current ? html`
@@ -202,15 +181,21 @@ class SiteTemplatesPage extends BaseElement {
                     @click="${() => this._delete(template)}">${get('siteTemplates.collection.delete')}</button>` : ''}`);
     }
 
+    /** A WordPress website taken over (maybe as a template): the collection loaded again. */
+    _imported() {
+        this._importing(false);
+        store.dispatch(openSiteTemplates());
+    }
+
     view() {
-        const { loading, templates, empty, message, error, importing } = this.state;
+        const { loading, templates, empty, message, error } = this.state;
         return html`
             <div class="pf-page">
                 ${pageHeader(get('siteTemplates.collection.title'), get('siteTemplates.collection.subtitle'))}
                 <div aria-live="polite">
-                    <cayu-notice .message="${message}"></cayu-notice>
+                    <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
                 </div>
-                ${errorBanner(error)}
+                ${errorBanner(infoText(error))}
                 ${loading ? spinner() : html`
                     ${empty ? '' : html`<cayu-site-version-start></cayu-site-version-start>`}
                     ${this._saveForm()}
@@ -219,10 +204,10 @@ class SiteTemplatesPage extends BaseElement {
                         <ul class="cayu-site-templates__list" role="list">${templates.map(template => this._tile(template))}</ul>
                     </section>
                     ${this._uploads()}`}
-                ${importing ? html`
+                ${this._importOpen ? html`
                     <cayu-wordpress-import-dialog
-                        @cancel="${() => this._set({ importing: false })}"
-                        @imported="${() => { this._set({ importing: false }); this._load(); }}">
+                        @cancel="${() => this._importing(false)}"
+                        @imported="${() => this._imported()}">
                     </cayu-wordpress-import-dialog>` : ''}
             </div>
         `;
