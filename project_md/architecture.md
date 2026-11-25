@@ -101,6 +101,8 @@ Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__init.
   `theme.css` (nur Tokens), `theme.json`; alle Themes stehen in `services/themes/index.json` (`ThemeRegistry`).
 - **Aufbauen auf einem anderen Theme**: `"base": "klar"` in `theme.json` — das Theme bringt dann nur, was anders ist.
   Fehlende Vorlagen kommen vom Basis-Theme, `assets/theme.css` = CSS der Basis + eigenes CSS. Nur eine Ebene.
+- Heute bringt nur `klar` Vorlagen mit, alle anderen Stile nur `theme.css` (Basis auslagern: Roadmap „Später“).
+  Unabhängig vom Stil liegt nur `core/src/main/resources/templates/site/sitemap.xml` (sieht in jedem Stil gleich aus).
 - Der Build kopiert Templates nach `templates/themes/<id>/`, CSS nach `site-assets/themes/<id>/` und
   `index.json`/`theme.json` nach `themes/` in core.
 - Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes Theme wird abgelehnt bzw. → `klar`).
@@ -245,7 +247,7 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
-- **Sicherheit**: alles escaped; Blöcke je Typ über `templates/site/blocks/<typ>.html`, unbekannte oder
+- **Sicherheit**: alles escaped; Blöcke je Typ über `services/themes/klar/blocks/<typ>.html` (der Stil kann eine eigene haben), unbekannte oder
   fehlerhafte Blöcke werden übersprungen (ein kaputter Block legt nie die Website lahm); Menü-Links nur
   `http(s)`, `mailto`, `tel` oder relative Pfade.
 - **Texte der Website** (z. B. „Zum Inhalt springen“) pro Sprache in `messages/site_<sprache>.properties`.
@@ -263,7 +265,7 @@ Ein Block auf einer Seite:
 ```
 
 Jede Komponente hat ein **Schema** `components/<typ>.json` (Liste in `components/index.json`) und ein
-Qute-Template `templates/site/blocks/<typ>.html`. Das Schema beschreibt `fields` (Inhalt → `data`) und
+Qute-Template `services/themes/klar/blocks/<typ>.html` (der Stil kann eine eigene haben). Das Schema beschreibt `fields` (Inhalt → `data`) und
 `options` (Design-Varianten → `options`):
 
 | Feld-Eigenschaft | Bedeutung |
