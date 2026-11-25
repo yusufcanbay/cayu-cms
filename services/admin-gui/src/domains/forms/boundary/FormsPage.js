@@ -7,7 +7,7 @@ import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { createContactForm, openForms } from '../control/FormsRequests.js';
 import { selectForms } from '../entity/FormsSlice.js';
-import { answerCount } from '../control/FormModel.js';
+import { answerCount } from '../entity/FormModel.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**

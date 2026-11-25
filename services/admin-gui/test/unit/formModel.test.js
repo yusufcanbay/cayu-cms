@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answerCount, changeType, conditionTargets, conditionTypesFor, move, newCondition, newField, normalize, removeField }
-    from '../../src/domains/forms/control/FormModel.js';
+    from '../../src/domains/forms/entity/FormModel.js';
 
 const definition = () => normalize({ steps: [
     { id: 's1', title: { de: 'Anliegen' }, fields: [

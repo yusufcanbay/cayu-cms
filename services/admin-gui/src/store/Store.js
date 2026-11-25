@@ -4,6 +4,7 @@ import aiSettings from '../domains/accessibility/entity/AiSettingsSlice.js';
 import audit from '../domains/audit/entity/AuditSlice.js';
 import country from '../domains/settings/entity/CountrySlice.js';
 import design from '../domains/design/entity/DesignSlice.js';
+import formBuilder from '../domains/forms/entity/FormBuilderSlice.js';
 import forms from '../domains/forms/entity/FormsSlice.js';
 import health from '../domains/settings/entity/HealthSlice.js';
 import mail from '../domains/settings/entity/MailSlice.js';
@@ -34,6 +35,7 @@ const store = configureStore({
         audit,
         country,
         design,
+        formBuilder,
         forms,
         health,
         mail,

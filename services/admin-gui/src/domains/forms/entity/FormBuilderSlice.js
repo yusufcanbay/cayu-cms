@@ -1,0 +1,181 @@
+import { createSlice } from '../../../libs/redux-toolkit.esm.js';
+import { siteViews, isEasy } from '../../../shared/utils/views.js';
+import { FIELD_TYPE } from '../../../shared/contracts.js';
+import { openFormBuilder, removeForm, saveFormDraft } from '../control/FormBuilderRequests.js';
+import { changeType, findField, move, newField, nextId, removeField } from './FormModel.js';
+import { FORM, STEP, activeStep, clampMaxLength, putText, selectionInStep, textHolder } from './FormBuilder.js';
+
+/**
+ * The form builder: the form as edited (draft, saved as a whole), the language whose texts are edited (view), the step
+ * shown, what is chosen (a field id, FORM or STEP), dirty: changed since saved, message: key, error: errorInfo.
+ */
+const initialState = { loading: true, form: null, view: null, activeStepId: null, selected: FORM, dirty: false, saving: false, message: null,
+    error: null };
+
+/** Every change of the form goes through here: marks it as changed. */
+const edit = (change) => (state, action) => {
+    change(state.form.definition, action.payload, state);
+    state.dirty = true;
+    state.message = null;
+};
+
+/** The field an action is about (payload.id). */
+const fieldOf = (definition, payload) => findField(definition, payload.id);
+
+const formBuilderSlice = createSlice({
+    name: 'formBuilder',
+    initialState,
+    reducers: {
+        /** Name or recipient of the form. */
+        formChanged: edit((definition, { key, value }, state) => {
+            state.form[key] = value;
+        }),
+        /** A text in the language being edited: target says whose (see FormBuilder.textHolder). */
+        textChanged: edit((definition, { target, key, value }, state) => {
+            putText(textHolder(definition, target), key, state.view, value);
+        }),
+        privacyPageChosen: edit((definition, pageId) => {
+            if (pageId) {
+                definition.consentPageId = pageId;
+            } else {
+                delete definition.consentPageId;
+            }
+        }),
+        stepAdded: edit((definition, { title }, state) => {
+            const id = nextId(definition.steps.map(step => step.id), 'schritt');
+            definition.steps.push({ id, title: { [state.view]: title }, fields: [] });
+            Object.assign(state, { activeStepId: id, selected: STEP });
+        }),
+        /** The step shown deleted, with its fields (and every condition looking at them). */
+        stepRemoved: edit((definition, _, state) => {
+            const step = activeStep(definition, state.activeStepId);
+            step.fields.map(field => field.id).forEach(id => removeField(definition, id));
+            definition.steps = definition.steps.filter(other => other.id !== step.id);
+            Object.assign(state, { activeStepId: definition.steps[0].id, selected: FORM });
+        }),
+        stepMoved: edit((definition, { from, to }) => {
+            move(definition.steps, from, to);
+        }),
+        fieldAdded: edit((definition, { type, label }, state) => {
+            const field = newField(definition, type, state.view, label);
+            activeStep(definition, state.activeStepId).fields.push(field);
+            state.selected = field.id;
+        }),
+        fieldRemoved: edit((definition, { id }, state) => {
+            removeField(definition, id);
+            state.selected = FORM;
+        }),
+        /** A field moved within its step. */
+        fieldMoved: edit((definition, { stepId, from, to }) => {
+            move(definition.steps.find(step => step.id === stepId).fields, from, to);
+        }),
+        fieldMovedToStep: edit((definition, { id, stepId }, state) => {
+            const field = fieldOf(definition, { id });
+            const from = definition.steps.find(step => step.fields.some(other => other.id === id));
+            from.fields = from.fields.filter(other => other.id !== id);
+            definition.steps.find(step => step.id === stepId).fields.push(field);
+            state.activeStepId = stepId;
+        }),
+        fieldTypeChanged: edit((definition, payload) => {
+            changeType(fieldOf(definition, payload), payload.type);
+        }),
+        requiredChanged: edit((definition, payload) => {
+            fieldOf(definition, payload).required = payload.required;
+        }),
+        autofillChosen: edit((definition, payload) => {
+            const field = fieldOf(definition, payload);
+            if (payload.autocomplete) {
+                field.autocomplete = payload.autocomplete;
+            } else {
+                delete field.autocomplete;
+            }
+        }),
+        maxLengthChanged: edit((definition, payload) => {
+            fieldOf(definition, payload).maxLength = clampMaxLength(payload.maxLength);
+        }),
+        optionAdded: edit((definition, payload) => {
+            const field = fieldOf(definition, payload);
+            field.options.push({ value: nextId(field.options.map(option => option.value), 'option'), label: {} });
+        }),
+        optionRemoved: edit((definition, payload) => {
+            fieldOf(definition, payload).options.splice(payload.index, 1);
+        }),
+        /** The page a checkbox links; without one, its link text goes too. */
+        linkPageChosen: edit((definition, payload) => {
+            const field = fieldOf(definition, payload);
+            if (payload.pageId) {
+                field.linkPageId = payload.pageId;
+            } else {
+                delete field.linkPageId;
+                delete field.linkLabel;
+            }
+        }),
+        /** "Immer sichtbar" (condition null) or "Nur wenn …". */
+        conditionChanged: edit((definition, payload) => {
+            const field = fieldOf(definition, payload);
+            if (payload.condition) {
+                field.condition = payload.condition;
+            } else {
+                delete field.condition;
+            }
+        }),
+        conditionValueChosen: edit((definition, payload) => {
+            fieldOf(definition, payload).condition.value = payload.value;
+        }),
+        /** One answer of a choice ticked or unticked for "is one of". */
+        conditionValueTicked: edit((definition, { id, value, ticked }) => {
+            const condition = findField(definition, id).condition;
+            condition.values = (condition.values ?? []).filter(other => other !== value);
+            if (ticked) {
+                condition.values.push(value);
+            }
+        }),
+        /** A field, the step (STEP) or the form (FORM) chosen for the settings. */
+        partChosen: (state, { payload: selected }) => {
+            state.selected = selected;
+        },
+        stepChosen: (state, { payload: stepId }) => {
+            const step = activeStep(state.form.definition, stepId);
+            Object.assign(state, { activeStepId: step.id, selected: selectionInStep(state.form.definition, state.selected, step) });
+        },
+        viewChosen: (state, { payload: view }) => {
+            state.view = view;
+        },
+    },
+    extraReducers: (builder) => {
+        builder
+            .addCase(openFormBuilder.pending, () => initialState)
+            .addCase(openFormBuilder.fulfilled, (state, { payload: { form, site } }) => {
+                // easy-language texts fall back to their language — only real languages are edited
+                const view = siteViews(site).filter(candidate => !isEasy(candidate))[0];
+                Object.assign(state, { loading: false, form, view, activeStepId: form.definition.steps[0].id });
+            })
+            .addCase(openFormBuilder.rejected, (state, { payload }) => {
+                Object.assign(state, { loading: false, error: payload });
+            })
+            .addCase(saveFormDraft.pending, (state) => {
+                Object.assign(state, { saving: true, message: null, error: null });
+            })
+            .addCase(saveFormDraft.fulfilled, (state, { payload: form }) => {
+                Object.assign(state, { form, saving: false, dirty: false, message: 'forms.saved' });
+            })
+            .addCase(saveFormDraft.rejected, (state, { payload }) => {
+                Object.assign(state, { saving: false, error: payload });
+            })
+            // nothing left to keep: the page leaves without asking
+            .addCase(removeForm.fulfilled, (state) => {
+                state.dirty = false;
+            })
+            .addCase(removeForm.rejected, (state, { payload }) => {
+                state.error = payload;
+            });
+    },
+});
+
+/** The kinds of field with a maximum length. */
+export const WITH_MAX_LENGTH = [FIELD_TYPE.TEXT, FIELD_TYPE.TEXTAREA];
+
+export const { formChanged, textChanged, privacyPageChosen, stepAdded, stepRemoved, stepMoved, fieldAdded, fieldRemoved, fieldMoved,
+    fieldMovedToStep, fieldTypeChanged, requiredChanged, autofillChosen, maxLengthChanged, optionAdded, optionRemoved, linkPageChosen,
+    conditionChanged, conditionValueChosen, conditionValueTicked, partChosen, stepChosen, viewChosen } = formBuilderSlice.actions;
+export default formBuilderSlice.reducer;
