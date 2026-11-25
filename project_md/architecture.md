@@ -49,8 +49,8 @@ Ein einziger Service — bewusst kein Microservice-Schnitt.
 | `audit` | Protokoll: wer hat wann was geändert/veröffentlicht |
 | `health` | Zustand des Servers: Datenbank, Ordner von Website und Medien (beschreibbar, ≥ 100 MB frei) — `/q/health/ready` für Docker (nur im Server), `GET /api/admin/health` für die Verwaltung (nur Admins) |
 
-Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (Schema nur in `V1__init.sql`
-bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
+Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__init.sql`, seit Demo-Daten neue Schritte
+`V2` … `V4`), MapStruct, UUIDs über uuid-creator.
 
 ### services/admin-gui (Vanilla JS + Rollup)
 
@@ -59,12 +59,14 @@ bis zum ersten Release), MapStruct, UUIDs über uuid-creator.
   Website-Sprachen), design-system (`tokens.css`, `components.css`), Layout/Navigation/Tabellen aus Praxisflow.
 - Rollup schreibt nach `core/src/main/resources/META-INF/resources/admin/` (Build-Artefakt, nicht im Git);
   core liefert es unter `/admin/` aus, `AdminSpaFallbackResource` beantwortet Router-Pfade mit `index.html`.
-- Domänen-Ordner wie Praxisflow: `domains/<bereich>/boundary` (Seiten, Dialoge) und `control` (API-Aufrufe).
+- Domänen-Ordner wie die bridge-gui (`admin-gui-umbau.md`): `domains/<bereich>/boundary` (nur Ansicht und Ereignisse),
+  `control` (Aufrufe an den Server mit `store.dispatch`, `createAsyncThunk`) und `entity` (Slice mit Redux Toolkit in
+  `src/store/Store.js` + reine Funktionen mit Vitest-Test); höchstens 400 Zeilen je Datei (`fileSize.test.js`).
 - Seitenliste (`/admin/pages`) mit Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, Dialog „Neue Seite“
   (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
 - **Menü** (`/admin/menu`): Hauptmenü und Fußzeile, Einträge mit Seite oder Link, Beschriftung pro Sprache
   (Leichte Sprache fällt auf ihre Sprache zurück), Reihenfolge mit ↑ ↓, Speichern pro Menü.
-- **Unterpunkte** (nur Hauptmenü, eine Ebene): → macht einen Eintrag zum Unterpunkt des Hauptpunkts darüber, ← wieder
+- **Unterpunkte** (nur Hauptmenü, bis drei Ebenen): → macht einen Eintrag zum Unterpunkt des Hauptpunkts darüber, ← wieder
   zum Hauptpunkt; ein Hauptpunkt wandert mit seinen Unterpunkten (`MenuModel.js`, Unit-Tests). Unterseiten entstehen
   auch beim Anlegen einer Seite („Im Hauptmenü: als Unterpunkt von …“).
 - **Menü im Editor**: Ein Menüpunkt (Haupt-, Unter-, Fußzeile) in der Vorschau öffnet seine Seite im Editor. Nur der
@@ -484,10 +486,13 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 
 ### Formulare (`form`)
 
-- Formular = Name (Betreff, eine Zeile), Empfänger (nur vom Admin, nie aus der Anfrage), Definition
+- Formular = Name (Betreff, eine Zeile), Empfänger (nur vom Admin, nie aus der Anfrage; freiwillig beim Speichern,
+  nötig erst beim Veröffentlichen einer Seite mit dem Formular: Adresse oder Endpunkt, V3), Definition
   `{"steps": [{"id", "title", "fields": [...]}], "consentPageId", "submitLabel", "successMessage"}` (bis 10 Schritte,
   30 Felder; die ältere Form `{"fields": [...]}` gilt als ein Schritt); Feldarten text, email, phone, textarea,
-  select, checkbox, date, number und `note` (Hinweistext, keine Eingabe); Beschriftungen pro Sprache; `autocomplete`
+  select, checkbox, date, number, `note` (Hinweistext, keine Eingabe) und `consent` (Einwilligung zum Datenschutz:
+  Id immer `consent`, höchstens einmal, immer Pflicht, ohne Bedingung; im Baukasten eigene Gruppe „Datenschutz“;
+  fehlt sie, fragt das Veröffentlichen nach; V4 hat sie bestehenden Formularen ans Ende gesetzt); Beschriftungen pro Sprache; `autocomplete`
   aus fester Liste (WCAG 1.3.5).
 - **Bedingungen**: `condition = {"field", "type": equals|in|filled|empty, "value"/"values"}` nur auf ein früheres
   Feld (equals/in nur bei Auswahl). Ein Feld ist sichtbar ohne Bedingung oder wenn sein Bezugsfeld sichtbar ist und
@@ -508,16 +513,16 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   auf der Website unter der Beschriftung, das Eingabefeld zeigt per `aria-describedby` darauf. Ein Ankreuzfeld kann auf eine eigene Seite verlinken
   (`linkPageId`, `linkLabel` je Sprache, z. B. AGB) — Link hinter der Beschriftung, Ziel in der jeweiligen Sprache.
   Logik ohne DOM in `FormModel.js` (Unit-Tests).
-  Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view`/`consent` reserviert). Löschen nur, wenn keine Seite es nutzt.
+  Feld-Ids sind HTML-Namen (eingeschränkt, `website`/`view` reserviert, `consent` nur für die Einwilligung). Löschen nur, wenn keine Seite es nutzt.
 - Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
-  (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`), Pflicht-Einwilligung mit Link zur Datenschutzseite in
-  der jeweiligen Sprache. Browser prüft Pflicht/Format per HTML-Attribut, funktioniert ohne JavaScript.
+  (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`); das Feld `consent` als Pflicht-Ankreuzfeld mit Link zur
+  Datenschutzseite in der jeweiligen Sprache. Browser prüft Pflicht/Format per HTML-Attribut, funktioniert ohne JavaScript.
 - `POST /api/form/{id}` (öffentlich, Caddy: max. 64 KB): `Origin`/`Referer` = eigene Website → Formular → Rate-Limit
   (nur für ein Formular, das es gibt: 5 je 10 min je Absender und Formular, IPv6 je /64-Netz; 30/h je Formular; 100/h
   für die ganze Website. Bei zu vielen Absendern vergisst es nur diese, nie die Zähler der Formulare und der Website,
   `RateLimiter`) → unbekannte/mehrfache Felder → Honeypot (dann still
   „Danke“) → jedes Feld gegen die Definition (Pflicht, Format, Länge, Option, keine Steuerzeichen/Zeilenumbrüche
-  außer Nachricht, Unicode NFC) → Einwilligung → Mail (Text, Reply-To nur aus geprüftem E-Mail-Feld).
+  außer Nachricht, Unicode NFC; `consent` muss angekreuzt sein) → Mail (ohne die Einwilligung) (Text, Reply-To nur aus geprüftem E-Mail-Feld).
   Antwort: relative Weiterleitung auf statische Seiten `…/form/<id>/sent/` bzw. `…/failed/` (pro Sprache, `noindex`).
   Log nur Formular + Ergebnis, nie Inhalte. Nichts wird gespeichert.
 - Mail über SMTP (`CAYU_SMTP_*`, `CAYU_MAIL_FROM`). Der Mock (Mails nur im Log — mit Inhalt!) ist nur für dev/test und

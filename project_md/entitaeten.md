@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 24.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` und `V2__password_login.sql`.
+Stand 25.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V4__form_consent_field.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -89,7 +89,7 @@ erDiagram
     form {
         UUID id PK
         string name
-        string recipient_email
+        string recipient_email "freiwillig, nötig beim Veröffentlichen"
         string webhook_url
         text webhook_secret "versiegelt"
         json definition "Felder, Texte"
