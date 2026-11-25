@@ -197,7 +197,11 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 | GET / PUT / DELETE | `/{id}` | Seite lesen / Entwurf speichern (mit `version`) / löschen |
 | POST | `/` | Seite anlegen (`translations` pro Ansicht, Inhalt Standard leer) |
 | POST | `/{id}/publish`, `/{id}/unpublish` | veröffentlichen / zurückziehen (Entwurf bleibt) |
+| GET | `/{id}/linked-from` | Seiten, die auf diese Seite verlinken (Hinweis vor dem Löschen) |
+| GET | `/{id}/preview?view=…` | Entwurf einer Ansicht als HTML für den Editor (echtes Theme + Bearbeiten-Marken) |
+| GET | `/{id}/preview/website?view=…` | Entwurf, wie die Website ihn zeigen wird (Vorschau unter Design) |
 | GET | `/{id}/revisions`, `/{id}/revisions/{rid}` | Versionen |
+| GET | `/{id}/revisions/{rid}/preview` | eine Version als HTML |
 | POST | `/{id}/revisions/{rid}/restore` | Version in den Entwurf zurückholen |
 
 - Jede Änderung schreibt in derselben Transaktion eine Version (`page_revision`) und ein `audit_event`. Speicherungen
@@ -208,8 +212,9 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - Fehler als `{"code": "…"}` (stabile Schlüssel, Übersetzung in der admin-gui), z. B. `page.slugTaken`,
   `page.content.invalid`, `page.languageNotEnabled`, `page.easyWithoutLanguage`.
 - Inhalt wird streng geprüft: nur `{"blocks": [...]}`, Block nur `type`/`id`/`data`, IDs eindeutig,
-  max. 200 Blöcke. Prüfung je Blocktyp folgt mit den Komponenten.
-- Noch **ohne Login** — Zugriffsschutz kommt mit Phase 3, bis dahin nur lokal betreiben.
+  max. 200 Blöcke; `data`/Optionen jedes Blocks gegen das Schema seiner Komponente (`ComponentValidator`, s. u.).
+- Nur angemeldet: `@RolesAllowed` ADMIN und EDITOR (Anmeldung s. u.). Bilder und Stil-Dateien der Vorschau liefert
+  `/api/admin/preview/assets/…` und `/api/admin/preview/media/{id}/{name}`.
 
 ### Generator (`publish`)
 
