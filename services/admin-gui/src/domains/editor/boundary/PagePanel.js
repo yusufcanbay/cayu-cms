@@ -1,6 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { baseLanguage, isEasy, pageViews, siteViews } from '../../../shared/utils/views.js';
+import { isEasy, pageViews } from '../../../shared/utils/views.js';
+import { missingViews } from '../entity/EditorDraft.js';
 
 /*
  * Page settings of the current view (title, address — a post's date and short text are set below its title) and which
@@ -12,8 +13,6 @@ export function pagePanel(ctx) {
     const { page, site, view, viewLabel } = ctx;
     const translation = page.translations[view];
     const set = (key, value) => ctx.onTranslation(key, value);
-    const missingViews = siteViews(site).filter(languageView => !page.translations[languageView]
-        && (!isEasy(languageView) || page.translations[baseLanguage(languageView)]));
     const removable = (languageView) => pageViews(page, site).length > 1
         && !(!isEasy(languageView) && page.translations[`${languageView}-x-easy`]);
     return html`
@@ -37,7 +36,7 @@ export function pagePanel(ctx) {
                                 @click="${() => ctx.onRemoveView(languageView)}">${get('editor.removeView')}</button>` : ''}
                     </li>`)}
             </ul>
-            ${missingViews.map(languageView => html`
+            ${missingViews(page, site).map(languageView => html`
                 <button type="button" class="pf-btn pf-btn--outlined" @click="${() => ctx.onAddView(languageView)}">
                     ${get('editor.addView', { view: viewLabel(languageView) })}
                 </button>`)}

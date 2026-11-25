@@ -517,6 +517,7 @@ export default {
         editPost:        'Edit post “{{title}}”',
         back:            'Back to pages',
         viewSwitch:      'Page language',
+        addViews:        'Add a language',
         missingTexts:    'missing texts',
         missingHint:     '{{count}} texts still missing — marked red in the page. Only then can this language go online.',
         missingHintOne:  '1 text still missing — marked red in the page. Only then can this language go online.',

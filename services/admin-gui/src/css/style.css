@@ -475,6 +475,11 @@ cayu-sidebar {
     gap: var(--pf-space-1);
 }
 
+/* a view the page does not have yet, to add right in the switcher: dashed, so it does not look chosen or present */
+.cayu-editor__add-view {
+    border-style: dashed;
+}
+
 .cayu-editor__missing {
     display: inline-flex;
     align-items: center;

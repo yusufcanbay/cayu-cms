@@ -5,7 +5,7 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi
 
 import { get as apiGet, post, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, newTranslation, openingView, optionsBlock, postsOf, publishState,
+import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, missingViews, newTranslation, openingView, optionsBlock, postsOf, publishState,
     refusal, requiredPicture, revisionView } from '../../../src/domains/editor/entity/EditorDraft.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockShowChosen, blockValueChanged,
     editorRefused, entryAdded, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
@@ -286,5 +286,15 @@ describe('MenuEdit', () => {
 
         store.dispatch(menuEntryChanged({ kind: 'remove', index: 0 }));
         expect(editor().menuEdit.entryIndex).toBe(-1);
+    });
+});
+
+describe('MissingViews', () => {
+    it('offersTheViewsOfTheWebsiteThePageHasNotYet', () => {
+        const site = { languages: ['de', 'en'], easyLanguages: ['de', 'en'] };
+        const onlyGerman = { translations: { de: { title: 'Test' } } };
+        // easy English only once English is there: its texts start from it
+        expect(missingViews(onlyGerman, site)).toEqual(['de-x-easy', 'en']);
+        expect(missingViews({ translations: { de: {}, en: {} } }, site)).toEqual(['de-x-easy', 'en-x-easy']);
     });
 });

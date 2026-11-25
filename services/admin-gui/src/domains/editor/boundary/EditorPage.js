@@ -13,14 +13,14 @@ import { PAGE_STATUS } from '../../../shared/contracts.js';
 import { loadAi, loadHints, openEditor, refreshAddresses, saveFooterText, saveSiteName } from '../control/EditorRequests.js';
 import { loadVersions } from '../control/EditorPageRequests.js';
 import { edited, saveNow } from '../control/EditorSaving.js';
-import { draftPages, publishState, revisionView } from '../entity/EditorDraft.js';
+import { draftPages, missingViews, publishState, revisionView } from '../entity/EditorDraft.js';
 import { blockValueChanged, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
 import { hasPanel } from './BlockPanel.js';
 import { FrameEditor } from './frame/FrameEditor.js';
 import { dragOption, dropBlock, insertBlock, onAction, richTextLink } from './EditorActions.js';
 import { blockContext, notices, viewLabel } from './EditorItems.js';
 import { menuLabelTyped } from './EditorMenu.js';
-import { backToCurrent, checkWithAi, closePanel, openPanel, publish, restore, showBlock, switchView, toggleVersions, unpublish }
+import { addView, backToCurrent, checkWithAi, closePanel, openPanel, publish, restore, showBlock, switchView, toggleVersions, unpublish }
     from './EditorPublishing.js';
 import { registerEditor, saveAndRefresh, unregisterEditor } from './EditorHost.js';
 import './EditorPanels.js';
@@ -213,8 +213,13 @@ class EditorPage extends BaseElement {
                 @click="${() => publish()}">${state === 'online' ? icon('check') : ''} ${get(`editor.publishState.${state}.label`)}</button>`;
     }
 
-    /** The view switcher: each view of the page, with how many texts are still missing in it. */
+    /**
+     * The view switcher: each view of the page, with how many texts are still missing in it — and the views of the website
+     * the page does not have yet, to add right there (also in the page settings).
+     */
     _views(page, site, view) {
+        const { viewing } = this.state;
+        const missing = missingViews(page, site);
         return html`
             <div class="cayu-editor__views" role="group" aria-label="${get('editor.viewSwitch')}">
                 ${pageViews(page, site).map(languageView => {
@@ -228,7 +233,14 @@ class EditorPage extends BaseElement {
                             ${missing ? html`<span class="cayu-editor__missing">${missing}<span class="pf-visually-hidden"> ${get('editor.missingTexts')}</span></span>` : ''}
                         </button>`;
                 })}
-            </div>`;
+            </div>
+            ${missing.length ? html`
+                <div class="cayu-editor__views" role="group" aria-label="${get('editor.addViews')}">
+                    ${missing.map(languageView => html`
+                        <button type="button" class="pf-chip cayu-editor__add-view" ?disabled="${viewing}"
+                            aria-label="${get('editor.addView', { view: viewLabel(languageView) })}" title="${get('editor.addView', { view: viewLabel(languageView) })}"
+                            @click="${() => addView(languageView)}">${icon('plus', 16)} ${viewLabel(languageView)}</button>`)}
+                </div>` : ''}`;
     }
 
     _bar(page, site) {

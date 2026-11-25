@@ -1,4 +1,4 @@
-import { baseLanguage, isEasy, pageViews } from '../../../shared/utils/views.js';
+import { baseLanguage, isEasy, pageViews, siteViews } from '../../../shared/utils/views.js';
 import { CROP_FIELD, FIELD_KIND, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 import { fieldSchema } from './EditorModel.js';
 
@@ -83,6 +83,13 @@ export function newTranslation(page, defaultLanguage, view) {
     }
     return { slug: page.translations[baseLanguage(view)]?.slug ?? source.slug, title: source.title, description: null };
 }
+
+/**
+ * The views of the website the page does not have yet — to add them; an easy one only once its language is there
+ * (its texts start from it).
+ */
+export const missingViews = (page, site) => siteViews(site).filter(view => !page.translations[view]
+    && (!isEasy(view) || page.translations[baseLanguage(view)]));
 
 /** The view the editor opens: the one asked for (from a hint), else the default language, else the first. */
 export function openingView(page, site, asked) {

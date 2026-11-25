@@ -517,6 +517,7 @@ export default {
         editPost:        'Beitrag „{{title}}“ bearbeiten',
         back:            'Zurück zu den Seiten',
         viewSwitch:      'Sprache der Seite',
+        addViews:        'Sprache hinzufügen',
         missingTexts:    'fehlende Texte',
         missingHint:     '{{count}} Texte fehlen noch — rot markiert in der Seite. Erst dann kann diese Sprache online gehen.',
         missingHintOne:  '1 Text fehlt noch — rot markiert in der Seite. Erst dann kann diese Sprache online gehen.',
