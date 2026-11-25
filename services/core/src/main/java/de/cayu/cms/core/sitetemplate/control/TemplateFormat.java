@@ -25,13 +25,14 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
-            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses);
+            TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
+            TemplateFormat::withConsentField);
 
     private TemplateFormat() {
     }
@@ -176,6 +177,17 @@ public final class TemplateFormat {
      * older CaYu refuses the new ones instead of reading contact boxes without an address.
      */
     private static ObjectNode withAddresses(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 6 → 7: the consent to the privacy policy is a field of the form ({@code "type": "consent"}) — before, the form block always asked for it
+     * below the fields; now every form of the template gets it as its last field, so the website asks as before.
+     */
+    private static ObjectNode withConsentField(final ObjectNode template) {
+        for (final JsonNode form : template.path(TemplateJson.FORMS)) {
+            FormDefinition.withConsentAtEnd(form.path(TemplateJson.DEFINITION));
+        }
         return template;
     }
 

@@ -16,12 +16,12 @@ const TEXTS = { name: 'Kontakt', recipient: 'praxis@example.org', fieldName: 'Na
 const FORMS = [{ id: 'f1', name: 'Kontakt' }, { id: 'f2', name: 'Termin' }];
 
 describe('ContactForm', () => {
-    it('startsWithNameEmailAndMessageInTheDefaultLanguage', () => {
+    it('startsWithNameEmailMessageAndTheConsentInTheDefaultLanguage', () => {
         const form = contactForm('en', TEXTS);
         expect(form).toMatchObject({ name: 'Kontakt', recipientEmail: 'praxis@example.org' });
         const fields = form.definition.steps[0].fields;
         expect(fields.map(field => [field.id, field.label.en, field.required])).toEqual([['name', 'Name', true], ['email', 'E-Mail', true],
-            ['message', 'Nachricht', true]]);
+            ['message', 'Nachricht', true], ['consent', undefined, true]]);
     });
 });
 

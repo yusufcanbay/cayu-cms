@@ -382,7 +382,8 @@ public class ImportService {
         final List<Revision> revisions = this.revisions(content.path(ExportJson.REVISIONS), pages, languages, contentVersion);
         final List<Form> forms = new ArrayList<>();
         final List<FormTarget> targets = new ArrayList<>();
-        final int webhooks = this.forms(content.path(ExportJson.FORMS), languages, forms, targets);
+        final boolean withoutConsent = content.path(ExportJson.VERSION).asInt() <= ExportService.WITHOUT_CONSENT_FIELD;
+        final int webhooks = this.forms(content.path(ExportJson.FORMS), languages, forms, targets, withoutConsent);
         // the forms that never left (with their webhooks) stay as they are in the database
         forms.removeIf(form -> mode.keptForms().contains(form.getId()));
         targets.removeIf(target -> mode.keptForms().contains(target.getFormId()));
@@ -504,12 +505,17 @@ public class ImportService {
     }
 
     /** The forms and their further recipients; the number of webhooks left out (they need their secret, which stays on the server it was made on). */
-    private int forms(final JsonNode list, final SiteLanguages languages, final List<Form> forms, final List<FormTarget> targets) {
+    private int forms(final JsonNode list, final SiteLanguages languages, final List<Form> forms, final List<FormTarget> targets, final boolean withoutConsent) {
         int webhooks = 0;
         final Set<UUID> ids = new HashSet<>();
         for (final JsonNode node : list) {
+            final JsonNode exported = node.path(ExportJson.DEFINITION).deepCopy();
+            if (withoutConsent) {
+                // older export: the consent was no field yet, the website always asked for it below the fields
+                FormDefinition.withConsentAtEnd(exported);
+            }
             final FormSaveDto dto = this.valid(new FormSaveDto(node.path(ExportJson.NAME).asText(null), node.path(ExportJson.RECIPIENT_EMAIL).asText(null),
-                    node.path(ExportJson.DEFINITION)));
+                    exported));
             final Form form = new Form();
             form.setId(this.id(node));
             form.setName(dto.name().strip());

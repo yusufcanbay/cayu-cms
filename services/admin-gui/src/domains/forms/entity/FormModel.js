@@ -9,6 +9,17 @@ import { CONDITION, FIELD_TYPE } from '../../../shared/contracts.js';
 export const FIELD_TYPES = Object.values(FIELD_TYPE);
 /** Fields with an answer (a note only shows text). */
 export const hasAnswer = (field) => field.type !== FIELD_TYPE.NOTE;
+/** The consent to the privacy policy: always required, at most one per form, its id is always this one (the server checks it). */
+export const CONSENT_ID = 'consent';
+export const isConsent = (field) => field.type === FIELD_TYPE.CONSENT;
+/** Whether the form asks for the consent — without it the website sends the answers anyway, so publishing warns. */
+export const hasConsent = (definition) => allFields(normalize(definition)).some(isConsent);
+/** The kinds of the palette's fields — the consent has a group of its own (it is there or not, at most once). */
+export const PALETTE_TYPES = FIELD_TYPES.filter(type => type !== FIELD_TYPE.CONSENT);
+/** The step the consent stands in, or null. */
+export const consentStep = (definition) => definition.steps.find(step => step.fields.some(isConsent)) ?? null;
+/** The kinds a field can be changed into: the consent stays what it is, no other field becomes it (its id is fixed). */
+export const changeableTypes = (field) => (isConsent(field) ? [FIELD_TYPE.CONSENT] : FIELD_TYPES.filter(type => type !== FIELD_TYPE.CONSENT));
 export const CONDITION_TYPES = Object.values(CONDITION);
 
 /** The older shape {fields: [...]} as one step, so the builder always works with steps. */
@@ -42,6 +53,10 @@ export function nextId(used, prefix) {
 
 /** A new field of a type, its label in the language being edited. */
 export function newField(definition, type, view, label) {
+    if (type === FIELD_TYPE.CONSENT) {
+        // no label of its own: the website says the usual sentence with the link to the privacy page
+        return { id: CONSENT_ID, type, label: {}, required: true };
+    }
     const field = { id: nextId(allFields(definition).map(existing => existing.id), 'feld'), type, label: { [view]: label } };
     if (hasAnswer(field)) {
         field.required = false;
@@ -60,6 +75,9 @@ export function newField(definition, type, view, label) {
 
 /** Changes the type and drops what the new one does not have. */
 export function changeType(field, type) {
+    if (!changeableTypes(field).includes(type)) {
+        return;
+    }
     field.type = type;
     if (type === FIELD_TYPE.SELECT && !field.options?.length) {
         field.options = [{ value: 'option-1', label: {} }];
@@ -110,7 +128,8 @@ export function conditionTargets(definition, fieldId) {
     const groups = [];
     for (const step of definition.steps) {
         const index = step.fields.findIndex(field => field.id === fieldId);
-        const fields = (index >= 0 ? step.fields.slice(0, index) : step.fields).filter(hasAnswer);
+        // the consent always has the same answer: nothing to decide on
+        const fields = (index >= 0 ? step.fields.slice(0, index) : step.fields).filter(field => hasAnswer(field) && !isConsent(field));
         if (fields.length) {
             groups.push({ step, fields });
         }
@@ -137,7 +156,7 @@ export function newCondition(trigger, type = conditionTypesFor(trigger)[0]) {
     return { field: trigger.id, type };
 }
 
-/** Count of fields with an answer, for the form list. */
+/** Count of fields with an answer, for the form list (the consent is no question). */
 export function answerCount(definition) {
-    return allFields(normalize(definition)).filter(hasAnswer).length;
+    return allFields(normalize(definition)).filter(field => hasAnswer(field) && !isConsent(field)).length;
 }

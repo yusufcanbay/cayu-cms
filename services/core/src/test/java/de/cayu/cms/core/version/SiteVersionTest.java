@@ -182,7 +182,7 @@ class SiteVersionTest {
 
     private io.restassured.response.Response answer(final String formId) {
         final RequestSpecification request = given().redirects().follow(false).header("Origin", "http://localhost:8080");
-        Map.of("view", "de", "name", "Anna Beispiel", "consent", "on", "website", "").forEach(request::formParam);
+        Map.of("view", "de", "name", "Anna Beispiel", "website", "").forEach(request::formParam);
         return request.when().post("/api/form/" + formId);
     }
 }

@@ -72,7 +72,9 @@ class ExportTest {
         assertThat(content.path("menuItems").findValuesAsText("url")).contains("https://example.org");
         assertThat(content.path("menuItems").findValuesAsText("pageId")).contains(pageId);
         assertThat(content.path("pageTemplates").findValuesAsText("name")).contains("Export-Vorlage");
-        assertThat(content.path("version").asInt()).isEqualTo(4);
+        // the edition of content.json written now (ExportService.FORMAT_VERSION)
+        final int formatVersion = 5;
+        assertThat(content.path("version").asInt()).isEqualTo(formatVersion);
         assertThat(content.path("menuItems").findValuesAsText("button")).contains("true");
         assertThat(content.path("forms").findValues("targets").toString()).contains("Praxis Süd").contains("sued@example.org");
         // earlier versions only when asked for: they can hold what was deleted on purpose

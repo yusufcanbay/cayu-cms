@@ -1633,8 +1633,27 @@ cayu-sidebar {
     color: var(--md-sys-color-on-secondary-container);
 }
 
+.pf-palette__title--group {
+    margin-top: var(--pf-space-4);
+}
+
+.pf-palette__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* below the name, so a narrow palette never pushes it over the icon */
+.pf-palette__state {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--md-sys-typescale-label-medium);
+}
+
 .pf-palette__icon {
     display: inline-flex;
+    flex-shrink: 0;
     color: var(--md-sys-color-primary);
 }
 

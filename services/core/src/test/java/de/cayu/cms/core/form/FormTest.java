@@ -69,6 +69,8 @@ class FormTest {
         assertThat(html).containsPattern("<label for=\"f[0-9a-f]{8}-name\">Ihr Name <span class=\"cayu-form__required\">\\(Pflichtfeld\\)</span></label>");
         assertThat(html).containsPattern("name=\"email\" type=\"email\"[^>]* autocomplete=\"email\" required>");
         assertThat(html).contains("<option value=\"termin\">Termin</option>");
+        // the consent: a required checkbox with the usual sentence and the link to the privacy page
+        assertThat(html).containsPattern("name=\"consent\" type=\"checkbox\" value=\"on\" required>");
         assertThat(html).contains("<a href=\"/datenschutz-form/\">Datenschutzerklärung</a>");
         assertThat(html).contains("name=\"website\" type=\"text\" tabindex=\"-1\" autocomplete=\"off\"");
         // result pages exist and are not indexed
@@ -87,7 +89,8 @@ class FormTest {
         assertThat(mails).hasSize(1);
         assertThat(mails.get(0).getSubject()).isEqualTo("Neue Nachricht über das Formular „Kontakt“");
         assertThat(mails.get(0).getReplyTo()).isEqualTo("anna@example.org");
-        assertThat(mails.get(0).getText()).contains("Ihr Name:\nAnna Beispiel").contains("Anliegen:\nTermin").contains("Rückruf:\nja");
+        assertThat(mails.get(0).getText()).contains("Ihr Name:\nAnna Beispiel").contains("Anliegen:\nTermin").contains("Rückruf:\nja")
+                .as("the consent is no answer").doesNotContain("\n\n:\n");
     }
 
     @Test
@@ -169,7 +172,7 @@ class FormTest {
         final String formId = given().contentType(ContentType.JSON)
                 .body(Map.of("name", "Anmeldung", "recipientEmail", RECIPIENT, "definition", definition))
                 .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
-        final Map<String, String> valid = Map.of("view", "de", "people", "2", "day", "2026-11-14", "consent", "on", "website", "");
+        final Map<String, String> valid = Map.of("view", "de", "people", "2", "day", "2026-11-14", "website", "");
 
         for (final Map.Entry<String, String> wrong : List.of(Map.entry("people", "zwei"), Map.entry("people", "1e9"),
                 Map.entry("day", "14.11.2026"), Map.entry("day", "2026-02-30"))) {
@@ -218,7 +221,7 @@ class FormTest {
 
     @Test
     void invalidDefinitionsAreRefused() {
-        // every name the form block sends itself (honeypot, view, consent, target) — a field of that id would clash with it
+        // every name the form block sends itself (honeypot, view, target) — a field of that id would clash with it
         for (final String id : FormDefinition.RESERVED) {
             final Map<String, Object> reserved = new HashMap<>(Map.of("name", "X", "recipientEmail", RECIPIENT,
                     "definition", Map.of("fields", List.of(Map.of("id", id, "type", "text", "label", Map.of("de", "Feld"))))));
@@ -305,7 +308,8 @@ class FormTest {
                         Map.of("value", "termin", "label", Map.of("de", "Termin")),
                         Map.of("value", "frage", "label", Map.of("de", "Frage")))),
                 Map.of("id", "message", "type", "textarea", "label", Map.of("de", "Nachricht")),
-                Map.of("id", "callback", "type", "checkbox", "label", Map.of("de", "Rückruf"))));
+                Map.of("id", "callback", "type", "checkbox", "label", Map.of("de", "Rückruf")),
+                Map.of("id", "consent", "type", "consent")));
         definition.put("successMessage", Map.of("de", "Danke für Ihre Nachricht! Wir melden uns bald."));
         if (privacyPageId != null) {
             definition.put("consentPageId", privacyPageId);

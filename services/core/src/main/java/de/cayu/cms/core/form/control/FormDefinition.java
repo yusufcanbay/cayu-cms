@@ -39,20 +39,21 @@ import de.cayu.cms.core.component.control.RichTextSanitizer;
  * may link a page ({@code linkPageId}, {@code linkLabel}). A field with a {@code condition} is only shown —
  * and only required — while an earlier field's answer fits: {@code equals}/{@code in} (choices), {@code filled}/
  * {@code empty} (any answer; a checkbox is filled when ticked). Field ids become the names of the HTML inputs, so
- * they are restricted; texts are plain text per view.
+ * they are restricted; texts are plain text per view. The {@code consent} to the privacy policy is a checkbox with the id {@code consent} (so at
+ * most one), always required, never hidden by a condition and no condition looks at it; its label may stay empty (the website then says
+ * the usual sentence with the link to {@code consentPageId}).
  */
 public final class FormDefinition {
 
     public static final Set<String> TYPES = Set.of(FormJson.TYPE_TEXT, FormJson.TYPE_EMAIL, FormJson.TYPE_PHONE, FormJson.TYPE_TEXTAREA,
-            FormJson.TYPE_SELECT, FormJson.TYPE_CHECKBOX, FormJson.TYPE_DATE, FormJson.TYPE_NUMBER, FormJson.TYPE_NOTE);
+            FormJson.TYPE_SELECT, FormJson.TYPE_CHECKBOX, FormJson.TYPE_DATE, FormJson.TYPE_NUMBER, FormJson.TYPE_NOTE, FormJson.TYPE_CONSENT);
     public static final Set<String> CONDITIONS = Set.of(FormJson.CONDITION_EQUALS, FormJson.CONDITION_IN, FormJson.CONDITION_FILLED,
             FormJson.CONDITION_EMPTY);
     /** Purposes from HTML autocomplete (WCAG 1.3.5) that small websites need. */
     public static final Set<String> AUTOCOMPLETE = Set.of("name", "given-name", "family-name", "email", "tel",
             "street-address", "postal-code", "address-level2", "organization", "bday");
     /** Names the endpoint uses itself (the form block sends them as inputs) — never field ids. */
-    public static final Set<String> RESERVED = Set.of(FormSubmissionService.HONEYPOT, FormSubmissionService.VIEW, FormSubmissionService.CONSENT,
-            FormSubmissionService.TARGET);
+    public static final Set<String> RESERVED = Set.of(FormSubmissionService.HONEYPOT, FormSubmissionService.VIEW, FormSubmissionService.TARGET);
     static final int MAX_FIELDS = 30;
     static final int MAX_STEPS = 10;
     static final int MAX_OPTIONS = 30;
@@ -79,6 +80,7 @@ public final class FormDefinition {
     private static final Set<String> CONDITION_KEYS = Set.of(FormJson.CONDITION_FIELD, FormJson.TYPE, FormJson.VALUE, FormJson.VALUES);
     /** Names of wrong parts in the error message that are no key of the definition. */
     private static final String INVALID_LINK = "link";
+    private static final String INVALID_FIELD_ID = "fieldId";
     /** The wrong part in the error message ({@code {{field}}}). */
 
     private FormDefinition() {
@@ -158,11 +160,16 @@ public final class FormDefinition {
         }
         final String id = field.path(FormJson.ID).asText("");
         if (!FIELD_ID.matcher(id).matches() || RESERVED.contains(id) || earlier.containsKey(id)) {
-            throw invalid("fieldId");
+            throw invalid(INVALID_FIELD_ID);
         }
         final String type = field.path(FormJson.TYPE).asText("");
         if (!TYPES.contains(type)) {
             throw invalid("fieldType");
+        }
+        final boolean consent = type.equals(FormJson.TYPE_CONSENT);
+        // the consent and only the consent has this id
+        if (consent != id.equals(FormJson.CONSENT_ID)) {
+            throw invalid(INVALID_FIELD_ID);
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         result.put(FormJson.ID, id);
@@ -172,8 +179,12 @@ public final class FormDefinition {
         } else {
             putTexts(result, FormJson.LABEL, field.get(FormJson.LABEL), views, 200);
         }
-        if (!result.has(FormJson.LABEL)) {
+        if (!result.has(FormJson.LABEL) && !consent) {
             throw invalid("fieldLabel");
+        }
+        if (consent && field.hasNonNull(FormJson.CONDITION)) {
+            // without it nothing may be sent: it is always shown
+            throw invalid(FormJson.CONDITION);
         }
         if (field.hasNonNull(FormJson.CONDITION)) {
             result.set(FormJson.CONDITION, condition(field.get(FormJson.CONDITION), earlier));
@@ -182,7 +193,7 @@ public final class FormDefinition {
             // text in the form, nothing to fill in
             return result;
         }
-        result.put(FormJson.REQUIRED, field.path(FormJson.REQUIRED).asBoolean(false));
+        result.put(FormJson.REQUIRED, consent || field.path(FormJson.REQUIRED).asBoolean(false));
         putRichTexts(result, FormJson.HINT, field.get(FormJson.HINT), views, HINT_LENGTH);
         if (field.hasNonNull(FormJson.LINK_PAGE_ID) || field.hasNonNull(FormJson.LINK_LABEL)) {
             // a checkbox may link a page of the website, e.g. the terms of participation
@@ -240,13 +251,15 @@ public final class FormDefinition {
         }
         final ObjectNode trigger = earlier.get(condition.path(FormJson.CONDITION_FIELD).asText(""));
         final String type = condition.path(FormJson.TYPE).asText("");
-        if (trigger == null || FormJson.TYPE_NOTE.equals(trigger.get(FormJson.TYPE).asText()) || !CONDITIONS.contains(type)) {
+        final String triggerType = trigger == null ? FormJson.TYPE_NOTE : trigger.get(FormJson.TYPE).asText();
+        // a note has no answer, the consent always the same one
+        if (FormJson.TYPE_NOTE.equals(triggerType) || FormJson.TYPE_CONSENT.equals(triggerType) || !CONDITIONS.contains(type)) {
             throw invalid(FormJson.CONDITION);
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode()
                 .put(FormJson.CONDITION_FIELD, trigger.get(FormJson.ID).asText())
                 .put(FormJson.TYPE, type);
-        final boolean choice = FormJson.TYPE_SELECT.equals(trigger.get(FormJson.TYPE).asText());
+        final boolean choice = FormJson.TYPE_SELECT.equals(triggerType);
         switch (type) {
             case FormJson.CONDITION_EQUALS -> {
                 final String value = condition.path(FormJson.VALUE).asText("");
@@ -285,6 +298,27 @@ public final class FormDefinition {
             }
         }
         return false;
+    }
+
+    /** Whether a definition (checked or not, also of the older shape) has the consent to the privacy policy among its fields. */
+    public static boolean hasConsent(final JsonNode definition) {
+        return fields(definition).stream().anyMatch(field -> FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText()));
+    }
+
+    /**
+     * The consent as the last field of the last step, if it has none — for definitions from before the consent was a field (the form block
+     * asked for it below the fields); changes the definition in place and returns it.
+     */
+    public static JsonNode withConsentAtEnd(final JsonNode definition) {
+        if (!(definition instanceof ObjectNode) || hasConsent(definition)) {
+            return definition;
+        }
+        final List<JsonNode> steps = stepsOf(definition);
+        final JsonNode fields = steps.isEmpty() ? null : steps.getLast().get(FormJson.FIELDS);
+        if (fields instanceof final ArrayNode list) {
+            list.addObject().put(FormJson.ID, FormJson.CONSENT_ID).put(FormJson.TYPE, FormJson.TYPE_CONSENT).put(FormJson.REQUIRED, true);
+        }
+        return definition;
     }
 
     /** The steps of a stored definition (the older shape {@code {"fields": [...]}} as one step). */

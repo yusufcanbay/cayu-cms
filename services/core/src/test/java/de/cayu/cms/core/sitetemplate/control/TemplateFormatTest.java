@@ -87,6 +87,23 @@ class TemplateFormatTest {
     }
 
     @Test
+    void versionSixAsksForTheConsentAsTheLastFieldOfEveryForm() throws Exception {
+        final String six = """
+                {"format": "cayu-site-template", "version": 6, "forms": [
+                  {"key": "steps", "definition": {"steps": [{"id": "s1", "fields": [{"id": "a", "type": "text"}]},
+                                                            {"id": "s2", "fields": [{"id": "b", "type": "text"}]}]}},
+                  {"key": "older", "definition": {"fields": [{"id": "a", "type": "text"}]}},
+                  {"key": "asked", "definition": {"fields": [{"id": "consent", "type": "consent"}, {"id": "a", "type": "text"}]}}]}""";
+        final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(six));
+        assertThat(read.at("/forms/0/definition/steps/0/fields").size()).isEqualTo(1);
+        assertThat(read.at("/forms/0/definition/steps/1/fields/1/type").asText()).isEqualTo("consent");
+        assertThat(read.at("/forms/0/definition/steps/1/fields/1/required").asBoolean()).isTrue();
+        assertThat(read.at("/forms/1/definition/fields/1/id").asText()).isEqualTo("consent");
+        // asked for already: not twice
+        assertThat(read.at("/forms/2/definition/fields").size()).isEqualTo(2);
+    }
+
+    @Test
     void templateOfANewerCayuIsRefusedNotReadHalf() throws Exception {
         final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + (TemplateFormat.VERSION + 1) + "}";
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))

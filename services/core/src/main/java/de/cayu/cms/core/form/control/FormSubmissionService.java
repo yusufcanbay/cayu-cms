@@ -71,7 +71,6 @@ public class FormSubmissionService {
     /** Held off without a word — counted, so the admin sees whether the protection is enough. */
     private static final Set<Outcome> BLOCKED = EnumSet.of(Outcome.SPAM, Outcome.RATE_LIMITED, Outcome.FOREIGN_ORIGIN);
     public static final String VIEW = "view";
-    public static final String CONSENT = "consent";
     /** The target the page chose at its form block (one of the form's, else the form's own). */
     public static final String TARGET = "target";
     /** What a ticked checkbox sends. */
@@ -256,7 +255,7 @@ public class FormSubmissionService {
     /** Made-up answers for every field — what a test sending carries. */
     public List<Answer> sampleAnswers(final Form form, final String language) {
         final SiteMessages texts = SiteTexts.messages(language);
-        return this.inputs(form).stream().map(field -> {
+        return this.answered(form).stream().map(field -> {
             final String type = field.path(FormJson.TYPE).asText();
             final String value = switch (type) {
                 case FormJson.TYPE_EMAIL -> "name@example.org";
@@ -294,7 +293,7 @@ public class FormSubmissionService {
                 return Outcome.INVALID;
             }
         }
-        return CHECKBOX_ON.equals(this.value(params, CONSENT)) ? null : Outcome.INVALID;
+        return null;
     }
 
     /** Web addresses in all answers together. */
@@ -323,7 +322,7 @@ public class FormSubmissionService {
             case FormJson.TYPE_EMAIL -> value.length() <= 254 && TextRules.EMAIL_PATTERN.matcher(value).matches();
             case FormJson.TYPE_PHONE -> TextRules.PHONE_PATTERN.matcher(value).matches();
             case FormJson.TYPE_NUMBER -> NUMBER.matcher(value).matches();
-            case FormJson.TYPE_CHECKBOX -> value.equals(CHECKBOX_ON);
+            case FormJson.TYPE_CHECKBOX, FormJson.TYPE_CONSENT -> value.equals(CHECKBOX_ON);
             case FormJson.TYPE_DATE -> TextRules.isDate(value);
             case FormJson.TYPE_SELECT -> FormDefinition.isOption(field, value);
             default -> false;
@@ -353,7 +352,7 @@ public class FormSubmissionService {
     private List<Answer> answers(final Form form, final MultivaluedMap<String, String> params, final String language) {
         final SiteMessages texts = SiteTexts.messages(language);
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
-        return this.inputs(form).stream()
+        return this.answered(form).stream()
                 .filter(field -> visible.contains(field.path(FormJson.ID).asText()))
                 .map(field -> this.answer(field, this.value(params, field.path(FormJson.ID).asText()), language, texts))
                 .toList();
@@ -399,6 +398,11 @@ public class FormSubmissionService {
                 .filter(field -> !FormJson.TYPE_NOTE.equals(field.path(FormJson.TYPE).asText()))
                 .map(JsonNode.class::cast)
                 .toList();
+    }
+
+    /** The fields whose answers go out — without the consent: it is always given, else nothing is sent. */
+    private List<JsonNode> answered(final Form form) {
+        return this.inputs(form).stream().filter(field -> !FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText())).toList();
     }
 
     private String value(final MultivaluedMap<String, String> params, final String name) {

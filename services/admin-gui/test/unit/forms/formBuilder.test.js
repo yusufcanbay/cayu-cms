@@ -9,7 +9,7 @@ import store from '../../../src/store/Store.js';
 import { FORM, MAX_LENGTH_LIMIT, MIN_LENGTH, STEP, activeStep, anyText, clampMaxLength, conditionLabel, placeOf, putText, saveErrorKey,
     selectionInStep, textHolder, textIn } from '../../../src/domains/forms/entity/FormBuilder.js';
 import { findField } from '../../../src/domains/forms/entity/FormModel.js';
-import { autofillChosen, conditionChanged, conditionValueChosen, conditionValueTicked, fieldAdded, fieldMoved, fieldMovedToStep, fieldRemoved,
+import { autofillChosen, conditionChanged, consentChosen, conditionValueChosen, conditionValueTicked, fieldAdded, fieldMoved, fieldMovedToStep, fieldRemoved,
     fieldTypeChanged, formChanged, linkPageChosen, maxLengthChanged, optionAdded, optionRemoved, partChosen, privacyPageChosen, requiredChanged,
     stepAdded, stepChosen, stepMoved, stepRemoved, textChanged, viewChosen } from '../../../src/domains/forms/entity/FormBuilderSlice.js';
 import { openFormBuilder, removeForm, saveFormDraft } from '../../../src/domains/forms/control/FormBuilderRequests.js';
@@ -150,6 +150,19 @@ describe('FormBuilderSlice', () => {
         expect(draft().steps.map(step => step.id)).toEqual(['schritt-3', 's2']);
         expect(findField(draft(), 'feld-3').condition).toBeUndefined();
         expect(builder()).toMatchObject({ activeStepId: 'schritt-3', selected: FORM });
+    });
+
+    it('theConsentIsAddedAtTheEndOfTheLastStepOnceThenChosenWhereItIs', () => {
+        store.dispatch(stepChosen('s1'));
+        store.dispatch(consentChosen());
+        expect(draft().steps[1].fields.map(field => field.id)).toEqual(['feld-3', 'consent']);
+        expect(builder()).toMatchObject({ activeStepId: 's2', selected: 'consent', dirty: true });
+
+        store.dispatch(stepChosen('s1'));
+        store.dispatch(consentChosen());
+        // there already: only shown, not twice
+        expect(draft().steps.flatMap(step => step.fields).filter(field => field.id === 'consent')).toHaveLength(1);
+        expect(builder()).toMatchObject({ activeStepId: 's2', selected: 'consent' });
     });
 
     it('addsAFieldToTheStepShownAndChoosesIt', () => {

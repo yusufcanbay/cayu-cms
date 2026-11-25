@@ -68,6 +68,15 @@ class FormStepsTest {
     }
 
     @Test
+    void consentIsAlwaysRequiredAndItsLabelMayStayEmpty() {
+        given().contentType(ContentType.JSON).body(this.body(this.oneStep(List.of(this.text("a", "A", false),
+                        Map.of("id", "consent", "type", "consent", "required", false)))))
+                .when().post("/api/admin/forms").then().statusCode(201)
+                .body("definition.steps[0].fields[1].required", is(true))
+                .body("definition.steps[0].fields[1].label", nullValue());
+    }
+
+    @Test
     void stepsNotesAndConditionsAreChecked() {
         given().contentType(ContentType.JSON).body(this.body(this.appointment())).when().post("/api/admin/forms")
                 .then().statusCode(201)
@@ -160,6 +169,13 @@ class FormStepsTest {
                 // fields
                 Map.entry("field", this.oneStep(List.of(Map.of("id", "a", "type", "text", "onclick", "alert(1)")))),
                 Map.entry("fieldLabel", this.oneStep(List.of(this.with(this.text("a", "A", false), "label", Map.of())))),
+                // the consent: only with its own id, never hidden, never what a condition looks at
+                Map.entry("fieldId", this.oneStep(List.of(this.text("a", "A", false), Map.of("id", "zustimmung", "type", "consent")))),
+                Map.entry("fieldId", this.oneStep(List.of(this.text("consent", "A", false)))),
+                Map.entry("condition", this.oneStep(List.of(this.text("a", "A", false),
+                        this.condition(Map.of("id", "consent", "type", "consent"), "a", "filled")))),
+                Map.entry("condition", this.oneStep(List.of(Map.of("id", "consent", "type", "consent"),
+                        this.condition(this.text("a", "A", false), "consent", "filled")))),
                 Map.entry("link", this.oneStep(List.of(this.with(this.text("a", "A", false), "linkPageId", "x")))),
                 Map.entry("link", this.oneStep(List.of(Map.of("id", "agb", "type", "checkbox", "label", Map.of("de", "AGB"),
                         "linkPageId", "keine-id")))),
@@ -352,7 +368,6 @@ class FormStepsTest {
     private io.restassured.response.Response post(final String formId, final Map<String, String> answers) {
         final Map<String, String> fields = new HashMap<>(answers);
         fields.put("view", "de");
-        fields.put("consent", "on");
         fields.put("website", "");
         final RequestSpecification request = given().redirects().follow(false).header("Origin", ORIGIN);
         fields.forEach(request::formParam);

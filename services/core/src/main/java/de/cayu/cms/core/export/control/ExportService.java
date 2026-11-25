@@ -57,7 +57,9 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 public class ExportService {
 
     /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
-    static final int FORMAT_VERSION = 4;
+    static final int FORMAT_VERSION = 5;
+    /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
+    static final int WITHOUT_CONSENT_FIELD = 4;
 
     private static final String README = """
             Export aus CaYu CMS

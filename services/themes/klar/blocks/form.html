@@ -25,6 +25,16 @@
         <div class="cayu-form__field"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
           <div class="cayu-form__note">{field.label.raw}</div>
         </div>
+{#else if field.type == 'consent'}
+        <div class="cayu-form__field cayu-form__field--check">
+          <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if} required>
+          <div class="cayu-form__check-text">
+            <label for="{form.uid}-{field.id}">{#if field.label}{field.label}{#else}{site:formConsent}{/if}{#if form.consentHref} <a href="{form.consentHref}">{site:formConsentLink}</a>{/if} <span class="cayu-form__required">({site:formRequired})</span></label>
+{#if field.hint}
+            <div class="cayu-form__hint" id="{form.uid}-{field.id}-hint">{field.hint.raw}</div>
+{/if}
+          </div>
+        </div>
 {#else if field.type == 'checkbox'}
         <div class="cayu-form__field cayu-form__field--check"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
           <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
@@ -59,10 +69,6 @@
       </div>
 {/for}
       <div class="cayu-form__end" data-form-end>
-        <div class="cayu-form__field cayu-form__field--check">
-          <input id="{form.uid}-consent" name="consent" type="checkbox" value="on" required>
-          <label for="{form.uid}-consent">{site:formConsent}{#if form.consentHref} <a href="{form.consentHref}">{site:formConsentLink}</a>{/if} <span class="cayu-form__required">({site:formRequired})</span></label>
-        </div>
         <button type="submit" class="cayu-button cayu-button--primary">{form.submitLabel}</button>
       </div>
     </form>

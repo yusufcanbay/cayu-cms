@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { answerCount, changeType, conditionTargets, conditionTypesFor, move, newCondition, newField, normalize, removeField }
+import { PALETTE_TYPES, answerCount, changeType, changeableTypes, conditionTargets, consentStep, conditionTypesFor, hasConsent, move, newCondition, newField, normalize,
+    removeField }
     from '../../src/domains/forms/entity/FormModel.js';
 
 const definition = () => normalize({ steps: [
@@ -58,5 +59,28 @@ describe('FormModel', () => {
         expect(move(items, 0, 3)).toBe(false);
         expect(answerCount(definition())).toBe(3);
         expect(answerCount({ fields: [{ id: 'a', type: 'text' }] })).toBe(1);
+    });
+
+    it('theConsentIsAddedOnceKeepsItsIdAndIsNoQuestion', () => {
+        const form = definition();
+        expect(hasConsent(form)).toBe(false);
+        // a group of its own, not among the fields of the palette
+        expect(PALETTE_TYPES).not.toContain('consent');
+        expect(consentStep(form)).toBeNull();
+        const consent = newField(form, 'consent', 'de', 'Einwilligung Datenschutz');
+        // no label of its own: the website says the usual sentence
+        expect(consent).toEqual({ id: 'consent', type: 'consent', label: {}, required: true });
+        form.steps[1].fields.push(consent);
+        expect(hasConsent(form)).toBe(true);
+        expect(consentStep(form).id).toBe('s2');
+        // it stays what it is, no other field becomes it
+        changeType(consent, 'text');
+        expect(consent.type).toBe('consent');
+        expect(changeableTypes(form.steps[0].fields[0])).not.toContain('consent');
+        // nothing to decide on, and not counted as a question
+        const phone = form.steps[1].fields[0];
+        form.steps[1].fields.reverse();
+        expect(conditionTargets(form, phone.id).flatMap(group => group.fields).map(field => field.id)).not.toContain('consent');
+        expect(answerCount(form)).toBe(3);
     });
 });

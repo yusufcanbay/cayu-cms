@@ -411,6 +411,7 @@ public class StatementService {
                 .put(FormJson.AUTOCOMPLETE, FIELD_EMAIL).putObject(FormJson.LABEL).put(GERMAN, this.texts.text("form/emailLabel"));
         fields.addObject().put(FormJson.ID, "message").put(FormJson.TYPE, FormJson.TYPE_TEXTAREA).put(FormJson.REQUIRED, true)
                 .putObject(FormJson.LABEL).put(GERMAN, this.texts.text("form/messageLabel"));
+        fields.addObject().put(FormJson.ID, FormJson.CONSENT_ID).put(FormJson.TYPE, FormJson.TYPE_CONSENT).put(FormJson.REQUIRED, true);
         definition.putObject(FormJson.SUBMIT_LABEL).put(GERMAN, this.texts.text("form/submit"));
         return definition;
     }

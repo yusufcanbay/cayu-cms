@@ -6,8 +6,8 @@ import { baseLanguage, isEasy, siteViews } from '../../../shared/utils/views.js'
 import store from '../../../store/Store.js';
 import { openFormBuilder, saveFormDraft } from '../control/FormBuilderRequests.js';
 import { FORM, activeStep, anyText, saveErrorKey } from '../entity/FormBuilder.js';
-import { FIELD_TYPES, findField } from '../entity/FormModel.js';
-import { fieldAdded, formChanged, partChosen, stepAdded, stepChosen, stepMoved, viewChosen } from '../entity/FormBuilderSlice.js';
+import { PALETTE_TYPES, findField, hasConsent } from '../entity/FormModel.js';
+import { consentChosen, fieldAdded, formChanged, partChosen, stepAdded, stepChosen, stepMoved, viewChosen } from '../entity/FormBuilderSlice.js';
 import { ColumnResizer } from './ColumnResizer.js';
 import './FormPreview.js';
 import './FormSettings.js';
@@ -18,7 +18,7 @@ import { FIELD_TYPE } from '../../../shared/contracts.js';
 
 const TYPE_ICONS = { [FIELD_TYPE.NOTE]: 'file-text', [FIELD_TYPE.TEXT]: 'cursor-text', [FIELD_TYPE.TEXTAREA]: 'align-left',
     [FIELD_TYPE.EMAIL]: 'mail', [FIELD_TYPE.PHONE]: 'device-mobile', [FIELD_TYPE.DATE]: 'calendar', [FIELD_TYPE.NUMBER]: 'number',
-    [FIELD_TYPE.CHECKBOX]: 'checkbox', [FIELD_TYPE.SELECT]: 'list' };
+    [FIELD_TYPE.CHECKBOX]: 'checkbox', [FIELD_TYPE.SELECT]: 'list', [FIELD_TYPE.CONSENT]: 'lock' };
 
 /** A page id in the address: 36 characters of hex digits and dashes (a UUID). ✓ 0b7c…-…  ✗ ../admin */
 const PAGE_ID = /^[0-9a-f-]{36}$/;
@@ -83,6 +83,25 @@ class FormBuilderPage extends BaseElement {
     _views() {
         // easy-language texts fall back to their language — only real languages are edited
         return siteViews(this.state.site).filter(view => !isEasy(view));
+    }
+
+    /** The consent has a group of its own: added once, then the button leads to it. */
+    _consentGroup(definition) {
+        const present = hasConsent(definition);
+        return html`
+            <div class="pf-palette__title pf-palette__title--group" id="cayu-fb-privacy">${get('forms.builder.privacyGroup')}</div>
+            <div role="group" aria-labelledby="cayu-fb-privacy">
+                <button type="button" class="pf-palette__btn" @click="${() => this._chooseConsent()}">
+                    <span class="pf-palette__icon">${icon(TYPE_ICONS[FIELD_TYPE.CONSENT], 20)}</span>
+                    <span class="pf-palette__label">${get(`forms.types.${FIELD_TYPE.CONSENT}`)}
+                        ${present ? html`<span class="pf-palette__state">${icon('check', 16)} ${get('forms.builder.consentPresent')}</span>` : ''}</span>
+                </button>
+            </div>`;
+    }
+
+    _chooseConsent() {
+        store.dispatch(consentChosen());
+        requestAnimationFrame(() => this.querySelector('.pf-wysiwyg__editor h2')?.focus());
     }
 
     _addField(type) {
@@ -234,11 +253,12 @@ class FormBuilderPage extends BaseElement {
                 <div class="pf-wysiwyg">
                     <div class="pf-wysiwyg__palette" role="group" aria-labelledby="cayu-fb-palette">
                         <div class="pf-palette__title" id="cayu-fb-palette">${get('forms.builder.addField')}</div>
-                        ${FIELD_TYPES.map(type => html`
+                        ${PALETTE_TYPES.map(type => html`
                             <button type="button" class="pf-palette__btn" @click="${() => this._addField(type)}">
                                 <span class="pf-palette__icon">${icon(TYPE_ICONS[type], 20)}</span>
                                 <span>${get(`forms.types.${type}`)}</span>
                             </button>`)}
+                        ${this._consentGroup(form.definition)}
                     </div>
                     ${this._columns.handle('palette')}
                     <div class="pf-wysiwyg__preview"><cayu-form-preview></cayu-form-preview></div>

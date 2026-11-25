@@ -57,6 +57,10 @@ public final class FormJson {
     public static final String TYPE_NUMBER = "number";
     /** Only a text between the fields, nothing to fill in. */
     public static final String TYPE_NOTE = "note";
+    /** The consent to the privacy policy: a checkbox that is always required, at most one per form, its id is always {@link #CONSENT_ID}. */
+    public static final String TYPE_CONSENT = "consent";
+    /** The id (the name of the input) of the consent field. */
+    public static final String CONSENT_ID = "consent";
 
     /** Kinds of conditions (all of them: FormDefinition.CONDITIONS). */
     public static final String CONDITION_EQUALS = "equals";

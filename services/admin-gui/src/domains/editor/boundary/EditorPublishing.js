@@ -9,7 +9,7 @@ import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDia
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
 import { loadVersions, publishDraft, restoreVersion, saveAsTemplate, unpublishOne } from '../control/EditorPageRequests.js';
 import { saveNow } from '../control/EditorSaving.js';
-import { revisionView } from '../entity/EditorDraft.js';
+import { formsWithoutConsent, revisionView } from '../entity/EditorDraft.js';
 import { editorSaid, panelClosed, panelOpened, revisionShown, viewAdded, viewChosen, viewRemoved } from '../entity/EditorSlice.js';
 import { viewLabel } from './EditorItems.js';
 import { openMenuEntry, pageSaid } from './EditorMenu.js';
@@ -104,8 +104,20 @@ async function checkedBeforePublishing() {
     return false;
 }
 
+/** A form on the page without the consent to data protection: said once more, publishing anyway stays possible. */
+async function consentChecked() {
+    const { page, forms } = editor();
+    const without = formsWithoutConsent(page, forms);
+    if (!without.length) {
+        return true;
+    }
+    return confirmDialog({ title: get('editor.consentMissingTitle'),
+        text: get('editor.consentMissingText', { forms: without.map(form => form.name).join(', ') }),
+        confirmLabel: get('editor.consentPublishAnyway') });
+}
+
 export async function publish() {
-    if (!await savedFirst() || !await checkedBeforePublishing()) {
+    if (!await savedFirst() || !await consentChecked() || !await checkedBeforePublishing()) {
         return;
     }
     const published = await store.dispatch(publishDraft(editor().page.id));

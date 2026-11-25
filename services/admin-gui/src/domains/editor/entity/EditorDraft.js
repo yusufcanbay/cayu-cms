@@ -1,6 +1,7 @@
 import { baseLanguage, isEasy, pageViews, siteViews } from '../../../shared/utils/views.js';
 import { CROP_FIELD, FIELD_KIND, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 import { fieldSchema } from './EditorModel.js';
+import { hasConsent } from '../../forms/entity/FormModel.js';
 
 /*
  * The page being edited as plain data — pure functions the editor's slice (EditorSlice.js) changes it with, and what
@@ -9,6 +10,12 @@ import { fieldSchema } from './EditorModel.js';
 
 /** The block of a page by its id (undefined when it is gone). */
 export const blockOf = (page, blockId) => page.content.blocks.find(block => block.id === blockId);
+
+/** The forms shown on the page that do not ask for the consent to data protection — publishing warns, it does not refuse. */
+export function formsWithoutConsent(page, forms) {
+    const shown = new Set(page.content.blocks.map(block => block.data?.form).filter(Boolean));
+    return forms.filter(form => shown.has(form.id) && form.definition && !hasConsent(form.definition));
+}
 
 /**
  * The options of a block, edited with the same controls as its fields — as a pseudo block whose data is the options

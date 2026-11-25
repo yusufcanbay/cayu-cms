@@ -110,7 +110,7 @@ class FormTargetTest {
 
     private io.restassured.response.Response post(final String formId, final String target) {
         final RequestSpecification request = given().redirects().follow(false).header("Origin", "http://localhost:8080");
-        Map.of("view", "de", "name", "Anna Beispiel", "consent", "on", "website", "", "target", target).forEach(request::formParam);
+        Map.of("view", "de", "name", "Anna Beispiel", "website", "", "target", target).forEach(request::formParam);
         return request.when().post("/api/form/" + formId);
     }
 

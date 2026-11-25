@@ -119,6 +119,8 @@ class FormWebhookTest {
         assertThat(json.path("fields").get(0).path("label").asText()).isEqualTo("Ihr Name");
         assertThat(json.path("fields").get(0).path("value").asText()).isEqualTo("Anna Beispiel");
         assertThat(json.path("fields").get(1).path("text").asText()).isEqualTo("Termin");
+        // the consent is always given (else nothing is sent): not one of the answers
+        assertThat(json.path("fields").findValuesAsText("id")).containsExactly("name", "subject", "email");
     }
 
     @Test
@@ -180,6 +182,7 @@ class FormWebhookTest {
         given().when().post(target + "/test").then().statusCode(200).body("status", is(200));
         final JsonNode example = new ObjectMapper().readTree(this.received.getFirst().body()).path("fields");
         assertThat(example.findValuesAsText("value")).contains("+49 30 1234567", "42", "on");
+        assertThat(example.findValuesAsText("id")).doesNotContain("consent");
         assertThat(example.findValuesAsText("value")).anyMatch(value -> value.matches("\\d{4}-\\d{2}-\\d{2}"));
         assertThat(this.received.getFirst().headers().get("signature")).startsWith("sha256=");
 
@@ -209,7 +212,8 @@ class FormWebhookTest {
                 Map.of("id", "phone", "type", "phone", "label", Map.of("de", "Telefon")),
                 Map.of("id", "people", "type", "number", "label", Map.of("de", "Personen")),
                 Map.of("id", "day", "type", "date", "label", Map.of("de", "Tag")),
-                Map.of("id", "newsletter", "type", "checkbox", "label", Map.of("de", "Newsletter"))));
+                Map.of("id", "newsletter", "type", "checkbox", "label", Map.of("de", "Newsletter")),
+                Map.of("id", "consent", "type", "consent")));
         return given().contentType(ContentType.JSON)
                 .body(Map.of("name", "Anmeldung", "recipientEmail", "praxis@example.org", "definition", definition))
                 .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");
@@ -238,7 +242,8 @@ class FormWebhookTest {
                 Map.of("id", "name", "type", "text", "label", Map.of("de", "Ihr Name"), "required", true),
                 Map.of("id", "subject", "type", "select", "label", Map.of("de", "Anliegen"), "options", List.of(
                         Map.of("value", "termin", "label", Map.of("de", "Termin")))),
-                Map.of("id", "email", "type", "email", "label", Map.of("de", "E-Mail"), "required", true)));
+                Map.of("id", "email", "type", "email", "label", Map.of("de", "E-Mail"), "required", true),
+                Map.of("id", "consent", "type", "consent")));
         return given().contentType(ContentType.JSON)
                 .body(Map.of("name", "Kontakt", "recipientEmail", "praxis@example.org", "definition", definition))
                 .when().post("/api/admin/forms").then().statusCode(201).extract().path("id");

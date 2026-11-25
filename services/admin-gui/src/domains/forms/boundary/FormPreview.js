@@ -6,9 +6,13 @@ import store from '../../../store/Store.js';
 import { FIELD_TYPE } from '../../../shared/contracts.js';
 import { STEP, activeStep, anyText, conditionLabel, textIn } from '../entity/FormBuilder.js';
 import { fieldMoved, partChosen } from '../entity/FormBuilderSlice.js';
+import { hasConsent } from '../entity/FormModel.js';
 
 /** Up to this many answers a choice shows as buttons on the website, more as a list (as the theme does). */
 const MAX_TOGGLES = 4;
+
+/** Fields drawn as a box with their label beside it. */
+const CHECKS = [FIELD_TYPE.CHECKBOX, FIELD_TYPE.CONSENT];
 
 /** What a date field shows as its empty pattern. */
 const DATE_PATTERN = 'TT.MM.JJJJ';
@@ -69,6 +73,10 @@ class FormPreview extends BaseElement {
             case FIELD_TYPE.CHECKBOX:
                 return html`<span class="pf-form-check"><span class="pf-form-check__box"></span>${this._anyText(field.label)}${field.required
                     ? html`<span class="pf-form-required"> *</span>` : ''}</span>`;
+            case FIELD_TYPE.CONSENT:
+                // without a label of its own: the sentence the website says
+                return html`<span class="pf-form-check"><span class="pf-form-check__box"></span>${this._anyText(field.label)
+                    || get('forms.builder.consentPreview')}<span class="pf-form-required"> *</span></span>`;
             case FIELD_TYPE.SELECT:
                 if ((field.options?.length ?? 0) <= MAX_TOGGLES) {
                     return html`<span class="pf-form-toggle-group">${(field.options ?? []).map(option => html`
@@ -109,13 +117,13 @@ class FormPreview extends BaseElement {
                 <button type="button" class="pf-preview-field__body" aria-pressed="${field.id === selected}"
                     @click="${() => store.dispatch(partChosen(field.id))}">
                     ${field.condition ? html`<span class="pf-preview-condition">${this._conditionLabel(field)}</span>` : ''}
-                    ${field.type !== FIELD_TYPE.CHECKBOX && field.type !== FIELD_TYPE.NOTE ? html`
+                    ${!CHECKS.includes(field.type) && field.type !== FIELD_TYPE.NOTE ? html`
                         <span class="pf-form-label ${this._text(field.label) ? '' : 'pf-form-label--other-language'}">
                             ${label || get(`forms.types.${field.type}`)}${field.required ? html`<span class="pf-form-required"> *</span>` : ''}
                         </span>` : ''}
-                    ${field.type !== FIELD_TYPE.CHECKBOX ? this._hint(field) : ''}
+                    ${!CHECKS.includes(field.type) ? this._hint(field) : ''}
                     ${this._input(field)}
-                    ${field.type === FIELD_TYPE.CHECKBOX ? this._hint(field) : ''}
+                    ${CHECKS.includes(field.type) ? this._hint(field) : ''}
                 </button>
             </li>`;
     }
@@ -146,9 +154,8 @@ class FormPreview extends BaseElement {
                 ${!step.fields.length ? html`<div class="pf-preview-empty">${get('forms.builder.noFields')}</div>` : ''}
                 ${stepIndex === definition.steps.length ? html`
                     <div class="pf-preview-end">
-                        <span class="pf-form-check"><span class="pf-form-check__box"></span>${get('forms.builder.consentPreview')}</span>
                         <span class="pf-preview-submit">${this._anyText(definition.submitLabel) || get('forms.builder.submitDefault')}</span>
-                        <span class="pf-hint pf-hint--small">${get('forms.consentAlways')}</span>
+                        ${hasConsent(definition) ? '' : html`<span class="pf-hint pf-hint--small">${get('forms.builder.consentMissing')}</span>`}
                     </div>` : ''}
             </div>
             <p class="pf-preview-recipient">${form.recipientEmail

@@ -2,7 +2,7 @@ import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { siteViews, isEasy } from '../../../shared/utils/views.js';
 import { FIELD_TYPE } from '../../../shared/contracts.js';
 import { openFormBuilder, removeForm, saveFormDraft } from '../control/FormBuilderRequests.js';
-import { changeType, findField, move, newField, nextId, removeField } from './FormModel.js';
+import { CONSENT_ID, changeType, consentStep, findField, move, newField, nextId, removeField } from './FormModel.js';
 import { FORM, STEP, activeStep, clampMaxLength, putText, selectionInStep, textHolder } from './FormBuilder.js';
 
 /**
@@ -61,6 +61,19 @@ const formBuilderSlice = createSlice({
             activeStep(definition, state.activeStepId).fields.push(field);
             state.selected = field.id;
         }),
+        /** The consent from its own group: shown and chosen if the form has it, else added at the end of the last step (after all questions). */
+        consentChosen(state) {
+            const definition = state.form.definition;
+            let step = consentStep(definition);
+            if (!step) {
+                step = definition.steps.at(-1);
+                step.fields.push(newField(definition, FIELD_TYPE.CONSENT, state.view));
+                state.dirty = true;
+                state.message = null;
+            }
+            state.activeStepId = step.id;
+            state.selected = CONSENT_ID;
+        },
         fieldRemoved: edit((definition, { id }, state) => {
             removeField(definition, id);
             state.selected = FORM;
@@ -175,7 +188,7 @@ const formBuilderSlice = createSlice({
 /** The kinds of field with a maximum length. */
 export const WITH_MAX_LENGTH = [FIELD_TYPE.TEXT, FIELD_TYPE.TEXTAREA];
 
-export const { formChanged, textChanged, privacyPageChosen, stepAdded, stepRemoved, stepMoved, fieldAdded, fieldRemoved, fieldMoved,
+export const { formChanged, textChanged, privacyPageChosen, stepAdded, stepRemoved, stepMoved, fieldAdded, consentChosen, fieldRemoved, fieldMoved,
     fieldMovedToStep, fieldTypeChanged, requiredChanged, autofillChosen, maxLengthChanged, optionAdded, optionRemoved, linkPageChosen,
     conditionChanged, conditionValueChosen, conditionValueTicked, partChosen, stepChosen, viewChosen } = formBuilderSlice.actions;
 export default formBuilderSlice.reducer;

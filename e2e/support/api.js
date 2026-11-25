@@ -135,6 +135,7 @@ export async function pageWithForm(slugPrefix) {
             { id: 'subject', type: 'select', label: { de: 'Anliegen', en: 'Subject' }, required: true, options: [
                 { value: 'termin', label: { de: 'Termin', en: 'Appointment' } }] },
             { id: 'message', type: 'textarea', label: { de: 'Nachricht', en: 'Message' }, required: true },
+            { id: 'consent', type: 'consent' },
         ], successMessage: { de: 'Danke vom Test!', en: 'Thanks from the test!' } },
     });
     const slug = uniqueSlug(slugPrefix);

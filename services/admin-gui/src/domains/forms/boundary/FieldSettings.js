@@ -8,7 +8,7 @@ import { baseLanguage, publicPath } from '../../../shared/utils/views.js';
 import store from '../../../store/Store.js';
 import { AUTOCOMPLETE, FIELD_TYPE } from '../../../shared/contracts.js';
 import { MAX_LENGTH_LIMIT, MIN_LENGTH, anyText, placeOf, textIn } from '../entity/FormBuilder.js';
-import { FIELD_TYPES, findField, hasAnswer } from '../entity/FormModel.js';
+import { changeableTypes, findField, hasAnswer, isConsent } from '../entity/FormModel.js';
 import { WITH_MAX_LENGTH, autofillChosen, fieldMovedToStep, fieldRemoved, fieldTypeChanged, linkPageChosen, maxLengthChanged, optionAdded,
     optionRemoved, requiredChanged, textChanged, fieldMoved } from '../entity/FormBuilderSlice.js';
 import { pageOptions, viewTag } from './BuilderParts.js';
@@ -67,6 +67,7 @@ class FieldSettings extends BaseElement {
         }
         return html`
             <cayu-input control-id="cayu-fb-label" maxlength="200" .label="${html`${get('forms.label')} ${viewTag(view)}`}" .value="${this._text(field.label)}"
+                .hint="${isConsent(field) ? get('forms.builder.consentLabelHint') : ''}" .placeholder="${isConsent(field) ? get('forms.builder.consentPreview') : null}"
                 @field-change="${(event) => this._changeText({ field: field.id }, 'label', event.detail.value)}"></cayu-input>`;
     }
 
@@ -146,10 +147,11 @@ class FieldSettings extends BaseElement {
                             @rich-change="${(event) => this._changeText({ field: field.id }, 'hint', event.detail.html)}"></cayu-rich-text>
                         <span class="pf-hint pf-hint--small" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
                     </div>` : ''}
-                <cayu-select control-id="cayu-fb-type" .label="${get('forms.type')}" .value="${field.type}"
-                    .options="${FIELD_TYPES.map(type => ({ value: type, label: get(`forms.types.${type}`) }))}"
-                    @field-change="${(event) => store.dispatch(fieldTypeChanged({ id: field.id, type: event.detail.value }))}"></cayu-select>
-                ${hasAnswer(field) ? html`
+                ${isConsent(field) ? html`<p class="pf-hint">${get('forms.builder.consentAlways')}</p>` : html`
+                    <cayu-select control-id="cayu-fb-type" .label="${get('forms.type')}" .value="${field.type}"
+                        .options="${changeableTypes(field).map(type => ({ value: type, label: get(`forms.types.${type}`) }))}"
+                        @field-change="${(event) => store.dispatch(fieldTypeChanged({ id: field.id, type: event.detail.value }))}"></cayu-select>`}
+                ${hasAnswer(field) && !isConsent(field) ? html`
                     <cayu-checkbox control-id="cayu-fb-required" .label="${get('forms.required')}" .checked="${field.required === true}"
                         @field-change="${(event) => store.dispatch(requiredChanged({ id: field.id, required: event.detail.value }))}"></cayu-checkbox>` : ''}
                 ${AUTOFILL_TYPES.includes(field.type) ? html`
@@ -163,7 +165,7 @@ class FieldSettings extends BaseElement {
                         @field-commit="${(event) => store.dispatch(maxLengthChanged({ id: field.id, maxLength: event.detail.value }))}"></cayu-input>` : ''}
                 ${field.type === FIELD_TYPE.SELECT ? this._options(field) : ''}
                 ${field.type === FIELD_TYPE.CHECKBOX ? this._checkboxLink(field) : ''}
-                ${fieldVisibility(form.definition, field, view)}
+                ${isConsent(field) ? '' : fieldVisibility(form.definition, field, view)}
                 ${this._position(field)}
                 <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => this._delete(field)}">
                     ${icon('trash', 18)} ${get('forms.builder.deleteField')}

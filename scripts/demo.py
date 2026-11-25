@@ -361,6 +361,7 @@ def main():
                 {"value": "rezept", "label": t("Rezept", "Prescription")},
                 {"value": "frage", "label": t("Sonstige Frage", "Other question")}]},
             {"id": "message", "type": "textarea", "label": t("Nachricht", "Message"), "required": True, "maxLength": 3000},
+            {"id": "consent", "type": "consent", "required": True},
         ],
         "successMessage": t("Danke! Wir melden uns innerhalb von zwei Werktagen.", "Thank you! We will get back to you within two working days."),
     }}

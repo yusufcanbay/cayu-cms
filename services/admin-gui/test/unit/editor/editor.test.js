@@ -5,7 +5,7 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi
 
 import { get as apiGet, post, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, missingViews, newTranslation, openingView, optionsBlock, postsOf, publishState,
+import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, formsWithoutConsent, missingViews, newTranslation, openingView, optionsBlock, postsOf, publishState,
     refusal, requiredPicture, revisionView } from '../../../src/domains/editor/entity/EditorDraft.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockShowChosen, blockValueChanged,
     editorRefused, entryAdded, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
@@ -47,6 +47,15 @@ async function openThePage() {
 }
 
 describe('EditorDraft', () => {
+    it('namesTheFormsOnThePageThatDoNotAskForTheConsent', () => {
+        const page = { content: { blocks: [{ id: 'b1', type: 'form', data: { form: 'f1' } }, { id: 'b2', type: 'form', data: { form: 'f2' } },
+            { id: 'b3', type: 'text', data: {} }] } };
+        const asks = { fields: [{ id: 'consent', type: 'consent' }] };
+        const forms = [{ id: 'f1', name: 'Kontakt', definition: { fields: [{ id: 'a', type: 'text' }] } },
+            { id: 'f2', name: 'Termin', definition: asks }, { id: 'f3', name: 'Nicht auf der Seite', definition: { fields: [] } }];
+        expect(formsWithoutConsent(page, forms).map(form => form.name)).toEqual(['Kontakt']);
+    });
+
     it('readsEntriesOfListsByTheirPath', () => {
         expect(entryPath('items[2]')).toEqual({ list: 'items', index: 2 });
         expect(entryIsEmpty({ title: { de: '' }, link: null })).toBe(true);

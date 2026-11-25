@@ -33,7 +33,7 @@ test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
 
         // dragged to the top of the step
         const fields = page.getByRole('list', { name: 'Felder dieses Schritts' }).getByRole('listitem');
-        await fields.nth(3).locator('.pf-preview-field__drag').dragTo(fields.nth(0));
+        await fields.nth(4).locator('.pf-preview-field__drag').dragTo(fields.nth(0));
         await expect(fields.nth(0)).toContainText('Mitgliedsart');
 
         // a second step, with a field only for families
@@ -53,7 +53,7 @@ test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
         const saved = await (await request.get(`/api/admin/forms/${formId}`)).json();
         expect(saved.name).toBe(name);
         expect(saved.definition.steps.map(step => step.fields.map(field => field.type)))
-            .toEqual([['select', 'text', 'email', 'textarea'], ['text']]);
+            .toEqual([['select', 'text', 'email', 'textarea', 'consent'], ['text']]);
         expect(saved.definition.steps[1].title).toEqual({ de: 'Familienmitglieder' });
         expect(saved.definition.steps[1].fields[0].condition)
             .toEqual({ field: saved.definition.steps[0].fields[0].id, type: 'equals', value: 'option-2' });
@@ -131,7 +131,8 @@ test.describe('on the website', () => {
                     condition: { field: 'topic', type: 'equals', value: 'termin' } }] },
             { id: 'kontakt', title: { de: 'Ihre Kontaktdaten' }, fields: [
                 { id: 'email', type: 'email', label: { de: 'E-Mail' }, required: true, autocomplete: 'email',
-                    hint: { de: '<p>Nur für die <a href="/">Antwort</a>.</p>' } }] }] } });
+                    hint: { de: '<p>Nur für die <a href="/">Antwort</a>.</p>' } },
+                { id: 'consent', type: 'consent' }] }] } });
         page = await createPageWith(uniqueSlug(`e2e-schritte-${browserName}`), { de: { title: 'Terminanfrage' } },
             [{ type: 'form', id: 'f1', data: { form: form.id } }]);
         await publishPage(page.id);
@@ -179,6 +180,59 @@ test.describe('on the website', () => {
             await expect(browser.getByRole('button', { name: 'Weiter' })).toHaveCount(0);
         });
     });
+});
+
+test('theConsentIsAFieldOnlyOnceAndPublishingWithoutItAsksFirst', async ({ page: browser }) => {
+    const form = await createForm({ name: `E2E Ohne Einwilligung ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
+        definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Ihr Name' } }] } });
+    const page = await createPageWith(uniqueSlug('e2e-ohne-einwilligung'), { de: { title: 'Ohne Einwilligung' } },
+        [{ type: 'form', id: 'f1', data: { form: form.id } }]);
+    try {
+        // publishing the page asks first, cancelling keeps it off the website
+        await browser.goto(`/admin/pages/${page.id}`);
+        await browser.getByRole('button', { name: 'Veröffentlichen' }).click();
+        const warning = browser.getByRole('alertdialog', { name: 'Ohne Einwilligung zum Datenschutz?' });
+        await expect(warning).toContainText(form.name);
+        await warning.getByRole('button', { name: 'Abbrechen' }).click();
+        await expect(browser.getByText(/^Veröffentlicht: /)).toHaveCount(0);
+
+        // publishing anyway stays possible (the accessibility check may ask too, when the AI check is set up)
+        await browser.getByRole('button', { name: 'Veröffentlichen' }).click();
+        await warning.getByRole('button', { name: 'Trotzdem veröffentlichen' }).click();
+        const check = browser.getByRole('dialog', { name: 'Bevor die Seite online geht' });
+        const published = browser.getByText(/^Veröffentlicht: /);
+        await expect(published.or(check)).toBeVisible();
+        if (await check.isVisible()) {
+            await check.getByRole('button', { name: 'Trotzdem veröffentlichen' }).click();
+        }
+        await expect(published).toBeVisible();
+
+        // in the builder: the preview says it is missing; its own group adds it at the end of the last step, then leads to it
+        await browser.goto(`/admin/forms/${form.id}`);
+        const privacy = browser.getByRole('group', { name: 'Datenschutz' });
+        const consent = privacy.getByRole('button', { name: /Einwilligung Datenschutz/ });
+        await expect(browser.getByText('Dieses Formular fragt nicht nach der Einwilligung zum Datenschutz.')).toBeVisible();
+        await expect(consent).not.toContainText('im Formular');
+        await consent.click();
+        await expect(consent).toContainText('im Formular');
+        await expect(browser.getByText('Dieses Formular fragt nicht nach der Einwilligung zum Datenschutz.')).toHaveCount(0);
+        const fields = browser.getByRole('list', { name: 'Felder dieses Schritts' }).getByRole('listitem');
+        await expect(fields).toHaveCount(2);
+        await expect(fields.nth(1)).toContainText('Ich bin einverstanden');
+        // clicked again: chosen, not added twice
+        await browser.getByRole('list', { name: 'Felder dieses Schritts' }).getByRole('button', { name: /Ihr Name/ }).click();
+        await consent.click();
+        await expect(fields).toHaveCount(2);
+        await expect(browser.getByRole('complementary', { name: 'Einstellungen' }).getByText('Immer Pflicht und immer sichtbar')).toBeVisible();
+        const settings = browser.getByRole('complementary', { name: 'Einstellungen' });
+        // always required: no switch for it, no condition
+        await expect(settings.getByLabel('Pflichtfeld')).toHaveCount(0);
+        await expect(settings.getByLabel('Nur wenn …')).toHaveCount(0);
+        expect(await violations(browser)).toEqual([]);
+    } finally {
+        await deletePage(page.id);
+        await deleteForm(form.id);
+    }
 });
 
 test('answersCanGoToAnEndpointWhoseAddressIsChecked', async ({ page }) => {

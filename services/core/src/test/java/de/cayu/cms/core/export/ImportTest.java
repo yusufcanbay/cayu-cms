@@ -30,6 +30,7 @@ import de.cayu.cms.core.media.TestImages;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 
@@ -171,6 +172,26 @@ class ImportTest {
         given().when().get("/api/admin/page-templates").then().statusCode(200).body("name", hasItem("Leere Vorlage"));
         given().when().get("/api/admin/menus/MAIN").then().statusCode(200).body("[1].level", is(1)).body("[1].url", is("https://example.org"));
         given().when().get("/api/admin/pages/" + pageId + "/revisions").then().statusCode(200).body("size()", is(0));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void formsOfAnExportFromBeforeTheConsentFieldStillAskForIt() throws IOException {
+        // version 4: the form block asked for the consent below the fields of every form
+        final int withoutConsentField = 4;
+        final String formId = "01a1b780-0000-7000-8000-00000000000a";
+        final byte[] export = this.changed(this.exported(""), content -> {
+            content.put("version", withoutConsentField);
+            final ObjectNode form = content.withArray("forms").addObject().put("id", formId).put("name", "Alt")
+                    .put("recipientEmail", "praxis@example.org");
+            form.putObject("definition").putArray("fields").addObject().put("id", "name").put("type", "text").putObject("label").put("de", "Name");
+        });
+
+        this.imported(export).statusCode(200);
+
+        given().when().get("/api/admin/forms/" + formId).then().statusCode(200)
+                .body("definition.steps[0].fields.id", contains("name", "consent"))
+                .body("definition.steps[0].fields[1].required", is(true));
     }
 
     @Test
