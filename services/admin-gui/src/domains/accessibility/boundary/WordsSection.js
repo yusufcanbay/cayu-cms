@@ -69,12 +69,9 @@ class WordsSection extends BaseElement {
     _field(language, kind, part) {
         const id = `cayu-words-${language}-${kind}`;
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}-${part}">${get(`accessibility.words.${part}`)}</label>
-                <textarea class="pf-input pf-input--textarea" id="${id}-${part}" name="${kind}-${part}" rows="${WORD_ROWS}"
-                    aria-describedby="${id}-hint" .value="${this.state.drafts[language][kind][part]}"
-                    @input="${(event) => store.dispatch(wordsTyped({ language, kind, part, text: event.target.value }))}"></textarea>
-            </div>`;
+            <cayu-textarea control-id="${id}-${part}" .rows="${WORD_ROWS}" describedby="${id}-hint" .label="${get(`accessibility.words.${part}`)}"
+                .value="${this.state.drafts[language][kind][part]}"
+                @field-change="${(event) => store.dispatch(wordsTyped({ language, kind, part, text: event.detail.value }))}"></cayu-textarea>`;
     }
 
     _list(language, kind, list) {

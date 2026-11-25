@@ -60,13 +60,9 @@ class SiteTemplates extends BaseElement {
     _field(name, type, extra = {}) {
         const { basics } = this.state;
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="cayu-st-${name}">${get(`siteTemplates.fields.${name}`)}</label>
-                ${extra.hint ? html`<span class="pf-hint" id="cayu-st-${name}-hint">${extra.hint}</span>` : ''}
-                <input class="pf-input" id="cayu-st-${name}" type="${type}" ?required="${extra.required}" maxlength="${extra.maxlength}"
-                    autocomplete="${extra.autocomplete ?? 'off'}" aria-describedby="${extra.hint ? `cayu-st-${name}-hint` : nothing}"
-                    .value="${basics[name]}" @input="${(event) => store.dispatch(basicsChanged({ name, value: event.target.value }))}">
-            </div>`;
+            <cayu-input control-id="cayu-st-${name}" .type="${type}" .required="${extra.required === true}" .maxlength="${extra.maxlength}"
+                .autocomplete="${extra.autocomplete ?? 'off'}" .label="${get(`siteTemplates.fields.${name}`)}" .hint="${extra.hint ?? ''}"
+                .value="${basics[name]}" @field-change="${(event) => store.dispatch(basicsChanged({ name, value: event.detail.value }))}"></cayu-input>`;
     }
 
     _basics() {

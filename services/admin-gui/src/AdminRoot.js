@@ -2,6 +2,7 @@ import { html, render } from './libs/lit-html.js';
 import './domains/layout/Sidebar.js';
 import './shared/components/LangSelect.js';
 import './shared/components/Notice.js';
+import './shared/components/Field/fields.js';
 import './shared/components/UpdateNotice.js';
 import './domains/auth/boundary/LoginPage.js';
 import './domains/auth/boundary/InvitePage.js';

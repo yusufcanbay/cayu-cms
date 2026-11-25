@@ -6,7 +6,7 @@ import FieldElement from './FieldElement.js';
  *
  * Properties besides those of FieldElement: value, type (text, email, url, tel, number, password, date), maxlength,
  * autocomplete, placeholder, inputmode, min, max (number), pattern.
- * Event: field-change { value } on every key typed.
+ * Events: field-change { value } on every key typed; field-commit { value } when the field is left changed (to save only then).
  *
  *   <cayu-input .label="${get('settings.name')}" .hint="${get('settings.nameHint')}" .value="${form.name}" required
  *       maxlength="100" @field-change="${(event) => { form.name = event.detail.value; }}"></cayu-input>
@@ -41,8 +41,13 @@ class CayuInput extends FieldElement {
                 autocomplete="${p.autocomplete ?? nothing}" placeholder="${p.placeholder ?? nothing}" inputmode="${p.inputmode ?? nothing}"
                 min="${p.min ?? nothing}" max="${p.max ?? nothing}" pattern="${p.pattern ?? nothing}"
                 aria-describedby="${this.describedBy()}" aria-invalid="${p.error ? 'true' : nothing}"
-                @input="${(event) => this._typed(event)}">
+                @input="${(event) => this._typed(event)}" @change="${(event) => this._committed(event)}">
             ${this.errorPart()}`;
+    }
+
+    _committed(event) {
+        event.stopPropagation();
+        this.emitCommit(event.target.value);
     }
 
     _typed(event) {

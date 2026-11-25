@@ -4,7 +4,8 @@ import FieldElement from './FieldElement.js';
 /**
  * A choice from a list, with its label, hint and error (FieldElement).
  *
- * Properties besides those of FieldElement: value, options [{ value, label, lang? }].
+ * Properties besides those of FieldElement: value, options [{ value, label, lang? }] — an entry { group, options } is a
+ * group of options under its name (optgroup).
  * Event: field-change { value } when another option is chosen.
  *
  *   <cayu-select .label="${get('audit.filter.action')}" .value="${action}" .options="${options}"
@@ -27,10 +28,21 @@ class CayuSelect extends FieldElement {
             ${this.hintPart()}
             <select class="pf-input pf-input--select${size}" id="${this.controlId}" ?required="${p.required}" ?disabled="${p.disabled}"
                 aria-describedby="${this.describedBy()}" aria-invalid="${p.error ? 'true' : nothing}" @change="${(event) => this._chosen(event)}">
-                ${p.options.map((option) => html`
-                    <option value="${option.value}" lang="${option.lang ?? nothing}" ?selected="${option.value === p.value}">${option.label}</option>`)}
+                ${p.options.map((entry) => this._entry(entry))}
             </select>
             ${this.errorPart()}`;
+    }
+
+    /** An option, or a group of options under its name. */
+    _entry(entry) {
+        if (entry.options) {
+            return html`<optgroup label="${entry.group}">${entry.options.map((option) => this._option(option))}</optgroup>`;
+        }
+        return this._option(entry);
+    }
+
+    _option(option) {
+        return html`<option value="${option.value}" lang="${option.lang ?? nothing}" ?selected="${option.value === this._props.value}">${option.label}</option>`;
     }
 
     _chosen(event) {

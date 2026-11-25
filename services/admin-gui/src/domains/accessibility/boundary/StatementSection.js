@@ -1,4 +1,4 @@
-import { html } from '../../../libs/lit-html.js';
+import { html, nothing } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
@@ -10,6 +10,9 @@ import { barrierAdded, barrierChanged, barrierRemoved, statementChanged } from '
 import { STATEMENT_STATUS } from '../../../shared/contracts.js';
 
 const STATUSES = Object.values(STATEMENT_STATUS);
+/** What the browser may fill in for a field, by its type. */
+const AUTOCOMPLETE_OF = { email: 'email', tel: 'tel' };
+
 /** Each field of a further barrier with its longest text (core: BarrierDto). */
 const BARRIER_FIELDS = [['title', 120], ['description', 1000], ['measure', 500], ['schedule', 200], ['alternative', 500]];
 /** Fields longer than this get a box of several lines. */
@@ -113,16 +116,12 @@ class StatementSection extends BaseElement {
 
     _input(name, max, label, hint = null, type = 'text') {
         const id = `cayu-statement-${name}`;
-        const described = [hint ? `${id}-hint` : '', ['phone', 'email', 'contactName'].includes(name) ? 'cayu-statement-contact-hint' : '']
-            .filter(Boolean).join(' ');
+        // the contact fields are also described by the hint above them (who answers questions about barriers)
+        const contact = ['phone', 'email', 'contactName'].includes(name);
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${get(`accessibility.statement.${label}`)}</label>
-                ${hint ? html`<span class="pf-hint" id="${id}-hint">${hint}</span>` : ''}
-                <input class="pf-input" id="${id}" type="${type}" maxlength="${max}" aria-describedby="${described}"
-                    autocomplete="${type === 'email' ? 'email' : type === 'tel' ? 'tel' : 'off'}"
-                    .value="${this.state.form[name] ?? ''}" @input="${(event) => this._change(name, event.target.value)}">
-            </div>`;
+            <cayu-input control-id="${id}" .type="${type}" .maxlength="${max}" .autocomplete="${AUTOCOMPLETE_OF[type] ?? 'off'}"
+                describedby="${contact ? 'cayu-statement-contact-hint' : nothing}" .label="${get(`accessibility.statement.${label}`)}" .hint="${hint ?? ''}"
+                .value="${this.state.form[name] ?? ''}" @field-change="${(event) => this._change(name, event.detail.value)}"></cayu-input>`;
     }
 
     _automatic() {
@@ -154,15 +153,13 @@ class StatementSection extends BaseElement {
                         ${BARRIER_FIELDS.map(([name, max]) => {
                             const id = `cayu-statement-barrier-${index}-${name}`;
                             const label = get(`accessibility.statement.${name === 'title' ? 'barrierTitle' : name}`);
-                            return html`
-                                <div class="pf-field">
-                                    <label class="pf-field__label" for="${id}">${label}</label>
-                                    ${max > ONE_LINE_MAX
-                                        ? html`<textarea class="pf-input pf-input--textarea" id="${id}" rows="${BARRIER_ROWS}" maxlength="${max}"
-                                            .value="${barrier[name] ?? ''}" @input="${(event) => this._changeBarrier(index, name, event.target.value)}"></textarea>`
-                                        : html`<input class="pf-input" id="${id}" maxlength="${max}" .value="${barrier[name] ?? ''}"
-                                            @input="${(event) => this._changeBarrier(index, name, event.target.value)}">`}
-                                </div>`;
+                            const typed = (event) => this._changeBarrier(index, name, event.detail.value);
+                            if (max > ONE_LINE_MAX) {
+                                return html`<cayu-textarea control-id="${id}" .rows="${BARRIER_ROWS}" .maxlength="${max}" .label="${label}"
+                                    .value="${barrier[name] ?? ''}" @field-change="${typed}"></cayu-textarea>`;
+                            }
+                            return html`<cayu-input control-id="${id}" .maxlength="${max}" .label="${label}" .value="${barrier[name] ?? ''}"
+                                @field-change="${typed}"></cayu-input>`;
                         })}
                         <button type="button" class="pf-btn pf-btn--text pf-btn--danger"
                             @click="${() => store.dispatch(barrierRemoved(index))}">

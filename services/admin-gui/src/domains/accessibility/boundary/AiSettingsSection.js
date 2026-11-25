@@ -49,29 +49,20 @@ class AiSettingsSection extends BaseElement {
                 ${loading || !form ? '' : html`
                     <form class="cayu-ai-settings" @submit="${(event) => this._save(event)}" novalidate>
                         ${this._checkbox('enabled', 'accessibility.ai.enabled', null)}
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="cayu-ai-provider">${get('accessibility.ai.provider')}</label>
-                            <p class="pf-hint" id="cayu-ai-provider-hint">${get(`accessibility.ai.providerHints.${form.provider}`)}</p>
-                            <select class="pf-input pf-input--select" id="cayu-ai-provider" aria-describedby="cayu-ai-provider-hint"
-                                @change="${(event) => store.dispatch(providerChosen(event.target.value))}">
-                                ${PROVIDERS.map(provider => html`
-                                    <option value="${provider}" ?selected="${form.provider === provider}">${get(`accessibility.ai.providers.${provider}`)}</option>`)}
-                            </select>
-                        </div>
+                        <cayu-select control-id="cayu-ai-provider" .label="${get('accessibility.ai.provider')}"
+                            .hint="${get(`accessibility.ai.providerHints.${form.provider}`)}" .value="${form.provider}"
+                            .options="${PROVIDERS.map(provider => ({ value: provider, label: get(`accessibility.ai.providers.${provider}`) }))}"
+                            @field-change="${(event) => store.dispatch(providerChosen(event.detail.value))}"></cayu-select>
                         ${this._input('url', 'url', form.url, URL_MAX)}
                         ${this._input('model', 'text', form.model, MODEL_MAX)}
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="cayu-ai-key">${get('accessibility.ai.apiKey')}</label>
-                            <p class="pf-hint" id="cayu-ai-key-hint">${get(form.hasKey ? 'accessibility.ai.keyStored' : 'accessibility.ai.keyHint')}</p>
-                            <input class="pf-input" id="cayu-ai-key" type="password" autocomplete="off" maxlength="${KEY_MAX}"
-                                aria-describedby="cayu-ai-key-hint" .value="${apiKey}"
-                                @input="${(event) => store.dispatch(keyTyped(event.target.value))}">
-                            ${form.hasKey ? html`
-                                <div class="cayu-panel__actions">
-                                    <button type="button" class="pf-btn pf-btn--text" ?disabled="${saving}"
-                                        @click="${() => this._save(null, true)}">${get('accessibility.ai.removeKey')}</button>
-                                </div>` : ''}
-                        </div>
+                        <cayu-input control-id="cayu-ai-key" type="password" autocomplete="off" .maxlength="${KEY_MAX}" .label="${get('accessibility.ai.apiKey')}"
+                            .hint="${get(form.hasKey ? 'accessibility.ai.keyStored' : 'accessibility.ai.keyHint')}" .value="${apiKey}"
+                            @field-change="${(event) => store.dispatch(keyTyped(event.detail.value))}"></cayu-input>
+                        ${form.hasKey ? html`
+                            <div class="cayu-panel__actions">
+                                <button type="button" class="pf-btn pf-btn--text" ?disabled="${saving}"
+                                    @click="${() => this._save(null, true)}">${get('accessibility.ai.removeKey')}</button>
+                            </div>` : ''}
                         ${this._checkbox('images', 'accessibility.ai.images', 'accessibility.ai.imagesHint')}
                         ${saved ? html`<p class="pf-banner pf-banner--success" role="status">${get('accessibility.ai.saved')}</p>` : ''}
                         <div class="pf-page__footer-actions">
@@ -84,12 +75,8 @@ class AiSettingsSection extends BaseElement {
     _input(name, type, value, max) {
         const id = `cayu-ai-${name}`;
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${get(`accessibility.ai.${name}`)}</label>
-                <p class="pf-hint" id="${id}-hint">${get(`accessibility.ai.${name}Hint`)}</p>
-                <input class="pf-input" id="${id}" type="${type}" maxlength="${max}" autocomplete="off" aria-describedby="${id}-hint"
-                    .value="${value}" @input="${(event) => this._change(name, event.target.value)}">
-            </div>`;
+            <cayu-input control-id="${id}" .type="${type}" .maxlength="${max}" autocomplete="off" .label="${get(`accessibility.ai.${name}`)}"
+                .hint="${get(`accessibility.ai.${name}Hint`)}" .value="${value}" @field-change="${(event) => this._change(name, event.detail.value)}"></cayu-input>`;
     }
 
     _checkbox(name, labelKey, hintKey) {

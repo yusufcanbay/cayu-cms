@@ -66,9 +66,8 @@ class FieldSettings extends BaseElement {
                     @rich-change="${(event) => this._changeText({ field: field.id }, 'label', event.detail.html)}"></cayu-rich-text>`;
         }
         return html`
-            <label for="cayu-fb-label">${get('forms.label')} ${viewTag(view)}</label>
-            <input id="cayu-fb-label" class="pf-input" maxlength="200" .value="${this._text(field.label)}"
-                @input="${(event) => this._changeText({ field: field.id }, 'label', event.target.value)}">`;
+            <cayu-input control-id="cayu-fb-label" maxlength="200" .label="${html`${get('forms.label')} ${viewTag(view)}`}" .value="${this._text(field.label)}"
+                @field-change="${(event) => this._changeText({ field: field.id }, 'label', event.detail.value)}"></cayu-input>`;
     }
 
     _options(field) {
@@ -96,20 +95,13 @@ class FieldSettings extends BaseElement {
         return html`
             <fieldset class="pf-options">
                 <legend>${get('forms.builder.checkboxLink')}</legend>
-                <div class="pf-label">
-                    <label for="cayu-fb-link-page">${get('forms.builder.linkPage')}</label>
-                    <select id="cayu-fb-link-page" class="pf-input pf-input--select"
-                        @change="${(event) => store.dispatch(linkPageChosen({ id: field.id, pageId: event.target.value }))}">
-                        ${pageOptions(pages, field.linkPageId, site.defaultLanguage)}
-                    </select>
-                </div>
+                <cayu-select control-id="cayu-fb-link-page" .label="${get('forms.builder.linkPage')}" .value="${field.linkPageId ?? ''}"
+                    .options="${pageOptions(pages, site.defaultLanguage)}"
+                    @field-change="${(event) => store.dispatch(linkPageChosen({ id: field.id, pageId: event.detail.value }))}"></cayu-select>
                 ${field.linkPageId ? html`
-                    <div class="pf-label">
-                        <label for="cayu-fb-link-label">${get('forms.builder.linkLabel')} ${viewTag(view)}</label>
-                        <input id="cayu-fb-link-label" class="pf-input" maxlength="80" aria-describedby="cayu-fb-link-hint"
-                            .value="${this._text(field.linkLabel)}" @input="${(event) => this._changeText({ field: field.id }, 'linkLabel', event.target.value)}">
-                        <span class="pf-hint pf-hint--small" id="cayu-fb-link-hint">${get('forms.builder.linkLabelHint')}</span>
-                    </div>` : ''}
+                    <cayu-input control-id="cayu-fb-link-label" maxlength="80" .label="${html`${get('forms.builder.linkLabel')} ${viewTag(view)}`}"
+                        .hint="${get('forms.builder.linkLabelHint')}" .value="${this._text(field.linkLabel)}"
+                        @field-change="${(event) => this._changeText({ field: field.id }, 'linkLabel', event.detail.value)}"></cayu-input>` : ''}
             </fieldset>`;
     }
 
@@ -127,13 +119,10 @@ class FieldSettings extends BaseElement {
                         @click="${() => store.dispatch(fieldMoved({ stepId: step.id, from: index, to: index + 1 }))}">${icon('arrow-down', 18)} ${get('forms.builder.moveDown')}</button>
                 </div>
                 ${definition.steps.length > 1 ? html`
-                    <div class="pf-label">
-                        <label for="cayu-fb-instep">${get('forms.builder.inStep')}</label>
-                        <select id="cayu-fb-instep" class="pf-input pf-input--select"
-                            @change="${(event) => store.dispatch(fieldMovedToStep({ id: field.id, stepId: event.target.value }))}">
-                            ${definition.steps.map((choice, position) => html`<option value="${choice.id}" ?selected="${choice.id === step.id}">${position + 1}. ${this._anyText(choice.title) || get('forms.builder.untitledStep')}</option>`)}
-                        </select>
-                    </div>` : ''}
+                    <cayu-select control-id="cayu-fb-instep" .label="${get('forms.builder.inStep')}" .value="${step.id}"
+                        .options="${definition.steps.map((choice, position) => ({ value: choice.id,
+                            label: `${position + 1}. ${this._anyText(choice.title) || get('forms.builder.untitledStep')}` }))}"
+                        @field-change="${(event) => store.dispatch(fieldMovedToStep({ id: field.id, stepId: event.detail.value }))}"></cayu-select>` : ''}
             </div>`;
     }
 
@@ -157,35 +146,21 @@ class FieldSettings extends BaseElement {
                             @rich-change="${(event) => this._changeText({ field: field.id }, 'hint', event.detail.html)}"></cayu-rich-text>
                         <span class="pf-hint pf-hint--small" id="cayu-fb-hint-hint">${get('forms.builder.fieldHintHint')}</span>
                     </div>` : ''}
-                <div class="pf-label">
-                    <label for="cayu-fb-type">${get('forms.type')}</label>
-                    <select id="cayu-fb-type" class="pf-input pf-input--select" @change="${(event) => store.dispatch(fieldTypeChanged({ id: field.id, type: event.target.value }))}">
-                        ${FIELD_TYPES.map(type => html`<option value="${type}" ?selected="${type === field.type}">${get(`forms.types.${type}`)}</option>`)}
-                    </select>
-                </div>
+                <cayu-select control-id="cayu-fb-type" .label="${get('forms.type')}" .value="${field.type}"
+                    .options="${FIELD_TYPES.map(type => ({ value: type, label: get(`forms.types.${type}`) }))}"
+                    @field-change="${(event) => store.dispatch(fieldTypeChanged({ id: field.id, type: event.detail.value }))}"></cayu-select>
                 ${hasAnswer(field) ? html`
-                    <label class="pf-label pf-label--checkbox">
-                        <input type="checkbox" .checked="${field.required === true}"
-                            @change="${(event) => store.dispatch(requiredChanged({ id: field.id, required: event.target.checked }))}">
-                        ${get('forms.required')}
-                    </label>` : ''}
+                    <cayu-checkbox control-id="cayu-fb-required" .label="${get('forms.required')}" .checked="${field.required === true}"
+                        @field-change="${(event) => store.dispatch(requiredChanged({ id: field.id, required: event.detail.value }))}"></cayu-checkbox>` : ''}
                 ${AUTOFILL_TYPES.includes(field.type) ? html`
-                    <div class="pf-label">
-                        <label for="cayu-fb-autofill">${get('forms.autocomplete')}</label>
-                        <select id="cayu-fb-autofill" class="pf-input pf-input--select" aria-describedby="cayu-fb-autofill-hint"
-                            @change="${(event) => store.dispatch(autofillChosen({ id: field.id, autocomplete: event.target.value }))}">
-                            <option value="" ?selected="${!field.autocomplete}">—</option>
-                            ${Object.values(AUTOCOMPLETE).map(value => html`<option value="${value}" ?selected="${value === field.autocomplete}">${get(`forms.autocompleteOptions.${value}`)}</option>`)}
-                        </select>
-                        <span class="pf-hint pf-hint--small" id="cayu-fb-autofill-hint">${get('forms.builder.autocompleteHint')}</span>
-                    </div>` : ''}
+                    <cayu-select control-id="cayu-fb-autofill" .label="${get('forms.autocomplete')}" .hint="${get('forms.builder.autocompleteHint')}"
+                        .value="${field.autocomplete ?? ''}" .options="${[{ value: '', label: '—' },
+                            ...Object.values(AUTOCOMPLETE).map(value => ({ value, label: get(`forms.autocompleteOptions.${value}`) }))]}"
+                        @field-change="${(event) => store.dispatch(autofillChosen({ id: field.id, autocomplete: event.detail.value }))}"></cayu-select>` : ''}
                 ${WITH_MAX_LENGTH.includes(field.type) ? html`
-                    <div class="pf-label">
-                        <label for="cayu-fb-maxlength">${get('forms.builder.maxLength')}</label>
-                        <input id="cayu-fb-maxlength" class="pf-input pf-input--small" type="number" min="${MIN_LENGTH}" max="${MAX_LENGTH_LIMIT}"
-                            .value="${String(field.maxLength ?? '')}"
-                            @change="${(event) => store.dispatch(maxLengthChanged({ id: field.id, maxLength: event.target.value }))}">
-                    </div>` : ''}
+                    <cayu-input control-id="cayu-fb-maxlength" type="number" .min="${MIN_LENGTH}" .max="${MAX_LENGTH_LIMIT}" .label="${get('forms.builder.maxLength')}"
+                        .value="${String(field.maxLength ?? '')}"
+                        @field-commit="${(event) => store.dispatch(maxLengthChanged({ id: field.id, maxLength: event.detail.value }))}"></cayu-input>` : ''}
                 ${field.type === FIELD_TYPE.SELECT ? this._options(field) : ''}
                 ${field.type === FIELD_TYPE.CHECKBOX ? this._checkboxLink(field) : ''}
                 ${fieldVisibility(form.definition, field, view)}

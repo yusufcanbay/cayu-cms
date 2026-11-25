@@ -76,20 +76,13 @@ class SiteTemplatePreviewPage extends BaseElement {
                         <button type="button" class="pf-btn pf-btn--filled"
                             @click="${() => Router.go({ pathname: '/admin/pages', search: `?template=${encodeURIComponent(template.key)}` })}">${get('siteTemplates.choose')}</button>` : nothing)}
                     <div class="cayu-template-preview__bar">
-                        <div class="pf-field cayu-template-preview__page">
-                            <label class="pf-field__label" for="cayu-tp-page">${get('siteTemplates.preview.page')}</label>
-                            <select class="pf-input pf-input--select" id="cayu-tp-page" @change="${(event) => this._show(event.target.value)}">
-                                ${pages.map(page => html`<option value="${page.path}" ?selected="${page.path === path}">${page.title}</option>`)}
-                            </select>
-                        </div>
-                        <div class="pf-chip-set" role="radiogroup" aria-label="${get('siteTemplates.preview.width')}">
-                            ${PREVIEW_WIDTHS.map(option => html`
-                                <label class="pf-chip ${width === option ? 'pf-chip--selected' : ''}">
-                                    <input class="pf-visually-hidden" type="radio" name="cayu-tp-width" .value="${option}"
-                                        .checked="${width === option}" @change="${() => store.dispatch(widthChosen(option))}">
-                                    ${icon(option === 'phone' ? 'device-mobile' : 'device-tv', 18)} ${get(`siteTemplates.preview.widths.${option}`)}
-                                </label>`)}
-                        </div>
+                        <cayu-select control-id="cayu-tp-page" class="cayu-template-preview__page" .label="${get('siteTemplates.preview.page')}" .value="${path}"
+                            .options="${pages.map(page => ({ value: page.path, label: page.title }))}"
+                            @field-change="${(event) => this._show(event.detail.value)}"></cayu-select>
+                        <cayu-chip-group .label="${get('siteTemplates.preview.width')}" .value="${width}"
+                            .options="${PREVIEW_WIDTHS.map(option => ({ value: option, label: get(`siteTemplates.preview.widths.${option}`),
+                                icon: icon(option === 'phone' ? 'device-mobile' : 'device-tv', 18) }))}"
+                            @field-change="${(event) => store.dispatch(widthChosen(event.detail.value))}"></cayu-chip-group>
                     </div>
                     <p class="cayu-template-preview__hint">${get('siteTemplates.preview.hint')}</p>` : ''}
                 <div class="cayu-template-preview__stage ${width === 'phone' ? 'cayu-template-preview__stage--phone' : ''}" ?hidden="${!template}">

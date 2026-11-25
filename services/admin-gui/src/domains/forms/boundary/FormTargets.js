@@ -52,11 +52,6 @@ class FormTargets extends BaseElement {
         }
     }
 
-    async _copy(target) {
-        await navigator.clipboard?.writeText(target.secret);
-        store.dispatch(targetSecretCopied());
-    }
-
     _add() {
         store.dispatch(targetAddStarted());
         // the store draws on the next microtask: the field must be there now to get the focus
@@ -67,32 +62,18 @@ class FormTargets extends BaseElement {
     /** The fields of a target — the same for a new one and a saved one. */
     _fields(key, draft) {
         const changeTo = (field, value) => store.dispatch(targetDraftChanged({ key, field, value }));
-        const change = (field) => (event) => changeTo(field, event.target.value);
+        const change = (field) => (event) => changeTo(field, event.detail.value);
         return html`
-            <div class="pf-label">
-                <label for="cayu-ft-${key}-name">${get('forms.targets.name')}</label>
-                <input id="cayu-ft-${key}-name" class="pf-input" required maxlength="100" aria-describedby="cayu-ft-name-hint"
-                    .value="${draft.name}" @input="${change('name')}">
-            </div>
-            <div class="pf-label">
-                <label for="cayu-ft-${key}-email">${get('forms.recipient')}</label>
-                <input id="cayu-ft-${key}-email" class="pf-input" type="email" required maxlength="254" .value="${draft.recipientEmail}"
-                    @input="${change('recipientEmail')}">
-            </div>
-            <div class="pf-chip-set" role="radiogroup" aria-label="${get('forms.delivery.title')}">
-                ${DELIVERY_KINDS.map(option => html`
-                    <label class="pf-chip cayu-form-delivery__kind ${draft.kind === option ? 'pf-chip--selected' : ''}">
-                        <input class="pf-visually-hidden" type="radio" name="cayu-ft-${key}-kind" .value="${option}"
-                            .checked="${draft.kind === option}" @change="${() => changeTo('kind', option)}">
-                        ${get(`forms.delivery.kinds.${option}`)}
-                    </label>`)}
-            </div>
+            <cayu-input control-id="cayu-ft-${key}-name" required maxlength="100" describedby="cayu-ft-name-hint" .label="${get('forms.targets.name')}"
+                .value="${draft.name}" @field-change="${change('name')}"></cayu-input>
+            <cayu-input control-id="cayu-ft-${key}-email" type="email" required maxlength="254" .label="${get('forms.recipient')}"
+                .value="${draft.recipientEmail}" @field-change="${change('recipientEmail')}"></cayu-input>
+            <cayu-chip-group .label="${get('forms.delivery.title')}" .value="${draft.kind}"
+                .options="${DELIVERY_KINDS.map(option => ({ value: option, label: get(`forms.delivery.kinds.${option}`) }))}"
+                @field-change="${change('kind')}"></cayu-chip-group>
             ${draft.kind === 'webhook' ? html`
-                <div class="pf-label">
-                    <label for="cayu-ft-${key}-url">${get('forms.delivery.url')}</label>
-                    <input id="cayu-ft-${key}-url" class="pf-input" type="url" required maxlength="1000" autocomplete="off" placeholder="https://"
-                        .value="${draft.webhookUrl}" @input="${change('webhookUrl')}">
-                </div>
+                <cayu-input control-id="cayu-ft-${key}-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://"
+                    .label="${get('forms.delivery.url')}" .value="${draft.webhookUrl}" @field-change="${change('webhookUrl')}"></cayu-input>
                 <cayu-webhook-auth .key="${`ft-${key}`}" .value="${draft.auth}"
                     @auth-change="${(event) => changeTo('auth', event.detail)}"></cayu-webhook-auth>` : ''}`;
     }
@@ -114,15 +95,10 @@ class FormTargets extends BaseElement {
                     </div>
                 </form>
                 ${target.secret && !changed ? html`
-                    <div class="pf-label">
-                        <label for="cayu-ft-${target.id}-secret">${get('forms.delivery.secret')}</label>
-                        <input id="cayu-ft-${target.id}-secret" class="pf-input cayu-form-delivery__secret" readonly .value="${target.secret}">
-                        <div class="cayu-form-delivery__actions">
-                            <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._copy(target)}">${get('forms.delivery.copy')}</button>
-                            <button type="button" class="pf-btn pf-btn--text pf-btn--small" ?disabled="${busy}"
-                                @click="${() => store.dispatch(renewTargetSecret({ id: target.id }))}">${get('forms.delivery.renew')}</button>
-                        </div>
-                    </div>` : ''}
+                    <cayu-secret-copy control-id="cayu-ft-${target.id}-secret" .label="${get('forms.delivery.secret')}" .value="${target.secret}"
+                        .copyLabel="${get('forms.delivery.copy')}" .renewLabel="${get('forms.delivery.renew')}" .busy="${busy}"
+                        @copied="${() => store.dispatch(targetSecretCopied())}"
+                        @renew="${() => store.dispatch(renewTargetSecret({ id: target.id }))}"></cayu-secret-copy>` : ''}
             </li>`;
     }
 

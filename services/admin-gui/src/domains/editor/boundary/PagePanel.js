@@ -19,19 +19,11 @@ export function pagePanel(ctx) {
     return html`
         <div class="cayu-panel__section">
             <h3 class="cayu-panel__subtitle">${get('editor.pageFor', { view: viewLabel(view) })}</h3>
-            <div class="pf-field">
-                <label class="pf-field__label" for="cayu-page-title">${get('editor.pageTitle')}</label>
-                <input class="pf-input" id="cayu-page-title" required maxlength="255" .value="${translation.title}"
-                    @change="${(event) => set('title', event.target.value.trim() || translation.title)}">
-            </div>
+            <cayu-input control-id="cayu-page-title" required maxlength="255" .label="${get('editor.pageTitle')}" .value="${translation.title}"
+                @field-commit="${(event) => set('title', event.detail.value.trim() || translation.title)}"></cayu-input>
             ${isEasy(view) ? '' : html`
-                <div class="pf-field">
-                    <label class="pf-field__label" for="cayu-page-slug">${get('pages.new.address')}</label>
-                    <span class="pf-hint" id="cayu-page-slug-hint">${get('editor.slugHint')}</span>
-                    <input class="pf-input" id="cayu-page-slug" maxlength="200" .value="${translation.slug ?? ''}"
-                        aria-describedby="cayu-page-slug-hint"
-                        @change="${(event) => set('slug', event.target.value.trim())}">
-                </div>`}
+                <cayu-input control-id="cayu-page-slug" maxlength="200" .label="${get('pages.new.address')}" .hint="${get('editor.slugHint')}"
+                    .value="${translation.slug ?? ''}" @field-commit="${(event) => set('slug', event.detail.value.trim())}"></cayu-input>`}
         </div>
         <div class="cayu-panel__section">
             <h3 class="cayu-panel__subtitle">${get('editor.languages')}</h3>

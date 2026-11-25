@@ -101,12 +101,8 @@ class SiteTemplatesPage extends BaseElement {
             <section class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-upload">
                 <h2 class="pf-section__title" id="cayu-stp-upload">${get('siteTemplates.collection.uploadTitle')}</h2>
                 <form class="cayu-site-templates__upload" @submit="${(event) => this._upload(event)}">
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-stp-zip">${get('siteTemplates.collection.uploadFile')}</label>
-                        <span class="pf-hint" id="cayu-stp-zip-hint">${get('siteTemplates.collection.uploadHint')}</span>
-                        <input class="pf-input" id="cayu-stp-zip" type="file" accept=".zip,application/zip" required
-                            aria-describedby="cayu-stp-zip-hint" @change="${(event) => this._chooseZip(event.target.files[0] ?? null)}">
-                    </div>
+                    <cayu-file-field control-id="cayu-stp-zip" accept=".zip,application/zip" required .label="${get('siteTemplates.collection.uploadFile')}"
+                        .hint="${get('siteTemplates.collection.uploadHint')}" @field-change="${(event) => this._chooseZip(event.detail.value)}"></cayu-file-field>
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${uploading || !upload}">
                             ${icon('upload')} ${get(uploading ? 'siteTemplates.collection.uploading' : 'siteTemplates.collection.upload')}</button>
@@ -144,17 +140,12 @@ class SiteTemplatesPage extends BaseElement {
                 <p class="pf-hint">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
                 ${current && !empty ? html`<p class="cayu-site-templates__current">${get('siteTemplates.collection.belongsTo', { name: current.name })}</p>` : ''}
                 ${empty ? '' : html`
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-stp-name">${get('siteTemplates.collection.name')}</label>
-                        <span class="pf-hint" id="cayu-stp-name-hint">${get('siteTemplates.collection.nameHint')}</span>
-                        <input class="pf-input" id="cayu-stp-name" type="text" required maxlength="80" autocomplete="off"
-                            aria-describedby="cayu-stp-name-hint" .value="${form.name}" @input="${(event) => store.dispatch(draftChanged({ name: 'name', value: event.target.value }))}">
-                    </div>
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-stp-description">${get('siteTemplates.collection.description')}</label>
-                        <textarea class="pf-input pf-input--textarea" id="cayu-stp-description" rows="4" maxlength="300"
-                            .value="${form.description}" @input="${(event) => store.dispatch(draftChanged({ name: 'description', value: event.target.value }))}"></textarea>
-                    </div>
+                    <cayu-input control-id="cayu-stp-name" required maxlength="80" autocomplete="off" .label="${get('siteTemplates.collection.name')}"
+                        .hint="${get('siteTemplates.collection.nameHint')}" .value="${form.name}"
+                        @field-change="${(event) => store.dispatch(draftChanged({ name: 'name', value: event.detail.value }))}"></cayu-input>
+                    <cayu-textarea control-id="cayu-stp-description" rows="4" maxlength="300" .label="${get('siteTemplates.collection.description')}"
+                        .value="${form.description}"
+                        @field-change="${(event) => store.dispatch(draftChanged({ name: 'description', value: event.detail.value }))}"></cayu-textarea>
                     <div class="pf-section__actions">
                         ${current ? html`
                             <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${saving}"

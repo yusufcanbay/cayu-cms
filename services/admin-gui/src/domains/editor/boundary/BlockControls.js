@@ -88,55 +88,42 @@ export function control(ctx, path, name, field) {
         return addressControl(ctx, id, value, set);
     }
     if (field.kind === FIELD_KIND.FORM) {
+        const forms = ctx.forms ?? [];
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${label}</label>
-                <select class="pf-input pf-input--select" id="${id}" @change="${(event) => set(event.target.value || null)}">
-                    <option value="" ?selected="${!value}">—</option>
-                    ${(ctx.forms ?? []).map(form => html`<option value="${form.id}" ?selected="${form.id === value}">${form.name}</option>`)}
-                </select>
-                ${(ctx.forms ?? []).length === 0 ? html`<span class="pf-hint">${get('editor.noForms')}</span>` : ''}
-            </div>`;
+            <cayu-select control-id="${id}" .label="${label}" .hint="${forms.length === 0 ? get('editor.noForms') : ''}" .value="${value ?? ''}"
+                .options="${[{ value: '', label: '—' }, ...forms.map(form => ({ value: form.id, label: form.name }))]}"
+                @field-change="${(event) => set(event.detail.value || null)}"></cayu-select>`;
     }
     if (field.kind === FIELD_KIND.BOOLEAN) {
         return html`
-            <div class="pf-field">
-                <label class="pf-checkbox">
-                    <input class="pf-checkbox__input" type="checkbox" .checked="${value === true}"
-                        aria-describedby="${hasHint ? hintId : ''}"
-                        @change="${(event) => set(event.target.checked ? true : null)}">
-                    <span class="pf-checkbox__box" aria-hidden="true"></span>
-                    <span class="pf-checkbox__label">${label}</span>
-                </label>
-                ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
-            </div>`;
+            <cayu-checkbox control-id="${id}" .label="${label}" .hint="${hasHint ? hint : ''}" .checked="${value === true}"
+                @field-change="${(event) => set(event.detail.value ? true : null)}"></cayu-checkbox>`;
     }
     if (field.kind === FIELD_KIND.CHOICE) {
         const current = value ?? field.default ?? null;
+        // the choices by their place: a choice may be a number or a text
+        const options = field.choices.map((choice, index) => ({ value: String(index), label: choiceLabel(name, choice) }));
+        if (!field.required && field.default == null) {
+            options.unshift({ value: '', label: '—' });
+        }
+        const chosen = field.choices.indexOf(current);
         return html`
-            <div class="pf-field">
-                <label class="pf-field__label" for="${id}">${label}</label>
-                <select class="pf-input pf-input--select" id="${id}"
-                    @change="${(event) => set(event.target.value === '' ? null : field.choices[Number(event.target.value)])}">
-                    ${field.required || field.default != null ? '' : html`<option value="" ?selected="${current == null}">—</option>`}
-                    ${field.choices.map((choice, index) => html`
-                        <option value="${index}" ?selected="${choice === current}">${choiceLabel(name, choice)}</option>`)}
-                </select>
-            </div>`;
+            <cayu-select control-id="${id}" .label="${label}" .value="${chosen < 0 ? '' : String(chosen)}" .options="${options}"
+                @field-change="${(event) => set(event.detail.value === '' ? null : field.choices[Number(event.detail.value)])}"></cayu-select>`;
     }
     if (field.kind === FIELD_KIND.NUMBER && field.step) {
         return slider(id, hintId, hasHint ? hint : null, name, field, value ?? field.default ?? field.min, set);
     }
     const type = INPUT_TYPES[field.kind] ?? 'text';
+    // a number field keeps a number; emptied it is removed like a text
+    const typed = (text) => {
+        if (field.kind === FIELD_KIND.NUMBER && text !== '') {
+            return Number(text);
+        }
+        return text;
+    };
     return html`
-        <div class="pf-field">
-            <label class="pf-field__label" for="${id}">
-                ${label}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}
-            </label>
-            ${hasHint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
-            <input class="pf-input" id="${id}" type="${type}" autocomplete="off"
-                aria-describedby="${hasHint ? hintId : ''}"
-                .value="${value ?? ''}"
-                @change="${(event) => set(field.kind === FIELD_KIND.NUMBER && event.target.value !== '' ? Number(event.target.value) : event.target.value)}">
-        </div>`;
+        <cayu-input control-id="${id}" type="${type}" autocomplete="off" .hint="${hasHint ? hint : ''}" .value="${value ?? ''}"
+            .label="${html`${label}${field.translatable ? html` <span class="cayu-view-tag">${view.toUpperCase()}</span>` : ''}`}"
+            @field-commit="${(event) => set(typed(event.detail.value))}"></cayu-input>`;
 }

@@ -149,14 +149,9 @@ export function blockPanel(ctx) {
             </div>` : ''}
         ${easyEnabled ? html`
             <div class="cayu-panel__section">
-                <div class="pf-field">
-                    <label class="pf-field__label" for="cayu-show-${block.id}">${get('editor.show')}</label>
-                    <select class="pf-input pf-input--select" id="cayu-show-${block.id}"
-                        @change="${(event) => ctx.onShow(event.target.value)}">
-                        ${Object.values(BLOCK_SHOW).map(value => html`
-                            <option value="${value}" ?selected="${show === value}">${get(`editor.showIn.${value}`)}</option>`)}
-                    </select>
-                </div>
+                <cayu-select control-id="cayu-show-${block.id}" .label="${get('editor.show')}" .value="${show}"
+                    .options="${Object.values(BLOCK_SHOW).map(value => ({ value, label: get(`editor.showIn.${value}`) }))}"
+                    @field-change="${(event) => ctx.onShow(event.detail.value)}"></cayu-select>
             </div>` : ''}
     `;
 }

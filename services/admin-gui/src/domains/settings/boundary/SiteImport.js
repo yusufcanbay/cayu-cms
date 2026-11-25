@@ -61,11 +61,8 @@ class SiteImport extends BaseElement {
                 ${errorBanner(error)}
                 ${this._report()}
                 <form @submit="${(event) => this._import(event)}">
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="cayu-settings-import-file">${get('settings.import.file')}</label>
-                        <input class="pf-input" id="cayu-settings-import-file" type="file" accept=".zip,application/zip" required
-                            aria-describedby="cayu-settings-import-hint" @change="${(event) => this._set({ file: event.target.files[0] ?? null })}">
-                    </div>
+                    <cayu-file-field control-id="cayu-settings-import-file" accept=".zip,application/zip" required describedby="cayu-settings-import-hint"
+                        .label="${get('settings.import.file')}" @field-change="${(event) => this._set({ file: event.detail.value })}"></cayu-file-field>
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--outlined" ?disabled="${importing || !file}">
                             ${icon('upload')} ${get(importing ? 'settings.import.running' : 'settings.import.button')}</button>

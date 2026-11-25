@@ -27,7 +27,7 @@ export function addressControl(ctx, id, value, set) {
     };
     // the main address is named by none: a page made later shows it too
     const choose = (event) => {
-        const chosen = addresses.find(address => address.id === event.target.value);
+        const chosen = addresses.find(address => address.id === event.detail.value);
         set(chosen.main ? null : chosen.id);
     };
     const whereId = `${id}-where`;
@@ -35,11 +35,9 @@ export function addressControl(ctx, id, value, set) {
         <fieldset class="cayu-panel__list">
             <legend class="pf-field__label">${get('editor.address.legend')}</legend>
             ${addresses.length ? html`
-                <label class="pf-field__label" for="${id}">${get('editor.address.choose')}</label>
-                <select class="pf-input pf-input--select" id="${id}" @change="${choose}">
-                    ${addresses.map((address, index) => html`
-                        <option value="${address.id}" ?selected="${address.id === shown?.id}">${labelOf(address, index)}</option>`)}
-                </select>` : html`<p class="pf-hint">${get('editor.address.none')}</p>`}
+                <cayu-select control-id="${id}" .label="${get('editor.address.choose')}" .value="${shown?.id ?? ''}"
+                    .options="${addresses.map((address, index) => ({ value: address.id, label: labelOf(address, index) }))}"
+                    @field-change="${choose}"></cayu-select>` : html`<p class="pf-hint">${get('editor.address.none')}</p>`}
             <div class="cayu-panel__actions">
                 <button type="button" class="pf-btn pf-btn--tonal" @click="${() => ctx.onAddressNew()}">${icon('plus')} ${get('editor.address.new')}</button>
             </div>
@@ -56,14 +54,10 @@ export function addressControl(ctx, id, value, set) {
 
 /** One field of an address — saved when it is left, for every page that shows the address. */
 function addressInput(ctx, id, address, field, whereId) {
-    const inputId = `${id}-${field}`;
     return html`
-        <div class="pf-field">
-            <label class="pf-field__label" for="${inputId}">${get(`editor.address.fields.${field}`)}</label>
-            <input class="pf-input" id="${inputId}" type="${ADDRESS_INPUT_TYPES[field]}" autocomplete="off" aria-describedby="${whereId}"
-                .value="${address[field] ?? ''}"
-                @change="${(event) => ctx.onAddressChange(address, field, event.target.value)}">
-        </div>`;
+        <cayu-input control-id="${id}-${field}" type="${ADDRESS_INPUT_TYPES[field]}" autocomplete="off" describedby="${whereId}"
+            .label="${get(`editor.address.fields.${field}`)}" .value="${address[field] ?? ''}"
+            @field-commit="${(event) => ctx.onAddressChange(address, field, event.detail.value)}"></cayu-input>`;
 }
 
 /** "Changes everywhere it is shown: Start, Contact" — the pages whose contact boxes show it (this one too). */

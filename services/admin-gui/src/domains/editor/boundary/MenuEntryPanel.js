@@ -35,11 +35,9 @@ export function menuEntryPanel(ctx) {
             <p class="pf-hint">${get(`menu.${menu}`)}${level > 0 ? html` · ${get('menu.subOf', { main: name(items[parentOf(items, index)]) })}` : ''}</p>
             ${isDraft(entry) ? html`<p class="pf-hint">${get('menu.notOnline')}</p>` : ''}
             ${siteViews(site).map(view => html`
-                <div class="pf-field">
-                    <label class="pf-field__label" for="cayu-menu-entry-${view}">${get('menu.label', { view: viewLabel(view) })}</label>
-                    <input class="pf-input" id="cayu-menu-entry-${view}" maxlength="100" .value="${entry.labels[view] ?? ''}"
-                        @change="${(event) => ctx.onMenu({ kind: 'label', index, view, text: event.target.value.trim() })}">
-                </div>`)}
+                <cayu-input control-id="cayu-menu-entry-${view}" maxlength="100" .label="${get('menu.label', { view: viewLabel(view) })}"
+                    .value="${entry.labels[view] ?? ''}"
+                    @field-commit="${(event) => ctx.onMenu({ kind: 'label', index, view, text: event.detail.value.trim() })}"></cayu-input>`)}
             <div class="pf-field">
                 <span class="pf-field__label" id="cayu-menu-entry-icon">${get('fields.icon')}</span>
                 ${iconField({ labelId: 'cayu-menu-entry-icon', set: ctx.icons, value: entry.icon,

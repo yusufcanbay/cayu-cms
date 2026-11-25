@@ -51,9 +51,12 @@ export default class FieldElement extends HTMLElement {
         return this._id;
     }
 
-    /** The ids the control is described by: the hint and the error, each only when shown. */
+    /** The ids the control is described by: a text outside the field (attribute describedby), the hint and the error, each only when shown. */
     describedBy() {
         const ids = [];
+        if (this.hasAttribute('describedby')) {
+            ids.push(this.getAttribute('describedby'));
+        }
         if (this._props.hint) {
             ids.push(`${this._id}-hint`);
         }
@@ -91,6 +94,11 @@ export default class FieldElement extends HTMLElement {
 
     emit(value) {
         this.dispatchEvent(new CustomEvent('field-change', { detail: { value }, bubbles: true }));
+    }
+
+    /** The field left with a changed value (text fields): for what is saved only then, not on every key. */
+    emitCommit(value) {
+        this.dispatchEvent(new CustomEvent('field-commit', { detail: { value }, bubbles: true }));
     }
 
     _render() {

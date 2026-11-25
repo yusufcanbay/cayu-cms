@@ -2426,7 +2426,8 @@ cayu-sidebar {
     border: 0;
 }
 
-.cayu-form-delivery__kind {
+/* a chip of cayu-chip-group: the whole chip chooses */
+.cayu-chip-group__chip {
     cursor: pointer;
 }
 
@@ -2677,7 +2678,7 @@ cayu-sidebar {
 .cayu-swatch:has(input:focus-visible),
 .cayu-choice:has(input:focus-visible),
 .cayu-notice__close:focus-visible,
-.cayu-form-delivery__kind:focus-within {
+.cayu-chip-group__chip:focus-within {
     outline: var(--pf-focus-ring);
     outline-offset: var(--pf-focus-ring-offset);
 }

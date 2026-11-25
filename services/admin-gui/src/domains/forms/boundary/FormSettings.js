@@ -53,40 +53,22 @@ class FormSettings extends BaseElement {
         return html`
             <div class="pf-field-editor">
                 <div class="pf-field-editor__header"><h2 tabindex="-1">${get('forms.builder.formSettings')}</h2></div>
-                <div class="pf-label">
-                    <label for="cayu-fb-name">${get('forms.name')}</label>
-                    <input id="cayu-fb-name" class="pf-input" required maxlength="100" aria-describedby="cayu-fb-name-hint" .value="${form.name}"
-                        @input="${(event) => store.dispatch(formChanged({ key: 'name', value: event.target.value }))}">
-                    <span class="pf-hint pf-hint--small" id="cayu-fb-name-hint">${get('forms.nameHint')}</span>
-                </div>
-                <div class="pf-label">
-                    <label for="cayu-fb-recipient">${get('forms.recipient')}</label>
-                    <input id="cayu-fb-recipient" class="pf-input" type="email" required maxlength="254" aria-describedby="cayu-fb-recipient-hint"
-                        .value="${form.recipientEmail}" @input="${(event) => store.dispatch(formChanged({ key: 'recipientEmail', value: event.target.value }))}">
-                    <span class="pf-hint pf-hint--small" id="cayu-fb-recipient-hint">${get('forms.recipientHint')}</span>
-                </div>
+                <cayu-input control-id="cayu-fb-name" required maxlength="100" .label="${get('forms.name')}" .hint="${get('forms.nameHint')}"
+                    .value="${form.name}" @field-change="${(event) => store.dispatch(formChanged({ key: 'name', value: event.detail.value }))}"></cayu-input>
+                <cayu-input control-id="cayu-fb-recipient" type="email" required maxlength="254" .label="${get('forms.recipient')}"
+                    .hint="${get('forms.recipientHint')}" .value="${form.recipientEmail}"
+                    @field-change="${(event) => store.dispatch(formChanged({ key: 'recipientEmail', value: event.detail.value }))}"></cayu-input>
                 <cayu-form-delivery .formId="${form.id}"></cayu-form-delivery>
                 <cayu-form-targets .formId="${form.id}"></cayu-form-targets>
-                <div class="pf-label">
-                    <label for="cayu-fb-privacy">${get('forms.privacyPage')}</label>
-                    <select id="cayu-fb-privacy" class="pf-input pf-input--select" aria-describedby="cayu-fb-privacy-hint"
-                        @change="${(event) => store.dispatch(privacyPageChosen(event.target.value))}">
-                        ${pageOptions(pages, definition.consentPageId, site.defaultLanguage)}
-                    </select>
-                    <span class="pf-hint pf-hint--small" id="cayu-fb-privacy-hint">${get('forms.privacyPageHint')}</span>
-                </div>
-                <div class="pf-label">
-                    <label for="cayu-fb-submit">${get('forms.submitLabel')} ${viewTag(view)}</label>
-                    <input id="cayu-fb-submit" class="pf-input" maxlength="60" .value="${this._text(definition.submitLabel)}"
-                        @input="${(event) => this._changeText({}, 'submitLabel', event.target.value)}">
-                </div>
-                <div class="pf-label">
-                    <label for="cayu-fb-success">${get('forms.successMessage')} ${viewTag(view)}</label>
-                    <textarea id="cayu-fb-success" class="pf-input pf-input--textarea" rows="3" maxlength="500" aria-describedby="cayu-fb-texts-hint"
-                        .value="${this._text(definition.successMessage)}"
-                        @input="${(event) => this._changeText({}, 'successMessage', event.target.value)}"></textarea>
-                    <span class="pf-hint pf-hint--small" id="cayu-fb-texts-hint">${get('forms.textsHint')}</span>
-                </div>
+                <cayu-select control-id="cayu-fb-privacy" .label="${get('forms.privacyPage')}" .hint="${get('forms.privacyPageHint')}"
+                    .value="${definition.consentPageId ?? ''}" .options="${pageOptions(pages, site.defaultLanguage)}"
+                    @field-change="${(event) => store.dispatch(privacyPageChosen(event.detail.value))}"></cayu-select>
+                <cayu-input control-id="cayu-fb-submit" maxlength="60" .label="${html`${get('forms.submitLabel')} ${viewTag(view)}`}"
+                    .value="${this._text(definition.submitLabel)}"
+                    @field-change="${(event) => this._changeText({}, 'submitLabel', event.detail.value)}"></cayu-input>
+                <cayu-textarea control-id="cayu-fb-success" rows="3" maxlength="500" .label="${html`${get('forms.successMessage')} ${viewTag(view)}`}"
+                    .hint="${get('forms.textsHint')}" .value="${this._text(definition.successMessage)}"
+                    @field-change="${(event) => this._changeText({}, 'successMessage', event.detail.value)}"></cayu-textarea>
                 <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => this._deleteForm()}">
                     ${icon('trash', 18)} ${get('forms.builder.deleteForm')}
                 </button>
@@ -101,12 +83,9 @@ class FormSettings extends BaseElement {
         return html`
             <div class="pf-field-editor">
                 <div class="pf-field-editor__header"><h2 tabindex="-1">${get('forms.builder.step')}</h2></div>
-                <div class="pf-label">
-                    <label for="cayu-fb-step-title">${get('forms.builder.stepTitle')} ${viewTag(view)}</label>
-                    <input id="cayu-fb-step-title" class="pf-input" maxlength="120" aria-describedby="cayu-fb-step-hint" .value="${this._text(step.title)}"
-                        @input="${(event) => this._changeText({ step: step.id }, 'title', event.target.value)}">
-                    <span class="pf-hint pf-hint--small" id="cayu-fb-step-hint">${get('forms.builder.stepTitleHint')}</span>
-                </div>
+                <cayu-input control-id="cayu-fb-step-title" maxlength="120" .label="${html`${get('forms.builder.stepTitle')} ${viewTag(view)}`}"
+                    .hint="${get('forms.builder.stepTitleHint')}" .value="${this._text(step.title)}"
+                    @field-change="${(event) => this._changeText({ step: step.id }, 'title', event.detail.value)}"></cayu-input>
                 ${definition.steps.length > 1 ? html`
                     <div class="pf-field-editor__actions">
                         <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" ?disabled="${index === 0}"

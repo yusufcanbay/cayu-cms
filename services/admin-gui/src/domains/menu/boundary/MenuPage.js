@@ -101,29 +101,15 @@ class MenuPage extends BaseElement {
                 </div>
                 ${draft ? html`<p class="pf-hint">${get('menu.notOnline')}</p>` : ''}
                 <div class="cayu-menu__row">
-                    <div class="pf-field">
-                        <label class="pf-field__label" for="${id}-target">${get('menu.target')}</label>
-                        <select class="pf-input pf-input--select" id="${id}-target"
-                            @change="${(event) => store.dispatch(targetChosen({ ...at, target: event.target.value }))}">
-                            <option value="${TARGET_PAGE}" ?selected="${target === TARGET_PAGE}">${get('menu.page')}</option>
-                            <option value="${TARGET_URL}" ?selected="${target === TARGET_URL}">${get('menu.link')}</option>
-                        </select>
-                    </div>
+                    <cayu-select control-id="${id}-target" .label="${get('menu.target')}" .value="${target}"
+                        .options="${[{ value: TARGET_PAGE, label: get('menu.page') }, { value: TARGET_URL, label: get('menu.link') }]}"
+                        @field-change="${(event) => store.dispatch(targetChosen({ ...at, target: event.detail.value }))}"></cayu-select>
                     ${target === TARGET_PAGE ? html`
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="${id}-page">${get('menu.page')}</label>
-                            <select class="pf-input pf-input--select" id="${id}-page" @change="${(event) => this._choosePage(menu, index, event.target.value)}">
-                                <option value="" ?selected="${!item.pageId}">—</option>
-                                ${this.state.pages.map(page => html`
-                                    <option value="${page.id}" ?selected="${page.id === item.pageId}">${pageTitle(page, defaultLanguage)}</option>`)}
-                            </select>
-                        </div>` : html`
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="${id}-url">${get('menu.link')}</label>
-                            <span class="pf-hint" id="${id}-url-hint">${get('fieldHints.url')}</span>
-                            <input class="pf-input" id="${id}-url" inputmode="url" aria-describedby="${id}-url-hint" .value="${item.url ?? ''}"
-                                @input="${(event) => store.dispatch(entryChanged({ ...at, changes: { url: event.target.value } }))}">
-                        </div>`}
+                        <cayu-select control-id="${id}-page" .label="${get('menu.page')}" .value="${item.pageId ?? ''}"
+                            .options="${[{ value: '', label: '—' }, ...this.state.pages.map(page => ({ value: page.id, label: pageTitle(page, defaultLanguage) }))]}"
+                            @field-change="${(event) => this._choosePage(menu, index, event.detail.value)}"></cayu-select>` : html`
+                        <cayu-input control-id="${id}-url" inputmode="url" .label="${get('menu.link')}" .hint="${get('fieldHints.url')}" .value="${item.url ?? ''}"
+                            @field-change="${(event) => store.dispatch(entryChanged({ ...at, changes: { url: event.detail.value } }))}"></cayu-input>`}
                 </div>
                 <div class="pf-field">
                     <span class="pf-field__label" id="${id}-icon">${get('fields.icon')}</span>
@@ -132,13 +118,9 @@ class MenuPage extends BaseElement {
                 </div>
                 <div class="cayu-menu__labels">
                     ${views.map(view => html`
-                        <div class="pf-field">
-                            <label class="pf-field__label" for="${id}-label-${view}">${get('menu.label', { view: this._viewLabel(view) })}</label>
-                            <input class="pf-input" id="${id}-label-${view}" maxlength="100"
-                                placeholder="${isEasy(view) ? (item.labels[baseLanguage(view)] ?? '') : ''}"
-                                .value="${item.labels[view] ?? ''}"
-                                @input="${(event) => store.dispatch(labelTyped({ ...at, view, label: event.target.value }))}">
-                        </div>`)}
+                        <cayu-input control-id="${id}-label-${view}" maxlength="100" .label="${get('menu.label', { view: this._viewLabel(view) })}"
+                            .placeholder="${isEasy(view) ? (item.labels[baseLanguage(view)] ?? '') : ''}" .value="${item.labels[view] ?? ''}"
+                            @field-change="${(event) => store.dispatch(labelTyped({ ...at, view, label: event.detail.value }))}"></cayu-input>`)}
                 </div>
                 ${menu === MENU.MAIN && level === 0 ? html`
                     <label class="pf-checkbox">
