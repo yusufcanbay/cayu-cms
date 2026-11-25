@@ -75,8 +75,9 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Ein-Befehl-Installation für Server (`scripts/install.sh`: HTTPS über Let's Encrypt, SMTP, Schlüssel, Admin-Zugriff schaltbar)
 - [x] Mailserver der Formulare in der Verwaltung einstellbar (Passwort versiegelt, Test-Mail vor dem Speichern, ohne Neustart)
 - [x] Formular an einen Endpunkt (Webhook, signiertes JSON) statt per Mail — antwortet er nicht, per Mail mit Hinweis
-- [ ] Installation auf einem echten Server ausprobieren (VPS mit Domain) — vorher geprobt mit `scripts/install-test.sh`
-      (frischer „Server“ per Docker in Docker, 08.11.: läuft durch, Land Österreich, ohne Java auf dem Server)
+- [x] Installation auf einem echten Server ausprobieren (VPS mit Domain) — vorher geprobt mit `scripts/install-test.sh`
+      (frischer „Server“ per Docker in Docker, 08.11.: läuft durch, Land Österreich, ohne Java auf dem Server);
+      12.11.2026 auf netcup (Debian 13) → https://demo.cayu.de, seitdem mehrere Updates mit `docker.sh update`
 - [x] `install.sh` bietet an, Docker einzurichten, wenn es fehlt (offizielles Skript, curl wird nachinstalliert; als
       normaler Benutzer über sudo und Gruppe docker) — auf Debian 12 geprobt (08.11.)
 - [x] Zustand des Servers: `/q/health/ready` für Docker, Karte „Zustand des Servers“ im Admin (Datenbank, Platz,
@@ -166,6 +167,9 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Schulleitung + Stellvertretung, Kontakt des Datenschutzbeauftragten (Pflicht laut Datenschutzbrief der
       Schul-Datenschutzbeauftragten, Nov. 2022) als Platzhalter [[…]]; Bausteine für Termine, Ausfälle, Elternabende
       (= „wesentliche Informationen“, die nach BIKTG Bln § 4 auch bei Schulen barrierefrei sein müssen); passt zur AVV-Vorlage
+- [ ] Design der Vorlage „Praxis“ wie gute Arzt-Websites (Recherche 20.11.2026): Stil Sanft, Farbe `violet` (gedecktes
+      Flieder statt Praxisblau), Hintergrund Weiß; Schrift noch offen: `source` (Serifen-Überschriften, hochwertiger)
+      oder `atkinson` (beste Lesbarkeit) — Yusuf entscheidet
 - [x] WCAG 2.2 (axe-Tags `wcag22aa`) und 320 px Breite (WCAG 1.4.10) in die E2E-Tests, gefundene Fehler beheben
 - [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
@@ -178,6 +182,22 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Später
 
+- [ ] **Rollen als Tabelle, Benutzer ↔ Rolle m:n, mit Inhaber** (Yusuf, 23.11.2026, nach dem Antrag, mit der
+      Sicherheits-Durchsicht): Tabelle `role` (fest von CaYu vorgegeben: ADMIN, EDITOR, OWNER — nicht in der
+      Verwaltung anlegbar) + Zuordnung `user_role` (user_id, role_id), Spalte `app_user.role` entfällt; Migration V3
+      übernimmt die vorhandenen Rollen (Demo, Kenan). **Inhaber** = Rolle OWNER zusätzlich zu ADMIN, genau einer
+      (Regel in der Datenbank), standardmäßig wer CaYu eingerichtet hat: andere Admins können ihn nicht löschen, ihm
+      ADMIN nicht nehmen, seine Passkeys nicht entfernen; übergeben nur durch ihn selbst; Notfall: Befehl auf dem
+      Server (wie `docker.sh recovery`). Mail an alle Admins, wenn jemand Admin wird oder es nicht mehr ist. Später
+      kann eine Zuordnung auf einen Bereich begrenzt werden („Rechte je Bereich“, Lücke aus der Ausschreibungs-Analyse)
+- [ ] **Vier-Augen-Prinzip (Freigabe)** auf den m:n-Rollen (Yusuf, 23.11.2026, nach den Rollen): ab Werk aus, ein
+      Schalter unter Einstellungen. Ist er an, darf die Redaktion nur „Zur Freigabe geben“; veröffentlichen darf nur, wer
+      die Rolle Freigabe (oder ADMIN) hat **und die Seite nicht selbst zuletzt geändert hat**; Mail an die Freigebenden,
+      Ablehnen mit kurzem Grund, alles im Protokoll. Steht in fast jeder Ausschreibung (Analyse 23.11.)
+- [ ] Metadaten automatisch, ohne neue Felder (23.11.2026, nach dem Antrag): **Vorschau beim Teilen** (Open Graph:
+      Titel, Beschreibung, erstes Bild der Seite — Elternbriefe/Termine werden in Messenger-Gruppen geteilt) und
+      **strukturierte Daten** (schema.org aus Adresse, Telefon, Öffnungszeiten, Terminen, Beiträgen; in Ausschreibungen
+      gefordert). Prüfen, ob es eine Sitemap gibt. Keywords bewusst nicht (von Suchmaschinen ignoriert)
 - [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
 - [x] Editor-Hilfe (erledigt mit den Barrierefreiheits-Hinweisen, 01.11.): Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
 - [x] KI-Prüfung der Barrierefreiheit (02.11.2026): ab Werk aus, Admins schalten ein (Mistral/EU, Ollama/lokal, OpenAI,
