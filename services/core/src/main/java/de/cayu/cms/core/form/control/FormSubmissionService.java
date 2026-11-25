@@ -213,6 +213,11 @@ public class FormSubmissionService {
 
     private Uni<Outcome> mailed(final Form form, final Delivery to, final List<Answer> answers, final String language,
                                 final String siteName, final String note, final Outcome outcome) {
+        // no address (only an endpoint, which did not answer): nowhere to mail to — the visitor hears it did not work
+        if (to.recipientEmail() == null) {
+            Log.warnf("form %s: no recipient to mail the answers to", form.getId());
+            return Uni.createFrom().item(Outcome.MAIL_FAILED);
+        }
         final Mail mail = this.mail(form, to.recipientEmail(), answers, language, siteName, note);
         return this.mailSender.send(mail)
                 .map(ignored -> outcome)

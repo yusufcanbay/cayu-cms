@@ -18,6 +18,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
@@ -109,7 +110,7 @@ public class FormService {
         return this.siteSettingsService.languages().map(languages -> {
             final Form form = new Form();
             form.setName(dto.name().strip());
-            form.setRecipientEmail(dto.recipientEmail().strip());
+            form.setRecipientEmail(TextRules.strippedOrNull(dto.recipientEmail()));
             form.setDefinition(FormDefinition.validate(dto.definition(), languages.views()));
             return form;
         });

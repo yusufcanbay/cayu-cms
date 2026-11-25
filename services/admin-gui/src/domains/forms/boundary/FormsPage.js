@@ -3,7 +3,6 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import { icon } from '../../../shared/icons.js';
-import { promptDialog } from '../../../shared/components/PromptDialog.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { createContactForm, openForms } from '../control/FormsRequests.js';
 import { selectForms } from '../entity/FormsSlice.js';
@@ -23,21 +22,25 @@ class FormsPage extends BaseElement {
         store.dispatch(openForms());
     }
 
+    /** A new contact form, opened at once — where its answers go is chosen there (an address now or later, or an endpoint). */
     async _create() {
-        const recipient = await promptDialog({
-            title: get('forms.new'), label: get('forms.recipient'), hint: get('forms.recipientHint'), confirmLabel: get('forms.create'),
-        });
-        if (!recipient) {
-            return;
-        }
         const created = await store.dispatch(createContactForm({
-            name: get('forms.defaultName'), recipient,
+            name: get('forms.defaultName'), recipient: '',
             fieldName: get('forms.defaultFields.name'), fieldEmail: get('forms.defaultFields.email'),
             fieldMessage: get('forms.defaultFields.message'),
         }));
         if (createContactForm.fulfilled.match(created)) {
             location.assign(`/admin/forms/${created.payload}`);
         }
+    }
+
+    /** How many fields, and the address the answers go to (or that there is none yet). */
+    _summary(form) {
+        const count = answerCount(form.definition);
+        if (form.recipientEmail) {
+            return get('forms.summary', { count, recipient: form.recipientEmail });
+        }
+        return get('forms.summaryNoRecipient', { count });
     }
 
     /** How much spam the form held off, or that there was none. */
@@ -62,7 +65,7 @@ class FormsPage extends BaseElement {
                 ${forms.map(form => html`
                     <li class="cayu-forms__item">
                         <a class="cayu-page-link" href="/admin/forms/${form.id}">${form.name}</a>
-                        <span class="cayu-page-address">${get('forms.summary', { count: answerCount(form.definition), recipient: form.recipientEmail })}</span>
+                        <span class="cayu-page-address">${this._summary(form)}</span>
                         <span class="cayu-page-address">${this._blocked(form)}</span>
                     </li>`)}
             </ul>`;

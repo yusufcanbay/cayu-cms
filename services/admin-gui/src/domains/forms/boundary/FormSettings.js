@@ -17,7 +17,7 @@ import './FormTargets.js';
  */
 class FormSettings extends BaseElement {
     extractState(state) {
-        return { ...state.formBuilder, pages: state.pages.list, site: state.site.site };
+        return { ...state.formBuilder, pages: state.pages.list, site: state.site.site, webhookUrl: state.formDelivery.saved?.webhookUrl ?? null };
     }
 
     _text(texts) {
@@ -26,6 +26,11 @@ class FormSettings extends BaseElement {
 
     _changeText(target, key, value) {
         store.dispatch(textChanged({ target, key, value }));
+    }
+
+    /** Neither an address nor an endpoint: the answers would go nowhere — saved all the same, but its page does not go online. */
+    _recipientMissing() {
+        return !this.state.form.recipientEmail?.trim() && !this.state.webhookUrl;
     }
 
     async _deleteForm() {
@@ -55,8 +60,9 @@ class FormSettings extends BaseElement {
                 <div class="pf-field-editor__header"><h2 tabindex="-1">${get('forms.builder.formSettings')}</h2></div>
                 <cayu-input control-id="cayu-fb-name" required maxlength="100" .label="${get('forms.name')}" .hint="${get('forms.nameHint')}"
                     .value="${form.name}" @field-change="${(event) => store.dispatch(formChanged({ key: 'name', value: event.detail.value }))}"></cayu-input>
-                <cayu-input control-id="cayu-fb-recipient" type="email" required maxlength="254" .label="${get('forms.recipient')}"
-                    .hint="${get('forms.recipientHint')}" .value="${form.recipientEmail}"
+                <cayu-input control-id="cayu-fb-recipient" type="email" maxlength="254" .label="${get('forms.recipient')}"
+                    .hint="${get('forms.recipientHint')}" .error="${this._recipientMissing() ? get('forms.recipientMissing') : null}"
+                    .value="${form.recipientEmail ?? ''}"
                     @field-change="${(event) => store.dispatch(formChanged({ key: 'recipientEmail', value: event.detail.value }))}"></cayu-input>
                 <cayu-form-delivery .formId="${form.id}"></cayu-form-delivery>
                 <cayu-form-targets .formId="${form.id}"></cayu-form-targets>

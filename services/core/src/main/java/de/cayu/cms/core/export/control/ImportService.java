@@ -513,7 +513,7 @@ public class ImportService {
             final Form form = new Form();
             form.setId(this.id(node));
             form.setName(dto.name().strip());
-            form.setRecipientEmail(dto.recipientEmail().strip());
+            form.setRecipientEmail(TextRules.strippedOrNull(dto.recipientEmail()));
             form.setDefinition(FormDefinition.validate(dto.definition(), languages.views()));
             if (!ids.add(form.getId())) {
                 throw this.bad();

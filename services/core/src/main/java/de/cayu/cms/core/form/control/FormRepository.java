@@ -26,6 +26,14 @@ public class FormRepository implements RowDelete<Form> {
         return this.delete("id not in ?1", kept);
     }
 
+    /** The forms that have neither a recipient nor an endpoint, among these (the forms of a page to publish) — by name. */
+    public Uni<List<Form>> listWithoutTargetAmong(final Set<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Uni.createFrom().item(List.of());
+        }
+        return this.find("id in ?1 and recipientEmail is null and webhookUrl is null order by name", ids).list();
+    }
+
     /** All forms but these — the admin does not show the forms of the website online while a new version is worked on. */
     public Uni<List<Form>> listByNameBut(final Set<UUID> hidden) {
         if (hidden.isEmpty()) {

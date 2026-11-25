@@ -53,6 +53,8 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
+import de.cayu.cms.core.form.control.FormRepository;
+import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SitePaths;
@@ -105,6 +107,9 @@ public class PageService {
 
     @Inject
     SiteClock siteClock;
+
+    @Inject
+    FormRepository formRepository;
 
     @WithTransaction
     public Uni<List<PageSummaryDto>> findAll(final PageType type) {
@@ -247,10 +252,33 @@ public class PageService {
     @WithTransaction
     public Uni<PageDto> publish(final UUID id) {
         return this.findPage(id)
+                .call(this::refuseFormsWithoutTarget)
                 .call(this::publishCompleteViews)
                 .call(page -> this.snapshot(page, RevisionReason.PUBLISHED, AuditAction.PUBLISHED))
                 .invoke(_ -> Log.infof("page %s published", id))
                 .flatMap(this::toDto);
+    }
+
+    /**
+     * A form on the page whose answers would go nowhere (no recipient, no endpoint — allowed while it is built) keeps the
+     * page off the website: refused, naming the form. A further target chosen in the block has its own address.
+     */
+    private Uni<Void> refuseFormsWithoutTarget(final Page page) {
+        final Set<UUID> forms = new HashSet<>();
+        for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
+            final JsonNode data = block.path(BlockJson.DATA);
+            // the content was checked when it was saved: a form named in a block is a valid id
+            if (Components.FORM.equals(block.path(BlockJson.TYPE).asText()) && data.hasNonNull(Components.FIELD_FORM)
+                    && !data.hasNonNull(Components.FIELD_TARGET)) {
+                forms.add(UUID.fromString(data.get(Components.FIELD_FORM).asText()));
+            }
+        }
+        final Uni<List<Form>> without = this.formRepository.listWithoutTargetAmong(forms);
+        return without.invoke(found -> {
+            if (!found.isEmpty()) {
+                throw ApiErrors.badRequest("page.formWithoutTarget", Map.of("form", found.getFirst().getName()));
+            }
+        }).replaceWithVoid();
     }
 
     /** Every complete view goes online, the others go off it; none complete: refused. */

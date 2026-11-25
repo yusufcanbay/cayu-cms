@@ -11,11 +11,11 @@ import jakarta.validation.constraints.Size;
 import de.cayu.cms.core.common.TextRules;
 
 /**
- * Name (also the mail subject — one line), recipient, definition (see FormDefinition).
+ * Name (also the mail subject — one line), recipient (empty: none yet, or only an endpoint), definition (see FormDefinition).
  */
 public record FormSaveDto(
         @NotBlank @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String name,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE) String recipientEmail,
+        @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String recipientEmail,
         @NotNull JsonNode definition
 ) {
 }

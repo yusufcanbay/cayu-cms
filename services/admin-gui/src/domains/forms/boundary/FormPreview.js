@@ -151,7 +151,8 @@ class FormPreview extends BaseElement {
                         <span class="pf-hint pf-hint--small">${get('forms.consentAlways')}</span>
                     </div>` : ''}
             </div>
-            <p class="pf-preview-recipient">${get('forms.builder.sentTo', { recipient: form.recipientEmail })}</p>`;
+            <p class="pf-preview-recipient">${form.recipientEmail
+                ? get('forms.builder.sentTo', { recipient: form.recipientEmail }) : get('forms.builder.sentNowhere')}</p>`;
     }
 }
 

@@ -11,15 +11,18 @@ test.use({ reducedMotion: 'reduce' });
 test('formIsBuiltWithStepsAndConditions', async ({ page, request }) => {
     const name = `E2E Anmeldung ${uniqueSlug('f')}`;
     await page.goto('/admin/forms');
+    // a new form opens at once: where its answers go is chosen in it — now or later
     await page.getByRole('button', { name: 'Neues Formular' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Neues Formular' });
-    await dialog.getByLabel('Empfänger (E-Mail)').fill('verein@example.org');
-    await dialog.getByRole('button', { name: 'Anlegen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /Kontakt/ })).toBeVisible();
     const formId = page.url().split('/').pop();
     const settings = page.getByRole('complementary', { name: 'Einstellungen' });
 
     try {
+        // no address and no endpoint yet: the field says so (saving still works, publishing a page with it does not)
+        const recipient = settings.getByLabel('Empfänger (E-Mail)');
+        await expect(recipient).toHaveAttribute('aria-invalid', 'true');
+        await recipient.fill('verein@example.org');
+        await expect(recipient).not.toHaveAttribute('aria-invalid', 'true');
         await settings.getByLabel('Name', { exact: true }).fill(name);
 
         // a choice from the palette, with two answers

@@ -234,6 +234,25 @@ class FormTest {
     }
 
     @Test
+    void aFormWithoutRecipientIsSavedButKeepsItsPageOffTheWebsite() {
+        // the answers may go to an endpoint only, or the address comes later: saving does not wait for it
+        final Map<String, Object> body = new HashMap<>(this.formBody(null));
+        body.put("recipientEmail", "");
+        final String formId = given().contentType(ContentType.JSON).body(body).when().post("/api/admin/forms")
+                .then().statusCode(201).body("recipientEmail", is((Object) null)).extract().path("id");
+        // but a page with it would send the answers nowhere: it stays off the website, the form named
+        final Map<String, Object> translation = new HashMap<>(Map.of("slug", "ohne-ziel", "title", "Ohne Ziel"));
+        final String pageId = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", translation),
+                        "content", Map.of("blocks", List.of(Map.of("id", "f1", "type", "form", "data", Map.of("form", formId))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + pageId + "/publish")
+                .then().statusCode(400).body("code", is("page.formWithoutTarget")).body("details.form", is("Kontakt"));
+        // sent all the same (e.g. from a page online before): nowhere to mail to — the visitor hears it did not work, nothing is mailed
+        this.post(formId, this.valid()).then().statusCode(303).header("Location", endsWith("/form/" + formId + "/failed/"));
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+    }
+
+    @Test
     @TestSecurity(user = "test-editor", roles = "EDITOR")
     void editorsMayListButNotChangeForms() {
         given().when().get("/api/admin/forms").then().statusCode(200);
