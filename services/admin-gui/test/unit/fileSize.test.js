@@ -12,7 +12,6 @@ const NOT_CHECKED = ['libs', 'lang'];
  * once split. At the end of the rebuild the list is empty.
  */
 const LONGER_FOR_NOW = {
-    'domains/editor/boundary/EditorPage.js': 1244,
 };
 
 const files = (dir) => readdirSync(dir).flatMap((name) => {

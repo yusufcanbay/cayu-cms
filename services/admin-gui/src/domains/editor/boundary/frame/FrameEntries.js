@@ -1,4 +1,4 @@
-import { fieldSchema, readValue } from '../../control/EditorModel.js';
+import { fieldSchema, readValue } from '../../entity/EditorModel.js';
 import { icon } from '../../../../shared/icons.js';
 import { attachResize } from './ResizeHandle.js';
 import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';

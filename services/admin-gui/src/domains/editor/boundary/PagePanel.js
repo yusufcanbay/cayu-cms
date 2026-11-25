@@ -6,15 +6,12 @@ import { baseLanguage, isEasy, pageViews, siteViews } from '../../../shared/util
  * Page settings of the current view (title, address — a post's date and short text are set below its title) and which
  * language views the page has.
  *
- * ctx: { page, site, view, viewLabel(view), onChange(), onAddView(view), onRemoveView(view), onSaveTemplate() }
+ * ctx: { page, site, view, viewLabel(view), onTranslation(key, value), onAddView(view), onRemoveView(view), onSaveTemplate() }
  */
 export function pagePanel(ctx) {
     const { page, site, view, viewLabel } = ctx;
     const translation = page.translations[view];
-    const set = (key, value) => {
-        translation[key] = value === '' && key !== 'title' ? null : value;
-        ctx.onChange();
-    };
+    const set = (key, value) => ctx.onTranslation(key, value);
     const missingViews = siteViews(site).filter(languageView => !page.translations[languageView]
         && (!isEasy(languageView) || page.translations[baseLanguage(languageView)]));
     const removable = (languageView) => pageViews(page, site).length > 1

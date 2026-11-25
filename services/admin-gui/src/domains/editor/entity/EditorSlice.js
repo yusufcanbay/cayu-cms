@@ -1,0 +1,225 @@
+import { createSlice } from '../../../libs/redux-toolkit.esm.js';
+import { pageViews } from '../../../shared/utils/views.js';
+import { changeAddress, chooseLogo, createAddressFor, loadEditorMedia, makeMap, openEditor, refreshAddresses, removeAddress, draftSaved,
+    saveFooterText, saveSiteName } from '../control/EditorRequests.js';
+import { blockOf, changeList, cropPaths, newTranslation, optionsBlock, SERVER_FIELDS } from './EditorDraft.js';
+import { moveBlock, moveBlockTo, newBlock, writeValue } from './EditorModel.js';
+import { editorExtraReducers } from './EditorSliceMore.js';
+
+/**
+ * The page being edited (the draft, saved a moment after each change) and what the editor shows of it: the view, the
+ * panel beside it and the block chosen, status (saved | unsaved | saving | error), dirty: changed since the last save,
+ * savedAt: counts the saves (the preview marks its texts anew), message { key, values }, error: errorInfo. Besides the
+ * schemas of the components, the forms, media, icons and addresses to choose from, the accessibility hints of the view,
+ * the AI check, the versions (revisions, the one viewing) and the entry of this page in a menu (menuEdit).
+ */
+export const initialState = { pageId: null, loading: true, page: null, schemas: {}, forms: [], media: [], icons: {}, addresses: [], ai: { enabled: false },
+    view: null, panel: null, selectedId: null, status: 'saved', dirty: false, savedAt: 0, message: null, error: null, hints: [], revisions: null,
+    viewing: null, menuEdit: null, insertedId: null };
+
+/** Every change of the draft goes through here: unsaved until the next save. */
+const edit = (change) => (state, action) => {
+    change(state, action.payload ?? {}, state.page);
+    Object.assign(state, { dirty: true, status: 'unsaved' });
+};
+
+/** The block a change is about (payload.blockId). */
+const blockIn = (page, payload) => blockOf(page, payload.blockId);
+
+const editorSlice = createSlice({
+    name: 'editor',
+    initialState,
+    reducers: {
+        // ── the draft ─────────────────────────────────────────────────────────
+
+        /** A value of a block typed or chosen (in the page or the side panel); options: one of its design options. */
+        blockValueChanged: edit((state, { blockId, path, value, options }, page) => {
+            const block = blockIn(page, { blockId });
+            const schema = state.schemas[block.type];
+            if (options) {
+                writeValue(optionsBlock(block), { fields: schema.options }, path, state.view, value);
+            } else {
+                writeValue(block, schema, path, state.view, value);
+            }
+        }),
+        /** Another image (video, subtitles) for a field: a section chosen in the old one does not fit the new one. */
+        mediaChosen: edit((state, { blockId, path, mediaId }, page) => {
+            const block = blockIn(page, { blockId });
+            const schema = state.schemas[block.type];
+            writeValue(block, schema, path, state.view, mediaId);
+            cropPaths(schema, path).forEach(cropPath => writeValue(block, schema, cropPath, state.view, null));
+        }),
+        /** A map made from the address of a block: the picture and where it was made for. */
+        mapCreated: edit((state, { blockId, path, mediaId, lat, lon, address }, page) => {
+            const block = blockIn(page, { blockId });
+            writeValue(block, state.schemas[block.type], path, state.view, mediaId);
+            Object.assign(block.data, { lat, lon, mapAddress: address });
+        }),
+        /** An option changed in the page itself, e.g. the image width dragged with its handle. */
+        blockOptionDragged: edit((state, { blockId, name, value }, page) => {
+            const block = blockIn(page, { blockId });
+            block.options = { ...(block.options ?? {}), [name]: value };
+        }),
+        /** In which views a block shows (all, or only in plain or easy language). */
+        blockShowChosen: edit((state, { blockId, show, all }, page) => {
+            const block = blockIn(page, { blockId });
+            if (show === all) {
+                delete block.show;
+            } else {
+                block.show = show;
+            }
+        }),
+        /** An entry of a list up, down, removed, or an empty one added (see EditorDraft.changeList). */
+        blockListChanged: edit((state, { blockId, list, change, index }, page) => {
+            changeList(blockIn(page, { blockId }), list, change, index);
+        }),
+        /** An entry added at the end of a list — empty, or with the picture chosen for it. */
+        entryAdded: edit((state, { blockId, list, entry }, page) => {
+            const block = blockIn(page, { blockId });
+            block.data = block.data ?? {};
+            block.data[list] = [...(block.data[list] ?? []), entry];
+        }),
+        /** A new component at a place (index) of the page; insertedId: to scroll to it. */
+        blockInserted: edit((state, { position, type }, page) => {
+            const block = newBlock(state.schemas[type], page.content.blocks);
+            page.content.blocks.splice(position, 0, block);
+            state.insertedId = block.id;
+        }),
+        /** A component one place up (delta -1) or down (+1). */
+        blockMoved: edit((state, { blockId, delta }, page) => {
+            const blocks = page.content.blocks;
+            moveBlock(blocks, blocks.findIndex(block => block.id === blockId), delta);
+        }),
+        /** A component dragged to another place (insertAt in the order before). */
+        blockDropped: edit((state, { blockId, insertAt }, page) => {
+            const blocks = page.content.blocks;
+            moveBlockTo(blocks, blocks.findIndex(block => block.id === blockId), insertAt);
+        }),
+        blockRemoved: edit((state, { blockId }, page) => {
+            page.content.blocks = page.content.blocks.filter(block => block.id !== blockId);
+            if (state.selectedId === blockId) {
+                Object.assign(state, { panel: null, selectedId: null });
+            }
+        }),
+        /** A text of the page itself typed in the page (its title, a post's short text); a page keeps its title. */
+        pageFieldTyped: (state, { payload: { name, value } }) => {
+            const translation = state.page.translations[state.view];
+            if (!translation || (name === 'title' && !value)) {
+                return;
+            }
+            translation[name] = value || null;
+            Object.assign(state, { dirty: true, status: 'unsaved' });
+        },
+        /** Title or address of the view in the page settings (an emptied address is none). */
+        translationChanged: edit((state, { key, value }, page) => {
+            page.translations[state.view][key] = value === '' && key !== 'title' ? null : value;
+        }),
+        postDateChosen: edit((state, { iso }, page) => {
+            page.postDate = iso;
+        }),
+        viewAdded: edit((state, { view, defaultLanguage }, page) => {
+            page.translations[view] = newTranslation(page, defaultLanguage, view);
+        }),
+        /** A view removed; when it was shown, the first one left is shown. */
+        viewRemoved: edit((state, { view, site }, page) => {
+            delete page.translations[view];
+            if (state.view === view) {
+                state.view = pageViews(page, site)[0];
+            }
+        }),
+        /** A post written from latest posts: it joins the posts chosen by hand. */
+        postCreatedFor: edit((state, { blockId, postId }, page) => {
+            const block = blockIn(page, { blockId });
+            block.data = block.data ?? {};
+            if (block.data.selection === 'chosen') {
+                block.data.posts = [...(block.data.posts ?? []), postId];
+            }
+        }),
+        /** The address a contact box shows (null: the main one). */
+        addressShown: edit((state, { blockId, addressId }, page) => {
+            const block = blockIn(page, { blockId });
+            block.data = block.data ?? {};
+            if (addressId) {
+                block.data.address = addressId;
+            } else {
+                delete block.data.address;
+            }
+        }),
+
+        // ── what the editor shows ─────────────────────────────────────────────
+
+        viewChosen: (state, { payload: view }) => {
+            state.view = view;
+        },
+        /** The panel beside the page (block, page, menu, versions) — leaving an earlier version that was shown. */
+        panelOpened: (state, { payload: { panel, selectedId = null } }) => {
+            Object.assign(state, { panel, selectedId, viewing: null });
+            if (panel === 'versions') {
+                state.revisions = null;
+            }
+        },
+        /** An earlier version looked at in the preview (null: back to the draft). */
+        revisionShown: (state, { payload: revision }) => {
+            Object.assign(state, { viewing: revision, message: null });
+        },
+        panelClosed: (state) => {
+            Object.assign(state, { panel: null, selectedId: null, viewing: null, menuEdit: null });
+        },
+        /** What the editor says (done, or why not — a hint found here rather than by the server). */
+        editorSaid: (state, { payload }) => {
+            Object.assign(state, { message: payload, error: null });
+        },
+        editorRefused: (state, { payload }) => {
+            Object.assign(state, { error: payload, message: null });
+        },
+    },
+    extraReducers: (builder) => {
+        builder
+            .addCase(openEditor.pending, (state, { meta }) => ({ ...initialState, pageId: meta.arg.pageId }))
+            .addCase(openEditor.fulfilled, (state, { payload }) => {
+                Object.assign(state, { loading: false, ...payload });
+            })
+            .addCase(openEditor.rejected, (state, { payload }) => {
+                Object.assign(state, { loading: false, error: payload });
+            })
+            // the draft as it is now goes to the server: changes meanwhile make it unsaved again
+            .addCase(draftSaved.pending, (state) => {
+                state.dirty = false;
+            })
+            .addCase(draftSaved.fulfilled, (state, { payload: saved }) => {
+                SERVER_FIELDS.forEach(field => {
+                    state.page[field] = saved[field];
+                });
+                Object.assign(state, { status: state.dirty ? 'unsaved' : 'saved', savedAt: state.savedAt + 1 });
+                if (state.error?.fromSave) {
+                    state.error = null;
+                }
+            })
+            .addCase(draftSaved.rejected, (state, { payload }) => {
+                Object.assign(state, { dirty: true, status: 'error', error: { ...payload, fromSave: true } });
+            })
+            .addCase(loadEditorMedia.fulfilled, (state, { payload: media }) => {
+                state.media = media;
+            })
+            .addCase(refreshAddresses.fulfilled, (state, { payload: addresses }) => {
+                state.addresses = addresses;
+            })
+            .addCase(makeMap.pending, (state) => {
+                Object.assign(state, { error: null, message: { key: 'editor.mapCreating', values: {} } });
+            })
+            .addCase(makeMap.fulfilled, (state) => {
+                state.message = { key: 'editor.mapCreated', values: {} };
+            });
+        // the requests of the website itself (name, footer, logo, addresses) only say when they fail
+        [saveSiteName, saveFooterText, chooseLogo, changeAddress, createAddressFor, removeAddress, makeMap].forEach(thunk => builder
+            .addCase(thunk.rejected, (state, { payload }) => {
+                Object.assign(state, { error: payload, message: null });
+            }));
+        editorExtraReducers(builder);
+    },
+});
+
+export const { blockValueChanged, mediaChosen, mapCreated, blockOptionDragged, blockShowChosen, blockListChanged, entryAdded, blockInserted, blockMoved,
+    blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, viewChosen,
+    panelOpened, panelClosed, revisionShown, editorSaid, editorRefused } = editorSlice.actions;
+export default editorSlice.reducer;

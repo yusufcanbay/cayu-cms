@@ -1,6 +1,6 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { readValue, writeValue } from '../control/EditorModel.js';
+import { readValue } from '../entity/EditorModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { FIELD_KIND, MEDIA_KIND } from '../../../shared/contracts.js';
 import { addressControl, linkControl, postsControl, slider } from './BlockChoosers.js';
@@ -43,10 +43,8 @@ export function control(ctx, path, name, field) {
     const ownHint = ownText('blockFieldHints', block.type, name, null);
     const hint = ownHint ?? get(hintKey);
     const hasHint = ownHint !== null || hint !== `[${hintKey}]`;
-    const set = (newValue) => {
-        writeValue(block, schema, path, view, newValue);
-        ctx.onChange();
-    };
+    // into the draft in the store (options: one of the block's design options)
+    const set = (newValue) => ctx.onValue(path, newValue, ctx.options === true);
 
     if (field.kind === FIELD_KIND.MEDIA) {
         const kind = field.accept ?? MEDIA_KIND.IMAGE;

@@ -1,4 +1,4 @@
-import { fieldSchema, readValue } from '../../control/EditorModel.js';
+import { fieldSchema, readValue } from '../../entity/EditorModel.js';
 import { icon } from '../../../../shared/icons.js';
 import { pastePlain, pasteRich, shortcut } from '../../../../shared/utils/richText.js';
 import { FIELD_KIND } from '../../../../shared/contracts.js';

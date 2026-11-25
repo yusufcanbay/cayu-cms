@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/control/EditorModel.js';
+import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, parsePath, readValue, uniqueId, writeValue } from '../../src/domains/editor/entity/EditorModel.js';
 
 const CARDS = {
     type: 'cards',

@@ -17,5 +17,5 @@ export function infoText(info) {
         return null;
     }
     const text = info.code ? get(`errors.${info.code}`, info.details) : '';
-    return text && !text.startsWith('[') ? text : get(info.fallbackKey);
+    return text && !text.startsWith('[') ? text : get(info.fallbackKey, info.details);
 }

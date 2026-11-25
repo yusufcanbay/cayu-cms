@@ -9,8 +9,8 @@ import { control } from './BlockControls.js';
  *
  * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, media (library, for
  *        names), icons (name → SVG), posts (all posts, for choosing), language (of titles), addresses (of the website, the
- *        main one first), onChange(), onChooseImage(path), onNewPost(), onAddressChange(address, field, value),
- *        onAddressNew(), onAddressDelete(address) }
+ *        main one first), onValue(path, value, options), onList(list, change, index), onShow(show), onChooseImage(path),
+ *        onNewPost(), onAddressChange(address, field, value), onAddressNew(), onAddressDelete(address) } — see EditorItems.blockContext
  */
 
 /** Fields of one level that belong in the panel (not typed in the page). */
@@ -27,12 +27,7 @@ function list(ctx, name, field) {
     const { block } = ctx;
     const items = block.data?.[name] ?? [];
     const max = field.max ?? 50;
-    const change = (mutate) => {
-        block.data = block.data ?? {};
-        block.data[name] = block.data[name] ?? [];
-        mutate(block.data[name]);
-        ctx.onChange();
-    };
+    const change = (kind, index) => ctx.onList(name, kind, index);
     return html`
         <fieldset class="cayu-panel__list">
             <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
@@ -42,20 +37,20 @@ function list(ctx, name, field) {
                         <span class="cayu-panel__item-title">${get('editor.entry', { number: index + 1 })}</span>
                         <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === 0}"
                             aria-label="${get('editor.entryUp', { number: index + 1 })}"
-                            @click="${() => change(list => list.splice(index - 1, 0, list.splice(index, 1)[0]))}">↑</button>
+                            @click="${() => change('up', index)}">↑</button>
                         <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${index === items.length - 1}"
                             aria-label="${get('editor.entryDown', { number: index + 1 })}"
-                            @click="${() => change(list => list.splice(index + 1, 0, list.splice(index, 1)[0]))}">↓</button>
+                            @click="${() => change('down', index)}">↓</button>
                         <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
                             aria-label="${get('editor.entryRemove', { number: index + 1 })}"
-                            @click="${() => change(list => list.splice(index, 1))}">✕</button>
+                            @click="${() => change('remove', index)}">✕</button>
                     </div>
                     ${panelFields(ctx, field.fields, `${name}[${index}].`).map(([child, childField]) =>
                         control(ctx, `${name}[${index}].${child}`, child, childField))}
                 </div>
             `)}
             <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${items.length >= max}"
-                @click="${() => change(list => list.push({}))}">${get('editor.entryAdd')}</button>
+                @click="${() => change('add')}">${get('editor.entryAdd')}</button>
         </fieldset>`;
 }
 
@@ -150,14 +145,14 @@ export function blockPanel(ctx) {
         ${options.length ? html`
             <div class="cayu-panel__section">
                 <h3 class="cayu-panel__subtitle">${get('editor.design')}</h3>
-                ${options.map(([name, field]) => control({ ...ctx, schema: { fields: schema.options }, block: optionsBlock(ctx) }, name, name, field))}
+                ${options.map(([name, field]) => control({ ...ctx, schema: { fields: schema.options }, block: optionsBlock(ctx), options: true }, name, name, field))}
             </div>` : ''}
         ${easyEnabled ? html`
             <div class="cayu-panel__section">
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-show-${block.id}">${get('editor.show')}</label>
                     <select class="pf-input pf-input--select" id="cayu-show-${block.id}"
-                        @change="${(event) => { if (event.target.value === BLOCK_SHOW.ALL) { delete block.show; } else { block.show = event.target.value; } ctx.onChange(); }}">
+                        @change="${(event) => ctx.onShow(event.target.value)}">
                         ${Object.values(BLOCK_SHOW).map(value => html`
                             <option value="${value}" ?selected="${show === value}">${get(`editor.showIn.${value}`)}</option>`)}
                     </select>
@@ -166,20 +161,9 @@ export function blockPanel(ctx) {
     `;
 }
 
-/** Options are edited with the same controls — as a pseudo block whose data is the options object. */
+/** Options are read with the same controls — as a pseudo block whose data is the options object (changed via ctx.onValue). */
 function optionsBlock(ctx) {
     const { block } = ctx;
-    const pseudo = {
-        id: block.id,
-        // its own labels and hints (blockFields.hero …) belong to the block's type
-        type: block.type,
-        get data() {
-            block.options = block.options ?? {};
-            return block.options;
-        },
-        set data(value) {
-            block.options = value;
-        },
-    };
-    return pseudo;
+    // its own labels and hints (blockFields.hero …) belong to the block's type
+    return { id: block.id, type: block.type, data: block.options ?? {} };
 }

@@ -1,6 +1,6 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { readValue } from '../control/EditorModel.js';
+import { readValue } from '../entity/EditorModel.js';
 import { icon } from '../../../shared/icons.js';
 import { parseLink } from '../../../shared/utils/linkTarget.js';
 import { pageTitle } from '../../../shared/utils/views.js';

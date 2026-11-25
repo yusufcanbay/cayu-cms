@@ -113,7 +113,7 @@ export class FrameEditor {
         if (!schema) {
             return;
         }
-        const block = this.options.blocks.find(candidate => candidate.id === blockId);
+        const block = this.options.blocks().find(candidate => candidate.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
         element.querySelectorAll('[data-cayu-crop]').forEach(image => this._prepareCrop(image, block, schema));
@@ -190,7 +190,7 @@ export class FrameEditor {
             event.preventDefault();
             event.stopPropagation();
             const dragId = this.dragId;
-            const index = this.options.blocks.findIndex(block => block.id === drop.target.dataset.cayuBlock);
+            const index = this.options.blocks().findIndex(block => block.id === drop.target.dataset.cayuBlock);
             this._clearDropMark();
             this.options.onMove(dragId, index + (drop.after ? 1 : 0));
         }, true);
