@@ -13,7 +13,6 @@ const NOT_CHECKED = ['libs', 'lang'];
  */
 const LONGER_FOR_NOW = {
     'domains/editor/boundary/EditorPage.js': 1244,
-    'domains/editor/control/FrameEditor.js': 1045,
     'domains/editor/boundary/BlockPanel.js': 505,
 };
 

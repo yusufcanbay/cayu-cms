@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragged, sectionOf } from '../../src/domains/editor/control/CropHandle.js';
+import { dragged, sectionOf } from '../../src/domains/editor/boundary/frame/CropHandle.js';
 
 describe('sectionOf', () => {
     it('is the shorter side smaller by the zoom — like the server', () => {

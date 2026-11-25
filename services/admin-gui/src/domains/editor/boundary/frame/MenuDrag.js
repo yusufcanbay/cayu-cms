@@ -1,4 +1,4 @@
-import { icon } from '../../../shared/icons.js';
+import { icon } from '../../../../shared/icons.js';
 
 /*
  * Moving the main entries of the main menu in the editor preview, like tiles: drag an entry to another place (a line

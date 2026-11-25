@@ -12,7 +12,7 @@ import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
 import { addEntry, forSaving, moveBranchBefore } from '../../menu/entity/MenuModel.js';
 import { menuEntryPanel } from './MenuEntryPanel.js';
 import { isAdmin } from '../../../shared/session.js';
-import { FrameEditor } from '../control/FrameEditor.js';
+import { FrameEditor } from './frame/FrameEditor.js';
 import { blockNotices, fieldSchema, moveBlock, moveBlockTo, newBlock, readValue, writeValue } from '../control/EditorModel.js';
 import { addBlockDialog } from './AddBlockDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';

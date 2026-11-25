@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as contracts from '../../src/shared/contracts.js';
 import ENUMS from '../../../contracts/enums.json' with { type: 'json' };
@@ -99,9 +99,8 @@ function formDetails() {
     return [...details].sort();
 }
 
-/** The files that work inside the preview of the website (the iframe of the editor). */
-const FRAME_FILES = ['domains/editor/control/FrameEditor.js', 'domains/editor/control/MenuDrag.js', 'domains/editor/control/ResizeHandle.js',
-    'domains/editor/control/CropHandle.js', 'css/editor-frame.css'];
+/** The files that work inside the preview of the website (the iframe of the editor): all of boundary/frame/, and its styles. */
+const frameFiles = () => [...sources(join(SRC, 'domains/editor/boundary/frame'), '.js').map(path => relative(SRC, path)), 'css/editor-frame.css'];
 
 function sources(dir, ending) {
     return readdirSync(dir).flatMap((name) => {
@@ -192,7 +191,7 @@ describe('contracts', () => {
     it('theEditorLooksOnlyForClassesTheThemeHas', () => {
         const own = adminClasses();
         const unknown = new Set();
-        for (const file of FRAME_FILES) {
+        for (const file of frameFiles()) {
             // a class in a selector: '.cayu-nav__list > [data-cayu-menu-entry]' ✓ → cayu-nav__list, 'cayu-x' without a dot ✗
             for (const [, name] of readFileSync(join(SRC, file), 'utf8').matchAll(/\.(cayu-[a-zA-Z0-9_-]*[a-zA-Z0-9])/g)) {
                 if (!own.has(name) && !EDITOR.themeClasses.includes(name) && !BODY_CLASSES.includes(name)) {
