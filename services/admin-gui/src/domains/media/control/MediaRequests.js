@@ -19,5 +19,5 @@ export const loadLibrary = createAsyncThunk('media/load', async (_, { rejectWith
 export const uploadToLibrary = createAsyncThunk('media/upload', async (files, { dispatch }) => {
     const { uploaded, errors } = await uploadFiles(files);
     dispatch(loadLibrary());
-    return { count: uploaded.length, errors };
+    return { count: uploaded.length, errors, ids: uploaded.map(medium => medium.id) };
 });

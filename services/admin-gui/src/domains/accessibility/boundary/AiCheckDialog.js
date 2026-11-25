@@ -1,13 +1,15 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
-import { errorText } from '../../../shared/utils/errorText.js';
-import { checkWithAi } from '../control/AiControl.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import store from '../../../store/Store.js';
+import { runAiCheck } from '../control/PageCheckRequests.js';
+import { aiCheckOpened } from '../entity/PageCheckSlice.js';
 import { viewName } from './HintList.js';
 
 /**
  * The AI check of a page: first what is sent and to whom (nothing goes before "Check now"), then the AI's view, marked
- * as such. Resolves { view, blockId } (show that place), 'publish' (when asked before publishing) or null.
+ * as such; its state is in the store (pageCheck.ai). Resolves { view, blockId } (show that place), 'publish' (when asked before publishing) or null.
  *
  * @param pageId    the page
  * @param views     the views to check (before publishing: every view that goes online)
@@ -15,27 +17,16 @@ import { viewName } from './HintList.js';
  * @param publishing asked before publishing: the way on is "Publish"
  */
 export function aiCheckDialog({ pageId, views, status, publishing = false }) {
-    let step = 'ask';
-    let groups = [];
-    let error = null;
+    store.dispatch(aiCheckOpened());
     return openDialog(({ close, draw }) => {
         const run = async () => {
-            step = 'running';
-            error = null;
-            draw();
-            try {
-                const answers = await Promise.all(views.map(view => checkWithAi(pageId, view)));
-                groups = views.map((view, index) => ({ view, hints: answers[index].hints }));
-                step = 'done';
-            } catch (err) {
-                error = errorText(err, 'accessibility.ai.failed');
-                step = 'ask';
-            }
+            await store.dispatch(runAiCheck({ pageId, views }));
             draw();
             document.querySelector('.cayu-ai-dialog .pf-dialog__title')?.focus();
         };
         const provider = get(`accessibility.ai.providers.${status.provider}`);
         const view = () => {
+            const { step, groups, error } = store.getState().pageCheck.ai;
             const found = groups.reduce((sum, group) => sum + group.hints.length, 0);
             return html`
             <div class="pf-dialog-scrim">
@@ -64,7 +55,7 @@ export function aiCheckDialog({ pageId, views, status, publishing = false }) {
                         <p class="pf-hint">${get('accessibility.ai.advice')}</p>` : html`
                         <p class="pf-dialog__text" id="cayu-ai-intro">${get(status.images ? 'accessibility.ai.sendWithPhotos' : 'accessibility.ai.send',
                             { provider, model: status.model ?? '' })}</p>
-                        ${error ? html`<p class="pf-banner pf-banner--error" role="alert">${error}</p>` : ''}
+                        ${infoText(error) ? html`<p class="pf-banner pf-banner--error" role="alert">${infoText(error)}</p>` : ''}
                         ${step === 'running' ? html`<p class="pf-hint" role="status">${get('accessibility.ai.running')}</p>` : ''}`}
                     <div class="pf-dialog__actions">
                         <button type="button" class="pf-btn pf-btn--text" @click="${() => close(null)}">
@@ -79,6 +70,6 @@ export function aiCheckDialog({ pageId, views, status, publishing = false }) {
             </div>`;
         };
         // the safe way first: nothing is sent by an Enter by mistake
-        return { view, focus: '.cayu-ai-dialog .pf-dialog__actions .pf-btn--text' };
+        return { view, focus: '.cayu-ai-dialog .pf-dialog__actions .pf-btn--text', closed: store.subscribe(draw) };
     });
 }

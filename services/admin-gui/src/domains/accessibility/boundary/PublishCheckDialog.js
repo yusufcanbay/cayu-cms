@@ -1,33 +1,27 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
-import { ignoreHintWord } from '../control/AccessibilityControl.js';
-import { hintWord } from '../entity/AccessibilityModel.js';
+import store from '../../../store/Store.js';
+import { ignoreWordBeforePublishing } from '../control/PageCheckRequests.js';
+import { publishCheckOpened } from '../entity/PageCheckSlice.js';
 import { describeHint, hintList, viewName } from './HintList.js';
 
 /**
  * Before a page goes online: its accessibility hints, view by view. Resolves 'publish' (publish anyway), { view, hint }
  * (show that place in the page), 'ai' (check with the AI first, if it is switched on) or null (back to the page). Only
- * hints — publishing stays possible.
+ * hints — publishing stays possible. The hints are in the store (pageCheck).
  *
  * @param groups [{ view, hints }] — only views with hints (none: only the offer of the AI check)
  * @param ai     the AI check's status — switched on, it is offered before publishing
  */
 export function publishCheckDialog(groups, ai = { enabled: false }) {
     const several = groups.length > 1;
+    store.dispatch(publishCheckOpened(groups));
     return openDialog(({ close, draw }) => {
         // "not on this website": the word's hints go from every view of its language at once
-        const ignore = async (hint, view) => {
-            await ignoreHintWord(hint, view);
-            const language = view.split('-')[0];
-            groups.forEach(group => {
-                if (group.view.split('-')[0] === language) {
-                    group.hints = group.hints.filter(other => other.rule !== hint.rule || hintWord(other) !== hintWord(hint));
-                }
-            });
-            draw();
-        };
+        const ignore = (hint, view) => store.dispatch(ignoreWordBeforePublishing({ hint, view }));
         const view = () => {
+            const groups = store.getState().pageCheck.hints;
             const count = groups.reduce((sum, group) => sum + group.hints.length, 0);
             return html`
             <div class="pf-dialog-scrim">
@@ -54,7 +48,7 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
             </div>`;
         };
         // the safe way first: Enter by mistake does not publish
-        return { view, focus: '.cayu-hints-dialog .pf-dialog__actions .pf-btn--text' };
+        return { view, focus: '.cayu-hints-dialog .pf-dialog__actions .pf-btn--text', closed: store.subscribe(draw) };
     });
 }
 

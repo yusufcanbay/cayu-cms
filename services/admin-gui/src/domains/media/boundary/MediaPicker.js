@@ -1,6 +1,8 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { loadMedia, uploadFiles } from '../control/MediaControl.js';
+import store from '../../../store/Store.js';
+import { loadLibrary, uploadToLibrary } from '../control/MediaRequests.js';
+import { selectMedia } from '../entity/MediaSlice.js';
 import { MEDIA_KINDS } from '../entity/MediaFiles.js';
 import { mediaGrid } from './MediaGrid.js';
 import { dropZone, fileDrop, uploadErrorText } from './UploadButton.js';
@@ -9,35 +11,30 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 
 /**
  * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
- * here. Resolves the media id, or null.
+ * here. Resolves the media id, or null. The media and an upload running are those of the library in the store (media);
+ * only whether a file is dragged over it stays here.
  */
 export function pickMedia({ language, kind = 'image' }) {
     const { matches, accept } = MEDIA_KINDS[kind];
-    return openDialog(({ host, close, draw }) => {
-        let items = [];
-        let busy = false;
-        let errors = [];
+    return openDialog(({ close, draw }) => {
         let dragging = false;
-        const load = async () => {
-            items = (await loadMedia()).filter(matches);
-            draw();
-        };
+        // the errors of the library are shown only once something was uploaded here (not old ones of the media page)
+        let uploadedHere = false;
         const upload = async (files) => {
-            busy = true;
-            errors = [];
-            draw();
-            const { uploaded, errors: failed } = await uploadFiles(files);
-            busy = false;
-            errors = failed.map(uploadErrorText);
+            uploadedHere = true;
+            const done = await store.dispatch(uploadToLibrary(files));
+            const { ids, errors } = done.payload;
             // one new file: that is the choice
-            if (uploaded.length === 1 && failed.length === 0) {
-                close(uploaded[0].id);
-                return;
+            if (ids.length === 1 && errors.length === 0) {
+                close(ids[0]);
             }
-            await load();
         };
         const drop = fileDrop((active) => { dragging = active; draw(); }, upload);
-        const view = () => html`
+        const view = () => {
+            const { busy } = store.getState().media;
+            const errors = uploadedHere ? store.getState().media.errors : [];
+            const items = selectMedia(store.getState().media).filter(matches);
+            return html`
             <div class="pf-dialog-scrim">
                 <div class="pf-dialog cayu-media-picker" role="dialog" aria-modal="true" aria-labelledby="cayu-picker-title"
                     @dragenter="${drop.enter}" @dragover="${drop.over}" @dragleave="${drop.leave}" @drop="${drop.drop}">
@@ -46,7 +43,7 @@ export function pickMedia({ language, kind = 'image' }) {
                     </div>
                     ${dropZone({ id: 'cayu-picker-upload', accept, active: dragging, hint: get(`media.drop.hints.${kind}`), onFiles: upload })}
                     <div aria-live="polite">${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}</div>
-                    ${errorBanner(errors)}
+                    ${errorBanner(errors.map(uploadErrorText))}
                     ${items.length === 0 ? html`<div class="pf-empty">${get('media.empty')}</div>`
                         : mediaGrid(items, { language, onPick: (media) => close(media.id) })}
                     <div class="pf-dialog__actions">
@@ -55,7 +52,9 @@ export function pickMedia({ language, kind = 'image' }) {
                 </div>
             </div>
         `;
-        load();
-        return { view, focus: '.pf-btn--text' };
+        };
+        const unsubscribe = store.subscribe(draw);
+        store.dispatch(loadLibrary());
+        return { view, focus: '.pf-btn--text', closed: unsubscribe };
     });
 }

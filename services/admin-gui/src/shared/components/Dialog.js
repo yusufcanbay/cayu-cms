@@ -9,9 +9,9 @@ export const isDialogOpen = () => openDialogs.length > 0;
 
 /**
  * Opens a modal dialog in its own place below <body>; resolves with what it was closed with.
- * build({ host, close, draw }) sets the dialog up and returns { view, focus }: view() gives its content (drawn again on
- * draw()), focus is where the focus goes first — a selector or a function. Escape closes with escapeResult, then the
- * focus goes back to where it was before.
+ * build({ host, close, draw }) sets the dialog up and returns { view, focus, closed }: view() gives its content (drawn
+ * again on draw()), focus is where the focus goes first — a selector or a function, closed() is called once it is closed
+ * (e.g. to stop following the store). Escape closes with escapeResult, then the focus goes back to where it was before.
  */
 export function openDialog(build, { escapeResult = null } = {}) {
     return new Promise((resolve) => {
@@ -19,6 +19,7 @@ export function openDialog(build, { escapeResult = null } = {}) {
         const host = document.createElement('div');
         document.body.appendChild(host);
         let view = () => nothing;
+        let closed = () => {};
         const draw = () => render(view(), host);
         const onKey = (event) => {
             if (event.key === 'Escape' && openDialogs.at(-1) === host) {
@@ -30,6 +31,7 @@ export function openDialog(build, { escapeResult = null } = {}) {
             openDialogs.splice(openDialogs.indexOf(host), 1);
             render(nothing, host);
             host.remove();
+            closed();
             opener?.focus?.();
             resolve(result);
         };
@@ -37,6 +39,7 @@ export function openDialog(build, { escapeResult = null } = {}) {
         document.addEventListener('keydown', onKey);
         const dialog = build({ host, close, draw });
         view = dialog.view;
+        closed = dialog.closed ?? closed;
         draw();
         if (typeof dialog.focus === 'function') {
             dialog.focus();

@@ -14,6 +14,8 @@ import mail from '../domains/settings/entity/MailSlice.js';
 import media from '../domains/media/entity/MediaSlice.js';
 import menu from '../domains/menu/entity/MenuSlice.js';
 import session from '../domains/auth/entity/SessionSlice.js';
+import newPage from '../domains/pages/entity/NewPageSlice.js';
+import pageCheck from '../domains/accessibility/entity/PageCheckSlice.js';
 import pageList from '../domains/pages/entity/PageListSlice.js';
 import pages from '../domains/pages/entity/PagesSlice.js';
 import siteLaunch from '../domains/pages/entity/SiteLaunchSlice.js';
@@ -48,7 +50,9 @@ const store = configureStore({
         media,
         menu,
         session,
+        newPage,
         settings,
+        pageCheck,
         pageList,
         pages,
         site,

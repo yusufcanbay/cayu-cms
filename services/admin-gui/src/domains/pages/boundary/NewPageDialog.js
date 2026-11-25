@@ -1,20 +1,23 @@
 import { html, render } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
-import { errorCode } from '../../../shared/services/Action.js';
-import { slugify, SLUG_PATTERN } from '../../../shared/utils/slug.js';
+import { SLUG_PATTERN } from '../../../shared/utils/slug.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { isAdmin } from '../../../shared/session.js';
-import { addToMainMenu, createPage, deletePageTemplate, loadMenu, loadPageTemplates, templateName } from '../control/PageControl.js';
+import store from '../../../store/Store.js';
+import { templateName } from '../control/PageControl.js';
+import { createNewPage, loadNewPageMenu, loadNewPageTemplates, removePageTemplate } from '../control/NewPageRequests.js';
+import { newPageChosen, newPageOpened, newPageSlugRefused, newPageSlugTyped, newPageTitleTyped } from '../entity/NewPageSlice.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import { canHaveSubEntries, levelOf } from '../../menu/entity/MenuModel.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { isDialogOpen } from '../../../shared/components/Dialog.js';
-import { MENU, PAGE_TYPE } from '../../../shared/contracts.js';
+import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
  * "Neue Seite": title, address (suggested from the title until edited), type, template (empty page, built-in or own),
  * place in the main menu (none, own entry, or below a main entry — preset with .menuParent = index of that entry).
- * Fires 'page-created' (detail = page) or 'cancel'.
+ * Fires 'page-created' (detail = page) or 'cancel'. The draft is in the store (newPage).
  */
 class NewPageDialog extends BaseElement {
     constructor() {
@@ -22,8 +25,10 @@ class NewPageDialog extends BaseElement {
         this.language = 'de';
         this.menuParent = null;
         this.presetType = null;
-        this.state = { type: PAGE_TYPE.PAGE, title: '', slug: '', slugEdited: false, menu: 'main', mainMenu: [], saving: false, error: null,
-            slugError: null, templates: [], template: '' };
+    }
+
+    extractState(state) {
+        return { ...state.newPage, ...state.newPage.draft };
     }
 
     connectedCallback() {
@@ -35,31 +40,21 @@ class NewPageDialog extends BaseElement {
             }
         };
         document.addEventListener('keydown', this._onKey);
-        if (this.menuParent != null) {
-            this.state.menu = String(this.menuParent);
-        }
-        if (this.presetType) {
-            this.state.type = this.presetType;
-        }
-        if (!isAdmin()) {
-            // the menus are the admins' (the server refuses editors)
-            this.state.menu = 'none';
-        }
+        store.dispatch(newPageOpened({ type: this.presetType ?? PAGE_TYPE.PAGE, menu: this._presetMenu() }));
         super.connectedCallback();
         this.querySelector('#cayu-new-title')?.focus();
-        this._loadTemplates();
-        this._loadMenu();
+        store.dispatch(loadNewPageTemplates());
+        if (isAdmin()) {
+            store.dispatch(loadNewPageMenu());
+        }
     }
 
-    async _loadMenu() {
+    /** Where in the main menu the page goes at first: below a main entry when opened from it; none for editors (the menus are the admins'). */
+    _presetMenu() {
         if (!isAdmin()) {
-            return;
+            return 'none';
         }
-        try {
-            this._set({ mainMenu: await loadMenu(MENU.MAIN) });
-        } catch {
-            // without the menu the page can still be added as an own entry
-        }
+        return this.menuParent != null ? String(this.menuParent) : 'main';
     }
 
     /** Label of a menu entry in the dialog's language (else any). */
@@ -67,21 +62,11 @@ class NewPageDialog extends BaseElement {
         return entry.labels[this.language] || Object.values(entry.labels)[0] || entry.url || '…';
     }
 
-    async _loadTemplates() {
-        try {
-            this._set({ templates: await loadPageTemplates() });
-        } catch {
-            // without templates the dialog still makes empty pages
-        }
-    }
-
     async _deleteTemplate(template) {
         const name = templateName(template, get);
         if (await confirmDialog({ title: get('pages.templates.deleteTitle'), text: get('pages.templates.deleteText', { name }),
             confirmLabel: get('pages.delete.confirm'), danger: true })) {
-            await deletePageTemplate(template.id);
-            this._set({ template: '' });
-            await this._loadTemplates();
+            await store.dispatch(removePageTemplate(template.id));
             this.querySelector('#cayu-new-template')?.focus();
         }
     }
@@ -92,37 +77,24 @@ class NewPageDialog extends BaseElement {
         super.disconnectedCallback();
     }
 
-    _onTitle(value) {
-        this._set({ title: value, slug: this.state.slugEdited ? this.state.slug : slugify(value) });
-    }
-
     _cancel() {
         this.dispatchEvent(new CustomEvent('cancel', { bubbles: true }));
     }
 
     async _submit(event) {
         event.preventDefault();
-        const { type, title, slug, menu, template } = this.state;
-        if (!SLUG_PATTERN.test(slug)) {
-            this._set({ slugError: get('pages.new.slugInvalid') });
+        if (!SLUG_PATTERN.test(this.state.slug)) {
+            store.dispatch(newPageSlugRefused('pages.new.slugInvalid'));
             return;
         }
-        this._set({ saving: true, error: null, slugError: null });
-        try {
-            const page = await createPage({ type, translations: { [this.language]: { slug, title: title.trim() } },
-                template: template || null });
-            if (menu !== 'none' && type === PAGE_TYPE.PAGE) {
-                await addToMainMenu(page.id, this.language, title.trim(), menu === 'main' ? null : Number(menu));
-            }
-            this.dispatchEvent(new CustomEvent('page-created', { bubbles: true, detail: page }));
-        } catch (err) {
-            const code = errorCode(err);
-            if (code === 'page.slugTaken' || code === 'page.slugReserved') {
-                this._set({ saving: false, slugError: get(`errors.${code}`) });
-            } else {
-                this._set({ saving: false, error: get('errors.generic') });
-            }
+        const created = await store.dispatch(createNewPage(this.language));
+        if (!created.error) {
+            this.dispatchEvent(new CustomEvent('page-created', { bubbles: true, detail: created.payload }));
         }
+    }
+
+    _choose(key, value) {
+        store.dispatch(newPageChosen({ key, value }));
     }
 
     view() {
@@ -138,12 +110,12 @@ class NewPageDialog extends BaseElement {
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-new-heading"
                     @submit="${(event) => this._submit(event)}">
                     <h2 class="pf-dialog__title" id="cayu-new-heading">${get('pages.new.title')}</h2>
-                    ${errorBanner(error)}
+                    ${errorBanner(infoText(error))}
                     <div class="pf-dialog__body">
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-type">${get('pages.new.type')}</label>
                             <select class="pf-input pf-input--select" id="cayu-new-type"
-                                @change="${(event) => this._set({ type: event.target.value })}">
+                                @change="${(event) => this._choose('type', event.target.value)}">
                                 <option value="${PAGE_TYPE.PAGE}" ?selected="${type === PAGE_TYPE.PAGE}">${get(`pages.type.${PAGE_TYPE.PAGE}`)}</option>
                                 <option value="${PAGE_TYPE.POST}" ?selected="${type === PAGE_TYPE.POST}">${get(`pages.type.${PAGE_TYPE.POST}`)}</option>
                             </select>
@@ -151,7 +123,7 @@ class NewPageDialog extends BaseElement {
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-title">${get('pages.new.pageTitle')}</label>
                             <input class="pf-input" id="cayu-new-title" required maxlength="255" autocomplete="off"
-                                .value="${title}" @input="${(event) => this._onTitle(event.target.value)}">
+                                .value="${title}" @input="${(event) => store.dispatch(newPageTitleTyped(event.target.value))}">
                         </div>
                         <div class="pf-field ${slugError ? 'pf-field--error' : ''}">
                             <label class="pf-field__label" for="cayu-new-slug">${get('pages.new.address')}</label>
@@ -159,13 +131,13 @@ class NewPageDialog extends BaseElement {
                             <input class="pf-input" id="cayu-new-slug" required maxlength="200" autocomplete="off"
                                 aria-describedby="cayu-new-slug-hint ${slugError ? 'cayu-new-slug-error' : ''}"
                                 aria-invalid="${slugError ? 'true' : 'false'}"
-                                .value="${slug}" @input="${(event) => this._set({ slug: event.target.value, slugEdited: true, slugError: null })}">
-                            ${slugError ? html`<span class="pf-field__error" id="cayu-new-slug-error">${slugError}</span>` : ''}
+                                .value="${slug}" @input="${(event) => store.dispatch(newPageSlugTyped(event.target.value))}">
+                            ${slugError ? html`<span class="pf-field__error" id="cayu-new-slug-error">${get(slugError)}</span>` : ''}
                         </div>
                         <div class="pf-field">
                             <label class="pf-field__label" for="cayu-new-template">${get('pages.templates.label')}</label>
                             <select class="pf-input pf-input--select" id="cayu-new-template" aria-describedby="cayu-new-template-hint"
-                                @change="${(event) => this._set({ template: event.target.value })}">
+                                @change="${(event) => this._choose('template', event.target.value)}">
                                 <option value="" ?selected="${!template}">${get('pages.templates.empty')}</option>
                                 <optgroup label="${get('pages.templates.builtIn')}">
                                     ${templates.filter(candidate => candidate.builtIn).map(choice => html`
@@ -185,7 +157,7 @@ class NewPageDialog extends BaseElement {
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-new-menu">${get('pages.new.inMenu')}</label>
                                 <select class="pf-input pf-input--select" id="cayu-new-menu"
-                                    @change="${(event) => this._set({ menu: event.target.value })}">
+                                    @change="${(event) => this._choose('menu', event.target.value)}">
                                     <option value="main" ?selected="${menu === 'main'}">${get('pages.new.menuMain')}</option>
                                     ${mainMenu.some((entry, index) => canHaveSubEntries(mainMenu, index)) ? html`
                                         <optgroup label="${get('pages.new.menuSubOf')}">

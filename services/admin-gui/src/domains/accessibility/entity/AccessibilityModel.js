@@ -72,3 +72,14 @@ export const emptyBarrier = () => ({ title: '', description: '', measure: '', sc
 
 /** "Fully accessible" is not offered while barriers are known — found by CaYu or written by the person. */
 export const fullBlocked = (automatic, barriers) => automatic.length + barriers.length > 0;
+
+/**
+ * The hints of a page by view without those of a word marked "not on this website" — from every view of its
+ * language at once (the word is ignored per language).
+ */
+export function withoutWord(groups, hint, view) {
+    const language = languageOfView(view);
+    return groups.map(group => (languageOfView(group.view) === language
+        ? { ...group, hints: group.hints.filter(other => other.rule !== hint.rule || hintWord(other) !== hintWord(hint)) }
+        : group));
+}
