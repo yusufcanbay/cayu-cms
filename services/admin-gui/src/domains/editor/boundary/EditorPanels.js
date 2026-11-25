@@ -72,11 +72,11 @@ class EditorMenuPanel extends BaseElement {
 
     view() {
         const { menuEdit, page, pages, site, icons } = this.state;
-        if (!menuEdit) {
+        // this page's entry just removed: the panel closes once the menu is saved
+        if (!menuEdit || menuEdit.entryIndex < 0) {
             return '';
         }
-        // the panel changes a copy of the entries by their objects (MenuModel); the copy with the change is saved
-        const items = structuredClone(menuEdit.items);
+        const { items } = menuEdit;
         const entry = items[menuEdit.entryIndex];
         return html`
             <h2 class="cayu-panel__title" tabindex="-1">${menuTitle(entry)}</h2>
@@ -86,11 +86,8 @@ class EditorMenuPanel extends BaseElement {
                 vertical: menuEdit.menu === MENU.MAIN && frameEditor()?.isMenuAtTheSide() === true,
                 pageOnline: page.status === PAGE_STATUS.PUBLISHED,
                 onUnpublish: (pageId) => unpublishFromMenu(menuEdit.menu, pageId),
-                onChange: (mutate, removed = false) => {
-                    mutate(items);
-                    changeMenu(items, removed);
-                },
-                onAddSub: (pageId) => addSubEntry(items, entry, pageId),
+                onMenu: changeMenu,
+                onAddSub: addSubEntry,
                 onNewSubPage: newSubPage,
                 onWholeMenu: wholeMenu,
             })}`;

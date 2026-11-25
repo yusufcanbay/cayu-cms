@@ -9,7 +9,7 @@ import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, ne
     refusal, requiredPicture, revisionView } from '../../../src/domains/editor/entity/EditorDraft.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockShowChosen, blockValueChanged,
     editorRefused, entryAdded, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
-    viewAdded, viewRemoved } from '../../../src/domains/editor/entity/EditorSlice.js';
+    viewAdded, viewRemoved, menuEntryChanged } from '../../../src/domains/editor/entity/EditorSlice.js';
 import { openEditor, saveDraft } from '../../../src/domains/editor/control/EditorRequests.js';
 import { moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveMenuItems, unpublishOne } from '../../../src/domains/editor/control/EditorPageRequests.js';
 
@@ -249,5 +249,42 @@ describe('EditorRequests', () => {
 
         await store.dispatch(moveMainMenuEntry({ from: 0, before: 0 }));
         expect(put).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('MenuEdit', () => {
+    const menu = () => [{ pageId: 'p2', labels: { de: 'Team' }, level: 0 }, { pageId: 'p1', labels: { de: 'Start' }, level: 0 },
+        { pageId: 'p3', labels: { de: 'Kontakt' }, level: 0 }];
+
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        await openThePage();
+        apiGet.mockImplementation((url) => answer(url.startsWith('/api/admin/menus/') ? menu() : []));
+        await store.dispatch(openMenuEntry({ menu: 'MAIN' }));
+    });
+
+    const items = () => editor().menuEdit.items;
+
+    it('changesLabelAndIconOfThisPagesEntry', () => {
+        store.dispatch(menuEntryChanged({ kind: 'label', index: 1, view: 'de', text: 'Willkommen' }));
+        store.dispatch(menuEntryChanged({ kind: 'icon', index: 1, name: 'home' }));
+        expect(items()[1]).toMatchObject({ labels: { de: 'Willkommen' }, icon: 'home' });
+    });
+
+    it('followsThisPagesEntryWhenItMovesAndClosesWhenItIsGone', () => {
+        store.dispatch(menuEntryChanged({ kind: 'move', index: 1, direction: -1 }));
+        expect(items().map(item => item.pageId)).toEqual(['p1', 'p2', 'p3']);
+        expect(editor().menuEdit.entryIndex).toBe(0);
+
+        store.dispatch(menuEntryChanged({ kind: 'indent', index: 1 }));
+        expect(items()[1].level).toBe(1);
+        store.dispatch(menuEntryChanged({ kind: 'outdent', index: 1 }));
+        expect(items()[1].level).toBe(0);
+
+        store.dispatch(menuEntryChanged({ kind: 'add', entry: { pageId: 'p4', labels: { de: 'Neu' }, url: null }, parentIndex: 0 }));
+        expect(items().find(item => item.pageId === 'p4').level).toBe(1);
+
+        store.dispatch(menuEntryChanged({ kind: 'remove', index: 0 }));
+        expect(editor().menuEdit.entryIndex).toBe(-1);
     });
 });

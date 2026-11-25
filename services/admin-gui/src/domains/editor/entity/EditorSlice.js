@@ -4,6 +4,7 @@ import { changeAddress, chooseLogo, createAddressFor, loadEditorMedia, makeMap, 
     saveFooterText, saveSiteName } from '../control/EditorRequests.js';
 import { blockOf, changeList, cropPaths, newTranslation, optionsBlock, SERVER_FIELDS } from './EditorDraft.js';
 import { moveBlock, moveBlockTo, newBlock, writeValue } from './EditorModel.js';
+import { applyMenuChange } from './MenuEdit.js';
 import { editorExtraReducers } from './EditorSliceMore.js';
 
 /**
@@ -146,6 +147,14 @@ const editorSlice = createSlice({
             }
         }),
 
+        /** A change of the menu in the panel beside the page (see MenuEdit.js) — saved at once by EditorMenu.changeMenu. */
+        menuEntryChanged: (state, { payload: change }) => {
+            const edit = state.menuEdit;
+            applyMenuChange(edit.items, change);
+            // this page's entry may stand elsewhere now — or be gone (the panel closes then)
+            edit.entryIndex = edit.items.findIndex(item => item.pageId === state.page.id);
+        },
+
         // ── what the editor shows ─────────────────────────────────────────────
 
         viewChosen: (state, { payload: view }) => {
@@ -221,5 +230,5 @@ const editorSlice = createSlice({
 
 export const { blockValueChanged, mediaChosen, mapCreated, blockOptionDragged, blockShowChosen, blockListChanged, entryAdded, blockInserted, blockMoved,
     blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, viewChosen,
-    panelOpened, panelClosed, revisionShown, editorSaid, editorRefused } = editorSlice.actions;
+    panelOpened, panelClosed, revisionShown, editorSaid, editorRefused, menuEntryChanged } = editorSlice.actions;
 export default editorSlice.reducer;

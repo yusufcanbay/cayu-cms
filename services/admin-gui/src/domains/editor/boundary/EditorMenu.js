@@ -4,10 +4,9 @@ import store from '../../../store/Store.js';
 import { isEasy } from '../../../shared/utils/views.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
-import { addEntry } from '../../menu/entity/MenuModel.js';
 import { moveMainMenuEntry, openMenuEntry as loadMenuEntry, saveMenuItems } from '../control/EditorPageRequests.js';
 import { saveNow } from '../control/EditorSaving.js';
-import { editorSaid, panelOpened } from '../entity/EditorSlice.js';
+import { editorSaid, menuEntryChanged, panelOpened } from '../entity/EditorSlice.js';
 import { frameEditor, inEditor, refreshPreview } from './EditorHost.js';
 
 /*
@@ -41,17 +40,15 @@ export async function openMenuEntry(menu, focus) {
     }
 }
 
-/** The menu with a change of the panel (made on a copy of its entries), saved at once; the preview shows the result. */
-export async function changeMenu(items, removed) {
-    const { menu } = editor().menuEdit;
+/** A change of the menu in the panel (see MenuEdit.js), saved at once; the preview shows the result. */
+export async function changeMenu(change) {
+    store.dispatch(menuEntryChanged(change));
+    const { menu, items } = editor().menuEdit;
     const saved = await store.dispatch(saveMenuItems({ menu, items }));
     if (saved.error) {
         // the menu as it is on the server again
         await store.dispatch(loadMenuEntry({ menu }));
         return;
-    }
-    if (removed) {
-        store.dispatch(panelOpened({ panel: null }));
     }
     await refreshPreview();
 }
@@ -67,19 +64,17 @@ export function menuLabelTyped(menu, text) {
         if (!edit) {
             return;
         }
-        const items = structuredClone(edit.items);
-        items[edit.entryIndex].labels[editor().view] = text;
-        await store.dispatch(saveMenuItems({ menu, items }));
+        store.dispatch(menuEntryChanged({ kind: 'label', index: edit.entryIndex, view: editor().view, text }));
+        await store.dispatch(saveMenuItems({ menu, items: editor().menuEdit.items }));
     }, LABEL_DELAY);
 }
 
 /** An existing page as the last sub entry of this page's entry; its labels are the page's titles. */
-export function addSubEntry(items, entry, pageId) {
+export function addSubEntry(pageId) {
     const page = store.getState().pages.list.find(candidate => candidate.id === pageId);
     const labels = Object.fromEntries(Object.entries(page.translations)
         .filter(([view]) => !isEasy(view)).map(([view, translation]) => [view, translation.title]));
-    addEntry(items, { labels, pageId, url: null }, items.indexOf(entry));
-    return changeMenu(items, false);
+    return changeMenu({ kind: 'add', entry: { labels, pageId, url: null }, parentIndex: editor().menuEdit.entryIndex });
 }
 
 /**
