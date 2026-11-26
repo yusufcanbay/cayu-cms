@@ -66,13 +66,24 @@ class FormTest {
         final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/kontakt-form/index.html"));
         assertThat(html).contains("<form class=\"cayu-form\" method=\"post\" action=\"/api/form/" + formId + "\">");
         assertThat(html).contains("<input type=\"hidden\" name=\"view\" value=\"de\">");
-        assertThat(html).containsPattern("<label for=\"f[0-9a-f]{8}-name\">Ihr Name <span class=\"cayu-form__required\">\\(Pflichtfeld\\)</span></label>");
+        // required: a red star, hidden from screen readers (the field says it is required), and one sentence that explains it
+        assertThat(html).containsPattern("<label for=\"f[0-9a-f]{8}-name\">Ihr Name <span class=\"cayu-form__star\" aria-hidden=\"true\">\\*</span></label>");
+        assertThat(html).contains("<p class=\"cayu-form__legend\">Felder mit <span class=\"cayu-form__star\">*</span> müssen ausgefüllt werden.</p>");
         assertThat(html).containsPattern("name=\"email\" type=\"email\"[^>]* autocomplete=\"email\" required>");
         assertThat(html).contains("<option value=\"termin\">Termin</option>");
         // the consent: a required checkbox with the usual sentence and the link to the privacy page
         assertThat(html).containsPattern("name=\"consent\" type=\"checkbox\" value=\"on\" required>");
         assertThat(html).contains("<a href=\"/datenschutz-form/\">Datenschutzerklärung</a>");
         assertThat(html).contains("name=\"website\" type=\"text\" tabindex=\"-1\" autocomplete=\"off\"");
+        // in easy language the word instead of the star: it needs no explaining
+        final Map<String, Object> easy = new HashMap<>(Map.of("title", "Schreiben Sie uns leicht"));
+        final String easyPage = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations",
+                        Map.of("de", Map.of("slug", "kontakt-leicht", "title", "Kontakt"), "de-x-easy", easy),
+                        "content", Map.of("blocks", List.of(Map.of("type", "form", "id", "f1", "data", Map.of("form", formId))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + easyPage + "/publish").then().statusCode(200);
+        final String easyHtml = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/leichte-sprache/kontakt-leicht/index.html"));
+        assertThat(easyHtml).contains("<span class=\"cayu-form__required\">(Pflichtfeld)</span>").doesNotContain("cayu-form__star");
         // result pages exist and are not indexed
         final String sent = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/form/" + formId + "/sent/index.html"));
         assertThat(sent).contains("Wir melden uns bald.").contains("<meta name=\"robots\" content=\"noindex\">");

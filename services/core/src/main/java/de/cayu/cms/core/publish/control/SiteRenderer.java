@@ -1207,6 +1207,7 @@ public class SiteRenderer {
         // several steps: the script of the form shows them one after another (without it: one below the other)
         resolved.put(TemplateData.MULTI_STEP, definitionSteps.size() > 1);
         boolean conditions = false;
+        boolean hasRequired = false;
         final ArrayNode steps = resolved.putArray(TemplateData.STEPS);
         for (final JsonNode definitionStep : definitionSteps) {
             final ObjectNode step = steps.addObject();
@@ -1220,9 +1221,15 @@ public class SiteRenderer {
                 if (field.has(FormJson.CONDITION)) {
                     conditions = true;
                 }
+                if (item.path(TemplateData.REQUIRED).asBoolean(false) || FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText())) {
+                    hasRequired = true;
+                }
             }
         }
         resolved.put(TemplateData.NEEDS_SCRIPT, definitionSteps.size() > 1 || conditions);
+        // required fields marked with a red star and one sentence above the form; in easy language with the word, which needs no explaining
+        resolved.put(TemplateData.HAS_REQUIRED, hasRequired);
+        resolved.put(TemplateData.REQUIRED_IN_WORDS, Languages.isEasy(view));
     }
 
     /** One field of a form as the template draws it: texts in this view, its hint, link, options and the condition it is shown on. */

@@ -99,6 +99,10 @@ public final class TemplateData {
     public static final String CONSENT_HREF = "consentHref";
     public static final String MULTI_STEP = "multiStep";
     public static final String NEEDS_SCRIPT = "needsScript";
+    /** The form has a required field (the consent always is): the sentence that explains the star. */
+    public static final String HAS_REQUIRED = "hasRequired";
+    /** Easy language: "(required)" in words instead of the star. */
+    public static final String REQUIRED_IN_WORDS = "requiredInWords";
     public static final String STEPS = "steps";
     public static final String FIELDS = "fields";
     /** The condition of a form field in form.html: the earlier field it looks at and the values that show it ({@code condition.field}, {@code condition.match}). */

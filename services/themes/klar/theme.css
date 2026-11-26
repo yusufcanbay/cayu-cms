@@ -973,7 +973,7 @@ button.cayu-languages__toggle {
 /* subdued texts (role, author, caption …) and the stars of a quote take the text colour of the tile — on-surface-variant
    and primary are for surfaces */
 :is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-quote__rating, .cayu-image__caption,
-    .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-video__title, .cayu-form__required,
+    .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-video__title, .cayu-form__required, .cayu-form__star, .cayu-form__legend,
     .cayu-form__hint, .cayu-map__credit) {
     color: inherit;
 }
@@ -2062,6 +2062,18 @@ img.cayu-text-image__image {
 }
 
 .cayu-form__required {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* the star of a required field: red (checked for contrast with every palette, sitePalette.js), and a star — not the colour alone */
+.cayu-form__star {
+    color: var(--md-sys-color-error);
+    font-weight: 700;
+}
+
+.cayu-form__legend {
+    margin: 0;
     font: var(--md-sys-typescale-body-small);
     color: var(--md-sys-color-on-surface-variant);
 }

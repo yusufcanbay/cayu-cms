@@ -57,6 +57,8 @@ export const PAIRS = [
     ['onSurface', 'surface', 4.5],                       // body text
     ['onSurfaceVariant', 'surface', 4.5],                // secondary text
     ['primary', 'surface', 4.5],                         // links
+    ['error', 'surface', 4.5],                           // the star of a required form field
+    ['error', 'surfaceContainerLow', 4.5],               // the star in a form on a card
     ['onSurface', 'surfaceContainerLow', 4.5],           // cards, FAQ
     ['onSurfaceVariant', 'surfaceContainerLow', 4.5],    // dates, roles on cards
     ['primary', 'surfaceContainerLow', 4.5],             // links on cards

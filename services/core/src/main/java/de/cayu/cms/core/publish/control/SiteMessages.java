@@ -170,6 +170,10 @@ public interface SiteMessages {
     @Message
     String formRequired();
 
+    String formRequiredBefore();
+
+    String formRequiredAfter();
+
     @Message
     String formConsent();
 

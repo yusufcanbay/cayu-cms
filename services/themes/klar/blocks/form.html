@@ -11,6 +11,9 @@
 {#if data.target}
       <input type="hidden" name="target" value="{data.target}">
 {/if}
+{#if form.hasRequired && !form.requiredInWords}
+      <p class="cayu-form__legend">{#if site:formRequiredBefore}{site:formRequiredBefore} {/if}<span class="cayu-form__star">*</span> {site:formRequiredAfter}</p>
+{/if}
       <div class="cayu-form__hp" aria-hidden="true">
         <label for="{form.uid}-website">Website</label>
         <input id="{form.uid}-website" name="website" type="text" tabindex="-1" autocomplete="off">
@@ -29,7 +32,7 @@
         <div class="cayu-form__field cayu-form__field--check">
           <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if} required>
           <div class="cayu-form__check-text">
-            <label for="{form.uid}-{field.id}">{#if field.label}{field.label}{#else}{site:formConsent}{/if}{#if form.consentHref} <a href="{form.consentHref}">{site:formConsentLink}</a>{/if} <span class="cayu-form__required">({site:formRequired})</span></label>
+            <label for="{form.uid}-{field.id}">{#if field.label}{field.label}{#else}{site:formConsent}{/if}{#if form.consentHref} <a href="{form.consentHref}">{site:formConsentLink}</a>{/if} {#if form.requiredInWords}<span class="cayu-form__required">({site:formRequired})</span>{#else}<span class="cayu-form__star" aria-hidden="true">*</span>{/if}</label>
 {#if field.hint}
             <div class="cayu-form__hint" id="{form.uid}-{field.id}-hint">{field.hint.raw}</div>
 {/if}
@@ -39,7 +42,7 @@
         <div class="cayu-form__field cayu-form__field--check"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
           <input id="{form.uid}-{field.id}" name="{field.id}" type="checkbox" value="on"{#if field.hint} aria-describedby="{form.uid}-{field.id}-hint"{/if}{#if field.required}{#if field.condition} data-required{#else} required{/if}{/if}>
           <div class="cayu-form__check-text">
-            <label for="{form.uid}-{field.id}">{field.label}{#if field.link} <a href="{field.link.href}">{field.link.label}</a>{/if}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+            <label for="{form.uid}-{field.id}">{field.label}{#if field.link} <a href="{field.link.href}">{field.link.label}</a>{/if}{#if field.required} {#if form.requiredInWords}<span class="cayu-form__required">({site:formRequired})</span>{#else}<span class="cayu-form__star" aria-hidden="true">*</span>{/if}{/if}</label>
 {#if field.hint}
             <div class="cayu-form__hint" id="{form.uid}-{field.id}-hint">{field.hint.raw}</div>
 {/if}
@@ -47,7 +50,7 @@
         </div>
 {#else}
         <div class="cayu-form__field"{#if field.condition} data-show-if="{field.condition.field}" data-show-type="{field.condition.type}" data-show-values="{field.condition.match}"{/if}>
-          <label for="{form.uid}-{field.id}">{field.label}{#if field.required} <span class="cayu-form__required">({site:formRequired})</span>{/if}</label>
+          <label for="{form.uid}-{field.id}">{field.label}{#if field.required} {#if form.requiredInWords}<span class="cayu-form__required">({site:formRequired})</span>{#else}<span class="cayu-form__star" aria-hidden="true">*</span>{/if}{/if}</label>
 {#if field.hint}
           <div class="cayu-form__hint" id="{form.uid}-{field.id}-hint">{field.hint.raw}</div>
 {/if}
