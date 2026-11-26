@@ -61,6 +61,23 @@ public final class TestImages {
     }
 
     /** PNG header claiming a huge image ("pixel bomb") — no real pixel data needed to be refused. */
+    /** JPEG "start of frame" markers: baseline and progressive (ITU T.81 Table B.1). */
+    private static final int BASELINE_FRAME = 0xC0;
+    private static final int PROGRESSIVE_FRAME = 0xC2;
+
+    /** Only the header of a JPEG with this size — baseline or progressive — and no picture: for the limits checked before decoding. */
+    public static byte[] jpegClaiming(final int width, final int height, final boolean progressive) {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final int frame = progressive ? PROGRESSIVE_FRAME : BASELINE_FRAME;
+        out.writeBytes(new byte[]{(byte) 0xFF, (byte) 0xD8});
+        // frame: length 17, 8 bits, height, width, three components (id, sampling 1×1, table)
+        out.writeBytes(new byte[]{(byte) 0xFF, (byte) frame, 0, 17, 8,
+                (byte) (height >> 8), (byte) height, (byte) (width >> 8), (byte) width,
+                3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0});
+        out.writeBytes(new byte[]{(byte) 0xFF, (byte) 0xD9});
+        return out.toByteArray();
+    }
+
     public static byte[] pngClaiming(final int width, final int height) {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.writeBytes(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});

@@ -92,6 +92,9 @@ services:
       start_interval: 2s
     # Not published: reachable only through Caddy
     restart: unless-stopped
+    # Memory of core at most (Java takes 75 % of it): a huge upload cannot take the database's memory too; without memory left core ends
+    # (ExitOnOutOfMemoryError, Dockerfile) and restarts. More on a large server: CAYU_CORE_MEMORY=4g in docker/.env
+    mem_limit: ${CAYU_CORE_MEMORY:-2g}
     logging: *logging
 
   caddy:

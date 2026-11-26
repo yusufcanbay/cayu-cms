@@ -31,6 +31,9 @@ import static org.hamcrest.Matchers.is;
 @TestSecurity(user = "test-admin", roles = "ADMIN")
 class MediaAdminResourceTest {
 
+    /** Side of a square image of 64 megapixels: above the limit for whole decoding (50), below the general one (250). */
+    private static final int WHOLE_DECODE_TOO_LARGE = 8000;
+
     private static final String MEDIA = "/api/admin/media";
 
     @Inject
@@ -63,6 +66,11 @@ class MediaAdminResourceTest {
                 .then().statusCode(400).body("code", is("media.unsupportedType"));
         this.upload(TestImages.pngClaiming(50_000, 50_000), "riesig.png")
                 .then().statusCode(400).body("code", is("media.tooManyPixels"));
+        // progressive JPEGs are decoded whole: a lower limit — a baseline one of the same size is read coarser and passes it
+        this.upload(TestImages.jpegClaiming(WHOLE_DECODE_TOO_LARGE, WHOLE_DECODE_TOO_LARGE, true), "progressiv.jpg")
+                .then().statusCode(400).body("code", is("media.tooManyPixels"));
+        this.upload(TestImages.jpegClaiming(WHOLE_DECODE_TOO_LARGE, WHOLE_DECODE_TOO_LARGE, false), "baseline.jpg")
+                .then().statusCode(400).body("code", is("media.unreadable"));
     }
 
     @Test

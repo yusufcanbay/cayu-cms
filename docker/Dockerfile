@@ -40,7 +40,7 @@ COPY --from=core /src/services/core/build/quarkus-app/quarkus/ quarkus/
 
 RUN mkdir -p /srv/site /srv/media /srv/state && chown -R 1001:1001 /srv/site /srv/media /srv/state
 
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -Djava.awt.headless=true -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
 ENV CAYU_SITE_DIR=/srv/site
 ENV CAYU_MEDIA_DIR=/srv/media
 ENV CAYU_STATE_DIR=/srv/state

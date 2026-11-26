@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
 
 import javax.imageio.IIOImage;
@@ -58,6 +60,14 @@ public final class MediaProcessor {
      * are read coarser right away, so memory stays small (see decode).
      */
     public static final long MAX_PIXELS = 250_000_000L;
+    /**
+     * More pixels are refused for images that are always decoded whole, whatever the subsampling: WebP and progressive JPEG (the decoder
+     * keeps every coefficient). 50 megapixels take about 200 MB as pixels — still every phone photo.
+     */
+    public static final long MAX_PIXELS_DECODED_WHOLE = 50_000_000L;
+    /** Images decoded at the same time: each may take a few hundred MB, so many uploads at once cannot use up the memory. */
+    private static final int PARALLEL_IMAGES = 2;
+    private static final Semaphore IMAGES = new Semaphore(PARALLEL_IMAGES);
     public static final int[] WIDTHS = {480, 960, 1600};
     /** Longest side of a stored image: larger photos (phones: 4000 px and more) are made smaller on upload. */
     public static final int MAX_SIDE = 2560;
@@ -183,10 +193,20 @@ public final class MediaProcessor {
         };
     }
 
-    /** A photo: turned upright, made smaller if needed, in every width as JPEG/PNG and WebP. */
+    /** A photo: turned upright, made smaller if needed, in every width as JPEG/PNG and WebP — at most {@value #PARALLEL_IMAGES} at a time. */
     private static Prepared image(final byte[] upload, final FileKind kind) {
+        IMAGES.acquireUninterruptibly();
         try {
-            final BufferedImage image = limited(upright(decode(upload), kind == FileKind.JPEG ? exifOrientation(upload) : 1));
+            return prepareImage(upload, kind);
+        } finally {
+            IMAGES.release();
+        }
+    }
+
+    private static Prepared prepareImage(final byte[] upload, final FileKind kind) {
+        try {
+            final long maxPixels = decodedWhole(upload, kind) ? MAX_PIXELS_DECODED_WHOLE : MAX_PIXELS;
+            final BufferedImage image = limited(upright(decode(upload, maxPixels), kind == FileKind.JPEG ? exifOrientation(upload) : 1));
             final boolean alpha = image.getColorModel().hasAlpha();
             final String format = alpha ? PNG : "jpg";
             final List<Variant> variants = new ArrayList<>();
@@ -208,7 +228,16 @@ public final class MediaProcessor {
         }
     }
 
-    private static BufferedImage decode(final byte[] bytes) throws IOException {
+    /** WebP and progressive JPEG are decoded whole: reading every n-th pixel does not save memory there. */
+    private static boolean decodedWhole(final byte[] upload, final FileKind kind) {
+        return switch (kind) {
+            case WEBP -> true;
+            case JPEG -> progressive(upload);
+            case PNG, GIF, PDF, VTT, MP4, WEBM -> false;
+        };
+    }
+
+    private static BufferedImage decode(final byte[] bytes, final long maxPixels) throws IOException {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             final Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) {
@@ -218,7 +247,7 @@ public final class MediaProcessor {
             try {
                 reader.setInput(input, true, true);
                 final long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
-                if (pixels > MAX_PIXELS) {
+                if (pixels > maxPixels) {
                     throw ApiErrors.badRequest("media.tooManyPixels");
                 }
                 // a large photo is read with every n-th pixel: at most twice the stored size (so the scaling to it
@@ -241,6 +270,26 @@ public final class MediaProcessor {
     private static final int START_OF_SCAN = 0xDA;
     /** The start of the EXIF data in APP1: "Exif" and two zero bytes. */
     private static final int[] EXIF = {'E', 'x', 'i', 'f', 0, 0};
+
+    /** JPEG "start of frame" markers of progressive pictures (Huffman SOF2, SOF6; arithmetic SOF10, SOF14, ITU T.81 Table B.1). */
+    private static final Set<Integer> PROGRESSIVE_FRAMES = Set.of(0xC2, 0xC6, 0xCA, 0xCE);
+
+    /** Whether a JPEG is progressive: its frame marker, before the first scan. */
+    static boolean progressive(final byte[] jpeg) {
+        int position = 2;
+        while (position + 4 < jpeg.length && (jpeg[position] & 0xFF) == 0xFF) {
+            final int marker = jpeg[position + 1] & 0xFF;
+            if (PROGRESSIVE_FRAMES.contains(marker)) {
+                return true;
+            }
+            if (marker == START_OF_SCAN) {
+                break;
+            }
+            final int length = ((jpeg[position + 2] & 0xFF) << 8) | (jpeg[position + 3] & 0xFF);
+            position += 2 + length;
+        }
+        return false;
+    }
 
     /** EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → IFD0 → tag 0x0112. */
     static int exifOrientation(final byte[] jpeg) {
