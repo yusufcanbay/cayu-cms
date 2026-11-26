@@ -1,10 +1,12 @@
 package de.cayu.cms.core.auth;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.inject.Inject;
 
+import org.apache.http.cookie.Cookie;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import io.quarkus.test.security.webauthn.WebAuthnEndpointHelper;
 import io.quarkus.test.security.webauthn.WebAuthnHardware;
 import io.restassured.filter.cookie.CookieFilter;
 import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
 import io.vertx.core.json.JsonObject;
 
 import de.cayu.cms.core.auth.control.SetupCode;
@@ -33,6 +36,8 @@ import static org.hamcrest.Matchers.notNullValue;
 class AuthTest {
 
     private static final String ORIGIN = "http://localhost:8091";
+    /** Name of the session cookie of the WebAuthn extension (its default). */
+    private static final String SESSION_COOKIE = "quarkus-credential";
     private static final WebAuthnHardware ADMIN_DEVICE = newDevice();
     private static final CookieFilter ADMIN_SESSION = new CookieFilter();
 
@@ -110,8 +115,19 @@ class AuthTest {
     @Test
     @Order(5)
     void signOutAndSignInAgainWithThePasskey() {
+        final List<Cookie> copied = ADMIN_SESSION.getCookieStore().getCookies();
         given().filter(ADMIN_SESSION).when().post("/api/auth/logout").then().statusCode(204);
         given().filter(ADMIN_SESSION).when().get("/api/auth/me").then().statusCode(401);
+        // a copy of the cookie, kept from before signing out, no longer counts either
+        final RequestSpecification withCopy = given();
+        copied.forEach(cookie -> withCopy.cookie(cookie.getName(), cookie.getValue()));
+        withCopy.when().get("/api/auth/me").then().statusCode(401);
+        // another cookie of the WebAuthn extension (its challenge, encrypted like the session) sent as the session is nobody
+        final CookieFilter challenge = new CookieFilter();
+        WebAuthnEndpointHelper.obtainLoginChallenge(null, challenge);
+        final RequestSpecification withChallenge = given();
+        challenge.getCookieStore().getCookies().forEach(cookie -> withChallenge.cookie(SESSION_COOKIE, cookie.getValue()));
+        withChallenge.when().get("/api/auth/confirm").then().statusCode(401);
 
         login(ADMIN_DEVICE, ADMIN_SESSION);
         given().contentType(ContentType.JSON).body("kein json").when().post("/api/auth/login")

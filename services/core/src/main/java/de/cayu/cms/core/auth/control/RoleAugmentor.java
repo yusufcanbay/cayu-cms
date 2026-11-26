@@ -30,6 +30,9 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
     @Inject
     UserService userService;
 
+    @Inject
+    SessionService sessionService;
+
     @Override
     public Uni<SecurityIdentity> augment(final SecurityIdentity identity, final AuthenticationRequestContext context) {
         if (identity.isAnonymous() || !identity.getRoles().isEmpty()) {
@@ -38,7 +41,11 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
         final String principal = identity.getPrincipal().getName();
         final UUID userId = UserIds.parse(principal);
         if (userId == null) {
-            return Uni.createFrom().item(identity);
+            // no person and no roles — e.g. another cookie of the WebAuthn extension (its challenge) sent as the session: nobody
+            return Uni.createFrom().item(notSignedIn(null));
+        }
+        if (!this.sessionService.valid(principal)) {
+            return Uni.createFrom().item(notSignedIn(userId));
         }
         final int generation = UserIds.generation(principal);
         final Uni<AppUser> user = this.userService.findForSession(userId);
@@ -57,7 +64,7 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
                 .build();
     }
 
-    /** Removed person (or a database reset) or a session ended by "sign out everywhere". */
+    /** Removed person (or a database reset), a session ended by "sign out everywhere", signed out, too old — or no person at all. */
     private static SecurityIdentity notSignedIn(final UUID userId) {
         Log.debugf("session of user %s no longer valid", userId);
         // like Quarkus' own anonymous identity: an empty name, never null

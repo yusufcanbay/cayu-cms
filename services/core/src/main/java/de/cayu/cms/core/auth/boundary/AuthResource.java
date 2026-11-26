@@ -272,6 +272,9 @@ public class AuthResource {
     @Path("/logout")
     @PermitAll
     public Response logout(final RoutingContext context) {
+        if (!this.identity.isAnonymous()) {
+            this.sessionService.signOut(this.identity.getPrincipal().getName());
+        }
         this.confirmation.forget(context);
         this.webAuthnSecurity.logout(context);
         return Response.noContent().build();

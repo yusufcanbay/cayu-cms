@@ -1,5 +1,10 @@
 package de.cayu.cms.core.auth.control;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -24,6 +29,14 @@ import de.cayu.cms.core.common.ApiErrors;
 @ApplicationScoped
 public class SessionService {
 
+    /**
+     * Longest life of a session, however often it is used (it ends earlier after {@code quarkus.webauthn.session-timeout} unused): a copied
+     * cookie does not work for ever. A long working day — then people sign in again.
+     */
+    public static final Duration MAX_AGE = Duration.ofHours(12);
+    /** Signed-out sessions remembered at most — bounds the memory; the oldest go first, they end soon anyway. */
+    static final int MAX_SIGNED_OUT = 10_000;
+
     /** Signing in did not work — the same answer whatever the reason, so nobody learns which passkeys exist. */
     private static final String SIGN_IN_FAILED = "auth.signInFailed";
 
@@ -38,6 +51,14 @@ public class SessionService {
 
     @Inject
     UserService userService;
+
+    @Inject
+    InviteService inviteService;
+
+    Clock clock = Clock.systemUTC();
+
+    /** Sessions signed out on this server, until their longest life is over anyway (principal → end). A restart forgets them. */
+    private final Map<String, Instant> signedOut = new HashMap<>();
 
     /** Checks the passkey (body = JSON of webauthn.js loginClientSteps()) and starts a session in this browser. */
     public Uni<Void> signIn(final JsonObject assertion, final RoutingContext context) {
@@ -67,6 +88,8 @@ public class SessionService {
         return user
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .invoke(AppUser::endSessions)
+                // an open invitation would be a way back in: void too
+                .call(_ -> this.inviteService.voidOpen(userId))
                 .invoke(_ -> Log.infof("user %s: all sessions ended", userId))
                 .map(AppUser::getSessionGeneration);
     }
@@ -76,9 +99,40 @@ public class SessionService {
         return this.endAll(userId).invoke(generation -> this.keep(userId, generation, context)).replaceWithVoid();
     }
 
-    /** This browser goes on with the given generation (after the person's sessions were ended from here). */
+    /** This browser goes on with the given generation (after the person's sessions were ended from here), as a new session. */
     public void keep(final UUID userId, final int generation, final RoutingContext context) {
-        final String principal = UserIds.principal(userId, generation);
+        final String principal = UserIds.principal(userId, generation, this.clock.instant());
+        this.started(principal);
         this.webAuthnSecurity.rememberUser(principal, context);
+    }
+
+    /** A new session never counts as signed out — even if one signed out in the same millisecond had the same name. */
+    private synchronized void started(final String principal) {
+        this.signedOut.remove(principal);
+    }
+
+    /** Whether a session (its principal) still counts: younger than {@link #MAX_AGE} and not signed out. */
+    public synchronized boolean valid(final String principal) {
+        final Instant signedIn = UserIds.signedIn(principal);
+        final Instant now = this.clock.instant();
+        if (signedIn == null || !now.isBefore(signedIn.plus(MAX_AGE))) {
+            return false;
+        }
+        return !this.signedOut.containsKey(principal);
+    }
+
+    /** Signing out ends the session here too — the cookie, even if kept somewhere, no longer counts. */
+    public synchronized void signOut(final String principal) {
+        final Instant signedIn = UserIds.signedIn(principal);
+        if (signedIn == null) {
+            return;
+        }
+        final Instant now = this.clock.instant();
+        this.signedOut.values().removeIf(end -> !now.isBefore(end));
+        if (this.signedOut.size() >= MAX_SIGNED_OUT) {
+            final String oldest = this.signedOut.entrySet().stream().min(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElseThrow();
+            this.signedOut.remove(oldest);
+        }
+        this.signedOut.put(principal, signedIn.plus(MAX_AGE));
     }
 }
