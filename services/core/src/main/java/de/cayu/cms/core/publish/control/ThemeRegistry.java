@@ -2,6 +2,7 @@ package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,8 @@ import io.quarkus.runtime.Startup;
 import de.cayu.cms.core.common.Resources;
 
 /**
- * The themes that come with CaYu ({@code services/themes/index.json}). A theme may build on another one
+ * The themes that come with CaYu ({@code services/themes/index.json}): "basis" with every template and the shared stylesheet (layout, menu,
+ * forms, focus, contrast) — not to be chosen — and the themes on it, "klar" among them. A theme may build on another one
  * ({@code "base"} in its {@code theme.json}): it then brings only what differs — its stylesheet, which is added to the
  * base's, and templates it wants to change; every other template comes from the base. One level only, so a theme
  * stays easy to follow. A broken list stops the start.
@@ -35,9 +37,14 @@ public class ThemeRegistry {
 
     /** id → base theme (null: a theme of its own) */
     private final Map<String, String> themes = new LinkedHashMap<>();
+    /** The themes a website may choose — not "basis", which only carries what the others build on. */
+    private final List<String> selectable = new ArrayList<>();
 
-    /** theme.json: its id (the name of its folder), the theme it builds on (none for klar), the components it has templates for. */
-    record ThemeFile(String id, String base, List<String> components) {
+    /**
+     * theme.json: its id (the name of its folder), the theme it builds on (none for basis), whether a website may choose it (default yes),
+     * the components it has templates for.
+     */
+    record ThemeFile(String id, String base, Boolean selectable, List<String> components) {
     }
 
     @PostConstruct
@@ -51,24 +58,29 @@ public class ThemeRegistry {
                 throw new IllegalStateException("theme " + id + ": theme.json says id " + theme.id());
             }
             this.themes.put(id, theme.base());
+            if (!Boolean.FALSE.equals(theme.selectable())) {
+                this.selectable.add(id);
+            }
         }
         this.themes.forEach((id, base) -> {
             if (base != null && (!this.themes.containsKey(base) || this.themes.get(base) != null)) {
                 throw new IllegalStateException("theme " + id + ": base " + base + " is missing or builds on another theme");
             }
         });
-        if (!this.themes.containsKey(DEFAULT_THEME)) {
+        if (!this.selectable.contains(DEFAULT_THEME)) {
             throw new IllegalStateException("default theme " + DEFAULT_THEME + " is missing");
         }
         Log.infof("themes: %s", this.themes.keySet());
     }
 
+    /** The themes a website may choose, in the order of the index. */
     public List<String> ids() {
-        return List.copyOf(this.themes.keySet());
+        return List.copyOf(this.selectable);
     }
 
+    /** A theme a website may choose ("basis" is none). */
     public boolean exists(final String id) {
-        return id != null && this.themes.containsKey(id);
+        return id != null && this.selectable.contains(id);
     }
 
     public Optional<String> base(final String id) {

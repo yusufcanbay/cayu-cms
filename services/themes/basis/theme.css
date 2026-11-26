@@ -1,0 +1,2630 @@
+/*
+ * Theme "Klar" — calm, clear, high contrast. Only design-system tokens, no fixed colours or font sizes.
+ * Follows the logic of Material 3 (m3.material.io): areas are set apart by tonal surfaces instead of lines, colour
+ * comes in containers (primary container for main tiles, tertiary container as accent, secondary container for the
+ * current menu entry and tonal buttons), shapes are round, the filled primary button is the one strong colour.
+ * Colour pairs follow M3 roles (container + on-container), so text contrast stays WCAG AA (checked per palette).
+ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* widths of the theme — the styles built on klar may change them (media queries keep their own rem values) */
+:root {
+    --cayu-page-width: 72rem;   /* content of a page */
+    --cayu-text-width: 48rem;   /* running text, forms, FAQ — easy to read */
+}
+
+/* wider, chosen under Design ("Breite der Website") — always "at most": small screens stay as they are. Running text grows less than the page:
+   longer lines are harder to read */
+.cayu-width-wide {
+    --cayu-page-width: 90rem;
+    --cayu-text-width: 54rem;
+}
+
+.cayu-width-wider {
+    --cayu-page-width: 120rem;
+    --cayu-text-width: 60rem;
+}
+
+.cayu-body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* <picture> only offers WebP next to JPEG/PNG — it must not change the layout around the image */
+picture {
+    display: contents;
+}
+
+/* without a box of its own the picture's <source> would become a grid cell and push the image into the next row */
+picture > source {
+    display: none;
+}
+
+.cayu-container {
+    width: 100%;
+    max-width: var(--cayu-page-width);
+    margin-inline: auto;
+    padding-inline: var(--pf-space-4);
+}
+
+/* ── Focus + skip link (WCAG 2.4.1, 2.4.7) ─────────────────────────────────── */
+
+.cayu-skip-link {
+    position: absolute;
+    left: var(--pf-space-2);
+    top: calc(-1 * var(--pf-space-12));
+    padding: var(--pf-space-2) var(--pf-space-4);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border-radius: var(--md-sys-shape-corner-small);
+    z-index: 10;
+}
+
+.cayu-skip-link:focus {
+    top: var(--pf-space-2);
+}
+
+a {
+    color: var(--md-sys-color-primary);
+}
+
+a:focus-visible,
+summary:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+/* ── Header + navigation ───────────────────────────────────────────────────── */
+
+.cayu-header {
+    background: var(--md-sys-color-surface-container);
+}
+
+.cayu-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+    padding-block: var(--pf-space-4);
+}
+
+.cayu-header__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-3);
+    font: var(--md-sys-typescale-title-large);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+}
+
+.cayu-header__logo {
+    display: block;
+    width: auto;
+    height: var(--pf-space-12);
+    /* a very wide logo gets smaller rather than pushing the buttons beside it away — never distorted */
+    max-width: 100%;
+    object-fit: contain;
+    object-position: left center;
+}
+
+/* Menu at the top, from tablet width on: the name (and logo) with search, easy language and languages in the first row,
+   the menu in a row of its own below — however many entries it has; the aids stay where people look first. A grid, not
+   a wrapping row: the name keeps the room left beside the buttons and breaks into lines there instead of pushing them
+   into the next row. */
+@media (width > 48rem) {
+    .cayu-nav-top .cayu-header__inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .cayu-nav-top .cayu-header__brand {
+        grid-row: 1;
+        grid-column: 1;
+        justify-self: start;
+        max-width: 100%;
+    }
+
+    .cayu-nav-top .cayu-header__name {
+        min-width: 0;
+        overflow-wrap: break-word;
+    }
+
+    .cayu-nav-top .cayu-header__tools {
+        grid-row: 1;
+        grid-column: 2;
+    }
+
+    .cayu-nav-top .cayu-nav {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+}
+
+.cayu-header__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pf-space-4);
+}
+
+.cayu-nav__list,
+.cayu-nav__mobile-list,
+.cayu-footer__list,
+.cayu-languages__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-nav__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-1);
+}
+
+.cayu-nav__link {
+    display: inline-block;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-full);
+}
+
+/* an icon before the label (decoration — the label says where it leads) */
+.cayu-nav__icon {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-right: var(--pf-space-2);
+}
+
+.cayu-nav__icon svg {
+    width: 1.3em;
+    height: 1.3em;
+}
+
+.cayu-nav__link:hover {
+    background: var(--pf-state-hover-current);
+}
+
+/* An entry with pages below — in the main menu and in the tabs alike: a small arrow after its label, in the text
+   colour (it stands out on every background and on the pill); its page shows them as the tabs. */
+.cayu-more {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin-inline-start: var(--pf-space-1);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.15em;
+}
+
+/* The current page: an M3 active indicator (pill in the secondary container) — plus bold, not colour alone.
+   The main entry of the current section (the page is one of its sub pages) gets the same indicator — which sub page
+   it is, the tabs below the header say */
+.cayu-nav__link[aria-current="page"],
+.cayu-nav__link--section {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 700;
+}
+
+/* Sub entries in the header: only in the side navigation's column (else they are tabs below the header) */
+.cayu-nav__children {
+    display: none;
+    margin: 0;
+    padding: 0 0 0 var(--pf-space-4);
+    list-style: none;
+}
+
+.cayu-nav__mobile-sub {
+    display: grid;
+    gap: var(--pf-space-1);
+    margin: 0;
+    padding: 0 0 0 var(--pf-space-4);
+    list-style: none;
+}
+
+/* Tabs of a section with sub pages (M3 secondary tabs): below the header, the current one underlined */
+.cayu-subnav {
+    border-bottom: var(--pf-border);
+}
+
+.cayu-subnav__list {
+    display: flex;
+    gap: var(--pf-space-1);
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+}
+
+.cayu-subnav__link {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--pf-space-3) var(--pf-space-4);
+    border-bottom: 3px solid transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--md-sys-typescale-label-large);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cayu-subnav__link:hover {
+    background: var(--pf-state-hover-current);
+}
+
+.cayu-subnav__link[aria-current="page"] {
+    border-bottom-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+}
+
+.cayu-subnav__link:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: -3px;
+}
+
+/* the way to this page through the menu (from the second level on) */
+.cayu-breadcrumbs {
+    padding-block: var(--pf-space-3);
+}
+
+.cayu-breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-1) var(--pf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--md-sys-typescale-body-medium);
+}
+
+/* the separator is only for the eye — screen readers hear a list */
+.cayu-breadcrumbs__list li + li::before {
+    content: "›" / "";
+    margin-inline-end: var(--pf-space-2);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-breadcrumbs__link {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-breadcrumbs__link[aria-current="page"] {
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+}
+
+/* Mobile: hamburger via <details>, works without JavaScript */
+.cayu-nav__mobile {
+    display: none;
+}
+
+.cayu-nav__toggle {
+    cursor: pointer;
+    font: var(--md-sys-typescale-label-large);
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border: var(--pf-border-strong);
+    border-radius: var(--md-sys-shape-corner-full);
+    list-style: none;
+}
+
+.cayu-nav__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.cayu-nav__toggle::before {
+    content: "☰ " / "";
+}
+
+/* the open menu: an M3 menu surface below the button, over the page — the header keeps its height */
+.cayu-nav__mobile {
+    position: relative;
+}
+
+.cayu-nav__mobile-list {
+    position: absolute;
+    top: calc(100% + var(--pf-space-2));
+    right: 0;
+    z-index: 20;
+    display: grid;
+    gap: var(--pf-space-1);
+    min-width: 16rem;
+    max-width: calc(100vw - 2 * var(--pf-space-4));
+    padding: var(--pf-space-2);
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-large);
+    box-shadow: var(--md-sys-elevation-level2);
+}
+
+@media (max-width: 48rem) {
+    .cayu-nav__list {
+        display: none;
+    }
+
+    .cayu-nav__mobile {
+        display: block;
+    }
+
+    /* phone: name left, menu button right, the tools in a row below */
+    .cayu-body:not(.cayu-nav-centered) .cayu-nav {
+        order: 1;
+        margin-left: auto;
+    }
+
+    .cayu-body:not(.cayu-nav-centered) .cayu-header__tools {
+        order: 2;
+        flex-basis: 100%;
+    }
+
+    /* search, easy language and languages side by side on a phone */
+    .cayu-header__tools {
+        gap: var(--pf-space-2);
+    }
+}
+
+/* Link to the search page in the header */
+/* a button with a magnifier, like "easy language" and the languages beside it — a control, not a link in a text */
+.cayu-search-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border: var(--pf-border-strong);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-label-large);
+    text-decoration: none;
+}
+
+.cayu-search-link:hover {
+    background: var(--pf-state-hover-current);
+}
+
+/* on the search page: the M3 active indicator like a current menu entry — plus bold, not colour alone */
+.cayu-search-link[aria-current="page"] {
+    border-color: transparent;
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 700;
+}
+
+.cayu-easy-link {
+    font: var(--md-sys-typescale-label-large);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border: var(--pf-border-strong);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+}
+
+/* German Sign Language: a hand before the word, like the magnifier of the search */
+.cayu-sign-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+}
+
+/* Languages: a button with the current language, the others open below it as an M3 menu over the page */
+.cayu-languages__menu {
+    position: relative;
+}
+
+.cayu-languages__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border: var(--pf-border-strong);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-label-large);
+    list-style: none;
+    cursor: pointer;
+}
+
+.cayu-languages__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.cayu-languages__toggle:hover {
+    background: var(--pf-state-hover-current);
+}
+
+/* line icons of the header (search, language): drawn in the text colour */
+.cayu-search-link__icon,
+.cayu-sign-link__icon,
+.cayu-languages__icon,
+.cayu-languages__chevron {
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cayu-languages__menu[open] .cayu-languages__chevron {
+    transform: rotate(180deg);
+}
+
+.cayu-languages__list {
+    position: absolute;
+    top: calc(100% + var(--pf-space-2));
+    right: 0;
+    z-index: 20;
+    display: grid;
+    gap: var(--pf-space-1);
+    min-width: 12rem;
+    padding: var(--pf-space-2);
+    background: var(--md-sys-color-surface-container);
+    border-radius: var(--md-sys-shape-corner-large);
+    box-shadow: var(--md-sys-elevation-level2);
+}
+
+.cayu-languages__link {
+    display: block;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-label-large);
+    text-decoration: none;
+}
+
+.cayu-languages__link:hover {
+    background: var(--pf-state-hover-current);
+}
+
+/* the current language: the M3 active indicator, like the current page in the menu — plus bold, not colour alone */
+.cayu-languages__link[aria-current="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 700;
+}
+
+/*
+ * Menus below a button (menu button, languages) come twice in layout.html: as a popover — closes on a click beside it
+ * and Esc, placed at its button with anchor positioning — and as <details> for browsers that cannot do both.
+ * Only one is shown (display: none also hides the other from screen readers); no JavaScript either way.
+ */
+.cayu-header .cayu-menu-popover {
+    display: none;
+}
+
+button.cayu-nav__toggle,
+button.cayu-languages__toggle {
+    background: transparent;
+    color: inherit;
+}
+
+.cayu-menu-fallback {
+    position: relative;
+}
+
+@supports selector(:popover-open) and (anchor-name: --cayu-anchor) {
+    .cayu-header .cayu-menu-fallback {
+        display: none;
+    }
+
+    .cayu-header button.cayu-menu-popover {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .cayu-header ul.cayu-menu-popover:popover-open {
+        display: grid;
+    }
+
+    /* the open menu right below its button, right edges aligned — it scrolls along with the button */
+    .cayu-header ul.cayu-menu-popover {
+        position: fixed;
+        inset: auto;
+        top: calc(anchor(bottom) + var(--pf-space-2));
+        right: anchor(right);
+        margin: 0;
+        border: 0;
+    }
+
+    .cayu-nav__toggle.cayu-menu-popover {
+        anchor-name: --cayu-nav-toggle;
+    }
+
+    .cayu-nav__mobile-list.cayu-menu-popover {
+        position-anchor: --cayu-nav-toggle;
+    }
+
+    .cayu-languages__toggle.cayu-menu-popover {
+        anchor-name: --cayu-languages-toggle;
+    }
+
+    .cayu-languages__list.cayu-menu-popover {
+        position-anchor: --cayu-languages-toggle;
+    }
+
+    .cayu-languages:has(.cayu-languages__list:popover-open) .cayu-languages__chevron {
+        transform: rotate(180deg);
+    }
+}
+
+/*
+ * Panel (design "panel"): the menu button opens a panel over the whole height on the right, the page behind it darkened.
+ * A modal <dialog> where the browser has commands (the focus stays in it), else the same element as a popover.
+ * Each entry is a link; the arrow beside it (a <details>) opens its sub entries below, each level a shade darker.
+ * Without popover support the same list opens below the button (<details>, see above).
+ */
+.cayu-panel__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-panel__item {
+    position: relative;
+    border-bottom: var(--pf-border);
+}
+
+.cayu-panel__item:last-child {
+    border-bottom: 0;
+}
+
+/* a long word wraps instead of running under the arrow */
+.cayu-panel__link {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    min-height: 3.5rem;
+    padding: var(--pf-space-2) var(--pf-space-4);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+/* room for the arrow: it lies over the right end of the row */
+.cayu-panel__item:has(> .cayu-panel__group) > .cayu-panel__link {
+    padding-inline-end: 4rem;
+}
+
+.cayu-panel__link:hover {
+    background: var(--pf-state-hover-current);
+    text-decoration: underline;
+}
+
+/* the current page and the way to it: bold, the page itself also underlined — not colour alone */
+.cayu-panel__link[aria-current="page"],
+.cayu-panel__link--section {
+    font-weight: 700;
+}
+
+.cayu-panel__link[aria-current="page"] {
+    text-decoration: underline;
+}
+
+/* the focus ring inside the row: the panel scrolls, a ring outside would be cut off at its edges */
+.cayu-panel__link:focus-visible,
+.cayu-panel__open:focus-visible {
+    outline-offset: -3px;
+}
+
+/* a menu entry shown as a button ("Als Knopf zeigen"): the filled M3 button, like in the header */
+.cayu-header .cayu-panel .cayu-panel__link--button:not([aria-current="page"]) {
+    margin: var(--pf-space-2) var(--pf-space-4);
+    min-height: 3rem;
+    justify-content: center;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border-radius: var(--md-sys-shape-corner-full);
+    font-weight: 700;
+}
+
+/* the arrow: at the top right of its entry, as high as the row, a thin line separates it from the link */
+.cayu-panel__open {
+    position: absolute;
+    top: var(--pf-space-2);
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 2.5rem;
+    border-inline-start: var(--pf-border-strong);
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cayu-panel__open::-webkit-details-marker {
+    display: none;
+}
+
+.cayu-panel__open:hover {
+    background: var(--pf-state-hover-current);
+}
+
+.cayu-panel__open svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cayu-panel__group[open] > .cayu-panel__open svg {
+    transform: rotate(180deg);
+}
+
+/* each level a little further in and a shade darker */
+.cayu-panel__list--deeper {
+    padding-inline-start: var(--pf-space-4);
+    background: var(--md-sys-color-surface-container-high);
+    border-top: var(--pf-border);
+}
+
+.cayu-panel__list--deeper .cayu-panel__list--deeper {
+    background: var(--md-sys-color-surface-container-highest);
+}
+
+/*
+ * The panel and its list below the button (older browsers) are a light surface of their own — styles with a dark
+ * header (solide, freundlich) colour the header's links and its open menu dark.
+ */
+.cayu-header .cayu-panel,
+.cayu-header .cayu-nav__mobile-list.cayu-panel__list {
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-header .cayu-panel,
+.cayu-header .cayu-panel__list a,
+.cayu-header .cayu-panel__list summary,
+.cayu-header .cayu-panel button {
+    color: var(--md-sys-color-on-surface);
+}
+
+/* the list below the button (older browsers): rows to the edge, scrolls when the menu is longer than the window */
+.cayu-header .cayu-nav__mobile-list.cayu-panel__list {
+    display: block;
+    width: min(22rem, calc(100vw - 2 * var(--pf-space-4)));
+    max-height: calc(100dvh - 8rem);
+    padding: var(--pf-space-1) 0;
+    overflow-y: auto;
+}
+
+/* title and close button stay in view while a long menu scrolls */
+.cayu-panel__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+    padding: var(--pf-space-4) var(--pf-space-4) var(--pf-space-4) var(--pf-space-6);
+    border-bottom: var(--pf-border-strong);
+    background: var(--md-sys-color-surface);
+}
+
+.cayu-panel__title {
+    font: var(--md-sys-typescale-title-large);
+    font-weight: 700;
+}
+
+.cayu-panel__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+}
+
+.cayu-panel__close:hover {
+    background: var(--pf-state-hover-current);
+}
+
+.cayu-panel__close svg {
+    width: 2rem;
+    height: 2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+/* the panel needs popovers only (no anchor positioning, unlike the other menus below a button) */
+@supports selector(:popover-open) {
+    .cayu-nav-panel .cayu-nav .cayu-menu-fallback {
+        display: none;
+    }
+
+    .cayu-nav-panel .cayu-nav button.cayu-menu-popover {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .cayu-header dialog.cayu-panel:is([open], :popover-open) {
+        display: flex;
+    }
+
+    .cayu-header .cayu-panel {
+        position: fixed;
+        inset: 0 0 0 auto;
+        flex-direction: column;
+        width: min(26rem, 100vw);
+        max-width: none;
+        height: 100dvh;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow-y: auto;
+        color: var(--md-sys-color-on-surface);
+        box-shadow: var(--md-sys-elevation-level3);
+        transition: translate 0.2s ease-out, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+        translate: 100% 0;
+    }
+
+    .cayu-header .cayu-panel:is([open], :popover-open) {
+        translate: 0 0;
+    }
+
+    @starting-style {
+        .cayu-header .cayu-panel:is([open], :popover-open) {
+            translate: 100% 0;
+        }
+    }
+
+    .cayu-header .cayu-panel::backdrop {
+        background: color-mix(in srgb, var(--md-sys-color-scrim) 45%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cayu-header .cayu-panel {
+        transition: none;
+    }
+}
+
+/* ── Navigation variants (design settings) ─────────────────────────────────── */
+
+/* Centred: name/logo in the middle, menu below */
+.cayu-nav-centered .cayu-header__inner {
+    flex-direction: column;
+    justify-content: center;
+}
+
+.cayu-nav-centered .cayu-nav__list {
+    justify-content: center;
+}
+
+/* Always hamburger: also on large screens only the menu button — at the right end, after the tools */
+.cayu-nav-hamburger .cayu-nav__list {
+    display: none;
+}
+
+.cayu-nav-hamburger .cayu-nav__mobile {
+    display: block;
+}
+
+.cayu-nav-hamburger .cayu-nav {
+    order: 2;
+}
+
+.cayu-nav-hamburger .cayu-header__tools {
+    order: 1;
+    margin-left: auto;
+}
+
+/* Panel: like the menu button above, the button opens the panel from the right */
+.cayu-nav-panel .cayu-nav__list {
+    display: none;
+}
+
+.cayu-nav-panel .cayu-nav__mobile {
+    display: block;
+}
+
+.cayu-nav-panel .cayu-nav {
+    order: 2;
+}
+
+.cayu-nav-panel .cayu-header__tools {
+    order: 1;
+    margin-left: auto;
+}
+
+/* Side: navigation as a column on the left on large screens; phones keep the menu button */
+@media (min-width: 64rem) {
+    .cayu-nav-side {
+        display: grid;
+        grid-template-columns: 17rem minmax(0, 1fr);
+        grid-template-rows: 1fr auto;
+    }
+
+    .cayu-nav-side .cayu-header {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+
+    .cayu-nav-side .cayu-header__inner {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        padding-block: var(--pf-space-8);
+    }
+
+    .cayu-nav-side .cayu-nav__list {
+        flex-direction: column;
+        gap: var(--pf-space-1);
+    }
+
+    /* only the main entries in the column, like the top menu: sub pages are tabs above the content */
+    .cayu-nav-side .cayu-nav__item {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .cayu-nav-side .cayu-main,
+    .cayu-nav-side .cayu-footer {
+        grid-column: 2;
+    }
+}
+
+/* ── Main + page title ─────────────────────────────────────────────────────── */
+
+/* Grows so the footer sits at the bottom of short pages; blocks bring their own spacing */
+.cayu-main {
+    flex: 1;
+}
+
+.cayu-main:focus {
+    outline: none;
+}
+
+.cayu-page-head {
+    padding-top: var(--pf-space-8);
+}
+
+/* the short text of a post below its title: a little larger, it introduces the post */
+.cayu-post-lead {
+    margin: var(--pf-space-4) 0 0;
+    max-width: var(--cayu-text-width);
+    font: var(--md-sys-typescale-title-large);
+}
+
+.cayu-page-title {
+    font: var(--md-sys-typescale-display-small);
+    margin: 0 0 var(--pf-space-2);
+}
+
+/* ── Blocks ────────────────────────────────────────────────────────────────── */
+
+.cayu-block {
+    padding-block: var(--pf-space-6);
+}
+
+.cayu-bg-surface {
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+}
+
+/* Coloured backgrounds are M3 tiles: a container colour, rounded, a little apart from the edge and each other */
+.cayu-bg-accent {
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+.cayu-bg-primary {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.cayu-bg-accent,
+.cayu-bg-primary {
+    width: calc(100% - 2 * var(--pf-space-2));
+    max-width: calc(var(--cayu-page-width) + 2 * var(--pf-space-4));
+    margin: var(--pf-space-2) auto;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+}
+
+.cayu-bg-accent a:not(.cayu-button) {
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+.cayu-bg-primary a:not(.cayu-button) {
+    color: var(--md-sys-color-on-primary-container);
+}
+
+/* subdued texts (role, author, caption …) and the stars of a quote take the text colour of the tile — on-surface-variant
+   and primary are for surfaces */
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-team__role, .cayu-quote__author, .cayu-quote__rating, .cayu-image__caption,
+    .cayu-gallery__caption, .cayu-page-date, .cayu-post__date, .cayu-video__title, .cayu-form__required, .cayu-form__star, .cayu-form__legend,
+    .cayu-form__hint, .cayu-map__credit) {
+    color: inherit;
+}
+
+/* cards on a tile: the lightest surface, so they stand out — with the colours of a surface again, not those of the
+   tile (a dark tile has light text, which would vanish on the white card) */
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-card, .cayu-post, .cayu-faq__item) {
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+}
+
+:is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-card, .cayu-post, .cayu-faq__item) a:not(.cayu-button) {
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-align-left {
+    text-align: start;
+}
+
+.cayu-align-center {
+    text-align: center;
+}
+
+.cayu-heading {
+    font: var(--md-sys-typescale-headline-medium);
+    margin: 0 0 var(--pf-space-4);
+}
+
+/* A heading belongs to the block below it */
+.cayu-heading-block {
+    padding-bottom: 0;
+}
+
+.cayu-heading-block + .cayu-block {
+    padding-top: var(--pf-space-2);
+}
+
+/* formatted short texts in components (hero, cards, FAQ, team …): paragraphs and lists close together */
+:is(.cayu-hero__lead, .cayu-card__text, .cayu-hours__note, .cayu-contact__note, .cayu-cta__text, .cayu-team__text,
+    .cayu-faq__answer) > :is(p, ul, ol) {
+    margin-block: 0 var(--pf-space-2);
+}
+
+/* subheadings inside a long text (h2 below the page title, h3 below the block's heading) */
+.cayu-text > :is(h2, h3) {
+    margin: var(--pf-space-6) 0 var(--pf-space-2);
+    font: var(--md-sys-typescale-title-large);
+}
+
+.cayu-text > :first-child {
+    margin-top: 0;
+}
+
+.cayu-text > :last-child {
+    margin-bottom: 0;
+}
+
+/* Image */
+.cayu-image {
+    margin-block: 0;
+}
+
+.cayu-image img {
+    display: block;
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-image--normal {
+    max-width: var(--cayu-text-width);
+}
+
+.cayu-image--full img {
+    border-radius: 0;
+}
+
+.cayu-image__caption {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    padding-top: var(--pf-space-2);
+}
+
+/*
+ * Text + image. Heading, image and text are siblings; the arrangement places them:
+ *   side — two columns, image beside heading and text (centred next to a short text, at the top of a long one)
+ *   wrap — the image floats in a corner, the text flows beside and below it
+ * On phones both show heading, then text and image one below the other.
+ */
+.cayu-text-image__heading {
+    grid-area: heading;
+}
+
+.cayu-text-image__body {
+    grid-area: text;
+}
+
+.cayu-text-image__image {
+    grid-area: image;
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+img.cayu-text-image__image {
+    display: block;
+}
+
+/* image width (option imageWidth, 20–70 % in steps of 5) — one class per step, no inline styles */
+.cayu-text-image--w20 {
+    --cayu-image-share: 20%;
+}
+
+.cayu-text-image--w25 {
+    --cayu-image-share: 25%;
+}
+
+.cayu-text-image--w30 {
+    --cayu-image-share: 30%;
+}
+
+.cayu-text-image--w35 {
+    --cayu-image-share: 35%;
+}
+
+.cayu-text-image--w40 {
+    --cayu-image-share: 40%;
+}
+
+.cayu-text-image--w45 {
+    --cayu-image-share: 45%;
+}
+
+.cayu-text-image--w50 {
+    --cayu-image-share: 50%;
+}
+
+.cayu-text-image--w55 {
+    --cayu-image-share: 55%;
+}
+
+.cayu-text-image--w60 {
+    --cayu-image-share: 60%;
+}
+
+.cayu-text-image--w65 {
+    --cayu-image-share: 65%;
+}
+
+.cayu-text-image--w70 {
+    --cayu-image-share: 70%;
+}
+
+.cayu-text-image--side {
+    display: grid;
+    grid-template-areas: "heading" "text" "image";
+    column-gap: var(--pf-space-6);
+}
+
+.cayu-text-image--side .cayu-text-image__image {
+    margin-top: var(--pf-space-6);
+}
+
+/* wrap: the floating image stays inside the block */
+.cayu-text-image--wrap {
+    display: flow-root;
+}
+
+.cayu-text-image--wrap .cayu-text-image__image {
+    margin-bottom: var(--pf-space-4);
+}
+
+@media (min-width: 48rem) {
+    /* the empty rows above and below take what a taller image leaves — that centres heading and text */
+    .cayu-text-image--side {
+        grid-template-columns: 1fr var(--cayu-image-share, 50%);
+        grid-template-rows: 1fr auto auto 1fr;
+        grid-template-areas: ". image" "heading image" "text image" ". image";
+    }
+
+    .cayu-text-image--side.cayu-text-image--image-left {
+        grid-template-columns: var(--cayu-image-share, 50%) 1fr;
+        grid-template-areas: "image ." "image heading" "image text" "image .";
+    }
+
+    /* next to a long text the image stays at its top and in view while scrolling, instead of floating in the middle */
+    .cayu-text-image--side .cayu-text-image__image {
+        align-self: start;
+        position: sticky;
+        top: var(--pf-space-6);
+        margin-top: 0;
+    }
+
+    .cayu-text-image--wrap .cayu-text-image__image {
+        float: right;
+        width: var(--cayu-image-share, 50%);
+        margin: var(--pf-space-1) 0 var(--pf-space-4) var(--pf-space-6);
+    }
+
+    /* list bullets stand left of the text — beside a left image they need the extra room */
+    .cayu-text-image--wrap.cayu-text-image--image-left .cayu-text-image__image {
+        float: left;
+        margin: var(--pf-space-1) calc(var(--pf-space-6) + 1.5em) var(--pf-space-4) 0;
+    }
+}
+
+/* Cards */
+.cayu-cards {
+    display: grid;
+    gap: var(--pf-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40rem) {
+    .cayu-cards--2,
+    .cayu-cards--3,
+    .cayu-cards--4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-cards--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-cards--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* M3 filled card: a tonal surface, no line, no shadow */
+.cayu-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-card__image {
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+/* An icon in a round tonal container, like M3 — decoration, the title says what it is about */
+.cayu-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    width: var(--pf-space-12);
+    height: var(--pf-space-12);
+    margin-bottom: var(--pf-space-2);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.cayu-card__icon svg {
+    width: var(--pf-space-6);
+    height: var(--pf-space-6);
+}
+
+.cayu-card__title {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+}
+
+.cayu-card__text {
+    margin: 0;
+}
+
+.cayu-card__link {
+    margin-top: auto;
+    font: var(--md-sys-typescale-label-large);
+}
+
+/* Buttons */
+.cayu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    font: var(--md-sys-typescale-label-large);
+    padding: var(--pf-space-3) var(--pf-space-6);
+    border-radius: var(--md-sys-shape-corner-full);
+    text-decoration: none;
+}
+
+/* a long word (an e-mail address, more so in capitals with letter spacing) breaks inside the button instead of pushing it
+   out of a narrow screen (WCAG 1.4.10) */
+.cayu-button__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* M3 button hierarchy: filled (primary) for the main action, tonal (secondary container) for the next one */
+.cayu-button--primary {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.cayu-button--secondary {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+/* on a coloured tile the filled primary button is the strong one */
+.cayu-button--inverse,
+.cayu-bg-primary .cayu-button--inverse {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+/* M3: an icon before the label (a little larger than the text) — decoration, the label says what the button does */
+.cayu-button__icon {
+    display: inline-flex;
+}
+
+.cayu-button__icon svg {
+    width: 1.3em;
+    height: 1.3em;
+}
+
+/* M3 state layer: a little of the text colour over the button */
+.cayu-button:hover {
+    background-image: linear-gradient(var(--pf-state-hover-current) 0 0);
+}
+
+.cayu-button:focus-visible {
+    outline: 3px solid var(--md-sys-color-on-surface);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+/* Hero */
+.cayu-hero {
+    padding-block: var(--pf-space-12);
+}
+
+.cayu-hero__inner {
+    display: grid;
+    gap: var(--pf-space-8);
+    align-items: center;
+}
+
+@media (min-width: 48rem) {
+    .cayu-hero__inner--image {
+        grid-template-columns: 3fr 2fr;
+    }
+}
+
+.cayu-hero__heading {
+    font: var(--md-sys-typescale-display-small);
+    margin: 0 0 var(--pf-space-4);
+}
+
+/* long German words in headings are split at their syllables (the page names its language), at worst anywhere — nothing
+   sticks out sideways on a narrow screen (WCAG 1.4.10) */
+.cayu-main :is(h1, h2, h3, h4) {
+    hyphens: auto;
+    overflow-wrap: break-word;
+}
+
+@media (min-width: 48rem) {
+    .cayu-hero__heading {
+        font: var(--md-sys-typescale-display-medium);
+    }
+}
+
+.cayu-hero__lead {
+    font: var(--md-sys-typescale-title-large);
+    margin: 0 0 var(--pf-space-6);
+}
+
+.cayu-hero__image {
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+}
+
+/*
+ * Hero with the image as background: a tile like the coloured ones, the image fills it, a scrim darkens it.
+ * 62 % of the scrim colour (black in every palette) keeps light text readable on any photo — even a white one
+ * (WCAG AA). The image moves once while the page loads, at most 5 seconds (WCAG 2.2.2: no pause control needed),
+ * not at all with "reduce motion" (see the end of this file).
+ */
+.cayu-hero--cover {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    width: calc(100% - 2 * var(--pf-space-2));
+    max-width: calc(var(--cayu-page-width) + 2 * var(--pf-space-4));
+    min-height: clamp(22rem, 65vh, 40rem);
+    margin: var(--pf-space-2) auto;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    color: var(--md-sys-color-inverse-on-surface);
+}
+
+/* the whole width and almost the window's height (like many practice websites); the header stays in view above */
+.cayu-hero--full {
+    width: 100%;
+    max-width: none;
+    min-height: max(24rem, 85svh);
+    margin: 0;
+    border-radius: 0;
+}
+
+/*
+ * Flat over the whole width: the image as a band, what follows is in view at once (e.g. an important notice of a
+ * school below it). Grows with its text — the text never gets cut off.
+ */
+.cayu-hero--low {
+    width: 100%;
+    max-width: none;
+    min-height: clamp(16rem, 40svh, 26rem);
+    margin: 0;
+    border-radius: 0;
+}
+
+/*
+ * The important part of the photo stays in view whatever the shape of the window — and the slow zoom goes towards
+ * it. Nine places as classes: the website allows no inline styles (Content-Security-Policy).
+ */
+.cayu-hero--focus-top .cayu-hero__backdrop { object-position: 50% 0%; transform-origin: 50% 0%; }
+.cayu-hero--focus-bottom .cayu-hero__backdrop { object-position: 50% 100%; transform-origin: 50% 100%; }
+.cayu-hero--focus-left .cayu-hero__backdrop { object-position: 0% 50%; transform-origin: 0% 50%; }
+.cayu-hero--focus-right .cayu-hero__backdrop { object-position: 100% 50%; transform-origin: 100% 50%; }
+.cayu-hero--focus-top-left .cayu-hero__backdrop { object-position: 0% 0%; transform-origin: 0% 0%; }
+.cayu-hero--focus-top-right .cayu-hero__backdrop { object-position: 100% 0%; transform-origin: 100% 0%; }
+.cayu-hero--focus-bottom-left .cayu-hero__backdrop { object-position: 0% 100%; transform-origin: 0% 100%; }
+.cayu-hero--focus-bottom-right .cayu-hero__backdrop { object-position: 100% 100%; transform-origin: 100% 100%; }
+
+/*
+ * The bottom edge as a shape: cut off with clip-path, so the page shows through whatever lies below (no colour to
+ * match, no image — the website's CSP allows none from data:). The text keeps a gap of the same height above the cut.
+ * Curve and wave need shape(); a browser without it shows the straight edge — nothing gets lost.
+ */
+.cayu-hero--edge-curve,
+.cayu-hero--edge-wave,
+.cayu-hero--edge-slant {
+    --cayu-hero-edge: clamp(1.5rem, 5vw, 4rem);
+    padding-bottom: var(--cayu-hero-edge);
+}
+
+.cayu-hero--edge-slant {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cayu-hero-edge)), 0 100%);
+}
+
+@supports (clip-path: shape(from 0 0, line to 100% 0)) {
+    /* deepest in the middle, the sides a step higher */
+    .cayu-hero--edge-curve {
+        clip-path: shape(from 0 0, line to 100% 0, line to 100% calc(100% - var(--cayu-hero-edge)),
+            curve to 0 calc(100% - var(--cayu-hero-edge)) with 50% calc(100% + var(--cayu-hero-edge)), close);
+    }
+
+    /* one wave: down on the right, up on the left */
+    .cayu-hero--edge-wave {
+        clip-path: shape(from 0 0, line to 100% 0, line to 100% calc(100% - var(--cayu-hero-edge) / 2),
+            curve to 50% calc(100% - var(--cayu-hero-edge) / 2) with 75% calc(100% + var(--cayu-hero-edge) / 2),
+            curve to 0 calc(100% - var(--cayu-hero-edge) / 2) with 25% calc(100% - var(--cayu-hero-edge) * 1.5), close);
+    }
+}
+
+/* a step larger than the other heroes — on a phone the same size, a long word must still fit (WCAG 1.4.10) */
+@media (min-width: 48rem) {
+    .cayu-hero--full .cayu-hero__heading {
+        font: var(--md-sys-typescale-display-large);
+    }
+}
+
+.cayu-hero--cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--md-sys-color-scrim) 62%, transparent);
+    pointer-events: none;
+}
+
+.cayu-hero__backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cayu-hero--cover .cayu-hero__inner {
+    width: 100%;
+    /* a flex item never grows wider than the hero because of a long word */
+    min-width: 0;
+}
+
+.cayu-hero--cover a:not(.cayu-button) {
+    color: inherit;
+}
+
+@keyframes cayu-hero-zoom {
+    from {
+        transform: scale(1.15);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes cayu-hero-pan {
+    from {
+        transform: scale(1.12) translateX(-4%);
+    }
+
+    to {
+        transform: scale(1.12) translateX(4%);
+    }
+}
+
+.cayu-hero--motion-zoom .cayu-hero__backdrop {
+    animation: cayu-hero-zoom 5s ease-out both;
+}
+
+.cayu-hero--motion-pan .cayu-hero__backdrop {
+    animation: cayu-hero-pan 5s ease-in-out both;
+}
+
+/*
+ * More background images that change (2 to 8): each stays about 6 seconds and crossfades into the next in 1 second,
+ * gently zooming while it shows — endless, so there is a pause control (WCAG 2.2.2), a checkbox that works without
+ * JavaScript. The images are counted by CSS (:has the n-th picture being the last): a cycle of n × 6 s, image k
+ * starts at (k − 1) × 6 s − 1 s. "Reduce motion": only the first image, no control.
+ */
+.cayu-hero__pause {
+    display: none;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) .cayu-hero__backdrop {
+    opacity: 0;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) .cayu-hero__pause {
+    display: inline-flex;
+}
+
+/* "no motion": only the crossfade */
+.cayu-hero--motion-none .cayu-hero__backdrop {
+    transform: none !important;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(1) .cayu-hero__backdrop {
+    animation-delay: -1s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(2) .cayu-hero__backdrop {
+    animation-delay: 5s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(3) .cayu-hero__backdrop {
+    animation-delay: 11s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(4) .cayu-hero__backdrop {
+    animation-delay: 17s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(5) .cayu-hero__backdrop {
+    animation-delay: 23s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(6) .cayu-hero__backdrop {
+    animation-delay: 29s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(7) .cayu-hero__backdrop {
+    animation-delay: 35s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:nth-of-type(8) .cayu-hero__backdrop {
+    animation-delay: 41s;
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(2):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-2;
+    animation-duration: 12s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-2 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    8.33% {
+        opacity: 1;
+    }
+
+    50.0% {
+        opacity: 1;
+    }
+
+    58.33% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(3):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-3;
+    animation-duration: 18s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-3 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    5.56% {
+        opacity: 1;
+    }
+
+    33.33% {
+        opacity: 1;
+    }
+
+    38.89% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(4):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-4;
+    animation-duration: 24s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-4 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    4.17% {
+        opacity: 1;
+    }
+
+    25.0% {
+        opacity: 1;
+    }
+
+    29.17% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(5):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-5;
+    animation-duration: 30s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-5 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    3.33% {
+        opacity: 1;
+    }
+
+    20.0% {
+        opacity: 1;
+    }
+
+    23.33% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(6):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-6;
+    animation-duration: 36s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-6 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    2.78% {
+        opacity: 1;
+    }
+
+    16.67% {
+        opacity: 1;
+    }
+
+    19.44% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(7):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-7;
+    animation-duration: 42s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-7 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    2.38% {
+        opacity: 1;
+    }
+
+    14.29% {
+        opacity: 1;
+    }
+
+    16.67% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero--cover:has(> picture:nth-of-type(8):last-of-type) .cayu-hero__backdrop {
+    animation-name: cayu-hero-slide-8;
+    animation-duration: 48s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes cayu-hero-slide-8 {
+    0% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+
+    2.08% {
+        opacity: 1;
+    }
+
+    12.5% {
+        opacity: 1;
+    }
+
+    14.58% {
+        opacity: 0;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+.cayu-hero:has(.cayu-hero__pause input:checked) .cayu-hero__backdrop {
+    animation-play-state: paused;
+}
+
+.cayu-hero__pause {
+    position: absolute;
+    right: var(--pf-space-4);
+    bottom: var(--pf-space-4);
+    align-items: center;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-2) var(--pf-space-3);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: color-mix(in srgb, var(--md-sys-color-scrim) 55%, transparent);
+    color: var(--md-sys-color-inverse-on-surface);
+    font: var(--md-sys-typescale-label-medium);
+    cursor: pointer;
+}
+
+.cayu-hero__pause input {
+    width: 1.2em;
+    height: 1.2em;
+    margin: 0;
+    accent-color: var(--md-sys-color-inverse-primary);
+}
+
+.cayu-hero__pause:has(input:focus-visible) {
+    outline: var(--pf-focus-ring-inverse);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cayu-hero--cover:has(> picture:nth-of-type(2)) > picture:first-of-type .cayu-hero__backdrop {
+        opacity: 1;
+    }
+
+    .cayu-hero--cover:has(> picture:nth-of-type(2)) .cayu-hero__pause {
+        display: none;
+    }
+}
+
+/* Opening hours */
+.cayu-hours {
+    border-collapse: collapse;
+}
+
+.cayu-hours th,
+.cayu-hours td {
+    text-align: start;
+    padding: var(--pf-space-2) var(--pf-space-6) var(--pf-space-2) 0;
+    border-bottom: var(--pf-border);
+}
+
+.cayu-hours th {
+    font-weight: 500;
+}
+
+.cayu-hours__note {
+    margin: var(--pf-space-4) 0 0;
+}
+
+/* Events: dates in order of time */
+.cayu-events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cayu-events__item {
+    display: grid;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-4) 0;
+    border-bottom: var(--pf-border);
+}
+
+.cayu-events__item > p {
+    margin: 0;
+}
+
+.cayu-events__date {
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-events__title {
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-events__meta,
+.cayu-events__note {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* only in the editor: past dates are no longer on the website */
+.cayu-events__past {
+    font: var(--md-sys-typescale-label-medium);
+}
+
+.cayu-events__remark {
+    margin: var(--pf-space-4) 0 0;
+}
+
+/* Contact box */
+.cayu-contact {
+    display: grid;
+    gap: var(--pf-space-1);
+    font-style: normal;
+}
+
+.cayu-contact__name {
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-contact__note {
+    margin: var(--pf-space-4) 0 0;
+}
+
+/* plain: lines of a text (e.g. in the legal notice, right below its heading) — the name not set off, the block close to the one above */
+.cayu-contact-block--plain {
+    padding-block: var(--pf-space-2);
+}
+
+.cayu-contact--plain {
+    gap: 0;
+}
+
+.cayu-contact--plain .cayu-contact__name {
+    font: inherit;
+}
+
+/* buttons: the note leads to them */
+.cayu-contact__note--first {
+    margin: 0 0 var(--pf-space-4);
+}
+
+/* buttons: call and write a mail with one tap — side by side, below each other when there is no room */
+.cayu-contact__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+    margin: 0;
+}
+
+/* Call to action */
+.cayu-cta {
+    padding-block: var(--pf-space-10);
+}
+
+.cayu-cta__inner {
+    display: grid;
+    justify-items: start;
+    gap: var(--pf-space-4);
+}
+
+.cayu-cta__heading {
+    font: var(--md-sys-typescale-headline-medium);
+    margin: 0;
+}
+
+.cayu-cta__text {
+    margin: 0;
+}
+
+/* Form */
+.cayu-form {
+    max-width: var(--cayu-text-width);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pf-space-4);
+}
+
+.cayu-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    width: 100%;
+}
+
+.cayu-form__field label {
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-form__field input,
+.cayu-form__field textarea,
+.cayu-form__field select {
+    width: 100%;
+    padding: var(--pf-space-3);
+    border: var(--pf-border-strong);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font: var(--md-sys-typescale-body-large);
+}
+
+.cayu-form__field input:focus-visible,
+.cayu-form__field textarea:focus-visible,
+.cayu-form__field select:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: 1px;
+}
+
+/* Steps of a form: one below the other without JavaScript, one at a time with it (forms.js) */
+.cayu-form__step {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--pf-space-4);
+}
+
+.cayu-form__step-title {
+    margin: 0;
+    font: var(--md-sys-typescale-title-large);
+}
+
+.cayu-form__note p,
+.cayu-form__note ul,
+.cayu-form__note ol,
+.cayu-form__hint p,
+.cayu-form__hint ul,
+.cayu-form__hint ol {
+    margin: 0 0 var(--pf-space-2);
+}
+
+.cayu-form__note > :last-child,
+.cayu-form__hint > :last-child {
+    margin-bottom: 0;
+}
+
+/* help text of a field, below its label (the input is described by it) */
+.cayu-form__hint {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-form__check-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.cayu-form__progress {
+    margin: 0;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-form__end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pf-space-4);
+}
+
+.cayu-form__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+}
+
+/* hidden by the script (step not shown, condition not met) — the display rules above must not show it */
+.cayu-form [hidden] {
+    display: none;
+}
+
+.cayu-form__field--check {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--pf-space-3);
+}
+
+.cayu-form__field--check input {
+    width: auto;
+    margin-top: var(--pf-space-1);
+}
+
+.cayu-form__field--check label {
+    font: var(--md-sys-typescale-body-large);
+}
+
+.cayu-form__required {
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* the star of a required field: red (checked for contrast with every palette, sitePalette.js), and a star — not the colour alone */
+.cayu-form__star {
+    color: var(--md-sys-color-error);
+    font-weight: 700;
+}
+
+.cayu-form__legend {
+    margin: 0;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-form button {
+    border: 0;
+    cursor: pointer;
+}
+
+/* Honeypot: invisible for people, filled in by simple bots */
+.cayu-form__hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* Team */
+.cayu-team {
+    display: grid;
+    gap: var(--pf-space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40rem) {
+    .cayu-team--2,
+    .cayu-team--3,
+    .cayu-team--4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-team--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-team--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.cayu-team__member {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+}
+
+.cayu-team__image {
+    width: 100%;
+    max-width: 12rem;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--md-sys-shape-corner-full);
+    margin-bottom: var(--pf-space-3);
+}
+
+/* shape chosen under Design ("Personenbilder") — wins over the shape of every theme */
+/* a person without a photo: a plain head in the shape of the photos, so the row stays even — only decoration, the name says who it is */
+.cayu-team__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-team__avatar svg {
+    width: 50%;
+    height: 50%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cayu-portraits-round .cayu-team__image { border-radius: 50%; }
+.cayu-portraits-rounded .cayu-team__image { border-radius: var(--md-sys-shape-corner-extra-large); }
+.cayu-portraits-square .cayu-team__image { border-radius: 0; }
+
+.cayu-team__name {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+}
+
+.cayu-team__role {
+    margin: 0;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-team__text {
+    margin: var(--pf-space-2) 0 0;
+}
+
+/* FAQ: <details> opens without JavaScript; each question a tonal surface, no lines */
+.cayu-faq {
+    max-width: var(--cayu-text-width);
+    display: grid;
+    gap: var(--pf-space-2);
+}
+
+.cayu-faq__item {
+    padding-inline: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-faq__question {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--pf-space-4);
+    padding-block: var(--pf-space-4);
+    font: var(--md-sys-typescale-title-medium);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cayu-faq__question::-webkit-details-marker {
+    display: none;
+}
+
+/* Plus / minus as the open state — decoration only, <details> tells screen readers itself */
+.cayu-faq__question::after {
+    content: "+";
+    flex-shrink: 0;
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-faq__item[open] > .cayu-faq__question::after {
+    content: "−";
+}
+
+.cayu-faq__answer {
+    margin: 0;
+    padding-bottom: var(--pf-space-4);
+}
+
+/* Quote / review */
+.cayu-quote {
+    max-width: var(--cayu-text-width);
+    margin: 0 auto;
+    text-align: center;
+}
+
+.cayu-quote__rating {
+    margin: 0 0 var(--pf-space-2);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-quote__stars {
+    display: inline-flex;
+    gap: var(--pf-space-1);
+}
+
+.cayu-quote__star {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+/* the stars not given: only their outline */
+.cayu-quote__star--empty {
+    fill: none;
+}
+
+.cayu-quote__text {
+    margin: 0;
+    font: var(--md-sys-typescale-headline-small);
+}
+
+.cayu-quote__text p {
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* Quotation marks of the page language („…“, “…”, « … ») */
+.cayu-quote__text p::before {
+    content: open-quote;
+}
+
+.cayu-quote__text p::after {
+    content: close-quote;
+}
+
+.cayu-quote__author {
+    margin-top: var(--pf-space-3);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Gallery: each image links to its large version (no script needed) */
+.cayu-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--pf-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 64rem) {
+    .cayu-gallery--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-gallery--4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.cayu-gallery__figure {
+    margin: 0;
+}
+
+.cayu-gallery__link {
+    display: block;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-gallery__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-gallery__caption {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    padding-top: var(--pf-space-1);
+}
+
+/* Divider / spacing */
+.cayu-divider--small {
+    padding-block: var(--pf-space-2);
+}
+
+.cayu-divider--medium {
+    padding-block: var(--pf-space-6);
+}
+
+.cayu-divider--large {
+    padding-block: var(--pf-space-12);
+}
+
+.cayu-divider__line {
+    margin: 0;
+    border: 0;
+    border-top: var(--pf-border);
+}
+
+/* Latest posts / blog index */
+.cayu-posts {
+    display: grid;
+    gap: var(--pf-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 48rem) {
+    .cayu-posts {
+        grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    }
+}
+
+.cayu-post {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-1);
+    padding: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-post__title {
+    font: var(--md-sys-typescale-title-medium);
+    margin: 0;
+}
+
+.cayu-post__date,
+.cayu-page-date {
+    margin: 0;
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-post__text {
+    margin: var(--pf-space-2) 0 0;
+}
+
+.cayu-posts__all {
+    margin: var(--pf-space-4) 0 0;
+}
+
+/* Video: own file, never autoplay, subtitles and a written version for accessibility */
+.cayu-video {
+    margin-block: 0;
+}
+
+.cayu-video--normal {
+    max-width: var(--cayu-text-width);
+}
+
+.cayu-video__player {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--md-sys-color-surface-container-highest);
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-video__title {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    padding-top: var(--pf-space-2);
+}
+
+.cayu-video__transcript {
+    margin-top: var(--pf-space-3);
+}
+
+.cayu-video__transcript summary {
+    cursor: pointer;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-video__transcript-text {
+    white-space: pre-line;
+}
+
+/* Map: a picture made once from OpenStreetMap — visitors load nothing from other servers */
+.cayu-map {
+    max-width: var(--cayu-text-width);
+    margin: 0;
+}
+
+.cayu-map__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--md-sys-shape-corner-large);
+}
+
+.cayu-map__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--pf-space-2) var(--pf-space-4);
+    padding-top: var(--pf-space-2);
+}
+
+.cayu-map__route {
+    font: var(--md-sys-typescale-label-large);
+}
+
+.cayu-map__credit {
+    flex-basis: 100%;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Text only for screen readers */
+.cayu-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────────── */
+
+.cayu-footer {
+    padding-block: var(--pf-space-6);
+    background: var(--md-sys-color-surface-container);
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.cayu-footer__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-4);
+}
+
+.cayu-footer__link {
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ── A menu entry as a button (menu: "Als Knopf zeigen") ───────────────────── */
+/* the filled button of M3 in the main colour, in every theme and header — on its own page an entry like the others,
+   marked as the current one the way the theme marks it (the menu shows the same way where one is) */
+.cayu-header .cayu-nav .cayu-nav__link.cayu-nav__link--button:not([aria-current="page"]) {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border-radius: var(--md-sys-shape-corner-full);
+    box-shadow: none;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.cayu-header .cayu-nav .cayu-nav__link.cayu-nav__link--button:not([aria-current="page"]):hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--md-sys-color-on-primary) var(--md-sys-state-hover-opacity), transparent) 0 0);
+}
+
+/* ── Footer with columns (design: footer = columns) ────────────────────────── */
+
+.cayu-footer--columns {
+    padding-block: var(--pf-space-10);
+}
+
+.cayu-footer__columns {
+    display: grid;
+    gap: var(--pf-space-8);
+}
+
+@media (min-width: 40rem) {
+    .cayu-footer__columns {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-footer__columns {
+        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    }
+}
+
+.cayu-footer__name {
+    margin: 0 0 var(--pf-space-2);
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-footer__text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.cayu-footer__heading {
+    margin: 0 0 var(--pf-space-3);
+    font: var(--md-sys-typescale-title-small);
+}
+
+.cayu-footer--columns .cayu-footer__list {
+    flex-direction: column;
+    gap: var(--pf-space-2);
+}
+
+.cayu-footer--columns .cayu-contact a,
+.cayu-footer--columns .cayu-footer__hours {
+    color: inherit;
+}
+
+.cayu-footer__hours th,
+.cayu-footer__hours td {
+    padding-block: var(--pf-space-1);
+}
+
+/* a time stays in one piece */
+.cayu-footer__hours time {
+    white-space: nowrap;
+}
+
+/* ── Header that stays at the top (design: stickyHeader) ──────────────────── */
+/* only where there is room — on phones and low windows it would take too much of the page; never with the side
+   navigation (that is a column of its own). Jumps to an anchor and the focus keep clear of it (WCAG 2.4.11). */
+@media (min-width: 64rem) and (min-height: 40rem) {
+    .cayu-header-sticky:not(.cayu-nav-side) .cayu-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        box-shadow: var(--md-sys-elevation-level2);
+    }
+
+    html:has(.cayu-header-sticky:not(.cayu-nav-side)) {
+        scroll-padding-top: 8rem;
+    }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Search page: field with button, results above the list of all pages */
+.cayu-search {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-6);
+    padding-block: var(--pf-space-8);
+}
+
+.cayu-search__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+}
+
+.cayu-search__row input {
+    flex: 1 1 16rem;
+    width: auto;
+}
+
+.cayu-search__status:empty {
+    display: none;
+}
+
+.cayu-search__status {
+    margin: 0;
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-search__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+    margin: 0;
+    padding-left: var(--pf-space-6);
+}
+
+.cayu-search__results a {
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-search__results p {
+    margin: var(--pf-space-1) 0 0;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-search__all {
+    columns: 16rem;
+    margin: 0;
+    padding-left: var(--pf-space-6);
+}
+

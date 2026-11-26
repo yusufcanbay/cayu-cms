@@ -23,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ContactFieldTest {
 
     private static final Path SCHEMA = Path.of("src/main/resources/components/" + ContactField.BLOCK + ".json");
-    private static final Path LAYOUT = Path.of("../themes/klar/layout.html");
-    private static final Path BLOCK = Path.of("../themes/klar/blocks/" + ContactField.BLOCK + ".html");
+    private static final Path LAYOUT = Path.of("../themes/basis/layout.html");
+    private static final Path BLOCK = Path.of("../themes/basis/blocks/" + ContactField.BLOCK + ".html");
 
     @Test
     void theBlockShowsEveryFieldOfItsAddress() throws IOException {

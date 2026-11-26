@@ -1,24 +1,4 @@
 {
   "id": "klar",
-  "components": [
-    "heading",
-    "text",
-    "image",
-    "text-image",
-    "cards",
-    "button",
-    "hero",
-    "opening-hours",
-    "contact-box",
-    "call-to-action",
-    "form",
-    "team",
-    "faq",
-    "quote",
-    "gallery",
-    "divider",
-    "latest-posts",
-    "video",
-    "map"
-  ]
+  "base": "basis"
 }

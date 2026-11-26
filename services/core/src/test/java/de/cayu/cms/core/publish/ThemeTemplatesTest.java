@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ThemeTemplatesTest {
 
-    private static final Path THEME = Path.of("../themes/klar");
+    private static final Path THEME = Path.of("../themes/basis");
 
     @Test
     void everyClassIsWhereItsTemplatesSay() throws IOException {

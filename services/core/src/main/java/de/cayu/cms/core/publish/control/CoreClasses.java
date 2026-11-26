@@ -6,9 +6,9 @@ package de.cayu.cms.core.publish.control;
  */
 final class CoreClasses {
 
-    /** On {@code <body>} of every page: the base styles (klar/theme.css — the other themes build on it). */
+    /** On {@code <body>} of every page: the base styles (basis/theme.css — every theme builds on it). */
     static final String BODY = "cayu-body";
-    /** On {@code <body>} when the header stays at the top while scrolling (klar/theme.css, the others build on it). */
+    /** On {@code <body>} when the header stays at the top while scrolling (basis/theme.css, the others build on it). */
     static final String STICKY_HEADER = "cayu-header-sticky";
     /** Around a block in the editor preview (editor-frame.css of the admin). */
     static final String EDIT_BLOCK = "cayu-edit-block";

@@ -6,7 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * CSS classes of the theme templates ({@code services/themes/klar/}, the other themes only change the CSS) that Java
+ * CSS classes of the theme templates ({@code services/themes/basis/}, the other themes only change the CSS) that Java
  * reads in the rendered page — the accessibility check and the AI's view of a page. The templates write them as plain
  * text, so a renamed class there is not seen by the compiler. Two tests guard them: ThemeClassesTest renders the real
  * blocks, ThemeTemplatesTest reads the files of {@link Templates} ("cayu-hero__lead is missing in blocks/hero.html").
@@ -43,7 +43,7 @@ public final class ThemeClasses {
     }
 
     /**
-     * The templates (below {@code services/themes/klar/}) that write the class — all of them, so a template that
+     * The templates (below {@code services/themes/basis/}) that write the class — all of them, so a template that
      * drops it, or a new one that uses it, is noticed.
      */
     @Retention(RetentionPolicy.RUNTIME)

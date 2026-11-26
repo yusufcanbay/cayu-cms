@@ -59,14 +59,14 @@ class ContractsTest {
     // java.util.regex.Pattern written out: Pattern is the annotation of jakarta.validation here
     private static final Path EDITOR = Path.of("../contracts/editor.json");
     /** The theme every other builds on — the only one with templates. */
-    private static final Path THEME = Path.of("../themes/klar");
+    private static final Path THEME = Path.of("../themes/basis");
     private static final Path PUBLISH = Path.of("src/main/java/de/cayu/cms/core/publish/control");
     /** A mark core writes: mark("entry-add", …) ✓ → entry-add, PREFIX + "block" ✓ → block, " data-cayu-crop-src=\"" ✓ → crop-src. */
     private static final java.util.regex.Pattern WRITTEN_MARK = java.util.regex.Pattern.compile("mark\\(\"([a-z-]+)\"|PREFIX \\+ \"([a-z-]+)\"|data-cayu-([a-z][a-z-]*[a-z])");
     /** A fixed value in the theme: edit.site('footerText') ✓ → site, footerText; edit.field('text') ✗ (a field of the block). */
     private static final java.util.regex.Pattern FIXED_MARK = java.util.regex.Pattern.compile("edit\\.(site|pageField)\\('([a-zA-Z]+)'\\)");
     /** The form block of the theme the others build on, and the script of forms with steps or conditions. */
-    private static final Path FORM_TEMPLATE = Path.of("../themes/klar/blocks/form.html");
+    private static final Path FORM_TEMPLATE = Path.of("../themes/basis/blocks/form.html");
     private static final Path FORM_SCRIPT = Path.of("src/main/resources/site-assets/forms.js");
 
     private final ObjectMapper objectMapper = new ObjectMapper();

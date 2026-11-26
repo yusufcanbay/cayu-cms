@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** The classes core writes into the page are styled where CoreClasses says — a class renamed on one side fails here. */
 class CoreClassesTest {
 
-    private static final Path KLAR = Path.of("../themes/klar/theme.css");
+    private static final Path KLAR = Path.of("../themes/basis/theme.css");
     private static final Path EDITOR_FRAME = Path.of("../admin-gui/src/css/editor-frame.css");
 
     /** Every other theme builds on klar: its CSS comes first (SiteRenderer), so the base styles are there for all. */

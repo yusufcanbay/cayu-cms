@@ -2,7 +2,7 @@ package de.cayu.cms.core.publish.control;
 
 /**
  * The names the theme templates read ({@code {title}}, {@code {image.src}}, {@code {field.label}}) — what SiteRenderer hands them, written once. A theme can use all of them; a
- * name renamed here must be renamed in the templates ({@code services/themes/klar/}) too.
+ * name renamed here must be renamed in the templates ({@code services/themes/basis/}) too.
  */
 public final class TemplateData {
 

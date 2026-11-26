@@ -247,7 +247,7 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
-- **Sicherheit**: alles escaped; Blöcke je Typ über `services/themes/klar/blocks/<typ>.html` (der Stil kann eine eigene haben), unbekannte oder
+- **Sicherheit**: alles escaped; Blöcke je Typ über `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eigene haben), unbekannte oder
   fehlerhafte Blöcke werden übersprungen (ein kaputter Block legt nie die Website lahm); Menü-Links nur
   `http(s)`, `mailto`, `tel` oder relative Pfade.
 - **Texte der Website** (z. B. „Zum Inhalt springen“) pro Sprache in `messages/site_<sprache>.properties`.
@@ -265,7 +265,7 @@ Ein Block auf einer Seite:
 ```
 
 Jede Komponente hat ein **Schema** `components/<typ>.json` (Liste in `components/index.json`) und ein
-Qute-Template `services/themes/klar/blocks/<typ>.html` (der Stil kann eine eigene haben). Das Schema beschreibt `fields` (Inhalt → `data`) und
+Qute-Template `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eigene haben). Das Schema beschreibt `fields` (Inhalt → `data`) und
 `options` (Design-Varianten → `options`):
 
 | Feld-Eigenschaft | Bedeutung |
