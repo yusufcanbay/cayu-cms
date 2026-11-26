@@ -9,6 +9,9 @@
 			request>remote_ip delete
 			request>remote_port delete
 			request>client_ip delete
+			# invitation links carry their token in the address: hidden, it opens an account
+			# ✓ /api/auth/invite/abc123/totp → /api/auth/invite/***/totp, /api/auth/register?token=abc → ?token=***; ✗ /api/auth/status stays
+			request>uri regexp "(/invite/|[?&]token=)[^/?&]+" "${1}***"
 		}
 	}
 }
@@ -84,8 +87,9 @@
 		reverse_proxy core:8090
 	}
 
-	# Admin interface and sign-in with passkeys (served by core)
-	handle /admin* {
+	# Admin interface and sign-in with passkeys (served by core) — the same paths as @adminFromOutside, so nothing reaches core around it
+	@adminGui path /admin /admin/*
+	handle @adminGui {
 		request_body {
 			max_size 64KB
 		}

@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.control;
 
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +28,7 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpClientOptions;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.RequestOptions;
+import io.vertx.core.net.SocketAddress;
 import io.vertx.mutiny.core.Vertx;
 import io.vertx.mutiny.core.buffer.Buffer;
 import io.vertx.mutiny.core.http.HttpClient;
@@ -46,6 +48,9 @@ import de.cayu.cms.core.common.ErrorDto;
 public class WebhookSender {
 
     private static final int TIMEOUT_MS = 10_000;
+    /** Standard ports of https and http (RFC 9110). */
+    private static final int HTTPS_PORT = 443;
+    private static final int HTTP_PORT = 80;
     /** Longest a whole delivery may take (connecting, sending, the answer): a receiver that answers drop by drop is cut off. */
     private static final Duration DELIVERY_TIMEOUT = Duration.ofSeconds(30);
     /** Bytes of the receiver's answer read at most: only the status counts, the rest is dropped with the connection. */
@@ -116,12 +121,41 @@ public class WebhookSender {
 
     /** The receiver's status code; fails ({@link Refused}) unless it is 2xx. */
     public Uni<Integer> send(final String url, final String secret, final WebhookAuth auth, final UUID delivery, final String body) {
-        return this.problem(url).flatMap(problem -> {
-            if (problem != null) {
-                return Uni.createFrom().failure(new Refused(problem, "address not allowed"));
+        final Uni<WebhookTarget.Checked> check = Uni.createFrom().item(() -> WebhookTarget.check(url, this.allowPrivate));
+        final Uni<WebhookTarget.Checked> checked = this.vertx.executeBlocking(check);
+        return checked.flatMap(target -> {
+            if (target.problem() != null) {
+                return Uni.createFrom().failure(new Refused(target.problem(), "address not allowed"));
             }
-            return this.post(url, secret, auth, delivery, body);
+            return this.post(url, target.address(), secret, auth, delivery, body);
         });
+    }
+
+    /**
+     * Scheme, host and port of an address — what logs and mails may show of it: path and query often carry the receiver's secret. "?" when it
+     * is no address.
+     */
+    public static String serverOf(final String url) {
+        try {
+            final URI uri = new URI(url.strip());
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                return "?";
+            }
+            final String port = uri.getPort() > 0 ? ":" + uri.getPort() : "";
+            return uri.getScheme() + "://" + uri.getHost() + port;
+        } catch (final URISyntaxException _) {
+            // no address: nothing of it is shown
+            return "?";
+        }
+    }
+
+    /** The port of an address, or the one of its scheme (https 443, http 80). */
+    private static int portOf(final String url) {
+        final URI uri = URI.create(url.strip());
+        if (uri.getPort() > 0) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? HTTPS_PORT : HTTP_PORT;
     }
 
     /** Whether two addresses lead to the same server (scheme, host and port) — a saved sign-in only goes there. */
@@ -140,7 +174,8 @@ public class WebhookSender {
         }
     }
 
-    private Uni<Integer> post(final String url, final String secret, final WebhookAuth auth, final UUID delivery, final String body) {
+    private Uni<Integer> post(final String url, final InetAddress address, final String secret, final WebhookAuth auth, final UUID delivery,
+                              final String body) {
         final String timestamp = String.valueOf(Instant.now().getEpochSecond());
         final RequestOptions request = new RequestOptions()
                 .setMethod(HttpMethod.POST)
@@ -152,6 +187,10 @@ public class WebhookSender {
                 .putHeader("X-CaYu-Delivery", delivery.toString())
                 .putHeader("X-CaYu-Timestamp", timestamp)
                 .putHeader("X-CaYu-Signature", "sha256=" + signature(secret, timestamp + "." + body));
+        if (address != null) {
+            // to the address that was checked — the name stays in Host and for TLS
+            request.setServer(SocketAddress.inetSocketAddress(portOf(url), address.getHostAddress()));
+        }
         if (auth != null) {
             auth.header().forEach(request::putHeader);
         }
@@ -164,7 +203,7 @@ public class WebhookSender {
                 .ifNoItem().after(DELIVERY_TIMEOUT).failWith(TimeoutException::new)
                 .onFailure().invoke(() -> WebhookSender.reset(sending.get()))
                 .onFailure(error -> !(error instanceof Refused)).transform(error -> {
-                    Log.debugf("webhook %s: %s", url, error.toString());
+                    Log.debugf("webhook to %s: %s", serverOf(url), error.toString());
                     final String text = String.valueOf(error.getMessage()).toLowerCase();
                     final boolean tls = error instanceof javax.net.ssl.SSLException || text.contains("ssl") || text.contains("certificate");
                     return new Refused(tls ? "form.webhookTls" : "form.webhookUnreachable", error.toString());

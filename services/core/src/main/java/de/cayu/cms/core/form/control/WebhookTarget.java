@@ -1,10 +1,11 @@
 package de.cayu.cms.core.form.control;
 
-import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
+
+import de.cayu.cms.core.common.PublicAddresses;
 
 /**
  * Where a form may send its answers. Only https to addresses on the internet — a form must not become a way into the
@@ -17,53 +18,58 @@ public final class WebhookTarget {
     private static final String INVALID = "form.webhookInvalid";
     private static final String HTTP = "http";
 
+    /**
+     * The result of the check: the problem (a code), or the address the name led to — the connection goes there and nowhere else, so a name
+     * that answers differently the second time (DNS rebinding) cannot lead into the own network. No address: any (private ones allowed).
+     */
+    public record Checked(String problem, InetAddress address) {
+
+        static Checked refused(final String problem) {
+            return new Checked(problem, null);
+        }
+    }
+
     private WebhookTarget() {
     }
 
     /** null if the address may be used, else the code of the problem ({@code form.webhookInvalid}, …). */
     public static String problem(final String url, final boolean allowPrivate) {
+        return check(url, allowPrivate).problem();
+    }
+
+    /** The problem of the address, or where to connect. */
+    public static Checked check(final String url, final boolean allowPrivate) {
         final URI uri;
         try {
             uri = new URI(url.strip());
         } catch (final URISyntaxException _) {
             // not an address at all: that is the problem the admin is told
-            return INVALID;
+            return Checked.refused(INVALID);
         }
         final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         final boolean secure = scheme.equals("https");
         if ((!secure && !(allowPrivate && scheme.equals(HTTP))) || uri.getHost() == null || uri.getUserInfo() != null) {
             // plain http to a server on the internet: say that it needs https
             if (!secure && !allowPrivate && scheme.equals(HTTP)) {
-                return "form.webhookHttps";
+                return Checked.refused("form.webhookHttps");
             }
-            return INVALID;
+            return Checked.refused(INVALID);
         }
         if (allowPrivate) {
-            return null;
+            return new Checked(null, null);
         }
+        final InetAddress[] addresses;
         try {
-            for (final InetAddress address : InetAddress.getAllByName(uri.getHost())) {
-                if (isPrivate(address)) {
-                    return "form.webhookPrivate";
-                }
-            }
+            addresses = InetAddress.getAllByName(uri.getHost());
         } catch (final UnknownHostException _) {
             // the name does not exist: that is the problem the admin is told
-            return "form.webhookUnknownHost";
+            return Checked.refused("form.webhookUnknownHost");
         }
-        return null;
-    }
-
-    private static boolean isPrivate(final InetAddress address) {
-        if (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress()
-                || address.isAnyLocalAddress() || address.isMulticastAddress()) {
-            return true;
+        for (final InetAddress address : addresses) {
+            if (!PublicAddresses.isPublic(address)) {
+                return Checked.refused("form.webhookPrivate");
+            }
         }
-        final byte[] bytes = address.getAddress();
-        // IPv6 unique local (fc00::/7) and IPv4 carrier-grade NAT (100.64.0.0/10)
-        if (address instanceof Inet6Address) {
-            return (bytes[0] & 0xfe) == 0xfc;
-        }
-        return (bytes[0] & 0xff) == 100 && (bytes[1] & 0xc0) == 64;
+        return new Checked(null, addresses[0]);
     }
 }

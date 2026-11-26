@@ -2,8 +2,6 @@ package de.cayu.cms.core.wordpress.control;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.Inet4Address;
-import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -11,12 +9,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.logging.Log;
 
+import de.cayu.cms.core.common.PublicAddresses;
 import de.cayu.cms.core.media.control.MediaProcessor;
 
 /**
@@ -29,6 +29,8 @@ public class ImageDownloader {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    /** Ports a website's images are served on: http, https (RFC 9110) — written out or left away. */
+    private static final Set<Integer> WEB_PORTS = Set.of(80, 443);
 
     /** Tests serve the old site from localhost — never on a real server. */
     @ConfigProperty(name = "cayu.import.allow-private-hosts", defaultValue = "false")
@@ -44,12 +46,17 @@ public class ImageDownloader {
         try {
             final URI uri = URI.create(url);
             // no address of the old website in the export (allowedHost null): no image is known to be its own
+            // only the web's own ports: an address like http://host:6379/ would knock on other services (an installation that allows its own
+            // network, like the tests, may use any)
+            if (!this.allowPrivateHosts && uri.getPort() > 0 && !WEB_PORTS.contains(uri.getPort())) {
+                return null;
+            }
             if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) || uri.getHost() == null || allowedHost == null
                     || !withoutWww(uri.getHost()).equals(withoutWww(allowedHost))) {
                 return null;
             }
             for (final InetAddress address : InetAddress.getAllByName(uri.getHost())) {
-                if (!this.allowPrivateHosts && !isPublic(address)) {
+                if (!this.allowPrivateHosts && !PublicAddresses.isPublic(address)) {
                     Log.warnf("import: %s points into a private network, not loaded", uri.getHost());
                     return null;
                 }
@@ -71,21 +78,6 @@ public class ImageDownloader {
             Thread.currentThread().interrupt();
             return null;
         }
-    }
-
-    /** Not this machine, not a private, link-local, carrier-grade NAT or multicast address. */
-    static boolean isPublic(final InetAddress address) {
-        if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
-                || address.isSiteLocalAddress() || address.isMulticastAddress()) {
-            return false;
-        }
-        final byte[] bytes = address.getAddress();
-        if (address instanceof Inet4Address) {
-            // 100.64.0.0/10
-            return !((bytes[0] & 0xff) == 100 && (bytes[1] & 0xc0) == 64);
-        }
-        // fc00::/7 (unique local)
-        return !(address instanceof Inet6Address) || (bytes[0] & 0xfe) != 0xfc;
     }
 
     private static String withoutWww(final String host) {

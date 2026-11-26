@@ -198,6 +198,13 @@ case "$CAYU_ADMIN_OUTSIDE" in
     n|N|nein|Nein|no)  adminFrom="private_ranges" ;;
     *) fail "Bitte j oder n." ;;
 esac
+# Rootless Docker (and Docker Desktop) pass connections on from inside: Caddy sees a private address for everyone, so "only from private
+# networks" would let the whole internet in — say it instead of promising a lock that is not there
+if [ "$adminFrom" = "private_ranges" ] && docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
+    say "Achtung: Docker läuft hier ohne root (rootless). Dann sieht CaYu nicht, woher eine Anfrage kommt — „nur aus privaten Netzen“"
+    say "würde für alle gelten. Die Verwaltung ist trotzdem mit Passkey bzw. Passwort + App-Code geschützt."
+    say "Für die Sperre: Docker mit root betreiben (übliche Installation) und dieses Skript noch einmal starten."
+fi
 
 # 5) docker/.env with fresh secrets — only readable by its owner (the database password: scripts/docker.sh, docker/secrets/)
 umask 077
