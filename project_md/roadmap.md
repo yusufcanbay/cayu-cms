@@ -189,10 +189,10 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Pflege mehr, E2E (`test-site.js`, `design-state.js`) darauf umstellen. `site-templates.py`: die Vorlagen direkt als JSON
       pflegen oder als Java-Test, der sie schreibt. Danach `python3` aus den Voraussetzungen der Installation streichen.
 
-- [ ] **Stil-Basis auslagern** (Yusuf, 25.11.2026, nach dem Antrag): eigener Ordner `services/themes/basis/` mit allen
-      HTML-Vorlagen und dem gemeinsamen CSS (Raster, Menü, Formulare, Fokus, Kontrast), nicht wählbar; `klar` wird ein Stil
-      wie die anderen (`"base": "basis"`, nur eigenes `theme.css`). Hauptarbeit: `klar/theme.css` (2.600 Zeilen) in Aufbau
-      und Aussehen trennen; danach alle neun Stile per E2E/axe unverändert. Gespeicherte Websites mit „klar“ bleiben gleich
+- [x] **Stil-Basis auslagern** (Yusuf, 25.11.2026, erledigt 26.11.): `services/themes/basis/` mit allen HTML-Vorlagen und
+      dem ganzen gemeinsamen CSS, nicht wählbar; `klar` ein Stil wie die anderen (`"base": "basis"`, eigenes `theme.css`,
+      jetzt mit Milchglas-Kopfzeile). Alle neun Stile pixelgleich geprüft. Bewusst **nicht**: das Aussehen von klar aus
+      `basis` herausnehmen (Yusuf) — die anderen Stile bauen darauf auf; ein Stil ändert sich nur in seiner eigenen Datei
 - [ ] **Rollen als Tabelle, Benutzer ↔ Rolle m:n, mit Inhaber** (Yusuf, 23.11.2026, nach dem Antrag, mit der
       Sicherheits-Durchsicht): Tabelle `role` (fest von CaYu vorgegeben: ADMIN, EDITOR, OWNER — nicht in der
       Verwaltung anlegbar) + Zuordnung `user_role` (user_id, role_id), Spalte `app_user.role` entfällt; Migration V3
