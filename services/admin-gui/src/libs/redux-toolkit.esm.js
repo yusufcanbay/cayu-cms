@@ -1,4 +1,4 @@
-// Redux Toolkit (ESM build, taken over from bridge-gui-Projekt bridge-gui). process.env.NODE_ENV is replaced by "production"
+// Redux Toolkit (ESM build). process.env.NODE_ENV is replaced by "production"
 // here, so the browser needs no global process object (bridge-gui sets window.process in config/init.js instead).
 // src/utils/formatProdErrorMessage.ts
 function formatProdErrorMessage$1(code) {

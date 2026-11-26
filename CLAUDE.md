@@ -79,7 +79,7 @@ CaYuCms/
 ## Coding-Konventionen (identisch zu Praxisflow)
 
 - Java 25, Quarkus, Hibernate Reactive + Mutiny
-- Formatierung nach Yusufs IntelliJ-Schema `IntelliJ-Schema`: Zeilen bis 180 Zeichen (auch Javadoc), Imports in
+- Formatierung nach Yusufs IntelliJ-Schema: Zeilen bis 180 Zeichen (auch Javadoc), Imports in
   Blöcken andere (`com` …) + `java` → `javax`/`jakarta` → `org`/`io` → `de` → statische, je Block eine Leerzeile;
   reine Formatierungs-Commits in `.git-blame-ignore-revs` eintragen
 - `this.` für alle Instanzmethoden/-felder

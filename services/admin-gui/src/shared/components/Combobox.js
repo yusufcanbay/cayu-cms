@@ -5,7 +5,7 @@ import { filterOptions, labelOf } from '../utils/comboboxFilter.js';
 let nextId = 1;
 
 /*
- * Dropdown and autocomplete in one (taken from Praxisflow, there adapted from einer früheren Combobox): a click into the field or on the arrow shows every
+ * Dropdown and autocomplete in one (taken from Praxisflow): a click into the field or on the arrow shows every
  * option, typing filters them (label and sublabel). Only an option can be chosen, no free text — leaving the field
  * without a pick shows the chosen option again, so a half-typed name never counts as a choice.
  * May sit inside a <label>: clicks on the options and the arrow do not reach it (the label would click the input and

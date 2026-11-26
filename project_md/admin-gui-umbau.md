@@ -13,11 +13,11 @@ Die admin-gui läuft, ist aber auf Dauer schwer weiterzuentwickeln:
 - **Sehr große Dateien.** `EditorPage.js` hat 1246 Zeilen und 63 Methoden (Seite, Menü, Versionen, Medien, Logo,
   Fußtext …), `FrameEditor.js` hat 1045 und `FormBuilderPage.js` 792 Zeilen, `BlockPanel.js` 505.
 - **Wenige Bausteine.** Eingabefelder, Auswahlfelder und Formularzeilen werden in jeder Seite neu geschrieben,
-  statt als eigenes Element (wie `input`, `select` in der bridge-gui).
+  statt als eigenes Element (wie `input`- und `select`-Elemente in der bridge-gui).
 
 ## Was wir von der bridge-gui übernehmen
 
-| bridge-gui (`bridge-gui`) | in der admin-gui |
+| bridge-gui | in der admin-gui |
 |---|---|
 | `store/Store.js` mit einem Slice je Bereich | `src/store/Store.js`, Slices in `domains/*/entity/` |
 | `domains/*/entity/`: Reducer + reine Funktionen (z. B. `expiryBadge`) | neu, mit Vitest-Tests ohne DOM |

@@ -1,6 +1,6 @@
 /**
- * The options a combobox shows for what was typed (pure, for cayu-combobox — adapted from bridge-gui-Projekt's
- * ComboboxFilter): all of them for an empty query, otherwise those whose label or sublabel contains it
+ * The options a combobox shows for what was typed (pure, for cayu-combobox):
+ * all of them for an empty query, otherwise those whose label or sublabel contains it
  * (case-insensitive), at most {@code limit}.
  *
  * @param {Array<{ value: string, label: string, sublabel?: string }>} options
