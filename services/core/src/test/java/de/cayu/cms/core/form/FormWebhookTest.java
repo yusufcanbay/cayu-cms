@@ -62,9 +62,14 @@ class FormWebhookTest {
     @Inject
     RateLimiter rateLimiter;
 
+    /** An answer far longer than core reads of it (64 KB). */
+    private static final int LONG_ANSWER_BYTES = 1024 * 1024;
+
     private final List<Received> received = new CopyOnWriteArrayList<>();
     private volatile int answer = 200;
     private volatile String required;
+    /** Bytes the receiver answers with besides the status; 0: none. */
+    private volatile int answerBytes;
     private HttpServer receiver;
 
     @BeforeEach
@@ -85,7 +90,12 @@ class FormWebhookTest {
             // like many endpoints: nothing without the right sign-in
             final boolean signedIn = this.required == null
                     || this.required.equals(exchange.getRequestHeaders().getFirst("Authorization"));
-            exchange.sendResponseHeaders(signedIn ? this.answer : 401, -1);
+            if (this.answerBytes > 0) {
+                exchange.sendResponseHeaders(signedIn ? this.answer : 401, this.answerBytes);
+                exchange.getResponseBody().write(new byte[this.answerBytes]);
+            } else {
+                exchange.sendResponseHeaders(signedIn ? this.answer : 401, -1);
+            }
             exchange.close();
         });
         this.receiver.start();
@@ -226,13 +236,36 @@ class FormWebhookTest {
                 .extract().path("secret");
     }
 
+    @Test
+    void onlyALanguageOfTheWebsiteGoesIntoTheSignedJson() throws Exception {
+        final String formId = this.createForm();
+        this.setWebhook(formId);
+        this.post(formId, "<b>erfunden</b>").then().statusCode(303);
+        assertThat(this.received).hasSize(1);
+        assertThat(new ObjectMapper().readTree(this.received.getFirst().body()).path("language").asText()).isEqualTo("de");
+    }
+
+    @Test
+    void aLongAnswerOfTheReceiverIsCutOffAndStillCounts() {
+        final String formId = this.createForm();
+        this.setWebhook(formId);
+        this.answerBytes = LONG_ANSWER_BYTES;
+        this.post(formId).then().statusCode(303).header("Location", endsWith("/form/" + formId + "/sent/"));
+        assertThat(this.received).hasSize(1);
+        assertThat(this.mailbox.getTotalMessagesSent()).as("delivered: no mail instead").isZero();
+    }
+
     private String delivery(final String formId) {
         return "/api/admin/forms/" + formId + "/delivery";
     }
 
     private io.restassured.response.Response post(final String formId) {
+        return this.post(formId, "de");
+    }
+
+    private io.restassured.response.Response post(final String formId, final String view) {
         final RequestSpecification request = given().redirects().follow(false).header("Origin", "http://localhost:8080");
-        Map.of("view", "de", "name", "Anna Beispiel", "email", "anna@example.org", "subject", "termin", "consent", "on", "website", "")
+        Map.of("view", view, "name", "Anna Beispiel", "email", "anna@example.org", "subject", "termin", "consent", "on", "website", "")
                 .forEach(request::formParam);
         return request.when().post("/api/form/" + formId);
     }

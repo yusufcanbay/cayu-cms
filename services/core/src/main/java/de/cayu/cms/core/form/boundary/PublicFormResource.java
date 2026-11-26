@@ -64,13 +64,7 @@ public class PublicFormResource {
                         name = "";
                     }
                     // the page the form was sent from; a language the website does not have: its main one
-                    final String requested = params.getFirst(FormSubmissionService.VIEW);
-                    final String view;
-                    if (requested != null && languages.allows(requested)) {
-                        view = requested;
-                    } else {
-                        view = languages.defaultLanguage();
-                    }
+                    final String view = FormSubmissionService.viewOf(params, languages);
                     final Uni<Outcome> outcome;
                     if (length != null && length > MAX_BODY) {
                         outcome = Uni.createFrom().item(Outcome.INVALID);

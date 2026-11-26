@@ -132,13 +132,14 @@ public class FormSubmissionService {
             return this.done(formId, Outcome.FOREIGN_ORIGIN);
         }
         final String language = languages.defaultLanguage();
+        final String view = viewOf(params, languages);
         final Uni<Form> found = this.findForm(formId);
-        return found.flatMap(form -> this.deliver(formId, form, params, client, language, siteName));
+        return found.flatMap(form -> this.deliver(formId, form, params, client, language, view, siteName));
     }
 
     /** The answers checked and sent where the form says — by mail, or to its webhook. */
     private Uni<Outcome> deliver(final UUID formId, final Form form, final MultivaluedMap<String, String> params, final String client,
-                                 final String language, final String siteName) {
+                                 final String language, final String view, final String siteName) {
         if (form == null) {
             return this.done(formId, Outcome.UNKNOWN_FORM);
         }
@@ -153,7 +154,6 @@ public class FormSubmissionService {
         }
         final List<Answer> answers = this.answers(form, params, language);
         final Uni<Delivery> delivery = this.delivery(form, this.value(params, TARGET));
-        final String view = this.value(params, VIEW);
         return delivery.flatMap(to -> this.sentTo(to, form, answers, language, view, siteName))
                 .invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
     }
@@ -336,6 +336,15 @@ public class FormSubmissionService {
             return own.equals(this.origin(origin));
         }
         return referer != null && own.equals(this.origin(referer));
+    }
+
+    /** The page the form was sent from — only a language the website has, else its main one: it goes into the signed webhook. */
+    public static String viewOf(final MultivaluedMap<String, String> params, final SiteLanguages languages) {
+        final String requested = params.getFirst(VIEW);
+        if (requested != null && languages.allows(requested)) {
+            return requested;
+        }
+        return languages.defaultLanguage();
     }
 
     private String origin(final String url) {

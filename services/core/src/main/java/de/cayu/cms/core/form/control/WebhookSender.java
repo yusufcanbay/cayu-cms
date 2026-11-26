@@ -5,10 +5,14 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -26,6 +30,7 @@ import io.vertx.core.http.RequestOptions;
 import io.vertx.mutiny.core.Vertx;
 import io.vertx.mutiny.core.buffer.Buffer;
 import io.vertx.mutiny.core.http.HttpClient;
+import io.vertx.mutiny.core.http.HttpClientRequest;
 import io.vertx.mutiny.core.http.HttpClientResponse;
 
 import de.cayu.cms.core.common.ApiErrors;
@@ -41,6 +46,10 @@ import de.cayu.cms.core.common.ErrorDto;
 public class WebhookSender {
 
     private static final int TIMEOUT_MS = 10_000;
+    /** Longest a whole delivery may take (connecting, sending, the answer): a receiver that answers drop by drop is cut off. */
+    private static final Duration DELIVERY_TIMEOUT = Duration.ofSeconds(30);
+    /** Bytes of the receiver's answer read at most: only the status counts, the rest is dropped with the connection. */
+    private static final long MAX_ANSWER_BYTES = 64 * 1024;
     /** The target answered, but not with 2xx — or refused the sign-in (401/403). */
     static final String STATUS = "form.webhookStatus";
     static final String AUTH = "form.webhookAuth";
@@ -146,11 +155,14 @@ public class WebhookSender {
         if (auth != null) {
             auth.header().forEach(request::putHeader);
         }
+        final AtomicReference<HttpClientRequest> sending = new AtomicReference<>();
         final Uni<HttpClientResponse> response = this.client.request(request)
+                .invoke(sending::set)
                 .flatMap(sent -> sent.send(Buffer.buffer(body, "UTF-8")));
         return response
-                .call(HttpClientResponse::body)
-                .map(HttpClientResponse::statusCode)
+                .flatMap(WebhookSender::statusOf)
+                .ifNoItem().after(DELIVERY_TIMEOUT).failWith(TimeoutException::new)
+                .onFailure().invoke(() -> WebhookSender.reset(sending.get()))
                 .onFailure(error -> !(error instanceof Refused)).transform(error -> {
                     Log.debugf("webhook %s: %s", url, error.toString());
                     final String text = String.valueOf(error.getMessage()).toLowerCase();
@@ -158,6 +170,31 @@ public class WebhookSender {
                     return new Refused(tls ? "form.webhookTls" : "form.webhookUnreachable", error.toString());
                 })
                 .flatMap(this::accepted);
+    }
+
+    /** The status, once the answer is read — at most {@link #MAX_ANSWER_BYTES} of it, a longer one ends with its connection. */
+    private static Uni<Integer> statusOf(final HttpClientResponse response) {
+        final AtomicLong read = new AtomicLong();
+        return response.toMulti()
+                .select().first(chunk -> read.addAndGet(chunk.length()) <= MAX_ANSWER_BYTES)
+                .collect().last()
+                .eventually(() -> {
+                    if (read.get() > MAX_ANSWER_BYTES) {
+                        response.request().connection().close().subscribe().with(ignored -> { }, WebhookSender::closeFailed);
+                    }
+                })
+                .map(ignored -> response.statusCode());
+    }
+
+    /** A delivery that failed or took too long: its connection is given up, never left open. */
+    private static void reset(final HttpClientRequest request) {
+        if (request != null) {
+            request.reset();
+        }
+    }
+
+    private static void closeFailed(final Throwable error) {
+        Log.debugf("webhook: closing a too long answer failed: %s", error.toString());
     }
 
     /** 2xx: the receiver took it; any other status is a refusal. */
