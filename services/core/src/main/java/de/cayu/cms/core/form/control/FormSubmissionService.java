@@ -71,6 +71,8 @@ public class FormSubmissionService {
     /** Held off without a word — counted, so the admin sees whether the protection is enough. */
     private static final Set<Outcome> BLOCKED = EnumSet.of(Outcome.SPAM, Outcome.RATE_LIMITED, Outcome.FOREIGN_ORIGIN);
     public static final String VIEW = "view";
+    /** Before every further line of a long answer in the mail. */
+    private static final String CONTINUATION = "  ";
     /** The target the page chose at its form block (one of the form's, else the form's own). */
     public static final String TARGET = "target";
     /** What a ticked checkbox sends. */
@@ -206,7 +208,7 @@ public class FormSubmissionService {
     private Uni<Outcome> mailedInstead(final Form form, final Delivery to, final List<Answer> answers, final String language,
                                        final String siteName, final Throwable error) {
         Log.warnf("form %s: webhook did not take the answers (%s) — mailed instead", form.getId(), error.getMessage());
-        final String note = SiteTexts.messages(language).mailWebhookFailed(to.webhookUrl());
+        final String note = SiteTexts.messages(language).mailWebhookFailed(WebhookSender.serverOf(to.webhookUrl()));
         return this.mailed(form, to, answers, language, siteName, note, Outcome.SENT_BY_MAIL);
     }
 
@@ -221,7 +223,9 @@ public class FormSubmissionService {
         return this.mailSender.send(mail)
                 .map(ignored -> outcome)
                 .onFailure().recoverWithItem(failure -> {
-                    Log.errorf("form %s: mail could not be sent: %s", form.getId(), failure.getMessage());
+                    // the kind only: the server's own words often quote the recipient's address
+                    Log.errorf("form %s: mail could not be sent (%s)", form.getId(), MailSender.failureOf(failure));
+                    Log.debugf("form %s: mail failure: %s", form.getId(), failure.getMessage());
                     return Outcome.MAIL_FAILED;
                 });
     }
@@ -338,6 +342,11 @@ public class FormSubmissionService {
         return referer != null && own.equals(this.origin(referer));
     }
 
+    /** Further lines of an answer, indented: a visitor's text cannot look like one more field ("Telefon:") or the footer of the mail. */
+    private static String indented(final String text) {
+        return text.replace("\r\n", "\n").replace("\n", "\n" + CONTINUATION);
+    }
+
     /** The page the form was sent from — only a language the website has, else its main one: it goes into the signed webhook. */
     public static String viewOf(final MultivaluedMap<String, String> params, final SiteLanguages languages) {
         final String requested = params.getFirst(VIEW);
@@ -387,7 +396,7 @@ public class FormSubmissionService {
         }
         String replyTo = null;
         for (final Answer answer : answers) {
-            body.append(answer.label()).append(":\n").append(answer.text()).append("\n\n");
+            body.append(answer.label()).append(":\n").append(indented(answer.text())).append("\n\n");
             if (replyTo == null && answer.type().equals(FormJson.TYPE_EMAIL) && !answer.value().isEmpty()) {
                 replyTo = answer.value();
             }

@@ -90,6 +90,8 @@ class FormTest {
         assertThat(mails.get(0).getSubject()).isEqualTo("Neue Nachricht über das Formular „Kontakt“");
         assertThat(mails.get(0).getReplyTo()).isEqualTo("anna@example.org");
         assertThat(mails.get(0).getText()).contains("Ihr Name:\nAnna Beispiel").contains("Anliegen:\nTermin").contains("Rückruf:\nja")
+                .as("further lines of an answer indented, so they cannot pass for a field")
+                .contains("Nachricht:\nIch hätte gern einen Termin.\n  Am liebsten vormittags.")
                 .as("the consent is no answer").doesNotContain("\n\n:\n");
     }
 

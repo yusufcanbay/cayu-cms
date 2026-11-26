@@ -79,7 +79,9 @@ public class MailAdminResource {
     /** What went wrong, as a code the admin explains in words (the details only in the log). */
     private RuntimeException explained(final MailTestDto dto, final Throwable error) {
         final MailSender.Failure failure = MailSender.failureOf(error);
-        Log.warnf("test mail over %s:%s failed (%s): %s", dto.settings().host(), dto.settings().port(), failure, error.getMessage());
+        // the kind only at WARN: the server's own words often quote the recipient's address
+        Log.warnf("test mail over %s:%s failed (%s)", dto.settings().host(), dto.settings().port(), failure);
+        Log.debugf("test mail failure: %s", error.getMessage());
         return ApiErrors.badRequest(failure.code());
     }
 

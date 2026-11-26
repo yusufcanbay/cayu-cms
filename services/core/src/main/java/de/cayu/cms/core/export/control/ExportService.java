@@ -84,7 +84,8 @@ public class ExportService {
             media/<id>/<datei> — die Originaldateien.
 
             Nicht enthalten: Benutzer, Passkeys, Protokoll, Mail-Server, Schlüssel der KI-Prüfung und die
-            Geheimnisse der Webhooks.
+            Geheimnisse der Webhooks. Die Webhook-Adressen sind enthalten (sie werden beim Einspielen gebraucht) —
+            steht in einer davon ein Schlüssel (z. B. ?token=…), die Datei wie ein Passwort behandeln.
             Eine vollständige Sicherung des Servers: scripts/docker.sh backup
             """;
 
