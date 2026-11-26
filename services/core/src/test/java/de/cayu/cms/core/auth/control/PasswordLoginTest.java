@@ -171,7 +171,7 @@ class PasswordLoginTest {
 
     @Test
     void guessingIsSlowedDown() {
-        for (int attempt = 0; attempt < SignInLimiter.PER_NAME; attempt++) {
+        for (int attempt = 0; attempt < SignInLimiter.PER_NAME_AND_SENDER; attempt++) {
             given().contentType(ContentType.JSON).body(signIn("geraten", PASSWORD, "123456"))
                     .when().post("/api/auth/password-login").then().statusCode(400);
         }
