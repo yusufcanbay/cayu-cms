@@ -182,6 +182,13 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Später
 
+- [ ] **Ohne Python** (Yusuf, 26.11.2026): Python steckt heute in `scripts/demo.py` (Demo-Inhalte über die API),
+      `scripts/site-templates.py` (erzeugt die `site.json` der Website-Vorlagen, nur für Entwickler) und je einer Zeile in
+      `check-aborts.sh`/`update-test.sh` (JSON lesen). Plan: die Demo wird eine **Website-Vorlage** (zeigt jeden Baustein
+      einmal, DE/EN/Leichte Sprache, mit Fotos und Video), `docker.sh demo` wendet sie mit einem `curl` an — keine doppelte
+      Pflege mehr, E2E (`test-site.js`, `design-state.js`) darauf umstellen. `site-templates.py`: die Vorlagen direkt als JSON
+      pflegen oder als Java-Test, der sie schreibt. Danach `python3` aus den Voraussetzungen der Installation streichen.
+
 - [ ] **Stil-Basis auslagern** (Yusuf, 25.11.2026, nach dem Antrag): eigener Ordner `services/themes/basis/` mit allen
       HTML-Vorlagen und dem gemeinsamen CSS (Raster, Menü, Formulare, Fokus, Kontrast), nicht wählbar; `klar` wird ein Stil
       wie die anderen (`"base": "basis"`, nur eigenes `theme.css`). Hauptarbeit: `klar/theme.css` (2.600 Zeilen) in Aufbau
