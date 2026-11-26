@@ -46,10 +46,21 @@ export class FrameEditor {
         this._preparePageDate(doc);
         this._prepareSite(doc);
         this._prepareMenu(doc);
+        FrameEditor.typeableInLinks(doc);
         this._prepareDrop();
         this._createRichToolbar();
         this.markMissing(this.options.missing);
         this.markNotices(this.options.notices);
+    }
+
+    /**
+     * Texts typed inside a link (the name of the website, the names of menu entries, the label of a button): Firefox takes a click into a
+     * link as the start of dragging it and puts the cursor at the beginning, wherever one clicked — not draggable, the cursor lands there.
+     */
+    static typeableInLinks(doc) {
+        doc.querySelectorAll('a [contenteditable], a[contenteditable]').forEach((element) => {
+            element.closest('a').draggable = false;
+        });
     }
 
     /**

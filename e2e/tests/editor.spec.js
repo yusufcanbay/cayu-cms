@@ -9,6 +9,9 @@ import { png } from '../support/images.js';
 const HERO = { type: 'hero', id: 'hero', data: { heading: { de: 'Hallo Welt' } } };
 const HOURS = { type: 'opening-hours', id: 'hours', data: { days: [{ day: 'mon', from: '08:00', to: '12:00' }] } };
 
+/** Where in a text the click goes: past its middle, so the cursor cannot land at the beginning by chance. */
+const CLICK_AT = 0.6;
+
 let page;
 
 test.afterEach(async () => {
@@ -29,6 +32,16 @@ async function openEditor(browserPage, translations, blocks) {
 async function saved(browserPage) {
     await expect(browserPage.getByRole('status').filter({ hasText: /^Gespeichert$/ })).toBeVisible();
 }
+
+test('aClickIntoTextInsideALinkPutsTheCursorThere', async ({ page: browserPage }) => {
+    // the name of the website sits in the link to the start page: Firefox put the cursor at the beginning, wherever one clicked
+    const frame = await openEditor(browserPage, { de: { title: 'Cursor' } }, [HERO]);
+    const name = frame.locator('.cayu-header__name');
+    const box = await name.boundingBox();
+    await name.click({ position: { x: box.width * CLICK_AT, y: box.height / 2 } });
+    const offset = await name.evaluate(element => element.ownerDocument.getSelection().anchorOffset);
+    expect(offset).toBeGreaterThan(0);
+});
 
 test('textTypedInThePageIsSavedAutomatically', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO]);
