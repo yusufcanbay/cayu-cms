@@ -85,9 +85,9 @@ CaYu CMS läuft: http://localhost:8480
 
 Dabei legt das Skript selbst an, was es braucht:
 
-- `docker/.env` mit einem Sitzungs-Schlüssel und einem Admin-Token für Skripte. Mails gehen hier nicht wirklich
-  hinaus, sie stehen nur im Log.
-- `docker/secrets/` mit einem zufälligen Passwort für die Datenbank.
+- `docker/.env` mit den Einstellungen. Mails gehen hier nicht wirklich hinaus, sie stehen nur im Log.
+- `docker/secrets/` mit einem zufälligen Passwort für die Datenbank, einem Sitzungs-Schlüssel und einem Admin-Token für
+  Skripte (`core.properties`). Das Token schaltest du mit `scripts/docker.sh admin-token on|off` an oder aus.
 
 Beide gehören nicht ins Git und bleiben auf deinem Rechner.
 

@@ -55,7 +55,11 @@ neuesten Images (`postgres:18`, `caddy:2` und die `FROM`-Images aus `docker/Dock
 ohne das kämen die Sicherheits-Updates von PostgreSQL, Caddy und Java nie an. Gibt es keinen neuen Code, aber neue Images,
 läuft das Update trotzdem (gleicher Ablauf, Sicherung, Rückweg). Der Rückweg nimmt nur core zurück. PostgreSQL und Caddy
 bleiben auf dem neuen Image, Patch-Versionen innerhalb derselben Hauptversion (18, 2) sind kompatibel.
-`up` und `update` warnen auf einem Server (`https://`), wenn `CAYU_ADMIN_TOKEN` gesetzt ist.
+`up` und `update` warnen auf einem Server (`https://`), wenn das Admin-Token an ist (`scripts/docker.sh admin-token off`).
+
+**Ergänzt (26.11.2026):** Die Geheimnisse von core liegen in `docker/secrets/core.properties`. Beim Umstieg kopiert
+`docker.sh` sie aus `docker/.env` und entfernt sie dort erst nach einem erfolgreichen Update: Geht das Update zurück, liest
+die alte Version sie weiter aus `.env`.
 
 **Ergänzt (08.11.2026):** Ein gescheiterter Bau bei `docker.sh up` wird gemeldet (vorher lief unbemerkt der alte Stand
 weiter). Während einer „neuen Fassung“ baut der Generator die Website im Speicher, ohne sie hinauszuschreiben — sonst

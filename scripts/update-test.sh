@@ -9,7 +9,9 @@ cd "$(dirname "$0")/.."
 
 COMPOSE=(docker compose -f docker/docker-compose.yml)
 URL="${CAYU_URL:-http://localhost:8480}"
-TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2-)
+# the admin token scripts/docker.sh wrote (docker/secrets/core.properties; before: docker/.env)
+TOKEN=$(sed -n 's/^CAYU_ADMIN_TOKEN=//p' docker/secrets/core.properties 2>/dev/null || true)
+[ -n "$TOKEN" ] || TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2- | tr -d "'")
 AUTH="Authorization: Bearer $TOKEN"
 BROKEN=services/core/src/main/resources/db/migration/V2__update_test_broken.sql
 failures=0

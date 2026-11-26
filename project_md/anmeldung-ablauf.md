@@ -37,7 +37,7 @@ sequenceDiagram
     P->>P: Gerät erzeugt Schlüsselpaar, Fingerabdruck / PIN
     P->>S: POST /api/auth/register?token=… (öffentlicher Schlüssel, Signatur)
     S->>S: Challenge + Herkunft prüfen, Einladung verbrauchen, Passkey speichern
-    S-->>P: Sitzungs-Cookie "<user-id>.<generation>" (verschlüsselt mit CAYU_SESSION_KEY)
+    S-->>P: Sitzungs-Cookie "<user-id>.<generation>.<anmeldezeit>" (verschlüsselt mit CAYU_SESSION_KEY)
 ```
 
 ## 2. Anmelden

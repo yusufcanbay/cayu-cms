@@ -45,8 +45,9 @@ services:
       CAYU_LOG_LEVEL: ${CAYU_LOG_LEVEL:-INFO}
       CAYU_DB_JDBC_URL: jdbc:postgresql://db:5432/cayu
       CAYU_DB_USER: cayu
-      # the password as a file, not as a variable here: variables show in docker inspect
-      QUARKUS_CONFIG_LOCATIONS: /run/secrets/db.properties
+      # the secrets as files, not as variables here: variables show in docker inspect — the database password, and the session key, the
+      # admin token and the mail password (CAYU_SESSION_KEY, CAYU_ADMIN_TOKEN, CAYU_SMTP_PASSWORD; scripts/docker.sh admin-token on|off)
+      QUARKUS_CONFIG_LOCATIONS: /run/secrets/db.properties,/run/secrets/core.properties
       CAYU_SITE_BASE_URL: ${CAYU_BASE_URL:-http://localhost:8480}
       # The country and time zone of a new website (go into its country at the first start, then Settings → Country) — install.sh
       # takes them from countries.json, e.g. AT, +43, 0, POSTAL_CODE_FIRST, Europe/Vienna
@@ -61,21 +62,17 @@ services:
       # Passkeys are bound to this domain and these addresses of the admin
       CAYU_RP_ID: ${CAYU_RP_ID:-localhost}
       CAYU_ORIGINS: ${CAYU_ORIGINS:-http://localhost:8480}
-      # Keeps people signed in across restarts (scripts/docker.sh writes a random one to docker/.env)
-      CAYU_SESSION_KEY: ${CAYU_SESSION_KEY:-}
-      # Optional token for scripts — empty = off
-      CAYU_ADMIN_TOKEN: ${CAYU_ADMIN_TOKEN:-}
       # Mail for forms (SMTP). CAYU_MAIL_MOCK=true only locally: mails then only appear in the log
       CAYU_SMTP_HOST: ${CAYU_SMTP_HOST:-localhost}
       CAYU_SMTP_PORT: ${CAYU_SMTP_PORT:-587}
       CAYU_SMTP_USER: ${CAYU_SMTP_USER:-}
-      CAYU_SMTP_PASSWORD: ${CAYU_SMTP_PASSWORD:-}
       CAYU_MAIL_FROM: ${CAYU_MAIL_FROM:-website@localhost}
       CAYU_MAIL_MOCK: ${CAYU_MAIL_MOCK:-false}
       # Webhooks of forms may go to this server's own network (e.g. a booking system next to CaYu) — off by default
       CAYU_WEBHOOK_ALLOW_PRIVATE: ${CAYU_WEBHOOK_ALLOW_PRIVATE:-false}
     secrets:
       - db.properties
+      - core.properties
     volumes:
       - site:/srv/site
       - media:/srv/media
@@ -126,12 +123,14 @@ networks:
   default:
     enable_ipv6: true
 
-# The database password, written by scripts/docker.sh (docker/secrets/ is not in git and only readable by its owner)
+# The secrets, written by scripts/docker.sh (docker/secrets/ is not in git and only readable by its owner)
 secrets:
   db_password:
     file: ./secrets/db_password
   db.properties:
     file: ./secrets/db.properties
+  core.properties:
+    file: ./secrets/core.properties
 
 volumes:
   db:

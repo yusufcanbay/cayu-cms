@@ -18,15 +18,17 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8480").rstrip("/
 
 
 def admin_token():
-    """Admin token for scripts: environment or docker/.env (written by scripts/docker.sh)."""
+    """Admin token for scripts: environment, or docker/secrets/core.properties (written by scripts/docker.sh; before: docker/.env)."""
     token = os.environ.get("CAYU_ADMIN_TOKEN")
-    env = os.path.join(os.path.dirname(__file__), "..", "docker", ".env")
-    if not token and os.path.exists(env):
-        for line in open(env):
+    docker = os.path.join(os.path.dirname(__file__), "..", "docker")
+    for name in (os.path.join(docker, "secrets", "core.properties"), os.path.join(docker, ".env")):
+        if token or not os.path.exists(name):
+            continue
+        for line in open(name):
             if line.startswith("CAYU_ADMIN_TOKEN="):
-                token = line.split("=", 1)[1].strip()
+                token = line.split("=", 1)[1].strip().strip("'")
     if not token:
-        raise SystemExit("no admin token: set CAYU_ADMIN_TOKEN or start with scripts/docker.sh")
+        raise SystemExit("no admin token: scripts/docker.sh admin-token on (or set CAYU_ADMIN_TOKEN)")
     return token
 
 

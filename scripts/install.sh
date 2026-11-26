@@ -206,7 +206,7 @@ if [ "$adminFrom" = "private_ranges" ] && docker info --format '{{.SecurityOptio
     say "Für die Sperre: Docker mit root betreiben (übliche Installation) und dieses Skript noch einmal starten."
 fi
 
-# 5) docker/.env with fresh secrets — only readable by its owner (the database password: scripts/docker.sh, docker/secrets/)
+# 5) docker/.env with the settings — only readable by its owner; the secrets in docker/secrets/ (the database password: scripts/docker.sh)
 umask 077
 trap 'rm -f docker/.env.new' EXIT
 {
@@ -222,15 +222,22 @@ trap 'rm -f docker/.env.new' EXIT
     envLine CAYU_ADDRESS_ORDER "$CAYU_ADDRESS_ORDER"
     envLine CAYU_HTTP_PORT "80"
     envLine CAYU_HTTPS_PORT "443"
-    envLine CAYU_SESSION_KEY "$(secret 64)"
     envLine CAYU_SMTP_HOST "$CAYU_SMTP_HOST"
     envLine CAYU_SMTP_PORT "$CAYU_SMTP_PORT"
     envLine CAYU_SMTP_USER "$CAYU_SMTP_USER"
-    envLine CAYU_SMTP_PASSWORD "$CAYU_SMTP_PASSWORD"
     envLine CAYU_MAIL_FROM "$CAYU_MAIL_FROM"
     envLine CAYU_ADMIN_FROM "$adminFrom"
 } > docker/.env.new
 mv docker/.env.new docker/.env
+# the secrets of core as a file (scripts/docker.sh reads and writes it the same way; the admin token stays off on a server)
+mkdir -p docker/secrets
+chmod 700 docker/secrets
+{
+    printf 'CAYU_SESSION_KEY=%s\n' "$(secret 64)"
+    printf 'CAYU_ADMIN_TOKEN=\n'
+    printf 'CAYU_SMTP_PASSWORD=%s\n' "$(printf '%s' "$CAYU_SMTP_PASSWORD" | sed 's/\\/\\\\/g')"
+} > docker/secrets/core.properties
+chmod 644 docker/secrets/core.properties
 
 # 6) Nightly backup at 3:30 (database + media, the newest 14 are kept) — in the crontab of this user. Before the first build: docker/.env
 # exists from here on and a second run of this script is refused, so a build that breaks off must not leave the server without backups

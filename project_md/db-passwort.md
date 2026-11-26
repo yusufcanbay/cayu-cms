@@ -1,4 +1,4 @@
-# Datenbank-Passwort (Stand 15.11.2026)
+# Datenbank-Passwort und andere Geheimnisse (Stand 26.11.2026)
 
 ## Wie es jetzt ist
 
@@ -77,3 +77,27 @@ Das Passwort nirgends hineinkopieren (Chat, Mail, Notizen). Ist es doch passiert
 - Linux (Docker in Docker, Ordner gehört root): frische Installation mit Zufallspasswort, dann `db-password`. Klappt.
 - `scripts/update-test.sh`: gutes Update, kaputtes Update mit Rückweg und Sperre grün (außer der 404 oben).
 - Unterwegs behoben: `tr < /dev/urandom | head` beendete das Skript wegen `pipefail` ohne Meldung. Jetzt `openssl rand -hex`.
+
+## Die anderen Geheimnisse von core (seit 26.11.2026)
+
+Sitzungs-Schlüssel, Admin-Token und SMTP-Passwort liegen genauso als Datei: `docker/secrets/core.properties`.
+
+```
+CAYU_SESSION_KEY=…      hält Leute angemeldet und verschlüsselt gespeicherte Passwörter (Mail, KI, TOTP)
+CAYU_ADMIN_TOKEN=…      für Skripte (Demo-Inhalte, E2E-Tests); leer = aus
+CAYU_SMTP_PASSWORD=…    das Passwort des Mail-Servers der Installation
+```
+
+- Lokal legt `scripts/docker.sh` die Datei beim ersten Start an (neuer Schlüssel, neues Token).
+  Auf einem Server schreibt sie `scripts/install.sh` (das Token bleibt aus).
+- Ältere Installationen hatten die Werte in `docker/.env`. Beim ersten Aufruf von `docker.sh` werden sie in die Datei kopiert,
+  niemand wird abgemeldet. Aus `.env` verschwinden sie erst, wenn core mit der Datei bereit ist (nach `up` oder einem
+  erfolgreichen `update`). Geht ein Update zurück, liest die alte Version sie weiter aus `.env`.
+- **Admin-Token an und aus** (nicht mehr `.env` von Hand bearbeiten):
+  ```bash
+  scripts/docker.sh admin-token on    # neues Token, wird einmal angezeigt
+  scripts/docker.sh admin-token off   # wieder aus — auf einem Server nach getaner Arbeit immer
+  ```
+- **Den Sitzungs-Schlüssel nie ändern oder verlieren:** Damit wären alle abgemeldet, und die verschlüsselt gespeicherten
+  Passwörter (Mail-Server in der Verwaltung, KI-Schlüssel, App-Codes beim Passwort-Login) nicht mehr lesbar. Bei einem Umzug auf
+  einen neuen Server `docker/secrets/` mitnehmen, sonst müssen diese neu eingegeben werden.

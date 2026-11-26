@@ -471,8 +471,9 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 ### Anmeldung (`auth`)
 
 - **Nur Passkeys** (Quarkus WebAuthn, discoverable credentials, User Verification Pflicht). WebAuthn-Benutzername =
-  Benutzer-Id (keine persönlichen Daten auf Geräten). Session-Cookie (8 h, SameSite Strict), verschlüsselt mit
-  `CAYU_SESSION_KEY`.
+  Benutzer-Id (keine persönlichen Daten auf Geräten). Session-Cookie (8 h ohne Benutzung, höchstens 12 h nach der Anmeldung,
+  SameSite Strict), verschlüsselt mit `CAYU_SESSION_KEY`. Der Name der Sitzung ist `<user-id>.<generation>.<anmeldezeit>`; „Abmelden“
+  macht die Sitzung auch auf dem Server ungültig (`SessionService`, im Speicher bis zum Ende ihrer 12 h).
 - **Registrieren nur mit Einladung**: der Registrierungs-Endpunkt der Erweiterung ist aus; `POST /api/auth/register?token=`
   prüft die Einladung (einmalig, 7 Tage, nur der SHA-256-Hash liegt in der DB) und meldet danach an.
   Einladungslink `/admin/invite#<token>` — der Token steht im Fragment, erreicht also keine Server-Logs.
@@ -483,7 +484,8 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   sofort. ADMIN: alles; EDITOR: Seiten, Medien (Einstellungen nur lesen). Immer mindestens eine Admin-Person, niemand
   entfernt sich selbst. Login-Endpunkt der Erweiterung: `/q/webauthn/login`.
 - **Admin-Token** (`CAYU_ADMIN_TOKEN`, ≥ 32 Zeichen, Vergleich in konstanter Zeit) für Skripte/E2E — wirkt als ADMIN,
-  in Produktion standardmäßig aus. Lokal erzeugt `scripts/docker.sh` Token und Session-Schlüssel in `docker/.env`.
+  in Produktion standardmäßig aus. Lokal erzeugt `scripts/docker.sh` Token und Session-Schlüssel in
+  `docker/secrets/core.properties`; an/aus mit `scripts/docker.sh admin-token on|off`.
 - Versionen und Protokoll tragen jetzt die Person ein (`CurrentUser`).
 - Es bleibt immer eine **andere Admin-Person mit Passkey** übrig (Admins mit nur offener Einladung zählen nicht).
 - **Notfallzugang** nur vom Server aus: `scripts/docker.sh recovery "Name"` startet core einmalig im Kommando-Modus
@@ -668,14 +670,18 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   Admin-API.
 - **Server-Installation**: `git clone … && scripts/install.sh` — fragt Domain, Mailserver (SMTP) und ob die
   Verwaltung aus dem Internet erreichbar sein soll, prüft Ports 80/443 und den DNS-Eintrag, erzeugt
-  den Session-Schlüssel und schreibt alles nach `docker/.env` (nur für den Besitzer lesbar, kein
-  Admin-Token). Caddy holt das Zertifikat selbst (Let's Encrypt) und verlängert es. Ohne Rückfragen: Antworten
+  den Session-Schlüssel und schreibt die Einstellungen nach `docker/.env`, die Geheimnisse (Session-Schlüssel,
+  SMTP-Passwort, kein Admin-Token) nach `docker/secrets/core.properties` (beides nur für den Besitzer lesbar). Caddy holt das Zertifikat selbst (Let's Encrypt) und verlängert es. Ohne Rückfragen: Antworten
   als Umgebungsvariablen (`CAYU_DOMAIN`, `CAYU_SMTP_*`, `CAYU_MAIL_FROM`, `CAYU_ADMIN_OUTSIDE`).
 - **DB-Passwort**: zufällig (40 Zeichen), von `scripts/docker.sh` beim ersten Start erzeugt, als Datei in `docker/secrets/`
   (Ordner nur für den Besitzer) — `db_password` für PostgreSQL (`POSTGRES_PASSWORD_FILE`), `db.properties` für core
   (`QUARKUS_CONFIG_LOCATIONS`). Nicht als Umgebungsvariable, die zeigt `docker inspect`. Ältere Installationen mit
   `CAYU_DB_PASSWORD` in `docker/.env`: beim nächsten Aufruf zieht es in die Dateien um, die Datenbank behält es.
   Wechseln: `scripts/docker.sh db-password` (erst in der Datenbank, dann in den Dateien, core neu; nicht bereit → zurück).
+- **Weitere Geheimnisse von core** (`CAYU_SESSION_KEY`, `CAYU_ADMIN_TOKEN`, `CAYU_SMTP_PASSWORD`) ebenso als Datei:
+  `docker/secrets/core.properties`, von core über `QUARKUS_CONFIG_LOCATIONS` gelesen. Ältere Installationen mit den Werten in
+  `docker/.env`: `docker.sh` kopiert sie in die Datei; aus `.env` verschwinden sie erst, wenn core damit bereit ist (nach `up`
+  oder einem erfolgreichen `update`) — ein Update, das zurückgeht, startet die alte Version, die sie noch dort liest.
 - Updates: `scripts/docker.sh update` — sicher mit Sperre, Sicherung, Gesundheitsprüfung und automatischem Rückweg
   (Ablauf in `update-strategie.md`), ausprobiert mit `scripts/update-test.sh`. Fertige Images aus einer Registry erst mit
   öffentlichem Repo.

@@ -15,7 +15,9 @@ WHAT="${3:-image}"
 COMPOSE=(docker compose -f docker/docker-compose.yml -p cayu)
 URL="${CAYU_URL:-http://localhost:8480}"
 
-TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2-)
+# the admin token scripts/docker.sh wrote (docker/secrets/core.properties; before: docker/.env)
+TOKEN=$(sed -n 's/^CAYU_ADMIN_TOKEN=//p' docker/secrets/core.properties 2>/dev/null || true)
+[ -n "$TOKEN" ] || TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2- | tr -d "'")
 AUTH="Authorization: Bearer $TOKEN"
 MEDIUM=$(curl -sf -H "$AUTH" "$URL/api/admin/media" \
     | python3 -I -c "import json, sys; print(next((m['id'] for m in json.load(sys.stdin) if m['mimeType'].startswith('image/')), ''))")

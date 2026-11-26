@@ -20,14 +20,9 @@ SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
 COMPOSE=(docker compose -f docker/docker-compose.yml)
 
-# Local secrets in docker/.env (not in git): session key and the admin token for scripts and E2E tests.
-# On a server scripts/install.sh writes it instead.
+# Local settings in docker/.env (not in git); the secrets go to docker/secrets/ (below). On a server scripts/install.sh writes both.
 if [ ! -f docker/.env ]; then
-    {
-        echo "CAYU_SESSION_KEY=$(openssl rand -base64 48 | tr -d '\n')"
-        echo "CAYU_ADMIN_TOKEN=$(openssl rand -hex 32)"
-        echo "CAYU_MAIL_MOCK=true"
-    } > docker/.env
+    echo "CAYU_MAIL_MOCK=true" > docker/.env
     chmod 600 docker/.env
 fi
 
@@ -67,6 +62,60 @@ if [ ! -f docker/secrets/db_password ]; then
     mv docker/.env.new docker/.env
     echo "Datenbank-Passwort liegt jetzt in docker/secrets/."
 fi
+
+# core's own secrets in docker/secrets/core.properties: the session key (keeps people signed in, seals the stored passwords), the admin
+# token for scripts and E2E tests (empty = off) and the password of the mail server. Not in docker/.env for the same reason as the
+# database password: variables of a container show in docker inspect.
+CORE_SECRETS=(CAYU_SESSION_KEY CAYU_ADMIN_TOKEN CAYU_SMTP_PASSWORD)
+
+# a value of docker/.env (written in single quotes by install.sh, without any inside)
+env_value() {
+    sed -n "s/^$1=//p" docker/.env | tail -1 | tr -d "'"
+}
+
+# a value of docker/secrets/core.properties
+core_secret() {
+    sed -n "s/^$1=//p" docker/secrets/core.properties 2>/dev/null | tail -1 | sed 's/\\\\/\\/g'
+}
+
+# writes core.properties anew: each secret from the variable of its name (a backslash doubled, as a properties file reads it)
+write_core_secrets() {
+    local name
+    mkdir -p docker/secrets
+    chmod 700 docker/secrets
+    for name in "${CORE_SECRETS[@]}"; do
+        printf '%s=%s\n' "$name" "$(printf '%s' "${!name:-}" | sed 's/\\/\\\\/g')"
+    done > docker/secrets/core.properties.new
+    chmod 644 docker/secrets/core.properties.new
+    mv docker/secrets/core.properties.new docker/secrets/core.properties
+}
+
+if [ ! -f docker/secrets/core.properties ]; then
+    # Installations before the file had them in docker/.env — they move over, so nobody is signed out and the sealed mail password stays
+    # readable. They stay in .env until core is ready with the file (forget_moved_secrets): an update that goes back starts the version
+    # before, which still reads them there. Without one (a new local environment): a new session key and admin token.
+    CAYU_SESSION_KEY=$(env_value CAYU_SESSION_KEY)
+    CAYU_ADMIN_TOKEN=$(env_value CAYU_ADMIN_TOKEN)
+    CAYU_SMTP_PASSWORD=$(env_value CAYU_SMTP_PASSWORD)
+    if [ -z "$CAYU_SESSION_KEY" ]; then
+        CAYU_SESSION_KEY=$(random_secret 64)
+        grep -q '^CAYU_ADMIN_TOKEN=' docker/.env || CAYU_ADMIN_TOKEN=$(random_secret 64)
+    fi
+    write_core_secrets
+    echo "Schlüssel der Sitzungen, Admin-Token und Mail-Passwort liegen jetzt in docker/secrets/core.properties."
+fi
+
+# core is ready with docker/secrets/core.properties: the copies in docker/.env go (none there: nothing changes)
+forget_moved_secrets() {
+    local pattern
+    pattern="^($(IFS='|'; echo "${CORE_SECRETS[*]}"))="
+    if grep -qE "$pattern" docker/.env; then
+        grep -vE "$pattern" docker/.env > docker/.env.new || true
+        chmod 600 docker/.env.new
+        mv docker/.env.new docker/.env
+        echo "Die Kopien der Geheimnisse in docker/.env sind entfernt."
+    fi
+}
 
 # Waits until core is ready (Docker's health check: database, folders, website built) — 0 when it is; else 1, with what the log or the
 # health check says. A container that restarts over and over looks "up" too, so only "healthy" counts.
@@ -131,10 +180,10 @@ pull_images() {
 warn_admin_token() {
     local url token
     url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
-    token=$(sed -n 's/^CAYU_ADMIN_TOKEN=//p' docker/.env | tr -d "'")
+    token=$(core_secret CAYU_ADMIN_TOKEN)
     if [[ "$url" == https://* ]] && [ -n "$token" ]; then
-        echo "Achtung: CAYU_ADMIN_TOKEN ist gesetzt — damit kommt man ohne Passkey in die Verwaltung. Wenn nicht mehr gebraucht:" >&2
-        echo "  sed -i 's/^CAYU_ADMIN_TOKEN=.*/CAYU_ADMIN_TOKEN=/' docker/.env && scripts/docker.sh up" >&2
+        echo "Achtung: Das Admin-Token ist an — damit kommt man ohne Passkey in die Verwaltung. Wenn nicht mehr gebraucht:" >&2
+        echo "  scripts/docker.sh admin-token off" >&2
     fi
 }
 
@@ -190,6 +239,10 @@ case "${1:-up}" in
         after=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         if ! { [ -n "$before" ] && [ "$before" = "$after" ] && [ "$(docker inspect -f '{{.State.Running}}' "$after" 2>/dev/null)" = true ]; }; then
             wait_core_ready || exit 1
+        fi
+        # running with the file, also when nothing changed for core (it was started with it before)
+        if [ -n "$("${COMPOSE[@]}" ps -q core 2>/dev/null)" ]; then
+            forget_moved_secrets
         fi
         url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
         echo "CaYu CMS läuft: ${url:-http://localhost:8480}"
@@ -260,6 +313,7 @@ case "${1:-up}" in
             unlock_admin
             trap - EXIT
             docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
+            forget_moved_secrets
             echo "Update fertig: $(git rev-parse --short HEAD) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
             warn_admin_token
             exit 0
@@ -301,6 +355,27 @@ case "${1:-up}" in
             echo "Verwaltung von überall erreichbar (Anmeldung nur mit Passkey)."
         else
             echo "Verwaltung nur noch aus privaten Netzen erreichbar (dieser Rechner, LAN, VPN)."
+        fi
+        ;;
+    admin-token)
+        # A token for scripts (demo content, E2E tests): whoever has it gets into the admin without a passkey — on a server only for a
+        # short task, then off again. "on" makes a new one and shows it once.
+        CAYU_SESSION_KEY=$(core_secret CAYU_SESSION_KEY)
+        CAYU_SMTP_PASSWORD=$(core_secret CAYU_SMTP_PASSWORD)
+        case "${2:-}" in
+            on)  CAYU_ADMIN_TOKEN=$(random_secret 64) ;;
+            off) CAYU_ADMIN_TOKEN="" ;;
+            *)   echo "usage: scripts/docker.sh admin-token on|off" >&2; exit 1 ;;
+        esac
+        write_core_secrets
+        # a mounted file keeps its old content in a running container: core anew
+        "${COMPOSE[@]}" up -d --no-build --force-recreate core >/dev/null
+        wait_core_ready || exit 1
+        if [ "$2" = on ]; then
+            echo "Admin-Token an: $CAYU_ADMIN_TOKEN"
+            echo "Danach wieder aus: scripts/docker.sh admin-token off"
+        else
+            echo "Admin-Token aus."
         fi
         ;;
     debug)

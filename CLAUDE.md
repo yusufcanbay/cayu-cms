@@ -44,6 +44,7 @@ scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung 
 scripts/fetch-backups.sh root@server  # auf dem eigenen Rechner: Sicherungen des Servers nach ~/CaYu-Sicherungen/ holen (nur neue)
 scripts/docker.sh db-password         # neues zufälliges Datenbank-Passwort (docker/secrets/), nicht bereit → zurück zum alten
 scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen
+scripts/docker.sh admin-token on|off  # Token für Skripte (demo, E2E) an / aus — liegt mit den anderen Geheimnissen in docker/secrets/
 scripts/docker.sh logs                # Log von core mitlesen
 scripts/docker.sh debug on|off        # mehr Details im Log (DEBUG, z. B. Grund abgelehnter Anfragen) / wieder normal
 scripts/check-aborts.sh [10 150]      # vom Browser abgebrochene Anfragen dürfen keine Fehler im Log hinterlassen (common/Uninterrupted)
