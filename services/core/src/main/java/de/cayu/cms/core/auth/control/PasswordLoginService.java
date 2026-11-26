@@ -28,6 +28,7 @@ import de.cayu.cms.core.auth.entity.PasswordLogin;
 import de.cayu.cms.core.auth.entity.RecoveryCode;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Workers;
+import de.cayu.cms.core.mail.control.SecretBox;
 
 /**
  * Signing in without a passkey: login name + password + a code from an authenticator app, or a recovery code instead of the app code. For
@@ -49,6 +50,9 @@ public class PasswordLoginService {
 
     @ConfigProperty(name = "cayu.product-name", defaultValue = "CaYu CMS")
     String productName;
+
+    @Inject
+    SecretBox secretBox;
 
     @Inject
     InviteService inviteService;
@@ -135,11 +139,11 @@ public class PasswordLoginService {
         final Uni<PasswordLogin> existing = this.loginRepository.findById(user.getId());
         return existing.flatMap(found -> {
             if (found == null) {
-                final PasswordLogin login = PasswordLogin.of(user, wanted.loginName(), wanted.passwordHash(), wanted.totpSecret());
+                final PasswordLogin login = PasswordLogin.of(user, wanted.loginName(), wanted.passwordHash(), this.secretBox.seal(wanted.totpSecret()));
                 login.setLastTotpStep(step);
                 return this.loginRepository.persist(login).replaceWithVoid();
             }
-            found.replace(wanted.loginName(), wanted.passwordHash(), wanted.totpSecret());
+            found.replace(wanted.loginName(), wanted.passwordHash(), this.secretBox.seal(wanted.totpSecret()));
             found.setLastTotpStep(step);
             // the old password or phone may be in the wrong hands
             user.endSessions();
@@ -206,13 +210,28 @@ public class PasswordLoginService {
         return login
                 .onItem().ifNull().failWith(() -> ApiErrors.badRequest(failure))
                 .flatMap(found -> {
-                    final long step = this.matchingStep(found.getTotpSecret(), code, found.getLastTotpStep());
+                    final String secret = this.totpSecretOf(found);
+                    final long step = this.matchingStep(secret, code, found.getLastTotpStep());
                     if (step >= 0) {
                         found.setLastTotpStep(step);
                         return Uni.createFrom().item(found.getUser());
                     }
                     return this.useRecoveryCode(found.getUser(), code, failure);
                 });
+    }
+
+    /**
+     * The secret of the app, opened; a plain one from before V5 is sealed now (saved with the transaction). Null when it cannot be opened (the
+     * session key changed): no app code fits then, the person needs a recovery code or a new invitation.
+     */
+    private String totpSecretOf(final PasswordLogin login) {
+        final String stored = login.getTotpSecret();
+        if (SecretBox.isSealed(stored)) {
+            return this.secretBox.open(stored);
+        }
+        login.setTotpSecret(this.secretBox.seal(stored));
+        Log.infof("user %s: app secret sealed", login.getUserId());
+        return stored;
     }
 
     private Uni<AppUser> useRecoveryCode(final AppUser user, final String code, final String failure) {
@@ -262,6 +281,10 @@ public class PasswordLoginService {
 
     /** -1 for a code that is not right or a secret that is no Base32. */
     private long matchingStep(final String secret, final String code, final long lastUsed) {
+        if (secret == null) {
+            // sealed with another key: unreadable, no code fits it
+            return -1;
+        }
         try {
             return Totp.matchingStep(secret, code.strip(), this.clock.instant(), lastUsed);
         } catch (final IllegalArgumentException notBase32) {

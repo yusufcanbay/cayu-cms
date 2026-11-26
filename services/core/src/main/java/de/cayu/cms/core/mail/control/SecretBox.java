@@ -39,6 +39,11 @@ public class SecretBox {
     @ConfigProperty(name = "quarkus.http.auth.session.encryption-key")
     Optional<String> sessionKey;
 
+    /** Whether a stored text is sealed here — else it is still plain (written before it was sealed). */
+    public static boolean isSealed(final String stored) {
+        return stored != null && stored.startsWith(PREFIX);
+    }
+
     /** Refused (mail.noKey) when there is no key to seal with (CAYU_SESSION_KEY). */
     public String seal(final String secret) {
         final SecretKeySpec key = this.key();

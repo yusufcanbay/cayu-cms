@@ -67,7 +67,9 @@ public class PasswordLogin {
     public AppUser getUser() { return this.user; }
     public String getLoginName() { return this.loginName; }
     public String getPasswordHash() { return this.passwordHash; }
+    /** Sealed (SecretBox); plain only in rows from before V5, until their next sign-in. */
     public String getTotpSecret() { return this.totpSecret; }
+    public void setTotpSecret(final String totpSecret) { this.totpSecret = totpSecret; }
     public long getLastTotpStep() { return this.lastTotpStep; }
     public void setLastTotpStep(final long lastTotpStep) { this.lastTotpStep = lastTotpStep; }
     public Instant getDateCreated() { return this.dateCreated; }

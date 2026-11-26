@@ -5,16 +5,21 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.filter.cookie.CookieFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
+
+import de.cayu.cms.core.auth.entity.PasswordLogin;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -167,6 +172,37 @@ class PasswordLoginTest {
 
         asAdmin().when().delete("/api/admin/users/" + person.get("id")).then().statusCode(204);
         asAdmin().when().delete("/api/admin/users/" + second.get("id")).then().statusCode(204);
+    }
+
+    @Test
+    void appSecretIsKeptSealedAndPlainOnesFromBeforeAreSealedAtSignIn() throws Throwable {
+        final Map<String, String> person = invite("Kenan Versiegelt");
+        final String secret = secretFor(person.get("token"));
+        given().contentType(ContentType.JSON).body(setup("versiegelt", PASSWORD, secret, this.nextCode(secret)))
+                .when().post("/api/auth/register-password?token=" + person.get("token")).then().statusCode(200);
+        final UUID id = UUID.fromString(person.get("id"));
+        assertThat(this.storedSecret(id)).startsWith("v1:").doesNotContain(secret);
+
+        // a row from before V5: the secret plain — signing in still works and seals it
+        this.storeSecret(id, secret);
+        given().contentType(ContentType.JSON).body(signIn("versiegelt", PASSWORD, this.nextCode(secret)))
+                .when().post("/api/auth/password-login").then().statusCode(204);
+        assertThat(this.storedSecret(id)).startsWith("v1:").doesNotContain(secret);
+        given().contentType(ContentType.JSON).body(signIn("versiegelt", PASSWORD, this.nextCode(secret)))
+                .when().post("/api/auth/password-login").then().statusCode(204);
+
+        asAdmin().when().delete("/api/admin/users/" + id).then().statusCode(204);
+    }
+
+    private String storedSecret(final UUID id) throws Throwable {
+        final PasswordLogin login = VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(
+                () -> Panache.getSession().flatMap(session -> session.find(PasswordLogin.class, id))));
+        return login.getTotpSecret();
+    }
+
+    private void storeSecret(final UUID id, final String secret) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(
+                () -> Panache.getSession().flatMap(session -> session.find(PasswordLogin.class, id)).invoke(login -> login.setTotpSecret(secret))));
     }
 
     @Test
