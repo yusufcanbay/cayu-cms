@@ -418,6 +418,10 @@ export default {
         consentMissingText:  'Das Formular „{{forms}}“ fragt nicht nach der Einwilligung zum Datenschutz. Ob Sie sie brauchen, entscheiden Sie selbst. Im Formular können Sie sie links als Feld hinzufügen.',
         consentPublishAnyway: 'Trotzdem veröffentlichen',
         unpublish:     'Von der Website nehmen',
+        discard:       'Änderungen verwerfen',
+        discardTitle:  'Änderungen verwerfen?',
+        discardText:   'Die Seite wird wieder so, wie sie auf der Website steht. Was Sie seit dem Veröffentlichen geändert haben, finden Sie danach noch unter „Versionen“.',
+        discarded:     'Die Änderungen sind verworfen. Die Seite ist wieder so, wie sie auf der Website steht.',
         unpublished:   '„{{title}}“ ist nicht mehr auf der Website und bleibt als Entwurf. Mit „Veröffentlichen“ kommt sie zurück.',
         // entries typed in the page, per component (cards and team stand side by side: earlier / later)
         inlineEntry: {

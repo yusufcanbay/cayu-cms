@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
 import { errorInfo } from '../../../shared/services/Action.js';
-import { loadMenu, loadPages, loadRevisions, publishPage, restoreRevision, saveMenu, savePageTemplate, unpublishPage }
+import { discardPage, loadMenu, loadPages, loadRevisions, publishPage, restoreRevision, saveMenu, savePageTemplate, unpublishPage }
     from '../../pages/control/PageControl.js';
 import { forSaving, moveBranchBefore } from '../../menu/entity/MenuModel.js';
 import { MENU } from '../../../shared/contracts.js';
@@ -21,6 +21,9 @@ export const publishDraft = request('editor/publish', (pageId) => publishPage(pa
 
 /** A page taken off the website for a while (this one, or one below its menu entry) — it stays a draft. */
 export const unpublishOne = request('editor/unpublish', (pageId) => unpublishPage(pageId));
+
+/** The changes since publishing dropped: the draft is again what the website shows. */
+export const discardChanges = request('editor/discard', (pageId) => discardPage(pageId));
 
 /** The earlier states of the page, newest first. */
 export const loadVersions = request('editor/versions', (pageId) => loadRevisions(pageId));

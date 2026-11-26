@@ -91,6 +91,14 @@ public class PageAdminResource {
         return this.pageService.publish(id).call(this.siteGenerator::generate);
     }
 
+    /** The changes since publishing dropped — the website stays as it is, so nothing is generated. */
+    @POST
+    @Path("/{id}/discard")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<PageDto> discard(@PathParam("id") final UUID id) {
+        return this.pageService.discard(id);
+    }
+
     @POST
     @Path("/{id}/unpublish")
     @Consumes(MediaType.WILDCARD)

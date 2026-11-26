@@ -1,5 +1,5 @@
 import { loadAi, loadHints } from '../control/EditorRequests.js';
-import { loadVersions, moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveAsTemplate, saveMenuItems, unpublishOne }
+import { discardChanges, loadVersions, moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveAsTemplate, saveMenuItems, unpublishOne }
     from '../control/EditorPageRequests.js';
 
 /** What publishing or taking offline changes of the draft: the texts typed meanwhile stay. */
@@ -52,6 +52,10 @@ export function editorExtraReducers(builder) {
             Object.assign(state, { page: restored, viewing: null, dirty: false, status: 'saved', error: null });
         })
         .addCase(restoreVersion.rejected, failed)
+        .addCase(discardChanges.fulfilled, (state, { payload: online }) => {
+            Object.assign(state, { page: online, viewing: null, dirty: false, status: 'saved', error: null });
+        })
+        .addCase(discardChanges.rejected, failed)
         .addCase(saveAsTemplate.rejected, failed)
         .addCase(openMenuEntry.fulfilled, (state, { payload: { menu, items } }) => menuShown(state, menu, items))
         .addCase(openMenuEntry.rejected, failed)

@@ -20,7 +20,7 @@ import { FrameEditor } from './frame/FrameEditor.js';
 import { dragOption, dropBlock, insertBlock, onAction, richTextLink } from './EditorActions.js';
 import { blockContext, notices, viewLabel } from './EditorItems.js';
 import { menuLabelTyped } from './EditorMenu.js';
-import { addView, backToCurrent, checkWithAi, closePanel, openPanel, publish, restore, showBlock, switchView, toggleVersions, unpublish }
+import { addView, backToCurrent, checkWithAi, closePanel, discard, openPanel, publish, restore, showBlock, switchView, toggleVersions, unpublish }
     from './EditorPublishing.js';
 import { registerEditor, saveAndRefresh, unregisterEditor } from './EditorHost.js';
 import './EditorPanels.js';
@@ -267,6 +267,9 @@ class EditorPage extends BaseElement {
                 ${page.status === PAGE_STATUS.PUBLISHED ? html`
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                         @click="${() => unpublish()}">${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
+                ${publishState(page) === 'changed' ? html`
+                    <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
+                        @click="${() => discard()}">${icon('x')} ${get('editor.discard')}</button>` : ''}
                 ${this._publishButton(page, viewing)}
             </header>`;
     }

@@ -49,6 +49,12 @@ public class PageTranslation {
         this.publishedDescription = this.description;
     }
 
+    /** The title and description typed since publishing are dropped: again those online. */
+    public void discard() {
+        this.title = this.publishedTitle;
+        this.description = this.publishedDescription;
+    }
+
     /** What is online, as an export says (an import): may differ from the draft. */
     public void restorePublished(final String title, final String description) {
         this.publishedTitle = title;

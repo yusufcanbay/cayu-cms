@@ -375,6 +375,31 @@ public class PageService {
         return this.findRevisionOfPage(pageId, revisionId).map(this::toRevisionDto);
     }
 
+    /**
+     * The changes since publishing are dropped: the draft is again what the website shows — its blocks, the titles and descriptions of the
+     * views online; views added since (not online yet) go too. A page not published, or without changes, stays as it is. The dropped state
+     * stays in the versions (each save writes one), so it can be brought back.
+     */
+    @WithTransaction
+    public Uni<PageDto> discard(final UUID id) {
+        return this.findPage(id)
+                .call(page -> {
+                    if (!page.hasUnpublishedChanges()) {
+                        return Uni.createFrom().voidItem();
+                    }
+                    backToPublished(page);
+                    return this.snapshot(page, RevisionReason.RESTORED, AuditAction.RESTORED)
+                            .invoke(() -> Log.infof("page %s: changes since publishing discarded", id));
+                })
+                .flatMap(this::toDto);
+    }
+
+    private static void backToPublished(final Page page) {
+        page.setContent(page.getPublishedContent().deepCopy());
+        page.getTranslations().values().removeIf(translation -> !translation.isPublished());
+        page.getTranslations().values().forEach(PageTranslation::discard);
+    }
+
     /** Puts an earlier state (texts of all language views + structure) back into the draft; publishing is a separate step. */
     @WithTransaction
     public Uni<PageDto> restore(final UUID pageId, final UUID revisionId) {

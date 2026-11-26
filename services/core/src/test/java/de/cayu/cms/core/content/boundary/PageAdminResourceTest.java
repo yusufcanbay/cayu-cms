@@ -243,6 +243,26 @@ class PageAdminResourceTest {
     }
 
     @Test
+    void discardBringsBackWhatIsOnlineAndKeepsTheDroppedStateInTheVersions() {
+        final String id = this.createdId("verwerfen", "Online");
+        this.post(id, "publish").then().statusCode(200);
+        this.update(id, Map.of("de", this.translation("verwerfen", "Getippt"), "en", this.translation("discard", "Typed")), this.version(id))
+                .then().statusCode(200).body("unpublishedChanges", is(true));
+
+        this.post(id, "discard").then().statusCode(200)
+                .body("unpublishedChanges", is(false))
+                .body("status", is("PUBLISHED"))
+                .body("translations.de.title", is("Online"))
+                // a view added since publishing is not online: it goes too
+                .body("translations.en", nullValue())
+                .body("content.blocks.size()", is(0));
+        // the dropped state is in the versions, to bring back
+        given().when().get(PAGES + "/" + id + "/revisions").then().statusCode(200).body("titles.de", hasItem("Getippt"));
+        // nothing to drop: as it is
+        this.post(id, "discard").then().statusCode(200).body("translations.de.title", is("Online"));
+    }
+
+    @Test
     void unpublishKeepsDraft() {
         final String id = this.createdId("zurueckziehen", "Bleibt als Entwurf");
         this.post(id, "publish").then().statusCode(200);

@@ -43,6 +43,28 @@ test('aClickIntoTextInsideALinkPutsTheCursorThere', async ({ page: browserPage }
     expect(offset).toBeGreaterThan(0);
 });
 
+test('changesSincePublishingAreDiscardedAfterAsking', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Verwerfen' } }, [HERO]);
+    await publishPage(page.id);
+    await browserPage.reload();
+    const heading = frame.getByRole('textbox', { name: 'Überschrift' });
+    const discard = browserPage.getByRole('button', { name: 'Änderungen verwerfen' });
+    // nothing changed since publishing: nothing to discard
+    await expect(heading).toHaveText('Hallo Welt');
+    await expect(discard).toHaveCount(0);
+
+    await heading.click();
+    await heading.press('End');
+    await heading.pressSequentially(' und mehr');
+    await saved(browserPage);
+    await discard.click();
+    const dialog = browserPage.getByRole('alertdialog', { name: 'Änderungen verwerfen?' });
+    await dialog.getByRole('button', { name: 'Änderungen verwerfen' }).click();
+    await expect(heading).toHaveText('Hallo Welt');
+    await expect(discard).toHaveCount(0);
+    await expect.poll(async () => (await loadPage(page.id)).content.blocks[0].data.heading.de).toBe('Hallo Welt');
+});
+
 test('textTypedInThePageIsSavedAutomatically', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO]);
 

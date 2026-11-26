@@ -24,6 +24,7 @@ const changed = (result) => {
 export const createPage    = (page)     => post('/api/admin/pages', page).then(response => changed(response.data));
 export const publishPage   = (id)       => post(`/api/admin/pages/${id}/publish`).then(response => changed(response.data));
 export const unpublishPage = (id)       => post(`/api/admin/pages/${id}/unpublish`).then(response => changed(response.data));
+export const discardPage   = (id)       => post(`/api/admin/pages/${id}/discard`).then(response => changed(response.data));
 export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`).then(changed);
 
 export const loadLinkedFrom = (id)      => get(`/api/admin/pages/${id}/linked-from`).then(response => response.data);

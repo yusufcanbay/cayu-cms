@@ -418,6 +418,10 @@ export default {
         consentMissingText:  'The form “{{forms}}” does not ask for the consent to data protection. Whether you need it is up to you. In the form you can add it as a field on the left.',
         consentPublishAnyway: 'Publish anyway',
         unpublish:     'Take off the website',
+        discard:       'Discard changes',
+        discardTitle:  'Discard changes?',
+        discardText:   'The page goes back to what the website shows. What you changed since publishing stays in “Versions”.',
+        discarded:     'The changes are discarded. The page is again what the website shows.',
         unpublished:   '“{{title}}” is no longer on the website and stays as a draft. “Publish” brings it back.',
         // entries typed in the page, per component (cards and team stand side by side: earlier / later)
         inlineEntry: {

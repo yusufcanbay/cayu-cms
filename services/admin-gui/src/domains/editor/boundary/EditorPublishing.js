@@ -7,7 +7,7 @@ import { formatDateTime } from '../../../shared/utils/dates.js';
 import { loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
 import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDialog.js';
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
-import { loadVersions, publishDraft, restoreVersion, saveAsTemplate, unpublishOne } from '../control/EditorPageRequests.js';
+import { discardChanges, loadVersions, publishDraft, restoreVersion, saveAsTemplate, unpublishOne } from '../control/EditorPageRequests.js';
 import { saveNow } from '../control/EditorSaving.js';
 import { formsWithoutConsent, revisionView } from '../entity/EditorDraft.js';
 import { editorSaid, panelClosed, panelOpened, revisionShown, viewAdded, viewChosen, viewRemoved } from '../entity/EditorSlice.js';
@@ -135,6 +135,26 @@ export async function publish() {
     } else {
         store.dispatch(editorSaid({ key: 'editor.published', values: { online } }));
     }
+}
+
+/** Drops the changes since publishing (asked first): the draft is again what the website shows; the versions keep what was dropped. */
+export async function discard() {
+    if (!await confirmDialog({ title: get('editor.discardTitle'), text: get('editor.discardText'), confirmLabel: get('editor.discard'),
+        danger: true })) {
+        return;
+    }
+    await saveNow();
+    const { page, view } = editor();
+    const discarded = await store.dispatch(discardChanges(page.id));
+    if (discarded.error) {
+        return;
+    }
+    // a view added since publishing is gone with the changes
+    if (!discarded.payload.translations[view]) {
+        store.dispatch(viewChosen(site().defaultLanguage));
+    }
+    store.dispatch(editorSaid({ key: 'editor.discarded' }));
+    await refreshPreview();
 }
 
 /** Takes the page off the website for a while — it stays as a draft, publishing brings it back. */

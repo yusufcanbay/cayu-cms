@@ -11,7 +11,7 @@ import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionD
     editorRefused, entryAdded, entryRestored, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
     viewAdded, viewRemoved, menuEntryChanged } from '../../../src/domains/editor/entity/EditorSlice.js';
 import { openEditor, saveDraft } from '../../../src/domains/editor/control/EditorRequests.js';
-import { moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveMenuItems, unpublishOne } from '../../../src/domains/editor/control/EditorPageRequests.js';
+import { discardChanges, moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveMenuItems, unpublishOne } from '../../../src/domains/editor/control/EditorPageRequests.js';
 
 /** A card component: a heading, cards with a picture (its section too) and a link, and a design option. */
 const CARDS = {
@@ -247,6 +247,13 @@ describe('EditorRequests', () => {
         await store.dispatch(restoreVersion({ pageId: 'p1', revisionId: 'r1' }));
         expect(editor()).toMatchObject({ viewing: null, dirty: false });
         expect(draft().version).toBe(7);
+        // changes discarded: the page as online, nothing left to save
+        store.dispatch(blockValueChanged({ blockId: 'b1', path: 'heading', value: 'Getippt' }));
+        post.mockReturnValueOnce(answer({ ...page(), version: 8 }));
+        await store.dispatch(discardChanges('p1'));
+        expect(post).toHaveBeenLastCalledWith('/api/admin/pages/p1/discard');
+        expect(editor()).toMatchObject({ dirty: false, status: 'saved' });
+        expect(blockOf(draft(), 'b1').data.heading).toEqual({ de: 'Hallo' });
     });
 
     it('editsTheEntryOfThisPageInAMenu', async () => {
