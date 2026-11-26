@@ -345,12 +345,17 @@ Eine ganze Website zum Anfangen — nur auf einer leeren Website (keine Seite) �
 anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch über der leeren Seitenliste.
 
 - **Mitgeliefert**: `site-templates/index.json` + `<key>/site.json` (Seiten, Menüs, Formulare, Design, Fotos daneben,
-  Quellen in `LIZENZEN.md`), erzeugt mit `scripts/site-templates.py`. Namen/Beschreibungen in den Sprachdateien des
+  Quellen in `LIZENZEN.md`), von Hand gepflegt (die JSON ist die Quelle). Namen/Beschreibungen in den Sprachdateien des
   Admins (`siteTemplates.items.<key>`).
 - **Format-Version**: jede Vorlage trägt `"format": "cayu-site-template", "version": n` (`TemplateFormat`), eigene
   zusätzlich `cayuVersion` (die Version aus Gradle, nur zur Info). Beim Lesen werden ältere Vorlagen Schritt für
   Schritt auf den Stand von jetzt migriert, ohne Angabe = Version 1; eine Vorlage einer neueren CaYu-Version wird
-  abgelehnt. Format geändert → `VERSION` erhöhen, Migrationsschritt in `STEPS` dazu, `scripts/site-templates.py` mit.
+  abgelehnt. Format geändert → `VERSION` erhöhen, Migrationsschritt in `STEPS` dazu.
+- **Seit Version 8**: weitere Sprachen (`"languages": ["en"]`, Texte `{"de": …, "en": …}`, Seiten mit `"views"`, Menü-
+  Beschriftung und Alt-Text als Text oder je Sprache) — angewendet, wenn die Website dieselbe Hauptsprache hat, sonst nur
+  die Haupttexte; Videos und Untertitel (`.webm`, `.mp4`, `.vtt`, nur eingebaute Vorlagen), Beiträge mit
+  `"postDate": "$date:-12"`, Links auf Seiten der Vorlage `"$page:kontakt"` (nur auf Seiten davor in `pages`),
+  `"hidden": true` (nicht in der Sammlung). Die versteckte Vorlage **demo** ist die Demo von `scripts/docker.sh demo`.
 - **Format**: Texte in `language` (Standard `de`) als `{"de": …}`; die sechs Grunddaten als `[[Name]]`,
   `[[Straße und Hausnummer]]`, `[[PLZ]]`, `[[Ort]]`, `[[Telefon]]`, `[[E-Mail]]` — beim Übernehmen abgefragt und
   eingesetzt; `example` = Beispielwerte für die Vorschau. Fotos/Formulare als `$media:<key>`/`$form:<key>`, Links auf
@@ -666,8 +671,8 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   nur), `media`, Caddy-Daten. DB und core sind nicht veröffentlicht, alles läuft über Caddy.
 - **Bauen nur mit Docker**: `docker/Dockerfile` baut admin-gui (Node) und core (Gradle/JDK) in eigenen Stufen,
   das Laufzeit-Image enthält nur JRE + Quarkus-App. Auf dem Server reichen Docker und git.
-- Lokal: `scripts/docker.sh up` → http://localhost:8480, `scripts/docker.sh demo` füllt Demo-Inhalte über die
-  Admin-API.
+- Lokal: `scripts/docker.sh up` → http://localhost:8480, `scripts/docker.sh demo` wendet die versteckte Vorlage „demo“ über die
+  Admin-API an (nur auf einer leeren Website) und stellt sie online.
 - **Server-Installation**: `git clone … && scripts/install.sh` — fragt Domain, Mailserver (SMTP) und ob die
   Verwaltung aus dem Internet erreichbar sein soll, prüft Ports 80/443 und den DNS-Eintrag, erzeugt
   den Session-Schlüssel und schreibt die Einstellungen nach `docker/.env`, die Geheimnisse (Session-Schlüssel,

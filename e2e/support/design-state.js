@@ -22,7 +22,7 @@ export const START_DESIGN = { color: 'blue', scheme: 'calm', accentColor: null, 
     font: 'roboto', corners: 'rounded', nav: 'top', logoId: null, showName: true, portraits: 'theme', stickyHeader: false,
     footer: 'simple', width: 'normal' };
 
-/** The languages of the demo (scripts/demo.py): German with easy language, and English. */
+/** The languages of the demo (site template "demo"): German with easy language, and English. */
 export const START_SITE = { name: 'Hausarztpraxis Dr. Muster', defaultLanguage: 'de', languages: ['de', 'en'],
     easyLanguages: ['de'], searchEngines: true };
 

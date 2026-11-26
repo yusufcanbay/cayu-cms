@@ -1,5 +1,5 @@
 /*
- * The website the tests look at — like the demo (scripts/demo.py): a start page in German, English and easy language,
+ * The website the tests look at — like the demo (site template "demo"): a start page in German, English and easy language,
  * "Leistungen" with two sub pages, team, about us, contact, legal pages and a post, a main menu, a footer and a main address
  * (the one every contact box shows that names none). Made at the
  * start of a run and removed at its end, so no test depends on the pages the website happens to have. The pages have

@@ -27,8 +27,14 @@ class TemplateDatesTest {
     }
 
     @Test
+    void daysBeforeTodayForThePostsOfATemplate() {
+        // a post of the template is always 12 days old, whenever it is applied
+        assertThat(TemplateContent.dayFrom("$date:-12", TODAY)).isEqualTo("2026-10-21");
+    }
+
+    @Test
     void anythingElseStaysAsItIs() {
-        assertThat(TemplateContent.dayFrom("$date:-3", TODAY)).isEqualTo("$date:-3");
+        assertThat(TemplateContent.dayFrom("$date:3", TODAY)).isEqualTo("$date:3");
         assertThat(TemplateContent.dayFrom("$date:+5:friday", TODAY)).isEqualTo("$date:+5:friday");
     }
 }

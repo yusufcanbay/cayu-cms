@@ -31,8 +31,9 @@ check() {
 # how many pages and media there are — the same before and after, else content got lost
 content() {
     local pages media
-    pages=$(curl -sf -H "$AUTH" "$URL/api/admin/pages" | python3 -I -c "import json, sys; print(len(json.load(sys.stdin)))")
-    media=$(curl -sf -H "$AUTH" "$URL/api/admin/media" | python3 -I -c "import json, sys; print(len(json.load(sys.stdin)))")
+    # JSON read with node (installed for the admin and the E2E tests anyway)
+    pages=$(curl -sf -H "$AUTH" "$URL/api/admin/pages" | node -e "console.log(JSON.parse(require('fs').readFileSync(0, 'utf8')).length)")
+    media=$(curl -sf -H "$AUTH" "$URL/api/admin/media" | node -e "console.log(JSON.parse(require('fs').readFileSync(0, 'utf8')).length)")
     echo "$pages pages, $media media"
 }
 

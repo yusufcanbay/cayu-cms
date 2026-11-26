@@ -19,6 +19,12 @@ public final class TemplateJson {
     public static final String DESCRIPTION = "description";
     /** The language of its texts. */
     public static final String LANGUAGE = "language";
+    /** Further languages its texts come in ({@code ["en"]}) — texts {@code {"de": …, "en": …}}, a page's {@link #VIEWS}. */
+    public static final String LANGUAGES = "languages";
+    /** A page in a further language: {@code {"en": {"slug": …, "title": …, "description": …}}}. */
+    public static final String VIEWS = "views";
+    /** The day of a post, counted from the day the template is applied ({@code "$date:-12"}). */
+    public static final String POST_DATE = "postDate";
     public static final String CREATED = "created";
     public static final String UPDATED = "updated";
     /** The design settings of the website (setting "design"). */
@@ -41,6 +47,8 @@ public final class TemplateJson {
     public static final String EXAMPLE = "example";
     /** Whether the template brings texts in easy language ({@code "de-x-easy"}) — then they are applied where the website has it. */
     public static final String EASY_LANGUAGE = "easyLanguage";
+    /** Not in the collection — a built-in template for scripts only (the demo: {@code scripts/docker.sh demo}); applied by its key. */
+    public static final String HIDDEN = "hidden";
     /** When a template was uploaded as a ZIP (an own template). */
     public static final String IMPORTED = "imported";
     /** A built-in page template the page is made from (instead of its own blocks). */
@@ -82,6 +90,11 @@ public final class TemplateJson {
     public static final String MEDIA_REF = "$media:";
     /** {@code $form:f1} — the form with key f1. */
     public static final String FORM_REF = "$form:";
+    /**
+     * {@code $page:kontakt} — a link to the page with key kontakt ({@code page:<id>}: in every language to that page in it); only to a page
+     * before the one that links it in {@link #PAGES}, which is made first.
+     */
+    public static final String PAGE_REF = "$page:";
     /** {@code $address:a1} — the address with key a1. */
     public static final String ADDRESS_REF = "$address:";
 

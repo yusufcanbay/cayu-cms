@@ -399,7 +399,27 @@ case "${1:-up}" in
         "$SELF" demo
         ;;
     demo)
-        python3 scripts/demo.py "http://localhost:${CAYU_HTTP_PORT:-8480}"
+        # The hidden template "demo" (services/core/src/main/resources/site-templates/demo): a family practice in German, English and easy
+        # language, every component once — applied on an empty website, then put online. Through the admin API, with the admin token.
+        token=$(core_secret CAYU_ADMIN_TOKEN)
+        if [ -z "$token" ]; then
+            echo "Das Admin-Token ist aus — erst: scripts/docker.sh admin-token on" >&2
+            exit 1
+        fi
+        url="http://localhost:${CAYU_HTTP_PORT:-8480}"
+        wait_core_ready || exit 1
+        basics='{"name": "Hausarztpraxis Dr. Muster", "street": "Lindenstraße 12", "postalCode": "12345", "city": "Musterstadt",
+                 "phone": "+49 1234 56789", "email": "praxis@example.org"}'
+        answer=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+            -d "$basics" "$url/api/admin/site-templates/demo/apply")
+        status=${answer##*$'\n'}
+        case "$status" in
+            200) ;;
+            409) echo "Die Website hat schon Seiten — die Demo braucht eine leere: scripts/docker.sh fresh (löscht alles)" >&2; exit 1 ;;
+            *)   echo "Demo nicht angelegt (HTTP $status): ${answer%$'\n'*}" >&2; exit 1 ;;
+        esac
+        curl -sf -o /dev/null -X POST -H "Authorization: Bearer $token" "$url/api/admin/site-templates/launch"
+        echo "Demo fertig: $url/  ·  $url/en/  ·  $url/leichte-sprache/"
         ;;
     logs)
         "${COMPOSE[@]}" logs -f core

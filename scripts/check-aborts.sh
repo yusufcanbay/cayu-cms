@@ -20,7 +20,7 @@ TOKEN=$(sed -n 's/^CAYU_ADMIN_TOKEN=//p' docker/secrets/core.properties 2>/dev/n
 [ -n "$TOKEN" ] || TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2- | tr -d "'")
 AUTH="Authorization: Bearer $TOKEN"
 MEDIUM=$(curl -sf -H "$AUTH" "$URL/api/admin/media" \
-    | python3 -I -c "import json, sys; print(next((m['id'] for m in json.load(sys.stdin) if m['mimeType'].startswith('image/')), ''))")
+    | node -e "const m = JSON.parse(require('fs').readFileSync(0, 'utf8')).find(m => m.mimeType.startsWith('image/')); console.log(m ? m.id : '')")
 if [ -z "$MEDIUM" ]; then
     echo "Kein Bild in der Mediathek — erst scripts/docker.sh demo" >&2
     exit 1
@@ -28,7 +28,7 @@ fi
 case "$WHAT" in
     image) TARGET="$URL/api/admin/preview/media/$MEDIUM/x.jpg" ;;
     page)
-        PAGE=$(curl -sf -H "$AUTH" "$URL/api/admin/pages" | python3 -I -c "import json, sys; d = json.load(sys.stdin); print((d if isinstance(d, list) else d.get('items', []))[0]['id'])")
+        PAGE=$(curl -sf -H "$AUTH" "$URL/api/admin/pages" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log((Array.isArray(d) ? d : d.items ?? [])[0].id)")
         TARGET="$URL/api/admin/pages/$PAGE/preview?view=de" ;;
     css) TARGET="$URL/api/admin/preview/assets/design.css" ;;
     *) echo "usage: scripts/check-aborts.sh [rounds] [at once] [image|page|css]" >&2; exit 1 ;;

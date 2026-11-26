@@ -109,7 +109,7 @@ public class SiteTemplatePreview {
             for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
                 if (photo.path(TemplateJson.KEY).asText().equals(mediaKey)) {
                     final String file = photo.path(TemplateJson.FILE).asText();
-                    return Optional.of(new Photo(this.siteTemplates.bytes(key, file), TemplatePhotos.mimeType(file)));
+                    return Optional.of(new Photo(this.siteTemplates.bytes(key, file), TemplatePhotos.typeOf(file)));
                 }
             }
             return Optional.empty();
@@ -153,8 +153,8 @@ public class SiteTemplatePreview {
         final String templateName = template.path(TemplateJson.NAME).asText(key);
         final String name = example.getOrDefault(ContactField.NAME.placeholder(), templateName);
         final Map<String, String> home = Map.of(language, paths.home(language));
-        final List<MenuLink> mainMenu = this.menu(template, Menu.MAIN, pagePaths);
-        final List<MenuLink> footerMenu = this.menu(template, Menu.FOOTER, pagePaths);
+        final List<MenuLink> mainMenu = this.menu(template, Menu.MAIN, pagePaths, language);
+        final List<MenuLink> footerMenu = this.menu(template, Menu.FOOTER, pagePaths, language);
         final Map<String, MediaFile> media = this.media(key, template, language);
         final Map<String, SiteModel.FormData> forms = this.forms(template, language);
         final Map<String, List<PostLink>> posts = this.posts(pages, language);
@@ -196,7 +196,7 @@ public class SiteTemplatePreview {
     }
 
     /** Entries of a menu; an entry of level n goes under the entry of level n − 1 before it, as on the website. */
-    private List<MenuLink> menu(final JsonNode template, final Menu menu, final Map<String, String> pagePaths) {
+    private List<MenuLink> menu(final JsonNode template, final Menu menu, final Map<String, String> pagePaths, final String language) {
         final List<MenuLink> links = new ArrayList<>();
         final MenuLevels<MenuLink> levels = new MenuLevels<>();
         // place in the template's menu (the preview is not edited — kept like on the website)
@@ -210,7 +210,7 @@ public class SiteTemplatePreview {
                 continue;
             }
             final String svg = SiteIcons.svg(entry.path(TemplateJson.ICON).asText(null));
-            final MenuLink link = new MenuLink(entry.path(TemplateJson.LABEL).asText(), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>(),
+            final MenuLink link = new MenuLink(TemplateContent.text(entry.path(TemplateJson.LABEL), language), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>(),
                     entry.path(TemplateJson.BUTTON).asBoolean(false), position);
             final int level = Math.clamp(entry.path(TemplateJson.LEVEL).asInt(0), 0, MenuItemDto.DEEPEST);
             final MenuLink parent = levels.add(link, level);
@@ -228,9 +228,10 @@ public class SiteTemplatePreview {
         for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
             final String mediaKey = photo.path(TemplateJson.KEY).asText();
             final String file = photo.path(TemplateJson.FILE).asText();
-            final int[] size = this.sizes.computeIfAbsent(key + "/" + file, ignored -> this.size(key, file));
-            final ObjectNode alt = JsonNodeFactory.instance.objectNode().put(language, photo.path(TemplateJson.ALT).asText(""));
-            media.put(mediaKey, new MediaFile(mediaKey, file, TemplatePhotos.mimeType(file), size[0] > 0 ? size[0] : null,
+            // a video or subtitles has no picture size
+            final int[] size = TemplatePhotos.isVideoOrCaptions(file) ? new int[2] : this.sizes.computeIfAbsent(key + "/" + file, ignored -> this.size(key, file));
+            final ObjectNode alt = JsonNodeFactory.instance.objectNode().put(language, TemplateContent.text(photo.path(TemplateJson.ALT), language));
+            media.put(mediaKey, new MediaFile(mediaKey, file, TemplatePhotos.typeOf(file), size[0] > 0 ? size[0] : null,
                     size[1] > 0 ? size[1] : null, List.of(), false, alt));
         }
         return media;

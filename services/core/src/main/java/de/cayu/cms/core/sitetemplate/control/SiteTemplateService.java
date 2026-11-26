@@ -4,11 +4,19 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -25,6 +33,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
@@ -121,8 +130,11 @@ public class SiteTemplateService {
     private Uni<Applied> build(final String key, final JsonNode template, final SiteBasicsDto basics, final SiteSettingsDto site) {
         final String language = site.defaultLanguage();
         final String from = this.templateContent.language(template);
+        // the further languages of the template, where the website has its main language; else only that one, as before
+        final Set<String> others = language.equals(from) ? this.templateContent.otherLanguages(template) : Set.of();
+        final Texts texts = new Texts(from, language, others);
         final Map<String, String> ids = new HashMap<>();
-        final Uni<Void> media = this.inOrder(template.path(TemplateJson.MEDIA), photo -> this.createdPhoto(key, photo, language, ids));
+        final Uni<Void> media = this.inOrder(template.path(TemplateJson.MEDIA), photo -> this.createdMedium(key, photo, texts, ids));
         final Uni<Void> forms = this.inOrder(template.path(TemplateJson.FORMS), form -> this.createdForm(form, basics, from, language, ids));
         final Map<String, String> typed = this.basics(basics);
         // the main address from the basics, then the template's own — before the pages, which name them
@@ -132,10 +144,12 @@ public class SiteTemplateService {
         // nothing goes online yet; until it is, the pages list reminds of the legal notice and the privacy policy (SiteLaunch)
         final List<UUID> legal = new ArrayList<>();
         final Created made = new Created(pages, legal, toFillIn);
-        final Uni<Void> created = this.inOrder(template.path(TemplateJson.PAGES), page -> this.page(page, ids, from, language, typed)
-                .invoke(saved -> made.add(page, saved, language)));
-        // the name, and the easy language switched on before the forms and pages that are written in it
-        final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, site.languages(),
+        final Uni<Void> created = this.inOrder(template.path(TemplateJson.PAGES), page -> this.page(page, ids, texts, typed)
+                .invoke(saved -> made.add(page, saved, language))
+                // the pages after it may link it
+                .invoke(saved -> ids.put(TemplateJson.PAGE_REF + page.path(TemplateJson.KEY).asText(), Urls.PAGE_PREFIX + saved.id())));
+        // the name, the further languages and the easy language switched on before the forms and pages that are written in them
+        final SiteSettingsDto settings = new SiteSettingsDto(basics.name().strip(), language, this.languages(site, language, others),
                 this.easyLanguages(template, site, language), null, null);
         return this.siteSettingsService.saveSite(settings)
                 .chain(() -> this.addressService.replaceAll(addresses))
@@ -143,8 +157,8 @@ public class SiteTemplateService {
                 .chain(() -> forms)
                 .chain(() -> created)
                 .chain(() -> this.formPageLinks(template, ids, pages, language))
-                .chain(() -> this.menu(Menu.MAIN, template, pages, language))
-                .chain(() -> this.menu(Menu.FOOTER, template, pages, language))
+                .chain(() -> this.menu(Menu.MAIN, template, pages, texts))
+                .chain(() -> this.menu(Menu.FOOTER, template, pages, texts))
                 .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path(TemplateJson.HOME).asText()))))
                 .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path(TemplateJson.DESIGN))))
                 .chain(() -> this.siteLaunch.waitFor(legal))
@@ -157,20 +171,42 @@ public class SiteTemplateService {
      * A page of the template — its own blocks, or one of the page templates (legal notice, privacy …), both with the
      * typed basics in their {@code [[…]]}.
      */
-    private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final String from, final String language,
-                              final Map<String, String> typed) {
-        final Map<String, TranslationDto> translations = this.translations(page, language);
+    private Uni<PageDto> page(final JsonNode page, final Map<String, String> ids, final Texts texts, final Map<String, String> typed) {
+        final String language = texts.language();
+        final Map<String, TranslationDto> translations = this.translations(page, texts);
         final PageType kind = TemplateContent.pageType(page);
         if (page.hasNonNull(TemplateJson.TEMPLATE)) {
             final Uni<JsonNode> content = this.pageTemplateService.contentFor(page.path(TemplateJson.TEMPLATE).asText(), translations.keySet());
             return content.flatMap(found -> this.fromPageTemplate(kind, translations, found, typed));
         }
         final JsonNode resolved = this.templateContent.resolved(page.path(BlockJson.BLOCKS).deepCopy(), ids);
-        final ArrayNode blocks = (ArrayNode) this.templateContent.inLanguage(resolved, from, language);
+        final ArrayNode blocks = (ArrayNode) this.templateContent.inLanguage(resolved, texts.from(), language, texts.others());
         blocks.forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
         final ObjectNode content = JsonNodeFactory.instance.objectNode();
         content.set(BlockJson.BLOCKS, blocks);
-        return this.pageService.create(new PageCreateDto(kind, translations, content, null));
+        return this.pageService.create(new PageCreateDto(kind, translations, content, null), this.postDate(page));
+    }
+
+    /** The day of a post ({@code "$date:-12"}: counted from today, so the posts of a template are always new); none: set on publishing. */
+    private LocalDate postDate(final JsonNode page) {
+        if (!page.hasNonNull(TemplateJson.POST_DATE)) {
+            return null;
+        }
+        final JsonNode day = this.templateContent.resolved(page.get(TemplateJson.POST_DATE).deepCopy(), Map.of());
+        try {
+            return LocalDate.parse(day.asText());
+        } catch (final DateTimeParseException _) {
+            // no day: the post gets the day it goes online, like one written by hand
+            return null;
+        }
+    }
+
+    /** The languages of the website — with the further ones of the template. */
+    private List<String> languages(final SiteSettingsDto site, final String language, final Set<String> others) {
+        final Set<String> all = new LinkedHashSet<>(site.languages() == null ? List.of(language) : site.languages());
+        all.add(language);
+        all.addAll(others);
+        return new ArrayList<>(all);
     }
 
     private Uni<PageDto> fromPageTemplate(final PageType kind, final Map<String, TranslationDto> translations,
@@ -180,13 +216,24 @@ public class SiteTemplateService {
         return this.pageService.create(new PageCreateDto(kind, translations, content, null));
     }
 
-    /** The page in the main language — and in its easy language, if the template has the page there ({@code "easyTitle"}). */
-    private Map<String, TranslationDto> translations(final JsonNode page, final String language) {
+    /**
+     * The page in the main language — in its easy language, if the template has the page there ({@code "easyTitle"}), and in the further
+     * languages of the template it has ({@code "views"}).
+     */
+    private Map<String, TranslationDto> translations(final JsonNode page, final Texts texts) {
+        final String language = texts.language();
         final Map<String, TranslationDto> translations = new LinkedHashMap<>();
         translations.put(language, new TranslationDto(page.path(TemplateJson.SLUG).asText(), page.path(TemplateJson.TITLE).asText(),
                 page.path(TemplateJson.DESCRIPTION).asText(null)));
         if (page.hasNonNull(TemplateJson.EASY_TITLE) && Languages.EASY_SUPPORTED.contains(language)) {
             translations.put(Languages.easy(language), new TranslationDto(null, page.path(TemplateJson.EASY_TITLE).asText(), null));
+        }
+        for (final String other : texts.others()) {
+            final JsonNode view = page.path(TemplateJson.VIEWS).path(other);
+            if (view.hasNonNull(TemplateJson.TITLE)) {
+                translations.put(other, new TranslationDto(view.path(TemplateJson.SLUG).asText(null), view.path(TemplateJson.TITLE).asText(),
+                        view.path(TemplateJson.DESCRIPTION).asText(null)));
+            }
         }
         return translations;
     }
@@ -248,14 +295,14 @@ public class SiteTemplateService {
         return definition;
     }
 
-    private Uni<Void> menu(final Menu menu, final JsonNode template, final Map<String, UUID> pages, final String language) {
+    private Uni<Void> menu(final Menu menu, final JsonNode template, final Map<String, UUID> pages, final Texts texts) {
         final List<MenuItemDto> items = new ArrayList<>();
         for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
             final UUID pageId = pages.get(entry.path(TemplateJson.PAGE).asText());
             final String url = entry.path(TemplateJson.URL).asText(null);
             // a page of the template, or an address (the link of an own template to somewhere else)
             if (pageId != null || url != null) {
-                items.add(new MenuItemDto(Map.of(language, entry.path(TemplateJson.LABEL).asText()), pageId, pageId != null ? null : url,
+                items.add(new MenuItemDto(texts.of(entry.path(TemplateJson.LABEL)), pageId, pageId != null ? null : url,
                         entry.path(TemplateJson.LEVEL).asInt(0), entry.path(TemplateJson.ICON).asText(null), entry.path(TemplateJson.BUTTON).asBoolean(false)));
             }
         }
@@ -272,13 +319,61 @@ public class SiteTemplateService {
     }
 
     /** One after another (the order of pages and menu entries matters, and they share the transaction). */
-    /** A photo of the template in the media library; its key in the template now stands for its id. */
-    private Uni<MediaDto> createdPhoto(final String key, final JsonNode photo, final String language, final Map<String, String> ids) {
-        final String file = photo.path(TemplateJson.FILE).asText();
+    /**
+     * A photo, video or subtitles of the template in the media library; its key in the template now stands for its id. A video goes in as a
+     * file, like an upload — it is not read into a picture.
+     */
+    private Uni<MediaDto> createdMedium(final String key, final JsonNode medium, final Texts texts, final Map<String, String> ids) {
+        final String file = medium.path(TemplateJson.FILE).asText();
         final byte[] bytes = this.siteTemplates.bytes(key, file);
-        final Map<String, String> alt = Map.of(language, photo.path(TemplateJson.ALT).asText());
-        return this.mediaService.create(bytes, file, alt)
-                .invoke(created -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), created.id().toString()));
+        final Map<String, String> alt = texts.of(medium.path(TemplateJson.ALT));
+        final Uni<MediaDto> created;
+        if (TemplatePhotos.isVideoOrCaptions(file)) {
+            created = this.mediaFromFile(bytes, file, alt);
+        } else {
+            created = this.mediaService.create(bytes, file, alt);
+        }
+        return created.invoke(made -> ids.put(TemplateJson.MEDIA_REF + medium.path(TemplateJson.KEY).asText(), made.id().toString()));
+    }
+
+    /** A video or subtitles stored from a file of its own (removed afterwards), as an upload is. */
+    private Uni<MediaDto> mediaFromFile(final byte[] bytes, final String file, final Map<String, String> alt) {
+        final Path written;
+        try {
+            written = Files.createTempFile("cayu-template-", "-" + file);
+            Files.write(written, bytes);
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        return this.mediaService.imported(UUID.randomUUID(), written, file, alt)
+                .eventually(() -> deleteQuietly(written));
+    }
+
+    private static void deleteQuietly(final Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (final IOException exception) {
+            Log.warnf("temporary file %s of a template not removed: %s", file.getFileName(), exception.getMessage());
+        }
+    }
+
+    /**
+     * The languages a template is applied in: written in {@code from}, applied in {@code language}, with the further languages {@code others}
+     * (only where the website's main language is the template's).
+     */
+    private record Texts(String from, String language, Set<String> others) {
+
+        /** A text of the template (one, or one per language) in the languages of the website it has. */
+        Map<String, String> of(final JsonNode value) {
+            if (!this.language.equals(this.from)) {
+                final String text = TemplateContent.text(value, this.from);
+                return text.isEmpty() ? Map.of() : Map.of(this.language, text);
+            }
+            final List<String> languages = new ArrayList<>();
+            languages.add(this.language);
+            languages.addAll(this.others);
+            return TemplateContent.texts(value, languages);
+        }
     }
 
     /** A form of the template, sent to the mail address typed in, in the language of the website. */

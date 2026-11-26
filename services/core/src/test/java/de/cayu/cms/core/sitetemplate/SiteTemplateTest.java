@@ -58,6 +58,9 @@ class SiteTemplateTest {
         }
     }
 
+    /** The posts of the demo template. */
+    private static final int DEMO_POSTS = 3;
+
     @Inject
     SiteConfig siteConfig;
 
@@ -176,6 +179,47 @@ class SiteTemplateTest {
     }
 
     /** Legal notice and privacy policy filled in (every [[…]] replaced), then the website put online. */
+    @Test
+    void theDemoIsHiddenAndBringsEveryLanguageVideoMapPostsAndPageLinks() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Hausarztpraxis Dr. Muster", "street", "Lindenstraße 12", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "+49 1234 56789", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/demo/apply").then().statusCode(200);
+        this.launched();
+
+        // English switched on with the template, easy language too
+        given().when().get("/api/admin/settings/site").then().body("languages", hasItem("en")).body("easyLanguages", hasItem("de"));
+        final String root = "current/";
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve(root + "en/index.html")).exists();
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve(root + "leichte-sprache/index.html")).exists();
+        // the video with its subtitles in both languages, and the map — no address looked up while applying
+        final String about = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "ueber-uns/index.html"));
+        assertThat(about).contains("<video").contains("srclang=\"de\"");
+        final String aboutEnglish = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "en/about-us/index.html"));
+        assertThat(aboutEnglish).contains("A short look into our practice");
+        final String contact = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "kontakt/index.html"));
+        assertThat(contact).contains("cayu-map");
+        given().when().get("/api/admin/media").then().body("mimeType", hasItem("video/webm")).body("mimeType", hasItem("text/vtt"));
+        // posts with their day before today; a card links the services page in each language
+        final List<String> posts = given().when().get("/api/admin/pages?type=POST").then().extract().path("id");
+        final List<LocalDate> postDays = posts.stream()
+                .map(id -> LocalDate.parse(given().when().get("/api/admin/pages/" + id).then().extract().<String>path("postDate"))).toList();
+        // each its own day, all before today — whenever the demo is made
+        assertThat(postDays).hasSize(DEMO_POSTS).doesNotHaveDuplicates().allSatisfy(day -> assertThat(day).isBefore(LocalDate.now(ZoneId.of("UTC"))));
+        final String homeEnglish = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "en/index.html"));
+        assertThat(homeEnglish).contains("href=\"/en/services/\"");
+        // not in the collection — only for scripts/docker.sh demo
+        given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem("demo")));
+        // its preview shows the video and the menu in the template's language
+        final String aboutPreview = given().when().get("/api/admin/site-templates/demo/preview?path=/ueber-uns/").then().statusCode(200)
+                .extract().asString();
+        assertThat(aboutPreview).contains("<video").contains("Über uns");
+        given().when().get("/api/admin/site-templates/demo/preview/media/rundgang/rundgang.webm").then().statusCode(200)
+                .contentType("video/webm");
+        this.emptied();
+    }
+
     private void launched() {
         final List<String> legal = given().when().get("/api/admin/site-templates/launch").then().statusCode(200).extract().path("legal.id");
         for (final String id : legal) {

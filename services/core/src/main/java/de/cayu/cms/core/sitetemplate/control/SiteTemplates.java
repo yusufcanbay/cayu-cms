@@ -78,9 +78,14 @@ public class SiteTemplates {
         Log.infof("%d site templates loaded: %s", this.builtIn.size(), this.builtIn.keySet());
     }
 
-    /** The built-in templates, then the own ones (newest first). */
+    /** The built-in templates of the collection (not the hidden demo), then the own ones (newest first). */
     public Map<String, JsonNode> all() {
-        final Map<String, JsonNode> all = new LinkedHashMap<>(this.builtIn);
+        final Map<String, JsonNode> all = new LinkedHashMap<>();
+        this.builtIn.forEach((key, template) -> {
+            if (!template.path(TemplateJson.HIDDEN).asBoolean(false)) {
+                all.put(key, template);
+            }
+        });
         for (final String key : this.ownKeys()) {
             this.own(key).ifPresent(template -> all.put(key, template));
         }
@@ -102,7 +107,7 @@ public class SiteTemplates {
 
     /** A photo of a template (only names from its site.json — never a path from outside). */
     public byte[] bytes(final String key, final String file) {
-        if (!TemplatePhotos.isFileName(file)) {
+        if (!TemplatePhotos.isMediaFileName(file)) {
             throw new IllegalStateException("site template " + key + ": bad file name " + file);
         }
         if (this.isOwn(key)) {

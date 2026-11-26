@@ -27,7 +27,7 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 
 # Docker (PostgreSQL + core + Caddy) → http://localhost:8480
 scripts/docker.sh up      # bauen (komplett in Docker) + starten
-scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache) — über das Admin-Token
+scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache, jeder Baustein) — Vorlage „demo“, nur auf leerer Website
 scripts/docker.sh setup-code   # Code für die erste Admin-Person (Login mit Passkey, ohne Passkey mit Passwort + App-Code)
 scripts/docker.sh recovery "Name"   # Notfall-Link, z. B. wenn der einzige Admin-Passkey verloren ist
 scripts/docker.sh reset   # alles löschen
@@ -71,7 +71,7 @@ CaYuCms/
 │   └── contracts/      → Namen, die core und Admin teilen: enums.json, forms.json, lists.json, editor.json (geprüft von ContractsTest + contracts.test.js)
 ├── e2e/              → Playwright-Tests (Admin, Website, Barrierefreiheit mit axe-core)
 ├── docker/           → docker-compose.yml, Caddyfile, Dockerfile (baut admin-gui + core)
-├── scripts/          → docker.sh, install.sh, demo.py
+├── scripts/          → docker.sh, install.sh (Bash; die Demo ist die versteckte Website-Vorlage „demo“)
 ├── buildSrc/           → Java-Conventions (Java 25, Gruppe de.cayu.cms)
 ├── gradle/             → Version Catalog
 └── project_md/         → Alle Dokumentationsdateien

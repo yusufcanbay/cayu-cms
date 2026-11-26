@@ -8,8 +8,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -44,11 +47,11 @@ public class TemplateContent {
     private static final Set<FieldKind> TYPED = Set.of(FieldKind.PHONE, FieldKind.EMAIL, FieldKind.URL, FieldKind.TIME,
             FieldKind.DATE, FieldKind.NUMBER);
     /**
-     * A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then
-     * {@code $date:+21:fri}. "$date:", "+", 1 to 3 digits, optionally ":" and a weekday (see dayFrom).
-     * "$date:+7" ✓, "$date:+21:fri" ✓, "$date:-7" ✗, "$date:+21:friday" ✗ (only the first three letters).
+     * A day counted from the one the template is opened on: {@code $date:+21}, or the first Friday from then {@code $date:+21:fri}, or
+     * before it ({@code $date:-12}, the day of a post). "$date:", "+" or "-", 1 to 3 digits, optionally ":" and a weekday (see dayFrom).
+     * "$date:+7" ✓, "$date:+21:fri" ✓, "$date:-7" ✓, "$date:7" ✗ (no sign), "$date:+21:friday" ✗ (only the first three letters).
      */
-    private static final Pattern DATE = Pattern.compile("\\$date:\\+(\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
+    private static final Pattern DATE = Pattern.compile("\\$date:([+-]\\d{1,3})(?::(mon|tue|wed|thu|fri|sat|sun))?");
     /** A weekday in DATE: its first three letters, "fri". */
     private static final int SHORT_WEEKDAY = 3;
     /** Templates that do not say: written in German. */
@@ -66,6 +69,43 @@ public class TemplateContent {
     /** The language the template's texts are written in ({@code {"de": …}}). */
     public String language(final JsonNode template) {
         return template.path(TemplateJson.LANGUAGE).asText(DEFAULT_LANGUAGE);
+    }
+
+    /** The further languages of the template ({@code "languages": ["en"]}) — valid language keys only, never its main one. */
+    public Set<String> otherLanguages(final JsonNode template) {
+        final String main = this.language(template);
+        final Set<String> others = new LinkedHashSet<>();
+        for (final JsonNode language : template.path(TemplateJson.LANGUAGES)) {
+            final String key = language.asText("");
+            if (key.matches(Languages.KEY_PATTERN) && !Languages.isEasy(key) && !key.equals(main)) {
+                others.add(key);
+            }
+        }
+        return others;
+    }
+
+    /** A text of the template that is one text ({@code "Team"}) or one per language ({@code {"de": "Team", "en": "Team"}}): the one in it. */
+    public static String text(final JsonNode value, final String language) {
+        if (value == null || value.isNull() || value.isMissingNode()) {
+            return "";
+        }
+        return value.isObject() ? value.path(language).asText("") : value.asText("");
+    }
+
+    /** A text of the template in each of the given languages it has; one text counts for the first of them. */
+    public static Map<String, String> texts(final JsonNode value, final List<String> languages) {
+        final Map<String, String> texts = new LinkedHashMap<>();
+        if (value != null && value.isTextual()) {
+            texts.put(languages.getFirst(), value.asText());
+            return texts;
+        }
+        for (final String language : languages) {
+            final String text = text(value, language);
+            if (!text.isEmpty()) {
+                texts.put(language, text);
+            }
+        }
+        return texts;
     }
 
     /** The given basics (placeholder name → value) in their {@code [[…]]} — as JSON text, so a name with quotes stays a name. */
@@ -113,14 +153,31 @@ public class TemplateContent {
      * with another main language gets them there.
      */
     public JsonNode inLanguage(final JsonNode node, final String from, final String language) {
+        return this.inLanguage(node, from, language, Set.of());
+    }
+
+    /**
+     * Like {@link #inLanguage(JsonNode, String, String)} for a template in further languages ({@code others}): a website in its main language
+     * keeps them all; one with another main language gets only the main texts — the others are left out, they are no language of it.
+     */
+    public JsonNode inLanguage(final JsonNode node, final String from, final String language, final Set<String> others) {
         if (language.equals(from)) {
             return node;
         }
         if (node.isObject()) {
             final ObjectNode object = (ObjectNode) node;
             final String fromEasy = Languages.easy(from);
-            final boolean text = object.has(from) && (object.size() == 1 || object.size() == 2 && object.has(fromEasy));
+            final Set<String> textKeys = new HashSet<>(Set.of(from, fromEasy));
+            others.forEach(other -> {
+                textKeys.add(other);
+                textKeys.add(Languages.easy(other));
+            });
+            final boolean text = object.has(from) && textKeys.containsAll(iterableToSet(object.fieldNames()));
             if (text) {
+                others.forEach(other -> {
+                    object.remove(other);
+                    object.remove(Languages.easy(other));
+                });
                 object.set(language, object.remove(from));
                 // a language without easy language (Leichte Sprache, Easy Read) leaves those texts out
                 final JsonNode easy = object.remove(fromEasy);
@@ -128,11 +185,17 @@ public class TemplateContent {
                     object.set(Languages.easy(language), easy);
                 }
             }
-            object.properties().forEach(entry -> this.inLanguage(entry.getValue(), from, language));
+            object.properties().forEach(entry -> this.inLanguage(entry.getValue(), from, language, others));
         } else if (node.isArray()) {
-            node.forEach(item -> this.inLanguage(item, from, language));
+            node.forEach(item -> this.inLanguage(item, from, language, others));
         }
         return node;
+    }
+
+    private static Set<String> iterableToSet(final Iterator<String> names) {
+        final Set<String> set = new HashSet<>();
+        names.forEachRemaining(set::add);
+        return set;
     }
 
     /** {@code $date:+21} → the day 21 days after {@code today}, {@code $date:+21:fri} → the first Friday from then; else unchanged. */

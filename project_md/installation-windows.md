@@ -129,7 +129,7 @@ Erscheint „Hello from Docker!“, ist Docker bereit. Bei „permission denied�
 Alles im **Debian-Fenster**:
 
 ```bash
-sudo apt install -y git curl openssl python3
+sudo apt install -y git curl openssl
 cd ~
 git clone https://codeberg.org/cayu-cms/cayu-cms.git
 cd cayu-cms

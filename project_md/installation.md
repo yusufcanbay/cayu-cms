@@ -18,10 +18,10 @@ musst du nicht selbst installieren.
   Speicher. Danach reichen etwa 1 GB.
 - Etwa 10 GB freier Platz auf der Platte.
 - Internet beim ersten Start: Docker lädt PostgreSQL, Caddy, Java und Node.
-- Die Programme `git`, `curl`, `openssl` und `python3`. Meistens sind sie schon da. Wenn nicht:
+- Die Programme `git`, `curl` und `openssl`. Meistens sind sie schon da. Wenn nicht:
   ```bash
-  sudo apt install git curl openssl python3      # Debian, Ubuntu
-  sudo dnf install git curl openssl python3      # Fedora
+  sudo apt install git curl openssl      # Debian, Ubuntu
+  sudo dnf install git curl openssl      # Fedora
   ```
 
 ## Schritt 1: Docker installieren
@@ -115,8 +115,9 @@ Bietet er nur einen Sicherheitsschlüssel an, nimm Passwort und Code. Mehr dazu 
 scripts/docker.sh demo
 ```
 
-Das füllt die Website mit einer Beispiel-Praxis in Deutsch, Englisch und Leichter Sprache. Danach unter
-http://localhost:8480/ ansehen. Ganz leer anfangen: `scripts/docker.sh fresh` (löscht alles und lädt die Demo neu).
+Das füllt eine **leere** Website mit einer Beispiel-Praxis in Deutsch, Englisch und Leichter Sprache (jeder Baustein einmal,
+mit Video und Karte) und stellt sie online. Danach unter http://localhost:8480/ ansehen. Hat die Website schon Seiten:
+`scripts/docker.sh fresh` (löscht alles und lädt die Demo neu).
 
 ### Wichtige Befehle
 

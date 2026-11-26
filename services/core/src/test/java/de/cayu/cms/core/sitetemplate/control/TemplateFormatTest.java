@@ -104,6 +104,19 @@ class TemplateFormatTest {
     }
 
     @Test
+    void versionSevenIsReadAsItIsFurtherLanguagesAndVideosAreNew() throws Exception {
+        final String seven = """
+                {"format": "cayu-site-template", "version": 7, "language": "de",
+                 "media": [{"key": "hero", "file": "hero.jpg", "alt": "Ein Foto"}],
+                 "menus": {"MAIN": [{"page": "start", "label": "Start"}]}}""";
+        final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(seven));
+        assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
+        // one text each, as before: still valid
+        assertThat(read.at("/media/0/alt").asText()).isEqualTo("Ein Foto");
+        assertThat(read.at("/menus/MAIN/0/label").asText()).isEqualTo("Start");
+    }
+
+    @Test
     void templateOfANewerCayuIsRefusedNotReadHalf() throws Exception {
         final String newer = "{\"format\": \"cayu-site-template\", \"version\": " + (TemplateFormat.VERSION + 1) + "}";
         assertThatThrownBy(() -> TemplateFormat.current(this.objectMapper.readTree(newer)))

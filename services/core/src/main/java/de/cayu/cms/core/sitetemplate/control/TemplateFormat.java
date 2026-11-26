@@ -25,14 +25,14 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
-            TemplateFormat::withConsentField);
+            TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos);
 
     private TemplateFormat() {
     }
@@ -188,6 +188,16 @@ public final class TemplateFormat {
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
             FormDefinition.withConsentAtEnd(form.path(TemplateJson.DEFINITION));
         }
+        return template;
+    }
+
+    /**
+     * 7 → 8: a template may come in further languages ({@code "languages": ["en"]}, texts {@code {"de": …, "en": …}}, a page's {@code "views"},
+     * a menu label or an alt text as {@code {"de": …, "en": …}} instead of one text), with videos and subtitles besides photos (.webm, .mp4,
+     * .vtt), posts with their day ({@code "postDate": "$date:-12"}) and links to its pages ({@code "$page:kontakt"}). Older templates have none of it — nothing to change; an older CaYu
+     * refuses the new ones instead of applying half of them.
+     */
+    private static ObjectNode withLanguagesAndVideos(final ObjectNode template) {
         return template;
     }
 

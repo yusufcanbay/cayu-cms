@@ -1,0 +1,1007 @@
+{
+  "format": "cayu-site-template",
+  "version": 8,
+  "name": "Demo: Hausarztpraxis",
+  "description": "Jeder Baustein einmal, auf Deutsch, Englisch und in Leichter Sprache — für scripts/docker.sh demo.",
+  "hidden": true,
+  "language": "de",
+  "languages": [
+    "en"
+  ],
+  "easyLanguage": true,
+  "media": [
+    {
+      "key": "hero-sprechstunde",
+      "file": "hero-sprechstunde.jpg",
+      "alt": {
+        "de": "Ein Arzt bespricht mit einer Patientin am Schreibtisch die Behandlung",
+        "en": "A doctor discusses the treatment with a patient at his desk"
+      }
+    },
+    {
+      "key": "zuwendung",
+      "file": "zuwendung.jpg",
+      "alt": {
+        "de": "Ein Pfleger hält einer älteren Patientin lächelnd die Hand",
+        "en": "A nurse smiles and holds an elderly patient's hand"
+      }
+    },
+    {
+      "key": "beratung",
+      "file": "beratung.jpg",
+      "alt": {
+        "de": "Eine Ärztin bespricht mit einem Patienten und seiner Mutter die Werte",
+        "en": "A doctor goes through the results with a patient and his mother"
+      }
+    },
+    {
+      "key": "stethoskop",
+      "file": "stethoskop.jpg",
+      "alt": {
+        "de": "Ein blaues Stethoskop auf einem hellen Tisch",
+        "en": "A blue stethoscope on a light desk"
+      }
+    },
+    {
+      "key": "team-arzt",
+      "file": "team-arzt.jpg",
+      "alt": {
+        "de": "Porträt von Dr. med. Ben Beispiel im weißen Kittel",
+        "en": "Portrait of Dr. Ben Beispiel in a white coat"
+      }
+    },
+    {
+      "key": "team-kollegin",
+      "file": "team-kollegin.jpg",
+      "alt": {
+        "de": "Porträt von Clara Klein mit einem Tablet",
+        "en": "Portrait of Clara Klein with a tablet"
+      }
+    },
+    {
+      "key": "stethoskop-tablet",
+      "file": "stethoskop-tablet.jpg",
+      "alt": {
+        "de": "Stethoskop und Tablet auf dem Schreibtisch",
+        "en": "Stethoscope and tablet on the desk"
+      }
+    },
+    {
+      "key": "gespraech",
+      "file": "gespraech.jpg",
+      "alt": {
+        "de": "Gespräch zwischen Ärztin und Patient im Sprechzimmer",
+        "en": "Conversation between doctor and patient in the consulting room"
+      }
+    },
+    {
+      "key": "rundgang",
+      "file": "rundgang.webm"
+    },
+    {
+      "key": "rundgang-de",
+      "file": "rundgang-de.vtt"
+    },
+    {
+      "key": "rundgang-en",
+      "file": "rundgang-en.vtt"
+    },
+    {
+      "key": "karte",
+      "file": "karte.jpg",
+      "alt": {
+        "de": "Karte der Umgebung von Pariser Platz, 10117 Berlin",
+        "en": "Map of the area around Pariser Platz, 10117 Berlin"
+      }
+    }
+  ],
+  "forms": [
+    {
+      "key": "kontakt",
+      "name": "Kontakt",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name",
+              "en": "Your name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail",
+              "en": "Email"
+            },
+            "required": true,
+            "autocomplete": "email"
+          },
+          {
+            "id": "phone",
+            "type": "phone",
+            "label": {
+              "de": "Telefon (für Rückruf)",
+              "en": "Phone (for a call back)"
+            },
+            "autocomplete": "tel"
+          },
+          {
+            "id": "subject",
+            "type": "select",
+            "label": {
+              "de": "Anliegen",
+              "en": "Subject"
+            },
+            "required": true,
+            "options": [
+              {
+                "value": "termin",
+                "label": {
+                  "de": "Terminanfrage",
+                  "en": "Appointment"
+                }
+              },
+              {
+                "value": "rezept",
+                "label": {
+                  "de": "Rezept",
+                  "en": "Prescription"
+                }
+              },
+              {
+                "value": "frage",
+                "label": {
+                  "de": "Sonstige Frage",
+                  "en": "Other question"
+                }
+              }
+            ]
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Nachricht",
+              "en": "Message"
+            },
+            "required": true,
+            "maxLength": 3000
+          },
+          {
+            "id": "consent",
+            "type": "consent",
+            "required": true
+          }
+        ],
+        "successMessage": {
+          "de": "Danke! Wir melden uns innerhalb von zwei Werktagen.",
+          "en": "Thank you! We will get back to you within two working days."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "privacy",
+          "data": {
+            "text": {
+              "de": "<p>Diese Website setzt keine Cookies und lädt nichts von fremden Servern.</p><p>Nachrichten aus dem Kontaktformular gehen nur per E-Mail an uns und werden nicht gespeichert.</p><p>Demo-Inhalt — keine echte Datenschutzerklärung.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "imprint",
+          "data": {
+            "text": {
+              "de": "<p>Hausarztpraxis Dr. Muster<br>Lindenstraße 12<br>12345 Musterstadt</p><p>Demo-Inhalt — keine echte Praxis.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "views": {
+        "en": {
+          "slug": "contact",
+          "title": "Contact"
+        }
+      },
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "contact",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns",
+              "en": "How to reach us",
+              "de-x-easy": "So finden Sie uns"
+            }
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "hours",
+          "data": {
+            "heading": {
+              "de": "Sprechzeiten",
+              "en": "Opening hours",
+              "de-x-easy": "Wann wir offen sind"
+            },
+            "days": [
+              {
+                "day": "mon",
+                "from": "08:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:00"
+              },
+              {
+                "day": "tue",
+                "from": "08:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:00"
+              },
+              {
+                "day": "wed",
+                "from": "08:00",
+                "to": "12:00"
+              },
+              {
+                "day": "thu",
+                "from": "08:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:00"
+              },
+              {
+                "day": "fri",
+                "from": "08:00",
+                "to": "12:00"
+              }
+            ],
+            "note": {
+              "de": "Termine nach Vereinbarung. In Notfällen außerhalb der Sprechzeiten: 116 117.",
+              "en": "Appointments by arrangement. Emergencies outside opening hours: 116 117.",
+              "de-x-easy": "Bitte machen Sie einen Termin.\nIm Notfall rufen Sie an: 116 117."
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "form",
+          "data": {
+            "heading": {
+              "de": "Schreiben Sie uns",
+              "en": "Write to us"
+            },
+            "form": "$form:kontakt"
+          }
+        },
+        {
+          "type": "map",
+          "id": "map",
+          "data": {
+            "heading": {
+              "de": "Anfahrt (Demo-Adresse)",
+              "en": "Directions (demo address)"
+            },
+            "address": "Pariser Platz, 10117 Berlin",
+            "map": "$media:karte",
+            "lat": 52.5163553,
+            "lon": 13.3786828,
+            "mapAddress": "Pariser Platz, 10117 Berlin"
+          }
+        }
+      ]
+    },
+    {
+      "key": "leistungen",
+      "slug": "leistungen",
+      "title": "Leistungen",
+      "views": {
+        "en": {
+          "slug": "services",
+          "title": "Services"
+        }
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "id": "intro",
+          "data": {
+            "text": {
+              "de": "<p>Als Hausarztpraxis sind wir Ihre <strong>erste Anlaufstelle</strong> bei allen gesundheitlichen Fragen.</p>",
+              "en": "<p>As a family practice we are your <strong>first point of contact</strong> for all health questions.</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "h-prevention",
+          "data": {
+            "text": {
+              "de": "Vorsorge",
+              "en": "Check-ups"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "id": "prevention",
+          "data": {
+            "text": {
+              "de": "<ul><li>Check-up ab 35</li><li>Krebsvorsorge</li><li>Hautkrebs-Screening</li></ul>",
+              "en": "<ul><li>Check-up from 35</li><li>Cancer screening</li><li>Skin cancer screening</li></ul>"
+            }
+          }
+        },
+        {
+          "type": "button",
+          "id": "to-contact",
+          "data": {
+            "label": {
+              "de": "Termin vereinbaren",
+              "en": "Make an appointment"
+            },
+            "link": "$page:kontakt"
+          }
+        },
+        {
+          "type": "divider",
+          "id": "line"
+        },
+        {
+          "type": "faq",
+          "id": "faq",
+          "data": {
+            "heading": {
+              "de": "Häufige Fragen",
+              "en": "Frequently asked questions"
+            },
+            "items": [
+              {
+                "question": {
+                  "de": "Brauche ich einen Termin?",
+                  "en": "Do I need an appointment?"
+                },
+                "answer": {
+                  "de": "Ja, bitte vereinbaren Sie vorher telefonisch einen Termin. In dringenden Fällen kommen Sie gern in die offene Sprechstunde.",
+                  "en": "Yes, please make an appointment by phone. In urgent cases you are welcome to come to the open consultation hour."
+                }
+              },
+              {
+                "question": {
+                  "de": "Was muss ich mitbringen?",
+                  "en": "What do I need to bring?"
+                },
+                "answer": {
+                  "de": "Ihre Versichertenkarte und, wenn vorhanden, Ihren Impfpass und Medikamentenplan.",
+                  "en": "Your health insurance card and, if you have them, your vaccination record and medication plan."
+                }
+              },
+              {
+                "question": {
+                  "de": "Gibt es Parkplätze?",
+                  "en": "Is there parking?"
+                },
+                "answer": {
+                  "de": "Ja, direkt vor dem Haus und im Parkhaus gegenüber.",
+                  "en": "Yes, right in front of the building and in the car park opposite."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "quote",
+          "id": "review",
+          "data": {
+            "text": {
+              "de": "Hier nimmt man sich wirklich Zeit für mich. Sehr freundliches Team!",
+              "en": "They really take time for me here. A very friendly team!"
+            },
+            "author": {
+              "de": "Maria K., Patientin",
+              "en": "Maria K., patient"
+            },
+            "rating": 5
+          },
+          "options": {
+            "background": "accent"
+          }
+        }
+      ]
+    },
+    {
+      "key": "impfungen",
+      "slug": "impfungen",
+      "title": "Impfungen",
+      "views": {
+        "en": {
+          "slug": "vaccinations",
+          "title": "Vaccinations"
+        }
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>Wir impfen nach den Empfehlungen der Ständigen Impfkommission — bringen Sie bitte Ihren Impfpass mit.</p>",
+              "en": "<p>We vaccinate following the national recommendations — please bring your vaccination card.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "hausbesuche",
+      "slug": "hausbesuche",
+      "title": "Hausbesuche",
+      "views": {
+        "en": {
+          "slug": "home-visits",
+          "title": "Home visits"
+        }
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>Wenn Sie nicht in die Praxis kommen können, besuchen wir Sie zu Hause. Rufen Sie uns bitte vormittags an.</p>",
+              "en": "<p>If you cannot come to the practice, we visit you at home. Please call us in the morning.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "team",
+      "slug": "team",
+      "title": "Team",
+      "views": {
+        "en": {
+          "slug": "team",
+          "title": "Team"
+        }
+      },
+      "blocks": [
+        {
+          "type": "team",
+          "id": "team",
+          "data": {
+            "heading": {
+              "de": "Unser Praxisteam",
+              "en": "Our practice team"
+            },
+            "members": [
+              {
+                "name": "Dr. med. Anna Muster",
+                "role": {
+                  "de": "Fachärztin für Allgemeinmedizin",
+                  "en": "Specialist in general medicine"
+                },
+                "text": {
+                  "de": "Seit 2004 Hausärztin in Musterstadt.",
+                  "en": "Family doctor in Musterstadt since 2004."
+                }
+              },
+              {
+                "name": "Dr. med. Ben Beispiel",
+                "role": {
+                  "de": "Facharzt für Innere Medizin",
+                  "en": "Specialist in internal medicine"
+                },
+                "image": "$media:team-arzt"
+              },
+              {
+                "name": "Clara Klein",
+                "role": {
+                  "de": "Medizinische Fachangestellte",
+                  "en": "Medical assistant"
+                },
+                "text": {
+                  "de": "Ihre erste Ansprechpartnerin am Empfang.",
+                  "en": "Your first contact at the reception."
+                },
+                "image": "$media:team-kollegin"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ueber-uns",
+      "slug": "ueber-uns",
+      "title": "Über uns",
+      "views": {
+        "en": {
+          "slug": "about-us",
+          "title": "About us"
+        }
+      },
+      "blocks": [
+        {
+          "type": "text-image",
+          "id": "welcome",
+          "data": {
+            "heading": {
+              "de": "Persönlich und mit Zeit",
+              "en": "Personal and with time"
+            },
+            "text": {
+              "de": "<p>Seit über 20 Jahren sind wir Ihre Hausarztpraxis in Musterstadt. Wir kennen viele Familien über Generationen und nehmen uns Zeit für jedes Gespräch.</p>",
+              "en": "<p>For more than 20 years we have been your family practice in Musterstadt. We know many families over generations and take time for every conversation.</p>"
+            },
+            "image": "$media:zuwendung"
+          },
+          "options": {
+            "imagePosition": "right"
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "advice",
+          "data": {
+            "heading": {
+              "de": "Gemeinsam entscheiden",
+              "en": "Deciding together"
+            },
+            "text": {
+              "de": "<p>Wir erklären Befunde verständlich und entscheiden mit Ihnen, wie es weitergeht — auch mit Ihren Angehörigen, wenn Sie möchten.</p>",
+              "en": "<p>We explain results clearly and decide with you how to go on — with your family too, if you like.</p>"
+            },
+            "image": "$media:beratung"
+          },
+          "options": {
+            "imagePosition": "left",
+            "background": "accent"
+          }
+        },
+        {
+          "type": "image",
+          "id": "equipment",
+          "data": {
+            "image": "$media:stethoskop",
+            "caption": {
+              "de": "Ultraschall, EKG und Labor gibt es bei uns direkt in der Praxis.",
+              "en": "Ultrasound, ECG and laboratory are right here in the practice."
+            }
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "impressions",
+          "data": {
+            "heading": {
+              "de": "Einblicke",
+              "en": "Impressions"
+            },
+            "images": [
+              {
+                "image": "$media:stethoskop-tablet",
+                "caption": {
+                  "de": "Am Schreibtisch",
+                  "en": "At the desk"
+                }
+              },
+              {
+                "image": "$media:gespraech",
+                "caption": {
+                  "de": "Im Gespräch",
+                  "en": "In conversation"
+                }
+              },
+              {
+                "image": "$media:beratung",
+                "caption": {
+                  "de": "Beratung",
+                  "en": "Advice"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "video",
+          "id": "tour",
+          "data": {
+            "video": "$media:rundgang",
+            "poster": "$media:beratung",
+            "captions": {
+              "de": "$media:rundgang-de",
+              "en": "$media:rundgang-en"
+            },
+            "title": {
+              "de": "Ein kurzer Blick in unsere Praxis",
+              "en": "A short look into our practice"
+            },
+            "transcript": {
+              "de": "Ein Video ohne Ton: Beratung im Sprechzimmer, Stethoskop und Tablet auf dem Schreibtisch, ein Gespräch zwischen Ärztin und Patient.",
+              "en": "A video without sound: advice in the consulting room, stethoscope and tablet on the desk, a conversation between doctor and patient."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "grippeimpfung",
+      "slug": "grippeimpfung",
+      "title": "Grippeimpfung ab sofort",
+      "description": "Der Impfstoff für diese Saison ist da — ohne Termin in der offenen Sprechstunde.",
+      "views": {
+        "en": {
+          "slug": "flu-vaccination",
+          "title": "Flu vaccination now available",
+          "description": "This season's vaccine has arrived — no appointment needed in the open consultation hour."
+        }
+      },
+      "type": "POST",
+      "postDate": "$date:-7",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>Der Impfstoff ist da. Kommen Sie gern ohne Termin in die offene Sprechstunde.</p>",
+              "en": "<p>The vaccine has arrived. Feel free to come to the open consultation hour without an appointment.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "neue-kollegin",
+      "slug": "neue-kollegin",
+      "title": "Verstärkung im Team",
+      "description": "Dr. Ben Beispiel ergänzt unsere Praxis als Facharzt für Innere Medizin.",
+      "views": {
+        "en": {
+          "slug": "new-colleague",
+          "title": "A new member of the team",
+          "description": "Dr. Ben Beispiel joins our practice as a specialist in internal medicine."
+        }
+      },
+      "type": "POST",
+      "postDate": "$date:-40",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>Wir freuen uns über Verstärkung.</p>",
+              "en": "<p>We are happy to welcome a new colleague.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "sommerpause",
+      "slug": "sommerpause",
+      "title": "Praxisurlaub im August",
+      "description": "Vom 4. bis 15. August vertritt uns die Praxis Dr. Nachbar.",
+      "views": {
+        "en": {
+          "slug": "summer-break",
+          "title": "Practice holiday in August",
+          "description": "From 4 to 15 August the practice of Dr. Nachbar stands in for us."
+        }
+      },
+      "type": "POST",
+      "postDate": "$date:-80",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "text",
+          "data": {
+            "text": {
+              "de": "<p>In dringenden Fällen wenden Sie sich bitte an die Praxis Dr. Nachbar.</p>",
+              "en": "<p>In urgent cases please contact the practice of Dr. Nachbar.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "description": "Ihre Hausarztpraxis in Musterstadt.",
+      "easyTitle": "Willkommen",
+      "views": {
+        "en": {
+          "slug": "home",
+          "title": "Welcome",
+          "description": "Your family practice in Musterstadt."
+        }
+      },
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "hero",
+          "data": {
+            "heading": {
+              "de": "Ihre Hausarztpraxis in Musterstadt",
+              "en": "Your family practice in Musterstadt",
+              "de-x-easy": "Wir sind Ihre Ärzte in Musterstadt"
+            },
+            "text": {
+              "de": "Persönlich, nah und mit Zeit für Sie — seit über 20 Jahren.",
+              "en": "Personal, close by and with time for you — for more than 20 years.",
+              "de-x-easy": "Wir helfen Ihnen, wenn Sie krank sind.\nWir nehmen uns Zeit für Sie."
+            },
+            "buttonLabel": {
+              "de": "Termin vereinbaren",
+              "en": "Make an appointment",
+              "de-x-easy": "Termin machen"
+            },
+            "buttonIcon": "calendar",
+            "buttonLink": "tel:+49123456789",
+            "image": "$media:hero-sprechstunde",
+            "decorative": true
+          },
+          "options": {
+            "imageStyle": "cover"
+          }
+        },
+        {
+          "type": "cards",
+          "id": "services",
+          "data": {
+            "heading": {
+              "de": "Unsere Leistungen",
+              "en": "Our services",
+              "de-x-easy": "Das machen wir"
+            },
+            "items": [
+              {
+                "icon": "clipboard-heart",
+                "title": {
+                  "de": "Vorsorge",
+                  "en": "Check-ups",
+                  "de-x-easy": "Untersuchung"
+                },
+                "text": {
+                  "de": "Check-up ab 35, Krebsvorsorge und Hautkrebs-Screening.",
+                  "en": "Check-up from 35, cancer screening and skin cancer screening.",
+                  "de-x-easy": "Wir schauen, ob Sie gesund sind."
+                },
+                "link": "$page:leistungen",
+                "linkLabel": {
+                  "de": "Mehr zur Vorsorge",
+                  "en": "More about check-ups",
+                  "de-x-easy": "Mehr lesen"
+                }
+              },
+              {
+                "icon": "first-aid-kit",
+                "title": {
+                  "de": "Impfungen",
+                  "en": "Vaccinations",
+                  "de-x-easy": "Impfen"
+                },
+                "text": {
+                  "de": "Alle Standardimpfungen sowie Reiseimpfungen.",
+                  "en": "All standard and travel vaccinations.",
+                  "de-x-easy": "Eine Impfung schützt Sie vor Krankheiten."
+                }
+              },
+              {
+                "icon": "home",
+                "title": {
+                  "de": "Hausbesuche",
+                  "en": "Home visits",
+                  "de-x-easy": "Wir kommen zu Ihnen"
+                },
+                "text": {
+                  "de": "Für Patientinnen und Patienten, die nicht in die Praxis kommen können.",
+                  "en": "For patients who cannot come to the practice.",
+                  "de-x-easy": "Sie können nicht kommen?\nDann kommen wir zu Ihnen nach Hause."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "latest-posts",
+          "id": "news",
+          "data": {
+            "heading": {
+              "de": "Aktuelles",
+              "en": "News",
+              "de-x-easy": "Neuigkeiten"
+            }
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "hours",
+          "data": {
+            "heading": {
+              "de": "Sprechzeiten",
+              "en": "Opening hours",
+              "de-x-easy": "Wann wir offen sind"
+            },
+            "days": [
+              {
+                "day": "mon",
+                "from": "08:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:00"
+              },
+              {
+                "day": "tue",
+                "from": "08:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:00"
+              },
+              {
+                "day": "wed",
+                "from": "08:00",
+                "to": "12:00"
+              },
+              {
+                "day": "thu",
+                "from": "08:00",
+                "to": "12:00",
+                "from2": "15:00",
+                "to2": "18:00"
+              },
+              {
+                "day": "fri",
+                "from": "08:00",
+                "to": "12:00"
+              }
+            ],
+            "note": {
+              "de": "Termine nach Vereinbarung. In Notfällen außerhalb der Sprechzeiten: 116 117.",
+              "en": "Appointments by arrangement. Emergencies outside opening hours: 116 117.",
+              "de-x-easy": "Bitte machen Sie einen Termin.\nIm Notfall rufen Sie an: 116 117."
+            }
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "contact",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns",
+              "en": "How to reach us",
+              "de-x-easy": "So finden Sie uns"
+            }
+          }
+        },
+        {
+          "type": "call-to-action",
+          "id": "cta",
+          "data": {
+            "heading": {
+              "de": "Fragen? Rufen Sie uns an.",
+              "en": "Questions? Give us a call.",
+              "de-x-easy": "Haben Sie Fragen?"
+            },
+            "text": {
+              "de": "Unser Team hilft Ihnen gern weiter.",
+              "en": "Our team is happy to help.",
+              "de-x-easy": "Rufen Sie uns an.\nWir helfen Ihnen gern."
+            },
+            "buttonLabel": {
+              "de": "+49 1234 56789"
+            },
+            "buttonIcon": "phone",
+            "buttonLink": "tel:+49123456789"
+          },
+          "options": {
+            "background": "primary"
+          }
+        }
+      ]
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": {
+          "de": "Start",
+          "en": "Home"
+        }
+      },
+      {
+        "page": "leistungen",
+        "label": {
+          "de": "Leistungen",
+          "en": "Services"
+        }
+      },
+      {
+        "page": "impfungen",
+        "label": {
+          "de": "Impfungen",
+          "en": "Vaccinations"
+        },
+        "level": 1
+      },
+      {
+        "page": "hausbesuche",
+        "label": {
+          "de": "Hausbesuche",
+          "en": "Home visits"
+        },
+        "level": 1
+      },
+      {
+        "page": "team",
+        "label": {
+          "de": "Team",
+          "en": "Team"
+        }
+      },
+      {
+        "page": "ueber-uns",
+        "label": {
+          "de": "Über uns",
+          "en": "About us"
+        }
+      },
+      {
+        "page": "kontakt",
+        "label": {
+          "de": "Kontakt",
+          "en": "Contact"
+        }
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": {
+          "de": "Impressum",
+          "en": "Legal notice"
+        }
+      },
+      {
+        "page": "datenschutz",
+        "label": {
+          "de": "Datenschutz",
+          "en": "Privacy"
+        }
+      }
+    ]
+  }
+}

@@ -182,7 +182,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Später
 
-- [ ] **Ohne Python** (Yusuf, 26.11.2026): Python steckt heute in `scripts/demo.py` (Demo-Inhalte über die API),
+- [x] **Ohne Python** (Yusuf, 26.11.2026, erledigt 26.11.: Vorlagen-Format 8, Vorlage „demo“, JSON ist die Quelle): Python steckt heute in `scripts/demo.py` (Demo-Inhalte über die API),
       `scripts/site-templates.py` (erzeugt die `site.json` der Website-Vorlagen, nur für Entwickler) und je einer Zeile in
       `check-aborts.sh`/`update-test.sh` (JSON lesen). Plan: die Demo wird eine **Website-Vorlage** (zeigt jeden Baustein
       einmal, DE/EN/Leichte Sprache, mit Fotos und Video), `docker.sh demo` wendet sie mit einem `curl` an — keine doppelte
