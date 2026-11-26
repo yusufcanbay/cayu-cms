@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import de.cayu.cms.core.auth.control.Totp;
 import de.cayu.cms.core.common.TextRules;
 
 /**
@@ -13,6 +14,6 @@ import de.cayu.cms.core.common.TextRules;
  */
 public record PasswordSetupDto(@NotBlank @Size(min = 3, max = 50) @Pattern(regexp = TextRules.NO_SPACE) String loginName,
                                @NotNull @Size(min = 12, max = 200) String password,
-                               @NotBlank @Size(max = 64) String secret,
+                               @NotBlank @Size(min = Totp.SECRET_CHARS, max = 64) String secret,
                                @NotBlank @Size(max = 20) String code) {
 }

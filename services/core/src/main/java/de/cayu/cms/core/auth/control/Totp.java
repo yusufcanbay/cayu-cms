@@ -22,6 +22,8 @@ public final class Totp {
     private static final int SECRET_BYTES = 20;
     private static final String BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
     private static final int BITS_PER_CHAR = 5;
+    /** Characters of a secret handed out ({@value #SECRET_BYTES} bytes in Base32) — a shorter one would be easier to guess. */
+    public static final int SECRET_CHARS = SECRET_BYTES * Byte.SIZE / BITS_PER_CHAR;
     private static final String HMAC = "HmacSHA1";
     private static final SecureRandom RANDOM = new SecureRandom();
 

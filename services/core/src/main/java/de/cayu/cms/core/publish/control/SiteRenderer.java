@@ -1122,6 +1122,11 @@ public class SiteRenderer {
             return;
         }
         if (!Urls.isPageLink(link)) {
+            // checked on saving already — once more here, so a link that got in another way (an old version, the database) never says javascript:
+            if (!link.isBlank() && !Urls.isSafe(link)) {
+                Log.warnf("unsafe link left out");
+                data.putNull(name);
+            }
             return;
         }
         final PageView page = this.pageIn(model, Urls.pageIdOf(link), view);
