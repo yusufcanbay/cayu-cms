@@ -1,1 +1,34 @@
-/* Theme "klar": the look basis/theme.css brings by itself — here only what klar does differently (nothing yet). */
+/* Theme "klar": the look basis/theme.css brings, with a header like frosted glass — what klar does differently from basis. */
+
+/* How much of the header's own colour stays: enough that its text keeps its contrast over any photo scrolling below it. */
+.cayu-header {
+    --cayu-glass-opacity: 80%;
+    /* how strongly what lies below is blurred and its colours deepened */
+    --cayu-glass-blur: 16px;
+    --cayu-glass-saturate: 180%;
+    /* the thin line below it, a little see-through like the glass */
+    --cayu-glass-line: 60%;
+}
+
+/* Glass only where the browser can blur what lies below; elsewhere the header stays solid, as in basis. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .cayu-header {
+        background: color-mix(in srgb, var(--md-sys-color-surface-container) var(--cayu-glass-opacity), transparent);
+        -webkit-backdrop-filter: saturate(var(--cayu-glass-saturate)) blur(var(--cayu-glass-blur));
+        backdrop-filter: saturate(var(--cayu-glass-saturate)) blur(var(--cayu-glass-blur));
+        border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) var(--cayu-glass-line), transparent);
+        /* the blur makes the header a layer of its own: lifted above the page, as the sticky header of basis is, so a menu opened in it
+           stays above the content below (the sticky rule of basis is more specific and keeps its position) */
+        position: relative;
+        z-index: 5;
+    }
+}
+
+/* Whoever asks for less transparency or more contrast — or uses the colours of the system — gets the solid header of basis. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    .cayu-header {
+        background: var(--md-sys-color-surface-container);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
