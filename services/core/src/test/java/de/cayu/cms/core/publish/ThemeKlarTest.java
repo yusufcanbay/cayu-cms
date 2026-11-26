@@ -366,6 +366,8 @@ class ThemeKlarTest {
         assertThat(html).contains("alt=\"Dr. Anna Muster lacht\"");
         assertThat(html).contains("<div class=\"cayu-team__text cayu-text\"><p>Seit 2010 bei uns</p></div>");
         assertThat(this.count(html, "<img class=\"cayu-team__image\"")).isEqualTo(1);
+        // Ben without a photo: a plain head in its place, so the row stays even — decoration only
+        assertThat(this.count(html, "<div class=\"cayu-team__image cayu-team__avatar\" aria-hidden=\"true\"><svg")).isEqualTo(1);
     }
 
     @Test

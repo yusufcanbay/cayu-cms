@@ -2135,6 +2135,25 @@ img.cayu-text-image__image {
 }
 
 /* shape chosen under Design ("Personenbilder") — wins over the shape of every theme */
+/* a person without a photo: a plain head in the shape of the photos, so the row stays even — only decoration, the name says who it is */
+.cayu-team__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-team__avatar svg {
+    width: 50%;
+    height: 50%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .cayu-portraits-round .cayu-team__image { border-radius: 50%; }
 .cayu-portraits-rounded .cayu-team__image { border-radius: var(--md-sys-shape-corner-extra-large); }
 .cayu-portraits-square .cayu-team__image { border-radius: 0; }

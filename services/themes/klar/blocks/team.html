@@ -11,6 +11,8 @@
         <picture>{#if member.image.webp}<source type="image/webp" srcset="{member.image.webp}" sizes="12rem">{/if}<img class="cayu-team__image" src="{member.image.src}" srcset="{member.image.srcset}" sizes="12rem" alt="{member.image.alt}"{#if member.image.width} width="{member.image.width}" height="{member.image.height}"{/if} loading="lazy"{edit.field('members', member_index, 'image')}{edit.crop('members', member_index, 'image', member.image.full)}></picture>
 {#else if edit.active}
         <div class="cayu-edit-image-placeholder cayu-team__image"{edit.field('members', member_index, 'image')}></div>
+{#else}
+        <div class="cayu-team__image cayu-team__avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg></div>
 {/if}
 {#if heading}
         <h3 class="cayu-team__name"{edit.field('members', member_index, 'name')}>{member.name.or('')}</h3>
