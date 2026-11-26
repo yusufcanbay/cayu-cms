@@ -1656,6 +1656,7 @@ export default {
             signInFailed:       'Signing in did not work. Please check your entries (or whether the passkey is still set up) and try again. Otherwise ask your admin.',
             confirmRequired:    'This change needs a confirmation with your passkey. Please try again.',
             confirmFailed:      'The confirmation did not work. Please try again.',
+            foreignOrigin:      'This request did not come from the admin and was refused. Please open the admin directly at its address.',
             confirmOtherPerson: 'That was the passkey of someone else. Please confirm with your own.',
             codeWrong:          'The code does not match. Please use the code the app shows right now and check the time on your phone.',
             loginNameTaken:     'This login name is taken. Please choose another one.',

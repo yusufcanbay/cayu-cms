@@ -1656,6 +1656,7 @@ export default {
             signInFailed:       'Die Anmeldung hat nicht geklappt. Bitte prüfen Sie die Angaben (oder ob der Passkey noch eingerichtet ist) und versuchen Sie es noch einmal. Sonst hilft Ihre Admin-Person.',
             confirmRequired:    'Diese Änderung braucht eine Bestätigung mit Ihrem Passkey. Bitte noch einmal versuchen.',
             confirmFailed:      'Die Bestätigung hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
+            foreignOrigin:      'Diese Anfrage kam nicht aus der Verwaltung und wurde abgelehnt. Bitte öffnen Sie die Verwaltung direkt über ihre Adresse.',
             confirmOtherPerson: 'Das war der Passkey einer anderen Person. Bitte bestätigen Sie mit Ihrem eigenen.',
             codeWrong:          'Der Code passt nicht. Bitte den Code nehmen, den die App gerade zeigt, und prüfen, ob die Uhrzeit am Handy stimmt.',
             loginNameTaken:     'Diesen Anmeldenamen hat schon jemand. Bitte wählen Sie einen anderen.',
