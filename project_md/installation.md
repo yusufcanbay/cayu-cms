@@ -6,6 +6,8 @@ Diese Anleitung führt Schritt für Schritt durch die Installation. Es gibt zwei
   Rechner. Für den Anfang ist das der richtige Weg.
 - **B. Auf einem Server mit eigener Domain.** Die Website ist dann im Internet erreichbar, mit HTTPS.
 
+Unter Windows: erst [Installation unter Windows](installation-windows.md) (WSL 2 und Docker), dann geht es hier weiter.
+
 Beide Wege brauchen dasselbe: Linux, Docker und den Code. CaYu läuft komplett in Docker. Java, Node oder PostgreSQL
 musst du nicht selbst installieren.
 

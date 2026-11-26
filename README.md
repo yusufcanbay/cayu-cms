@@ -51,7 +51,7 @@ Auf einem Server (Linux mit Docker, die Domain zeigt auf den Server):
 scripts/install.sh       # fragt Domain, E-Mail-Versand und Land, HTTPS kommt automatisch
 ```
 
-Mehr dazu: [Installation](project_md/installation.md).
+Mehr dazu: [Installation](project_md/installation.md), unter Windows: [Installation unter Windows](project_md/installation-windows.md).
 
 ## Technik
 
