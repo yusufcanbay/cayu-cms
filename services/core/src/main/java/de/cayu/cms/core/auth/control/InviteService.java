@@ -8,12 +8,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
+import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.AppUser;
@@ -39,12 +41,30 @@ public class InviteService {
         return this.validityDays;
     }
 
-    /** Creates an invitation and returns the raw token (for the link). Call inside a transaction. */
+    /**
+     * Creates an invitation and returns the raw token (for the link). Earlier open invitations of the person are void: a link sent before and
+     * never used — maybe still in a mail or chat — no longer opens the account. Call inside a transaction.
+     */
     public Uni<String> create(final AppUser user) {
         final byte[] bytes = new byte[32];
         this.random.nextBytes(bytes);
         final String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        return this.inviteRepository.persist(Invite.of(hash(token), user, Instant.now().plus(Duration.ofDays(this.validityDays)))).replaceWith(token);
+        final Invite invite = Invite.of(hash(token), user, Instant.now().plus(Duration.ofDays(this.validityDays)));
+        return this.voidOpen(user.getId())
+                .call(() -> this.inviteRepository.persist(invite))
+                .replaceWith(token);
+    }
+
+    /** The person's invitations not used yet are void — after a new one, "sign out everywhere". Call inside a transaction. */
+    public Uni<Void> voidOpen(final UUID userId) {
+        final Uni<Long> deleted = this.inviteRepository.deleteOpenOfUser(userId);
+        return deleted
+                .invoke(count -> {
+                    if (count > 0) {
+                        Log.infof("user %s: %d open invitation(s) void", userId, count);
+                    }
+                })
+                .replaceWithVoid();
     }
 
     /** The usable invitation for a token (not used, not expired), or null — in the caller's session or its own. */

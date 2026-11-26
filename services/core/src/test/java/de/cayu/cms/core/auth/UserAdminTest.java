@@ -33,6 +33,9 @@ class UserAdminTest {
         final String first = given().when().post(USERS + "/" + id + "/invite").then().statusCode(200).extract().path("inviteToken");
         final String second = given().when().post(USERS + "/" + id + "/invite").then().statusCode(200).extract().path("inviteToken");
         assertThat(first).isNotBlank().isNotEqualTo(second);
+        // the earlier link, never used, no longer opens the account — only the newest does
+        given().when().get("/api/auth/invite/" + first).then().statusCode(404);
+        given().when().get("/api/auth/invite/" + second).then().statusCode(200);
 
         given().when().post(USERS + "/" + UUID.randomUUID() + "/invite").then().statusCode(404);
         given().when().delete(USERS + "/" + id).then().statusCode(204);

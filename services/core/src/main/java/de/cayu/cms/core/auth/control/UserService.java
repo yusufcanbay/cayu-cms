@@ -117,8 +117,9 @@ public class UserService {
     public Uni<String> invite(final UUID id) {
         final Uni<AppUser> user = this.find(id);
         return user
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
                 .flatMap(this.inviteService::create)
-                .invoke(_ -> Log.infof("user %s: new invitation (another device)", id));
+                .invoke(_ -> Log.infof("user %s: new invitation (another device), older open ones void", id));
     }
 
     @WithTransaction
