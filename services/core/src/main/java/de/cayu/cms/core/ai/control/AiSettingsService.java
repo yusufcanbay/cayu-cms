@@ -116,7 +116,7 @@ public class AiSettingsService {
                 .put(URL, url)
                 .put(MODEL, model)
                 .put(IMAGES, given.images());
-        final String sealed = this.sealedKey(given.apiKey(), existing);
+        final String sealed = this.sealedKey(given.apiKey(), url, existing);
         if (sealed != null) {
             value.put(API_KEY, sealed);
         }
@@ -134,10 +134,13 @@ public class AiSettingsService {
                 .map(this::toDto);
     }
 
-    /** The key as SecretBox.resealed keeps it — without spaces at its ends, copied along by mistake; only spaces: removed. */
-    private String sealedKey(final String given, final SiteSetting existing) {
+    /**
+     * The key as SecretBox.resealed keeps it — without spaces at its ends, copied along by mistake; only spaces: removed. The stored one is
+     * only kept for the same server (scheme, host, port): whoever changes the address types the key again.
+     */
+    private String sealedKey(final String given, final String url, final SiteSetting existing) {
         String stored = null;
-        if (existing != null && existing.getValue() != null) {
+        if (existing != null && existing.getValue() != null && WebhookSender.sameServer(existing.getValue().path(URL).asText(null), url)) {
             stored = existing.getValue().path(API_KEY).asText(null);
         }
         final String typed = given == null ? null : given.strip();

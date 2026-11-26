@@ -102,6 +102,11 @@ class AiCheckTest {
         // saved again without a key: the stored one stays; "" removes it
         final Map<String, Object> again = this.settings(true, "openai", this.base() + "/v1", "gpt-test", null);
         given().contentType(ContentType.JSON).body(again).when().put(AI + "/settings").then().body("hasKey", is(true));
+        // another server never gets the stored key: it must be typed again
+        given().contentType(ContentType.JSON).body(this.settings(true, "openai", "https://ki.example.org/v1", "gpt-test", null))
+                .when().put(AI + "/settings").then().statusCode(200).body("hasKey", is(false));
+        given().contentType(ContentType.JSON).body(this.settings(true, "openai", this.base() + "/v1", "gpt-test", "geheim"))
+                .when().put(AI + "/settings").then().body("hasKey", is(true));
         given().contentType(ContentType.JSON).body(this.settings(true, "openai", this.base() + "/v1", "gpt-test", ""))
                 .when().put(AI + "/settings").then().body("hasKey", is(false));
         this.delete(id);

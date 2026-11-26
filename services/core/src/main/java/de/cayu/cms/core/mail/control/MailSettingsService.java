@@ -97,21 +97,43 @@ public class MailSettingsService {
                         this.secretBox.open(this.textOrNull(value, PASSWORD)), value.path(FROM).asText())));
     }
 
-    /** The server as typed (for a test mail): without a new password the one stored here, else the installation's. */
+    /**
+     * The server as typed (for a test mail): without a new password the one stored here, else the installation's — but only for the server
+     * it was given for, so a changed host or port never takes a stored password somewhere else.
+     */
     public Uni<Server> typed(final MailSettingsDto given) {
         final String username = TextRules.strippedOrNull(given.username());
+        final String host = given.host().strip();
         if (given.password() != null) {
-            return Uni.createFrom().item(new Server(given.host().strip(), given.port(), given.security(), username,
+            return Uni.createFrom().item(new Server(host, given.port(), given.security(), username,
                     given.password().isEmpty() ? null : given.password(), given.from().strip()));
         }
-        return this.stored().map(server -> new Server(given.host().strip(), given.port(), given.security(), username,
-                server.map(Server::password).orElse(this.installedPassword.filter(text -> !text.isBlank()).orElse(null)),
-                given.from().strip()));
+        return this.stored().map(server -> new Server(host, given.port(), given.security(), username,
+                this.keptPassword(server, host, given.port()), given.from().strip()));
+    }
+
+    /** The stored password (or the installation's, when none is stored) if it was given for this host and port; else none. */
+    private String keptPassword(final Optional<Server> stored, final String host, final int port) {
+        if (stored.isPresent()) {
+            final Server server = stored.get();
+            if (sameServer(server.host(), server.port(), host, port)) {
+                return server.password();
+            }
+            return null;
+        }
+        if (sameServer(this.installedHost, this.installedPort, host, port)) {
+            return this.installedPassword.filter(text -> !text.isBlank()).orElse(null);
+        }
+        return null;
+    }
+
+    private static boolean sameServer(final String host, final int port, final String otherHost, final int otherPort) {
+        return host != null && host.strip().equalsIgnoreCase(otherHost) && port == otherPort;
     }
 
     /** The setting as stored: the server, the sender and the password sealed (the stored one kept when none is typed). */
     private ObjectNode value(final MailSettingsDto given, final SiteSetting existing) {
-        final String sealed = this.sealedPassword(given.password(), existing);
+        final String sealed = this.sealedPassword(given, existing);
         final ObjectNode value = this.objectMapper.createObjectNode()
                 .put(HOST, given.host().strip())
                 .put(PORT, given.port())
@@ -146,10 +168,19 @@ public class MailSettingsService {
                 .map(ignored -> this.toDto(null));
     }
 
-    /** The password as SecretBox.resealed keeps it — spaces at its ends belong to it. */
-    private String sealedPassword(final String given, final SiteSetting existing) {
-        final String stored = existing == null ? null : this.textOrNull(existing.getValue(), PASSWORD);
-        return this.secretBox.resealed(given, stored);
+    /**
+     * The password as SecretBox.resealed keeps it — spaces at its ends belong to it. The stored one is only kept for the same host and port:
+     * whoever changes the server types the password again.
+     */
+    private String sealedPassword(final MailSettingsDto given, final SiteSetting existing) {
+        String stored = null;
+        if (existing != null && existing.getValue() != null) {
+            final JsonNode value = existing.getValue();
+            if (sameServer(value.path(HOST).asText(null), value.path(PORT).asInt(DEFAULT_PORT), given.host().strip(), given.port())) {
+                stored = this.textOrNull(value, PASSWORD);
+            }
+        }
+        return this.secretBox.resealed(given.password(), stored);
     }
 
     private MailSettingsDto toDto(final SiteSetting setting) {

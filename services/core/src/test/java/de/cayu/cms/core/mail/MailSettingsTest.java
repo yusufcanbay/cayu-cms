@@ -36,6 +36,8 @@ import static org.hamcrest.Matchers.nullValue;
 class MailSettingsTest {
 
     private static final String MAIL = "/api/admin/settings/mail";
+    /** SMTPS instead of the 587 of {@link #settings}: another server for a stored password. */
+    private static final int OTHER_PORT = 465;
 
     @Inject
     MockMailbox mailbox;
@@ -76,6 +78,24 @@ class MailSettingsTest {
         this.save(this.settings("")).then().statusCode(200).body("hasPassword", is(false));
 
         given().when().delete(MAIL).then().statusCode(200).body("source", is("installation"));
+    }
+
+    @Test
+    void anotherServerNeedsThePasswordTypedAgain() {
+        this.save(this.settings("Geheim-123!")).then().statusCode(200).body("hasPassword", is(true));
+        // the same server written differently keeps it
+        final Map<String, Object> sameServer = this.settings(null);
+        sameServer.put("host", "SMTP.Example.org");
+        this.save(sameServer).then().statusCode(200).body("hasPassword", is(true));
+        // another port is another server: the stored password never goes there
+        final Map<String, Object> otherPort = this.settings(null);
+        otherPort.put("port", OTHER_PORT);
+        this.save(otherPort).then().statusCode(200).body("hasPassword", is(false));
+
+        this.save(this.settings("Geheim-123!")).then().statusCode(200).body("hasPassword", is(true));
+        final Map<String, Object> otherHost = this.settings(null);
+        otherHost.put("host", "smtp.example.net");
+        this.save(otherHost).then().statusCode(200).body("hasPassword", is(false));
     }
 
     @Test
