@@ -5,9 +5,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,7 +23,7 @@ import io.quarkus.logging.Log;
 /**
  * Square sections of images, chosen in the editor (e.g. a face for the round photos of the team): made from the stored
  * original, which stays as it is. Stored beside it as {@code <id>-crop-<x>-<y>-<zoom>} (same format as the original)
- * and {@code <id>-crop-<x>-<y>-<zoom>.webp}, made once and kept — deleting the medium deletes them too. Blocking I/O
+ * and {@code <id>-crop-<x>-<y>-<zoom>.webp}, made once and kept (at most {@link #MAX_PER_MEDIUM} per medium) — deleting the medium deletes them too. Blocking I/O
  * and image work — call from a worker thread.
  */
 @ApplicationScoped
@@ -26,12 +31,21 @@ public class ImageCrops {
 
     /** Side of a section in pixels: twice the 12rem the team shows, sharp on high-resolution screens. */
     public static final int SIDE = 480;
+    /**
+     * Sections kept per medium: the oldest unused beyond go (each preview of a moved section makes one; without a bound that would fill the
+     * disk). A website online keeps its own copies (SiteRenderer.addCrop), a section gone here is made again when needed.
+     */
+    static final int MAX_PER_MEDIUM = 30;
 
     /**
      * The name of a section of an image: "-crop-", x and y of the focus in percent (groups 1, 2: up to 3 digits), the
      * zoom (group 3: 3 digits), then optionally the ending (group 4). "foto-crop-50-30-150.webp" ✓, "foto-480.webp" ✗.
      */
     private static final Pattern NAME = Pattern.compile("^.+-crop-(\\d{1,3})-(\\d{1,3})-(\\d{3})(\\.[a-z]{3,4})?$");
+
+    private static final String CROP_INFIX = "-crop-";
+    private static final String WEBP_ENDING = ".webp";
+    private static final String TEMPORARY_ENDING = ".tmp";
 
     @Inject
     MediaConfig mediaConfig;
@@ -78,7 +92,7 @@ public class ImageCrops {
 
         /** {@code -crop-40-25-150}: the part of the file names. */
         public String suffix() {
-            return "-crop-" + this.positionX + "-" + this.positionY + "-" + this.zoom;
+            return CROP_INFIX + this.positionX + "-" + this.positionY + "-" + this.zoom;
         }
     }
 
@@ -95,9 +109,11 @@ public class ImageCrops {
     public Made ensure(final UUID mediaId, final Crop crop) {
         final Path dir = this.mediaConfig.dir().toAbsolutePath();
         final Path file = dir.resolve(mediaId + crop.suffix());
-        final Path webp = dir.resolve(mediaId + crop.suffix() + ".webp");
+        final Path webp = dir.resolve(mediaId + crop.suffix() + WEBP_ENDING);
         try {
             if (Files.isRegularFile(file)) {
+                // used again: newest, so it is not the one that goes when there are too many
+                Files.setLastModifiedTime(file, FileTime.from(Instant.now()));
                 return new Made(file, Files.isRegularFile(webp) ? webp : null);
             }
             final Path original = dir.resolve(mediaId.toString());
@@ -115,6 +131,7 @@ public class ImageCrops {
                 this.writeAtomically(webp, webpBytes);
             }
             Log.infof("section %s of medium %s made", crop.suffix(), mediaId);
+            this.keepNewest(dir, mediaId);
             return new Made(file, webpBytes != null ? webp : null);
         } catch (final IOException exception) {
             Log.warnf(exception, "section %s of medium %s not made", crop.suffix(), mediaId);
@@ -146,8 +163,34 @@ public class ImageCrops {
         return Math.max(1, Math.round(Math.min(width, height) * 100f / crop.zoom()));
     }
 
+    /** At most {@link #MAX_PER_MEDIUM} sections of a medium: the ones used longest ago go, with their WebP. */
+    private void keepNewest(final Path dir, final UUID mediaId) throws IOException {
+        final String prefix = mediaId + CROP_INFIX;
+        final List<Path> sections;
+        try (Stream<Path> files = Files.list(dir)) {
+            sections = files.filter(path -> {
+                final String name = path.getFileName().toString();
+                return name.startsWith(prefix) && !name.endsWith(WEBP_ENDING) && !name.endsWith(TEMPORARY_ENDING);
+            }).sorted(Comparator.comparing(ImageCrops::lastModified).reversed()).toList();
+        }
+        for (final Path old : sections.subList(Math.min(MAX_PER_MEDIUM, sections.size()), sections.size())) {
+            Files.deleteIfExists(old);
+            Files.deleteIfExists(old.resolveSibling(old.getFileName() + WEBP_ENDING));
+            Log.debugf("section %s of medium %s removed (too many)", old.getFileName(), mediaId);
+        }
+    }
+
+    private static FileTime lastModified(final Path path) {
+        try {
+            return Files.getLastModifiedTime(path);
+        } catch (final IOException _) {
+            // gone meanwhile (another request removed it): counts as oldest
+            return FileTime.fromMillis(0);
+        }
+    }
+
     private void writeAtomically(final Path target, final byte[] bytes) throws IOException {
-        final Path temporary = target.resolveSibling(target.getFileName() + "." + UUID.randomUUID() + ".tmp");
+        final Path temporary = target.resolveSibling(target.getFileName() + "." + UUID.randomUUID() + TEMPORARY_ENDING);
         Files.write(temporary, bytes);
         Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }

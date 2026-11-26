@@ -2,8 +2,14 @@ package de.cayu.cms.core.media.control;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
@@ -11,6 +17,37 @@ import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ImageCropsTest {
+
+    /** Side of the test image: large enough for every zoom. */
+    private static final int PHOTO_SIDE = 200;
+    /** A zoom for the sections below (1.5×). */
+    private static final int ZOOM = 150;
+
+    @TempDir
+    Path dir;
+
+    @Test
+    void atMostSoManySectionsPerMediumTheOldestUnusedGo() throws IOException {
+        final UUID id = UUID.randomUUID();
+        Files.write(this.dir.resolve(id.toString()), TestImages.png(TestImages.redBlue(PHOTO_SIDE, PHOTO_SIDE)));
+        final ImageCrops crops = new ImageCrops();
+        crops.mediaConfig = () -> this.dir;
+        final ImageCrops.Made first = crops.ensure(id, Crop.of(0, 0, ZOOM));
+        // asked again: the same files, made once
+        assertThat(crops.ensure(id, Crop.of(0, 0, ZOOM)).file()).isEqualTo(first.file());
+        // moving the section around in the preview: one more each time
+        for (int position = 1; position <= ImageCrops.MAX_PER_MEDIUM; position++) {
+            crops.ensure(id, Crop.of(position, 0, ZOOM));
+        }
+        try (Stream<Path> files = Files.list(this.dir)) {
+            final long sections = files.filter(path -> path.getFileName().toString().contains("-crop-")
+                    && !path.getFileName().toString().endsWith(".webp")).count();
+            assertThat(sections).isEqualTo(ImageCrops.MAX_PER_MEDIUM);
+        }
+        assertThat(first.file()).doesNotExist();
+        // a section gone is made again when needed
+        assertThat(crops.ensure(id, Crop.of(0, 0, ZOOM)).file()).exists();
+    }
 
     @Test
     void sectionIsTheShorterSideSmallerByTheZoom() {

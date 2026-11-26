@@ -32,6 +32,9 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
+import jakarta.ws.rs.WebApplicationException;
+
+import io.quarkus.logging.Log;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
@@ -225,6 +228,13 @@ public final class MediaProcessor {
                     encode(image, alpha), variants, webp(forWebp, alpha), null);
         } catch (final IOException _) {
             throw ApiErrors.badRequest(UNREADABLE);
+        } catch (final WebApplicationException refused) {
+            // our own answer (too many pixels): as it is
+            throw refused;
+        } catch (final RuntimeException broken) {
+            // a reader that trips over a damaged file: unreadable, not a fault of the server
+            Log.debugf("image unreadable: %s", broken.toString());
+            throw ApiErrors.badRequest(UNREADABLE);
         }
     }
 
@@ -314,7 +324,8 @@ public final class MediaProcessor {
         }
         final boolean littleEndian = bytes[tiff] == 'I';
         final int ifd = tiff + readInt(bytes, tiff + 4, littleEndian);
-        if (ifd + 2 > end) {
+        // an offset with the top bit set turns negative: before the TIFF data, so none
+        if (ifd < tiff || ifd + 2 > end) {
             return 1;
         }
         final int entries = readShort(bytes, ifd, littleEndian);

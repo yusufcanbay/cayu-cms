@@ -64,10 +64,12 @@ public final class HtmlToBlocks {
     /**
      * A list of posts WordPress fills in when it shows the page: the block "query" (with everything inside it, the template of one post) or
      * "latest-posts", with its settings as JSON (group 1). "<!-- wp:query {"query":{"perPage":3}} --> … <!-- /wp:query -->" ✓,
-     * "<!-- wp:latest-posts {"postsToShow":5} /-->" ✓, "<!-- wp:paragraph -->" ✗.
+     * "<!-- wp:latest-posts {"postsToShow":5} /-->" ✓, "<!-- wp:paragraph -->" ✗. The settings are at most 2000 characters, and a list ends
+     * before the next one starts (lists are not nested): a prepared file with many unclosed lists cannot keep the search busy for hours.
      */
     private static final Pattern POST_LIST = Pattern.compile(
-            "<!--\\s*wp:query(\\s+\\{.*?})?\\s*-->.*?<!--\\s*/wp:query\\s*-->|<!--\\s*wp:latest-posts(\\s+\\{.*?})?\\s*/-->", Pattern.DOTALL);
+            "<!--\\s*wp:query(\\s+\\{[^>]{0,2000}?})?\\s*-->(?:(?!<!--\\s*wp:query\\s).)*?<!--\\s*/wp:query\\s*-->|<!--\\s*wp:latest-posts(\\s+\\{[^>]{0,2000}?})?\\s*/-->",
+            Pattern.DOTALL);
     /** Where the posts were — one CaYu block for all lists of a page (a gallery of three columns is one list here). */
     private static final String POSTS = "cayu-posts";
     private static final String COUNT = "data-count";

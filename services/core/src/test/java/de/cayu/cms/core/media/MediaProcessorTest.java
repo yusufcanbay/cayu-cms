@@ -24,9 +24,26 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class MediaProcessorTest {
 
+    private static final int WIDTH = 40;
+    private static final int HEIGHT = 20;
+    /** EXIF orientation "rotate 90° clockwise to view". */
+    private static final int SIDEWAYS = 6;
+
     @TempDir
     Path dir;
 
+
+    @Test
+    void exifPointingBeforeItselfIsIgnored() throws IOException {
+        final byte[] upload = TestImages.jpegWithOrientation(TestImages.redBlue(WIDTH, HEIGHT), SIDEWAYS);
+        // the offset of IFD0 (4 bytes after "MM", 0, 42) with the top bit set: negative as an int
+        final int tiff = new String(upload, StandardCharsets.ISO_8859_1).indexOf("MM\u0000*");
+        final int offsetAt = tiff + 4;
+        upload[offsetAt] = (byte) 0x80;
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(upload);
+        // no orientation read: as stored
+        assertThat(ImageIO.read(new ByteArrayInputStream(prepared.original())).getWidth()).isEqualTo(WIDTH);
+    }
 
     @Test
     void phonePhotoIsTurnedUprightAndLosesItsMetadata() throws IOException {

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HexFormat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,6 +35,17 @@ class Mp4MetadataTest {
         // video data and structure untouched
         assertThat(text).contains("ftypisom").contains("moov").contains("mvhd").contains("trak").contains("tkhd")
                 .contains("mdatVIDEO-DATA-VIDEO-DATA");
+    }
+
+    @Test
+    void xmpInAUuidBoxIsRemovedOtherUuidBoxesStay() throws IOException {
+        final byte[] xmp = TestVideos.box("uuid", HexFormat.of().parseHex("be7acfcb97a942e89c71999491e3afac"), TestVideos.ascii("GPS 52.5"));
+        final byte[] other = TestVideos.box("uuid", HexFormat.of().parseHex("00112233445566778899aabbccddeeff"), TestVideos.ascii("PLAYER"));
+        final Path file = this.dir.resolve("xmp");
+        Files.write(file, TestVideos.concat(TestVideos.box("ftyp", TestVideos.ascii("isom")), xmp, other));
+
+        assertThat(Mp4Metadata.scrub(file)).isEqualTo(1);
+        assertThat(new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1)).doesNotContain("GPS 52.5").contains("PLAYER");
     }
 
     @Test

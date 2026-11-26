@@ -25,8 +25,9 @@ final class WxrNavigation {
      * A navigation block, as WordPress writes it into the content: "<!-- ", an optional "/" (group 1: the end of a submenu), "wp:", its name
      * (group 2: navigation-link, navigation-submenu or page-list), optionally a space and its settings as JSON (group 3), up to "-->".
      * "<!-- wp:navigation-link {"label":"Team","id":12} /-->" ✓, "<!-- /wp:navigation-submenu -->" ✓, "<!-- wp:paragraph -->" ✗.
+     * The settings at most 2000 characters (no ">" in them, WordPress escapes it): a prepared file cannot keep the search busy.
      */
-    private static final Pattern BLOCK = Pattern.compile("<!--\\s*(/?)wp:(navigation-link|navigation-submenu|page-list)(?:\\s+(\\{.*?}))?\\s*/?-->",
+    private static final Pattern BLOCK = Pattern.compile("<!--\\s*(/?)wp:(navigation-link|navigation-submenu|page-list)(?:\\s+(\\{[^>]{0,2000}?}))?\\s*/?-->",
             Pattern.DOTALL);
     private static final String NAVIGATION = "wp_navigation";
     private static final String PUBLISHED = "publish";

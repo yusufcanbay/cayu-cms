@@ -425,7 +425,8 @@ public class ImportService {
                             texts.path(ExportJson.PUBLISHED_DESCRIPTION).asText(null))));
                 }
             });
-            if (translations.isEmpty()) {
+            // the view of each translation like a saved one: a language key ("de", "en-GB", "de-x-easy"), nothing else
+            if (translations.isEmpty() || !translations.keySet().stream().allMatch(key -> key.matches(Languages.KEY_PATTERN))) {
                 throw this.bad();
             }
             this.pageService.checkTranslationRules(type, translations, languages, translations.keySet());

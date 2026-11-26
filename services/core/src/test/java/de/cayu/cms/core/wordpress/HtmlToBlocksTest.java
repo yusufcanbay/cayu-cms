@@ -1,6 +1,7 @@
 package de.cayu.cms.core.wordpress;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
@@ -10,9 +11,14 @@ import org.junit.jupiter.api.Test;
 import de.cayu.cms.core.wordpress.control.HtmlToBlocks;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class HtmlToBlocksTest {
 
+    /** Lists without an end in the prepared page below. */
+    private static final int UNCLOSED_LISTS = 20_000;
+    /** Far more than reading the page takes now, far less than it took before. */
+    private static final Duration QUICKLY = Duration.ofSeconds(10);
     private static final String OLD_SITE = "https://alte-praxis.de";
     private static final Map<String, String> IMAGES = Map.of(
             "https://alte-praxis.de/wp-content/uploads/2024/01/praxis-1024x768.jpg", "m1");
@@ -30,6 +36,14 @@ class HtmlToBlocksTest {
         final HtmlToBlocks.Result result = this.convert("<p>Neues</p><cayu-posts></cayu-posts>");
         assertThat(this.types(result)).containsExactly("text", "latest-posts");
         assertThat(result.blocks().get(1).at("/options/count").asInt()).isEqualTo(3);
+    }
+
+    @Test
+    void manyListsWithoutAnEndAreReadQuickly() {
+        // a prepared export: thousands of lists that never end — before, each one searched to the end of the page (hours for a large one)
+        final String unclosed = "<!-- wp:query {\"query\":{\"perPage\":3}} --><p>x</p>".repeat(UNCLOSED_LISTS);
+        final HtmlToBlocks.Result result = assertTimeoutPreemptively(QUICKLY, () -> this.convert(unclosed + "<!-- /wp:query -->"));
+        assertThat(this.types(result)).contains("latest-posts");
     }
 
     private List<String> types(final HtmlToBlocks.Result result) {

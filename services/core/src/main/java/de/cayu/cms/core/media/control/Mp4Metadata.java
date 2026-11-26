@@ -6,10 +6,12 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.Set;
 
 /**
- * Removes metadata from an MP4/MOV file in place: user data and metadata boxes ({@code udta}, {@code meta}) — where
+ * Removes metadata from an MP4/MOV file in place: user data and metadata boxes ({@code udta}, {@code meta}, XMP in {@code uuid}) — where
  * phones store the place of recording, the device and the like — become {@code free} boxes of the same size with
  * zeroed content. Nothing moves, so all offsets inside the file stay valid and the video plays as before.
  *
@@ -22,6 +24,10 @@ public final class Mp4Metadata {
     private static final Set<String> CONTAINERS = Set.of("moov", "trak");
     private static final byte[] FREE = "free".getBytes(StandardCharsets.US_ASCII);
     private static final int ZEROS = 64 * 1024;
+    /** A box of its own kind, named by 16 bytes after its header (ISO/IEC 14496-12 §4.2). */
+    private static final String UUID_BOX = "uuid";
+    /** The kind of an XMP box (Adobe XMP Specification Part 3): device, software, often the place too. */
+    private static final byte[] XMP = HexFormat.of().parseHex("be7acfcb97a942e89c71999491e3afac");
 
     private Mp4Metadata() {
     }
@@ -55,7 +61,7 @@ public final class Mp4Metadata {
             if (size < headerSize || position + size > end) {
                 throw new IOException("box " + type + " has an invalid size");
             }
-            if (METADATA.contains(type)) {
+            if (METADATA.contains(type) || isXmp(channel, type, position + headerSize, position + size)) {
                 channel.write(ByteBuffer.wrap(FREE), position + 4);
                 zero(channel, position + headerSize, position + size);
                 emptied++;
@@ -65,6 +71,16 @@ public final class Mp4Metadata {
             position += size;
         }
         return emptied;
+    }
+
+    /** A uuid box holding XMP — other uuid boxes (players may need them) stay. */
+    private static boolean isXmp(final FileChannel channel, final String type, final long content, final long end) throws IOException {
+        if (!UUID_BOX.equals(type) || content + XMP.length > end) {
+            return false;
+        }
+        final ByteBuffer kind = ByteBuffer.allocate(XMP.length);
+        channel.read(kind, content);
+        return Arrays.equals(kind.array(), XMP);
     }
 
     private static void zero(final FileChannel channel, final long from, final long to) throws IOException {

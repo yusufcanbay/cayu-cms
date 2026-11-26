@@ -198,15 +198,16 @@ public class WordPressImportService {
             this.skipped = (int) this.export.items().stream()
                     .filter(item -> (item.isPage() || item.isPost()) && !STATUSES.contains(item.status())).count();
             content.forEach(this::addressed);
-            final Set<String> images = new LinkedHashSet<>();
-            content.forEach(item -> images.addAll(this.imagesOf(item)));
-            return Multi.createFrom().iterable(images)
+            // reading the HTML of every item is work for a worker thread, not for the event loop
+            final Uni<Set<String>> found = Workers.blocking(this.context, () -> this.imagesOf(content));
+            return found
+                    .onItem().transformToMulti(images -> Multi.createFrom().iterable(images))
                     .onItem().transformToUniAndConcatenate(this::takeOverImage)
                     .collect().asList()
                     .flatMap(ignored -> Multi.createFrom().iterable(content)
                             .onItem().transformToUniAndConcatenate(this::takeOverItem)
                             .collect().asList())
-                    .chain(this::menusTakenOver)
+                    .chain(ignored -> this.menusTakenOver())
                     .map(ignored -> new ImportReportDto(this.pages, this.posts,
                             (int) this.media.values().stream().filter(Objects::nonNull).count(), this.menus, this.skipped,
                             this.warnings.size() > MAX_WARNINGS ? this.warnings.subList(0, MAX_WARNINGS) : this.warnings, WxrColors.of(this.export.items()), this.export.title(), null))
@@ -275,6 +276,13 @@ public class WordPressImportService {
             return pathKey(link.getRawPath());
         }
 
+        /** Original addresses of the images the items show. */
+        private Set<String> imagesOf(final List<WxrExport.Item> items) {
+            final Set<String> images = new LinkedHashSet<>();
+            items.forEach(item -> images.addAll(this.imagesOf(item)));
+            return images;
+        }
+
         /** Original addresses of the images the item shows (scaled copies point to their original). */
         private Set<String> imagesOf(final WxrExport.Item item) {
             final Set<String> images = new LinkedHashSet<>();
@@ -323,10 +331,15 @@ public class WordPressImportService {
         }
 
         private Uni<Void> takeOverItem(final WxrExport.Item item) {
+            // the HTML to blocks on a worker thread: a long page takes a while, the event loop serves others meanwhile
+            final Uni<HtmlToBlocks.Result> conversion = Workers.blocking(this.context, () -> HtmlToBlocks.convert(item.content(), this.language,
+                    this.export.siteUrl(), url -> this.media.get(this.original(url)), this::addressOf));
+            return conversion.flatMap(converted -> this.takeOverItem(item, converted));
+        }
+
+        private Uni<Void> takeOverItem(final WxrExport.Item item, final HtmlToBlocks.Result converted) {
             final PageType type = item.isPost() ? PageType.POST : PageType.PAGE;
             final String title = item.title().isBlank() ? SiteTexts.messages(this.language).importUntitled() : item.title();
-            final HtmlToBlocks.Result converted = HtmlToBlocks.convert(item.content(), this.language,
-                    this.export.siteUrl(), url -> this.media.get(this.original(url)), this::addressOf);
             final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
             final String thumbnail = this.thumbnailId(item);
             if (thumbnail != null) {
@@ -358,8 +371,18 @@ public class WordPressImportService {
 
         /** The menus (of classic themes and of block themes) — each only into an empty one: a menu made in CaYu stays as it is. */
         private Uni<Void> menusTakenOver() {
+            final Uni<List<WxrExport.Item>> found = Workers.blocking(this.context, this::menuEntries);
+            return found.flatMap(this::menusTakenOver);
+        }
+
+        /** Entries of classic menus and of navigation blocks (read from their HTML: worker thread). */
+        private List<WxrExport.Item> menuEntries() {
             final List<WxrExport.Item> entries = new ArrayList<>(this.export.items());
             entries.addAll(WxrNavigation.entries(this.export.items()));
+            return entries;
+        }
+
+        private Uni<Void> menusTakenOver(final List<WxrExport.Item> entries) {
             final WxrMenus.Result menus = WxrMenus.of(entries, this.created, this::oldIdOf, this.language);
             menus.warnings().forEach(warning -> this.warnings.add(warning));
             return Multi.createFrom().iterable(menus.menus().entrySet())
