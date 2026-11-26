@@ -5,7 +5,7 @@ import { openDialog } from '../../../shared/components/Dialog.js';
 /**
  * A small dialog with the fields of one list entry clicked in the page (e.g. a row of the opening hours). Changes
  * apply at once (renderFields draws them anew via the returned rerender); "Done" or Escape closes it, "Remove" removes
- * the entry. Resolves 'done' or 'removed'.
+ * the entry, "Cancel" puts it back as it was. Resolves 'done', 'removed' or 'cancelled'.
  */
 export function itemDialog({ title, renderFields }) {
     return openDialog(({ host, close, draw }) => {
@@ -18,6 +18,7 @@ export function itemDialog({ title, renderFields }) {
                     <div class="pf-dialog__actions">
                         <button type="button" class="pf-btn pf-btn--text pf-btn--danger" @click="${() => close('removed')}">
                             ${get('editor.item.remove')}</button>
+                        <button type="button" class="pf-btn pf-btn--text" @click="${() => close('cancelled')}">${get('common.cancel')}</button>
                         <button type="submit" class="pf-btn pf-btn--filled">${get('editor.item.done')}</button>
                     </div>
                 </form>

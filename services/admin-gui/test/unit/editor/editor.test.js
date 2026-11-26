@@ -8,7 +8,7 @@ import store from '../../../src/store/Store.js';
 import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, formsWithoutConsent, missingViews, newTranslation, openingView, optionsBlock, postsOf, publishState,
     refusal, requiredPicture, revisionView } from '../../../src/domains/editor/entity/EditorDraft.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockShowChosen, blockValueChanged,
-    editorRefused, entryAdded, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
+    editorRefused, entryAdded, entryRestored, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
     viewAdded, viewRemoved, menuEntryChanged } from '../../../src/domains/editor/entity/EditorSlice.js';
 import { openEditor, saveDraft } from '../../../src/domains/editor/control/EditorRequests.js';
 import { moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveMenuItems, unpublishOne } from '../../../src/domains/editor/control/EditorPageRequests.js';
@@ -138,6 +138,10 @@ describe('EditorSlice', () => {
         store.dispatch(blockListChanged({ blockId: 'b1', list: 'items', change: 'remove', index: 1 }));
         store.dispatch(entryAdded({ blockId: 'b1', list: 'items', entry: { photo: 'm1' } }));
         expect(blockOf(draft(), 'b1').data.items).toEqual([{ title: { de: 'A' } }, { photo: 'm1' }]);
+        // a dialog of an entry cancelled: the entry as it was before
+        store.dispatch(blockValueChanged({ blockId: 'b1', path: 'items[0].title', value: 'Getippt' }));
+        store.dispatch(entryRestored({ blockId: 'b1', list: 'items', index: 0, entry: { title: { de: 'A' } } }));
+        expect(blockOf(draft(), 'b1').data.items[0]).toEqual({ title: { de: 'A' } });
 
         store.dispatch(blockInserted({ position: 1, type: 'cards' }));
         expect(draft().content.blocks.map(block => block.id)).toEqual(['b1', 'b3', 'b2']);

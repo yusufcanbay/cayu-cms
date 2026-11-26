@@ -525,6 +525,16 @@ test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) =
     await dialog.getByRole('button', { name: 'Fertig' }).click();
     await expect.poll(async () => (await days()).length).toBe(3);
 
+    // changed, then "Cancel": the row as it was; a new day cancelled is not added
+    await frame.locator('[data-cayu-item="days[0]"]').click();
+    await dialog.getByLabel('Bis', { exact: true }).fill('19:00');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(frame.locator('[data-cayu-item="days[0]"]')).toContainText('13:00');
+    await frame.getByRole('button', { name: 'Tag hinzufügen' }).click();
+    await dialog.getByLabel('Von', { exact: true }).fill('10:00');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect.poll(async () => (await days()).map(day => day.to)).toEqual(['13:00', '12:00', '12:00']);
+
     // and a row removed
     await frame.locator('[data-cayu-item="days[1]"]').click();
     await dialog.getByRole('button', { name: 'Zeile löschen' }).click();

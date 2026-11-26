@@ -8,7 +8,7 @@ import { changeAddress, createAddressFor, refreshAddresses, removeAddress } from
 import { edited } from '../control/EditorSaving.js';
 import { blockOf, entryIsEmpty, postsOf, refusal } from '../entity/EditorDraft.js';
 import { blockNotices } from '../entity/EditorModel.js';
-import { addressShown, blockListChanged, blockShowChosen, blockValueChanged, editorRefused } from '../entity/EditorSlice.js';
+import { addressShown, blockListChanged, blockShowChosen, blockValueChanged, editorRefused, entryRestored } from '../entity/EditorSlice.js';
 import { itemFields } from './BlockPanel.js';
 import { itemDialog } from './ItemDialog.js';
 import { chooseImage, linkTarget, newPost } from './EditorActions.js';
@@ -87,16 +87,20 @@ export function blockContext(blockId, onChange, live = true) {
 
 /**
  * A list entry clicked in the page (or just added): its fields in a dialog, saved when it closes; "Remove" — or
- * leaving a new one empty — removes it.
+ * leaving a new one empty — removes it, "Cancel" puts it back as it was (a new one goes again).
  */
 export async function editItem(blockId, list, index, added) {
+    // as it was before the dialog: "Cancel" puts it back
+    const before = structuredClone(blockOf(editor().page, blockId).data[list][index]);
     const result = await itemDialog({
         title: get(`editor.item.title.${list}`),
         renderFields: (draw) => itemFields(blockContext(blockId, draw, false), list, index),
     });
     const entry = blockOf(editor().page, blockId).data[list][index];
-    if (result === 'removed' || (added && entryIsEmpty(entry))) {
+    if (result === 'removed' || (added && (result === 'cancelled' || entryIsEmpty(entry)))) {
         edited(blockListChanged({ blockId, list, change: 'remove', index }));
+    } else if (result === 'cancelled') {
+        edited(entryRestored({ blockId, list, index, entry: before }));
     }
     await saveAndRefresh();
 }

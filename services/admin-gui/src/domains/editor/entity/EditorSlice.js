@@ -74,6 +74,10 @@ const editorSlice = createSlice({
         blockListChanged: edit((state, { blockId, list, change, index }, page) => {
             changeList(blockIn(page, { blockId }), list, change, index);
         }),
+        /** An entry of a list back as it was (its dialog cancelled): the changes typed in it are gone. */
+        entryRestored: edit((state, { blockId, list, index, entry }, page) => {
+            blockIn(page, { blockId }).data[list][index] = entry;
+        }),
         /** An entry added at the end of a list — empty, or with the picture chosen for it. */
         entryAdded: edit((state, { blockId, list, entry }, page) => {
             const block = blockIn(page, { blockId });
@@ -228,7 +232,7 @@ const editorSlice = createSlice({
     },
 });
 
-export const { blockValueChanged, mediaChosen, mapCreated, blockOptionDragged, blockShowChosen, blockListChanged, entryAdded, blockInserted, blockMoved,
+export const { blockValueChanged, mediaChosen, mapCreated, blockOptionDragged, blockShowChosen, blockListChanged, entryAdded, entryRestored, blockInserted, blockMoved,
     blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, viewChosen,
     panelOpened, panelClosed, revisionShown, editorSaid, editorRefused, menuEntryChanged } = editorSlice.actions;
 export default editorSlice.reducer;
