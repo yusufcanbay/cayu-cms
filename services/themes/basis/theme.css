@@ -2433,13 +2433,17 @@ img.cayu-text-image__image {
     display: none;
 }
 
-/* Gallery "one row": scrolled sideways, each image snaps to the start. On phones an image takes most of the width, so the
-   next one peeks in and shows that there is more; from 40rem two, from 64rem as many as the columns say */
+/* Gallery "one row": scrolled sideways, each image snaps to the start. The next image always peeks in a little, so it is
+   clear there is more: on phones an image takes most of the width, from 40rem two and a bit, from 64rem as many as the
+   columns say and a bit. The scroll bar stays visible (a mouse cannot swipe) */
 .cayu-gallery-scroll {
-    --cayu-gallery-peek: 80%;
+    /* share of the next image that peeks in, of one image width */
+    --cayu-gallery-peek: 0.3;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--md-sys-color-outline) transparent;
     padding-bottom: var(--pf-space-2);
     border-radius: var(--md-sys-shape-corner-medium);
 }
@@ -2455,10 +2459,12 @@ img.cayu-text-image__image {
     }
 }
 
+/* images per screen width: --cayu-gallery-shown whole ones, plus the peek of the next; one gap after each whole image */
 .cayu-gallery.cayu-gallery--scroll {
+    --cayu-gallery-shown: 1;
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: var(--cayu-gallery-peek);
+    grid-auto-columns: calc((100% - var(--cayu-gallery-shown) * var(--pf-space-3)) / (var(--cayu-gallery-shown) + var(--cayu-gallery-peek)));
 }
 
 .cayu-gallery--scroll > .cayu-gallery__item {
@@ -2467,48 +2473,55 @@ img.cayu-text-image__image {
 
 @media (min-width: 40rem) {
     .cayu-gallery.cayu-gallery--scroll {
-        grid-auto-columns: calc((100% - var(--pf-space-3)) / 2);
+        --cayu-gallery-shown: 2;
     }
 }
 
 @media (min-width: 64rem) {
     .cayu-gallery.cayu-gallery--scroll.cayu-gallery--3 {
-        grid-auto-columns: calc((100% - 2 * var(--pf-space-3)) / 3);
+        --cayu-gallery-shown: 3;
     }
 
     .cayu-gallery.cayu-gallery--scroll.cayu-gallery--4 {
-        grid-auto-columns: calc((100% - 3 * var(--pf-space-3)) / 4);
+        --cayu-gallery-shown: 4;
     }
 }
 
-/* arrows to scroll by a page, where the browser draws them (::scroll-button); named from data-previous / data-next, so
-   the name is in the language of the page. Elsewhere: swipe, the scroll bar or the arrow keys */
-@supports selector(::scroll-button(*)) {
+/* arrows to scroll by a page, where the browser draws them (::scroll-button): on the left and right edge of the row, in
+   its middle (anchor positioning; anchor-scope keeps two galleries on one page apart). Named from data-previous /
+   data-next, so the name is in the language of the page. Elsewhere: the scroll bar, swiping or the arrow keys */
+@supports selector(::scroll-button(*)) and (anchor-scope: all) {
     .cayu-gallery-scroll {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: var(--pf-space-2);
-    }
-
-    .cayu-gallery-scroll > .cayu-gallery {
-        grid-column: 2;
+        anchor-name: --cayu-gallery-row;
+        anchor-scope: --cayu-gallery-row;
     }
 
     .cayu-gallery-scroll::scroll-button(*) {
+        position: fixed;
+        position-anchor: --cayu-gallery-row;
+        top: anchor(center);
+        translate: 0 -50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         font: var(--md-sys-typescale-title-large);
         inline-size: var(--pf-space-12);
         block-size: var(--pf-space-12);
         border: 0;
         border-radius: var(--md-sys-shape-corner-full);
-        background: var(--md-sys-color-secondary-container);
-        color: var(--md-sys-color-on-secondary-container);
+        background: var(--md-sys-color-surface-container-lowest);
+        color: var(--md-sys-color-on-surface);
+        box-shadow: var(--md-sys-elevation-level2);
         cursor: pointer;
     }
 
+    .cayu-gallery-scroll::scroll-button(*):hover {
+        background-image: linear-gradient(var(--pf-state-hover-current) 0 0);
+    }
+
     .cayu-gallery-scroll::scroll-button(*):disabled {
-        /* a faded arrow: nothing more in that direction */
-        opacity: 0.4;
+        /* nothing more in that direction: the arrow goes away */
+        opacity: 0;
         cursor: default;
     }
 
@@ -2519,10 +2532,12 @@ img.cayu-text-image__image {
 
     .cayu-gallery-scroll::scroll-button(inline-start) {
         content: "‹" / attr(data-previous);
+        left: calc(anchor(left) + var(--pf-space-2));
     }
 
     .cayu-gallery-scroll::scroll-button(inline-end) {
         content: "›" / attr(data-next);
+        right: calc(anchor(right) + var(--pf-space-2));
     }
 }
 
