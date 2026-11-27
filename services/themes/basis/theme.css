@@ -2459,6 +2459,15 @@ img.cayu-text-image__image {
     }
 }
 
+/* browsers without arrows (see ::scroll-button below): a full scroll bar in the main colour on a light track, so the
+   row is seen to scroll */
+@supports not (selector(::scroll-button(*)) and (anchor-scope: all)) {
+    .cayu-gallery-scroll {
+        scrollbar-width: auto;
+        scrollbar-color: var(--md-sys-color-primary) var(--md-sys-color-surface-container-high);
+    }
+}
+
 /* images per screen width: --cayu-gallery-shown whole ones, plus the peek of the next; one gap after each whole image */
 .cayu-gallery.cayu-gallery--scroll {
     --cayu-gallery-shown: 1;
