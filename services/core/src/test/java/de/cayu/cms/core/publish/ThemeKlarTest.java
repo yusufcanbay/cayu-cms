@@ -479,7 +479,7 @@ class ThemeKlarTest {
     }
 
     @Test
-    void galleryLinksEveryImageToItsLargeVersion() throws Throwable {
+    void galleryOpensEveryImageLargeInAWindowWithACloseButton() throws Throwable {
         final String withAlt = this.createMedia("garten.jpg", Map.of("de", "Garten der Praxis"));
         final String withoutAlt = this.createMedia("flur.jpg", Map.of());
         final String html = this.publishPage("klar-galerie", List.of(Map.of("type", "gallery", "id", "g1", "data", Map.of(
@@ -489,11 +489,18 @@ class ThemeKlarTest {
                 "options", Map.of("columns", 4))));
 
         assertThat(html).contains("<ul class=\"cayu-gallery cayu-gallery--4\" role=\"list\">");
-        assertThat(html).contains("<a class=\"cayu-gallery__link\" href=\"/media/" + withAlt + "/garten.jpg\"><picture><img");
+        // the first block of the page, its first image: a button opens its window (no script)
+        assertThat(html).contains("<button class=\"cayu-gallery__link\" type=\"button\" commandfor=\"cayu-zoom-0-0\" command=\"show-modal\" popovertarget=\"cayu-zoom-0-0\"><picture>");
+        assertThat(html).contains("<dialog class=\"cayu-zoom\" id=\"cayu-zoom-0-0\" popover closedby=\"any\" aria-label=\"Garten der Praxis\">");
+        assertThat(html).contains("command=\"close\" popovertarget=\"cayu-zoom-0-0\" popovertargetaction=\"hide\">");
+        assertThat(html).contains("<span class=\"cayu-visually-hidden\">Bild schließen</span>");
+        assertThat(html).containsPattern("<img class=\"cayu-zoom__image\" src=\"/media/" + withAlt + "/[^\"]*garten[^\"]*\\.jpg\"");
         assertThat(html).contains("alt=\"Garten der Praxis\"");
         assertThat(html).contains("<figcaption class=\"cayu-gallery__caption\">Im Sommer</figcaption>");
-        // a decorative image has alt="" — its link still needs a name
-        assertThat(html).contains("href=\"/media/" + withoutAlt + "/flur.jpg\" aria-label=\"Bild in voller Größe öffnen\"");
+        assertThat(html).contains("<figcaption class=\"cayu-zoom__caption\">Im Sommer</figcaption>");
+        // a decorative image has alt="" — its button and its window still need a name
+        assertThat(html).contains("popovertarget=\"cayu-zoom-0-1\" aria-label=\"Bild in voller Größe öffnen\">");
+        assertThat(html).contains("id=\"cayu-zoom-0-1\" popover closedby=\"any\" aria-label=\"Bild in voller Größe\">");
         assertThat(html).containsPattern("/flur\\.jpg\"[^>]*alt=\"\"");
     }
 

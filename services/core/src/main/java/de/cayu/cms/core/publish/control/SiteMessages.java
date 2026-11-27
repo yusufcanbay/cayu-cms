@@ -164,6 +164,14 @@ public interface SiteMessages {
     @Message
     String openImage();
 
+    /** Name of the window with the large image, when the image has no alt text. */
+    @Message
+    String largeImage();
+
+    /** Button that closes the window with the large image. */
+    @Message
+    String closeImage();
+
     /** Gallery shown as two rows: opens the remaining images, e.g. "Alle 20 Bilder zeigen". */
     @Message
     String showAllImages(int count);

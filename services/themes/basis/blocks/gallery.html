@@ -7,8 +7,12 @@
 {#let caption=item.caption.or('').tr(view)}
       <li class="cayu-gallery__item"{edit.entry('images', item_index)}>
         <figure class="cayu-gallery__figure">
-{#if item.image}
+{#if item.image && edit.active}
           <a class="cayu-gallery__link" href="{item.image.src}"{#if !item.image.alt} aria-label="{site:openImage}"{/if}><picture>{#if item.image.webp}<source type="image/webp" srcset="{item.image.webp}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw">{/if}<img class="cayu-gallery__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('images', item_index, 'image')}></picture></a>
+{#else if item.image}
+{! a click opens the large image in a window over the page (a modal <dialog>, command="show-modal"; browsers without
+   commands open it as a popover) — closed with its button, Esc or a click beside it, no script !}
+          <button class="cayu-gallery__link" type="button" commandfor="cayu-zoom-{blockNumber}-{item_index}" command="show-modal" popovertarget="cayu-zoom-{blockNumber}-{item_index}"{#if !item.image.alt} aria-label="{site:openImage}"{/if}><picture>{#if item.image.webp}<source type="image/webp" srcset="{item.image.webp}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw">{/if}<img class="cayu-gallery__image" src="{item.image.src}" srcset="{item.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{item.image.alt}"{#if item.image.width} width="{item.image.width}" height="{item.image.height}"{/if} loading="lazy"{edit.field('images', item_index, 'image')}></picture></button>
 {#else if edit.active}
           <div class="cayu-edit-image-placeholder cayu-gallery__image"{edit.field('images', item_index, 'image')}></div>
 {/if}
@@ -16,6 +20,17 @@
           <figcaption class="cayu-gallery__caption"{edit.field('images', item_index, 'caption')}>{caption}</figcaption>
 {/if}
         </figure>
+{#if item.image && !edit.active}
+        <dialog class="cayu-zoom" id="cayu-zoom-{blockNumber}-{item_index}" popover closedby="any" aria-label="{#if item.image.alt}{item.image.alt}{#else}{site:largeImage}{/if}">
+          <button class="cayu-zoom__close" type="button" commandfor="cayu-zoom-{blockNumber}-{item_index}" command="close" popovertarget="cayu-zoom-{blockNumber}-{item_index}" popovertargetaction="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg><span class="cayu-visually-hidden">{site:closeImage}</span></button>
+          <figure class="cayu-zoom__figure">
+            <picture>{#if item.image.webp}<source type="image/webp" srcset="{item.image.webp}" sizes="100vw">{/if}<img class="cayu-zoom__image" src="{item.image.full}" srcset="{item.image.srcset}" sizes="100vw" alt="{item.image.alt}" loading="lazy"></picture>
+{#if caption}
+            <figcaption class="cayu-zoom__caption">{caption}</figcaption>
+{/if}
+          </figure>
+        </dialog>
+{/if}
       </li>
 {/let}
 {/if}

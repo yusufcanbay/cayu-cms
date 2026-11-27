@@ -2295,9 +2295,94 @@ img.cayu-text-image__image {
     margin: 0;
 }
 
+/* a link in the editor, a button on the website (it opens the large image) */
 .cayu-gallery__link {
     display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
     border-radius: var(--md-sys-shape-corner-medium);
+    cursor: zoom-in;
+}
+
+.cayu-gallery__link:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+/* the large image: a window over the page, the page behind darkened; the image as large as the screen allows */
+.cayu-zoom {
+    max-width: 95vw;
+    max-height: 95vh;
+    padding: var(--pf-space-3);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+}
+
+.cayu-zoom::backdrop {
+    background: var(--md-sys-color-scrim);
+    /* dark enough to set the image apart, the page still faintly there */
+    opacity: 0.8;
+}
+
+.cayu-zoom__figure {
+    margin: 0;
+}
+
+.cayu-zoom__image {
+    display: block;
+    max-width: 100%;
+    /* room for the caption below the image */
+    max-height: 85vh;
+    width: auto;
+    height: auto;
+    margin-inline: auto;
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-zoom__caption {
+    font: var(--md-sys-typescale-body-medium);
+    padding-top: var(--pf-space-2);
+}
+
+/* close button in the corner, on the image: a solid circle, so it is seen on any photo */
+.cayu-zoom__close {
+    position: absolute;
+    top: var(--pf-space-4);
+    right: var(--pf-space-4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--pf-space-12);
+    height: var(--pf-space-12);
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    box-shadow: var(--md-sys-elevation-level2);
+    cursor: pointer;
+}
+
+.cayu-zoom__close:hover {
+    background-image: linear-gradient(var(--pf-state-hover-current) 0 0);
+}
+
+.cayu-zoom__close:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+.cayu-zoom__close svg {
+    width: var(--pf-space-6);
+    height: var(--pf-space-6);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
 }
 
 .cayu-gallery__image {

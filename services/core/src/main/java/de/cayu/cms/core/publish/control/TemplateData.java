@@ -61,6 +61,8 @@ public final class TemplateData {
     public static final String OPTIONS = "options";
     public static final String FIRST = "first";
     public static final String INDEX = "index";
+    /** Position of the block on the page (from 0): unique ids inside a block, e.g. the large view of a gallery image. */
+    public static final String BLOCK_NUMBER = "blockNumber";
     public static final String POSTS = "posts";
     public static final String BLOG_HREF = "blogHref";
 

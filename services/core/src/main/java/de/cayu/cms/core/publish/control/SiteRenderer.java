@@ -676,6 +676,7 @@ public class SiteRenderer {
                                          final Set<String> usedMedia, final Mode mode) {
         final List<RawString> rendered = new ArrayList<>();
         boolean first = true;
+        int number = 0;
         for (final JsonNode block : page.blocks()) {
             final String type = block.path(BlockJson.TYPE).asText();
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
@@ -698,9 +699,10 @@ public class SiteRenderer {
                 final Map<String, Object> values = this.blockValues(type, data, model.country().locale(page.htmlLang()), mode);
                 final String html = this.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), MAP),
-                        first, false).render();
+                        first, false, number).render();
                 rendered.add(mode.edit().isActive() ? this.editWrapper(block, html, false) : new RawString(this.withEasyNotes(html, model, page)));
                 first = false;
+                number++;
             } catch (final RuntimeException exception) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
                         block.path(BlockJson.ID).asText(), type, page.path(), exception.getMessage());
@@ -722,11 +724,12 @@ public class SiteRenderer {
     /**
      * Template of one block with everything a block may use: its data and options, the view and its language
      * ({@code lang}), and the posts of the
-     * view ({@code posts}, {@code blogHref}; {@code index} = rendered as the blog index itself).
+     * view ({@code posts}, {@code blogHref}; {@code index} = rendered as the blog index itself) and its position on the page
+     * ({@code blockNumber}).
      */
     private TemplateInstance blockInstance(final Template template, final SiteModel model, final String view,
                                            final String htmlLang, final Mode mode, final Map<String, Object> data,
-                                           final Map<String, Object> options, final boolean first, final boolean index) {
+                                           final Map<String, Object> options, final boolean first, final boolean index, final int number) {
         final TemplateInstance instance = template.instance()
                 .data(TemplateData.EDIT, mode.edit())
                 .data(TemplateData.DATA, data)
@@ -738,7 +741,8 @@ public class SiteRenderer {
                 .data(TemplateData.FIRST, first)
                 .data(TemplateData.POSTS, this.postsFor(model, view, htmlLang, data))
                 .data(TemplateData.BLOG_HREF, this.paths(model).blog(view))
-                .data(TemplateData.INDEX, index);
+                .data(TemplateData.INDEX, index)
+                .data(TemplateData.BLOCK_NUMBER, number);
         instance.setLocale(Locale.forLanguageTag(htmlLang));
         return instance;
     }
@@ -817,7 +821,7 @@ public class SiteRenderer {
             options.put("background", "surface");
             final Map<String, Object> data = new HashMap<>();
             data.put(Components.FIELD_HEADING, null);
-            final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true).render();
+            final String block = this.blockInstance(list, model, view, language, PUBLIC, data, options, true, true, 0).render();
             // the link to the other variant of this list, if the website has it
             String easyHref = null;
             String normalHref = null;

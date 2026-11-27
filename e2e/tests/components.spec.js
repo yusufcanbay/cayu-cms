@@ -54,11 +54,18 @@ test('websiteShowsWave2ComponentsAccessiblyWithoutJavaScript', async ({ page: br
     await expect(browserPage.getByText('5 von 5 Sternen')).toHaveCount(1);
     await expect(browserPage.locator('blockquote')).toContainText('Sehr freundlich.');
 
-    // gallery: every image is a link to its large version, also the decorative one (alt="")
-    const links = browserPage.locator('.cayu-gallery__link');
-    await expect(links).toHaveCount(2);
-    await expect(browserPage.getByRole('link', { name: 'Garten der Praxis' })).toHaveAttribute('href', new RegExp(`/media/${media[0].id}/`));
-    await expect(browserPage.getByRole('link', { name: 'Bild in voller Größe öffnen' })).toHaveAttribute('href', new RegExp(`/media/${media[1].id}/`));
+    // gallery: every image opens large in a window with a close button, also the decorative one (alt="")
+    await expect(browserPage.locator('.cayu-gallery__link')).toHaveCount(2);
+    await browserPage.getByRole('button', { name: 'Garten der Praxis' }).click();
+    const zoom = browserPage.getByRole('dialog', { name: 'Garten der Praxis' });
+    await expect(zoom).toBeVisible();
+    expect(await violations(browserPage)).toEqual([]);
+    await zoom.getByRole('button', { name: 'Bild schließen' }).click();
+    await expect(zoom).toBeHidden();
+    await browserPage.getByRole('button', { name: 'Bild in voller Größe öffnen' }).click();
+    await expect(browserPage.getByRole('dialog', { name: 'Bild in voller Größe' })).toBeVisible();
+    await browserPage.keyboard.press('Escape');
+    await expect(browserPage.getByRole('dialog', { name: 'Bild in voller Größe' })).toBeHidden();
     await expect(browserPage.locator('script')).toHaveCount(0);
 
     expect(await violations(browserPage)).toEqual([]);
