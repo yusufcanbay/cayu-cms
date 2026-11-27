@@ -97,9 +97,10 @@ class AccessibilityPage extends BaseElement {
 
     _page(page) {
         const headingId = `cayu-hints-${page.pageId}-${page.view}`;
+        // the address in the heading: two pages may share a title, their sections still need different names
         return html`
             <section class="pf-card pf-section" aria-labelledby="${headingId}">
-                <h2 class="pf-section__title" id="${headingId}">${page.title} <span class="cayu-hints__view-tag">${viewName(page.view)}</span></h2>
+                <h2 class="pf-section__title" id="${headingId}">${page.title} <span class="cayu-hints__view-tag">${viewName(page.view)} · ${pagePath(page.slug)}</span></h2>
                 ${hintList(page.hints, hint => html`
                     <a class="pf-btn pf-btn--text cayu-hints__show" href="${hintHref(page.pageId, page.view, hint.blockId)}"
                         aria-label="${get('accessibility.show')}: ${describeHint(hint).title}">${get('accessibility.show')}</a>`,
@@ -109,6 +110,11 @@ class AccessibilityPage extends BaseElement {
 }
 
 customElements.define('cayu-accessibility-page', AccessibilityPage);
+
+/** Address of a page as people see it: "/kontakt/", the home page "/". */
+function pagePath(slug) {
+    return slug ? `/${slug}/` : '/';
+}
 
 /** German and English need the singular for one page and one hint ("1 Seite mit 1 Hinweis"); several hints always mean "Hinweisen". */
 function summaryText(pages, hints) {
