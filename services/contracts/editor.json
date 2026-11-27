@@ -4,5 +4,5 @@
   "cropFields": ["CropX", "CropY", "CropZoom"],
   "siteParts": ["logo", "name", "footerText"],
   "pageFields": ["title", "description"],
-  "themeClasses": ["cayu-container", "cayu-visually-hidden", "cayu-header__name", "cayu-footer__text", "cayu-nav__list", "cayu-nav__mobile-list", "cayu-nav__toggle", "cayu-panel", "cayu-panel__list", "cayu-panel__open", "cayu-subnav__list", "cayu-quote__star--empty", "cayu-edit-block", "cayu-edit-image-placeholder", "cayu-hero--cover", "cayu-hero__backdrop", "cayu-hero__inner", "cayu-hero__part--hidden", "cayu-hero__pause", "cayu-hero__text"]
+  "themeClasses": ["cayu-container", "cayu-visually-hidden", "cayu-header__name", "cayu-footer__text", "cayu-nav__list", "cayu-nav__mobile-list", "cayu-nav__toggle", "cayu-panel", "cayu-panel__list", "cayu-panel__open", "cayu-subnav__list", "cayu-quote__star--empty", "cayu-edit-block", "cayu-edit-image-placeholder", "cayu-hero--cover", "cayu-hero__backdrop", "cayu-hero__inner", "cayu-hero__part--hidden", "cayu-hero__pause", "cayu-hero__text", "cayu-gallery-scroll"]
 }

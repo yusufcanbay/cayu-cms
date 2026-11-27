@@ -654,6 +654,11 @@ span.cayu-edit-logo {
     transition: opacity var(--md-sys-motion-duration-short);
 }
 
+/* the gallery row to scroll through clips what sticks out of it: room on top for the tools of its images */
+.cayu-gallery-scroll {
+    padding-top: var(--pf-space-4);
+}
+
 .cayu-edit-entry:hover > .cayu-edit-entry__tools,
 .cayu-edit-entry:focus-within > .cayu-edit-entry__tools {
     opacity: 1;
