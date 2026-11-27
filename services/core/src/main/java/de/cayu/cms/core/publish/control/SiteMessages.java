@@ -164,6 +164,25 @@ public interface SiteMessages {
     @Message
     String openImage();
 
+    /** Gallery shown as two rows: opens the remaining images, e.g. "Alle 20 Bilder zeigen". */
+    @Message
+    String showAllImages(int count);
+
+    /** Gallery shown as two rows, the remaining images open: closes them again. */
+    @Message
+    String showFewerImages();
+
+    /** Name of the scrollable row of a gallery (a focusable region, scrolled with the arrow keys). */
+    @Message
+    String imagesToScroll();
+
+    /** Button of the scrollable gallery row, where the browser draws one. */
+    @Message
+    String previousImages();
+
+    @Message
+    String nextImages();
+
     @Message
     String formSubmit();
 

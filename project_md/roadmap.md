@@ -182,7 +182,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Später
 
-- [ ] **Galerie: viele Bilder platzsparend** (Yusuf, 26.11.2026): neue Einstellung der Galerie „Anzeige“ — *alle* (wie heute),
+- [x] **Galerie: viele Bilder platzsparend** (Yusuf, 26.11.2026, gebaut 27.11.): neue Einstellung der Galerie „Anzeige“ — *alle* (wie heute),
       *2 Reihen + „Alle N Bilder zeigen“* (HTML `<details>`, ohne Skript) oder *eine Reihe zum Durchblättern* (CSS
       `scroll-snap`; Pfeile mit `::scroll-button`, wo der Browser es kann, sonst wischen/scrollen; benannter, mit Tab und
       Pfeiltasten bedienbarer Bereich; keine Bewegung bei `prefers-reduced-motion`). In `basis`, also für alle Stile; E2E mit

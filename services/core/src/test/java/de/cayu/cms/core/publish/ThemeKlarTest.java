@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -494,6 +495,47 @@ class ThemeKlarTest {
         // a decorative image has alt="" — its link still needs a name
         assertThat(html).contains("href=\"/media/" + withoutAlt + "/flur.jpg\" aria-label=\"Bild in voller Größe öffnen\"");
         assertThat(html).containsPattern("/flur\\.jpg\"[^>]*alt=\"\"");
+    }
+
+    @Test
+    void galleryInTwoRowsHidesTheRestBehindShowAll() throws Throwable {
+        // three columns: two rows are six images, the seventh goes behind "show all"
+        final int columns = 3;
+        final int images = 7;
+        final String medium = this.createMedia("reihe.jpg", Map.of("de", "Reihe"));
+        final List<Map<String, Object>> list = Collections.nCopies(images, Map.of("image", medium));
+        final String html = this.publishPage("klar-galerie-reihen", List.of(Map.of("type", "gallery", "id", "g1",
+                "data", Map.of("images", list), "options", Map.of("columns", columns, "display", "rows"))));
+
+        final String visible = html.substring(0, html.indexOf("<details class=\"cayu-gallery-more\">"));
+        final String behind = html.substring(html.indexOf("<details class=\"cayu-gallery-more\">"));
+        assertThat(this.count(visible, "<li class=\"cayu-gallery__item\"")).isEqualTo(columns + columns);
+        assertThat(this.count(behind, "<li class=\"cayu-gallery__item\"")).isEqualTo(images - columns - columns);
+        assertThat(behind).contains("Alle 7 Bilder zeigen").contains("Weniger Bilder zeigen");
+    }
+
+    @Test
+    void galleryInTwoRowsWithFewImagesShowsThemAll() throws Throwable {
+        // two rows of three hold all four images: no "show all"
+        final int images = 4;
+        final String medium = this.createMedia("wenige.jpg", Map.of("de", "Wenige"));
+        final List<Map<String, Object>> list = Collections.nCopies(images, Map.of("image", medium));
+        final String html = this.publishPage("klar-galerie-wenige", List.of(Map.of("type", "gallery", "id", "g1",
+                "data", Map.of("images", list), "options", Map.of("display", "rows"))));
+
+        assertThat(html).doesNotContain("cayu-gallery-more");
+        assertThat(this.count(html, "<li class=\"cayu-gallery__item\"")).isEqualTo(images);
+    }
+
+    @Test
+    void galleryInOneRowIsANamedRegionReachableWithTheKeyboard() throws Throwable {
+        final String medium = this.createMedia("blaettern.jpg", Map.of("de", "Blättern"));
+        final String html = this.publishPage("klar-galerie-blaettern", List.of(Map.of("type", "gallery", "id", "g1",
+                "data", Map.of("images", List.of(Map.of("image", medium), Map.of("image", medium))), "options", Map.of("display", "scroll"))));
+
+        assertThat(html).contains("<div class=\"cayu-gallery-scroll\" role=\"region\" tabindex=\"0\" aria-label=\"Bilder zum Durchblättern\""
+                + " data-previous=\"Vorige Bilder\" data-next=\"Nächste Bilder\">");
+        assertThat(html).contains("<ul class=\"cayu-gallery cayu-gallery--scroll cayu-gallery--3\" role=\"list\">");
     }
 
     @Test

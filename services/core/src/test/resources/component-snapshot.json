@@ -230,6 +230,10 @@
       "options.columns" : {
         "kind" : "choice",
         "choices" : [ 2, 3, 4 ]
+      },
+      "options.display" : {
+        "kind" : "choice",
+        "choices" : [ "all", "rows", "scroll" ]
       }
     },
     "heading" : {

@@ -1,11 +1,9 @@
-{#let heading=data.heading.or('').tr(view)}
-<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
-  <div class="cayu-container">
-{#if heading || edit.active}
-    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
-{/if}
-    <ul class="cayu-gallery cayu-gallery--{options.columns}" role="list">
+{#let heading=data.heading.or('').tr(view) display=options.display.or('all') count=data.images.orEmpty.size}
+{! display "rows": the first two rows (columns × 2 images), the rest behind "show all" (<details>, no script) !}
+{#let shown=options.columns.plus(options.columns)}
+{#fragment id=gallery_items rendered=false}
 {#for item in data.images.orEmpty}
+{#if item_index >= from && item_index < to}
 {#let caption=item.caption.or('').tr(view)}
       <li class="cayu-gallery__item"{edit.entry('images', item_index)}>
         <figure class="cayu-gallery__figure">
@@ -20,12 +18,43 @@
         </figure>
       </li>
 {/let}
+{/if}
 {/for}
+{/fragment}
+<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{#if display == 'scroll'}
+{! one row to scroll through: a named region, reachable with Tab and scrolled with the arrow keys; the arrows of
+   ::scroll-button take their names from data-previous / data-next !}
+    <div class="cayu-gallery-scroll" role="region" tabindex="0" aria-label="{site:imagesToScroll}" data-previous="{site:previousImages}" data-next="{site:nextImages}">
+      <ul class="cayu-gallery cayu-gallery--scroll cayu-gallery--{options.columns}" role="list">
+{#include $gallery_items from=0 to=count /}
+      </ul>
+    </div>
+{#else if display == 'rows' && count > shown}
+    <ul class="cayu-gallery cayu-gallery--{options.columns}" role="list">
+{#include $gallery_items from=0 to=shown /}
     </ul>
+{! open in the editor, so every image can be edited !}
+    <details class="cayu-gallery-more"{#if edit.active} open{/if}>
+      <summary class="cayu-gallery-more__toggle"><span class="cayu-gallery-more__show">{site:showAllImages(count)}</span><span class="cayu-gallery-more__hide">{site:showFewerImages}</span></summary>
+      <ul class="cayu-gallery cayu-gallery--{options.columns}" role="list">
+{#include $gallery_items from=shown to=count /}
+      </ul>
+    </details>
+{#else}
+    <ul class="cayu-gallery cayu-gallery--{options.columns}" role="list">
+{#include $gallery_items from=0 to=count /}
+    </ul>
+{/if}
 {! in the editor: another picture, chosen right away !}
 {#if edit.active}
     <p{edit.entryAdd('images')}></p>
 {/if}
   </div>
 </section>
+{/let}
 {/let}
