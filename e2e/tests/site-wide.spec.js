@@ -1072,6 +1072,11 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
         await section.getByRole('link', { name: 'Erklärung öffnen' }).click();
         await expect(page).toHaveURL(new RegExp(`/admin/pages/${made.pageId}$`));
 
+        // barriers the check found on the other pages of the website come in with gaps ("[[Bis wann?]]") that people fill
+        // in on the page — the test fills them, so the statement does not depend on what else is on the website
+        const draft = await loadPage(made.pageId);
+        const filled = JSON.parse(JSON.stringify(draft.content.blocks).replace(/\[\[[^\]]*\]\]/g, 'E2E: wird geprüft'));
+        await savePage(made.pageId, { translations: draft.translations, content: { blocks: filled }, version: draft.version });
         // checked and published: on the website, and in the footer of every page
         await publishPage(made.pageId);
         // "barrierefreiheit" — or the next free address, if the website has a page of that name already
