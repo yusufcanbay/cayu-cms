@@ -36,6 +36,9 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        # the commit of the code (scripts/docker.sh), as a label in the image — see the end of docker/Dockerfile
+        CAYU_REVISION: ${CAYU_REVISION:-unknown}
     image: cayu/core:local
     depends_on:
       db:

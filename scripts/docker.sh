@@ -19,6 +19,9 @@ set -euo pipefail
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
 COMPOSE=(docker compose -f docker/docker-compose.yml)
+# every build marks its image with the commit of the code (docker/Dockerfile, at the end) — update compares it with git
+CAYU_REVISION=$(git rev-parse HEAD 2> /dev/null || echo unknown)
+export CAYU_REVISION
 
 # Local settings in docker/.env (not in git); the secrets go to docker/secrets/ (below). On a server scripts/install.sh writes both.
 if [ ! -f docker/.env ]; then
@@ -176,6 +179,15 @@ pull_images() {
     [ "$before" != "$(image_ids)" ]
 }
 
+# The commit the running core was built from ("" if none runs or it is from before the label): differs from git after an update
+# broken off between git merge and the build (power off, SSH gone) — the code is new then, the image still the old one
+running_revision() {
+    local container
+    container=$("${COMPOSE[@]}" ps -q core 2> /dev/null || true)
+    [ -n "$container" ] || return 0
+    docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$container" 2> /dev/null || true
+}
+
 # A token on a server: whoever has it gets into the admin without a passkey — meant only for a short task (demo content), then empty
 warn_admin_token() {
     local url token
@@ -266,13 +278,18 @@ case "${1:-up}" in
             echo "Hole die neuesten Images (Sicherheits-Updates von PostgreSQL, Caddy, Java) …"
             newImages=""
             pull_images && newImages=yes
+            behind=""
+            [ "$(running_revision)" != "$old" ] && behind=yes
             if [ "$old" = "$(git rev-parse '@{u}')" ]; then
-                if [ -z "$newImages" ]; then
+                if [ -n "$behind" ]; then
+                    echo "Der Code ist aktuell ($(git rev-parse --short HEAD)), läuft aber noch nicht (voriges Update abgebrochen?) — das Update baut ihn."
+                elif [ -n "$newImages" ]; then
+                    echo "Der Code ist aktuell, aber es gibt neue Images — das Update baut damit neu."
+                else
                     echo "CaYu ist schon auf dem neuesten Stand ($(git rev-parse --short HEAD)), die Images auch."
                     warn_admin_token
                     exit 0
                 fi
-                echo "Der Code ist aktuell, aber es gibt neue Images — das Update baut damit neu."
             else
                 echo "Neu seit $(git rev-parse --short HEAD):"
                 git log --oneline "HEAD..@{u}" | sed 's/^/  /'

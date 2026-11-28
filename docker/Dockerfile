@@ -48,3 +48,8 @@ ENV CAYU_STATE_DIR=/srv/state
 EXPOSE 8090
 USER 1001
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar quarkus-run.jar"]
+
+# the commit the image was built from (scripts/docker.sh sets it): an update broken off between git merge and the build leaves the
+# code new and the image old — scripts/docker.sh update sees it by this and builds. Last, so a new commit only changes this layer.
+ARG CAYU_REVISION=unknown
+LABEL org.opencontainers.image.revision="${CAYU_REVISION}"
