@@ -44,16 +44,16 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Medienverwaltung (Upload mit Magic-Bytes, neu kodieren, EXIF-Drehung, Versionen + srcset, Alt-Texte pro Sprache, Bildauswahl im Editor)
 - [x] WebP-Ausgabe (libwebp über die Foreign Function API, `<picture>` mit JPEG/PNG als Rückfall)
 - [x] Bildausschnitt für Team-Fotos: im Editor ziehen und zoomen, die Website bekommt den Ausschnitt als eigene Datei (Original bleibt)
-- [ ] Bildausschnitt auch für Karten, Text und Bild, Hero — gleiches Modul (CropHandle.js), erst wenn gewünscht
+- [ ] Bildausschnitt auch für Karten, Text und Bild, Hero — gleiches Modul (CropHandle.js), erst wenn gewünscht — #19
 - [x] Menü + Footer (Oberfläche)
 - [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
 - [x] Design-Einstellungen: 14 geprüfte Farbpaletten, 4 Navigations-Varianten, Ecken, Schrift, Logo
 - [x] Fußzeilen-Varianten (einfach / mehrspaltig mit Fußzeilen-Text pro Sprache, Kontakt und Öffnungszeiten von den Seiten)
 - [x] Mitlaufender Kopf (nur große Bildschirme)
 - [x] Knopf im Menü (ein Hauptpunkt als Knopf, z. B. „Termin anfragen“)
-- [ ] Kontaktleiste über dem Kopf (Telefon, Zeiten, Notdienst) — vorgeschlagen, noch nicht gewünscht
+- [ ] Kontaktleiste über dem Kopf (Telefon, Zeiten, Notdienst) — vorgeschlagen, noch nicht gewünscht — #24
 - [x] Fünf weitere Stile: Elegant, Frisch, Klassisch, Minimal, Freundlich
-- [ ] Weitere lokale Schriften (OFL) zur Auswahl
+- [ ] Weitere lokale Schriften (OFL) zur Auswahl — #11
 
 ## Phase 3 — Sicherheit & Betrieb
 
@@ -100,7 +100,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       oder älter als 26 h, Platte fast voll (unter 2 GB / 10 %), dazu die bisherigen Prüfungen; Mail bei Neuem, bei Behobenem und
       täglich als Erinnerung; Empfänger unter E-Mail-Versand („Warnungen an“, leer = Hauptadresse). Nicht möglich: Server ganz
       aus — das bräuchte eine Prüfung von außen
-- [ ] CaYu-Updates automatisch (erst mit fertigen Images, siehe `update-strategie.md`); bleibt von Hand: große OS-Upgrades,
+- [ ] CaYu-Updates automatisch — #25 (erst mit fertigen Images, siehe `update-strategie.md`); bleibt von Hand: große OS-Upgrades,
       Docker selbst, auf Warnungen reagieren
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
@@ -112,7 +112,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 
 ## Phase 4 — Umsteiger & Release
 
-- [ ] **Dateien zum Herunterladen (Idee von Atanas, 16.11.) — vor den Pilotschulen im Dezember:** PDFs liegen schon in den
+- [ ] **Dateien zum Herunterladen (Idee von Atanas, 16.11.) — vor den Pilotschulen im Dezember:** #1 — PDFs liegen schon in den
       Medien, lassen sich aber nirgends anbieten. 1) „Datei“ als Ziel im Link-Dialog (PDF aus den Medien, Link zeigt Art und
       Größe, z. B. „Elternbrief (PDF, 240 KB)“, Hinweis „Link auf ein PDF“ wie bisher, nichts blockiert); 2) Baustein „Downloads“
       (Liste mit Titel, Art, Größe) für die Schul-Vorlage. Nur PDF; auf die Website kommen nur verlinkte PDFs.
@@ -123,7 +123,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       (nav_menu_item und wp_navigation der Block-Themes), Links auf die alte Website → neue Adressen, Beitragslisten
       (wp:query) → „Neueste Beiträge“, Farbe aus wp_global_styles; behoben: https-Namensraum aktueller Exporte,
       base_blog_url, Text in eckigen Klammern, &amp;
-- [ ] WordPress-Bilder von einer anderen Subdomain (files.wordpress.com) und über Weiterleitungen — Sicherheitsregel
+- [ ] WordPress-Bilder von einer anderen Subdomain (files.wordpress.com) und über Weiterleitungen — #7 — Sicherheitsregel
       (SSRF), Yusuf entscheidet
 - [x] Sicherung + Wiederherstellen (`docker.sh backup`/`restore`, nächtlich automatisch, die letzten 14)
 - [x] Export im Admin (ZIP: content.json in offenem Format + Medien-Originale + LIESMICH.txt)
@@ -146,15 +146,15 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Inhalt laut BITV: worum es auf der Website geht, wie man sich zurechtfindet, wo die Erklärung zur Barrierefreiheit steht
       → umgesetzt 02.11.2026: Seitenvorlage „Deutsche Gebärdensprache“ (offline bis Video da), Link „Gebärdensprache“ im
         Kopf jeder Seite und oben in der Erklärung zur Barrierefreiheit; offizielles DGS-Logo noch offen (Nutzungsrechte klären)
-- [ ] Seite „Technische Prüfung“ (Admins, unter Barrierefreiheit): axe-core im Browser der Person über alle Seiten
+- [ ] Seite „Technische Prüfung“ — #12 (Admins, unter Barrierefreiheit): axe-core im Browser der Person über alle Seiten
       und Sprachen der Website, wie sie online sind — Bericht zum Herunterladen (Datum, Werkzeug, Seiten, Ergebnis),
       als Nachweis für Behörden bzw. Anlage zur Erklärung zur Barrierefreiheit; keine Prüfung beim Veröffentlichen
       (Inhalt prüft die Inhalts-Prüfung, Technik und Farben sind geprüft — eigene Farben schon beim Speichern)
-- [ ] Selbstauskunft / Konformitätsbericht Barrierefreiheit (ACR nach EN 301 549, VPAT-Vorlage „INT“, selbst
+- [ ] Selbstauskunft / Konformitätsbericht Barrierefreiheit — #13 (ACR nach EN 301 549, VPAT-Vorlage „INT“, selbst
       geschrieben, kostenlos): Website und Verwaltung, inkl. Kapitel 11.8 (Autorenwerkzeuge: Pflicht-Alt-Text,
       Überschriften-Hinweis, Untertitel-Hinweis, geprüfte Paletten, axe-E2E) — Nachweis für Schulen/Gemeinden,
       in README und Projektseite verlinken
-- [ ] Vorlage Vertrag zur Auftragsverarbeitung (AVV, Art. 28 DSGVO) samt technisch-organisatorischer Maßnahmen —
+- [ ] Vorlage Vertrag zur Auftragsverarbeitung (AVV, Art. 28 DSGVO) — #14 samt technisch-organisatorischer Maßnahmen —
       nötig, sobald CaYu für Schulen/Vereine gehostet wird (kein Code, Dokument)
 - [x] Baustein „Termine“: Datum (auch mehrtägig), Uhrzeit, Ort, Hinweis; nach Zeit sortiert, Vergangenes verschwindet
       (Website wird jede Nacht neu erzeugt), im Editor bleibt es mit „Vorbei“ markiert
@@ -167,18 +167,19 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Schulleitung + Stellvertretung, Kontakt des Datenschutzbeauftragten (Pflicht laut Datenschutzbrief der
       Schul-Datenschutzbeauftragten, Nov. 2022) als Platzhalter [[…]]; Bausteine für Termine, Ausfälle, Elternabende
       (= „wesentliche Informationen“, die nach BIKTG Bln § 4 auch bei Schulen barrierefrei sein müssen); passt zur AVV-Vorlage
-- [ ] Design der Vorlage „Praxis“ wie gute Arzt-Websites (Recherche 20.11.2026): Stil Sanft, Farbe `violet` (gedecktes
+- [ ] Design der Vorlage „Praxis“ wie gute Arzt-Websites — #15 (Recherche 20.11.2026): Stil Sanft, Farbe `violet` (gedecktes
       Flieder statt Praxisblau), Hintergrund Weiß; Schrift noch offen: `source` (Serifen-Überschriften, hochwertiger)
       oder `atkinson` (beste Lesbarkeit) — Yusuf entscheidet
 - [x] WCAG 2.2 (axe-Tags `wcag22aa`) und 320 px Breite (WCAG 1.4.10) in die E2E-Tests, gefundene Fehler beheben
-- [ ] BIK BITV-Test der Demo-Website (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
+- [ ] BIK BITV-Test der Demo-Website — #16 (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
 - [ ] **Update-Strategie umsetzen** (vor v0.1, Yusuf 02.11.2026: „sonst gibt alles keinen Sinn“) — siehe
       `update-strategie.md`: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~sicherer Update-Ablauf mit Sperre,
       Sicherung, Gesundheitsprüfung und automatischem Rückweg~~ (06.11., `scripts/update-test.sh`); offen: fertige Images
-      statt Bauen auf dem Server (nach der Repo-Entscheidung), Update-Test von der vorigen Version (ab v0.1)
-- [ ] README, Installationsanleitung, öffentliches Repo (`CONTRIBUTING.md` mit DCO liegt schon bereit)
-- [ ] v0.1 veröffentlichen
+      statt Bauen auf dem Server, Update-Test von der vorigen Version (ab v0.1) — #17; abgebrochenes Update wird erkannt (28.11.)
+- [x] README, Installationsanleitung, öffentliches Repo (Codeberg, öffentlich seit 25.11.2026), `CONTRIBUTING.md` mit DCO,
+      `SECURITY.md`, `CHANGELOG.md`, Ticket-Vorlagen; offene Aufgaben stehen seit 28.11.2026 als Tickets auf Codeberg
+- [ ] v0.1 veröffentlichen — #18
 
 ## Später
 
@@ -199,7 +200,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       dem ganzen gemeinsamen CSS, nicht wählbar; `klar` ein Stil wie die anderen (`"base": "basis"`, eigenes `theme.css`,
       jetzt mit Milchglas-Kopfzeile). Alle neun Stile pixelgleich geprüft. Bewusst **nicht**: das Aussehen von klar aus
       `basis` herausnehmen (Yusuf) — die anderen Stile bauen darauf auf; ein Stil ändert sich nur in seiner eigenen Datei
-- [ ] **Rollen als Tabelle, Benutzer ↔ Rolle m:n, mit Inhaber** (Yusuf, 23.11.2026, nach dem Antrag, mit der
+- [ ] **Rollen als Tabelle, Benutzer ↔ Rolle m:n, mit Inhaber** — #2 (Yusuf, 23.11.2026, nach dem Antrag, mit der
       Sicherheits-Durchsicht): Tabelle `role` (fest von CaYu vorgegeben: ADMIN, EDITOR, OWNER — nicht in der
       Verwaltung anlegbar) + Zuordnung `user_role` (user_id, role_id), Spalte `app_user.role` entfällt; Migration V3
       übernimmt die vorhandenen Rollen (Demo, Kenan). **Inhaber** = Rolle OWNER zusätzlich zu ADMIN, genau einer
@@ -207,21 +208,21 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       ADMIN nicht nehmen, seine Passkeys nicht entfernen; übergeben nur durch ihn selbst; Notfall: Befehl auf dem
       Server (wie `docker.sh recovery`). Mail an alle Admins, wenn jemand Admin wird oder es nicht mehr ist. Später
       kann eine Zuordnung auf einen Bereich begrenzt werden („Rechte je Bereich“, Lücke aus der Ausschreibungs-Analyse)
-- [ ] **Vier-Augen-Prinzip (Freigabe)** auf den m:n-Rollen (Yusuf, 23.11.2026, nach den Rollen): ab Werk aus, ein
+- [ ] **Vier-Augen-Prinzip (Freigabe)** — #8 auf den m:n-Rollen (Yusuf, 23.11.2026, nach den Rollen): ab Werk aus, ein
       Schalter unter Einstellungen. Ist er an, darf die Redaktion nur „Zur Freigabe geben“; veröffentlichen darf nur, wer
       die Rolle Freigabe (oder ADMIN) hat **und die Seite nicht selbst zuletzt geändert hat**; Mail an die Freigebenden,
       Ablehnen mit kurzem Grund, alles im Protokoll. Steht in fast jeder Ausschreibung (Analyse 23.11.)
-- [ ] Metadaten automatisch, ohne neue Felder (23.11.2026, nach dem Antrag): **Vorschau beim Teilen** (Open Graph:
+- [ ] Metadaten automatisch, ohne neue Felder — #9 (23.11.2026, nach dem Antrag): **Vorschau beim Teilen** (Open Graph:
       Titel, Beschreibung, erstes Bild der Seite — Elternbriefe/Termine werden in Messenger-Gruppen geteilt) und
       **strukturierte Daten** (schema.org aus Adresse, Telefon, Öffnungszeiten, Terminen, Beiträgen; in Ausschreibungen
       gefordert). Prüfen, ob es eine Sitemap gibt. Keywords bewusst nicht (von Suchmaschinen ignoriert)
-- [ ] Eigenes CSS für Fachleute (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
+- [ ] Eigenes CSS für Fachleute — #20 (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
 - [x] Editor-Hilfe (erledigt mit den Barrierefreiheits-Hinweisen, 01.11.): Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
 - [x] KI-Prüfung der Barrierefreiheit (02.11.2026): ab Werk aus, Admins schalten ein (Mistral/EU, Ollama/lokal, OpenAI,
       Anthropic, eigene Adresse — direkt per HTTP, ohne SDK), Schlüssel verschlüsselt, Fotos nur mit eigenem Häkchen;
       auf Knopfdruck je Seite (Übersicht, Editor, vor dem Veröffentlichen), Warnung vor dem Senden, Ergebnis als
       „KI“-Hinweise, nichts gespeichert
-- [ ] **KI-Website-Assistent — großer Punkt (Yusuf, 02.11.2026):** „In 5 Minuten zur fertigen, barrierefreien Website“.
+- [ ] **KI-Website-Assistent — #21 — großer Punkt (Yusuf, 02.11.2026):** „In 5 Minuten zur fertigen, barrierefreien Website“.
       Jemand sagt, was er beruflich macht und was er will — die KI baut daraus eine ganze Website als **Entwurf**.
       - Ablauf: wenige einfache Fragen (Was machen Sie? Wo? Für wen? Was ist wichtig? Wirkung ruhig/kräftig?) →
         KI erzeugt eine Website-Vorlage im vorhandenen Format (Seiten, Bausteine, Menü, Stil, Farbe, Schrift; auf Wunsch
@@ -255,7 +256,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       je Land“ wurde gebaut und bewusst zurückgenommen, 63ad4aa)
 - [x] Menü mit drei Ebenen (04.11.2026, aa7f915, ccfc08e, 5161165): Daten und API, zweite Tab-Reihe und Brotkrumen
       auf der Website, Verwaltung
-- [ ] Idee: Website auf billigen Webspace veröffentlichen — CaYu läuft auf dem eigenen PC/Mac (Docker), Knopf
+- [ ] Idee: Website auf billigen Webspace veröffentlichen — #22 — CaYu läuft auf dem eigenen PC/Mac (Docker), Knopf
       „Auf Webspace veröffentlichen“ lädt nur die fertigen statischen Dateien hoch (SFTP/FTP); Webspace braucht kein
       PHP/keine Datenbank, nichts zu hacken. **Offen: Formulare** (einziger dynamischer Teil, `/api/form/*` braucht das
       Backend online). Java/Docker laufen auf Webspace nicht (dort meist nur PHP). Mögliche Lösung: **zentraler
@@ -263,9 +264,9 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       (Quarkus, evtl. native): Formular-ID je Kunde, nur eingetragene Domains, Prüfung/Spam-Schutz/Mail/Webhook wie in
       core, speichert nichts; AVV nötig; als bezahlter Dienst; Open Source → auch selbst betreibbar; evtl. derselbe
       Dienst wie das „Relay“ der Terminbuchungs-Idee. Bearbeiten nur von diesem PC, Backups lokal
-- [ ] Offener Feed (Neuigkeiten, Termine, z. B. RSS/Atom, iCal) als statische Datei, damit andere Dienste Inhalte
+- [ ] Offener Feed — #10 (Neuigkeiten, Termine, z. B. RSS/Atom, iCal) als statische Datei, damit andere Dienste Inhalte
       einer Website abholen können — erst, wenn es verlangt wird
-- [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
+- [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — #23 — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
 - Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
 
