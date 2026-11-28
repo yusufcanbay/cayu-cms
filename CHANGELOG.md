@@ -1,0 +1,93 @@
+# Änderungen
+
+Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
+[Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
+
+## Unveröffentlicht — der Weg zu v0.1
+
+CaYu ist seit dem 23. Oktober 2026 in Arbeit. Noch gibt es keine Version mit Nummer; bis v0.1 steht hier, was bisher
+entstanden ist, nach Bereichen geordnet.
+
+### Grundidee
+
+- Die Website besteht nur aus fertigen Dateien (HTML, CSS, Bilder). Kein Programm läuft im öffentlichen Teil, nichts
+  lässt sich dort angreifen oder ausnutzen.
+- Verwaltung und Website sind getrennt. Keine Fremd-Plugins, keine externen Schriften oder Dienste, keine Cookies.
+- Barrierefrei nach WCAG 2.1 AA / BITV 2.0 ab Werk, in allen Stilen, Bausteinen und Formularen und in der Verwaltung.
+
+### Bearbeiten, wo man es sieht
+
+- Der Editor ist die Seite selbst: Texte, Bilder, Titel, Telefon, Öffnungszeiten, Name und Logo werden direkt dort
+  geändert, wo sie auf der Website stehen.
+- Bausteine per Ziehen verschieben; „Baustein einfügen“ zeigt jeden als Skizze, nach Gruppen geordnet.
+- Entwurf und Veröffentlichen getrennt; was noch nicht online ist, ist sichtbar markiert. Änderungen lassen sich
+  verwerfen, jede frühere Version ansehen und wiederherstellen.
+- Links auf Seiten, Telefon, E-Mail oder Website — am Knopf, an der Karte und im Fließtext mit demselben Dialog.
+
+### Bausteine
+
+- Hero (mit wechselnden Bildern, wählbarem unterem Rand, wichtiger Stelle im Bild), Text, Text und Bild, Karten,
+  Team, Fragen und Antworten, Zitat, Galerie, Video mit Untertiteln, Karte zur Anfahrt (OpenStreetMap), Kontakt,
+  Öffnungszeiten, Termine, Neueste Beiträge, Formular, Trennlinie.
+- Termine sortieren sich nach Zeit, auch über mehrere Tage; Vergangenes verschwindet nachts von selbst.
+- Galerie mit vielen Bildern: zwei Reihen mit „Alle Bilder zeigen“ oder eine Reihe zum Durchblättern; ein Bild öffnet
+  sich groß über der Seite — alles ohne Skript.
+- 225 Symbole in Gruppen, mit Suche.
+
+### Menü und Sprachen
+
+- Menü mit bis zu drei Ebenen, als Reiter, Leiste rechts oder oben; ein Hauptpunkt kann ein Knopf sein.
+- Mehrere Sprachen und Leichte Sprache als Ansichten einer Seite; fehlende Texte werden je Sprache gezählt.
+- Seite für Deutsche Gebärdensprache, im Kopf jeder Seite verlinkt.
+- Land der Website bestimmt nur die Darstellung: Telefon, Adresse, Datum, Uhrzeit und Zeitzone.
+
+### Design
+
+- Neun Stile (Klar, Sanft, Solide, Elegant, Frisch, Klassisch, Minimal, Freundlich, Amtlich) auf gemeinsamer Basis.
+- Farben nach Material 3, jede Palette auf Kontrast geprüft, auch eine eigene Farbe; hoher Kontrast (7:1) für
+  Besucher, die ihn eingestellt haben.
+- Schriften lokal ausgeliefert, Hintergrund, Akzentfarbe, Breite der Website und Form der Personenbilder wählbar.
+
+### Barrierefreiheit prüfen und erklären
+
+- Hinweise beim Bearbeiten: fehlende Bildbeschreibung (Pflicht, außer bei Schmuck-Bildern), Sprünge bei
+  Überschriften, schwer lesbare Wörter, Text auf unruhigen Fotos.
+- Prüfung vor dem Veröffentlichen und Übersicht über alle Seiten.
+- Erklärung zur Barrierefreiheit aus der Übersicht erzeugt, nach EU-Muster.
+- KI-Prüfung der Inhalte, ab Werk aus, nur auf Knopfdruck und mit einem selbst gewählten Anbieter oder eigenem Modell.
+
+### Website-Vorlagen und Umzug
+
+- Eine leere Website startet mit einer fertigen Vorlage: Praxis, Tierarztpraxis, Schule, Handwerksbetrieb, Verein,
+  Café oder Laden — jede vorher als ganze Website ansehen.
+- Die eigene Website als Vorlage speichern, als ZIP weitergeben und in einem anderen CaYu laden.
+- Vorlagen für Impressum, Datenschutz und Barrierefreiheit.
+- Umzug von WordPress: Seiten, Beiträge, Bilder mit Beschreibung, Menüs und Farbe werden eine eigene Vorlage.
+- Export aller Inhalte als ZIP in offenem Format; einen Export als neue Fassung ausprobieren, während die Website
+  draußen unverändert bleibt.
+
+### Formulare
+
+- Baukasten mit Schritten, Hinweistexten, Hilfetexten und Bedingungen; Einwilligung zum Datenschutz als eigenes Feld.
+- Antworten per Mail oder als signiertes JSON an einen eigenen Endpunkt; nichts wird auf dem Server gespeichert.
+- Spam-Schutz ohne Captcha und Grenzen je Formular und Website.
+- Mailserver in der Verwaltung einstellen, mit Test-Mail.
+
+### Anmeldung und Rechte
+
+- Anmeldung mit Passkeys; ohne Passkey mit Passwort und Code aus einer Authenticator-App, mit Notfall-Codes.
+- Einladungen, Rollen Admin und Redaktion, eigene Geräte verwalten, überall abmelden, erneute Bestätigung vor
+  gefährlichen Aktionen, Notfall-Link über den Server.
+- Protokoll aller Änderungen mit Suche und Filtern, Einträge nach einem Jahr gelöscht.
+
+### Installation und Betrieb
+
+- Installation mit einem Befehl (`scripts/install.sh`): Docker, HTTPS automatisch, fragt Domain, Mail und Land.
+- Server absichern auf Wunsch: Sicherheits-Updates automatisch, SSH nur mit Schlüssel, fail2ban.
+- Sicheres Update: Verwaltung kurz gesperrt, Sicherung vorher, neue Version geprüft, sonst automatisch zurück; holt
+  auch die neuesten Images von PostgreSQL, Caddy und Java. Ein abgebrochenes Update wird beim nächsten erkannt.
+- Nächtliche Sicherung, Wiederherstellen, Sicherungen auf den eigenen Rechner holen.
+- Geheimnisse (Datenbank-Passwort, Schlüssel) als Dateien in `docker/secrets/`, nicht in Umgebungsvariablen.
+- Zustand des Servers in der Verwaltung; Warnungen per Mail bei voller Platte, fehlender Sicherung, ablaufendem
+  Zertifikat oder wenn die Website von außen nicht erreichbar ist.
+- Schalter „Suchmaschinen dürfen die Website finden“ für Websites im Aufbau.
