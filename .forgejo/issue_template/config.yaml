@@ -1,0 +1,6 @@
+# Shown by Codeberg (Forgejo) when someone opens a new issue: a security hole must not end up in a public issue
+blank_issues_enabled: true
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://codeberg.org/cayu-cms/cayu-cms/src/branch/main/SECURITY.md
+    about: Bitte nicht als Ticket, sondern per E-Mail an security@cayu.de — so steht die Lücke nicht öffentlich, bevor ein Update da ist.
