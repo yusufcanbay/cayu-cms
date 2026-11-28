@@ -66,7 +66,7 @@ CaYuCms/
 ├── services/
 │   ├── core/           → Quarkus-Service (Port 8090) — Content-API, Medien, Generator, Login
 │   ├── admin-gui/      → Verwaltung unter /admin (Vanilla JS + Rollup, lit-html, Vaadin-Router)
-│   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens): klar, sanft und solide (bauen auf klar auf)
+│   ├── themes/         → Themes (Qute-Templates + CSS auf Tokens): Liste in themes/index.json, alle bauen auf „basis“ auf
 │   ├── design-system/  → Material Design 3: Tokens + Bausteine (übernommen von Praxisflow); design-choices.json = Design-Auswahlen
 │   └── contracts/      → Namen, die core und Admin teilen: enums.json, forms.json, lists.json, editor.json (geprüft von ContractsTest + contracts.test.js)
 ├── e2e/              → Playwright-Tests (Admin, Website, Barrierefreiheit mit axe-core)
@@ -101,14 +101,13 @@ CaYuCms/
   Methode (`this::renderPreview`)
 - camelCase für alle Methodennamen (auch Tests)
 - Kommentare auf Englisch, Doku auf Deutsch
-- admin-gui wie die bridge-gui (Umbau läuft, `project_md/admin-gui-umbau.md`): `boundary/` nur Ansicht und Ereignisse,
+- admin-gui wie die bridge-gui (`project_md/admin-gui-umbau.md`): `boundary/` nur Ansicht und Ereignisse,
   `control/` die Aufrufe an den Server mit `store.dispatch`, `entity/` der Slice (Redux Toolkit, `src/store/Store.js`)
   und reine Funktionen mit Vitest-Test. Ein Element liest den Store über `extractState(state)`. Aktionen heißen nach
   dem Ereignis (`pagesLoaded`, `draftChanged`), nie `setX`; Anfragen an den Server als `createAsyncThunk` (läuft/
   fertig/Fehler von selbst, nur die neueste Antwort zählt); Formular-Entwürfe liegen im Store (`draftChanged`), die
   Feld-Bausteine (`cayu-input` …) halten keinen eigenen. Nur Reines der Ansicht (offener Dialog, Fokus) bleibt im
-  Element (`_set`). Höchstens 400 Zeilen je Datei
-  (`fileSize.test.js`, Ausnahmeliste darf nur schrumpfen)
+  Element (`_set`). Höchstens 400 Zeilen je Datei (`fileSize.test.js`)
 - Keine inline styles im Frontend — immer CSS-Klassen
 - Alle sichtbaren Strings über i18n
 - Design: nur Tokens + Bausteine aus `services/design-system/`, keine festen Farben/Schriftgrößen
