@@ -273,6 +273,13 @@ case "${1:-up}" in
             echo "Hier sind Dateien von Hand geändert (git status) — erst sichern oder zurücknehmen, dann das Update." >&2
             exit 1
         fi
+        # without an upstream (e.g. a copy for development, pushed by hand) git does not know where the new version comes from
+        if [ -n "$pull" ] && ! git rev-parse --abbrev-ref '@{u}' > /dev/null 2>&1; then
+            echo "Dieser Zweig ($(git branch --show-current)) holt von nirgends (kein Upstream) — entweder einmal:" >&2
+            echo "  git branch -u origin/main" >&2
+            echo "oder den Stand hier bauen: scripts/docker.sh update --no-pull" >&2
+            exit 1
+        fi
         if [ -n "$pull" ]; then
             git fetch --quiet
             echo "Hole die neuesten Images (Sicherheits-Updates von PostgreSQL, Caddy, Java) …"
