@@ -9,6 +9,12 @@
     background: var(--md-sys-color-surface-container-low);
 }
 
+/* "White" under Design means a white page, blocks on the surface included: the cards then stand out by their shadow alone */
+.cayu-body.cayu-surface-white,
+.cayu-surface-white .cayu-bg-surface {
+    background: var(--md-sys-color-surface);
+}
+
 .cayu-header {
     background: var(--md-sys-color-surface);
     border-bottom: 0;

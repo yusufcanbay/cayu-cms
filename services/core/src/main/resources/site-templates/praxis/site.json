@@ -11,10 +11,11 @@
     "E-Mail": "praxis@beispiel.de"
   },
   "design": {
-    "color": "blue",
+    "color": "violet",
     "scheme": "calm",
-    "theme": "klar",
-    "font": "atkinson",
+    "theme": "sanft",
+    "font": "source",
+    "background": "white",
     "corners": "rounded",
     "nav": "top",
     "footer": "columns"

@@ -61,6 +61,10 @@ class SiteTemplateTest {
     /** The posts of the demo template. */
     private static final int DEMO_POSTS = 3;
 
+
+    /** The font of the practice template (site-templates/praxis/site.json): serif headings, sans-serif text. */
+    private static final String PRACTICE_FONT = "source";
+
     @Inject
     SiteConfig siteConfig;
 
@@ -283,7 +287,7 @@ class SiteTemplateTest {
         given().when().get("/api/admin/site-templates/launch").then().body("pending", is(false));
 
         given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Dr. Sonne"));
-        given().when().get("/api/admin/settings/design").then().body("font", is("atkinson"));
+        given().when().get("/api/admin/settings/design").then().body("font", is(PRACTICE_FONT));
         given().when().get("/api/admin/menus/MAIN").then().body("labels.de", is(List.of("Start", "Leistungen", "Team", "Kontakt")));
         given().when().get("/api/admin/forms").then().body("[0].recipientEmail", is("praxis@example.org"))
                 .body("[0].definition.consentPageId", not(is((Object) null)));
@@ -367,7 +371,7 @@ class SiteTemplateTest {
                 .body("legal.title", is(List.of("Impressum", "Datenschutz")));
         given().when().get("/api/admin/site-templates").then().body("current", is(key));
         given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Mond"));
-        given().when().get("/api/admin/settings/design").then().body("font", is("atkinson"));
+        given().when().get("/api/admin/settings/design").then().body("font", is(PRACTICE_FONT));
         given().when().get("/api/admin/menus/MAIN").then().body("labels.de", is(List.of("Start", "Leistungen", "Team", "Kontakt")));
         given().when().get("/api/admin/forms").then().body("[0].recipientEmail", is("mond@example.org"))
                 .body("[0].definition.consentPageId", not(is((Object) null)));
