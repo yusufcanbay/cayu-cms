@@ -237,7 +237,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       - Ab Werk aus; nur das, was die Person in die Fragen schreibt, geht an den gewählten Dienst (wie KI-Prüfung)
       - Baut auf: Website-Vorlagen-Format + Vorschau + Prüfung, KI-Anbindung der KI-Prüfung (Claude, Mistral, Ollama)
       - Aufwand geschätzt 1–2 Wochen; für Vereine, Praxen, Handwerk ein starkes Argument gegenüber Baukästen
-- [ ] KI-Hilfe in der Verwaltung (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
+- [ ] KI-Hilfe in der Verwaltung — #27 — (nach v0.1, entschieden 31.10.2026): **standardmäßig aus**, nur in der Verwaltung, nie
       auf der Website (bleibt statisch), Ergebnis immer nur **Entwurf**, den ein Mensch prüft; eigener API-Schlüssel
       oder EU-Anbieter/lokales Modell
       - Vor der Nutzung Hinweis: was an welchen Anbieter geht, „bitte keine Patienten-/Personendaten eingeben“
