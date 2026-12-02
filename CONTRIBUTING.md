@@ -11,6 +11,24 @@ dauerhaft offen unter der [AGPL-3.0](LICENSE). Beiträge stehen unter derselben 
 - `./gradlew test` muss grün sein (mindestens 95 % Zeilen-Abdeckung), neue Komponenten sind barrierefrei (WCAG 2.1 AA,
   E2E mit axe-core).
 
+## Ticket anlegen
+
+Fehler und Ideen gehören in ein Ticket auf [Codeberg](https://codeberg.org/cayu-cms/cayu-cms/issues). Unter
+„Neues Issue“ gibt es zwei Vorlagen:
+
+- **Fehler melden**: was passiert ist, was du erwartet hast, die Schritte, mit denen es sich zeigt, und wo
+  (Website oder Verwaltung, Browser, Version).
+- **Idee vorschlagen**: wofür du es brauchst, wer es nutzt und wie du es dir vorstellst.
+
+Bitte vorher kurz suchen, ob es das Ticket schon gibt. Sicherheitslücken nie als Ticket, sondern per Mail wie in
+[SECURITY.md](SECURITY.md) beschrieben.
+
+## Wie entwickelt wird
+
+Architektur, Entscheidungen und Prüfung des Codes liegen beim Maintainer. KI-Werkzeuge werden unterstützend genutzt,
+etwa beim Schreiben von Code, Commit-Texten und Dokumentation. Jeder Beitrag wird vor dem Commit von einem Menschen
+geprüft.
+
 ## Developer Certificate of Origin (DCO)
 
 Wir verlangen keine Rechteübertragung (CLA). Mit jedem Commit bestätigst du nur, dass du den Code beitragen darfst
