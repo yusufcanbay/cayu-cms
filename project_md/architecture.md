@@ -561,6 +561,7 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 
 ## Sicherheit
 
+- **Kryptografie**: alle Verfahren und ihr Stand bei Quantensicherheit in `project_md/kryptografie.md` (BSI-Empfehlung 03.12.2026)
 - **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher
 - **Einziger öffentlicher dynamischer Endpunkt**: `POST /api/form/{formId}` (Origin-Prüfung, Rate-Limit, Honeypot,
   Größenlimit, strenge Feldprüfung, keine Speicherung — nur Mailversand)
