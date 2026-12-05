@@ -50,24 +50,17 @@ Es muss „Hello from Docker!“ erscheinen.
 
 ## Schritt 2: Den Code holen
 
-Solange es noch kein öffentliches Repository gibt, kommt der Code als eine Datei, z. B. `cayu-97fa353.bundle` (die
-Zeichen am Ende sind der Stand). Yusuf erzeugt sie mit `git bundle create cayu-$(git rev-parse --short HEAD).bundle HEAD main`
-und schickt sie dir.
-
-Die Datei zuerst in `cayu.bundle` umbenennen — unter diesem Namen holt `scripts/docker.sh update` später neue Stände:
+Der Code liegt öffentlich auf Codeberg: https://codeberg.org/cayu-cms/cayu-cms
 
 ```bash
-mv ~/Downloads/cayu-*.bundle ~/Downloads/cayu.bundle
 cd ~
-git clone --branch main ~/Downloads/cayu.bundle cayu
+git clone https://codeberg.org/cayu-cms/cayu-cms.git cayu
 cd cayu
 ```
 
-Den Pfad anpassen, wenn die Datei woanders liegt. `--branch main` ist wichtig: sonst landest du auf einem leeren Zweig
-`master` (dann hilft `git switch main`). Ab jetzt laufen alle Befehle im Ordner `~/cayu`.
+Ab jetzt laufen alle Befehle im Ordner `~/cayu`.
 
-Ein neuer Stand später: die neue Datei wieder als `~/Downloads/cayu.bundle` ablegen (alte ersetzen), dann
-`scripts/docker.sh update` (siehe unten).
+Einen neuen Stand holt später `scripts/docker.sh update` selbst von Codeberg (siehe unten).
 
 ## A. Auf dem eigenen Rechner ausprobieren
 
