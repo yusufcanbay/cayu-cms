@@ -1,0 +1,96 @@
+> English translation of [CHANGELOG.md](../../CHANGELOG.md). The German original is authoritative.
+
+# Changes
+
+What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
+[tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
+
+## Unreleased — the road to v0.1
+
+CaYu has been in development since 23 October 2026. There is no numbered version yet; until v0.1, this lists what
+has been built so far, sorted by area.
+
+### Basic idea
+
+- The website consists only of finished files (HTML, CSS, images). No program runs in the public part, nothing
+  there can be attacked or exploited.
+- Admin area and website are separate. No third-party plugins, no external fonts or services, no cookies.
+- Accessible according to WCAG 2.1 AA / BITV 2.0 out of the box, in all styles, components and forms and in the admin area.
+
+### Edit where you see it
+
+- The editor is the page itself: texts, images, title, phone, opening hours, name and logo are changed directly
+  where they appear on the website.
+- Move components by dragging; "Insert component" ("Baustein einfügen") shows each one as a sketch, sorted by group.
+- Draft and publishing are separate; what is not yet online is visibly marked. Changes can be discarded,
+  every earlier version viewed and restored.
+- Links to pages, phone, email or website — on the button, on the card and in running text with the same dialog.
+
+### Components
+
+- Hero (with rotating images, selectable bottom edge, important area in the image), text, text and image, cards,
+  team, questions and answers, quote, gallery, video with subtitles, directions map (OpenStreetMap), contact,
+  opening hours, events, latest posts, form, divider.
+- Events sort themselves by time, even across several days; past ones disappear automatically overnight.
+- Gallery with many images: two rows with "Show all images" ("Alle Bilder zeigen") or one row to scroll through; an
+  image opens large over the page — all without script.
+- 225 icons in groups, with search.
+
+### Menu and languages
+
+- Menu with up to three levels, as tabs, sidebar on the right or at the top; a main item can be a button.
+- Multiple languages and Easy Language as views of one page; missing texts are counted per language.
+- Page for German Sign Language, linked in the header of every page.
+- The website's country only determines presentation: phone, address, date, time and time zone.
+
+### Design
+
+- Nine styles (Clear, Gentle, Solid, Elegant, Fresh, Classic, Minimal, Friendly, Official — "Klar", "Sanft",
+  "Solide", "Elegant", "Frisch", "Klassisch", "Minimal", "Freundlich", "Amtlich") on a shared base.
+- Colors according to Material 3, every palette checked for contrast, including a custom color; high contrast (7:1)
+  for visitors who have enabled it.
+- Fonts served locally; background, accent color, website width and shape of portrait images selectable.
+
+### Checking and explaining accessibility
+
+- Hints while editing: missing image description (required, except for decorative images), skipped
+  heading levels, hard-to-read words, text on busy photos.
+- Check before publishing and overview of all pages.
+- Accessibility statement generated from the overview, following the EU model.
+- AI check of the content, off by default, only at the push of a button and with a provider of your choice or your own model.
+
+### Website templates and migration
+
+- An empty website starts with a ready-made template: practice, veterinary practice, school, trade business, club,
+  café or shop — each can be viewed beforehand as a complete website.
+- Save your own website as a template, share it as a ZIP and load it into another CaYu.
+- Templates for legal notice, privacy policy and accessibility.
+- Migration from WordPress: pages, posts, images with descriptions, menus and color become a custom template.
+- Export of all content as a ZIP in an open format; try out an export as a new version while the live website
+  stays unchanged.
+
+### Forms
+
+- Builder with steps, notice texts, help texts and conditions; privacy consent as a separate field.
+- Answers by email or as signed JSON to your own endpoint; nothing is stored on the server.
+- Spam protection without captcha and limits per form and website.
+- Configure the mail server in the admin area, with a test email.
+
+### Sign-in and permissions
+
+- Sign-in with passkeys; without a passkey, with password and code from an authenticator app, with recovery codes.
+- Invitations, roles Admin and Editor, manage your own devices, sign out everywhere, re-confirmation before
+  dangerous actions, emergency link via the server.
+- Log of all changes with search and filters, entries deleted after one year.
+
+### Installation and operations
+
+- Installation with one command (`scripts/install.sh`): Docker, HTTPS automatically, asks for domain, mail and country.
+- Server hardening on request: automatic security updates, SSH with keys only, fail2ban.
+- Safe update: admin area briefly locked, backup beforehand, new version checked, otherwise automatic rollback; also
+  pulls the latest images of PostgreSQL, Caddy and Java. An aborted update is detected on the next one.
+- Nightly backup, restore, fetch backups to your own computer.
+- Secrets (database password, keys) as files in `docker/secrets/`, not in environment variables.
+- Server status in the admin area; warnings by email for a full disk, missing backup, expiring
+  certificate or when the website cannot be reached from outside.
+- Switch "Search engines may find the website" ("Suchmaschinen dürfen die Website finden") for websites under construction.

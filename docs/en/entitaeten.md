@@ -1,0 +1,163 @@
+> English translation of [project_md/entitaeten.md](../../project_md/entitaeten.md). The German original is authoritative.
+
+# Entities — Overview
+
+As of 2026-11-25, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V4__form_consent_field.sql`.
+Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
+form definition, settings), without a foreign key. The application checks these itself.
+
+```mermaid
+erDiagram
+    app_user ||--o{ webauthn_credential : "has devices (passkeys)"
+    app_user ||--o{ invite : "has invitations"
+    app_user ||--o| password_login : "without passkey: password + code"
+    app_user ||--o{ recovery_code : "recovery codes"
+    app_user |o--o{ page_revision : "saved"
+    app_user |o--o{ audit_event : "did"
+
+    page ||--|{ page_translation : "per language / Easy Language"
+    page ||--o{ page_revision : "versions"
+    page |o--o{ menu_item : "target in menu"
+    menu_item |o--o{ menu_item : "sub-item of"
+
+    form ||--o{ form_target : "additional targets"
+    form ||--o{ form_blocked : "spam per day"
+
+    page }o..o{ media : "images, PDFs (content JSON)"
+    page }o..o| form : "form block (content JSON)"
+    form }o..o| page : "privacy page (definition JSON)"
+    site_setting }o..o| page : "home page, legal notice …"
+    site_setting }o..o| media : "logo"
+    page_template }o..o{ media : "images (content JSON)"
+
+    app_user {
+        UUID id PK
+        string name
+        string role "ADMIN | EDITOR"
+        int session_generation "sign out everywhere"
+    }
+    webauthn_credential {
+        string credential_id PK
+        UUID user_id FK
+        bytes public_key
+        long counter
+        UUID aaguid "device type"
+        time last_used_at
+    }
+    invite {
+        string token_hash PK "SHA-256 only"
+        UUID user_id FK
+        time expires_at
+        time used_at
+    }
+    password_login {
+        UUID user_id PK, FK
+        string login_name "unique, lowercase"
+        string password_hash "PBKDF2"
+        string totp_secret "authenticator app"
+        long last_totp_step "each code once"
+    }
+    recovery_code {
+        string code_hash PK "SHA-256 only"
+        UUID user_id FK
+    }
+    page {
+        UUID id PK
+        string type "PAGE | POST"
+        string status
+        json content "draft: blocks"
+        json published_content "what is online"
+        date post_date
+    }
+    page_translation {
+        UUID page_id PK, FK
+        string language PK "de, en, de-x-easy"
+        string slug
+        string title
+        string published_title
+    }
+    page_revision {
+        UUID id PK
+        UUID page_id FK
+        string reason "CREATED, SAVED, PUBLISHED …"
+        json content
+        UUID user_id FK
+    }
+    page_template {
+        UUID id PK
+        string name
+        json content
+    }
+    form {
+        UUID id PK
+        string name
+        string recipient_email "optional, required when publishing"
+        string webhook_url
+        text webhook_secret "sealed"
+        json definition "fields, texts"
+    }
+    form_target {
+        UUID id PK
+        UUID form_id FK
+        string recipient_email
+        string webhook_url
+    }
+    form_blocked {
+        UUID id PK
+        UUID form_id FK
+        date day
+        int count "the number only"
+    }
+    media {
+        UUID id PK
+        string file_name
+        string mime_type
+        json alt_texts "per language"
+        json variants "sizes"
+    }
+    menu_item {
+        UUID id PK
+        string menu "MAIN | FOOTER"
+        json labels "per language"
+        UUID page_id FK "or url"
+        string url
+        UUID parent_id FK
+        int position
+    }
+    site_setting {
+        string key PK "site, design, mail …"
+        json value
+    }
+    audit_event {
+        UUID id PK
+        string action
+        string entity_type
+        string entity_id
+        string label "name at the time"
+        UUID user_id FK
+    }
+    content_format {
+        int id PK "always 1"
+        int version "format of the content"
+    }
+```
+
+`content_format` has exactly one row and no relations: the format version of the content (blocks in the JSON).
+On startup (right after Flyway) `ContentMigration` brings the content up to the version in the code and writes the new version.
+
+## What happens on deletion
+
+| Deleted | Consequence |
+|---|---|
+| Person (`app_user`) | Passkeys, password + code, recovery codes and invitations gone; versions and log stay, `user_id` becomes empty |
+| Page (`page`) | Translations, versions and menu items for the page gone; sub-items become main items |
+| Form (`form`) | Additional targets and spam counts gone |
+| Media, form, page in JSON | no foreign key — the services check beforehand whether it is still in use |
+
+## Without a table
+
+- Form responses are never stored (mail or webhook).
+- Passkey confirmations (15 minutes) are held only in memory.
+- Website templates are files: built-in ones in the application, custom ones in a folder on the server. Page templates:
+  built-in ones as files, custom ones in `page_template`.
+- Media files are stored on disk (`<media dir>/<id>`); `media` holds only their metadata.

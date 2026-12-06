@@ -1,5 +1,7 @@
 # CaYu CMS
 
+**English:** [docs/en/README.md](docs/en/README.md)
+
 Ein schlankes, sicheres Open-Source-CMS für kleine Websites: Arztpraxen, Schulen, Vereine, Handwerksbetriebe,
 kleine Firmen. Kein WordPress-Nachbau, sondern bewusst weniger und dafür besser.
 

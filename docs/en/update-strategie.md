@@ -1,0 +1,121 @@
+> English translation of [project_md/update-strategie.md](../../project_md/update-strategie.md). The German original is authoritative.
+
+# CaYu – Update strategy
+
+As of: 2 November 2026, extended 8 November 2026 · to be implemented before version 0.1
+
+## Goal
+
+Every CaYu installation gets new versions **safely, without technical knowledge and without losing content**.
+A school must never face the choice between "update with risk" and "old version with security holes".
+
+## What already exists today
+
+- `scripts/docker.sh update`: fetches the new code (`git pull`) and rebuilds on the server
+- Database migration with Flyway at startup (so far only `V1__init.sql`; until the first version it is changed directly)
+- Format versions for website templates (`TemplateFormat`) and the export, with migration steps
+- Backup every night and on command (`backup`/`restore`)
+- The website consists of finished files: it stays reachable even while the admin is restarting
+
+## The five parts
+
+### 1. Versions and ready-made packages
+
+- Versions follow **Semantic Versioning**: `1.4.2` = major version . new features . bug fix
+- For every version a **ready-made Docker image** in a public registry (GitHub or Codeberg), signed —
+  the server no longer builds anything itself, it only downloads the finished image
+- For every version a **changelog in plain language**: what is new, what do I have to do (usually: nothing)
+- From version 0.1 on, `V1__init.sql` is never changed again; every change to the database is a new file
+  (`V2__…`, `V3__…`)
+
+### 2. A safe update process
+
+`scripts/docker.sh update` (and later automatically) always does the same:
+
+1. Check whether there is a new version and show the changelog
+2. **Back up automatically** (database and media) before anything is changed
+3. Download and start the new image — the database migrates itself (Flyway), old content is converted
+4. **Health check**: does CaYu start, is the admin reachable, can the website be generated?
+5. If something fails: **automatically roll back** to the old image and the backup from step 2, with an understandable
+   message
+
+The public website stays reachable throughout (finished files).
+
+**Built (06.11.2026):** `scripts/docker.sh update` locks the admin (file `update-running` in the website folder,
+core: `UpdateLock` — viewing works, changing returns 503 `update.running`; after 30 minutes a leftover lock
+no longer counts), backs up, remembers the running image as `cayu/core:previous`, builds the new version while the old one
+keeps running, switches over and waits up to 3 minutes for "healthy" (database, folders, **generating the website** —
+`BuildCheck`). Otherwise: code (`git reset`), image and data (`restore_data … keep-site`) are rolled back, the website stays
+online the whole time, then the lock is released. `--no-pull` installs the state that is here. `scripts/update-test.sh` tries
+both against the running Docker: a good update and a broken one (a failing database step, only for the test)
+— content counted before and after, lock, website online, no half step. Still open: ready-made images (registry, after the
+repo decision GitHub/Codeberg), update test from the *previous* version (from v0.1, when V1 is frozen).
+
+**Extended (15.11.2026):** After the `git merge`, `update` continues with the new version of the script (`exec … update-merged`),
+otherwise the old script would not know the new version's changes to itself. In addition, `update` first pulls the
+latest images (`postgres:18`, `caddy:2` and the `FROM` images from `docker/Dockerfile`). Docker never pulls them by itself;
+without this the security updates of PostgreSQL, Caddy and Java would never arrive. If there is no new code but there are new images,
+the update still runs (same process, backup, rollback). The rollback only reverts core. PostgreSQL and Caddy
+stay on the new image; patch versions within the same major version (18, 2) are compatible.
+`up` and `update` warn on a server (`https://`) if the admin token is on (`scripts/docker.sh admin-token off`).
+
+**Extended (26.11.2026):** core's secrets live in `docker/secrets/core.properties`. During the switch,
+`docker.sh` copies them from `docker/.env` and removes them there only after a successful update: if the update rolls back,
+the old version keeps reading them from `.env`.
+
+**Extended (08.11.2026):** A failed build during `docker.sh up` is reported (previously the old state silently kept
+running). During a "new version" („neue Fassung“), the generator builds the website in memory without writing it out — otherwise
+the `BuildCheck` would have reported "build failed" after a restart and rolled back an update.
+
+**Ready-made images — plan (08.11.2026), waiting for the public repo:** (1) Codeberg's registry, (2) CI builds amd64 + arm64
+for every version, tags `0.1.0` and `latest`, (3) `docker-compose.yml` pulls the image or builds itself (developers),
+(4) `install.sh` and `docker.sh update` pull instead of build; the rollback is the old image. Benefit: installation and update
+in seconds instead of minutes, small servers (1 GB) do not fail at the build, everyone has the same tested image. Try it out with
+`scripts/install-test.sh`.
+
+### 3. Old content stays valid
+
+- **Page content gets its own format version** (like the templates): if a block changes (option
+  renamed, field split), there is a migration step that converts all pages at startup — never silently
+  dropping anything (see also the rule "migrate options")
+  - **Built (04.11.2026):** Steps are in `ContentSteps.STEPS` (`renameType`, `removeType`, `renameField`,
+    `removeField`, `convertField`); the content version is the number of steps + 1. After Flyway,
+    `ContentMigration` converts all blocks (`page`, `page_revision`, `page_template`) — in one transaction; the version
+    is stored in `content_format`; a database from a newer CaYu stops the startup. Afterwards it warns in the log about blocks
+    of unknown type. Website templates carry `contentVersion` and are converted when read; the export carries it too
+  - **Forgetting is impossible:** `ComponentCompatibilityTest` compares the blocks with `component-snapshot.json`;
+    if a block or field disappears or its values change without a step, the test fails and suggests the
+    step ("renamed? → renameType(…)"). It adds new things to the snapshot itself (commit them too)
+- Export and template formats stay versioned; an older file can always be opened in a newer version
+- After every update the website is regenerated once so that new styles and fixes arrive
+- **From any version directly to the latest** — no need to install intermediate versions
+
+### 4. Automatic updates and notification
+
+- **Bug fixes and security updates** (`1.4.1` → `1.4.2`): optionally automatic at night, with backup and
+  rollback as above — the normal case for schools without IT
+- **New features and major versions**: only after confirmation by an admin
+- In the admin: notice "New version available" with the changelog. The check is done by the server, not
+  the visitors' browser; can be switched off, without counters and without an installation identifier (data protection)
+- The server's operating system gets automatic security updates (`scripts/secure-server.sh`, offered by `install.sh`)
+
+### 5. Tests and commitments
+
+- **Update test before every version**: load a database of the previous version (with demo and school content), start the new
+  version, run all browser tests. That way a broken migration is noticed before it hits a school
+- **Supported versions**: the latest version, and security fixes for the previous one for another [[X]] months
+- For operating many websites (our hosting): **staged** — first our own test installations, then a
+  small share, then all; with the daily check script (reachability, certificate, backup, errors in the log)
+
+## Order
+
+1. Before version 0.1: ~~format version for page content~~ (04.11.), ~~update process with backup, health check and
+   rollback~~ (06.11.), ready-made images in a registry, update test from the previous version in the test run
+2. With version 0.1: changelog, rule "V1 is no longer changed"
+3. Afterwards: notice in the admin, automatic bug fixes, staged rollout in hosting
+
+## Open questions
+
+- Where do the images and versions live — leaning towards Codeberg (depends on the repo decision and the name, see concept.md §8)
+- How long does an older version get security fixes?
+- Automatic bug fixes on or off by default?
