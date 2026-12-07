@@ -1,0 +1,20 @@
+# Added to docker-compose.yml when this installation runs behind the shared entrance (docker/edge/) — several websites on one server.
+# scripts/docker.sh adds it when docker/.env says CAYU_EDGE=yes (scripts/docker.sh edge join).
+#
+# The entrance has the ports 80 and 443 and the HTTPS certificates; this Caddy only speaks HTTP, on the network "cayu-edge" under the
+# name of the installation (the entrance sends the domain there). It keeps everything else as alone: admin lock, CSP, size limits.
+services:
+  caddy:
+    # only on this server, not from outside: for scripts here (demo, checks) — every installation its own port (CAYU_HTTP_PORT)
+    ports: !override
+      - "127.0.0.1:${CAYU_HTTP_PORT}:80"
+    networks:
+      default:
+      edge:
+        aliases:
+          - ${CAYU_INSTANCE}
+
+networks:
+  edge:
+    name: cayu-edge
+    external: true

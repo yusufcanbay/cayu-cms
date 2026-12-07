@@ -182,6 +182,38 @@ scripts/docker.sh db-password            # new password for the database
 scripts/docker.sh recovery "Name"        # recovery link, if the only admin has lost their passkey
 ```
 
+### Several websites on one server
+
+Several CaYu websites can run on one server, e.g. for two associations. Each one is its own installation in its own
+folder, with its own database, media, backups and version. An update only affects that one. In front sits a shared
+**entrance** (a Caddy in `../cayu-edge`): only it has ports 80 and 443, gets the HTTPS certificates for all domains and
+sends each domain to its installation.
+
+```bash
+git clone https://codeberg.org/cayu-cms/cayu-cms.git /opt/cayu-school1
+/opt/cayu-school1/scripts/install.sh        # "Should several CaYu websites run on this server?" → j
+git clone https://codeberg.org/cayu-cms/cayu-cms.git /opt/cayu-club2
+/opt/cayu-club2/scripts/install.sh          # finds the entrance and joins it by itself
+```
+
+Each domain needs its DNS record pointing to this server. Memory: about 2.5 GB per website (less with
+`CAYU_CORE_MEMORY=1g` in `docker/.env`); two to three fit on 8 GB.
+
+```bash
+scripts/docker.sh edge list       # all websites at the entrance and their folder
+scripts/docker.sh edge join       # a website that ran alone so far joins the entrance (set CAYU_INSTANCE in docker/.env first, see below)
+scripts/docker.sh edge leave      # the last website alone again (ports 80 and 443)
+scripts/docker.sh reset           # delete one website completely — its domain also leaves the entrance
+```
+
+A website that already runs alone (e.g. in `/opt/cayu`) is called `cayu` internally. If it gets a name of its own, it
+starts with empty volumes. So: `scripts/docker.sh backup`, set `CAYU_INSTANCE='school1-de'` in `docker/.env`,
+`scripts/docker.sh edge join`, then `scripts/docker.sh restore backups/…`.
+
+The admin lock ("only from private networks") and the limits for sign-in and forms still see the visitor's address
+behind the entrance, not the entrance's: each installation only believes `X-Forwarded-For` when the request comes from
+the entrance's network.
+
 Also keep the backups outside the server. On your own computer (not on the server):
 `scripts/fetch-backups.sh root@<server>` fetches all that are still missing.
 

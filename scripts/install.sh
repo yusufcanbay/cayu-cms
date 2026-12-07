@@ -6,7 +6,8 @@
 # Without questions (e.g. for automation): set the answers as environment variables beforehand —
 #   CAYU_DOMAIN, CAYU_SMTP_HOST, CAYU_SMTP_PORT, CAYU_SMTP_USER, CAYU_SMTP_PASSWORD, CAYU_MAIL_FROM,
 #   CAYU_ADMIN_OUTSIDE (j/n), CAYU_COUNTRY (e.g. DE, AT, US), CAYU_TIME_ZONE (e.g. Europe/Berlin), CAYU_INSTALL_DOCKER (j/n, if Docker
-#   is missing), CAYU_SECURE_SERVER (j/n: automatic security updates, SSH only with a key — scripts/secure-server.sh).
+#   is missing), CAYU_SECURE_SERVER (j/n: automatic security updates, SSH only with a key — scripts/secure-server.sh),
+#   CAYU_SHARED (j/n: more websites on this server — each its own folder, all behind one entrance, scripts/docker.sh edge).
 #   CAYU_SMTP_HOST=- skips the mail server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -87,10 +88,30 @@ docker info > /dev/null 2>&1 || fail "Docker läuft nicht oder ist nicht erlaubt
 if [ -f docker/.env ]; then
     fail "CaYu CMS ist hier schon eingerichtet (docker/.env). Neue Version: scripts/docker.sh update — ganz von vorn: scripts/docker.sh reset && rm docker/.env"
 fi
-if command -v ss > /dev/null; then
+
+# Several websites on one server: each its own installation (this folder), all behind one shared entrance that has the ports 80 and 443
+# (docker/edge/). Is there one already, this website joins it.
+edgeRunning=""
+if [ -n "$(docker ps -q --filter label=com.docker.compose.project=cayu-edge)" ]; then
+    edgeRunning=yes
+fi
+if [ -n "$edgeRunning" ]; then
+    say "Auf diesem Server laufen schon CaYu-Websites hinter dem gemeinsamen Eingang — diese kommt dazu."
+    CAYU_SHARED=j
+fi
+say "Mehrere Websites auf einem Server: jede in einem eigenen Ordner (z. B. /opt/cayu-schule1, /opt/cayu-verein2),"
+say "alle hinter einem gemeinsamen Eingang. Für eine einzige Website: n."
+ask CAYU_SHARED "Sollen auf diesem Server mehrere CaYu-Websites laufen? (j/n)" "n"
+case "$CAYU_SHARED" in
+    j|J|ja|Ja|y|Y|yes) shared=yes ;;
+    n|N|nein|Nein|no)  shared="" ;;
+    *) fail "Bitte j oder n." ;;
+esac
+# alone the website needs 80 and 443 for itself; with an entrance already there, it has them
+if [ -z "$edgeRunning" ] && command -v ss > /dev/null; then
     for port in 80 443; do
         if ss -Hltn "sport = :$port" | grep -q .; then
-            fail "Port $port ist schon belegt (läuft ein anderer Webserver?). CaYu CMS braucht 80 und 443."
+            fail "Port $port ist schon belegt (läuft ein anderer Webserver oder eine CaYu-Website allein? Die dann erst mit scripts/docker.sh edge join an den gemeinsamen Eingang)."
         fi
     done
 fi
@@ -103,6 +124,14 @@ domain="${domain%%/*}"
 domain=$(printf '%s' "$domain" | tr '[:upper:]' '[:lower:]')
 if ! [[ "$domain" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
     fail "„${CAYU_DOMAIN}“ ist keine gültige Domain."
+fi
+# The name of this installation (containers, volumes, image — docker-compose.yml) from its domain: schule1.de → schule1-de
+instance=""
+if [ -n "$shared" ]; then
+    instance=$(printf '%s' "$domain" | tr '.' '-')
+    if docker volume inspect "${instance}_db" > /dev/null 2>&1; then
+        fail "Es gibt auf diesem Server schon eine Installation für $domain ($instance)."
+    fi
 fi
 # Let's Encrypt only works if the domain already points to this server — warn early instead of failing later
 if command -v getent > /dev/null && command -v ip > /dev/null; then
@@ -227,6 +256,9 @@ trap 'rm -f docker/.env.new' EXIT
     envLine CAYU_SMTP_USER "$CAYU_SMTP_USER"
     envLine CAYU_MAIL_FROM "$CAYU_MAIL_FROM"
     envLine CAYU_ADMIN_FROM "$adminFrom"
+    if [ -n "$instance" ]; then
+        envLine CAYU_INSTANCE "$instance"
+    fi
 } > docker/.env.new
 mv docker/.env.new docker/.env
 # the secrets of core as a file (scripts/docker.sh reads and writes it the same way; the admin token stays off on a server)
@@ -245,7 +277,8 @@ backupNote="Automatische Sicherung: jede Nacht nach backups/ (die letzten 14)."
 mkdir -p backups
 chmod 700 backups
 if command -v crontab > /dev/null; then
-    { crontab -l 2> /dev/null | grep -v 'scripts/docker.sh backup' || true
+    # only this folder's line replaced: the other websites of the server keep theirs
+    { crontab -l 2> /dev/null | grep -vF "cd '$PWD' && scripts/docker.sh backup" || true
       echo "30 3 * * * cd '$PWD' && scripts/docker.sh backup 14 >> backups/backup.log 2>&1"
     } | crontab -
 else
@@ -255,10 +288,15 @@ fi
 # 7) Build and start (the first build takes a few minutes)
 say ""
 say "Baue und starte CaYu CMS — beim ersten Mal dauert das einige Minuten …"
-if ! scripts/docker.sh up; then
+start=(scripts/docker.sh up)
+if [ -n "$shared" ]; then
+    # behind the shared entrance (made the first time): it gets the HTTPS certificate, this website only speaks HTTP to it
+    start=(scripts/docker.sh edge join)
+fi
+if ! "${start[@]}"; then
     say ""
     say "Der Start hat nicht geklappt (Meldung oben). Die Einstellungen sind gespeichert, die nächtliche Sicherung ist eingerichtet."
-    say "Weiter mit: scripts/docker.sh up — danach den Server absichern: scripts/secure-server.sh"
+    say "Weiter mit: ${start[*]} — danach den Server absichern: scripts/secure-server.sh"
     exit 1
 fi
 # the first backup right away: the website starts with one, and core knows that backups work (it warns when the last one is old)

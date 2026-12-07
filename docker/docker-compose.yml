@@ -1,7 +1,10 @@
 # CaYu CMS: PostgreSQL + core + Caddy. Locally: scripts/docker.sh → http://localhost:8480
 # Server: scripts/install.sh writes docker/.env (domain, ports 80/443, secrets, mail) — Caddy then gets the HTTPS
 # certificate from Let's Encrypt by itself.
-name: cayu
+# Several websites on one server: each has its own folder with its own name (CAYU_INSTANCE in docker/.env, e.g. traeger1-de) — its
+# containers, volumes and image then carry that name. Without one: "cayu", as every installation before. Behind the shared entrance
+# (docker/edge/, scripts/docker.sh edge join) docker/docker-compose.edge.yml is added to this file.
+name: ${CAYU_INSTANCE:-cayu}
 
 # Logs of each container: at most 3 files of 10 MB — without a limit Docker keeps them for ever and over months they fill the disk
 x-logging: &logging
@@ -39,7 +42,8 @@ services:
       args:
         # the commit of the code (scripts/docker.sh), as a label in the image — see the end of docker/Dockerfile
         CAYU_REVISION: ${CAYU_REVISION:-unknown}
-    image: cayu/core:local
+    # one tag per installation (scripts/docker.sh: "local" for "cayu", else the name of the installation): each runs its own version
+    image: cayu/core:${CAYU_CORE_TAG:-local}
     depends_on:
       db:
         condition: service_healthy
@@ -106,6 +110,8 @@ services:
       CAYU_SITE: ${CAYU_SITE:-:80}
       # Who may open the admin: "private_ranges" (this machine, LAN, VPN) or "0.0.0.0/0 ::/0" (everybody)
       CAYU_ADMIN_FROM: ${CAYU_ADMIN_FROM:-private_ranges}
+      # Behind the shared entrance: its network (scripts/docker.sh edge join) — only from there X-Forwarded-For counts. Alone: none
+      CAYU_TRUSTED_PROXIES: ${CAYU_TRUSTED_PROXIES:-127.0.0.1/32}
     ports:
       - "${CAYU_HTTP_PORT:-8480}:80"
       - "${CAYU_HTTPS_PORT:-8443}:443"

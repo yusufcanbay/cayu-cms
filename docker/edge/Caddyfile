@@ -1,0 +1,19 @@
+# The shared entrance: HTTPS for every website on this server, each domain to the Caddy of its installation (sites/*.caddy, written by
+# scripts/docker.sh edge add). Everything else (headers, admin lock, limits) is done by the Caddy of each installation.
+{
+	# only inside this container: scripts/docker.sh edge add reloads the sites through it, without dropping connections
+	admin localhost:2019
+	# no IP addresses in the log, as the privacy policy of every website says (see docker/Caddyfile)
+	log {
+		format filter {
+			wrap json
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			# ✓ /api/auth/invite/abc123/totp → /api/auth/invite/***/totp, /api/auth/register?token=abc → ?token=***; ✗ /api/auth/status stays
+			request>uri regexp "(/invite/|[?&]token=)[^/?&]+" "${1}***"
+		}
+	}
+}
+
+import /etc/caddy/sites/*.caddy

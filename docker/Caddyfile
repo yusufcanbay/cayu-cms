@@ -1,6 +1,12 @@
 # Public website = static files from core's generator. Only /admin and /api/admin/* go to core.
 {
 	admin off
+	# Behind the shared entrance (docker/edge/, several websites on one server) every request comes from it: trust its address for
+	# X-Forwarded-For, so client_ip below and core see the visitor, not the entrance. Alone: nothing comes through a proxy, the
+	# default trusts only this container itself — the visitor's own X-Forwarded-For is never believed
+	servers {
+		trusted_proxies static {$CAYU_TRUSTED_PROXIES:127.0.0.1/32}
+	}
 	# Caddy keeps no access log — but an error it logs (e.g. the 404 page missing right after installing, before the
 	# first website is made) names the visitor: IP address and port are taken out, as the privacy policy says no logs
 	log {
@@ -50,9 +56,11 @@
 
 	# Admin only from the allowed networks (default: this machine, LAN, VPN) — on top of the passkey login.
 	# scripts/docker.sh admin-access on|off switches CAYU_ADMIN_FROM.
+	# client_ip, not remote_ip: behind the entrance remote_ip is always the entrance — a private address, so "only from private networks"
+	# would let everybody in. client_ip is the visitor (from the entrance's X-Forwarded-For); alone it is the same as remote_ip
 	@adminFromOutside {
 		path /admin /admin/* /api/admin/* /api/auth/* /q/webauthn/*
-		not remote_ip {$CAYU_ADMIN_FROM}
+		not client_ip {$CAYU_ADMIN_FROM}
 	}
 	# as a handle block: a plain "respond" would only run after the handle blocks below (Caddy's directive order)
 	handle @adminFromOutside {

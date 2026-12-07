@@ -90,6 +90,8 @@ has been built so far, sorted by area.
 - Safe update: admin area briefly locked, backup beforehand, new version checked, otherwise automatic rollback; also
   pulls the latest images of PostgreSQL, Caddy and Java. An aborted update is detected on the next one.
 - Nightly backup, restore, fetch backups to your own computer.
+- Several websites on one server: each its own installation with its own database and its own update, a shared
+  entrance for HTTPS in front (`install.sh` asks for it, `scripts/docker.sh edge`).
 - Secrets (database password, keys) as files in `docker/secrets/`, not in environment variables.
 - Server status in the admin area; warnings by email for a full disk, missing backup, expiring
   certificate or when the website cannot be reached from outside.

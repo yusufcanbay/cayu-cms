@@ -1,0 +1,44 @@
+# The shared entrance when several websites run on one server (each its own installation, its own folder — docker-compose.edge.yml).
+# Only this Caddy has the ports 80 and 443: it gets the HTTPS certificates of all domains and sends each domain to the Caddy of its
+# installation over the network "cayu-edge". scripts/docker.sh edge … copies this folder next to the installations (../cayu-edge) and
+# writes one file per website into sites/.
+name: cayu-edge
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      # HTTP/3
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - outside
+      - edge
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  # IPv6 inside: otherwise Docker forwards IPv6 visitors through a proxy and Caddy only sees an internal address — the installations
+  # would then take that for the visitor (admin lock, limits of sign-in and forms)
+  outside:
+    enable_ipv6: true
+  # Between the entrance and the Caddys of the installations — internal: nothing on it reaches the internet
+  edge:
+    name: cayu-edge
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:

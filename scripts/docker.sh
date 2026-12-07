@@ -14,11 +14,11 @@
 #   scripts/docker.sh down    stop (data stays)
 #   scripts/docker.sh reset   stop and delete all data
 #   scripts/docker.sh fresh   reset + up + demo (needed after a change of V1__init.sql until the first release)
+#   scripts/docker.sh edge join|leave|list   several websites on one server: this one behind the shared entrance (docker/edge/) or alone again
 set -euo pipefail
 # absolute: "$0" is relative to the folder it was called from, which the cd below leaves
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
-COMPOSE=(docker compose -f docker/docker-compose.yml)
 # every build marks its image with the commit of the code (docker/Dockerfile, at the end) — update compares it with git
 CAYU_REVISION=$(git rev-parse HEAD 2> /dev/null || echo unknown)
 export CAYU_REVISION
@@ -28,6 +28,48 @@ if [ ! -f docker/.env ]; then
     echo "CAYU_MAIL_MOCK=true" > docker/.env
     chmod 600 docker/.env
 fi
+
+# a value of docker/.env (written in single quotes by install.sh, without any inside)
+env_value() {
+    sed -n "s/^$1=//p" docker/.env | tail -1 | tr -d "'"
+}
+
+# sets one value in docker/.env (in single quotes, as install.sh writes them)
+set_env() {
+    grep -v "^$1=" docker/.env > docker/.env.new || true
+    printf "%s='%s'\n" "$1" "$2" >> docker/.env.new
+    chmod 600 docker/.env.new
+    mv docker/.env.new docker/.env
+}
+
+# Several websites on one server (docker-compose.yml, at the top): the name of this installation — its containers, volumes and image.
+# "cayu" for the one installation as before; its image keeps the tag it always had.
+INSTANCE=$(env_value CAYU_INSTANCE)
+INSTANCE=${INSTANCE:-cayu}
+if [ "$INSTANCE" = cayu ]; then
+    CAYU_CORE_TAG=local
+    PREVIOUS_TAG=previous
+else
+    CAYU_CORE_TAG="$INSTANCE"
+    PREVIOUS_TAG="$INSTANCE-previous"
+    # in docker/.env too: docker compose called by hand then also takes this installation's image, not the one of "cayu"
+    if [ "$(env_value CAYU_CORE_TAG)" != "$CAYU_CORE_TAG" ]; then
+        set_env CAYU_CORE_TAG "$CAYU_CORE_TAG"
+    fi
+fi
+export CAYU_CORE_TAG
+
+# The shared entrance (docker/edge/): copied next to the installations, so it stays when one of them is removed
+EDGE_DIR="${CAYU_EDGE_DIR:-$(dirname "$PWD")/cayu-edge}"
+EDGE_COMPOSE=(docker compose -f "$EDGE_DIR/docker-compose.yml")
+
+compose_files() {
+    COMPOSE=(docker compose -f docker/docker-compose.yml)
+    if [ "$(env_value CAYU_EDGE)" = yes ]; then
+        COMPOSE+=(-f docker/docker-compose.edge.yml)
+    fi
+}
+compose_files
 
 # The database password as two files in docker/secrets/ (not in git): db_password for PostgreSQL, db.properties for core. Not in
 # docker/.env: variables of a container show in docker inspect. The folder is only open to its owner; the files inside are readable
@@ -53,7 +95,7 @@ if [ ! -f docker/secrets/db_password ]; then
     # exists already got Compose's default "cayu" at its first start (locally); a new one gets a random password.
     password=$(sed -n 's/^CAYU_DB_PASSWORD=//p' docker/.env | tr -d "'")
     if [ -z "$password" ]; then
-        if docker volume inspect cayu_db > /dev/null 2>&1; then
+        if docker volume inspect "${INSTANCE}_db" > /dev/null 2>&1; then
             password=cayu
         else
             password=$(random_secret 40)
@@ -70,11 +112,6 @@ fi
 # token for scripts and E2E tests (empty = off) and the password of the mail server. Not in docker/.env for the same reason as the
 # database password: variables of a container show in docker inspect.
 CORE_SECRETS=(CAYU_SESSION_KEY CAYU_ADMIN_TOKEN CAYU_SMTP_PASSWORD)
-
-# a value of docker/.env (written in single quotes by install.sh, without any inside)
-env_value() {
-    sed -n "s/^$1=//p" docker/.env | tail -1 | tr -d "'"
-}
 
 # a value of docker/secrets/core.properties
 core_secret() {
@@ -234,6 +271,82 @@ restore_data() {
     return "$result"
 }
 
+# --- Several websites on one server: the shared entrance (docker/edge/, docker-compose.edge.yml) ---
+
+# The first port for scripts on this server (127.0.0.1 only) of an installation behind the entrance; 8480 stays for the local one
+EDGE_FIRST_PORT=8481
+
+# true if something listens on port $1 of this machine
+port_taken() {
+    if command -v ss > /dev/null; then
+        ss -Hltn "sport = :$1" | grep -q .
+    else
+        lsof -nP -iTCP:"$1" -sTCP:LISTEN > /dev/null 2>&1
+    fi
+}
+
+# A port for this installation that no other one has — also not one that is stopped right now (its docker/.env next to this folder)
+free_port() {
+    local port=$EDGE_FIRST_PORT used
+    used=$(cat ../*/docker/.env 2> /dev/null | sed -n "s/^CAYU_HTTP_PORT=//p" | tr -d "'")
+    while grep -qx "$port" <<< "$used" || port_taken "$port"; do
+        port=$((port + 1))
+    done
+    echo "$port"
+}
+
+# The entrance (its own Docker project "cayu-edge", next to the installations) started — made the first time; its files from this checkout
+edge_setup() {
+    mkdir -p "$EDGE_DIR/sites"
+    cp docker/edge/docker-compose.yml docker/edge/Caddyfile "$EDGE_DIR/"
+    "${EDGE_COMPOSE[@]}" up -d
+    edge_reload
+}
+
+# The entrance reads its sites anew — through its admin API inside the container, connections stay
+edge_reload() {
+    "${EDGE_COMPOSE[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1
+}
+
+# Where the requests of the entrance come from: its network — only from there X-Forwarded-For counts (docker/Caddyfile)
+edge_subnets() {
+    docker network inspect cayu-edge -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' | xargs
+}
+
+# This website at the entrance: its domain (the one of the passkeys, install.sh) to the Caddy of this installation
+edge_add_site() {
+    local domain
+    domain=$(env_value CAYU_RP_ID)
+    if [ -z "$domain" ] || [ "$domain" = localhost ]; then
+        echo "Keine Domain in docker/.env (CAYU_RP_ID) — erst scripts/install.sh." >&2
+        return 1
+    fi
+    {
+        echo "# $INSTANCE — written by scripts/docker.sh edge join in $PWD"
+        echo "$domain {"
+        # HSTS here: the Caddy of the installation only sees HTTP. One year, as docker/Caddyfile sends it when alone
+        echo '	header Strict-Transport-Security "max-age=31536000; includeSubDomains"'
+        echo '	header -Server'
+        echo "	reverse_proxy $INSTANCE:80"
+        echo "}"
+    } > "$EDGE_DIR/sites/$INSTANCE.caddy"
+    edge_reload
+}
+
+edge_remove_site() {
+    rm -f "$EDGE_DIR/sites/$INSTANCE.caddy"
+    if [ -n "$("${EDGE_COMPOSE[@]}" ps -q caddy 2> /dev/null)" ]; then
+        edge_reload
+    fi
+}
+
+# After an update: the entrance on the newest Caddy image too (pull_images fetched it) — not fatal, the website itself is updated
+refresh_edge() {
+    if [ "$(env_value CAYU_EDGE)" = yes ] && [ -f "$EDGE_DIR/docker-compose.yml" ]; then
+        "${EDGE_COMPOSE[@]}" up -d > /dev/null 2>&1 || echo "Der gemeinsame Eingang ließ sich nicht neu starten: scripts/docker.sh edge join" >&2
+    fi
+}
+
 case "${1:-up}" in
     up)
         # admin-gui and core are built inside Docker (docker/Dockerfile)
@@ -310,7 +423,7 @@ case "${1:-up}" in
         backup=${saved#Sicherung: }
         backup=${backup%% (*}
         # the image running now: the way back
-        docker tag cayu/core:local cayu/core:previous
+        docker tag "cayu/core:$CAYU_CORE_TAG" "cayu/core:$PREVIOUS_TAG"
         # a fast-forward also when only the images are new (then nothing to merge)
         [ -n "$pull" ] && git merge --ff-only --quiet "@{u}"
         # Go on with the new version of this script: bash keeps reading the file it started with, so without this the script of the
@@ -338,13 +451,14 @@ case "${1:-up}" in
             trap - EXIT
             docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
             forget_moved_secrets
+            refresh_edge
             echo "Update fertig: $(git rev-parse --short HEAD) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
             warn_admin_token
             exit 0
         fi
         echo "Die neue Version ist nicht bereit — zurück zur vorigen und zur Sicherung $backup …" >&2
         [ -n "$pull" ] && git reset --hard --quiet "$old"
-        docker tag cayu/core:previous cayu/core:local
+        docker tag "cayu/core:$PREVIOUS_TAG" "cayu/core:$CAYU_CORE_TAG"
         # anew for the way back too (it may take as long again)
         lock_admin || true
         # PostgreSQL and Caddy stay on the images just fetched: within the same major version (18, 2) they work with the data as before
@@ -369,10 +483,7 @@ case "${1:-up}" in
             off) from="private_ranges" ;;
             *)   echo "usage: scripts/docker.sh admin-access on|off" >&2; exit 1 ;;
         esac
-        grep -v '^CAYU_ADMIN_FROM=' docker/.env > docker/.env.new || true
-        echo "CAYU_ADMIN_FROM='$from'" >> docker/.env.new
-        chmod 600 docker/.env.new
-        mv docker/.env.new docker/.env
+        set_env CAYU_ADMIN_FROM "$from"
         # recreates Caddy with the new setting
         "${COMPOSE[@]}" up -d caddy
         if [ "$2" = on ]; then
@@ -417,6 +528,67 @@ case "${1:-up}" in
         "${COMPOSE[@]}" up -d core
         echo "Log-Stufe: $level — ansehen mit: scripts/docker.sh logs"
         ;;
+    edge)
+        # Several websites on one server (each its own installation in its own folder): this one behind the shared entrance, or alone again
+        case "${2:-}" in
+            join)
+                if [ "$INSTANCE" = cayu ]; then
+                    echo "Diese Installation hat keinen eigenen Namen — erst in docker/.env eintragen, z. B. CAYU_INSTANCE='traeger1-de'" >&2
+                    echo "(Name nachträglich ändern heißt neue Volumes: vorher scripts/docker.sh backup, danach restore.)" >&2
+                    exit 1
+                fi
+                # alone it has the ports 80 and 443 — free them for the entrance
+                if [ "$(env_value CAYU_EDGE)" != yes ]; then
+                    "${COMPOSE[@]}" rm -sf caddy > /dev/null 2>&1 || true
+                    set_env CAYU_EDGE yes
+                    set_env CAYU_SITE ":80"
+                    set_env CAYU_HTTP_PORT "$(free_port)"
+                fi
+                edge_setup
+                set_env CAYU_TRUSTED_PROXIES "$(edge_subnets)"
+                compose_files
+                "$SELF" up
+                edge_add_site
+                echo "$(env_value CAYU_RP_ID) läuft hinter dem gemeinsamen Eingang ($EDGE_DIR). Alle Websites dort: scripts/docker.sh edge list"
+                ;;
+            leave)
+                if [ "$(env_value CAYU_EDGE)" != yes ]; then
+                    echo "Diese Installation läuft schon allein." >&2
+                    exit 1
+                fi
+                others=$(find "$EDGE_DIR/sites" -name '*.caddy' ! -name "$INSTANCE.caddy" | wc -l | tr -d ' ')
+                if [ "$others" -gt 0 ]; then
+                    echo "Am Eingang hängen noch $others andere Websites — allein bräuchte diese die Ports 80 und 443 für sich." >&2
+                    exit 1
+                fi
+                edge_remove_site
+                # this Caddy off the network first: Docker keeps a network that a container still uses (and the next install would find it)
+                "${COMPOSE[@]}" rm -sf caddy > /dev/null 2>&1 || true
+                "${EDGE_COMPOSE[@]}" down
+                set_env CAYU_EDGE no
+                set_env CAYU_SITE "$(env_value CAYU_RP_ID)"
+                set_env CAYU_HTTP_PORT 80
+                set_env CAYU_TRUSTED_PROXIES "127.0.0.1/32"
+                compose_files
+                "$SELF" up
+                echo "Die Website läuft wieder allein (Ports 80 und 443)."
+                ;;
+            list)
+                if [ ! -d "$EDGE_DIR/sites" ]; then
+                    echo "Kein gemeinsamer Eingang auf diesem Server."
+                    exit 0
+                fi
+                for site in "$EDGE_DIR"/sites/*.caddy; do
+                    [ -e "$site" ] || continue
+                    printf '%-30s %s\n' "$(sed -n '2s/ {$//p' "$site")" "$(sed -n '1s/^# [^ ]* — written by scripts\/docker.sh edge join in //p' "$site")"
+                done
+                ;;
+            *)
+                echo "usage: scripts/docker.sh edge join|leave|list" >&2
+                exit 1
+                ;;
+        esac
+        ;;
     fresh)
         "${COMPOSE[@]}" down -v
         "$SELF" up
@@ -430,7 +602,9 @@ case "${1:-up}" in
             echo "Das Admin-Token ist aus — erst: scripts/docker.sh admin-token on" >&2
             exit 1
         fi
-        url="http://localhost:${CAYU_HTTP_PORT:-8480}"
+        # the port of this installation (docker/.env — behind the shared entrance each has its own), else the local default
+        port=$(env_value CAYU_HTTP_PORT)
+        url="http://localhost:${CAYU_HTTP_PORT:-${port:-8480}}"
         wait_core_ready || exit 1
         basics='{"name": "Hausarztpraxis Dr. Muster", "street": "Lindenstraße 12", "postalCode": "12345", "city": "Musterstadt",
                  "phone": "+49 1234 56789", "email": "praxis@example.org"}'
@@ -529,10 +703,18 @@ case "${1:-up}" in
         "${COMPOSE[@]}" down
         ;;
     reset)
+        # its domain out of the entrance too — the entrance would otherwise send it to nothing
+        if [ "$(env_value CAYU_EDGE)" = yes ]; then
+            edge_remove_site
+        fi
         "${COMPOSE[@]}" down -v
+        # several installations on one server: the image of this one goes with it (the one of "cayu" stays, as always)
+        if [ "$INSTANCE" != cayu ]; then
+            docker image rm "cayu/core:$CAYU_CORE_TAG" "cayu/core:$PREVIOUS_TAG" > /dev/null 2>&1 || true
+        fi
         ;;
     *)
-        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|db-password|backup|restore|down|reset|fresh]" >&2
+        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|db-password|backup|restore|down|reset|fresh|edge]" >&2
         exit 1
         ;;
 esac

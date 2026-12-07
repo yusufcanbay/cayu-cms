@@ -180,6 +180,38 @@ scripts/docker.sh db-password            # neues Passwort für die Datenbank
 scripts/docker.sh recovery "Name"        # Notfall-Link, wenn die einzige Admin-Person ihren Passkey verloren hat
 ```
 
+### Mehrere Websites auf einem Server
+
+Auf einem Server können mehrere CaYu-Websites laufen, z. B. für zwei Vereine. Jede ist eine eigene Installation in einem
+eigenen Ordner, mit eigener Datenbank, eigenen Medien, eigenen Sicherungen und eigener Version. Ein Update trifft nur
+diese eine. Vorne steht ein gemeinsamer **Eingang** (ein Caddy in `../cayu-edge`): Nur er hat die Ports 80 und 443, holt
+die HTTPS-Zertifikate für alle Domains und schickt jede Domain an ihre Installation.
+
+```bash
+git clone https://codeberg.org/cayu-cms/cayu-cms.git /opt/cayu-schule1
+/opt/cayu-schule1/scripts/install.sh        # „Sollen auf diesem Server mehrere CaYu-Websites laufen?“ → j
+git clone https://codeberg.org/cayu-cms/cayu-cms.git /opt/cayu-verein2
+/opt/cayu-verein2/scripts/install.sh        # findet den Eingang und hängt sich selbst daran
+```
+
+Jede Domain braucht ihren DNS-Eintrag auf diesen Server. Speicher: je Website etwa 2,5 GB (mit `CAYU_CORE_MEMORY=1g`
+in `docker/.env` weniger); auf 8 GB passen zwei bis drei.
+
+```bash
+scripts/docker.sh edge list       # alle Websites am Eingang und ihr Ordner
+scripts/docker.sh edge join       # eine Website, die bisher allein lief, an den Eingang (vorher CAYU_INSTANCE in docker/.env, siehe unten)
+scripts/docker.sh edge leave      # die letzte Website wieder allein (Ports 80 und 443)
+scripts/docker.sh reset           # eine Website ganz löschen — ihre Domain geht auch aus dem Eingang
+```
+
+Eine Website, die schon allein läuft (z. B. in `/opt/cayu`), heißt intern `cayu`. Bekommt sie einen eigenen Namen,
+beginnt sie mit leeren Volumes. Darum: `scripts/docker.sh backup`, in `docker/.env` `CAYU_INSTANCE='schule1-de'`
+eintragen, `scripts/docker.sh edge join`, dann `scripts/docker.sh restore backups/…`.
+
+Die Verwaltungs-Sperre („nur aus privaten Netzen“) und die Grenzen für Anmeldung und Formulare sehen auch hinter dem
+Eingang die Adresse der Besucher, nicht die des Eingangs: Jede Installation glaubt `X-Forwarded-For` nur, wenn die
+Anfrage aus dem Netz des Eingangs kommt.
+
 Die Sicherungen auch außerhalb des Servers aufbewahren. Auf dem eigenen Rechner (nicht auf dem Server):
 `scripts/fetch-backups.sh root@<server>` holt alle, die noch fehlen.
 

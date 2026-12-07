@@ -87,6 +87,8 @@ entstanden ist, nach Bereichen geordnet.
 - Sicheres Update: Verwaltung kurz gesperrt, Sicherung vorher, neue Version geprüft, sonst automatisch zurück; holt
   auch die neuesten Images von PostgreSQL, Caddy und Java. Ein abgebrochenes Update wird beim nächsten erkannt.
 - Nächtliche Sicherung, Wiederherstellen, Sicherungen auf den eigenen Rechner holen.
+- Mehrere Websites auf einem Server: jede eine eigene Installation mit eigener Datenbank und eigenem Update, vorne ein
+  gemeinsamer Eingang für HTTPS (`install.sh` fragt danach, `scripts/docker.sh edge`).
 - Geheimnisse (Datenbank-Passwort, Schlüssel) als Dateien in `docker/secrets/`, nicht in Umgebungsvariablen.
 - Zustand des Servers in der Verwaltung; Warnungen per Mail bei voller Platte, fehlender Sicherung, ablaufendem
   Zertifikat oder wenn die Website von außen nicht erreichbar ist.
