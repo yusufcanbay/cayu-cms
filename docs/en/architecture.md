@@ -246,6 +246,11 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   Language" button („Leichte Sprache“ / „Normale Sprache“), `hreflang` + `x-default` between real language versions, menu per view.
 - **Output**: `index.html` per page, `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (tokens + local
   fonts from the design-system, `site.css`).
+- **Frame for other pages** (`assets/frame-<language>.json`, `SiteFrame`, format 1): for programs that write their own
+  pages under the same domain and should look like the website. Per language (not Easy Language): `format`, `lang`,
+  `siteName`, `htmlClasses`, `bodyClasses`, `stylesheets`, `scripts`, `header` (with "Skip to content" before it),
+  `footer` as finished HTML. Nothing is marked as the current page; the links of the language menu are placeholders
+  `{{lang-href:<language>}}`, which the program replaces with its own pages. It puts its `<main>` in between.
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.

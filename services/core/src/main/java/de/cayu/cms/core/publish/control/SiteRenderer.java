@@ -219,6 +219,7 @@ public class SiteRenderer {
         // after all pages: the search index is made from their HTML
         this.renderSearch(model, theme, layout, files);
         files.put("404.html", this.utf8(this.renderNotFound(model, layout)));
+        this.renderFrames(model, layout, files);
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", this.utf8(this.renderSitemap(model)));
         files.put("robots.txt", this.utf8(this.robotsTxt(model)));
@@ -841,6 +842,31 @@ public class SiteRenderer {
                     .data(TemplateData.BLOCKS, List.of(new RawString(block)))
                     .render();
             files.put(path.substring(1) + INDEX_HTML, this.utf8(html));
+        }
+    }
+
+    /**
+     * The frame of the website per language (SiteFrame): the layout without content and without a current page (nothing marked as the
+     * page one is on), the language menu with placeholders instead of addresses. Only the languages — the easy-language variant has none.
+     */
+    private void renderFrames(final SiteModel model, final Template layout, final Map<String, byte[]> files) {
+        final List<String> languages = model.homeHrefs().keySet().stream().filter(view -> !Languages.isEasy(view)).toList();
+        for (final String view : languages) {
+            final List<SiteModel.LanguageLink> languageLinks = new ArrayList<>();
+            if (languages.size() > 1) {
+                for (final String other : languages) {
+                    languageLinks.add(new SiteModel.LanguageLink(other, SiteTexts.languageName(other), SiteFrame.languageHref(other), other.equals(view)));
+                }
+            }
+            final String html = this.layoutInstance(layout, model, view, null, PUBLIC)
+                    .data(TemplateData.LANGUAGE_LINKS, languageLinks)
+                    .render();
+            final Map<String, Object> frame = SiteFrame.of(html, view, model.siteName());
+            try {
+                files.put(ASSETS + SiteFrame.FILE_PREFIX + view + SiteFrame.FILE_SUFFIX, this.objectMapper.writeValueAsBytes(frame));
+            } catch (final JsonProcessingException exception) {
+                throw new IllegalStateException(exception);
+            }
         }
     }
 

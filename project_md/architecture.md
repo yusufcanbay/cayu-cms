@@ -244,6 +244,11 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   Sprache“, `hreflang` + `x-default` zwischen echten Sprachversionen, Menü pro Ansicht.
 - **Ausgabe**: `index.html` je Seite, `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (Tokens + lokale
   Schriften aus dem design-system, `site.css`).
+- **Rahmen für fremde Seiten** (`assets/frame-<sprache>.json`, `SiteFrame`, Format 1): für Programme, die eigene Seiten
+  unter derselben Domain schreiben und wie die Website aussehen sollen. Je Sprache (nicht Leichte Sprache): `format`,
+  `lang`, `siteName`, `htmlClasses`, `bodyClasses`, `stylesheets`, `scripts`, `header` (mit „Zum Inhalt springen“
+  davor), `footer` als fertiges HTML. Nichts ist als aktuelle Seite markiert; die Links im Sprachmenü sind Platzhalter
+  `{{lang-href:<sprache>}}`, die das Programm durch seine eigenen Seiten ersetzt. Ihr `<main>` setzt es dazwischen.
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
