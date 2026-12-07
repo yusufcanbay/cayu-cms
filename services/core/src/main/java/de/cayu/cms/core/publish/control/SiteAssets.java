@@ -14,6 +14,10 @@ public final class SiteAssets {
     public static final String DESIGN_CSS = "design.css";
     /** The stylesheet of the theme, with the one it builds on — the file in the theme and below {@code assets/} of the website. */
     public static final String THEME_CSS = "theme.css";
+    /** The only script of the public site, on the search page. */
+    static final String SEARCH_SCRIPT = "search.js";
+    /** Steps and conditions of forms — only on pages with such a form. */
+    static final String FORMS_SCRIPT = "forms.js";
 
     private static final String ROOT = "site-assets/";
 

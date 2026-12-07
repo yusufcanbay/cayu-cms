@@ -23,7 +23,9 @@ import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteAssets;
+import de.cayu.cms.core.publish.control.SiteLayout;
 import de.cayu.cms.core.publish.control.SiteRenderer;
+import de.cayu.cms.core.publish.control.SiteThemes;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -54,6 +56,12 @@ public class PreviewAdminResource {
     @Inject
     SiteRenderer siteRenderer;
 
+    @Inject
+    SiteThemes siteThemes;
+
+    @Inject
+    SiteLayout siteLayout;
+
     @GET
     @Path("/assets/{path: .+}")
     public Uni<Response> asset(@PathParam("path") final String path) {
@@ -74,10 +82,10 @@ public class PreviewAdminResource {
     private Response stylesheet(final String path, final SiteSetting setting) {
         final DesignDto design = this.siteSettingsService.toDesign(setting);
         if (SiteAssets.DESIGN_CSS.equals(path)) {
-            final String css = this.siteRenderer.designCss(design);
+            final String css = this.siteLayout.designCss(design);
             return Response.ok(css, PreviewAssets.css()).build();
         }
-        final byte[] css = this.siteRenderer.themeCss(design.theme());
+        final byte[] css = this.siteThemes.themeCss(design.theme());
         return Response.ok(css, PreviewAssets.css()).build();
     }
 

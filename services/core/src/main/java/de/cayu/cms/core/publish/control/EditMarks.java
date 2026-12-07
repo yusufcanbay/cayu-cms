@@ -55,7 +55,7 @@ public final class EditMarks {
             return NONE;
         }
         return new RawString(" data-cayu-crop=\"" + list + "[" + index + "]." + name + "\" data-cayu-crop-src=\""
-                + SiteRenderer.attr(source) + "\"");
+                + SiteViews.attr(source) + "\"");
     }
 
     /**
@@ -160,7 +160,7 @@ public final class EditMarks {
         if (!this.active) {
             return NONE;
         }
-        final String escaped = SiteRenderer.attr(String.valueOf(value));
+        final String escaped = SiteViews.attr(String.valueOf(value));
         return new RawString(" " + attribute + "=\"" + escaped + "\"");
     }
 }

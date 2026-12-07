@@ -43,7 +43,9 @@ import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.publish.control.PreviewAssets;
 import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.publish.control.SiteLayout;
 import de.cayu.cms.core.publish.control.SiteRenderer;
+import de.cayu.cms.core.publish.control.SiteThemes;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
@@ -83,6 +85,12 @@ public class SiteTemplateAdminResource {
 
     @Inject
     SiteRenderer siteRenderer;
+
+    @Inject
+    SiteThemes siteThemes;
+
+    @Inject
+    SiteLayout siteLayout;
 
     @Inject
     SiteGenerator siteGenerator;
@@ -230,7 +238,7 @@ public class SiteTemplateAdminResource {
     public Response previewAsset(@PathParam("key") final String key, @PathParam("path") final String path) {
         if (SiteAssets.DESIGN_CSS.equals(path) || SiteAssets.THEME_CSS.equals(path)) {
             final DesignDto design = this.siteTemplatePreview.design(key).orElseThrow(NotFoundException::new);
-            final Object css = SiteAssets.DESIGN_CSS.equals(path) ? this.siteRenderer.designCss(design) : this.siteRenderer.themeCss(design.theme());
+            final Object css = SiteAssets.DESIGN_CSS.equals(path) ? this.siteLayout.designCss(design) : this.siteThemes.themeCss(design.theme());
             return Response.ok(css, PreviewAssets.css()).build();
         }
         return PreviewAssets.asset(path);
