@@ -869,9 +869,13 @@ public class SiteRenderer {
                     // the title is in the entry already — the text starts below it
                     main.select("h1").remove();
                     final String text = main.text();
-                    entries.add(Map.of(TemplateData.TITLE, page.title(), TemplateData.URL, page.path(),
-                            TemplateData.DESCRIPTION, page.description() == null ? "" : page.description(),
-                            TemplateData.TEXT, text.length() <= SEARCH_TEXT_LENGTH ? text : text.substring(0, SEARCH_TEXT_LENGTH)));
+                    // in a fixed order, not Map.of: its order changes with every start of Java — the file would differ after each update
+                    final Map<String, String> entry = new LinkedHashMap<>();
+                    entry.put(TemplateData.TITLE, page.title());
+                    entry.put(TemplateData.URL, page.path());
+                    entry.put(TemplateData.DESCRIPTION, page.description() == null ? "" : page.description());
+                    entry.put(TemplateData.TEXT, text.length() <= SEARCH_TEXT_LENGTH ? text : text.substring(0, SEARCH_TEXT_LENGTH));
+                    entries.add(entry);
                 }
             }
             final Collator collator = Collator.getInstance(Locale.forLanguageTag(language));
