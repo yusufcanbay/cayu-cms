@@ -11,6 +11,8 @@ const session = () => store.getState().session;
 export const setMe = (me) => store.dispatch(signedIn(me));
 export const me = () => session().me;
 export const isAdmin = () => session().me?.role === ROLE.ADMIN;
+/** The one who set CaYu up (only they hand it over). */
+export const isOwner = () => Boolean(session().me?.owner);
 export const setStatus = (found) => store.dispatch(statusLoaded(found));
 /** The name the admin shows (neutral on a demo, set on the server: CAYU_PRODUCT_NAME). */
 export const productName = () => session().status.productName;

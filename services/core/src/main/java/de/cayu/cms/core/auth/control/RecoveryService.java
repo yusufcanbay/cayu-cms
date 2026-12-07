@@ -46,7 +46,7 @@ public class RecoveryService {
                     }
                     final AppUser user = new AppUser();
                     user.setName(trimmed);
-                    user.setRole(Role.ADMIN);
+                    user.setMainRole(Role.ADMIN);
                     return this.appUserRepository.persist(user)
                             .flatMap(saved -> this.inviteService.create(saved).map(token -> new Recovery(saved.getName(), token, true)));
                 })

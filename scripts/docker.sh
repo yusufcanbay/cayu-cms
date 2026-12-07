@@ -8,6 +8,7 @@
 #   scripts/docker.sh logs    follow core's log
 #   scripts/docker.sh setup-code   show the one-time code for creating the first admin
 #   scripts/docker.sh recovery "Name"   emergency link for an admin (lost passkey) — only on the server
+#   scripts/docker.sh owner "Name"      emergency: this admin becomes the owner (when the owner is gone) — only on the server
 #   scripts/docker.sh db-password   a new random database password (back to the old one if core does not get ready with it)
 #   scripts/docker.sh backup [N]   back up database + media to backups/ (keep only the newest N, if given)
 #   scripts/docker.sh restore FILE  replace everything with a backup (asks first)
@@ -630,6 +631,14 @@ case "${1:-up}" in
         # one-off run of core inside its container: no web server, prints the link and exits
         "${COMPOSE[@]}" exec -T core sh -c 'exec java -Dquarkus.http.host-enabled=false -Dquarkus.log.level=WARN -jar quarkus-run.jar recovery "$1"' _ "$2"
         ;;
+    owner)
+        # emergency: this admin becomes the owner of the website (when the owner is gone) — only on the server
+        if [ -z "${2:-}" ]; then
+            echo "usage: scripts/docker.sh owner \"Name der Admin-Person\"" >&2
+            exit 1
+        fi
+        "${COMPOSE[@]}" exec -T core sh -c 'exec java -Dquarkus.http.host-enabled=false -Dquarkus.log.level=WARN -jar quarkus-run.jar owner "$1"' _ "$2"
+        ;;
     setup-code)
         "${COMPOSE[@]}" logs --no-log-prefix core 2>&1 | grep -A1 "Einrichtungs-Code" | tail -1 | grep -oE '[A-Z0-9]{16}' || echo "kein Code — es gibt schon eine Admin-Person" >&2
         ;;
@@ -714,7 +723,7 @@ case "${1:-up}" in
         fi
         ;;
     *)
-        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|admin-access|db-password|backup|restore|down|reset|fresh|edge]" >&2
+        echo "usage: scripts/docker.sh [up|update|demo|logs|setup-code|recovery|owner|admin-access|db-password|backup|restore|down|reset|fresh|edge]" >&2
         exit 1
         ;;
 esac

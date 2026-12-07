@@ -202,7 +202,8 @@ As of: 2026-10-24, last checked off 2026-11-08
       all shared CSS, not selectable; `klar` a style like the others (`"base": "basis"`, own `theme.css`,
       now with a frosted-glass header). All nine styles checked to be pixel-identical. Deliberately **not**: taking klar's look out of
       `basis` (Yusuf) — the other styles build on it; a style changes only in its own file
-- [ ] **Roles as a table, user ↔ role m:n, with owner** — #2 (Yusuf, 2026-11-23, after the application, with the
+- [x] **Roles as a table, user ↔ role m:n, with owner** — #2 (built 2026-12-07 as V6; the mail to all admins on a
+      change is still missing: people have no email address) (Yusuf, 2026-11-23, after the application, with the
       security review): table `role` (fixed by CaYu: ADMIN, EDITOR, OWNER — cannot be created in the
       admin) + mapping `user_role` (user_id, role_id), column `app_user.role` goes away; migration V3
       takes over the existing roles (demo, Kenan). **Owner** = role OWNER in addition to ADMIN, exactly one

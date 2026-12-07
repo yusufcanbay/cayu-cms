@@ -205,8 +205,15 @@ class AuthTest {
                 .when().post("/api/admin/users").then().statusCode(201).extract().path("user.id");
         final String me = given().filter(ADMIN_SESSION).when().get("/api/auth/me").then().extract().path("id");
         given().filter(ADMIN_SESSION).when().delete("/api/admin/users/" + me).then().statusCode(409).body("code", is("users.self"));
+        // the one who set CaYu up is the owner: stays admin
+        given().filter(ADMIN_SESSION).when().get("/api/auth/me").then().body("owner", is(true));
         given().filter(ADMIN_SESSION).contentType(ContentType.JSON).body(Map.of("name", "Dr. Muster", "role", "EDITOR"))
-                .when().put("/api/admin/users/" + me).then().statusCode(409).body("code", is("users.lastAdmin"));
+                .when().put("/api/admin/users/" + me).then().statusCode(409).body("code", is("users.owner"));
+        // the owner is not chosen, it is handed over
+        given().filter(ADMIN_SESSION).contentType(ContentType.JSON).body(Map.of("name", "Dr. Muster", "role", "OWNER"))
+                .when().put("/api/admin/users/" + me).then().statusCode(400).body("code", is("users.role"));
+        given().filter(ADMIN_SESSION).contentType(ContentType.JSON).body(Map.of("name", "Herr Owner", "role", "OWNER"))
+                .when().post("/api/admin/users").then().statusCode(400).body("code", is("users.role"));
         // an admin without passkey can always be removed — that locks nobody out
         given().filter(ADMIN_SESSION).when().delete("/api/admin/users/" + pendingAdmin).then().statusCode(204);
     }
@@ -383,14 +390,33 @@ class AuthTest {
         // Frau Zweit removes her own passkey via the person list: refused, it is her last one
         final String hers = given().filter(second).when().get("/api/admin/account/passkeys").then().extract().path("[0].id");
         given().filter(second).when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers).then().statusCode(409);
-        // the first admin's passkey may go (Frau Zweit can still sign in) — after that, hers is the last way in
+        // the first admin is the owner: another admin does not change his account — devices, new links, role, removal
+        given().filter(second).when().delete("/api/admin/users/" + me + "/passkeys/" + myPasskey).then().statusCode(409).body("code", is("users.owner"));
+        given().filter(second).when().post("/api/admin/users/" + me + "/invite").then().statusCode(409).body("code", is("users.owner"));
+        given().filter(second).contentType(ContentType.JSON).body(Map.of("name", "Dr. Muster", "role", "EDITOR"))
+                .when().put("/api/admin/users/" + me).then().statusCode(409).body("code", is("users.owner"));
+        given().filter(second).when().delete("/api/admin/users/" + me).then().statusCode(409).body("code", is("users.owner"));
+        // only the owner hands over — to an admin who can sign in
+        given().filter(second).when().post("/api/admin/users/" + secondId + "/owner").then().statusCode(409).body("code", is("users.ownerOnly"));
+        given().filter(session).when().post("/api/admin/users/" + editorId + "/owner").then().statusCode(409).body("code", is("users.ownerNeedsAdmin"));
+        given().filter(session).when().post("/api/admin/users/" + me + "/owner").then().statusCode(409).body("code", is("users.ownerOnly"));
+        final String invitedAdmin = given().filter(session).contentType(ContentType.JSON).body(Map.of("name", "Herr Eingeladen", "role", "ADMIN"))
+                .when().post("/api/admin/users").then().statusCode(201).extract().path("user.id");
+        given().filter(session).when().post("/api/admin/users/" + invitedAdmin + "/owner").then().statusCode(409).body("code", is("users.ownerNeedsAdmin"));
+        given().filter(session).when().delete("/api/admin/users/" + invitedAdmin).then().statusCode(204);
+        given().filter(session).when().post("/api/admin/users/" + secondId + "/owner").then().statusCode(204);
+        given().filter(second).when().get("/api/auth/me").then().body("owner", is(true));
+        given().filter(session).when().get("/api/admin/users").then()
+                .body("find { it.name == 'Frau Zweit' }.owner", is(true)).body("find { it.name == 'Dr. Muster' }.owner", is(false));
+        // now the first admin's passkey may go (Frau Zweit can still sign in) — after that, hers is the last way in
         given().filter(second).when().delete("/api/admin/users/" + me + "/passkeys/" + myPasskey).then().statusCode(204);
         // his open session ended with it
         given().filter(session).when().get("/api/auth/me").then().statusCode(401);
         given().filter(second).when().get("/api/auth/me").then().statusCode(200);
+        // her last passkey stays: she is the owner now (not even the admin token changes her account) and the last admin who can sign in
         given().header("Authorization", "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz")
                 .when().delete("/api/admin/users/" + secondId + "/passkeys/" + hers)
-                .then().statusCode(409).body("code", is("users.lastAdmin"));
+                .then().statusCode(409).body("code", is("users.owner"));
     }
 
     @Test

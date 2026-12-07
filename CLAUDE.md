@@ -30,6 +30,7 @@ scripts/docker.sh up      # bauen (komplett in Docker) + starten
 scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache, jeder Baustein) — Vorlage „demo“, nur auf leerer Website
 scripts/docker.sh setup-code   # Code für die erste Admin-Person (Login mit Passkey, ohne Passkey mit Passwort + App-Code)
 scripts/docker.sh recovery "Name"   # Notfall-Link, z. B. wenn der einzige Admin-Passkey verloren ist
+scripts/docker.sh owner "Name"      # Notfall: diese Admin-Person wird Inhaber (wenn der Inhaber nicht mehr da ist)
 scripts/docker.sh reset   # alles löschen
 scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__init.sql (bis zum ersten Release)
 

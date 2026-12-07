@@ -1,6 +1,6 @@
 import { createEntityAdapter, createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, inviteUser, loadUsers, reinviteUser, removeUser } from '../control/UsersRequests.js';
+import { changeRole, handOverOwner, inviteUser, loadUsers, reinviteUser, removeUser } from '../control/UsersRequests.js';
 
 /** The people by id, in the order the server sends them. */
 const usersAdapter = createEntityAdapter();
@@ -60,6 +60,8 @@ const usersSlice = createSlice({
             .addCase(reinviteUser.rejected, failed)
             .addCase(changeRole.fulfilled, (state, { payload: { name } }) => said(state, 'users.roleChanged', { name }))
             .addCase(changeRole.rejected, failed)
+            .addCase(handOverOwner.fulfilled, (state, { payload: { name } }) => said(state, 'users.ownerHandedOver', { name }))
+            .addCase(handOverOwner.rejected, failed)
             .addCase(removeUser.fulfilled, (state, { payload: { id, name } }) => {
                 usersAdapter.removeOne(state, id);
                 said(state, 'users.removed', { name });
@@ -82,3 +84,15 @@ export function loginKinds(user) {
 
 export const { inviteDraftChanged, linkCopied } = usersSlice.actions;
 export default usersSlice.reducer;
+
+/** The roles one chooses for a person — the owner is not chosen, it is handed over. */
+export const CHOOSABLE_ROLES = [ROLE.ADMIN, ROLE.EDITOR];
+
+/** The owner's account is theirs alone: others see it, but do not change its role, links or removal (the server refuses it too). */
+export const ownerOfOthers = (user) => Boolean(user.owner) && !user.me;
+
+/** The owner hands over only to another admin who can already sign in. */
+export function canHandOverTo(meIsOwner, user) {
+    const kinds = loginKinds(user);
+    return Boolean(meIsOwner) && !user.me && user.role === ROLE.ADMIN && (kinds.devices || kinds.password);
+}

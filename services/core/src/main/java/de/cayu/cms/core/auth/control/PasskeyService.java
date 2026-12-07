@@ -24,7 +24,6 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.boundary.PasskeyDto;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Invite;
-import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
 
@@ -122,6 +121,7 @@ public class PasskeyService {
         final Uni<WebAuthnCredential> credential = this.credentialRepository.findOfUser(userId, credentialId);
         return credential
                 .onItem().ifNull().failWith(NotFoundException::new)
+                .invoke(found -> UserService.requireNotOthersOwner(found.getUser(), me))
                 .call(found -> this.requireAnotherWayIn(found.getUser(), me))
                 .call(_ -> this.credentialRepository.deleteRow(credentialId))
                 .call(found -> this.auditService.record(AuditAction.DELETED, AuditEntity.PASSKEY, userId, found.getUser().getName()))
@@ -153,7 +153,7 @@ public class PasskeyService {
             if (Objects.equals(user.getId(), me)) {
                 return Uni.createFrom().failure(ApiErrors.conflict("passkeys.last"));
             }
-            if (user.getRole() != Role.ADMIN) {
+            if (!user.isAdmin()) {
                 return Uni.createFrom().voidItem();
             }
             return this.appUserRepository.countOtherAdminsWhoCanSignIn(user.getId())

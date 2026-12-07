@@ -1,6 +1,8 @@
 package de.cayu.cms.core.auth.control;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -14,6 +16,7 @@ import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.Role;
 
 /**
  * Role and name of a signed-in person come from the database on every request — a removed person, a changed role or
@@ -57,8 +60,9 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
         if (user == null || user.getSessionGeneration() != generation) {
             return notSignedIn(userId);
         }
+        final Set<String> roles = user.getRoles().stream().map(Role::name).collect(Collectors.toSet());
         return QuarkusSecurityIdentity.builder(identity)
-                .addRole(user.getRole().name())
+                .addRoles(roles)
                 .addAttribute(NAME_ATTRIBUTE, user.getName())
                 .addAttribute(PASSKEY_ATTRIBUTE, Boolean.TRUE)
                 .build();

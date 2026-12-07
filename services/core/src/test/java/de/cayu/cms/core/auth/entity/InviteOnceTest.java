@@ -27,7 +27,7 @@ class InviteOnceTest {
         final String hash = UUID.randomUUID().toString().replace("-", "");
         final AppUser user = new AppUser();
         user.setName("Einladung " + hash.substring(0, 6));
-        user.setRole(Role.EDITOR);
+        user.setMainRole(Role.EDITOR);
         VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
                 .flatMap(session -> session.persist(user).chain(() -> session.persist(Invite.of(hash, user, Instant.now().plus(1, ChronoUnit.HOURS)))))));
 

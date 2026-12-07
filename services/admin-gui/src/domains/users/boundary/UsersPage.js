@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { inviteDays } from '../../../shared/session.js';
+import { inviteDays, isOwner } from '../../../shared/session.js';
 import store from '../../../store/Store.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
@@ -10,11 +10,8 @@ import { infoText } from '../../../shared/utils/errorText.js';
 import '../../../shared/components/Field/CayuInput.js';
 import '../../../shared/components/Field/CayuSelect.js';
 import { devicesDialog } from './DevicesDialog.js';
-import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, inviteUser, loadUsers, reinviteUser, removeUser } from '../control/UsersRequests.js';
-import { inviteDraftChanged, inviteUrl, linkCopied, loginKinds, selectUsers } from '../entity/UsersSlice.js';
-
-const ROLES = Object.values(ROLE);
+import { changeRole, handOverOwner, inviteUser, loadUsers, reinviteUser, removeUser } from '../control/UsersRequests.js';
+import { CHOOSABLE_ROLES, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
 
 /**
  * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
@@ -48,6 +45,42 @@ class UsersPage extends BaseElement {
         store.dispatch(removeUser(user));
     }
 
+    async _handOver(user) {
+        if (!await confirmDialog({ title: get('users.handOverTitle'), text: get('users.handOverText', { name: user.name }),
+            confirmLabel: get('users.handOver') })) {
+            return;
+        }
+        store.dispatch(handOverOwner(user));
+    }
+
+    /** The role of a person: chosen in the list — the owner stays admin, shown as text. */
+    _role(user) {
+        if (user.owner) {
+            return html`${get(`users.roles.${user.role}`)} <span class="pf-badge">${get('users.owner')}</span>`;
+        }
+        return html`
+            <select class="pf-input pf-input--select pf-input--small" aria-label="${get('users.roleOf', { name: user.name })}"
+                @change="${(event) => store.dispatch(changeRole({ user, role: event.target.value }))}">
+                ${CHOOSABLE_ROLES.map(role => html`<option value="${role}" ?selected="${role === user.role}">${get(`users.roles.${role}`)}</option>`)}
+            </select>`;
+    }
+
+    /** New link, hand over the owner, remove — what may be done with this person from here. */
+    _actions(user, meIsOwner) {
+        if (ownerOfOthers(user)) {
+            return '';
+        }
+        return html`
+            <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(reinviteUser(user))}"
+                aria-label="${get('users.newLinkFor', { name: user.name })}">${get('users.newLink')}</button>
+            ${canHandOverTo(meIsOwner, user) ? html`
+                <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._handOver(user)}"
+                    aria-label="${get('users.handOverTo', { name: user.name })}">${get('users.handOver')}</button>` : ''}
+            ${user.me || user.owner ? '' : html`
+                <button type="button" class="pf-icon-btn pf-icon-btn--danger" @click="${() => this._remove(user)}"
+                    aria-label="${get('users.removeLabel', { name: user.name })}">${icon('trash')}</button>`}`;
+    }
+
     async _copy(url) {
         await navigator.clipboard?.writeText(url);
         store.dispatch(linkCopied());
@@ -69,7 +102,8 @@ class UsersPage extends BaseElement {
         if (link) {
             url = inviteUrl(location.origin, link.token);
         }
-        const roles = ROLES.map(role => ({ value: role, label: get(`users.roles.${role}`) }));
+        const roles = CHOOSABLE_ROLES.map(role => ({ value: role, label: get(`users.roles.${role}`) }));
+        const meIsOwner = isOwner();
         return html`
             <div class="pf-page pf-page--narrow">
                 ${pageHeader(get('users.title'), get('users.subtitle'))}
@@ -115,21 +149,10 @@ class UsersPage extends BaseElement {
                                 ${users.map(user => html`
                                     <tr>
                                         <td>${user.name}${user.me ? html` <span class="pf-badge">${get('users.you')}</span>` : ''}</td>
-                                        <td>
-                                            <select class="pf-input pf-input--select pf-input--small" aria-label="${get('users.roleOf', { name: user.name })}"
-                                                @change="${(event) => store.dispatch(changeRole({ user, role: event.target.value }))}">
-                                                ${ROLES.map(role => html`<option value="${role}" ?selected="${role === user.role}">${get(`users.roles.${role}`)}</option>`)}
-                                            </select>
-                                        </td>
+                                        <td>${this._role(user)}</td>
                                         <td>${this._logins(user)}</td>
                                         <td>
-                                            <div class="cayu-row-actions">
-                                                <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(reinviteUser(user))}"
-                                                    aria-label="${get('users.newLinkFor', { name: user.name })}">${get('users.newLink')}</button>
-                                                ${user.me ? '' : html`
-                                                    <button type="button" class="pf-icon-btn pf-icon-btn--danger" @click="${() => this._remove(user)}"
-                                                        aria-label="${get('users.removeLabel', { name: user.name })}">${icon('trash')}</button>`}
-                                            </div>
+                                            <div class="cayu-row-actions">${this._actions(user, meIsOwner)}</div>
                                         </td>
                                     </tr>`)}
                             </tbody>

@@ -29,11 +29,20 @@ import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
 
 /**
- * People and their invitations. There is always at least one admin; nobody removes themselves.
+ * People and their invitations. There is always at least one admin; nobody removes themselves. The owner (who set CaYu up) stays: other
+ * admins cannot remove them, take ADMIN away, invite them anew or remove their devices — only they hand it over.
  */
 @ApplicationScoped
 public class UserService {
 
+    /** Only the owner hands over. */
+    private static final String OWNER_ONLY = "users.ownerOnly";
+    /** The owner's account is changed only by the owner; the owner stays admin and is not removed. */
+    private static final String OWNER_PROTECTED = "users.owner";
+    /** The owner is handed over only to an admin who can sign in. */
+    private static final String OWNER_NEEDS_ADMIN = "users.ownerNeedsAdmin";
+    /** Only ADMIN or EDITOR are chosen (OWNER is handed over). */
+    private static final String ROLE_NOT_CHOOSABLE = "users.role";
 
     @Inject
     AppUserRepository appUserRepository;
@@ -87,12 +96,20 @@ public class UserService {
                         throw ApiErrors.badRequest("auth.setupInvalid");
                     }
                 })
-                .flatMap(_ -> this.createWithInvite(name, Role.ADMIN, null));
+                // an owner from an aborted setup (nobody could sign in) hands over to the new one: there is only one
+                .flatMap(_ -> this.appUserRepository.findOwner())
+                .invoke(before -> {
+                    if (before != null) {
+                        before.stopBeingOwner();
+                    }
+                })
+                .call(_ -> this.appUserRepository.flush())
+                .flatMap(_ -> this.createWithInvite(name, Role.ADMIN, null, true));
     }
 
     @WithTransaction
     public Uni<List<UserDto>> findAll(final UUID me) {
-        final Uni<List<AppUser>> users = this.appUserRepository.listAll();
+        final Uni<List<AppUser>> users = this.appUserRepository.listWithRoles();
         return users.flatMap(all -> this.passwordLoginRepository.listAll()
                 .map(logins -> logins.stream().map(PasswordLogin::getUserId).collect(Collectors.toSet()))
                 .flatMap(withPassword -> this.credentialRepository.listWithUsers()
@@ -108,15 +125,20 @@ public class UserService {
 
     @WithTransaction
     public Uni<Invited> create(final UserCreateDto dto, final UUID me) {
-        final Uni<Invited> invited = this.createWithInvite(dto.name(), dto.role(), me);
+        if (!Role.MAIN.contains(dto.role())) {
+            return Uni.createFrom().failure(ApiErrors.badRequest(ROLE_NOT_CHOOSABLE));
+        }
+        final Uni<Invited> invited = this.createWithInvite(dto.name(), dto.role(), me, false);
         return invited.invoke(created -> Log.infof("user %s invited (role %s)", created.user().id(), dto.role()));
     }
 
     /** New invitation for an existing person, e.g. for another device or a lost one. */
     @WithTransaction
-    public Uni<String> invite(final UUID id) {
+    public Uni<String> invite(final UUID id, final UUID me) {
         final Uni<AppUser> user = this.find(id);
         return user
+                // a new invitation is a new device for that account: for the owner only from the owner
+                .invoke(found -> requireNotOthersOwner(found, me))
                 .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
                 .flatMap(this.inviteService::create)
                 .invoke(_ -> Log.infof("user %s: new invitation (another device), older open ones void", id));
@@ -124,11 +146,19 @@ public class UserService {
 
     @WithTransaction
     public Uni<UserDto> update(final UUID id, final UserCreateDto dto, final UUID me) {
+        if (!Role.MAIN.contains(dto.role())) {
+            return Uni.createFrom().failure(ApiErrors.badRequest(ROLE_NOT_CHOOSABLE));
+        }
         return this.find(id)
+                .invoke(user -> {
+                    if (user.isOwner() && dto.role() != Role.ADMIN) {
+                        throw ApiErrors.conflict(OWNER_PROTECTED);
+                    }
+                })
                 .call(user -> this.keepAnAdmin(user, dto.role(), id))
                 .invoke(user -> {
                     user.setName(dto.name().strip());
-                    user.setRole(dto.role());
+                    user.setMainRole(dto.role());
                 })
                 .call(user -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s updated (role %s)", id, dto.role()))
@@ -143,17 +173,94 @@ public class UserService {
             return Uni.createFrom().failure(ApiErrors.conflict("users.self"));
         }
         return this.find(id)
-                .call(user -> user.getRole() == Role.ADMIN ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
+                .invoke(user -> {
+                    if (user.isOwner()) {
+                        throw ApiErrors.conflict(OWNER_PROTECTED);
+                    }
+                })
+                .call(user -> user.isAdmin() ? this.requireOtherAdmin(id) : Uni.createFrom().voidItem())
                 .call(_ -> this.appUserRepository.deleteRow(id))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AuditEntity.USER, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s deleted", id))
                 .replaceWithVoid();
     }
 
-    private Uni<Invited> createWithInvite(final String name, final Role role, final UUID me) {
+    /**
+     * Hands the owner over to another admin who can sign in — only the owner does that (or a command on the server, {@link #makeOwner}).
+     */
+    @WithTransaction
+    public Uni<Void> handOverOwner(final UUID id, final UUID me) {
+        if (me == null) {
+            // the admin token is nobody — not the owner
+            return Uni.createFrom().failure(ApiErrors.conflict(OWNER_ONLY));
+        }
+        final Uni<AppUser> owner = this.find(me);
+        return owner
+                .invoke(current -> {
+                    if (!current.isOwner() || Objects.equals(id, me)) {
+                        throw ApiErrors.conflict(OWNER_ONLY);
+                    }
+                })
+                .flatMap(current -> this.find(id).call(next -> this.requireAdminWhoCanSignIn(next))
+                        .invoke(_ -> current.stopBeingOwner())
+                        // the old owner's row first: at most one owner (ux_user_role_one_owner)
+                        .call(_ -> this.appUserRepository.flush())
+                        .invoke(AppUser::becomeOwner))
+                .call(next -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, next.getName()))
+                .invoke(_ -> Log.infof("owner handed over from user %s to user %s", me, id))
+                .replaceWithVoid();
+    }
+
+    /** Emergency from the server (CayuMain owner "Name"): this admin becomes the owner, e.g. when the owner is gone. */
+    @WithTransaction
+    public Uni<String> makeOwner(final String name) {
+        final String trimmed = name == null ? "" : name.strip();
+        final Uni<AppUser> admin = this.appUserRepository.findAdminByName(trimmed);
+        return admin
+                .onItem().ifNull().failWith(() -> new IllegalArgumentException("no admin with this name"))
+                .flatMap(next -> this.appUserRepository.findOwner()
+                        .invoke(before -> {
+                            if (before != null) {
+                                before.stopBeingOwner();
+                            }
+                        })
+                        .call(_ -> this.appUserRepository.flush())
+                        .invoke(_ -> next.becomeOwner())
+                        .replaceWith(next))
+                .call(next -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, next.getId(), next.getName()))
+                // security relevant: someone with access to the server changed who the owner is
+                .invoke(next -> Log.warnf("owner set from the server: user %s", next.getId()))
+                .map(AppUser::getName);
+    }
+
+    /** The owner's account is theirs alone: another admin may not change its ways in. */
+    static void requireNotOthersOwner(final AppUser user, final UUID me) {
+        if (user.isOwner() && !Objects.equals(user.getId(), me)) {
+            throw ApiErrors.conflict(OWNER_PROTECTED);
+        }
+    }
+
+    private Uni<Void> requireAdminWhoCanSignIn(final AppUser user) {
+        if (!user.isAdmin()) {
+            return Uni.createFrom().failure(ApiErrors.conflict(OWNER_NEEDS_ADMIN));
+        }
+        final Uni<Long> canSignIn = this.appUserRepository.countIfCanSignIn(user.getId());
+        return canSignIn
+                .invoke(able -> {
+                    if (able == 0) {
+                        throw ApiErrors.conflict(OWNER_NEEDS_ADMIN);
+                    }
+                })
+                .replaceWithVoid();
+    }
+
+    private Uni<Invited> createWithInvite(final String name, final Role role, final UUID me, final boolean owner) {
         final AppUser user = new AppUser();
         user.setName(name.strip());
-        user.setRole(role);
+        user.setMainRole(role);
+        if (owner) {
+            user.becomeOwner();
+        }
         return this.appUserRepository.persist(user)
                 .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.USER, saved.getId(), saved.getName()))
                 .flatMap(saved -> this.inviteService.create(saved)
@@ -162,7 +269,7 @@ public class UserService {
 
     /** An admin who becomes an editor: only while another admin is left. */
     private Uni<Void> keepAnAdmin(final AppUser user, final Role role, final UUID id) {
-        if (user.getRole() == Role.ADMIN && role != Role.ADMIN) {
+        if (user.isAdmin() && role != Role.ADMIN) {
             return this.requireOtherAdmin(id);
         }
         return Uni.createFrom().voidItem();
@@ -191,6 +298,6 @@ public class UserService {
     private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me) {
         final Instant lastUsed = credentials.stream().map(WebAuthnCredential::getLastUsedAt).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
-        return new UserDto(user.getId(), user.getName(), user.getRole(), credentials.size(), password, lastUsed, user.getId().equals(me));
+        return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me));
     }
 }

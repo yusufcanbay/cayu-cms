@@ -1,6 +1,7 @@
 package de.cayu.cms.core.auth.control;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -21,12 +22,12 @@ public class AppUserRepository implements RowDelete<AppUser> {
 
     /** Admins who can actually sign in, apart from the given person. */
     public Uni<Long> countOtherAdminsWhoCanSignIn(final UUID except) {
-        return this.count("from AppUser u where u.role = ?1 and u.id <> ?2 and " + CAN_SIGN_IN, Role.ADMIN, except);
+        return this.count("from AppUser u where ?1 member of u.roles and u.id <> ?2 and " + CAN_SIGN_IN, Role.ADMIN, except);
     }
 
     /** Admins who can actually sign in (a passkey or password + code). */
     public Uni<Long> countAdminsWhoCanSignIn() {
-        return this.count("from AppUser u where u.role = ?1 and " + CAN_SIGN_IN, Role.ADMIN);
+        return this.count("from AppUser u where ?1 member of u.roles and " + CAN_SIGN_IN, Role.ADMIN);
     }
 
     /** Whether this person can sign in at all (1) or not yet (0) — an open invitation does not count. */
@@ -36,7 +37,17 @@ public class AppUserRepository implements RowDelete<AppUser> {
 
     /** The admin of this name (any case), or null. */
     public Uni<AppUser> findAdminByName(final String name) {
-        return this.find("role = ?1 and lower(name) = lower(?2)", Role.ADMIN, name).firstResult();
+        return this.find("from AppUser u where ?1 member of u.roles and lower(u.name) = lower(?2)", Role.ADMIN, name).firstResult();
+    }
+
+    /** The owner, or null (only before the first admin, or after an emergency left nobody). */
+    public Uni<AppUser> findOwner() {
+        return this.find("from AppUser u where ?1 member of u.roles", Role.OWNER).firstResult();
+    }
+
+    /** Everybody with their roles — one query, not one per person. */
+    public Uni<List<AppUser>> listWithRoles() {
+        return this.list("select distinct u from AppUser u left join fetch u.roles");
     }
 
     /** The names of these people by id — who changed something (people deleted since are missing). */

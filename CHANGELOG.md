@@ -76,7 +76,8 @@ entstanden ist, nach Bereichen geordnet.
 ### Anmeldung und Rechte
 
 - Anmeldung mit Passkeys; ohne Passkey mit Passwort und Code aus einer Authenticator-App, mit Notfall-Codes.
-- Einladungen, Rollen Admin und Redaktion, eigene Geräte verwalten, überall abmelden, erneute Bestätigung vor
+- Einladungen, Rollen Admin und Redaktion (als eigene Tabelle), Inhaber der Website: andere Admins können ihn nicht
+  entfernen oder sein Konto ändern, übergeben nur er selbst oder ein Befehl auf dem Server; eigene Geräte verwalten, überall abmelden, erneute Bestätigung vor
   gefährlichen Aktionen, Notfall-Link über den Server.
 - Protokoll aller Änderungen mit Suche und Filtern, Einträge nach einem Jahr gelöscht.
 

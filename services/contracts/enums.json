@@ -3,7 +3,7 @@
   "menu": ["MAIN", "FOOTER"],
   "pageType": ["PAGE", "POST"],
   "pageStatus": ["DRAFT", "PUBLISHED"],
-  "role": ["ADMIN", "EDITOR"],
+  "role": ["ADMIN", "EDITOR", "OWNER"],
   "auditEntity": ["Page", "PageTemplate", "Media", "Menu", "Form", "FormTarget", "SiteSetting", "SiteTemplate", "AccessibilityWords", "User", "Passkey", "PasswordLogin", "Recovery"],
   "auditAction": ["CREATED", "UPDATED", "PUBLISHED", "UNPUBLISHED", "RESTORED", "DELETED"],
   "revisionReason": ["CREATED", "SAVED", "PUBLISHED", "RESTORED"],

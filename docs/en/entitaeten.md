@@ -2,12 +2,14 @@
 
 # Entities — Overview
 
-As of 2026-11-25, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V4__form_consent_field.sql`.
+As of 2026-12-07, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V6__user_roles.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
 ```mermaid
 erDiagram
+    app_user ||--|{ user_role : "has roles"
+    role ||--o{ user_role : "fixed: ADMIN, EDITOR, OWNER"
     app_user ||--o{ webauthn_credential : "has devices (passkeys)"
     app_user ||--o{ invite : "has invitations"
     app_user ||--o| password_login : "without passkey: password + code"
@@ -33,8 +35,14 @@ erDiagram
     app_user {
         UUID id PK
         string name
-        string role "ADMIN | EDITOR"
         int session_generation "sign out everywhere"
+    }
+    role {
+        string name PK "ADMIN | EDITOR | OWNER"
+    }
+    user_role {
+        UUID user_id PK, FK
+        string role PK, FK "ADMIN or EDITOR, the owner OWNER as well (at most one)"
     }
     webauthn_credential {
         string credential_id PK

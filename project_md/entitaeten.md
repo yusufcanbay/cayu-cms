@@ -1,11 +1,13 @@
 # Entitäten — Übersicht
 
-Stand 25.11.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V4__form_consent_field.sql`.
+Stand 07.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V6__user_roles.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
 ```mermaid
 erDiagram
+    app_user ||--|{ user_role : "hat Rollen"
+    role ||--o{ user_role : "fest: ADMIN, EDITOR, OWNER"
     app_user ||--o{ webauthn_credential : "hat Geräte (Passkeys)"
     app_user ||--o{ invite : "hat Einladungen"
     app_user ||--o| password_login : "ohne Passkey: Passwort + Code"
@@ -31,8 +33,14 @@ erDiagram
     app_user {
         UUID id PK
         string name
-        string role "ADMIN | EDITOR"
         int session_generation "Überall abmelden"
+    }
+    role {
+        string name PK "ADMIN | EDITOR | OWNER"
+    }
+    user_role {
+        UUID user_id PK, FK
+        string role PK, FK "ADMIN oder EDITOR, Inhaber dazu OWNER (höchstens einer)"
     }
     webauthn_credential {
         string credential_id PK

@@ -72,6 +72,16 @@ entfernen und Ihnen einen neuen Einladungslink schicken.
 Ist die einzige Admin-Person ausgesperrt, hilft die Person, die den Server betreut. Sie kann auf dem Server einen
 Notfall-Link erzeugen (`scripts/docker.sh recovery "Name"`).
 
+## Der Inhaber der Website
+
+Wer CaYu eingerichtet hat, ist **Inhaber** (unter „Benutzer“ mit dem Zeichen „Inhaber“). Andere Admin-Personen können
+den Inhaber nicht entfernen, ihm die Rolle Admin nicht nehmen, keine Geräte für ihn einrichten oder entfernen. So kann
+niemand, den Sie eingeladen haben, Sie aus Ihrer eigenen Website drängen.
+
+Übergeben kann nur der Inhaber selbst: unter „Benutzer“ bei einer anderen Admin-Person auf „Inhaber übergeben“. Diese
+Person muss sich schon anmelden können. Ist der Inhaber nicht mehr erreichbar, macht die Person, die den Server betreut,
+eine Admin-Person zum Inhaber: `scripts/docker.sh owner "Name"`.
+
 ## Warum CaYu manchmal noch einmal nach dem Passkey fragt
 
 Bei wenigen, besonders wichtigen Änderungen fragt CaYu noch einmal nach Ihrem Passkey, auch wenn Sie schon angemeldet

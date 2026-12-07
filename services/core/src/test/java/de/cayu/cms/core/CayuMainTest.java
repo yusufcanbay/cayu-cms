@@ -15,9 +15,11 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 
 import de.cayu.cms.core.auth.control.RecoveryService;
+import de.cayu.cms.core.auth.control.UserService;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 
 /**
  * The emergency link on the server ({@code scripts/docker.sh recovery "Name"}): a new admin, or a new link for one who
@@ -27,8 +29,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestSecurity(user = "test-admin", roles = "ADMIN")
 class CayuMainTest {
 
+    /** Another validity than the default 7: the printed text follows the setting. */
+    private static final int INVITE_DAYS = 30;
+    /** What a failed command returns to the shell (CayuMain). */
+    private static final int EXIT_FAILED = 1;
+
     @Inject
     RecoveryService recoveryService;
+
+    @Inject
+    UserService userService;
 
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
@@ -49,7 +59,9 @@ class CayuMainTest {
     void restore() {
         System.setOut(this.originalOut);
         System.setErr(this.originalErr);
-        final List<String> ids = given().when().get("/api/admin/users").then().extract().path("findAll { it.name == '" + this.name + "' }.id");
+        // the owner cannot be removed: if no owner was there before, the test's admin stays (it cannot sign in; a setup takes over from it)
+        final List<String> ids = given().when().get("/api/admin/users").then()
+                .extract().path("findAll { it.name == '" + this.name + "' && !it.owner }.id");
         ids.forEach(id -> given().when().delete("/api/admin/users/" + id).then().statusCode(204));
     }
 
@@ -58,7 +70,7 @@ class CayuMainTest {
         assertThat(this.main().run("recovery", "Notfall", this.name.substring("Notfall ".length()))).isZero();
         final String first = this.out.toString(StandardCharsets.UTF_8);
         assertThat(first).contains("Neue Admin-Person „" + this.name + "“ angelegt.")
-                .containsPattern("https?://[^\\s]+/admin/invite#\\S+");
+                .containsPattern("https?://[^\\s]+/admin/invite#\\S+").contains("(" + INVITE_DAYS + " Tage gültig");
 
         // the same name again (any case): a new link for that person, nobody new
         this.out.reset();
@@ -67,15 +79,40 @@ class CayuMainTest {
     }
 
     @Test
+    void ownerFromTheServerAndBack() throws Exception {
+        final String before = given().when().get("/api/admin/users").then().extract().path("find { it.owner }.name");
+        assertThat(this.main().run("recovery", this.name)).isZero();
+
+        assertThat(this.main().run("owner", this.name)).isZero();
+        assertThat(this.out.toString(StandardCharsets.UTF_8)).contains("„" + this.name + "“ ist jetzt Inhaber der Website.");
+        given().when().get("/api/admin/users").then().body("findAll { it.owner }.name", contains(this.name));
+
+        // an unknown name changes nothing
+        assertThat(this.main().run("owner", "Niemand " + UUID.randomUUID())).isEqualTo(EXIT_FAILED);
+        assertThat(this.err.toString(StandardCharsets.UTF_8)).startsWith("Inhaber nicht geändert: no admin with this name");
+        if (before != null) {
+            assertThat(this.main().run("owner", before)).isZero();
+        }
+    }
+
+    @Test
+    void ownerWithoutANameFails() throws Exception {
+        assertThat(this.main().run("owner")).isEqualTo(EXIT_FAILED);
+        assertThat(this.err.toString(StandardCharsets.UTF_8)).startsWith("Inhaber nicht geändert: no admin with this name");
+    }
+
+    @Test
     void recoveryWithoutANameFails() throws Exception {
-        assertThat(this.main().run("recovery")).isEqualTo(1);
+        assertThat(this.main().run("recovery")).isEqualTo(EXIT_FAILED);
         assertThat(this.err.toString(StandardCharsets.UTF_8)).startsWith("Notfallzugang fehlgeschlagen: name required");
     }
 
     private CayuMain main() {
         final CayuMain main = new CayuMain();
         main.recoveryService = this.recoveryService;
+        main.userService = this.userService;
         main.origins = List.of("https://praxis.example");
+        main.inviteDays = INVITE_DAYS;
         return main;
     }
 }

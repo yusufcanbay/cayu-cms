@@ -37,6 +37,12 @@ class UserAdminTest {
         given().when().get("/api/auth/invite/" + first).then().statusCode(404);
         given().when().get("/api/auth/invite/" + second).then().statusCode(200);
 
+        // back to the editorial team: an admin who cannot sign in yet locks nobody out
+        given().contentType(ContentType.JSON).body(Map.of("name", name, "role", "EDITOR"))
+                .when().put(USERS + "/" + id).then().statusCode(200).body("role", is("EDITOR")).body("owner", is(false));
+        // the admin token is not the owner: it hands nothing over
+        given().when().post(USERS + "/" + id + "/owner").then().statusCode(409).body("code", is("users.ownerOnly"));
+
         given().when().post(USERS + "/" + UUID.randomUUID() + "/invite").then().statusCode(404);
         given().when().delete(USERS + "/" + id).then().statusCode(204);
     }

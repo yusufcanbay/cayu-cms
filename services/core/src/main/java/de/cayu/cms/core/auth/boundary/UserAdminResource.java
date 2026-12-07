@@ -73,7 +73,16 @@ public class UserAdminResource {
     @Path("/{id}/invite")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, String>> invite(@PathParam("id") final UUID id) {
-        return this.userService.invite(id).map(token -> Map.of(INVITE_TOKEN, token));
+        return this.userService.invite(id, this.me()).map(token -> Map.of(INVITE_TOKEN, token));
+    }
+
+    /** The owner hands over to another admin (only the owner may). */
+    @POST
+    @Confirmed
+    @Path("/{id}/owner")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Response> handOverOwner(@PathParam("id") final UUID id) {
+        return this.userService.handOverOwner(id, this.me()).map(_ -> Response.noContent().build());
     }
 
     @PUT

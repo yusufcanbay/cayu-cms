@@ -48,6 +48,18 @@ export const changeRole = createAsyncThunk('users/role', async ({ user, role }, 
     }
 });
 
+/** The owner hands over to another admin; the list is loaded again either way. */
+export const handOverOwner = createAsyncThunk('users/owner', async (user, { dispatch, rejectWithValue }) => {
+    try {
+        await post(`${USERS}/${user.id}/owner`);
+        return { name: user.name };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    } finally {
+        dispatch(loadUsers());
+    }
+});
+
 export const removeUser = createAsyncThunk('users/remove', async (user, { rejectWithValue }) => {
     try {
         await remove(`${USERS}/${user.id}`);

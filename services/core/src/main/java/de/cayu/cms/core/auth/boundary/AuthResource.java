@@ -137,7 +137,7 @@ public class AuthResource {
         final Uni<AppUser> registered = this.passkeyService.addWithInvite(token, credential, context);
         return registered
                 .invoke(user -> {
-                    if (user.getRole() == Role.ADMIN) {
+                    if (user.isAdmin()) {
                         this.setupCode.close();
                     }
                     this.sessionService.keep(user.getId(), user.getSessionGeneration(), context);
@@ -167,7 +167,7 @@ public class AuthResource {
         return registered
                 .invoke(done -> {
                     final AppUser user = done.user();
-                    if (user.getRole() == Role.ADMIN) {
+                    if (user.isAdmin()) {
                         this.setupCode.close();
                     }
                     this.sessionService.keep(user.getId(), user.getSessionGeneration(), context);
@@ -202,13 +202,17 @@ public class AuthResource {
     @Path("/me")
     @Authenticated
     public MeDto me() {
-        final String role = this.identity.getRoles().stream().findFirst().orElse(null);
-        if (role == null) {
+        if (this.identity.getRoles().isEmpty()) {
             // signed in, but the person no longer exists
             throw new NotFoundException();
         }
-        return new MeDto(UserIds.parse(this.identity.getPrincipal().getName()),
-                this.identity.getAttribute(RoleAugmentor.NAME_ATTRIBUTE), role);
+        // the main role (the owner is an admin as well): what the admin shows and allows
+        Role role = Role.EDITOR;
+        if (this.identity.hasRole(Role.ADMIN_NAME)) {
+            role = Role.ADMIN;
+        }
+        final boolean owner = this.identity.hasRole(Role.OWNER.name());
+        return new MeDto(UserIds.parse(this.identity.getPrincipal().getName()), this.identity.getAttribute(RoleAugmentor.NAME_ATTRIBUTE), role.name(), owner);
     }
 
     /** Whether a dangerous action would ask for the passkey right now (the admin asks before a plain download). */

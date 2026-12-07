@@ -79,7 +79,8 @@ has been built so far, sorted by area.
 ### Sign-in and permissions
 
 - Sign-in with passkeys; without a passkey, with password and code from an authenticator app, with recovery codes.
-- Invitations, roles Admin and Editor, manage your own devices, sign out everywhere, re-confirmation before
+- Invitations, roles Admin and Editor (as a table of their own), owner of the website: other admins cannot remove the
+  owner or change their account, only the owner or a command on the server hands it over; manage your own devices, sign out everywhere, re-confirmation before
   dangerous actions, emergency link via the server.
 - Log of all changes with search and filters, entries deleted after one year.
 

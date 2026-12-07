@@ -200,7 +200,8 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       dem ganzen gemeinsamen CSS, nicht wählbar; `klar` ein Stil wie die anderen (`"base": "basis"`, eigenes `theme.css`,
       jetzt mit Milchglas-Kopfzeile). Alle neun Stile pixelgleich geprüft. Bewusst **nicht**: das Aussehen von klar aus
       `basis` herausnehmen (Yusuf) — die anderen Stile bauen darauf auf; ein Stil ändert sich nur in seiner eigenen Datei
-- [ ] **Rollen als Tabelle, Benutzer ↔ Rolle m:n, mit Inhaber** — #2 (Yusuf, 23.11.2026, nach dem Antrag, mit der
+- [x] **Rollen als Tabelle, Benutzer ↔ Rolle m:n, mit Inhaber** — #2 (gebaut 07.12.2026 als V6; die Mail an alle Admins bei
+      Änderung fehlt noch: Personen haben keine Mail-Adresse) (Yusuf, 23.11.2026, nach dem Antrag, mit der
       Sicherheits-Durchsicht): Tabelle `role` (fest von CaYu vorgegeben: ADMIN, EDITOR, OWNER — nicht in der
       Verwaltung anlegbar) + Zuordnung `user_role` (user_id, role_id), Spalte `app_user.role` entfällt; Migration V3
       übernimmt die vorhandenen Rollen (Demo, Kenan). **Inhaber** = Rolle OWNER zusätzlich zu ADMIN, genau einer

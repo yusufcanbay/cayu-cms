@@ -74,6 +74,15 @@ device and send you a new invitation link.
 If the only admin is locked out, the person who looks after the server can help. They can create a
 recovery link on the server (`scripts/docker.sh recovery "Name"`).
 
+## The owner of the website
+
+Whoever set CaYu up is the **owner** (marked "Owner" under "Users"). Other admins cannot remove the owner, take the
+admin role away, or set up or remove devices for them. So nobody you invited can push you out of your own website.
+
+Only the owner can hand it over: under "Users", at another admin, "Hand over owner". That person must already be able to
+sign in. If the owner can no longer be reached, the person who looks after the server makes an admin the owner:
+`scripts/docker.sh owner "Name"`.
+
 ## Why CaYu sometimes asks for the passkey again
 
 For a few especially important changes, CaYu asks for your passkey again, even if you are already signed
