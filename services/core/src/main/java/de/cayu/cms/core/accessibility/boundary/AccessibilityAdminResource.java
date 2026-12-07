@@ -20,6 +20,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.area.boundary.InArea;
 import de.cayu.cms.core.accessibility.control.AccessibilityHint;
 import de.cayu.cms.core.accessibility.control.AccessibilityService;
 import de.cayu.cms.core.accessibility.control.AccessibilityWords;
@@ -51,6 +52,7 @@ public class AccessibilityAdminResource {
     }
 
     @GET
+    @InArea
     @Path("/pages/{id}")
     public Uni<List<AccessibilityHint>> getForPage(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
         return this.accessibilityService.forPage(id, view);

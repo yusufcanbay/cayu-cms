@@ -1,16 +1,16 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { slugify } from '../../../shared/utils/slug.js';
-import { createNewPage, loadNewPageMenu, loadNewPageTemplates, removePageTemplate } from '../control/NewPageRequests.js';
+import { createNewPage, loadNewPageMenu, loadNewPageParents, loadNewPageTemplates, removePageTemplate } from '../control/NewPageRequests.js';
 
 /** The errors of the server about the address: shown at the address, not above the dialog. */
 const SLUG_ERRORS = ['page.slugTaken', 'page.slugReserved'];
 
 /**
  * The dialog "Neue Seite": the draft (type, title, address — suggested from the title until edited —, template, place in
- * the main menu: 'main', 'none' or the index of a main entry), the templates and the main menu to choose from, saving,
+ * the main menu: 'main', 'none' or the index of a main entry; with areas the page it goes below: areaPage), the templates and the main menu to choose from, saving,
  * slugError: key of the text at the address, error: errorInfo.
  */
-const initialState = { draft: { type: null, title: '', slug: '', slugEdited: false, template: '', menu: 'main' }, templates: [], mainMenu: [],
+const initialState = { draft: { type: null, title: '', slug: '', slugEdited: false, template: '', menu: 'main', areaPage: '' }, templates: [], mainMenu: [], parents: [],
     saving: false, slugError: null, error: null };
 
 const newPageSlice = createSlice({
@@ -18,7 +18,7 @@ const newPageSlice = createSlice({
     initialState,
     reducers: {
         /** The dialog opened: an empty draft of a type, its place in the menu preset. */
-        newPageOpened: (state, { payload: { type, menu } }) => ({ ...initialState, templates: state.templates, mainMenu: state.mainMenu,
+        newPageOpened: (state, { payload: { type, menu } }) => ({ ...initialState, templates: state.templates, mainMenu: state.mainMenu, parents: state.parents,
             draft: { ...initialState.draft, type, menu } }),
         /** The title typed: the address follows it until it was edited itself. */
         newPageTitleTyped: (state, { payload: title }) => {
@@ -46,6 +46,10 @@ const newPageSlice = createSlice({
             })
             .addCase(loadNewPageMenu.fulfilled, (state, { payload: mainMenu }) => {
                 state.mainMenu = mainMenu;
+            })
+            .addCase(loadNewPageParents.fulfilled, (state, { payload: pages }) => {
+                state.parents = pages;
+                state.draft.areaPage = state.draft.areaPage || (pages[0]?.id ?? '');
             })
             .addCase(removePageTemplate.fulfilled, (state) => {
                 state.draft.template = '';

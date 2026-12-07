@@ -82,6 +82,9 @@ has been built so far, sorted by area.
 - Invitations, roles Admin and Editor (as a table of their own), owner of the website: other admins cannot remove the
   owner or change their account, only the owner or a command on the server hands it over; manage your own devices, sign out everywhere, re-confirmation before
   dangerous actions, emergency link via the server.
+- Rights per area: a person of the editorial team can be limited to menu items with their sub-items. They change only
+  these pages, add new pages only there (below them in the menu), see all media and change or delete only their own.
+  Menu and settings stay closed to them.
 - Log of all changes with search and filters, entries deleted after one year.
 
 ### Installation and operations

@@ -1,6 +1,8 @@
 import { get, post, remove } from '../../../shared/services/Action.js';
 import { me } from '../../../shared/session.js';
 
+/** The area of the person (ticket #34): whole, or the pages they may change. */
+export const loadArea   = ()               => get('/api/admin/area').then(response => response.data);
 export const loadMe     = ()               => get('/api/auth/me').then(response => response.data);
 export const loadStatus = ()               => get('/api/auth/status').then(response => response.data);
 export const setup      = (code, name)     => post('/api/auth/setup', { code, name }).then(response => response.data);

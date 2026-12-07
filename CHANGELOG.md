@@ -79,6 +79,9 @@ entstanden ist, nach Bereichen geordnet.
 - Einladungen, Rollen Admin und Redaktion (als eigene Tabelle), Inhaber der Website: andere Admins können ihn nicht
   entfernen oder sein Konto ändern, übergeben nur er selbst oder ein Befehl auf dem Server; eigene Geräte verwalten, überall abmelden, erneute Bestätigung vor
   gefährlichen Aktionen, Notfall-Link über den Server.
+- Rechte je Bereich: Eine Person der Redaktion lässt sich auf Menüpunkte mit ihren Unterpunkten begrenzen. Sie ändert
+  nur diese Seiten, legt neue Seiten nur dort an (im Menü darunter), sieht alle Medien und ändert oder löscht nur ihre
+  eigenen. Menü und Einstellungen bleiben ihr verschlossen.
 - Protokoll aller Änderungen mit Suche und Filtern, Einträge nach einem Jahr gelöscht.
 
 ### Installation und Betrieb

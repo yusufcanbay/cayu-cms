@@ -1,6 +1,6 @@
 import { ROLE } from './contracts.js';
 import store from '../store/Store.js';
-import { signedIn, statusLoaded } from '../domains/auth/entity/SessionSlice.js';
+import { areaLoaded, signedIn, statusLoaded } from '../domains/auth/entity/SessionSlice.js';
 
 /*
  * The signed-in person and the status of the server, kept in the store (domains/auth/entity/SessionSlice.js) — for
@@ -13,6 +13,9 @@ export const me = () => session().me;
 export const isAdmin = () => session().me?.role === ROLE.ADMIN;
 /** The one who set CaYu up (only they hand it over). */
 export const isOwner = () => Boolean(session().me?.owner);
+export const setArea = (area) => store.dispatch(areaLoaded(area));
+/** Limited to areas (ticket #34): only the pages in them, no posts, no menus or things of the whole website. */
+export const isLimited = () => !session().area.whole;
 export const setStatus = (found) => store.dispatch(statusLoaded(found));
 /** The name the admin shows (neutral on a demo, set on the server: CAYU_PRODUCT_NAME). */
 export const productName = () => session().status.productName;

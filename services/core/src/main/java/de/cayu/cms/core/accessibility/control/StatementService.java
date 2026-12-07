@@ -432,7 +432,7 @@ public class StatementService {
             translations.put(Languages.easy(GERMAN), new TranslationDto(null, this.texts.text(TITLE), null));
         }
         if (page == null) {
-            return this.pageService.create(new PageCreateDto(PageType.PAGE, translations, content, null)).map(PageDto::id);
+            return this.pageService.create(new PageCreateDto(PageType.PAGE, translations, content, null, null)).map(PageDto::id);
         }
         final PageUpdateDto update = new PageUpdateDto(translations, content, null, page.version());
         return this.pageService.update(page.id(), update).map(PageDto::id);

@@ -10,7 +10,9 @@ import { infoText } from '../../../shared/utils/errorText.js';
 import '../../../shared/components/Field/CayuInput.js';
 import '../../../shared/components/Field/CayuSelect.js';
 import { devicesDialog } from './DevicesDialog.js';
-import { changeRole, handOverOwner, inviteUser, loadUsers, reinviteUser, removeUser } from '../control/UsersRequests.js';
+import './AreasDialog.js';
+import { ROLE } from '../../../shared/contracts.js';
+import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser } from '../control/UsersRequests.js';
 import { CHOOSABLE_ROLES, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
 
 /**
@@ -65,6 +67,16 @@ class UsersPage extends BaseElement {
             </select>`;
     }
 
+    /** The editorial team: all of the website, or only some areas (ticket #34) — a button to choose them. */
+    _areas(user) {
+        if (user.role !== ROLE.EDITOR) {
+            return '';
+        }
+        const label = user.areas.length ? get('users.areaCount', { count: user.areas.length }) : get('users.wholeSite');
+        return html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(openAreas(user))}"
+            aria-label="${get('users.areasOf', { name: user.name })}">${label}</button>`;
+    }
+
     /** New link, hand over the owner, remove — what may be done with this person from here. */
     _actions(user, meIsOwner) {
         if (ownerOfOthers(user)) {
@@ -97,7 +109,7 @@ class UsersPage extends BaseElement {
     }
 
     view() {
-        const { loading, users, draft, link, message, error } = this.state;
+        const { loading, users, draft, link, message, error, areas } = this.state;
         let url = null;
         if (link) {
             url = inviteUrl(location.origin, link.token);
@@ -149,7 +161,7 @@ class UsersPage extends BaseElement {
                                 ${users.map(user => html`
                                     <tr>
                                         <td>${user.name}${user.me ? html` <span class="pf-badge">${get('users.you')}</span>` : ''}</td>
-                                        <td>${this._role(user)}</td>
+                                        <td>${this._role(user)} ${this._areas(user)}</td>
                                         <td>${this._logins(user)}</td>
                                         <td>
                                             <div class="cayu-row-actions">${this._actions(user, meIsOwner)}</div>
@@ -160,6 +172,7 @@ class UsersPage extends BaseElement {
                     </div>
                 </section>
             </div>
+            ${areas ? html`<cayu-areas-dialog></cayu-areas-dialog>` : ''}
         `;
     }
 }

@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 07.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V6__user_roles.sql`.
+Stand 07.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V7__user_areas.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -9,6 +9,10 @@ erDiagram
     app_user ||--|{ user_role : "hat Rollen"
     role ||--o{ user_role : "fest: ADMIN, EDITOR, OWNER"
     app_user ||--o{ webauthn_credential : "hat Geräte (Passkeys)"
+    app_user ||--o{ user_area : "Bereiche (Redaktion)"
+    page ||--o{ user_area : "oben im Bereich"
+    media ||--o| media_uploader : "hochgeladen von"
+    app_user ||--o{ media_uploader : "hat hochgeladen"
     app_user ||--o{ invite : "hat Einladungen"
     app_user ||--o| password_login : "ohne Passkey: Passwort + Code"
     app_user ||--o{ recovery_code : "Notfall-Codes"
@@ -41,6 +45,14 @@ erDiagram
     user_role {
         UUID user_id PK, FK
         string role PK, FK "ADMIN oder EDITOR, Inhaber dazu OWNER (höchstens einer)"
+    }
+    user_area {
+        UUID user_id PK, FK
+        UUID page_id PK, FK "oben im Bereich (#34), Unterpunkte im Menü gehören dazu"
+    }
+    media_uploader {
+        UUID media_id PK, FK
+        UUID user_id FK "wer hochgeladen hat — nur sie ändert/löscht mit Bereich"
     }
     webauthn_credential {
         string credential_id PK

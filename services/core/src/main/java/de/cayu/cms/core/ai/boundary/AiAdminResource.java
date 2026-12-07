@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.area.boundary.InArea;
 import de.cayu.cms.core.ai.control.AiCheckService;
 import de.cayu.cms.core.ai.control.AiFailure;
 import de.cayu.cms.core.ai.control.AiSettingsService;
@@ -62,6 +63,7 @@ public class AiAdminResource {
 
     /** The AI's view of the draft of one page in one view; {@code lang}: of the answer. */
     @POST
+    @InArea
     @Path("/pages/{id}")
     @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
     public Uni<AiCheckDto> check(@PathParam("id") final UUID id, @QueryParam("view") final String view,

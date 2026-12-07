@@ -18,8 +18,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.publish.control.SiteGenerator;
@@ -40,6 +42,12 @@ public class AddressAdminResource {
     @Inject
     SiteGenerator siteGenerator;
 
+    @Inject
+    AreaService areaService;
+
+    @Inject
+    SecurityIdentity identity;
+
     @GET
     public Uni<List<AddressDto>> getAll() {
         return this.addressService.findAll();
@@ -47,7 +55,9 @@ public class AddressAdminResource {
 
     @POST
     public Uni<Response> create(@NotNull @Valid final AddressDto dto) {
-        return this.addressService.create(dto)
+        // the addresses are the whole website's: not for people with areas
+        final Uni<Void> whole = this.areaService.requireWhole(this.identity);
+        return whole.flatMap(_ -> this.addressService.create(dto))
                 .call(this.siteGenerator::generate)
                 .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
@@ -55,13 +65,15 @@ public class AddressAdminResource {
     @PUT
     @Path("/{id}")
     public Uni<AddressDto> update(@PathParam("id") final UUID id, @NotNull @Valid final AddressDto dto) {
-        return this.addressService.update(id, dto).call(this.siteGenerator::generate);
+        final Uni<Void> whole = this.areaService.requireWhole(this.identity);
+        return whole.flatMap(_ -> this.addressService.update(id, dto)).call(this.siteGenerator::generate);
     }
 
     @DELETE
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
-        return this.addressService.delete(id)
+        final Uni<Void> whole = this.areaService.requireWhole(this.identity);
+        return whole.flatMap(_ -> this.addressService.delete(id))
                 .call(this.siteGenerator::generate)
                 .map(ignored -> Response.noContent().build());
     }

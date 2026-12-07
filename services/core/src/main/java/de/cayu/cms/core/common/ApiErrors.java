@@ -4,6 +4,7 @@ import java.util.Map;
 
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -26,6 +27,11 @@ public final class ApiErrors {
 
     public static ClientErrorException conflict(final String code) {
         return new ClientErrorException(response(Response.Status.CONFLICT, new ErrorDto(code)));
+    }
+
+    /** Signed in, but this is not theirs to change (e.g. a page outside one's area). */
+    public static ForbiddenException forbidden(final String code) {
+        return new ForbiddenException(response(Response.Status.FORBIDDEN, new ErrorDto(code)));
     }
 
     /** Too many attempts in a short time (e.g. signing in) — the answer says to wait a little. */

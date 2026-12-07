@@ -2,7 +2,7 @@
 
 # Entities — Overview
 
-As of 2026-12-07, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V6__user_roles.sql`.
+As of 2026-12-07, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V7__user_areas.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -11,6 +11,10 @@ erDiagram
     app_user ||--|{ user_role : "has roles"
     role ||--o{ user_role : "fixed: ADMIN, EDITOR, OWNER"
     app_user ||--o{ webauthn_credential : "has devices (passkeys)"
+    app_user ||--o{ user_area : "areas (editorial team)"
+    page ||--o{ user_area : "top of the area"
+    media ||--o| media_uploader : "uploaded by"
+    app_user ||--o{ media_uploader : "has uploaded"
     app_user ||--o{ invite : "has invitations"
     app_user ||--o| password_login : "without passkey: password + code"
     app_user ||--o{ recovery_code : "recovery codes"
@@ -43,6 +47,14 @@ erDiagram
     user_role {
         UUID user_id PK, FK
         string role PK, FK "ADMIN or EDITOR, the owner OWNER as well (at most one)"
+    }
+    user_area {
+        UUID user_id PK, FK
+        UUID page_id PK, FK "top of the area (#34), its sub-items in the menu belong to it"
+    }
+    media_uploader {
+        UUID media_id PK, FK
+        UUID user_id FK "who uploaded it — with areas only they change/delete it"
     }
     webauthn_credential {
         string credential_id PK

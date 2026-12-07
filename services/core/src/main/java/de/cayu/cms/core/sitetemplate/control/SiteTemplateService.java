@@ -184,7 +184,7 @@ public class SiteTemplateService {
         blocks.forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
         final ObjectNode content = JsonNodeFactory.instance.objectNode();
         content.set(BlockJson.BLOCKS, blocks);
-        return this.pageService.create(new PageCreateDto(kind, translations, content, null), this.postDate(page));
+        return this.pageService.create(new PageCreateDto(kind, translations, content, null, null), this.postDate(page));
     }
 
     /** The day of a post ({@code "$date:-12"}: counted from today, so the posts of a template are always new); none: set on publishing. */
@@ -213,7 +213,7 @@ public class SiteTemplateService {
                                           final JsonNode found, final Map<String, String> typed) {
         final JsonNode content = this.templateContent.filledIn(found, typed);
         content.path(BlockJson.BLOCKS).forEach(block -> this.templateContent.withoutTypedPlaceholders(block));
-        return this.pageService.create(new PageCreateDto(kind, translations, content, null));
+        return this.pageService.create(new PageCreateDto(kind, translations, content, null, null));
     }
 
     /**

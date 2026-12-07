@@ -209,6 +209,11 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       ADMIN nicht nehmen, seine Passkeys nicht entfernen; übergeben nur durch ihn selbst; Notfall: Befehl auf dem
       Server (wie `docker.sh recovery`). Mail an alle Admins, wenn jemand Admin wird oder es nicht mehr ist. Später
       kann eine Zuordnung auf einen Bereich begrenzt werden („Rechte je Bereich“, Lücke aus der Ausschreibungs-Analyse)
+- [x] **Rechte je Bereich** — #34 (gebaut 07.12.2026 als V7, Entscheidungen Yusuf): Bereich = Menüpunkt mit seinen
+      Unterpunkten, festgemacht an der Seite (`user_area`), neue Unterseiten gehören automatisch dazu. Nur für die
+      Redaktion; ohne Bereich die ganze Website. Neue Seiten nur im eigenen Bereich, als Unterpunkt im Menü; die Seite
+      oben im Bereich bleibt. Medien: alle sehen und hochladen, nur eigene ändern/löschen (`media_uploader`). Menü,
+      Einstellungen, Adressen, Seitenvorlagen, Beiträge bleiben verschlossen. Der Server prüft jede Anfrage (`AreaService`)
 - [ ] **Vier-Augen-Prinzip (Freigabe)** — #8 auf den m:n-Rollen (Yusuf, 23.11.2026, nach den Rollen): ab Werk aus, ein
       Schalter unter Einstellungen. Ist er an, darf die Redaktion nur „Zur Freigabe geben“; veröffentlichen darf nur, wer
       die Rolle Freigabe (oder ADMIN) hat **und die Seite nicht selbst zuletzt geändert hat**; Mail an die Freigebenden,

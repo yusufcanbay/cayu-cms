@@ -211,6 +211,11 @@ As of: 2026-10-24, last checked off 2026-11-08
       ADMIN, cannot remove their passkeys; handed over only by themselves; emergency: command on the
       server (like `docker.sh recovery`). Mail to all admins when someone becomes admin or stops being one. Later
       a mapping can be limited to a section ("rights per section", gap from the tender analysis)
+- [x] **Rights per area** — #34 (built 2026-12-07 as V7, Yusuf's decisions): area = a menu item with its sub-items,
+      anchored on the page (`user_area`), new sub-pages belong to it by themselves. Editorial team only; without an area
+      the whole website. New pages only in the own area, as a sub-item in the menu; the page at the top of the area
+      stays. Media: everyone sees and uploads, changes/deletes only their own (`media_uploader`). Menu, settings,
+      addresses, page templates, posts stay closed. The server checks every request (`AreaService`)
 - [ ] **Four-eyes principle (approval)** — #8 on top of the m:n roles (Yusuf, 2026-11-23, after the roles): off by default, a
       switch under Settings. When it's on, editors may only "Submit for approval"; only someone who
       has the Approval role (or ADMIN) **and did not make the last change to the page themselves** may publish; mail to the approvers,

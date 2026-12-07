@@ -22,7 +22,7 @@ import de.cayu.cms.core.common.Languages;
  */
 public record MenuItemDto(
         @NotEmpty @Size(max = 20)
-        Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotBlank @Size(max = 100) String> labels,
+        Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotBlank @Size(max = MenuItemDto.MAX_LABEL) String> labels,
         UUID pageId,
         @Size(max = 1000) String url,
         @Min(0) @Max(MenuItemDto.DEEPEST) int level,
@@ -32,4 +32,7 @@ public record MenuItemDto(
 
     /** Three levels: main entry, sub entry, and below that one more (shown as a second row of tabs on the website). */
     public static final int DEEPEST = 2;
+
+    /** Longest label of an entry (characters) — a menu has little room. */
+    public static final int MAX_LABEL = 100;
 }

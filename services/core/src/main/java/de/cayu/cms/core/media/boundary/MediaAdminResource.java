@@ -22,9 +22,11 @@ import jakarta.ws.rs.core.Response;
 
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
+import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
+import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Uninterrupted;
@@ -45,6 +47,12 @@ public class MediaAdminResource {
     @Inject
     MediaStorage mediaStorage;
 
+    @Inject
+    AreaService areaService;
+
+    @Inject
+    SecurityIdentity identity;
+
     @GET
     public Uni<List<MediaDto>> getAll() {
         return this.mediaService.findAll();
@@ -63,6 +71,8 @@ public class MediaAdminResource {
             throw ApiErrors.badRequest("media.noFile");
         }
         return this.mediaService.upload(file.uploadedFile(), file.fileName())
+                // who uploaded it: people with areas change and delete only their own
+                .call(created -> this.areaService.uploaded(this.identity, created.id()))
                 .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
 
@@ -70,13 +80,16 @@ public class MediaAdminResource {
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<MediaDto> update(@PathParam("id") final UUID id, @NotNull @Valid final MediaUpdateDto dto) {
-        return this.mediaService.update(id, dto);
+        final Uni<Void> own = this.areaService.requireOwnMedia(this.identity, id);
+        return own.flatMap(_ -> this.mediaService.update(id, dto));
     }
 
     @DELETE
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
-        return this.mediaService.delete(id)
+        final Uni<Void> own = this.areaService.requireOwnMedia(this.identity, id);
+        return own
+                .flatMap(_ -> this.mediaService.delete(id))
                 .call(() -> this.mediaService.deleteFiles(id))
                 .map(ignored -> Response.noContent().build());
     }

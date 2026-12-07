@@ -83,6 +83,14 @@ Only the owner can hand it over: under "Users", at another admin, "Hand over own
 sign in. If the owner can no longer be reached, the person who looks after the server makes an admin the owner:
 `scripts/docker.sh owner "Name"`.
 
+## Areas: limiting the editorial team to parts of the website
+
+By default a person of the editorial team may change every page. Under "Users" they can be limited to **areas** (button
+"Whole website" next to the role): an area is a menu item with all its sub-items, for example "Parents' association".
+The person then sees and changes only these pages. They add new pages only there, below a page of their area in the
+menu. They see all images and files and can upload new ones, but change or delete only their own. Menu and settings stay
+closed to them. Nothing ticked means the whole website again.
+
 ## Why CaYu sometimes asks for the passkey again
 
 For a few especially important changes, CaYu asks for your passkey again, even if you are already signed

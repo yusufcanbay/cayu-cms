@@ -15,6 +15,7 @@ import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
@@ -215,6 +216,47 @@ public class MenuService {
                     }
                 })
                 .map(Optional::of);
+    }
+
+    /**
+     * The pages of these areas: each of these pages and every page below its entry in the main menu, all levels down (MenuAreas). Read from
+     * the menu each time — a sub page added by an admin belongs to the area at once.
+     */
+    @WithSession
+    public Uni<Set<UUID>> pagesInAreas(final Set<UUID> areaPages) {
+        final Uni<List<MenuItem>> items = this.menuItemRepository.findByMenu(Menu.MAIN);
+        return items.map(found -> MenuAreas.pagesBelow(this.toDtos(found), areaPages));
+    }
+
+    /**
+     * A new page of an area into the main menu, as the last entry below the first entry of {@code parentPage} — so it belongs to the area
+     * at once. Labels: the page's titles. Within the transaction of whoever creates the page.
+     */
+    @WithTransaction
+    public Uni<Void> appendBelow(final UUID parentPage, final UUID page, final Map<String, String> labels) {
+        final Uni<List<MenuItem>> stored = this.menuItemRepository.findByMenu(Menu.MAIN);
+        return stored.flatMap(found -> {
+            final List<MenuItemDto> items = new ArrayList<>(this.toDtos(found));
+            final int at = MenuAreas.insertBelow(items, parentPage, new MenuItemDto(this.labelsOf(labels), page, null, 0, null, false));
+            if (at < 0) {
+                // the area's page is no longer in the menu, or already on the deepest level
+                return Uni.createFrom().failure(ApiErrors.badRequest("area.noRoomBelow"));
+            }
+            checkShape(Menu.MAIN, items);
+            return this.pagesOf(items).flatMap(pages -> this.stored(Menu.MAIN, items, pages));
+        })
+                .call(() -> this.auditService.record(AuditAction.UPDATED, AuditEntity.MENU, Menu.MAIN.name()))
+                .invoke(() -> Log.infof("menu MAIN: page %s added below page %s (area)", page, parentPage));
+    }
+
+    /** A menu label is shorter than a page title: cut to its length. */
+    private Map<String, String> labelsOf(final Map<String, String> titles) {
+        final Map<String, String> labels = new LinkedHashMap<>();
+        titles.forEach((view, title) -> {
+            final String stripped = title.strip();
+            labels.put(view, stripped.length() <= MenuItemDto.MAX_LABEL ? stripped : stripped.substring(0, MenuItemDto.MAX_LABEL));
+        });
+        return labels;
     }
 
     private Map<String, String> stripped(final Map<String, String> labels) {

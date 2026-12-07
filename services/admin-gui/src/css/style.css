@@ -2926,3 +2926,19 @@ cayu-sidebar {
         left: 0;
     }
 }
+
+/* Areas of a person (ticket #34): the menu entries indented by their level, as in the menu */
+.cayu-areas {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-2);
+}
+
+.cayu-areas__entry--level-1 {
+    padding-inline-start: var(--pf-space-6);
+}
+
+.cayu-areas__entry--level-2 {
+    padding-inline-start: calc(var(--pf-space-6) * 2);
+}

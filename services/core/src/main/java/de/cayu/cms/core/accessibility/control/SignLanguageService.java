@@ -93,7 +93,7 @@ public class SignLanguageService {
         final String title = SiteTexts.messages(Languages.GERMAN).signLanguage();
         final Uni<String> slug = this.pageService.freeSlug(TextRules.slug(title, SLUG_LENGTH));
         return slug.flatMap(free -> {
-            final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(free, title, null)), null, TEMPLATE);
+            final PageCreateDto page = new PageCreateDto(PageType.PAGE, Map.of(Languages.GERMAN, new TranslationDto(free, title, null)), null, TEMPLATE, null);
             return this.pageService.create(page);
         }).map(PageDto::id).call(this::remember).invoke(id -> Log.infof("sign language page %s made", id));
     }

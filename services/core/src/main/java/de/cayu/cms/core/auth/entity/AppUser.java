@@ -2,7 +2,9 @@ package de.cayu.cms.core.auth.entity;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -33,6 +35,15 @@ public class AppUser extends UuidEntity {
     @Column(name = "role", length = 10, nullable = false)
     private Set<Role> roles = EnumSet.noneOf(Role.class);
 
+    /**
+     * The pages at the top of this person's areas (table user_area, V7) — empty: the whole website. Only for the editorial team; see
+     * AreaService for what belongs to an area.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_area", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "page_id", nullable = false)
+    private Set<UUID> areaPages = new HashSet<>();
+
     /** Counted up by "sign out everywhere": sessions carry the number they were started with (see UserIds). */
     @Column(name = "session_generation", nullable = false)
     private int sessionGeneration;
@@ -58,6 +69,18 @@ public class AppUser extends UuidEntity {
         }
         this.roles.removeAll(Role.MAIN);
         this.roles.add(role);
+        if (role == Role.ADMIN) {
+            // an admin has the whole website: areas only limit the editorial team
+            this.areaPages.clear();
+        }
+    }
+
+    public Set<UUID> getAreaPages() { return Collections.unmodifiableSet(this.areaPages); }
+
+    /** Other areas instead of the ones before (none: the whole website). */
+    public void setAreaPages(final Set<UUID> pages) {
+        this.areaPages.clear();
+        this.areaPages.addAll(pages);
     }
 
     public void becomeOwner() { this.roles.add(Role.OWNER); }

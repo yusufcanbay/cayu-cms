@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -27,6 +28,7 @@ import de.cayu.cms.core.auth.entity.PasswordLogin;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.content.control.PageRepository;
 
 /**
  * People and their invitations. There is always at least one admin; nobody removes themselves. The owner (who set CaYu up) stays: other
@@ -61,6 +63,9 @@ public class UserService {
 
     @Inject
     AuditService auditService;
+
+    @Inject
+    PageRepository pageRepository;
 
     /** Invitation token, raw — returned once. */
     public record Invited(UserDto user, String inviteToken) {
@@ -162,9 +167,7 @@ public class UserService {
                 })
                 .call(user -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s updated (role %s)", id, dto.role()))
-                .flatMap(user -> this.credentialRepository.findByUser(id)
-                        .flatMap(credentials -> this.passwordLoginRepository.findById(id)
-                                .map(login -> this.toDto(user, credentials, login != null, me))));
+                .flatMap(user -> this.toDto(user, me));
     }
 
     @WithTransaction
@@ -209,6 +212,35 @@ public class UserService {
                 .call(next -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, next.getName()))
                 .invoke(_ -> Log.infof("owner handed over from user %s to user %s", me, id))
                 .replaceWithVoid();
+    }
+
+    /** Other areas for a person of the editorial team (ticket #34) — none: the whole website again. Admins have no areas. */
+    @WithTransaction
+    public Uni<UserDto> setAreas(final UUID id, final Set<UUID> pages, final UUID me) {
+        final Uni<AppUser> user = this.find(id);
+        return user
+                .invoke(found -> {
+                    if (found.isAdmin()) {
+                        throw ApiErrors.badRequest("users.areasOnlyEditor");
+                    }
+                })
+                .call(_ -> this.requirePages(pages))
+                .invoke(found -> found.setAreaPages(pages))
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
+                .invoke(_ -> Log.infof("user %s: %d areas", id, pages.size()))
+                .flatMap(found -> this.toDto(found, me));
+    }
+
+    private Uni<Void> requirePages(final Set<UUID> pages) {
+        if (pages.isEmpty()) {
+            return Uni.createFrom().voidItem();
+        }
+        final Uni<Long> found = this.pageRepository.countByIds(pages);
+        return found.invoke(count -> {
+            if (count != pages.size()) {
+                throw ApiErrors.badRequest("users.areaUnknown");
+            }
+        }).replaceWithVoid();
     }
 
     /** Emergency from the server (CayuMain owner "Name"): this admin becomes the owner, e.g. when the owner is gone. */
@@ -295,9 +327,17 @@ public class UserService {
         return this.appUserRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
     }
 
+    /** One person with their passkeys and password login, for the answer after a change. */
+    private Uni<UserDto> toDto(final AppUser user, final UUID me) {
+        final Uni<List<WebAuthnCredential>> credentials = this.credentialRepository.findByUser(user.getId());
+        return credentials.flatMap(found -> this.passwordLoginRepository.findById(user.getId())
+                .map(login -> this.toDto(user, found, login != null, me)));
+    }
+
     private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me) {
         final Instant lastUsed = credentials.stream().map(WebAuthnCredential::getLastUsedAt).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
-        return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me));
+        return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me),
+                Set.copyOf(user.getAreaPages()));
     }
 }

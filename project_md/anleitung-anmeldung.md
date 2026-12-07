@@ -82,6 +82,14 @@ niemand, den Sie eingeladen haben, Sie aus Ihrer eigenen Website drängen.
 Person muss sich schon anmelden können. Ist der Inhaber nicht mehr erreichbar, macht die Person, die den Server betreut,
 eine Admin-Person zum Inhaber: `scripts/docker.sh owner "Name"`.
 
+## Bereiche: die Redaktion auf Teile der Website begrenzen
+
+Eine Person der Redaktion darf ab Werk alle Seiten ändern. Unter „Benutzer“ lässt sie sich auf **Bereiche** begrenzen
+(Knopf „Ganze Website“ neben der Rolle): Ein Bereich ist ein Menüpunkt mit allen seinen Unterpunkten, zum Beispiel
+„Förderverein“. Die Person sieht und ändert dann nur diese Seiten. Neue Seiten legt sie nur dort an, sie kommen im Menü
+unter eine Seite ihres Bereichs. Bilder und Dateien sieht sie alle und kann neue hochladen, ändern oder löschen kann sie
+nur ihre eigenen. Menü und Einstellungen bleiben ihr verschlossen. Nichts angekreuzt heißt wieder: die ganze Website.
+
 ## Warum CaYu manchmal noch einmal nach dem Passkey fragt
 
 Bei wenigen, besonders wichtigen Änderungen fragt CaYu noch einmal nach Ihrem Passkey, auch wenn Sie schon angemeldet

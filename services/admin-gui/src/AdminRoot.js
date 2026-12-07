@@ -8,8 +8,8 @@ import './domains/auth/boundary/LoginPage.js';
 import './domains/auth/boundary/InvitePage.js';
 import './domains/auth/boundary/UserMenu.js';
 import { CayuRouter } from './router/CayuRouter.js';
-import { loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
-import { productName, setMe, setStatus } from './shared/session.js';
+import { loadArea, loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
+import { productName, setArea, setMe, setStatus } from './shared/session.js';
 import { setConfirmHandler } from './shared/services/Action.js';
 import { confirmPasskey } from './domains/auth/boundary/ConfirmPasskeyDialog.js';
 import './domains/pages/boundary/SiteVersion.js';
@@ -30,6 +30,8 @@ class AdminRoot extends HTMLElement {
         document.title = productName();
         try {
             setMe(await loadMe());
+            // without it the admin shows everything; the server still refuses what is outside the area
+            setArea(await loadArea().catch(() => null));
         } catch {
             render(html`<cayu-login-page .setupRequired="${status.setupRequired}"></cayu-login-page>`, this);
             return;

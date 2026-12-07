@@ -92,6 +92,14 @@ public class UserAdminResource {
         return this.userService.update(id, dto, this.me());
     }
 
+    /** The areas of a person of the editorial team (ticket #34): only these pages and their sub-pages; none = the whole website. */
+    @PUT
+    @Confirmed
+    @Path("/{id}/areas")
+    public Uni<UserDto> setAreas(@PathParam("id") final UUID id, @NotNull @Valid final AreasDto dto) {
+        return this.userService.setAreas(id, dto.pages(), this.me());
+    }
+
     @DELETE
     @Confirmed
     @Path("/{id}")

@@ -5,8 +5,8 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi
 
 import { get as apiGet, post, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import reducer, { CHOOSABLE_ROLES, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../../../src/domains/users/entity/UsersSlice.js';
-import { changeRole, handOverOwner, inviteUser, loadUsers, removeUser } from '../../../src/domains/users/control/UsersRequests.js';
+import reducer, { CHOOSABLE_ROLES, areaChoices, areaToggled, areasClosed, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../../../src/domains/users/entity/UsersSlice.js';
+import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, removeUser, saveAreas } from '../../../src/domains/users/control/UsersRequests.js';
 
 /** Ada signs in on two devices, Ben has not yet followed his invitation. */
 const ADA_DEVICES = 2;
@@ -63,6 +63,30 @@ describe('UsersRequests', () => {
         expect(post).toHaveBeenCalledWith('/api/admin/users', { name: 'Cem', role: 'EDITOR' });
         await vi.waitFor(() => expect(selectUsers(store.getState().users)).toHaveLength([ADA, BEN].length));
         expect(store.getState().users.link).toEqual({ name: 'Cem', token: 'tok' });
+    });
+
+    it('choosesTheAreasOfAnEditorFromTheMainMenu', async () => {
+        // a page entry, a sub-entry and a link elsewhere (no pages below it: no area)
+        const menu = [{ pageId: 'p1', level: 0 }, { pageId: 'p2', level: 1 }, { url: 'https://example.org', level: 0 }];
+        apiGet.mockResolvedValueOnce({ data: menu });
+        await store.dispatch(openAreas({ ...BEN, areas: ['p1'] }));
+        expect(areaChoices(store.getState().users.areas.menu).map(entry => entry.pageId)).toEqual(['p1', 'p2']);
+        store.dispatch(areaToggled('p2'));
+        store.dispatch(areaToggled('p1'));
+        put.mockResolvedValue({ data: {} });
+        await store.dispatch(saveAreas());
+        expect(put).toHaveBeenCalledWith('/api/admin/users/u2/areas', { pages: ['p2'] });
+        expect(store.getState().users).toMatchObject({ areas: null, message: { key: 'users.areasChanged' } });
+    });
+
+    it('keepsTheAreasOpenWhenRefusedAndClosesThemOnCancel', async () => {
+        apiGet.mockResolvedValueOnce({ data: [] });
+        await store.dispatch(openAreas({ ...BEN, areas: [] }));
+        put.mockRejectedValue(new Error('refused'));
+        await store.dispatch(saveAreas());
+        expect(store.getState().users.areas.saving).toBe(false);
+        store.dispatch(areasClosed());
+        expect(store.getState().users.areas).toBeNull();
     });
 
     it('loadsTheListAgainAlsoWhenARoleChangeIsRefused', async () => {

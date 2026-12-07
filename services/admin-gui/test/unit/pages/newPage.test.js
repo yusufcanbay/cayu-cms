@@ -6,7 +6,7 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi
 
 import { get as apiGet, post, put, remove } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import { createNewPage, loadNewPageMenu, loadNewPageTemplates, removePageTemplate } from '../../../src/domains/pages/control/NewPageRequests.js';
+import { createNewPage, loadNewPageMenu, loadNewPageParents, loadNewPageTemplates, removePageTemplate } from '../../../src/domains/pages/control/NewPageRequests.js';
 import { newPageChosen, newPageOpened, newPageSlugRefused, newPageSlugTyped, newPageTitleTyped } from '../../../src/domains/pages/entity/NewPageSlice.js';
 import { publishCheckOpened, aiCheckOpened } from '../../../src/domains/accessibility/entity/PageCheckSlice.js';
 import { ignoreWordBeforePublishing, runAiCheck } from '../../../src/domains/accessibility/control/PageCheckRequests.js';
@@ -42,9 +42,24 @@ describe('NewPage', () => {
         put.mockReturnValueOnce(answer([]));
         const created = await store.dispatch(createNewPage('de'));
         expect(created.payload).toEqual({ id: 'p9' });
-        expect(post.mock.calls[0][1]).toEqual({ type: 'PAGE', translations: { de: { slug: 'kontakt', title: 'Kontakt' } }, template: 'contact' });
+        expect(post.mock.calls[0][1]).toEqual({ type: 'PAGE', translations: { de: { slug: 'kontakt', title: 'Kontakt' } }, template: 'contact', areaPage: null });
         expect(put).toHaveBeenCalled();
         expect(newPage().saving).toBe(false);
+    });
+
+    it('putsThePageBelowThePageOfTheAreaWithoutTouchingTheMenu', async () => {
+        // with areas (ticket #34): the server sends only the pages of the area, the first is preset
+        apiGet.mockReturnValueOnce(answer([{ id: 'a1' }, { id: 'a2' }]));
+        await store.dispatch(loadNewPageParents());
+        expect(newPage().draft.areaPage).toBe('a1');
+        store.dispatch(newPageChosen({ key: 'areaPage', value: 'a2' }));
+        store.dispatch(newPageTitleTyped('Team'));
+        post.mockReturnValueOnce(answer({ id: 'p9' }));
+        apiGet.mockImplementation(() => answer([]));
+        await store.dispatch(createNewPage('de'));
+        expect(post.mock.calls[0][1]).toMatchObject({ areaPage: 'a2' });
+        // the server put it into the menu itself
+        expect(put).not.toHaveBeenCalled();
     });
 
     it('showsATakenAddressAtTheAddress', async () => {

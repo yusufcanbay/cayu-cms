@@ -352,7 +352,7 @@ public class WordPressImportService {
             content.set(BlockJson.BLOCKS, blocks);
             final String slug = this.slugs.get(item);
             final PageCreateDto dto = new PageCreateDto(type, Map.of(this.language, new TranslationDto(slug, cut(title, 255), null)),
-                    content, null);
+                    content, null, null);
             return WordPressImportService.this.pageService.create(dto, item.date())
                     .invoke(page -> this.created.put(item.id(), new WxrMenus.Page(page.id(), title)))
                     .invoke(_ -> {

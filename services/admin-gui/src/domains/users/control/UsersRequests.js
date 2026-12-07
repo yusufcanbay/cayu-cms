@@ -1,5 +1,7 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
 import { errorInfo, get, post, put, remove } from '../../../shared/services/Action.js';
+import { MENU } from '../../../shared/contracts.js';
+import { loadMenu } from '../../pages/control/PageControl.js';
 
 const USERS = '/api/admin/users';
 
@@ -64,6 +66,27 @@ export const removeUser = createAsyncThunk('users/remove', async (user, { reject
     try {
         await remove(`${USERS}/${user.id}`);
         return { id: user.id, name: user.name };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
+});
+
+/** The dialog of the areas of a person (ticket #34): the main menu to choose from — an area is an entry with its sub-entries. */
+export const openAreas = createAsyncThunk('users/openAreas', async (user, { rejectWithValue }) => {
+    try {
+        return { user, menu: await loadMenu(MENU.MAIN) };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err, 'errors.load'));
+    }
+});
+
+/** The areas chosen in the dialog (none: the whole website again); the list is loaded again. */
+export const saveAreas = createAsyncThunk('users/saveAreas', async (_, { getState, dispatch, rejectWithValue }) => {
+    const { user, pages } = getState().users.areas;
+    try {
+        await put(`${USERS}/${user.id}/areas`, { pages });
+        dispatch(loadUsers());
+        return { name: user.name };
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }

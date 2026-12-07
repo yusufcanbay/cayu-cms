@@ -20,8 +20,11 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.area.boundary.InArea;
+import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.content.control.PageService;
@@ -44,12 +47,21 @@ public class PageAdminResource {
     @Inject
     SiteGenerator siteGenerator;
 
+    @Inject
+    AreaService areaService;
+
+    @Inject
+    SecurityIdentity identity;
+
     @GET
     public Uni<List<PageSummaryDto>> getAll(@QueryParam("type") final PageType type) {
-        return this.pageService.findAll(type);
+        // people with areas see only the pages of their areas
+        final Uni<List<PageSummaryDto>> pages = this.pageService.findAll(type);
+        return pages.flatMap(all -> this.areaService.visible(this.identity, all));
     }
 
     @GET
+    @InArea
     @Path("/{id}")
     public Uni<PageDto> getById(@PathParam("id") final UUID id) {
         return this.pageService.findById(id);
@@ -57,11 +69,13 @@ public class PageAdminResource {
 
     @POST
     public Uni<Response> create(@NotNull @Valid final PageCreateDto dto) {
-        return this.pageService.create(dto)
+        // with areas: only below a page of the area, and into the menu there
+        return this.areaService.create(this.identity, dto)
                 .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
 
     @PUT
+    @InArea
     @Path("/{id}")
     public Uni<PageDto> update(@PathParam("id") final UUID id, @NotNull @Valid final PageUpdateDto dto) {
         // address and removed language views of a published page are live immediately → rebuild
@@ -79,12 +93,16 @@ public class PageAdminResource {
     @DELETE
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
-        return this.pageService.delete(id)
+        // with areas: a page within the area, not the one at its top
+        final Uni<Void> deletable = this.areaService.requireDeletable(this.identity, id);
+        return deletable
+                .flatMap(_ -> this.pageService.delete(id))
                 .call(this.siteGenerator::generate)
                 .map(ignored -> Response.noContent().build());
     }
 
     @POST
+    @InArea
     @Path("/{id}/publish")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> publish(@PathParam("id") final UUID id) {
@@ -93,6 +111,7 @@ public class PageAdminResource {
 
     /** The changes since publishing dropped — the website stays as it is, so nothing is generated. */
     @POST
+    @InArea
     @Path("/{id}/discard")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> discard(@PathParam("id") final UUID id) {
@@ -100,6 +119,7 @@ public class PageAdminResource {
     }
 
     @POST
+    @InArea
     @Path("/{id}/unpublish")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> unpublish(@PathParam("id") final UUID id) {
@@ -108,6 +128,7 @@ public class PageAdminResource {
 
     /** The draft in one language view as the editor shows it (real theme + edit markers). */
     @GET
+    @InArea
     @Path("/{id}/preview")
     @Produces(MediaType.TEXT_HTML)
     public Uni<String> preview(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
@@ -126,6 +147,7 @@ public class PageAdminResource {
 
     /** The draft in one language view as the website will show it — the design preview, which has no editor around it. */
     @GET
+    @InArea
     @Path("/{id}/preview/website")
     @Produces(MediaType.TEXT_HTML)
     public Uni<String> previewAsOnWebsite(@PathParam("id") final UUID id, @QueryParam("view") final String view) {
@@ -142,12 +164,14 @@ public class PageAdminResource {
     }
 
     @GET
+    @InArea
     @Path("/{id}/revisions")
     public Uni<List<RevisionSummaryDto>> getRevisions(@PathParam("id") final UUID id) {
         return this.pageService.findRevisions(id);
     }
 
     @GET
+    @InArea
     @Path("/{id}/revisions/{revisionId}")
     public Uni<RevisionDto> getRevision(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
         return this.pageService.findRevision(id, revisionId);
@@ -155,6 +179,7 @@ public class PageAdminResource {
 
     /** An earlier revision in one language view, as the editor shows it before restoring. */
     @GET
+    @InArea
     @Path("/{id}/revisions/{revisionId}/preview")
     @Produces(MediaType.TEXT_HTML)
     public Uni<String> revisionPreview(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId,
@@ -165,6 +190,7 @@ public class PageAdminResource {
     }
 
     @POST
+    @InArea
     @Path("/{id}/revisions/{revisionId}/restore")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> restore(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {

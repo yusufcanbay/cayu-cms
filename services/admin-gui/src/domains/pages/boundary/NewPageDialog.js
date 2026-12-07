@@ -3,10 +3,10 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { SLUG_PATTERN } from '../../../shared/utils/slug.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
-import { isAdmin } from '../../../shared/session.js';
+import { isAdmin, isLimited } from '../../../shared/session.js';
 import store from '../../../store/Store.js';
 import { templateName } from '../control/PageControl.js';
-import { createNewPage, loadNewPageMenu, loadNewPageTemplates, removePageTemplate } from '../control/NewPageRequests.js';
+import { createNewPage, loadNewPageMenu, loadNewPageParents, loadNewPageTemplates, removePageTemplate } from '../control/NewPageRequests.js';
 import { newPageChosen, newPageOpened, newPageSlugRefused, newPageSlugTyped, newPageTitleTyped } from '../entity/NewPageSlice.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { canHaveSubEntries, levelOf } from '../../menu/entity/MenuModel.js';
@@ -38,12 +38,17 @@ class NewPageDialog extends BaseElement {
                 this._cancel();
             }
         });
-        store.dispatch(newPageOpened({ type: this.presetType ?? PAGE_TYPE.PAGE, menu: this._presetMenu() }));
+        // with areas only pages (no posts)
+        const type = isLimited() ? PAGE_TYPE.PAGE : this.presetType ?? PAGE_TYPE.PAGE;
+        store.dispatch(newPageOpened({ type, menu: this._presetMenu() }));
         super.connectedCallback();
         this.querySelector('#cayu-new-title')?.focus();
         store.dispatch(loadNewPageTemplates());
         if (isAdmin()) {
             store.dispatch(loadNewPageMenu());
+        }
+        if (isLimited()) {
+            store.dispatch(loadNewPageParents());
         }
     }
 
@@ -113,12 +118,20 @@ class NewPageDialog extends BaseElement {
         return options;
     }
 
+    /** With areas: the pages of the areas, by their title in the dialog's language (else any). */
+    _parentOptions(parents) {
+        return parents.map(page => {
+            const titles = Object.values(page.translations).map(translation => translation.title);
+            return { value: page.id, label: page.translations[this.language]?.title || titles[0] || page.id };
+        });
+    }
+
     _choose(key, value) {
         store.dispatch(newPageChosen({ key, value }));
     }
 
     view() {
-        const { type, title, slug, menu, mainMenu, saving, error, slugError, templates, template } = this.state;
+        const { type, title, slug, menu, mainMenu, parents, areaPage, saving, error, slugError, templates, template } = this.state;
         const prefix = type === PAGE_TYPE.POST ? '/blog/' : '/';
         const chosen = templates.find(candidate => candidate.id === template);
         const description = !chosen ? get('pages.templates.emptyHint')
@@ -131,9 +144,13 @@ class NewPageDialog extends BaseElement {
                     <h2 class="pf-dialog__title" id="cayu-new-heading">${get('pages.new.title')}</h2>
                     ${errorBanner(infoText(error))}
                     <div class="pf-dialog__body">
-                        <cayu-select control-id="cayu-new-type" .label="${get('pages.new.type')}" .value="${type}"
-                            .options="${[PAGE_TYPE.PAGE, PAGE_TYPE.POST].map(value => ({ value, label: get(`pages.type.${value}`) }))}"
-                            @field-change="${(event) => this._choose('type', event.detail.value)}"></cayu-select>
+                        ${isLimited() ? html`
+                            <cayu-select control-id="cayu-new-parent" .label="${get('pages.new.below')}" .hint="${get('pages.new.belowHint')}"
+                                .value="${areaPage}" .options="${this._parentOptions(parents)}"
+                                @field-change="${(event) => this._choose('areaPage', event.detail.value)}"></cayu-select>` : html`
+                            <cayu-select control-id="cayu-new-type" .label="${get('pages.new.type')}" .value="${type}"
+                                .options="${[PAGE_TYPE.PAGE, PAGE_TYPE.POST].map(value => ({ value, label: get(`pages.type.${value}`) }))}"
+                                @field-change="${(event) => this._choose('type', event.detail.value)}"></cayu-select>`}
                         <cayu-input control-id="cayu-new-title" required maxlength="255" autocomplete="off" .label="${get('pages.new.pageTitle')}"
                             .value="${title}" @field-change="${(event) => store.dispatch(newPageTitleTyped(event.detail.value))}"></cayu-input>
                         <cayu-input control-id="cayu-new-slug" required maxlength="200" autocomplete="off" .label="${get('pages.new.address')}"
