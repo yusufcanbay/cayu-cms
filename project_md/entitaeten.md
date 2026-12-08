@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 07.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V7__user_areas.sql`.
+Stand 08.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V9__events.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -11,6 +11,24 @@ erDiagram
     app_user ||--o{ webauthn_credential : "hat Geräte (Passkeys)"
     app_user ||--o{ user_area : "Bereiche (Redaktion)"
     page ||--o{ user_area : "oben im Bereich"
+    app_user ||--o| user_mail : "Mail für die Freigabe"
+    page ||--o| page_review : "wartet auf Freigabe"
+    app_user ||--o{ page_review : "hat eingereicht"
+    page ||--o| page_rejection : "zuletzt abgelehnt"
+    app_user ||--o{ page_rejection : "hat abgelehnt"
+
+    event ||--|{ event_translation : "Titel je Sprache"
+    event ||--o| event_end : "mehrtägig: letzter Tag"
+    event ||--o| event_start_time : "mit Uhrzeit: Beginn"
+    event ||--o| event_end_time : "mit Uhrzeit: Ende"
+    event ||--o{ event_place : "Ort je Sprache"
+    event ||--o{ event_note : "Hinweis je Sprache"
+    event ||--o| event_repeat : "wiederholt"
+    event ||--o{ event_in_category : "in Kategorien"
+    event_category ||--o{ event_in_category : "hat Termine"
+    event_category ||--|{ event_category_translation : "Name je Sprache"
+    app_user ||--o{ user_event_category : "Kategorien (Redaktion)"
+    event_category ||--o{ user_event_category : "betreut von"
     media ||--o| media_uploader : "hochgeladen von"
     app_user ||--o{ media_uploader : "hat hochgeladen"
     app_user ||--o{ invite : "hat Einladungen"
@@ -49,6 +67,75 @@ erDiagram
     user_area {
         UUID user_id PK, FK
         UUID page_id PK, FK "oben im Bereich (#34), Unterpunkte im Menü gehören dazu"
+    }
+    user_mail {
+        UUID user_id PK, FK
+        string address "freiwillig, für Mails der Freigabe (#8)"
+    }
+    page_review {
+        UUID page_id PK, FK
+        UUID submitted_by FK
+        timestamp submitted_at
+    }
+    page_rejection {
+        UUID page_id PK, FK
+        UUID rejected_by FK
+        timestamp rejected_at
+        string reason
+    }
+    event {
+        UUID id PK
+        date start_date
+        string status "DRAFT | PUBLISHED (keine eigene Online-Fassung)"
+    }
+    event_translation {
+        UUID event_id PK, FK
+        string language PK
+        string title
+    }
+    event_end {
+        UUID event_id PK, FK
+        date end_date
+    }
+    event_start_time {
+        UUID event_id PK, FK
+        time starts
+    }
+    event_end_time {
+        UUID event_id PK, FK
+        time ends
+    }
+    event_place {
+        UUID event_id PK, FK
+        string language PK
+        string place
+    }
+    event_note {
+        UUID event_id PK, FK
+        string language PK
+        string note
+    }
+    event_repeat {
+        UUID event_id PK, FK
+        string every "WEEKLY | MONTHLY"
+        date until_date "höchstens 2 Jahre"
+    }
+    event_category {
+        UUID id PK
+        int position
+    }
+    event_category_translation {
+        UUID category_id PK, FK
+        string language PK
+        string name
+    }
+    event_in_category {
+        UUID event_id PK, FK
+        UUID category_id PK, FK
+    }
+    user_event_category {
+        UUID user_id PK, FK
+        UUID category_id PK, FK "nur Termine dieser Kategorien (#32)"
     }
     media_uploader {
         UUID media_id PK, FK
@@ -167,7 +254,9 @@ Beim Start (gleich nach Flyway) bringt `ContentMigration` die Inhalte auf die Ve
 
 | Wird gelöscht | Folge |
 |---|---|
-| Person (`app_user`) | Passkeys, Passwort + Code, Notfall-Codes und Einladungen weg; Versionen und Protokoll bleiben, `user_id` wird leer |
+| Person (`app_user`) | Passkeys, Passwort + Code, Notfall-Codes, Einladungen, Bereiche, Kategorien, Mail und offene Freigaben weg; Versionen und Protokoll bleiben, `user_id` wird leer |
+| Termin (`event`) | Titel, Ende, Uhrzeiten, Ort, Hinweis, Wiederholung und Kategorie-Zuordnung weg |
+| Kategorie (`event_category`) | nur ohne Termine (sonst 409); Namen und Zuordnung zur Redaktion weg |
 | Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte |
 | Formular (`form`) | weitere Ziele und Spam-Zahlen weg |
 | Medium, Formular, Seite im JSON | kein Fremdschlüssel — die Dienste prüfen vorher, ob es noch verwendet wird |

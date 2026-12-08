@@ -2,7 +2,7 @@
 
 # Entities — Overview
 
-As of 2026-12-07, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V7__user_areas.sql`.
+As of 2026-12-08, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V9__events.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -13,6 +13,24 @@ erDiagram
     app_user ||--o{ webauthn_credential : "has devices (passkeys)"
     app_user ||--o{ user_area : "areas (editorial team)"
     page ||--o{ user_area : "top of the area"
+    app_user ||--o| user_mail : "mail for the review"
+    page ||--o| page_review : "waits for review"
+    app_user ||--o{ page_review : "handed in"
+    page ||--o| page_rejection : "last refused"
+    app_user ||--o{ page_rejection : "refused"
+
+    event ||--|{ event_translation : "title per language"
+    event ||--o| event_end : "several days: last day"
+    event ||--o| event_start_time : "with time: start"
+    event ||--o| event_end_time : "with time: end"
+    event ||--o{ event_place : "place per language"
+    event ||--o{ event_note : "note per language"
+    event ||--o| event_repeat : "repeated"
+    event ||--o{ event_in_category : "in categories"
+    event_category ||--o{ event_in_category : "has dates"
+    event_category ||--|{ event_category_translation : "name per language"
+    app_user ||--o{ user_event_category : "categories (editorial team)"
+    event_category ||--o{ user_event_category : "looked after by"
     media ||--o| media_uploader : "uploaded by"
     app_user ||--o{ media_uploader : "has uploaded"
     app_user ||--o{ invite : "has invitations"
@@ -51,6 +69,75 @@ erDiagram
     user_area {
         UUID user_id PK, FK
         UUID page_id PK, FK "top of the area (#34), its sub-items in the menu belong to it"
+    }
+    user_mail {
+        UUID user_id PK, FK
+        string address "optional, for the review mails (#8)"
+    }
+    page_review {
+        UUID page_id PK, FK
+        UUID submitted_by FK
+        timestamp submitted_at
+    }
+    page_rejection {
+        UUID page_id PK, FK
+        UUID rejected_by FK
+        timestamp rejected_at
+        string reason
+    }
+    event {
+        UUID id PK
+        date start_date
+        string status "DRAFT | PUBLISHED (no separate online copy)"
+    }
+    event_translation {
+        UUID event_id PK, FK
+        string language PK
+        string title
+    }
+    event_end {
+        UUID event_id PK, FK
+        date end_date
+    }
+    event_start_time {
+        UUID event_id PK, FK
+        time starts
+    }
+    event_end_time {
+        UUID event_id PK, FK
+        time ends
+    }
+    event_place {
+        UUID event_id PK, FK
+        string language PK
+        string place
+    }
+    event_note {
+        UUID event_id PK, FK
+        string language PK
+        string note
+    }
+    event_repeat {
+        UUID event_id PK, FK
+        string every "WEEKLY | MONTHLY"
+        date until_date "at most 2 years"
+    }
+    event_category {
+        UUID id PK
+        int position
+    }
+    event_category_translation {
+        UUID category_id PK, FK
+        string language PK
+        string name
+    }
+    event_in_category {
+        UUID event_id PK, FK
+        UUID category_id PK, FK
+    }
+    user_event_category {
+        UUID user_id PK, FK
+        UUID category_id PK, FK "only dates of these categories (#32)"
     }
     media_uploader {
         UUID media_id PK, FK
@@ -169,7 +256,9 @@ On startup (right after Flyway) `ContentMigration` brings the content up to the 
 
 | Deleted | Consequence |
 |---|---|
-| Person (`app_user`) | Passkeys, password + code, recovery codes and invitations gone; versions and log stay, `user_id` becomes empty |
+| Person (`app_user`) | Passkeys, password + code, recovery codes, invitations, areas, categories, mail and open reviews gone; versions and log stay, `user_id` becomes empty |
+| Date (`event`) | title, end, times, place, note, repetition and categories gone |
+| Category (`event_category`) | only without dates (else 409); names and assignment to the editorial team gone |
 | Page (`page`) | Translations, versions and menu items for the page gone; sub-items become main items |
 | Form (`form`) | Additional targets and spam counts gone |
 | Media, form, page in JSON | no foreign key — the services check beforehand whether it is still in use |

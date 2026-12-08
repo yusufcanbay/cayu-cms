@@ -124,6 +124,14 @@ public class UserAdminResource {
         return this.userService.setAreas(id, dto.pages(), this.me());
     }
 
+    /** The categories of dates of a person of the editorial team (ticket #32): only these dates; none = all dates. */
+    @PUT
+    @Confirmed
+    @Path("/{id}/event-categories")
+    public Uni<UserDto> setEventCategories(@PathParam("id") final UUID id, @NotNull @Valid final EventCategoriesDto dto) {
+        return this.userService.setEventCategories(id, dto.categories(), this.me());
+    }
+
     /** Their own mail address for the mails of the review (ticket #8); empty: none. */
     @PUT
     @Confirmed

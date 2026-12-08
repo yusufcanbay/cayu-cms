@@ -32,6 +32,7 @@ import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.event.control.EventCategoryRepository;
 
 /**
  * People and their invitations. There is always at least one admin; nobody removes themselves. The owner (who set CaYu up) stays: other
@@ -69,6 +70,9 @@ public class UserService {
 
     @Inject
     PageRepository pageRepository;
+
+    @Inject
+    EventCategoryRepository eventCategoryRepository;
 
     @Inject
     UserMailRepository userMailRepository;
@@ -254,6 +258,23 @@ public class UserService {
                 .flatMap(found -> this.toDto(found, me));
     }
 
+    /** Other categories of dates for a person of the editorial team (ticket #32) — none: all dates again. Admins have all. */
+    @WithTransaction
+    public Uni<UserDto> setEventCategories(final UUID id, final Set<UUID> categories, final UUID me) {
+        final Uni<AppUser> user = this.find(id);
+        return user
+                .invoke(found -> {
+                    if (found.isAdmin()) {
+                        throw ApiErrors.badRequest("users.categoriesOnlyEditor");
+                    }
+                })
+                .call(_ -> this.requireEventCategories(categories))
+                .invoke(found -> found.setEventCategories(categories))
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
+                .invoke(_ -> Log.infof("user %s: %d event categories", id, categories.size()))
+                .flatMap(found -> this.toDto(found, me));
+    }
+
     /** The person's own mail address for the mails of the review (ticket #8) — empty: none. */
     @WithTransaction
     public Uni<UserDto> setMail(final UUID id, final String address, final UUID me) {
@@ -303,6 +324,18 @@ public class UserService {
         return found.invoke(count -> {
             if (count != pages.size()) {
                 throw ApiErrors.badRequest("users.areaUnknown");
+            }
+        }).replaceWithVoid();
+    }
+
+    private Uni<Void> requireEventCategories(final Set<UUID> categories) {
+        if (categories.isEmpty()) {
+            return Uni.createFrom().voidItem();
+        }
+        final Uni<Long> found = this.eventCategoryRepository.countByIds(categories);
+        return found.invoke(count -> {
+            if (count != categories.size()) {
+                throw ApiErrors.badRequest("users.categoryUnknown");
             }
         }).replaceWithVoid();
     }
@@ -422,6 +455,6 @@ public class UserService {
         final Instant lastUsed = credentials.stream().map(WebAuthnCredential::getLastUsedAt).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
         return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me),
-                Set.copyOf(user.getAreaPages()), mail, user.isReviewer());
+                Set.copyOf(user.getAreaPages()), mail, user.isReviewer(), Set.copyOf(user.getEventCategories()));
     }
 }

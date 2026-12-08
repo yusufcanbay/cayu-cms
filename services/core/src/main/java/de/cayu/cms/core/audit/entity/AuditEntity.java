@@ -14,6 +14,8 @@ public enum AuditEntity {
 
     PAGE("Page"),
     PAGE_TEMPLATE("PageTemplate"),
+    EVENT("Event"),
+    EVENT_CATEGORY("EventCategory"),
     MEDIA("Media"),
     MENU("Menu"),
     FORM("Form"),

@@ -44,6 +44,12 @@ public class AppUser extends UuidEntity {
     @Column(name = "page_id", nullable = false)
     private Set<UUID> areaPages = new HashSet<>();
 
+    /** Rights per category of dates (ticket #32): only the dates of these; none = all dates (or none with areas, see EventRights). */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_event_category", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "category_id", nullable = false)
+    private Set<UUID> eventCategories = new HashSet<>();
+
     /** Counted up by "sign out everywhere": sessions carry the number they were started with (see UserIds). */
     @Column(name = "session_generation", nullable = false)
     private int sessionGeneration;
@@ -72,6 +78,7 @@ public class AppUser extends UuidEntity {
         if (role == Role.ADMIN) {
             // an admin has the whole website and reviews anyway: areas and REVIEWER only concern the editorial team
             this.areaPages.clear();
+            this.eventCategories.clear();
             this.roles.remove(Role.REVIEWER);
         }
     }
@@ -82,6 +89,14 @@ public class AppUser extends UuidEntity {
     public void setAreaPages(final Set<UUID> pages) {
         this.areaPages.clear();
         this.areaPages.addAll(pages);
+    }
+
+    public Set<UUID> getEventCategories() { return Collections.unmodifiableSet(this.eventCategories); }
+
+    /** Other categories of dates instead of the ones before (none: all dates). */
+    public void setEventCategories(final Set<UUID> categories) {
+        this.eventCategories.clear();
+        this.eventCategories.addAll(categories);
     }
 
     public boolean isReviewer() { return this.roles.contains(Role.REVIEWER); }
