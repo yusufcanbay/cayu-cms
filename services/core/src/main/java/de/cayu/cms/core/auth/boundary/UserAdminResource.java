@@ -2,6 +2,7 @@ package de.cayu.cms.core.auth.boundary;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.annotation.security.RolesAllowed;
@@ -23,6 +24,8 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 
+import de.cayu.cms.core.auth.control.AdminChange;
+import de.cayu.cms.core.auth.control.AdminChangeMail;
 import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.UserIds;
@@ -54,6 +57,9 @@ public class UserAdminResource {
     @Inject
     SecurityIdentity identity;
 
+    @Inject
+    AdminChangeMail adminChangeMail;
+
     @GET
     public Uni<List<UserDto>> getAll() {
         return this.userService.findAll(this.me());
@@ -63,7 +69,10 @@ public class UserAdminResource {
     @POST
     @Confirmed
     public Uni<Response> create(@NotNull @Valid final UserCreateDto dto) {
-        return this.userService.create(dto, this.me())
+        final UUID me = this.me();
+        return this.userService.create(dto, me)
+                // after the transaction: the warning address hears only of what is saved
+                .call(invited -> this.mailIf(invited.user().role() == Role.ADMIN, AdminChange.Kind.BECAME_ADMIN, invited.user().name(), me))
                 .map(invited -> Response.status(Response.Status.CREATED)
                         .entity(Map.of("user", invited.user(), INVITE_TOKEN, invited.inviteToken())).build());
     }
@@ -73,7 +82,10 @@ public class UserAdminResource {
     @Path("/{id}/invite")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, String>> invite(@PathParam("id") final UUID id) {
-        return this.userService.invite(id, this.me()).map(token -> Map.of(INVITE_TOKEN, token));
+        final UUID me = this.me();
+        return this.userService.invite(id, me)
+                .call(invitation -> this.adminChangeMail.send(invitation.change(), me))
+                .map(invitation -> Map.of(INVITE_TOKEN, invitation.inviteToken()));
     }
 
     /** The owner hands over to another admin (only the owner may). */
@@ -82,14 +94,20 @@ public class UserAdminResource {
     @Path("/{id}/owner")
     @Consumes(MediaType.WILDCARD)
     public Uni<Response> handOverOwner(@PathParam("id") final UUID id) {
-        return this.userService.handOverOwner(id, this.me()).map(_ -> Response.noContent().build());
+        final UUID me = this.me();
+        return this.userService.handOverOwner(id, me)
+                .call(change -> this.adminChangeMail.send(Optional.of(change), me))
+                .map(_ -> Response.noContent().build());
     }
 
     @PUT
     @Confirmed
     @Path("/{id}")
     public Uni<UserDto> update(@PathParam("id") final UUID id, @NotNull @Valid final UserCreateDto dto) {
-        return this.userService.update(id, dto, this.me());
+        final UUID me = this.me();
+        return this.userService.update(id, dto, me)
+                .call(updated -> this.adminChangeMail.send(updated.change(), me))
+                .map(UserService.Updated::user);
     }
 
     /** The areas of a person of the editorial team (ticket #34): only these pages and their sub-pages; none = the whole website. */
@@ -104,7 +122,10 @@ public class UserAdminResource {
     @Confirmed
     @Path("/{id}")
     public Uni<Response> delete(@PathParam("id") final UUID id) {
-        return this.userService.delete(id, this.me()).map(ignored -> Response.noContent().build());
+        final UUID me = this.me();
+        return this.userService.delete(id, me)
+                .call(change -> this.adminChangeMail.send(change, me))
+                .map(_ -> Response.noContent().build());
     }
 
     @GET
@@ -128,6 +149,13 @@ public class UserAdminResource {
                     }
                 })
                 .map(_ -> Response.noContent().build());
+    }
+
+    private Uni<Void> mailIf(final boolean admin, final AdminChange.Kind kind, final String name, final UUID me) {
+        if (!admin) {
+            return Uni.createFrom().voidItem();
+        }
+        return this.adminChangeMail.send(Optional.of(new AdminChange(kind, name)), me);
     }
 
     private UUID me() {

@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -69,6 +70,14 @@ public class UserService {
 
     /** Invitation token, raw — returned once. */
     public record Invited(UserDto user, String inviteToken) {
+    }
+
+    /** A new invitation, and whether the warning address hears of it (only for an admin). */
+    public record Invitation(String inviteToken, Optional<AdminChange> change) {
+    }
+
+    /** A person after a change, and the change among the admins it made, if any. */
+    public record Updated(UserDto user, Optional<AdminChange> change) {
     }
 
     /**
@@ -139,18 +148,18 @@ public class UserService {
 
     /** New invitation for an existing person, e.g. for another device or a lost one. */
     @WithTransaction
-    public Uni<String> invite(final UUID id, final UUID me) {
+    public Uni<Invitation> invite(final UUID id, final UUID me) {
         final Uni<AppUser> user = this.find(id);
         return user
                 // a new invitation is a new device for that account: for the owner only from the owner
                 .invoke(found -> requireNotOthersOwner(found, me))
                 .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
-                .flatMap(this.inviteService::create)
+                .flatMap(found -> this.inviteService.create(found).map(token -> new Invitation(token, adminOnly(found, AdminChange.Kind.NEW_DEVICE))))
                 .invoke(_ -> Log.infof("user %s: new invitation (another device), older open ones void", id));
     }
 
     @WithTransaction
-    public Uni<UserDto> update(final UUID id, final UserCreateDto dto, final UUID me) {
+    public Uni<Updated> update(final UUID id, final UserCreateDto dto, final UUID me) {
         if (!Role.MAIN.contains(dto.role())) {
             return Uni.createFrom().failure(ApiErrors.badRequest(ROLE_NOT_CHOOSABLE));
         }
@@ -161,17 +170,11 @@ public class UserService {
                     }
                 })
                 .call(user -> this.keepAnAdmin(user, dto.role(), id))
-                .invoke(user -> {
-                    user.setName(dto.name().strip());
-                    user.setMainRole(dto.role());
-                })
-                .call(user -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, user.getName()))
-                .invoke(_ -> Log.infof("user %s updated (role %s)", id, dto.role()))
-                .flatMap(user -> this.toDto(user, me));
+                .flatMap(user -> this.change(user, dto, me));
     }
 
     @WithTransaction
-    public Uni<Void> delete(final UUID id, final UUID me) {
+    public Uni<Optional<AdminChange>> delete(final UUID id, final UUID me) {
         if (Objects.equals(id, me)) {
             return Uni.createFrom().failure(ApiErrors.conflict("users.self"));
         }
@@ -185,14 +188,14 @@ public class UserService {
                 .call(_ -> this.appUserRepository.deleteRow(id))
                 .call(user -> this.auditService.record(AuditAction.DELETED, AuditEntity.USER, id, user.getName()))
                 .invoke(_ -> Log.infof("user %s deleted", id))
-                .replaceWithVoid();
+                .map(user -> adminOnly(user, AdminChange.Kind.REMOVED));
     }
 
     /**
      * Hands the owner over to another admin who can sign in — only the owner does that (or a command on the server, {@link #makeOwner}).
      */
     @WithTransaction
-    public Uni<Void> handOverOwner(final UUID id, final UUID me) {
+    public Uni<AdminChange> handOverOwner(final UUID id, final UUID me) {
         if (me == null) {
             // the admin token is nobody — not the owner
             return Uni.createFrom().failure(ApiErrors.conflict(OWNER_ONLY));
@@ -211,7 +214,19 @@ public class UserService {
                         .invoke(AppUser::becomeOwner))
                 .call(next -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, next.getName()))
                 .invoke(_ -> Log.infof("owner handed over from user %s to user %s", me, id))
-                .replaceWithVoid();
+                .map(next -> new AdminChange(AdminChange.Kind.OWNER, next.getName()));
+    }
+
+    private Uni<Updated> change(final AppUser user, final UserCreateDto dto, final UUID me) {
+        final String name = dto.name().strip();
+        final Optional<AdminChange> change = roleChange(user.isAdmin(), dto.role() == Role.ADMIN, name);
+        user.setName(name);
+        user.setMainRole(dto.role());
+        final Uni<Void> audited = this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, user.getId(), name);
+        return audited
+                .invoke(() -> Log.infof("user %s updated (role %s)", user.getId(), dto.role()))
+                .flatMap(_ -> this.toDto(user, me))
+                .map(changed -> new Updated(changed, change));
     }
 
     /** Other areas for a person of the editorial team (ticket #34) — none: the whole website again. Admins have no areas. */
@@ -263,6 +278,25 @@ public class UserService {
                 // security relevant: someone with access to the server changed who the owner is
                 .invoke(next -> Log.warnf("owner set from the server: user %s", next.getId()))
                 .map(AppUser::getName);
+    }
+
+    /** What the warning address hears of when the role of a person changes: only a step into or out of ADMIN. */
+    static Optional<AdminChange> roleChange(final boolean wasAdmin, final boolean isAdmin, final String name) {
+        if (wasAdmin == isAdmin) {
+            return Optional.empty();
+        }
+        if (isAdmin) {
+            return Optional.of(new AdminChange(AdminChange.Kind.BECAME_ADMIN, name));
+        }
+        return Optional.of(new AdminChange(AdminChange.Kind.NO_LONGER_ADMIN, name));
+    }
+
+    /** The change for this person if they are an admin — editors are not mailed about. */
+    private static Optional<AdminChange> adminOnly(final AppUser user, final AdminChange.Kind kind) {
+        if (!user.isAdmin()) {
+            return Optional.empty();
+        }
+        return Optional.of(new AdminChange(kind, user.getName()));
     }
 
     /** The owner's account is theirs alone: another admin may not change its ways in. */

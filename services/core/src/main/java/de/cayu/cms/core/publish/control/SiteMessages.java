@@ -404,4 +404,33 @@ public interface SiteMessages {
     /** WordPress import: the same for a page. */
     @Message
     String importPageSlug();
+
+    /** Mail to the warning address when the admins change (AdminChangeMail). */
+    @Message
+    String adminChangeSubject(String site);
+
+    @Message
+    String adminChangeBecameAdmin(String name, String site);
+
+    @Message
+    String adminChangeNoLongerAdmin(String name, String site);
+
+    @Message
+    String adminChangeRemoved(String name, String site);
+
+    @Message
+    String adminChangeNewDevice(String name, String site);
+
+    @Message
+    String adminChangeOwner(String name, String site);
+
+    @Message
+    String adminChangeBy(String by);
+
+    /** No one signed in: a command on the server or the admin token of a script. */
+    @Message
+    String adminChangeByServer();
+
+    @Message
+    String adminChangeFooter(String admin);
 }

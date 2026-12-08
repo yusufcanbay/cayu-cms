@@ -1,6 +1,7 @@
 package de.cayu.cms.core;
 
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.inject.Inject;
 
@@ -10,6 +11,8 @@ import io.quarkus.runtime.QuarkusApplication;
 import io.quarkus.runtime.annotations.QuarkusMain;
 import io.quarkus.vertx.VertxContextSupport;
 
+import de.cayu.cms.core.auth.control.AdminChange;
+import de.cayu.cms.core.auth.control.AdminChangeMail;
 import de.cayu.cms.core.auth.control.RecoveryService;
 import de.cayu.cms.core.auth.control.UserService;
 
@@ -26,6 +29,9 @@ public class CayuMain implements QuarkusApplication {
 
     @Inject
     UserService userService;
+
+    @Inject
+    AdminChangeMail adminChangeMail;
 
     /** Exit code: done (shell convention). */
     private static final int EXIT_OK = 0;
@@ -62,6 +68,7 @@ public class CayuMain implements QuarkusApplication {
     private int owner(final String name) {
         try {
             final String owner = VertxContextSupport.subscribeAndAwait(() -> this.userService.makeOwner(name));
+            this.mail(AdminChange.Kind.OWNER, owner);
             System.out.println("„" + owner + "“ ist jetzt Inhaber der Website.");
             return EXIT_OK;
         } catch (final Throwable exception) {
@@ -71,9 +78,21 @@ public class CayuMain implements QuarkusApplication {
         }
     }
 
+    /** Tells the warning address — a failed mail is logged there (AdminChangeMail) and does not undo the command. */
+    private void mail(final AdminChange.Kind kind, final String name) throws Throwable {
+        final Optional<AdminChange> change = Optional.of(new AdminChange(kind, name));
+        VertxContextSupport.subscribeAndAwait(() -> this.adminChangeMail.send(change, null));
+    }
+
     private int recovery(final String name) {
         try {
             final RecoveryService.Recovery recovery = VertxContextSupport.subscribeAndAwait(() -> this.recoveryService.recover(name));
+            // a new admin, or a way in for an existing one
+            if (recovery.created()) {
+                this.mail(AdminChange.Kind.BECAME_ADMIN, recovery.name());
+            } else {
+                this.mail(AdminChange.Kind.NEW_DEVICE, recovery.name());
+            }
             final String link = this.origins.getFirst() + "/admin/invite#" + recovery.inviteToken();
             System.out.println();
             System.out.println(recovery.created()

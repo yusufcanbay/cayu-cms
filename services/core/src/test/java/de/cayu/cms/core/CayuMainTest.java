@@ -11,11 +11,17 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
 
+import de.cayu.cms.core.auth.control.AdminChangeMail;
 import de.cayu.cms.core.auth.control.RecoveryService;
 import de.cayu.cms.core.auth.control.UserService;
+import de.cayu.cms.core.health.boundary.WarningsDto;
+import de.cayu.cms.core.health.control.WarningSettings;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,12 +39,22 @@ class CayuMainTest {
     private static final int INVITE_DAYS = 30;
     /** What a failed command returns to the shell (CayuMain). */
     private static final int EXIT_FAILED = 1;
+    private static final String WARN_TO = "warnung@praxis-muster.de";
 
     @Inject
     RecoveryService recoveryService;
 
     @Inject
     UserService userService;
+
+    @Inject
+    AdminChangeMail adminChangeMail;
+
+    @Inject
+    WarningSettings warningSettings;
+
+    @Inject
+    MockMailbox mailbox;
 
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
@@ -79,11 +95,22 @@ class CayuMainTest {
     }
 
     @Test
-    void ownerFromTheServerAndBack() throws Exception {
+    void ownerFromTheServerAndBack() throws Throwable {
         final String before = given().when().get("/api/admin/users").then().extract().path("find { it.owner }.name");
         assertThat(this.main().run("recovery", this.name)).isZero();
 
-        assertThat(this.main().run("owner", this.name)).isZero();
+        final String warnTo = VertxContextSupport.subscribeAndAwait(() -> this.warningSettings.get()).to();
+        VertxContextSupport.subscribeAndAwait(() -> this.warningSettings.save(new WarningsDto(WARN_TO, null)));
+        this.mailbox.clear();
+        try {
+            assertThat(this.main().run("owner", this.name)).isZero();
+            // the warning address hears of it: a command on the server, nobody signed in
+            final List<Mail> sent = List.copyOf(this.mailbox.getMailsSentTo(WARN_TO));
+            assertThat(sent).hasSize(1);
+            assertThat(sent.getFirst().getText()).contains(this.name + " ist jetzt Inhaber").contains("ohne Anmeldung");
+        } finally {
+            VertxContextSupport.subscribeAndAwait(() -> this.warningSettings.save(new WarningsDto(warnTo, null)));
+        }
         assertThat(this.out.toString(StandardCharsets.UTF_8)).contains("„" + this.name + "“ ist jetzt Inhaber der Website.");
         given().when().get("/api/admin/users").then().body("findAll { it.owner }.name", contains(this.name));
 
@@ -111,6 +138,7 @@ class CayuMainTest {
         final CayuMain main = new CayuMain();
         main.recoveryService = this.recoveryService;
         main.userService = this.userService;
+        main.adminChangeMail = this.adminChangeMail;
         main.origins = List.of("https://praxis.example");
         main.inviteDays = INVITE_DAYS;
         return main;
