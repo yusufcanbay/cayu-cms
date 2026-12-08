@@ -1824,7 +1824,7 @@ export default {
             endBeforeStart:       'The end is before the start.',
             endTimeWithoutStart:  'Please give the start time first.',
             endTimeBeforeStart:   'The end time is before the start time.',
-            repeatOneDay:         'Only dates on one day can repeat.',
+            repeatOneDay:         'A repeated date is on one day. Until when it repeats goes into “For the last time on”.',
             repeatUntil:          'The last time must be after the first date.',
             repeatTooLong:        'Repeating reaches at most two years ahead.',
         },

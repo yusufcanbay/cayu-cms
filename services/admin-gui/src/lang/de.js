@@ -1824,7 +1824,7 @@ export default {
             endBeforeStart:       'Das Ende liegt vor dem Beginn.',
             endTimeWithoutStart:  'Bitte zuerst die Uhrzeit für den Beginn angeben.',
             endTimeBeforeStart:   'Die Uhrzeit für das Ende liegt vor dem Beginn.',
-            repeatOneDay:         'Wiederholen geht nur bei Terminen an einem Tag.',
+            repeatOneDay:         'Ein Termin, der sich wiederholt, liegt an einem Tag. Bis wann er sich wiederholt, steht unter „Zum letzten Mal am“.',
             repeatUntil:          'Das letzte Mal muss nach dem ersten Termin liegen.',
             repeatTooLong:        'Wiederholen geht höchstens zwei Jahre im Voraus.',
         },

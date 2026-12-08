@@ -80,8 +80,11 @@ class EventDialog extends BaseElement {
             <div class="cayu-event-dialog__row">
                 <cayu-input small control-id="cayu-event-start" type="date" required .label="${get('events.startDate')}" .value="${draft.startDate}"
                     @field-change="${this._changed('startDate')}"></cayu-input>
-                <cayu-input small control-id="cayu-event-end" type="date" .label="${get('events.endDate')}" .hint="${get('events.endDateHint')}"
-                    .value="${draft.endDate}" min="${draft.startDate}" @field-change="${this._changed('endDate')}"></cayu-input>
+                ${draft.repeat ? '' : html`<div>
+                    <cayu-input small control-id="cayu-event-end" type="date" describedby="cayu-event-end-hint" .label="${get('events.endDate')}"
+                        .value="${draft.endDate}" min="${draft.startDate}" @field-change="${this._changed('endDate')}"></cayu-input>
+                    <p class="pf-hint pf-hint--small cayu-event-dialog__below" id="cayu-event-end-hint">${get('events.endDateHint')}</p>
+                </div>`}
             </div>
             <div class="cayu-event-dialog__row">
                 <cayu-input small control-id="cayu-event-from" type="time" .label="${get('events.startTime')}" .value="${draft.startTime}"

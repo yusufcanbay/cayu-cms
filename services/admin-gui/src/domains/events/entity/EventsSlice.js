@@ -30,6 +30,10 @@ const eventsSlice = createSlice({
         /** Fields of the date typed or chosen: { startDate: … }, { repeat: 'WEEKLY' } … */
         draftChanged: (state, { payload }) => {
             Object.assign(state.dialog.draft, payload);
+            // a repeated date is on one day: "Ende" would read as "until when" — the last time has its own field
+            if (payload.repeat) {
+                state.dialog.draft.endDate = '';
+            }
         },
         /** A text of one language view typed: { view, field: 'title' | 'place' | 'note', value }. */
         draftTextChanged: (state, { payload: { view, field, value } }) => {

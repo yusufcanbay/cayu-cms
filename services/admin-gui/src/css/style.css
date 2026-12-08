@@ -2986,3 +2986,8 @@ cayu-sidebar {
     padding: var(--pf-space-4) var(--pf-space-4) 0;
     text-align: start;
 }
+
+/* A hint below its field (the date stays in line with the one beside it) */
+.cayu-event-dialog__below {
+    margin: var(--pf-space-1) 0 0;
+}

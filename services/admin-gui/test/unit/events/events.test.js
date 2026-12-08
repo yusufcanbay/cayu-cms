@@ -61,7 +61,10 @@ describe('EventsSlice', () => {
 
     it('keepsTheDraftInTheStore', () => {
         let state = reducer(loaded, eventDialogOpened({ event: null, views: VIEWS, day: DAY }));
-        state = reducer(state, draftChanged({ startTime: '09:00' }));
+        state = reducer(state, draftChanged({ startTime: '09:00', endDate: '2030-05-06' }));
+        // repeated: the end over several days goes, the last time is asked for instead
+        expect(reducer(state, draftChanged({ repeat: 'MONTHLY' })).dialog.draft.endDate).toBe('');
+        state = reducer(state, draftChanged({ endDate: '' }));
         state = reducer(state, draftTextChanged({ view: 'de', field: 'title', value: 'Elternabend' }));
         state = reducer(state, draftCategoryToggled('c2'));
         expect(state.dialog.draft).toMatchObject({ startTime: '09:00', categories: ['c2'] });
