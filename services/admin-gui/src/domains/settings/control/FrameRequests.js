@@ -1,5 +1,6 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
 import { errorInfo, get, put } from '../../../shared/services/Action.js';
+import { frameBody } from '../entity/FrameSettingsSlice.js';
 
 const FRAME = '/api/admin/settings/frame';
 
@@ -17,7 +18,7 @@ export const openFrameSettings = createAsyncThunk('frameSettings/open', async (_
 /** Saved: the server makes the website again, with or without the frame. */
 export const saveFrameSettings = createAsyncThunk('frameSettings/save', async (_, { getState, rejectWithValue }) => {
     try {
-        return (await put(FRAME, { enabled: getState().frameSettings.draft.enabled })).data;
+        return (await put(FRAME, frameBody(getState().frameSettings.draft))).data;
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }

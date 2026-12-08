@@ -1080,6 +1080,12 @@ export default {
             save:     'Save frame',
             savedOn:  'Saved — the frame is now ready on the website.',
             savedOff: 'Saved — the website has no frame for other programs.',
+            legal:      'Legal texts for the program',
+            legalHint:  'The program (e.g. the shop) takes these texts, for example into the order mail. CaYu writes them on every publish per language as a file (assets/legal-en.json …). For privacy only the link.',
+            terms:      'Page with the terms and conditions',
+            withdrawal: 'Page with the right of withdrawal',
+            privacy:    'Page with the privacy policy',
+            noPage:     'None',
         },
         review: {
             title:    'Four-eyes principle',
@@ -1727,6 +1733,7 @@ export default {
         passkeys: {
             last: 'Your last device stays: otherwise you could not sign in any more.',
         },
+        frame: { pageUnknown: 'This page no longer exists. Please reload and choose another one.' },
         review: {
             submitInstead:     'This page goes online only after review. Please choose “Hand in for review”.',
             ownChange:         'Another person approves your own change.',

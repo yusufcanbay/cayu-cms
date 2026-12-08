@@ -134,12 +134,21 @@ describe('FrameSettingsSlice', () => {
         const { default: frameReducer, frameSwitchToggled, frameSavedMessage } = await import('../../../src/domains/settings/entity/FrameSettingsSlice.js');
         const { openFrameSettings, saveFrameSettings } = await import('../../../src/domains/settings/control/FrameRequests.js');
         let state = frameReducer(undefined, openFrameSettings.fulfilled({ enabled: false }, 'f1'));
-        expect(state.draft).toEqual({ enabled: false });
+        expect(state.draft).toEqual({ enabled: false, terms: '', withdrawal: '', privacy: '' });
         state = frameReducer(state, frameSwitchToggled(true));
         expect(state.draft.enabled).toBe(true);
         state = frameReducer(state, saveFrameSettings.fulfilled({ enabled: true }, 'f2'));
         expect(state.message).toBe('settings.frame.savedOn');
         expect(frameSavedMessage(false)).toBe('settings.frame.savedOff');
         expect(frameReducer(state, saveFrameSettings.rejected(null, 'f3', undefined, { code: 'x' })).error).toEqual({ code: 'x' });
+    });
+
+    it('choosesTheLegalPages', async () => {
+        const { default: frameReducer, frameBody, legalPageChosen } = await import('../../../src/domains/settings/entity/FrameSettingsSlice.js');
+        const { openFrameSettings } = await import('../../../src/domains/settings/control/FrameRequests.js');
+        let state = frameReducer(undefined, openFrameSettings.fulfilled({ enabled: true, terms: 'p1', withdrawal: null }, 'f1'));
+        state = frameReducer(state, legalPageChosen({ kind: 'privacy', page: 'p2' }));
+        // no page: empty in the draft, null for the server
+        expect(frameBody(state.draft)).toEqual({ enabled: true, terms: 'p1', withdrawal: null, privacy: 'p2' });
     });
 });

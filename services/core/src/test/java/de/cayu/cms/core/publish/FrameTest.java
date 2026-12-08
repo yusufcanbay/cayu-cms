@@ -50,11 +50,22 @@ class FrameTest {
     void everyLanguageGetsTheFrameOfItsPages() throws IOException {
         // off by default: a website without another program gets no frame
         given().when().get(SWITCH).then().statusCode(200).body("enabled", is(false));
-        given().contentType(ContentType.JSON).body(Map.of("enabled", true)).when().put(SWITCH).then().statusCode(200).body("enabled", is(true));
         final String id = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE",
                         "translations", Map.of("de", Map.of("slug", "rahmen-test", "title", "Rahmen"), "en", Map.of("slug", "frame-test", "title", "Frame"))))
                 .when().post(PAGES).then().statusCode(201).extract().path("id");
         given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+        // the same page for all three legal texts — only to see each kind written
+        given().contentType(ContentType.JSON).body(Map.of("enabled", true, "terms", id, "withdrawal", id, "privacy", id))
+                .when().put(SWITCH).then().statusCode(200).body("enabled", is(true)).body("terms", is(id));
+        given().when().get(SWITCH).then().statusCode(200).body("privacy", is(id));
+
+        final JsonNode legal = new ObjectMapper().readTree(this.read("assets/legal-en.json"));
+        assertThat(legal.path("lang").asText()).isEqualTo("en");
+        assertThat(legal.path("terms").path("href").asText()).isEqualTo(ENGLISH_PATH);
+        assertThat(legal.path("withdrawal").path("title").asText()).isEqualTo("Frame");
+        assertThat(legal.path("terms").has("text")).isTrue();
+        // privacy: only linked, the customer reads it on the website
+        assertThat(legal.path("privacy").has("text")).isFalse();
 
         final JsonNode frame = new ObjectMapper().readTree(this.read("assets/frame-de.json"));
         final Document page = Jsoup.parse(this.read("rahmen-test/index.html"));
@@ -79,11 +90,18 @@ class FrameTest {
         assertThat(new ObjectMapper().readTree(this.read("assets/frame-en.json")).path(HEADER).asText())
                 .contains("href=\"{{lang-href:en}}\" lang=\"en\" hreflang=\"en\" aria-current=\"true\"");
         assertThat(this.siteConfig.dir().resolve("current/assets/frame-de-x-easy.json")).doesNotExist();
-        given().when().delete(PAGES + "/" + id).then().statusCode(204);
 
         // switched off: the website is made again without the frame
         given().contentType(ContentType.JSON).body(Map.of("enabled", false)).when().put(SWITCH).then().statusCode(200).body("enabled", is(false));
         assertThat(this.siteConfig.dir().resolve(GERMAN_FRAME)).doesNotExist();
+        assertThat(this.siteConfig.dir().resolve("current/assets/legal-de.json")).doesNotExist();
+        given().when().delete(PAGES + "/" + id).then().statusCode(204);
+    }
+
+    @Test
+    void unknownPageIsRejected() {
+        final Map<String, Object> unknown = Map.of("enabled", true, "terms", "00000000-0000-0000-0000-000000000000");
+        given().contentType(ContentType.JSON).body(unknown).when().put(SWITCH).then().statusCode(400);
     }
 
     private String read(final String file) throws IOException {

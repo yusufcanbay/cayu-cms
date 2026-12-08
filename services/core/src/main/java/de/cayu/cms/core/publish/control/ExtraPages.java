@@ -68,6 +68,7 @@ public class ExtraPages {
         files.put("404.html", utf8(this.renderNotFound(model, layout)));
         if (model.frames()) {
             this.renderFrames(model, layout, files);
+            this.renderLegal(model, files);
         }
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", utf8(this.renderSitemap(model)));
@@ -193,6 +194,19 @@ public class ExtraPages {
             }
         }
     }
+    /** The legal texts per language for another program under the same domain (SiteLegal) — from the pages just rendered. */
+    private void renderLegal(final SiteModel model, final Map<String, byte[]> files) {
+        final List<String> languages = model.homeHrefs().keySet().stream().filter(view -> !Languages.isEasy(view)).toList();
+        for (final String view : languages) {
+            final Map<String, Object> legal = SiteLegal.of(model, view, files);
+            try {
+                files.put(SiteRenderer.ASSETS + SiteLegal.FILE_PREFIX + view + SiteFrame.FILE_SUFFIX, this.objectMapper.writeValueAsBytes(legal));
+            } catch (final JsonProcessingException exception) {
+                throw new IllegalStateException(exception);
+            }
+        }
+    }
+
     /**
      * {@code …/search/} per view: the theme's search page with the list of all pages (works without JavaScript) and
      * {@code index.json} for {@code search.js} — title, address, description and the text of each page, taken from

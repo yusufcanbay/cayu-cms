@@ -1080,6 +1080,12 @@ export default {
             save:     'Rahmen speichern',
             savedOn:  'Gespeichert — der Rahmen liegt jetzt auf der Website bereit.',
             savedOff: 'Gespeichert — die Website hat keinen Rahmen für andere Programme.',
+            legal:      'Rechtliche Texte für das Programm',
+            legalHint:  'Das Programm (z. B. der Shop) übernimmt diese Texte, etwa in die Bestell-Mail. CaYu legt sie bei jedem Veröffentlichen je Sprache als Datei ab (assets/legal-de.json …). Zum Datenschutz nur der Link.',
+            terms:      'Seite mit den AGB',
+            withdrawal: 'Seite mit der Widerrufsbelehrung',
+            privacy:    'Seite mit der Datenschutzerklärung',
+            noPage:     'Keine',
         },
         review: {
             title:    'Vier-Augen-Prinzip',
@@ -1727,6 +1733,7 @@ export default {
         passkeys: {
             last: 'Ihr letztes Gerät bleibt: Sonst könnten Sie sich nicht mehr anmelden.',
         },
+        frame: { pageUnknown: 'Diese Seite gibt es nicht mehr. Bitte neu laden und eine andere wählen.' },
         review: {
             submitInstead:     'Diese Seite geht erst nach der Freigabe online. Bitte „Zur Freigabe geben“ wählen.',
             ownChange:         'Ihre eigene Änderung gibt eine andere Person frei.',

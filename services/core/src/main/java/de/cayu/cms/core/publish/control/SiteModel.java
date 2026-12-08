@@ -40,7 +40,9 @@ public record SiteModel(
         SiteCountry country,
         AddressBook addresses,
         // the frame for other programs under the same domain (assets/frame-<lang>.json) — only when switched on (FrameSettings)
-        boolean frames
+        boolean frames,
+        // the pages of the legal texts for such a program (assets/legal-<lang>.json) by kind (terms, withdrawal, privacy) — empty when off
+        Map<String, String> legalPages
 ) {
 
     /**

@@ -253,6 +253,12 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   `{{lang-href:<language>}}`, which the program replaces with its own pages. It puts its `<main>` in between.
   Off by default (Settings → "Frame for other programs", setting `frame`, `FrameSettings`): CaYu runs as usual without
   such a program and then writes no frame files; switching makes the website again.
+- **Legal texts for the program** (`assets/legal-<language>.json`, `SiteLegal`, format 1): only with the frame switched
+  on; in the same card one page each can be chosen for terms, withdrawal, privacy. Per language `format`, `lang`, then
+  `terms` and `withdrawal` with `href`, `title`, `text`, and `privacy` with `href`, `title` only. `text` is the content
+  (`<main>`) of the page just made, as plain text: paragraphs separated by a blank line, headings on their own line,
+  list items with "- ", links with the address in brackets — e.g. for the order mail of a shop. No page chosen, or not
+  published in that language → the entry is missing.
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.

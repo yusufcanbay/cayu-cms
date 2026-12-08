@@ -246,7 +246,7 @@ public class SiteModelLoader {
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
-                FrameSettings.enabled(settings.frame()));
+                FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()));
     }
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */

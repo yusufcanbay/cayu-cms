@@ -251,6 +251,12 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   `{{lang-href:<sprache>}}`, die das Programm durch seine eigenen Seiten ersetzt. Ihr `<main>` setzt es dazwischen.
   Ab Werk aus (Einstellungen → „Rahmen für andere Programme“, Einstellung `frame`, `FrameSettings`): CaYu läuft ohne
   solches Programm ganz normal und legt dann keine Rahmen-Dateien ab; umschalten erstellt die Website neu.
+- **Rechtliche Texte für das Programm** (`assets/legal-<sprache>.json`, `SiteLegal`, Format 1): nur bei eingeschaltetem
+  Rahmen, in derselben Karte je eine Seite für AGB, Widerruf, Datenschutz wählbar. Je Sprache `format`, `lang`, dann
+  `terms` und `withdrawal` mit `href`, `title`, `text` und `privacy` nur mit `href`, `title`. `text` ist der Inhalt
+  (`<main>`) der eben erzeugten Seite als reiner Text: Absätze durch eine Leerzeile getrennt, Überschriften eigene Zeile,
+  Listenpunkte mit „- “, Links mit Adresse in Klammern — z. B. für die Bestell-Mail eines Shops. Keine Seite gewählt
+  oder in der Sprache nicht veröffentlicht → der Eintrag fehlt.
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
