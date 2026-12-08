@@ -191,3 +191,7 @@ export const loadEventCategories = () => call('GET', '/api/admin/event-categorie
 export const deleteEventCategory = (id) => call('DELETE', `/api/admin/event-categories/${id}`);
 
 export const setEventCategories = (id, categories) => call('PUT', `/api/admin/users/${id}/event-categories`, { categories });
+
+export const createEventCategory = (name) => call('POST', '/api/admin/event-categories', { names: { de: name } });
+
+export const createEvent = (event) => call('POST', '/api/admin/events', event);
