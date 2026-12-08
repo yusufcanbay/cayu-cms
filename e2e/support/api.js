@@ -87,6 +87,20 @@ export const createUser = (name, role) => call('POST', '/api/admin/users', { nam
 
 export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);
 
+/** Areas of a person of the editorial team (ticket #34): only these pages and their sub-pages; [] = the whole website. */
+export const setAreas = (id, pages) => call('PUT', `/api/admin/users/${id}/areas`, { pages });
+
+/** Uploads a file with the admin token — no person uploaded it, so for people with areas it is someone else's. */
+export async function uploadMediaFile(name, mimeType, bytes) {
+    const form = new FormData();
+    form.append('file', new Blob([bytes], { type: mimeType }), name);
+    const response = await fetch(BASE + '/api/admin/media', { method: 'POST', headers: { Authorization: `Bearer ${adminToken()}` }, body: form });
+    if (!response.ok) {
+        throw new Error(`POST /api/admin/media → ${response.status}: ${await response.text()}`);
+    }
+    return response.json();
+}
+
 /** Back to the mail server of the installation (the settings test changes it). */
 export const resetMailServer = () => call('DELETE', '/api/admin/settings/mail');
 

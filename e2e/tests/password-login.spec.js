@@ -3,28 +3,12 @@
  * again with a recovery code → "Meine Anmeldung" shows password + code. The app is played by the test (TOTP from the key on the page).
  * Runs without the admin token, in every browser (no passkey involved).
  */
-import { createHmac } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { createUser, deleteUser } from '../support/api.js';
 import { violations } from '../support/axe.js';
+import { totp } from '../support/totp.js';
 
 test.use({ extraHTTPHeaders: {} });
-
-const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-/** The code an authenticator app shows now (RFC 6238: HMAC-SHA1, 6 digits, 30 s). */
-function totp(secret) {
-    let bits = '';
-    for (const character of secret.replace(/\s/g, '')) {
-        bits += BASE32.indexOf(character).toString(2).padStart(5, '0');
-    }
-    const key = Buffer.from(bits.match(/.{8}/g).map(byte => parseInt(byte, 2)));
-    const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
-    const hash = createHmac('sha1', key).update(counter).digest();
-    const offset = hash[hash.length - 1] & 0x0f;
-    return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
 
 test('invitedPersonSetsUpPasswordAndCodeAndSignsInAgain', async ({ page }) => {
     const suffix = Math.random().toString(36).slice(2, 7);
