@@ -17,7 +17,7 @@ import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js
 import { infoText } from '../../../shared/utils/errorText.js';
 import { PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 import { loadReviewOverview } from '../../review/control/ReviewRequests.js';
-import { isWaiting, waitingForMe } from '../../review/entity/ReviewSlice.js';
+import { isWaiting, mayTakeOffline, waitingForMe } from '../../review/entity/ReviewSlice.js';
 
 /** The badge of a language view in the list, by its state (PageList.viewState). */
 const VIEW_BADGES = { published: 'pf-badge--success', missing: 'pf-badge--warning', notPublished: '' };
@@ -144,7 +144,7 @@ class PagesPage extends BaseElement {
                             @click="${() => this._run('publish', page)}">
                             ${icon('send')}
                         </button>
-                        ${published ? html`
+                        ${published && mayTakeOffline(this.state.review) ? html`
                             <button class="pf-icon-btn" aria-label="${get('pages.actions.unpublish', { title })}"
                                 title="${get('pages.actions.unpublishShort')}"
                                 @click="${() => this._run('unpublish', page)}">

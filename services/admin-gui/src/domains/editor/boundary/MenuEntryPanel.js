@@ -13,7 +13,7 @@ import { MENU, PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
  *
  * ctx: { menu ('MAIN'|'FOOTER'), items (flat list, see MenuModel), entry (the open page's entry), pages, site, icons,
  *        vertical (the menu stands one below the other — the side navigation: up/down instead of left/right),
- *        pageOnline (the open page is on the website), onUnpublish(pageId) (takes a page off the website, it stays a draft),
+ *        pageOnline (the open page is on the website and may be taken off by this person), onUnpublish(pageId) (takes a page off the website, it stays a draft),
  *        viewLabel(view), onMenu(change) (see entity/MenuEdit.js), onAddSub(pageId), onNewSubPage(), onWholeMenu() }
  */
 export function menuEntryPanel(ctx) {
