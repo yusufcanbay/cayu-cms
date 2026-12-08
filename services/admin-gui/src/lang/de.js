@@ -1453,6 +1453,7 @@ export default {
         repeatNone:    'Nicht wiederholen',
         repeatEvery:   { WEEKLY: 'Jede Woche', MONTHLY: 'Jeden Monat' },
         until:         'Zum letzten Mal am',
+        textsEmpty:    'noch leer',
         easy:          'Leichte Sprache',
         online:        'Auf der Website zeigen',
         onlineHint:    'Sonst bleibt der Termin ein Entwurf, den nur die Verwaltung sieht.',

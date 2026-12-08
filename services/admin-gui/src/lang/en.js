@@ -1453,6 +1453,7 @@ export default {
         repeatNone:    'Do not repeat',
         repeatEvery:   { WEEKLY: 'Every week', MONTHLY: 'Every month' },
         until:         'For the last time on',
+        textsEmpty:    'still empty',
         easy:          'Easy Read',
         online:        'Show on the website',
         onlineHint:    'Otherwise the date stays a draft only seen in the admin.',

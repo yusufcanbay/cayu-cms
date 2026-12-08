@@ -2956,7 +2956,7 @@ cayu-sidebar {
     gap: var(--pf-space-3);
 }
 
-.cayu-event-dialog__view,
+.cayu-event-dialog__fields,
 .cayu-event-dialog__categories {
     display: flex;
     flex-direction: column;
@@ -2990,4 +2990,24 @@ cayu-sidebar {
 /* A hint below its field (the date stays in line with the one beside it) */
 .cayu-event-dialog__below {
     margin: var(--pf-space-1) 0 0;
+}
+
+/* One fold per language view (details): the line names the language and what is typed */
+.cayu-event-dialog__view {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.cayu-event-dialog__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--pf-space-2);
+    padding: var(--pf-space-3);
+    cursor: pointer;
+}
+
+.cayu-event-dialog__view .cayu-event-dialog__fields {
+    border: none;
+    padding-top: 0;
 }

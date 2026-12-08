@@ -15,6 +15,8 @@ import { choosableCategories, draftCategoryToggled, draftChanged, draftTextChang
 const MAX_TITLE = 200;
 const MAX_PLACE = 200;
 const MAX_NOTE = 500;
+/** A required field in a closed fold: the fold opens, so the browser can show what is missing (invalid does not bubble — caught on the way down). */
+const OPEN_FOLD = { handleEvent: (event) => event.target.closest('details')?.setAttribute('open', ''), capture: true };
 /** Lines of the note field. */
 const NOTE_ROWS = 2;
 
@@ -61,16 +63,22 @@ class EventDialog extends BaseElement {
 
     _texts(draft) {
         const typed = (view, field) => (event) => store.dispatch(draftTextChanged({ view, field, value: event.detail.value }));
+        // one fold per language view: the first open, the others closed with what they hold in their line — the dialog stays short with many languages
         return Object.keys(draft.texts).map((view, index) => html`
-            <fieldset class="cayu-event-dialog__view">
-                <legend>${this._viewName(view)}</legend>
-                <cayu-input small control-id="cayu-event-title-${view}" maxlength="${MAX_TITLE}" ?required="${index === 0}" .label="${get('events.title')}"
-                    .value="${draft.texts[view].title}" @field-change="${typed(view, 'title')}"></cayu-input>
-                <cayu-input small control-id="cayu-event-place-${view}" maxlength="${MAX_PLACE}" .label="${get('events.place')}"
-                    .value="${draft.texts[view].place}" @field-change="${typed(view, 'place')}"></cayu-input>
-                <cayu-textarea small control-id="cayu-event-note-${view}" maxlength="${MAX_NOTE}" rows="${NOTE_ROWS}" .label="${get('events.note')}"
-                    .value="${draft.texts[view].note}" @field-change="${typed(view, 'note')}"></cayu-textarea>
-            </fieldset>`);
+            <details class="cayu-event-dialog__view" ?open="${index === 0}">
+                <summary class="cayu-event-dialog__summary">
+                    <span>${this._viewName(view)}</span>
+                    <span class="pf-hint pf-hint--small">${draft.texts[view].title || get('events.textsEmpty')}</span>
+                </summary>
+                <div class="cayu-event-dialog__fields">
+                    <cayu-input small control-id="cayu-event-title-${view}" maxlength="${MAX_TITLE}" ?required="${index === 0}" .label="${get('events.title')}"
+                        .value="${draft.texts[view].title}" @field-change="${typed(view, 'title')}"></cayu-input>
+                    <cayu-input small control-id="cayu-event-place-${view}" maxlength="${MAX_PLACE}" .label="${get('events.place')}"
+                        .value="${draft.texts[view].place}" @field-change="${typed(view, 'place')}"></cayu-input>
+                    <cayu-textarea small control-id="cayu-event-note-${view}" maxlength="${MAX_NOTE}" rows="${NOTE_ROWS}" .label="${get('events.note')}"
+                        .value="${draft.texts[view].note}" @field-change="${typed(view, 'note')}"></cayu-textarea>
+                </div>
+            </details>`);
     }
 
     _when(draft) {
@@ -109,7 +117,8 @@ class EventDialog extends BaseElement {
         }
         return html`
             <div class="pf-dialog-scrim">
-                <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-event-dialog-title" @submit="${(event) => this._submit(event)}">
+                <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-event-dialog-title" @submit="${(event) => this._submit(event)}"
+                    @invalid="${OPEN_FOLD}">
                     <h2 class="pf-dialog__title" id="cayu-event-dialog-title">${title}</h2>
                     ${errorBanner(infoText(error))}
                     <div class="pf-dialog__body cayu-event-dialog">
