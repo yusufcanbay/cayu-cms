@@ -180,3 +180,14 @@ export async function uploadMedia(fileName, buffer, altTexts = {}, type = 'image
     const media = await response.json();
     return Object.keys(altTexts).length ? call('PUT', `/api/admin/media/${media.id}`, { fileName: media.fileName, altTexts }) : media;
 }
+
+/** Dates of the calendar and their categories (ticket #32). */
+export const loadEvents = () => call('GET', '/api/admin/events');
+
+export const deleteEvent = (id) => call('DELETE', `/api/admin/events/${id}`);
+
+export const loadEventCategories = () => call('GET', '/api/admin/event-categories');
+
+export const deleteEventCategory = (id) => call('DELETE', `/api/admin/event-categories/${id}`);
+
+export const setEventCategories = (id, categories) => call('PUT', `/api/admin/users/${id}/event-categories`, { categories });

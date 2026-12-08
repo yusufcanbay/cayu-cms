@@ -10,6 +10,7 @@ const USERS = '/api/admin/users';
 /** All people who may sign in — and the main menu, for the names of their areas. */
 export const loadUsers = createAsyncThunk('users/load', async (_, { dispatch, rejectWithValue }) => {
     dispatch(loadAreaMenu());
+    dispatch(loadDateCategories());
     try {
         return (await get(USERS)).data;
     } catch (err) {
@@ -23,6 +24,27 @@ export const loadAreaMenu = createAsyncThunk('users/areaMenu', async (_, { rejec
         return await loadMenu(MENU.MAIN);
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));
+    }
+});
+
+/** The categories of dates: the column "Termine" names them, the dialog offers them (ticket #32). */
+export const loadDateCategories = createAsyncThunk('users/dateCategories', async (_, { rejectWithValue }) => {
+    try {
+        return (await get('/api/admin/event-categories')).data;
+    } catch (err) {
+        return rejectWithValue(errorInfo(err, 'errors.load'));
+    }
+});
+
+/** The categories of dates chosen in the dialog (none: all dates again); the list is loaded again. */
+export const saveDateCategories = createAsyncThunk('users/saveDateCategories', async (_, { getState, dispatch, rejectWithValue }) => {
+    const { user, chosen } = getState().users.dateCategories;
+    try {
+        await put(`${USERS}/${user.id}/event-categories`, { categories: chosen });
+        dispatch(loadUsers());
+        return { name: user.name };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
     }
 });
 

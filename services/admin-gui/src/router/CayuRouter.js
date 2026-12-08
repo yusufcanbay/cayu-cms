@@ -2,6 +2,7 @@ import { Router } from '../libs/vaadin-router.js';
 import '../domains/pages/boundary/PagesPage.js';
 import '../domains/editor/boundary/EditorPage.js';
 import '../domains/media/boundary/MediaPage.js';
+import '../domains/events/boundary/EventsPage.js';
 import '../domains/menu/boundary/MenuPage.js';
 import '../domains/settings/boundary/SettingsPage.js';
 import '../domains/design/boundary/DesignPage.js';
@@ -25,6 +26,7 @@ export class CayuRouter extends Router {
             { path: '/admin/pages',     component: 'cayu-pages-page' },
             { path: '/admin/pages/:id', component: 'cayu-editor-page' },
             { path: '/admin/media',     component: 'cayu-media-page' },
+            { path: '/admin/events',    component: 'cayu-events-page' },
             { path: '/admin/accessibility', component: 'cayu-accessibility-page' },
             { path: '/admin/account',   component: 'cayu-account-page' },
             { path: '/admin/menu',      component: 'cayu-menu-page', action: admin },

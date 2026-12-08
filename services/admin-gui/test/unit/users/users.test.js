@@ -183,3 +183,38 @@ describe('mail address and review of people (ticket #8)', () => {
         expect(choosesReviewer(ADA)).toBe(false);
     });
 });
+
+describe('UsersSlice: categories of dates (ticket #32)', () => {
+    const SPORT = { id: 'c1', names: { de: 'Sport' } };
+    const CARL = { ...BEN, id: 'u3', name: 'Carl', eventCategories: ['c1', 'gone'] };
+
+    it('namesTheChosenCategoriesAndKeepsTheChoiceInTheStore', async () => {
+        const { dateCategoriesClosed, dateCategoriesOpened, dateCategoryToggled, dateCategoryNames } = await import('../../../src/domains/users/entity/UsersSlice.js');
+        const { loadDateCategories, saveDateCategories } = await import('../../../src/domains/users/control/UsersRequests.js');
+        let state = reducer(undefined, loadDateCategories.fulfilled([SPORT], 'c'));
+        expect(dateCategoryNames(state.categories, CARL.eventCategories)).toEqual(['Sport']);
+        state = reducer(state, dateCategoriesOpened(CARL));
+        state = reducer(state, dateCategoryToggled('gone'));
+        expect(state.dateCategories.chosen).toEqual(['c1']);
+        state = reducer(state, dateCategoryToggled('c2'));
+        expect(state.dateCategories.chosen).toEqual(['c1', 'c2']);
+        const refused = reducer(reducer(state, saveDateCategories.pending('s')), saveDateCategories.rejected(null, 's', undefined, { code: 'users.categoryUnknown' }));
+        expect(refused.dateCategories.saving).toBe(false);
+        expect(reducer(state, saveDateCategories.fulfilled({ name: 'Carl' }, 's')).message.key).toBe('users.dateCategoriesChanged');
+        expect(reducer(state, dateCategoriesClosed()).dateCategories).toBeNull();
+        expect(reducer(state, loadDateCategories.rejected(null, 'c')).categories).toEqual([]);
+    });
+
+    it('sendsTheChosenCategories', async () => {
+        const { dateCategoriesOpened } = await import('../../../src/domains/users/entity/UsersSlice.js');
+        const { saveDateCategories } = await import('../../../src/domains/users/control/UsersRequests.js');
+        put.mockResolvedValue({ data: {} });
+        apiGet.mockResolvedValue({ data: [] });
+        store.dispatch(dateCategoriesOpened({ ...CARL, eventCategories: ['c1'] }));
+        await store.dispatch(saveDateCategories());
+        expect(put).toHaveBeenCalledWith('/api/admin/users/u3/event-categories', { categories: ['c1'] });
+        put.mockRejectedValueOnce({});
+        store.dispatch(dateCategoriesOpened({ ...CARL, eventCategories: [] }));
+        expect((await store.dispatch(saveDateCategories())).type).toMatch(/rejected$/);
+    });
+});

@@ -1,6 +1,7 @@
 import { createEntityAdapter, createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, reinviteUser, removeUser, saveAreas, changeReviewer, saveMail } from '../control/UsersRequests.js';
+import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadDateCategories, loadUsers, openAreas, reinviteUser, removeUser, saveAreas, changeReviewer, saveDateCategories,
+    saveMail } from '../control/UsersRequests.js';
 
 /** The people by id, in the order the server sends them. */
 const usersAdapter = createEntityAdapter();
@@ -12,9 +13,11 @@ const emptyDraft = () => ({ name: '', role: ROLE.EDITOR });
  * The page of the people: the list, the draft of an invitation, the link just made ({ name, token }; the page builds the
  * address), message { key, values }, error: errorInfo;
  * areas: the open dialog of the areas of a person ({ user, menu, pages = the chosen tops, saving }) or null; menu: the main menu, for the
- * names of the areas in the list; mail: the open dialog of the mail address of a person ({ user, address, saving }) or null.
+ * names of the areas in the list; mail: the open dialog of the mail address of a person ({ user, address, saving }) or null;
+ * categories: the categories of dates (ticket #32), dateCategories: their open dialog for a person ({ user, chosen, saving }) or null.
  */
-const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: [], mail: null });
+const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: [], mail: null,
+    categories: [], dateCategories: null });
 
 /** What changing "darf freigeben" says. */
 export const reviewerMessage = (reviewer) => (reviewer ? 'users.reviewerOn' : 'users.reviewerOff');
@@ -64,6 +67,17 @@ const usersSlice = createSlice({
         mailDialogClosed: (state) => {
             state.mail = null;
         },
+        dateCategoriesOpened: (state, { payload: user }) => {
+            state.dateCategories = { user, chosen: [...user.eventCategories], saving: false };
+            state.error = null;
+        },
+        dateCategoryToggled: (state, { payload: id }) => {
+            const chosen = state.dateCategories.chosen;
+            state.dateCategories.chosen = chosen.includes(id) ? chosen.filter(category => category !== id) : [...chosen, id];
+        },
+        dateCategoriesClosed: (state) => {
+            state.dateCategories = null;
+        },
         linkCopied: (state) => {
             said(state, 'users.copied', {});
         },
@@ -111,6 +125,24 @@ const usersSlice = createSlice({
                 state.areas.saving = false;
                 failed(state, action);
             })
+            .addCase(loadDateCategories.fulfilled, (state, { payload: categories }) => {
+                state.categories = categories;
+            })
+            // without the categories they are only counted (dateCategoryNames)
+            .addCase(loadDateCategories.rejected, (state) => {
+                state.categories = [];
+            })
+            .addCase(saveDateCategories.pending, (state) => {
+                state.dateCategories.saving = true;
+            })
+            .addCase(saveDateCategories.fulfilled, (state, { payload: { name } }) => {
+                state.dateCategories = null;
+                said(state, 'users.dateCategoriesChanged', { name });
+            })
+            .addCase(saveDateCategories.rejected, (state, action) => {
+                state.dateCategories.saving = false;
+                failed(state, action);
+            })
             .addCase(saveMail.pending, (state) => {
                 state.mail.saving = true;
             })
@@ -144,7 +176,7 @@ export function loginKinds(user) {
     return { pending: user.passkeys === 0 && !user.password, devices: user.passkeys > 0, password: Boolean(user.password) };
 }
 
-export const { areaToggled, areasClosed, inviteDraftChanged, linkCopied, mailAddressTyped, mailDialogClosed, mailDialogOpened } = usersSlice.actions;
+export const { areaToggled, areasClosed, dateCategoriesClosed, dateCategoriesOpened, dateCategoryToggled, inviteDraftChanged, linkCopied, mailAddressTyped, mailDialogClosed, mailDialogOpened } = usersSlice.actions;
 export default usersSlice.reducer;
 
 /** The roles one chooses for a person — the owner is not chosen, it is handed over. */
@@ -168,4 +200,12 @@ export const entryLabel = (entry) => Object.values(entry.labels)[0] || entry.url
 /** The names of the chosen areas, in the order of the menu; an area no longer in the menu is left out. */
 export function areaNames(menu, areas) {
     return areaChoices(menu).filter(entry => areas.includes(entry.pageId)).map(entryLabel);
+}
+
+/** Name of a category of dates in any language. */
+export const dateCategoryName = (category) => Object.values(category.names)[0] ?? '…';
+
+/** The names of the chosen categories of dates, in their order; one that is gone is left out. */
+export function dateCategoryNames(categories, chosen) {
+    return categories.filter(category => chosen.includes(category.id)).map(dateCategoryName);
 }

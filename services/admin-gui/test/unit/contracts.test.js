@@ -27,6 +27,8 @@ const TEXTS = [
     ['audit.types.*', ENUMS.auditEntity],
     ['editor.versions.reason.*', ENUMS.revisionReason],
     ['users.roles.*', ENUMS.role],
+    ['events.status.*', ENUMS.eventStatus],
+    ['events.repeatEvery.*', ENUMS.repeatEvery],
     ['pages.type.*', ENUMS.pageType],
     ['menu.*', ENUMS.menu],
     ['menu.*Hint', ENUMS.menu],

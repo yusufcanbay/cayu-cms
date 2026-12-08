@@ -12,13 +12,14 @@ import '../../../shared/components/Field/CayuSelect.js';
 import { devicesDialog } from './DevicesDialog.js';
 import './AreasDialog.js';
 import './MailDialog.js';
+import './DateCategoriesDialog.js';
 import { mailCell, reviewerCell } from './UserColumns.js';
 import { ROLE } from '../../../shared/contracts.js';
 import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser } from '../control/UsersRequests.js';
-import { CHOOSABLE_ROLES, areaNames, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
+import { CHOOSABLE_ROLES, areaNames, canHandOverTo, dateCategoriesOpened, dateCategoryNames, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
 
-/** Columns of the list: name, role, areas, mail address, review, sign-in, actions. */
-const COLUMNS = 7;
+/** Columns of the list: name, role, areas, dates, mail address, review, sign-in, actions. */
+const COLUMNS = 8;
 
 /**
  * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
@@ -94,6 +95,20 @@ class UsersPage extends BaseElement {
         return names.join(', ');
     }
 
+    /** Which dates a person may change (ticket #32): admins all; the editorial team all or the named categories — a button to choose. */
+    _dates(user, categories) {
+        if (user.role !== ROLE.EDITOR) {
+            return get('users.allDates');
+        }
+        let label = get('users.allDates');
+        if (user.eventCategories.length) {
+            const names = dateCategoryNames(categories, user.eventCategories);
+            label = names.length === user.eventCategories.length ? names.join(', ') : get('users.dateCategoryCount', { count: user.eventCategories.length });
+        }
+        return html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(dateCategoriesOpened(user))}"
+            aria-label="${label}, ${get('users.dateCategoriesOf', { name: user.name })}">${label}</button>`;
+    }
+
     /** New link, hand over the owner, remove — what may be done with this person from here. */
     _actions(user, meIsOwner) {
         if (ownerOfOthers(user)) {
@@ -126,7 +141,7 @@ class UsersPage extends BaseElement {
     }
 
     view() {
-        const { loading, users, draft, link, message, error, areas, menu, mail } = this.state;
+        const { loading, users, draft, link, message, error, areas, menu, mail, categories, dateCategories } = this.state;
         let url = null;
         if (link) {
             url = inviteUrl(location.origin, link.token);
@@ -170,6 +185,7 @@ class UsersPage extends BaseElement {
                                     <th scope="col">${get('users.name')}</th>
                                     <th scope="col">${get('users.role')}</th>
                                     <th scope="col">${get('users.areas')}</th>
+                                    <th scope="col">${get('users.dateCategories')}</th>
                                     <th scope="col">${get('users.mail')}</th>
                                     <th scope="col">${get('users.review')}</th>
                                     <th scope="col">${get('users.passkeys')}</th>
@@ -183,6 +199,7 @@ class UsersPage extends BaseElement {
                                         <td>${user.name}${user.me ? html` <span class="pf-badge">${get('users.you')}</span>` : ''}</td>
                                         <td>${this._role(user)}</td>
                                         <td>${this._areas(user, menu)}</td>
+                                        <td>${this._dates(user, categories)}</td>
                                         <td>${mailCell(user)}</td>
                                         <td>${reviewerCell(user)}</td>
                                         <td>${this._logins(user)}</td>
@@ -197,6 +214,7 @@ class UsersPage extends BaseElement {
             </div>
             ${areas ? html`<cayu-areas-dialog></cayu-areas-dialog>` : ''}
             ${mail ? html`<cayu-mail-dialog></cayu-mail-dialog>` : ''}
+            ${dateCategories ? html`<cayu-date-categories-dialog></cayu-date-categories-dialog>` : ''}
         `;
     }
 }

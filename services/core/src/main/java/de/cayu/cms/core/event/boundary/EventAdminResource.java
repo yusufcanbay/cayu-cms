@@ -22,6 +22,8 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.event.control.EventRights;
+import de.cayu.cms.core.event.control.EventScope;
 import de.cayu.cms.core.event.control.EventService;
 
 /** The dates of the calendar (ticket #32) — content, so the editorial team too, within its categories. */
@@ -35,11 +37,21 @@ public class EventAdminResource {
     EventService eventService;
 
     @Inject
+    EventRights eventRights;
+
+    @Inject
     SecurityIdentity identity;
 
     @GET
     public Uni<List<EventDto>> getAll() {
         return this.eventService.findAll(this.identity);
+    }
+
+    /** Which dates the person may change — the admin offers only these categories and the buttons for categories only with {@code all}. */
+    @GET
+    @Path("/scope")
+    public Uni<EventScope> scope() {
+        return this.eventRights.of(this.identity);
     }
 
     @GET

@@ -1,0 +1,138 @@
+import { html } from '../../../libs/lit-html.js';
+import BaseElement from '../../../BaseElement.js';
+import { get } from '../../../App.js';
+import store from '../../../store/Store.js';
+import { holdEscape } from '../../../shared/components/Dialog.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
+import { infoText } from '../../../shared/utils/errorText.js';
+import { baseLanguage, isEasy, languageName } from '../../../shared/utils/views.js';
+import { EVENT_STATUS, REPEAT_EVERY } from '../../../shared/contracts.js';
+import { saveEvent } from '../control/EventsRequests.js';
+import { categoryName } from '../entity/EventModel.js';
+import { choosableCategories, draftCategoryToggled, draftChanged, draftTextChanged, eventDialogClosed } from '../entity/EventsSlice.js';
+
+/** Longest title, place and note — as the server keeps them (EventDto). */
+const MAX_TITLE = 200;
+const MAX_PLACE = 200;
+const MAX_NOTE = 500;
+/** Lines of the note field. */
+const NOTE_ROWS = 2;
+
+/**
+ * A new or changed date (ticket #32): when (one or several days, times, repeated), the texts per language view, the categories, online or not.
+ * The draft is in the store (events.dialog.draft); the server checks what makes no sense and the reason shows above the fields.
+ */
+class EventDialog extends BaseElement {
+    extractState(state) {
+        return { ...state.events.dialog, categories: choosableCategories(state.events.categories, state.events.scope), error: state.events.error };
+    }
+
+    connectedCallback() {
+        this._release = holdEscape(this, () => {
+            if (!this.state.saving) {
+                store.dispatch(eventDialogClosed());
+            }
+        });
+        super.connectedCallback();
+        this.querySelector('input')?.focus();
+    }
+
+    disconnectedCallback() {
+        this._release();
+        super.disconnectedCallback();
+    }
+
+    _submit(event) {
+        event.preventDefault();
+        store.dispatch(saveEvent());
+    }
+
+    _changed(field) {
+        return (event) => store.dispatch(draftChanged({ [field]: event.detail.value }));
+    }
+
+    _viewName(view) {
+        const name = languageName(baseLanguage(view));
+        if (isEasy(view)) {
+            return `${name} — ${get('events.easy')}`;
+        }
+        return name;
+    }
+
+    _texts(draft) {
+        const typed = (view, field) => (event) => store.dispatch(draftTextChanged({ view, field, value: event.detail.value }));
+        return Object.keys(draft.texts).map((view, index) => html`
+            <fieldset class="cayu-event-dialog__view">
+                <legend>${this._viewName(view)}</legend>
+                <cayu-input small control-id="cayu-event-title-${view}" maxlength="${MAX_TITLE}" ?required="${index === 0}" .label="${get('events.title')}"
+                    .value="${draft.texts[view].title}" @field-change="${typed(view, 'title')}"></cayu-input>
+                <cayu-input small control-id="cayu-event-place-${view}" maxlength="${MAX_PLACE}" .label="${get('events.place')}"
+                    .value="${draft.texts[view].place}" @field-change="${typed(view, 'place')}"></cayu-input>
+                <cayu-textarea small control-id="cayu-event-note-${view}" maxlength="${MAX_NOTE}" rows="${NOTE_ROWS}" .label="${get('events.note')}"
+                    .value="${draft.texts[view].note}" @field-change="${typed(view, 'note')}"></cayu-textarea>
+            </fieldset>`);
+    }
+
+    _when(draft) {
+        const repeats = [{ value: '', label: get('events.repeatNone') },
+            ...Object.values(REPEAT_EVERY).map(every => ({ value: every, label: get(`events.repeatEvery.${every}`) }))];
+        return html`
+            <div class="cayu-event-dialog__row">
+                <cayu-input small control-id="cayu-event-start" type="date" required .label="${get('events.startDate')}" .value="${draft.startDate}"
+                    @field-change="${this._changed('startDate')}"></cayu-input>
+                <cayu-input small control-id="cayu-event-end" type="date" .label="${get('events.endDate')}" .hint="${get('events.endDateHint')}"
+                    .value="${draft.endDate}" min="${draft.startDate}" @field-change="${this._changed('endDate')}"></cayu-input>
+            </div>
+            <div class="cayu-event-dialog__row">
+                <cayu-input small control-id="cayu-event-from" type="time" .label="${get('events.startTime')}" .value="${draft.startTime}"
+                    @field-change="${this._changed('startTime')}"></cayu-input>
+                <cayu-input small control-id="cayu-event-to" type="time" .label="${get('events.endTime')}" .value="${draft.endTime}"
+                    @field-change="${this._changed('endTime')}"></cayu-input>
+            </div>
+            <div class="cayu-event-dialog__row">
+                <cayu-select small control-id="cayu-event-repeat" .label="${get('events.repeat')}" .value="${draft.repeat}" .options="${repeats}"
+                    @field-change="${this._changed('repeat')}"></cayu-select>
+                ${draft.repeat ? html`
+                    <cayu-input small control-id="cayu-event-until" type="date" required .label="${get('events.until')}" .value="${draft.until}"
+                        min="${draft.startDate}" @field-change="${this._changed('until')}"></cayu-input>` : ''}
+            </div>`;
+    }
+
+    view() {
+        const { draft, saving, categories, error } = this.state;
+        let title = get('events.new');
+        if (draft.id) {
+            title = get('events.edit');
+        }
+        return html`
+            <div class="pf-dialog-scrim">
+                <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-event-dialog-title" @submit="${(event) => this._submit(event)}">
+                    <h2 class="pf-dialog__title" id="cayu-event-dialog-title">${title}</h2>
+                    ${errorBanner(infoText(error))}
+                    <div class="pf-dialog__body cayu-event-dialog">
+                        ${this._when(draft)}
+                        ${this._texts(draft)}
+                        ${categories.length ? html`
+                            <fieldset class="cayu-event-dialog__categories">
+                                <legend>${get('events.categories')}</legend>
+                                ${categories.map(category => html`
+                                    <label class="pf-checkbox">
+                                        <input type="checkbox" .checked="${draft.categories.includes(category.id)}"
+                                            @change="${() => store.dispatch(draftCategoryToggled(category.id))}">
+                                        ${categoryName(category, Object.keys(draft.texts)[0])}
+                                    </label>`)}
+                            </fieldset>` : ''}
+                        <cayu-checkbox control-id="cayu-event-online" .label="${get('events.online')}" .hint="${get('events.onlineHint')}"
+                            .checked="${draft.status === EVENT_STATUS.PUBLISHED}"
+                            @field-change="${(event) => store.dispatch(draftChanged({ status: event.detail.value ? EVENT_STATUS.PUBLISHED : EVENT_STATUS.DRAFT }))}"></cayu-checkbox>
+                    </div>
+                    <div class="pf-dialog__actions">
+                        <button type="button" class="pf-btn pf-btn--text" ?disabled="${saving}" @click="${() => store.dispatch(eventDialogClosed())}">${get('common.cancel')}</button>
+                        <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('common.save')}</button>
+                    </div>
+                </form>
+            </div>`;
+    }
+}
+
+customElements.define('cayu-event-dialog', EventDialog);

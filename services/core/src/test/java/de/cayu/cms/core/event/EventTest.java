@@ -124,6 +124,7 @@ class EventTest {
         final UUID editor = UUID.fromString(EDITOR);
         VertxContextSupport.subscribeAndAwait(() -> this.userService.setEventCategories(editor, Set.of(UUID.fromString(mine)), null));
         try {
+            given().when().get(EVENTS + "scope").then().statusCode(200).body("all", is(false)).body("categories", hasItem(mine));
             final String own = given().contentType(ContentType.JSON).body(this.event(mine, PUBLISHED)).when().post(EVENTS).then().statusCode(201)
                     .extract().path("id");
             given().contentType(ContentType.JSON).body(this.event(other, PUBLISHED)).when().post(EVENTS).then().statusCode(403).body(CODE, is("events.outside"));
