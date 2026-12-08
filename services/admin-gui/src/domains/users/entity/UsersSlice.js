@@ -1,6 +1,6 @@
 import { createEntityAdapter, createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser, saveAreas } from '../control/UsersRequests.js';
+import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, reinviteUser, removeUser, saveAreas } from '../control/UsersRequests.js';
 
 /** The people by id, in the order the server sends them. */
 const usersAdapter = createEntityAdapter();
@@ -11,9 +11,10 @@ const emptyDraft = () => ({ name: '', role: ROLE.EDITOR });
 /**
  * The page of the people: the list, the draft of an invitation, the link just made ({ name, token }; the page builds the
  * address), message { key, values }, error: errorInfo;
- * areas: the open dialog of the areas of a person ({ user, menu, pages = the chosen tops, saving }) or null.
+ * areas: the open dialog of the areas of a person ({ user, menu, pages = the chosen tops, saving }) or null; menu: the main menu, for the
+ * names of the areas in the list.
  */
-const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null });
+const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: [] });
 
 function said(state, key, values) {
     state.message = { key, values };
@@ -55,6 +56,13 @@ const usersSlice = createSlice({
             .addCase(loadUsers.fulfilled, (state, { payload: users }) => {
                 state.loading = false;
                 usersAdapter.setAll(state, users);
+            })
+            .addCase(loadAreaMenu.fulfilled, (state, { payload: menu }) => {
+                state.menu = menu;
+            })
+            // without the menu the areas are only counted (areaNames)
+            .addCase(loadAreaMenu.rejected, (state) => {
+                state.menu = [];
             })
             .addCase(loadUsers.rejected, (state, { payload }) => {
                 state.loading = false;
@@ -123,3 +131,11 @@ export function canHandOverTo(meIsOwner, user) {
 
 /** The entries of the main menu that can be an area — those with a page (a link elsewhere has no pages below it). */
 export const areaChoices = (menu) => menu.filter(entry => entry.pageId);
+
+/** Label of a menu entry in any language (the menu has one per language). */
+export const entryLabel = (entry) => Object.values(entry.labels)[0] || entry.url || '…';
+
+/** The names of the chosen areas, in the order of the menu; an area no longer in the menu is left out. */
+export function areaNames(menu, areas) {
+    return areaChoices(menu).filter(entry => areas.includes(entry.pageId)).map(entryLabel);
+}

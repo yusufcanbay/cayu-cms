@@ -7,7 +7,7 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { levelOf } from '../../menu/entity/MenuModel.js';
 import { saveAreas } from '../control/UsersRequests.js';
-import { areaChoices, areaToggled, areasClosed } from '../entity/UsersSlice.js';
+import { areaChoices, areaToggled, areasClosed, entryLabel } from '../entity/UsersSlice.js';
 
 /**
  * The areas of a person of the editorial team (ticket #34): entries of the main menu, each with its sub-entries. None ticked = the whole
@@ -38,11 +38,6 @@ class AreasDialog extends BaseElement {
         store.dispatch(saveAreas());
     }
 
-    /** Label of an entry in any language (the menu has one per language). */
-    _label(entry) {
-        return Object.values(entry.labels)[0] || entry.url || '…';
-    }
-
     view() {
         const { user, menu, pages, saving, error } = this.state;
         return html`
@@ -57,7 +52,7 @@ class AreasDialog extends BaseElement {
                             <label class="pf-checkbox cayu-areas__entry cayu-areas__entry--level-${levelOf(entry)}">
                                 <input type="checkbox" .checked="${pages.includes(entry.pageId)}"
                                     @change="${() => store.dispatch(areaToggled(entry.pageId))}">
-                                ${this._label(entry)}
+                                ${entryLabel(entry)}
                             </label>`)}
                     </fieldset>
                     <div class="pf-dialog__actions">

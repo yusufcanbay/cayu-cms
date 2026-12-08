@@ -7,10 +7,20 @@ const USERS = '/api/admin/users';
 
 // own file: the slice needs these for its extraReducers (one file with the slice's actions would be a cycle, like audit)
 
-/** All people who may sign in. */
-export const loadUsers = createAsyncThunk('users/load', async (_, { rejectWithValue }) => {
+/** All people who may sign in — and the main menu, for the names of their areas. */
+export const loadUsers = createAsyncThunk('users/load', async (_, { dispatch, rejectWithValue }) => {
+    dispatch(loadAreaMenu());
     try {
         return (await get(USERS)).data;
+    } catch (err) {
+        return rejectWithValue(errorInfo(err, 'errors.load'));
+    }
+});
+
+/** The main menu: the column of the areas names them by their entries (ticket #34). */
+export const loadAreaMenu = createAsyncThunk('users/areaMenu', async (_, { rejectWithValue }) => {
+    try {
+        return await loadMenu(MENU.MAIN);
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));
     }

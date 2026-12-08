@@ -5,8 +5,8 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi
 
 import { get as apiGet, post, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import reducer, { CHOOSABLE_ROLES, areaChoices, areaToggled, areasClosed, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../../../src/domains/users/entity/UsersSlice.js';
-import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, removeUser, saveAreas } from '../../../src/domains/users/control/UsersRequests.js';
+import reducer, { CHOOSABLE_ROLES, areaChoices, areaNames, areaToggled, areasClosed, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../../../src/domains/users/entity/UsersSlice.js';
+import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, removeUser, saveAreas } from '../../../src/domains/users/control/UsersRequests.js';
 
 /** Ada signs in on two devices, Ben has not yet followed his invitation. */
 const ADA_DEVICES = 2;
@@ -133,5 +133,18 @@ describe('owner', () => {
         const refusal = { code: 'users.owner', details: {}, cancelled: false, fallbackKey: 'errors.generic' };
         const state = reducer(undefined, handOverOwner.rejected(null, 'h2', ADMIN, refusal));
         expect(state.error).toEqual(refusal);
+    });
+});
+
+describe('areaNames', () => {
+    const MENU = [{ pageId: 'p1', labels: { de: 'Aktuelles' } }, { pageId: null, url: 'https://example.org', labels: { de: 'Extern' } },
+        { pageId: 'p2', labels: { de: 'Schulleben' } }];
+
+    it('namesTheAreasInTheOrderOfTheMenu', () => {
+        const menu = reducer(undefined, loadAreaMenu.fulfilled(MENU, 'm1')).menu;
+        expect(areaNames(menu, ['p2', 'p1'])).toEqual(['Aktuelles', 'Schulleben']);
+        // an area no longer in the menu has no name — the list then only counts
+        expect(areaNames(menu, ['gone'])).toEqual([]);
+        expect(reducer(undefined, loadAreaMenu.rejected(null, 'm2')).menu).toEqual([]);
     });
 });

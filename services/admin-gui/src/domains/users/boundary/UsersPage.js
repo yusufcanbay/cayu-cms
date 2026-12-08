@@ -13,7 +13,7 @@ import { devicesDialog } from './DevicesDialog.js';
 import './AreasDialog.js';
 import { ROLE } from '../../../shared/contracts.js';
 import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser } from '../control/UsersRequests.js';
-import { CHOOSABLE_ROLES, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
+import { CHOOSABLE_ROLES, areaNames, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
 
 /**
  * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
@@ -67,14 +67,26 @@ class UsersPage extends BaseElement {
             </select>`;
     }
 
-    /** The editorial team: all of the website, or only some areas (ticket #34) — a button to choose them. */
-    _areas(user) {
+    /** What a person may change (ticket #34): admins the whole website; the editorial team that or the named areas — a button to choose. */
+    _areas(user, menu) {
         if (user.role !== ROLE.EDITOR) {
-            return '';
+            return get('users.wholeSite');
         }
-        const label = user.areas.length ? get('users.areaCount', { count: user.areas.length }) : get('users.wholeSite');
+        const label = this._areaLabel(user, menu);
         return html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(openAreas(user))}"
             aria-label="${label}, ${get('users.areasOf', { name: user.name })}">${label}</button>`;
+    }
+
+    _areaLabel(user, menu) {
+        if (!user.areas.length) {
+            return get('users.wholeSite');
+        }
+        const names = areaNames(menu, user.areas);
+        // menu not loaded or the areas left it: at least how many
+        if (names.length !== user.areas.length) {
+            return get('users.areaCount', { count: user.areas.length });
+        }
+        return names.join(', ');
     }
 
     /** New link, hand over the owner, remove — what may be done with this person from here. */
@@ -109,7 +121,7 @@ class UsersPage extends BaseElement {
     }
 
     view() {
-        const { loading, users, draft, link, message, error, areas } = this.state;
+        const { loading, users, draft, link, message, error, areas, menu } = this.state;
         let url = null;
         if (link) {
             url = inviteUrl(location.origin, link.token);
@@ -152,16 +164,18 @@ class UsersPage extends BaseElement {
                                 <tr>
                                     <th scope="col">${get('users.name')}</th>
                                     <th scope="col">${get('users.role')}</th>
+                                    <th scope="col">${get('users.areas')}</th>
                                     <th scope="col">${get('users.passkeys')}</th>
                                     <th scope="col" class="cayu-table-actions-col"><span class="pf-visually-hidden">${get('pages.col.actions')}</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                ${loading ? html`<tr><td class="pf-table-center" colspan="4"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></td></tr>` : ''}
+                                ${loading ? html`<tr><td class="pf-table-center" colspan="5"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></td></tr>` : ''}
                                 ${users.map(user => html`
                                     <tr>
                                         <td>${user.name}${user.me ? html` <span class="pf-badge">${get('users.you')}</span>` : ''}</td>
-                                        <td>${this._role(user)} ${this._areas(user)}</td>
+                                        <td>${this._role(user)}</td>
+                                        <td>${this._areas(user, menu)}</td>
                                         <td>${this._logins(user)}</td>
                                         <td>
                                             <div class="cayu-row-actions">${this._actions(user, meIsOwner)}</div>
