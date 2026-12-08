@@ -87,6 +87,9 @@ export const createUser = (name, role) => call('POST', '/api/admin/users', { nam
 
 export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);
 
+/** The four-eyes principle (ticket #8) on or off. */
+export const setReview = (enabled) => call('PUT', '/api/admin/review/settings', { enabled });
+
 /** Areas of a person of the editorial team (ticket #34): only these pages and their sub-pages; [] = the whole website. */
 export const setAreas = (id, pages) => call('PUT', `/api/admin/users/${id}/areas`, { pages });
 
