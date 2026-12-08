@@ -14,6 +14,7 @@ import './MailSettings.js';
 import './CountrySettings.js';
 import './ServerHealth.js';
 import './SiteImport.js';
+import '../../review/boundary/ReviewSettings.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
@@ -118,6 +119,7 @@ class SettingsPage extends BaseElement {
                 <!-- own forms, apart from the settings above: the country and the mail server (saved on their own), the state of the server, the export (a download) -->
                 <cayu-country-settings></cayu-country-settings>
                 <cayu-mail-settings></cayu-mail-settings>
+                <cayu-review-settings></cayu-review-settings>
                 <cayu-server-health></cayu-server-health>
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">

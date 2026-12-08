@@ -45,6 +45,12 @@ public class UserAdminResource {
     /** The code of an invitation in the answer (the admin passes the link on). */
     private static final String INVITE_TOKEN = "inviteToken";
 
+    public record MailDto(String address) {
+    }
+
+    public record ReviewerDto(boolean reviewer) {
+    }
+
     @Inject
     UserService userService;
 
@@ -116,6 +122,22 @@ public class UserAdminResource {
     @Path("/{id}/areas")
     public Uni<UserDto> setAreas(@PathParam("id") final UUID id, @NotNull @Valid final AreasDto dto) {
         return this.userService.setAreas(id, dto.pages(), this.me());
+    }
+
+    /** Their own mail address for the mails of the review (ticket #8); empty: none. */
+    @PUT
+    @Confirmed
+    @Path("/{id}/mail")
+    public Uni<UserDto> setMail(@PathParam("id") final UUID id, @NotNull final MailDto dto) {
+        return this.userService.setMail(id, dto.address(), this.me());
+    }
+
+    /** Whether a person of the editorial team may review (ticket #8). */
+    @PUT
+    @Confirmed
+    @Path("/{id}/reviewer")
+    public Uni<UserDto> setReviewer(@PathParam("id") final UUID id, @NotNull final ReviewerDto dto) {
+        return this.userService.setReviewer(id, dto.reviewer(), this.me());
     }
 
     @DELETE

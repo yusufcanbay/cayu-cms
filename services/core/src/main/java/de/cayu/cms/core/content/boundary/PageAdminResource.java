@@ -1,6 +1,8 @@
 package de.cayu.cms.core.content.boundary;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.annotation.security.RolesAllowed;
@@ -28,9 +30,12 @@ import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.content.control.PageService;
+import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.review.control.ReviewMail;
+import de.cayu.cms.core.review.control.ReviewService;
 
 /**
  * Admin API for pages and blog posts. Access control follows with the login (phase 3).
@@ -40,6 +45,13 @@ import de.cayu.cms.core.publish.control.SiteGenerator;
 @Consumes(MediaType.APPLICATION_JSON)
 @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class PageAdminResource {
+
+    /** The address of each language view of a saved version. */
+    private static Map<String, String> slugsOf(final RevisionDto revision) {
+        final Map<String, String> slugs = new HashMap<>();
+        revision.translations().properties().forEach(view -> slugs.put(view.getKey(), view.getValue().path(PageRevision.SLUG).textValue()));
+        return slugs;
+    }
 
     @Inject
     PageService pageService;
@@ -52,6 +64,12 @@ public class PageAdminResource {
 
     @Inject
     SecurityIdentity identity;
+
+    @Inject
+    ReviewService reviewService;
+
+    @Inject
+    ReviewMail reviewMail;
 
     @GET
     public Uni<List<PageSummaryDto>> getAll(@QueryParam("type") final PageType type) {
@@ -78,8 +96,12 @@ public class PageAdminResource {
     @InArea
     @Path("/{id}")
     public Uni<PageDto> update(@PathParam("id") final UUID id, @NotNull @Valid final PageUpdateDto dto) {
-        // address and removed language views of a published page are live immediately → rebuild
-        return this.pageService.update(id, dto)
+        // address and removed language views of a published page are live immediately → rebuild; with the four-eyes principle only reviewers
+        final Map<String, String> slugs = new HashMap<>();
+        dto.translations().forEach((view, translation) -> slugs.put(view, translation.slug()));
+        final Uni<Void> allowed = this.reviewService.requireNoLiveChange(this.identity, id, slugs);
+        return allowed
+                .flatMap(_ -> this.pageService.update(id, dto))
                 .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }
 
@@ -96,6 +118,7 @@ public class PageAdminResource {
         // with areas: a page within the area, not the one at its top
         final Uni<Void> deletable = this.areaService.requireDeletable(this.identity, id);
         return deletable
+                .flatMap(_ -> this.reviewService.requireMayDelete(this.identity, id))
                 .flatMap(_ -> this.pageService.delete(id))
                 .call(this.siteGenerator::generate)
                 .map(ignored -> Response.noContent().build());
@@ -106,7 +129,12 @@ public class PageAdminResource {
     @Path("/{id}/publish")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> publish(@PathParam("id") final UUID id) {
-        return this.pageService.publish(id).call(this.siteGenerator::generate);
+        // with the four-eyes principle: reviewers, and not their own change (admins may)
+        final Uni<Void> allowed = this.reviewService.requireMayPublish(this.identity, id);
+        return allowed
+                .flatMap(_ -> this.pageService.publish(id))
+                .call(this.siteGenerator::generate)
+                .call(() -> this.reviewService.published(this.identity, id).flatMap(this.reviewMail::published));
     }
 
     /** The changes since publishing dropped — the website stays as it is, so nothing is generated. */
@@ -123,7 +151,10 @@ public class PageAdminResource {
     @Path("/{id}/unpublish")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> unpublish(@PathParam("id") final UUID id) {
-        return this.pageService.unpublish(id).call(this.siteGenerator::generate);
+        final Uni<Void> allowed = this.reviewService.requireMayChangeLive(this.identity);
+        return allowed
+                .flatMap(_ -> this.pageService.unpublish(id))
+                .call(this.siteGenerator::generate);
     }
 
     /** The draft in one language view as the editor shows it (real theme + edit markers). */
@@ -194,8 +225,11 @@ public class PageAdminResource {
     @Path("/{id}/revisions/{revisionId}/restore")
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> restore(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
-        // a restored revision may remove a language view of a published page → rebuild
-        return this.pageService.restore(id, revisionId)
+        // a restored revision may remove a language view of a published page → rebuild; with the four-eyes principle only reviewers
+        final Uni<RevisionDto> revision = this.pageService.findRevision(id, revisionId);
+        return revision
+                .call(found -> this.reviewService.requireNoLiveChange(this.identity, id, slugsOf(found)))
+                .flatMap(_ -> this.pageService.restore(id, revisionId))
                 .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }
 }

@@ -101,3 +101,27 @@ export const saveAreas = createAsyncThunk('users/saveAreas', async (_, { getStat
         return rejectWithValue(errorInfo(err));
     }
 });
+
+/** The mail address of a person from the dialog ("" = none); mails of the four-eyes principle go there (ticket #8). */
+export const saveMail = createAsyncThunk('users/saveMail', async (_, { getState, dispatch, rejectWithValue }) => {
+    const { user, address } = getState().users.mail;
+    try {
+        await put(`${USERS}/${user.id}/mail`, { address: address.trim() });
+        dispatch(loadUsers());
+        return { name: user.name };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
+});
+
+/** A person of the editorial team may review the changes of others, or no longer; the list is loaded again either way. */
+export const changeReviewer = createAsyncThunk('users/reviewer', async ({ user, reviewer }, { dispatch, rejectWithValue }) => {
+    try {
+        await put(`${USERS}/${user.id}/reviewer`, { reviewer });
+        return { name: user.name, reviewer };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    } finally {
+        dispatch(loadUsers());
+    }
+});

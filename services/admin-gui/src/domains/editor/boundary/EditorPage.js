@@ -20,8 +20,11 @@ import { FrameEditor } from './frame/FrameEditor.js';
 import { dragOption, dropBlock, insertBlock, onAction, richTextLink } from './EditorActions.js';
 import { blockContext, notices, viewLabel } from './EditorItems.js';
 import { menuLabelTyped } from './EditorMenu.js';
-import { addView, backToCurrent, checkWithAi, closePanel, discard, openPanel, publish, restore, showBlock, switchView, toggleVersions, unpublish }
-    from './EditorPublishing.js';
+import { addView, backToCurrent, checkWithAi, closePanel, discard, handIn, openPanel, publish, restore, showBlock, switchView, toggleVersions,
+    unpublish } from './EditorPublishing.js';
+import { loadPageReview } from '../../review/control/ReviewRequests.js';
+import { handsIn, mayReject, mayTakeOffline, rejectOpened } from '../../review/entity/ReviewSlice.js';
+import '../../review/boundary/PageReview.js';
 import { registerEditor, saveAndRefresh, unregisterEditor } from './EditorHost.js';
 import './EditorPanels.js';
 
@@ -44,7 +47,7 @@ const PANELS = {
  */
 class EditorPage extends BaseElement {
     extractState(state) {
-        return { ...state.editor, site: state.site.site };
+        return { ...state.editor, site: state.site.site, review: state.review.page };
     }
 
     /** Vaadin Router lifecycle: the page id from /admin/pages/:id */
@@ -70,6 +73,7 @@ class EditorPage extends BaseElement {
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
         this._open();
         store.dispatch(loadAi());
+        store.dispatch(loadPageReview(this.pageId));
     }
 
     disconnectedCallback() {
@@ -206,6 +210,12 @@ class EditorPage extends BaseElement {
      * or changes not online yet (warning colour), online as it is (success colour). Not by the colour alone (WCAG 1.4.1).
      */
     _publishButton(page, viewing) {
+        const { review } = this.state;
+        // four-eyes principle on and the person may not publish this page: handed in instead (ticket #8)
+        if (handsIn(review)) {
+            return html`
+                <button type="button" class="pf-btn pf-btn--filled" ?disabled="${viewing}" @click="${() => handIn()}">${get('review.submit')}</button>`;
+        }
         const state = publishState(page);
         const look = state === 'online' ? 'pf-btn--success' : 'pf-btn--warning';
         return html`
@@ -264,12 +274,15 @@ class EditorPage extends BaseElement {
                 ${ai.enabled ? html`
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                         @click="${() => checkWithAi()}">${icon('accessible')} ${get('accessibility.ai.check')}</button>` : ''}
-                ${page.status === PAGE_STATUS.PUBLISHED ? html`
+                ${page.status === PAGE_STATUS.PUBLISHED && mayTakeOffline(this.state.review) ? html`
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                         @click="${() => unpublish()}">${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
                 ${publishState(page) === 'changed' ? html`
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                         @click="${() => discard()}">${icon('x')} ${get('editor.discard')}</button>` : ''}
+                ${mayReject(this.state.review) ? html`
+                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${viewing}"
+                        @click="${() => store.dispatch(rejectOpened())}">${get('review.reject')}</button>` : ''}
                 ${this._publishButton(page, viewing)}
             </header>`;
     }
@@ -301,6 +314,7 @@ class EditorPage extends BaseElement {
                 ${this._bar(page, site)}
                 <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
                 ${errorBanner(infoText(error))}
+                <cayu-page-review></cayu-page-review>
                 ${viewing ? this._viewing(viewing) : ''}
                 <div class="cayu-editor__body">
                     <iframe class="cayu-editor__frame" title="${get('editor.previewTitle', { title, view: viewLabel(view) })}"></iframe>

@@ -9,6 +9,7 @@ import { publishCheckDialog } from '../../accessibility/boundary/PublishCheckDia
 import { aiCheckDialog } from '../../accessibility/boundary/AiCheckDialog.js';
 import { discardChanges, loadVersions, publishDraft, restoreVersion, saveAsTemplate, unpublishOne } from '../control/EditorPageRequests.js';
 import { saveNow } from '../control/EditorSaving.js';
+import { loadPageReview, submitPage } from '../../review/control/ReviewRequests.js';
 import { formsWithoutConsent, revisionView } from '../entity/EditorDraft.js';
 import { editorSaid, panelClosed, panelOpened, revisionShown, viewAdded, viewChosen, viewRemoved } from '../entity/EditorSlice.js';
 import { viewLabel } from './EditorItems.js';
@@ -121,6 +122,8 @@ export async function publish() {
         return;
     }
     const published = await store.dispatch(publishDraft(editor().page.id));
+    // published or refused: the review state may have changed either way (ticket #8)
+    store.dispatch(loadPageReview(editor().page.id));
     if (published.error) {
         return;
     }
@@ -134,6 +137,17 @@ export async function publish() {
         store.dispatch(editorSaid({ key: 'editor.publishedPartly', values: { online, offline } }));
     } else {
         store.dispatch(editorSaid({ key: 'editor.published', values: { online } }));
+    }
+}
+
+/** Four-eyes principle (ticket #8): the draft saved, then handed in for review instead of published. */
+export async function handIn() {
+    if (!await savedFirst()) {
+        return;
+    }
+    const submitted = await store.dispatch(submitPage(editor().page.id));
+    if (!submitted.error) {
+        store.dispatch(editorSaid({ key: 'review.submitted' }));
     }
 }
 

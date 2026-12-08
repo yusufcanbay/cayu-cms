@@ -10,6 +10,7 @@ import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.content.entity.PageRevision;
+import de.cayu.cms.core.content.entity.RevisionReason;
 
 @ApplicationScoped
 public class PageRevisionRepository implements PanacheRepositoryBase<PageRevision, UUID> {
@@ -20,6 +21,13 @@ public class PageRevisionRepository implements PanacheRepositoryBase<PageRevisio
     /** Newest first. */
     public Uni<List<PageRevision>> findByPage(final UUID pageId) {
         return this.find(OF_PAGE_NEWEST_FIRST, pageId).list();
+    }
+
+    /** Who changed the page last — publishing is no change (ticket #8: nobody hands their own change through); null for the admin token. */
+    public Uni<UUID> lastChangedBy(final UUID pageId) {
+        final Uni<PageRevision> last = this.find("from PageRevision r where r.page.id = ?1 and r.reason <> ?2 order by r.dateCreated desc, r.id desc", pageId,
+                RevisionReason.PUBLISHED).firstResult();
+        return last.map(found -> found == null ? null : found.getUserId());
     }
 
     public Uni<PageRevision> findNewest(final UUID pageId) {

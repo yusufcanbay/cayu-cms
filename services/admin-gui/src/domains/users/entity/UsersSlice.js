@@ -1,6 +1,6 @@
 import { createEntityAdapter, createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, reinviteUser, removeUser, saveAreas } from '../control/UsersRequests.js';
+import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, reinviteUser, removeUser, saveAreas, changeReviewer, saveMail } from '../control/UsersRequests.js';
 
 /** The people by id, in the order the server sends them. */
 const usersAdapter = createEntityAdapter();
@@ -12,9 +12,15 @@ const emptyDraft = () => ({ name: '', role: ROLE.EDITOR });
  * The page of the people: the list, the draft of an invitation, the link just made ({ name, token }; the page builds the
  * address), message { key, values }, error: errorInfo;
  * areas: the open dialog of the areas of a person ({ user, menu, pages = the chosen tops, saving }) or null; menu: the main menu, for the
- * names of the areas in the list.
+ * names of the areas in the list; mail: the open dialog of the mail address of a person ({ user, address, saving }) or null.
  */
-const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: [] });
+const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: [], mail: null });
+
+/** What changing "darf freigeben" says. */
+export const reviewerMessage = (reviewer) => (reviewer ? 'users.reviewerOn' : 'users.reviewerOff');
+
+/** Only the editorial team gets "darf freigeben" — admins review anyway (ticket #8). */
+export const choosesReviewer = (user) => user.role === ROLE.EDITOR;
 
 function said(state, key, values) {
     state.message = { key, values };
@@ -46,6 +52,17 @@ const usersSlice = createSlice({
         },
         areasClosed: (state) => {
             state.areas = null;
+        },
+        /** The address or "Hinzufügen" clicked: the dialog with the address as it is. */
+        mailDialogOpened: (state, { payload: user }) => {
+            state.mail = { user, address: user.mail ?? '', saving: false };
+            state.error = null;
+        },
+        mailAddressTyped: (state, { payload }) => {
+            state.mail.address = payload;
+        },
+        mailDialogClosed: (state) => {
+            state.mail = null;
         },
         linkCopied: (state) => {
             said(state, 'users.copied', {});
@@ -94,6 +111,19 @@ const usersSlice = createSlice({
                 state.areas.saving = false;
                 failed(state, action);
             })
+            .addCase(saveMail.pending, (state) => {
+                state.mail.saving = true;
+            })
+            .addCase(saveMail.fulfilled, (state, { payload: { name } }) => {
+                state.mail = null;
+                said(state, 'users.mailChanged', { name });
+            })
+            .addCase(saveMail.rejected, (state, action) => {
+                state.mail.saving = false;
+                failed(state, action);
+            })
+            .addCase(changeReviewer.fulfilled, (state, { payload: { name, reviewer } }) => said(state, reviewerMessage(reviewer), { name }))
+            .addCase(changeReviewer.rejected, failed)
             .addCase(removeUser.fulfilled, (state, { payload: { id, name } }) => {
                 usersAdapter.removeOne(state, id);
                 said(state, 'users.removed', { name });
@@ -114,7 +144,7 @@ export function loginKinds(user) {
     return { pending: user.passkeys === 0 && !user.password, devices: user.passkeys > 0, password: Boolean(user.password) };
 }
 
-export const { areaToggled, areasClosed, inviteDraftChanged, linkCopied } = usersSlice.actions;
+export const { areaToggled, areasClosed, inviteDraftChanged, linkCopied, mailAddressTyped, mailDialogClosed, mailDialogOpened } = usersSlice.actions;
 export default usersSlice.reducer;
 
 /** The roles one chooses for a person — the owner is not chosen, it is handed over. */

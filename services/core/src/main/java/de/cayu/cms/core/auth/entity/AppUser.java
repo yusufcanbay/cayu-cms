@@ -70,8 +70,9 @@ public class AppUser extends UuidEntity {
         this.roles.removeAll(Role.MAIN);
         this.roles.add(role);
         if (role == Role.ADMIN) {
-            // an admin has the whole website: areas only limit the editorial team
+            // an admin has the whole website and reviews anyway: areas and REVIEWER only concern the editorial team
             this.areaPages.clear();
+            this.roles.remove(Role.REVIEWER);
         }
     }
 
@@ -81,6 +82,17 @@ public class AppUser extends UuidEntity {
     public void setAreaPages(final Set<UUID> pages) {
         this.areaPages.clear();
         this.areaPages.addAll(pages);
+    }
+
+    public boolean isReviewer() { return this.roles.contains(Role.REVIEWER); }
+
+    /** May review (REVIEWER, ticket #8) or not. */
+    public void setReviewer(final boolean reviewer) {
+        if (reviewer) {
+            this.roles.add(Role.REVIEWER);
+        } else {
+            this.roles.remove(Role.REVIEWER);
+        }
     }
 
     public void becomeOwner() { this.roles.add(Role.OWNER); }

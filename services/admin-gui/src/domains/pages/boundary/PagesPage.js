@@ -16,6 +16,8 @@ import './SiteLaunch.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
+import { loadReviewOverview } from '../../review/control/ReviewRequests.js';
+import { isWaiting, waitingForMe } from '../../review/entity/ReviewSlice.js';
 
 /** The badge of a language view in the list, by its state (PageList.viewState). */
 const VIEW_BADGES = { published: 'pf-badge--success', missing: 'pf-badge--warning', notPublished: '' };
@@ -26,7 +28,8 @@ const VIEW_BADGES = { published: 'pf-badge--success', missing: 'pf-badge--warnin
  */
 class PagesPage extends BaseElement {
     extractState(state) {
-        return { ...state.pageList, pages: state.pages.list, site: state.site.site, homePageId: state.site.homePageId };
+        return { ...state.pageList, pages: state.pages.list, site: state.site.site, homePageId: state.site.homePageId,
+            review: state.review.overview };
     }
 
     connectedCallback() {
@@ -34,6 +37,7 @@ class PagesPage extends BaseElement {
         // from the red number at "Seiten": only the pages not (completely) online
         store.dispatch(filterChosen(asksNotOnline(location.search)));
         store.dispatch(openPageList());
+        store.dispatch(loadReviewOverview());
     }
 
     _run(action, page) {
@@ -121,6 +125,7 @@ class PagesPage extends BaseElement {
                         <span><a class="cayu-page-link" href="/admin/pages/${page.id}">${title}</a>
                             ${page.id === this.state.homePageId ? html`<span class="pf-badge">${get('pages.home')}</span>` : ''}
                             ${page.type === PAGE_TYPE.POST ? html`<span class="pf-badge">${get(`pages.type.${PAGE_TYPE.POST}`)}</span>` : ''}
+                            ${isWaiting(this.state.review, page.id) ? html`<span class="pf-badge pf-badge--warning">${get('review.waitingBadge')}</span>` : ''}
                         </span>
                         ${path ? html`<span class="cayu-page-address">${path}</span>` : ''}
                     </div>
@@ -183,6 +188,8 @@ class PagesPage extends BaseElement {
                     <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
                 </div>
                 ${errorBanner(infoText(error))}
+                ${waitingForMe(this.state.review) ? html`
+                    <p class="pf-banner pf-banner--info">${get('review.waitingCount', { count: waitingForMe(this.state.review) })}</p>` : ''}
 
                 ${isAdmin() ? html`
                     <cayu-site-launch></cayu-site-launch>` : ''}

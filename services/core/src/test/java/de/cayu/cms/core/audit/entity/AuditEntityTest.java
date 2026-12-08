@@ -24,6 +24,7 @@ import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.version.control.ParkedSite;
+import de.cayu.cms.core.review.control.ReviewSettings;
 import de.cayu.cms.core.version.control.SiteVersions;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,7 +47,8 @@ class AuditEntityTest {
             CountryService.class.getSimpleName(), List.of(CountryService.KEY),
             AddressService.class.getSimpleName(), List.of(AddressService.KEY),
             ImportService.class.getSimpleName(), List.of(ImportService.LOGGED),
-            SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY));
+            SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY),
+            ReviewSettings.class.getSimpleName(), List.of(ReviewSettings.KEY));
 
     @Test
     void everyKindIsNamedInTheAdmin() throws IOException {

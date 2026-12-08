@@ -5,8 +5,9 @@ vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi
 
 import { get as apiGet, post, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import reducer, { CHOOSABLE_ROLES, areaChoices, areaNames, areaToggled, areasClosed, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../../../src/domains/users/entity/UsersSlice.js';
-import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, removeUser, saveAreas } from '../../../src/domains/users/control/UsersRequests.js';
+import reducer, { CHOOSABLE_ROLES, areaChoices, areaNames, areaToggled, areasClosed, canHandOverTo, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers,
+    choosesReviewer, mailAddressTyped, mailDialogClosed, mailDialogOpened, reviewerMessage } from '../../../src/domains/users/entity/UsersSlice.js';
+import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAreas, removeUser, saveAreas, changeReviewer, saveMail } from '../../../src/domains/users/control/UsersRequests.js';
 
 /** Ada signs in on two devices, Ben has not yet followed his invitation. */
 const ADA_DEVICES = 2;
@@ -146,5 +147,39 @@ describe('areaNames', () => {
         // an area no longer in the menu has no name — the list then only counts
         expect(areaNames(menu, ['gone'])).toEqual([]);
         expect(reducer(undefined, loadAreaMenu.rejected(null, 'm2')).menu).toEqual([]);
+    });
+});
+
+describe('mail address and review of people (ticket #8)', () => {
+    it('opensTheDialogWithTheAddressAsItIs', () => {
+        let state = reducer(undefined, mailDialogOpened({ ...BEN, mail: 'ben@example.org' }));
+        expect(state.mail.address).toBe('ben@example.org');
+        state = reducer(state, mailAddressTyped(''));
+        expect(state.mail.address).toBe('');
+        expect(reducer(state, mailDialogClosed()).mail).toBeNull();
+        expect(reducer(undefined, mailDialogOpened(BEN)).mail.address).toBe('');
+    });
+
+    it('closesTheDialogOnlyWhenSaved', () => {
+        let state = reducer(undefined, mailDialogOpened(BEN));
+        state = reducer(state, saveMail.pending('m1'));
+        expect(state.mail.saving).toBe(true);
+        state = reducer(state, saveMail.rejected(null, 'm1', undefined, { code: 'users.mail' }));
+        expect(state.mail.saving).toBe(false);
+        expect(state.error.code).toBe('users.mail');
+        state = reducer(state, saveMail.fulfilled({ name: 'Ben' }, 'm2'));
+        expect(state.mail).toBeNull();
+        expect(state.message).toEqual({ key: 'users.mailChanged', values: { name: 'Ben' } });
+    });
+
+    it('saysWhetherAPersonReviews', () => {
+        const state = reducer(undefined, changeReviewer.fulfilled({ name: 'Ben', reviewer: true }, 'v1', { user: BEN, reviewer: true }));
+        expect(state.message.key).toBe(reviewerMessage(true));
+        expect(reviewerMessage(false)).toBe('users.reviewerOff');
+    });
+
+    it('offersReviewOnlyToTheEditorialTeam', () => {
+        expect(choosesReviewer(BEN)).toBe(true);
+        expect(choosesReviewer(ADA)).toBe(false);
     });
 });

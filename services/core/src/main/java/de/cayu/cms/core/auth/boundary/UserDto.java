@@ -8,8 +8,9 @@ import de.cayu.cms.core.auth.entity.Role;
 
 /**
  * A person for the admin list: role ADMIN or EDITOR, whether owner, how many passkeys, whether password + code is set up, when a passkey
- * was last used; areas = the pages at the top of the person's areas (none: the whole website); {@code me} = the one asking.
+ * was last used; areas = the pages at the top of the person's areas (none: the whole website); {@code me} = the one asking;
+ * mail = their own address for the mails of the review (null: none), reviewer = may review (ticket #8; admins may anyway).
  */
 public record UserDto(UUID id, String name, Role role, boolean owner, int passkeys, boolean password, Instant lastUsedAt, boolean me,
-                      Set<UUID> areas) {
+                      Set<UUID> areas, String mail, boolean reviewer) {
 }

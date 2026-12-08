@@ -9,5 +9,9 @@ public enum AuditAction {
     PUBLISHED,
     UNPUBLISHED,
     RESTORED,
-    DELETED
+    DELETED,
+    /** Handed in for review (ticket #8). */
+    SUBMITTED,
+    /** Review refused, with a reason. */
+    REJECTED
 }

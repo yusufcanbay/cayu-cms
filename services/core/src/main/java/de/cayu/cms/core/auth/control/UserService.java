@@ -27,8 +27,10 @@ import de.cayu.cms.core.auth.boundary.UserDto;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.PasswordLogin;
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.auth.entity.UserMail;
 import de.cayu.cms.core.auth.entity.WebAuthnCredential;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.control.PageRepository;
 
 /**
@@ -67,6 +69,9 @@ public class UserService {
 
     @Inject
     PageRepository pageRepository;
+
+    @Inject
+    UserMailRepository userMailRepository;
 
     /** Invitation token, raw — returned once. */
     public record Invited(UserDto user, String inviteToken) {
@@ -124,7 +129,9 @@ public class UserService {
     @WithTransaction
     public Uni<List<UserDto>> findAll(final UUID me) {
         final Uni<List<AppUser>> users = this.appUserRepository.listWithRoles();
-        return users.flatMap(all -> this.passwordLoginRepository.listAll()
+        final Uni<Map<UUID, String>> mails = this.userMailRepository.listAll()
+                .map(found -> found.stream().collect(Collectors.toMap(UserMail::getUserId, UserMail::getAddress)));
+        return mails.flatMap(addresses -> users.flatMap(all -> this.passwordLoginRepository.listAll()
                 .map(logins -> logins.stream().map(PasswordLogin::getUserId).collect(Collectors.toSet()))
                 .flatMap(withPassword -> this.credentialRepository.listWithUsers()
                         .map(credentials -> {
@@ -132,9 +139,10 @@ public class UserService {
                                     .collect(Collectors.groupingBy(credential -> credential.getUser().getId()));
                             return all.stream()
                                     .sorted(Comparator.comparing(AppUser::getName, String.CASE_INSENSITIVE_ORDER))
-                                    .map(user -> this.toDto(user, byUser.getOrDefault(user.getId(), List.of()), withPassword.contains(user.getId()), me))
+                                    .map(user -> this.toDto(user, byUser.getOrDefault(user.getId(), List.of()), withPassword.contains(user.getId()), me,
+                                            addresses.get(user.getId())))
                                     .toList();
-                        })));
+                        }))));
     }
 
     @WithTransaction
@@ -246,6 +254,47 @@ public class UserService {
                 .flatMap(found -> this.toDto(found, me));
     }
 
+    /** The person's own mail address for the mails of the review (ticket #8) — empty: none. */
+    @WithTransaction
+    public Uni<UserDto> setMail(final UUID id, final String address, final UUID me) {
+        final String given = address == null ? "" : address.strip();
+        if (!given.isEmpty() && !TextRules.EMAIL_PATTERN.matcher(given).matches()) {
+            return Uni.createFrom().failure(ApiErrors.badRequest("users.mail"));
+        }
+        final Uni<AppUser> user = this.find(id);
+        return user
+                .call(_ -> this.storeMail(id, given))
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
+                .invoke(_ -> Log.infof("user %s: mail address %s", id, given.isEmpty() ? "removed" : "set"))
+                .call(_ -> this.userMailRepository.flush())
+                .flatMap(found -> this.toDto(found, me));
+    }
+
+    /** The address instead of the one before; empty: none. */
+    private Uni<Void> storeMail(final UUID id, final String address) {
+        final Uni<Long> removed = this.userMailRepository.deleteOf(id);
+        if (address.isEmpty()) {
+            return removed.replaceWithVoid();
+        }
+        return removed.flatMap(_ -> this.userMailRepository.persist(UserMail.of(id, address))).replaceWithVoid();
+    }
+
+    /** Whether a person of the editorial team may review (role REVIEWER, ticket #8) — admins may anyway. */
+    @WithTransaction
+    public Uni<UserDto> setReviewer(final UUID id, final boolean reviewer, final UUID me) {
+        final Uni<AppUser> user = this.find(id);
+        return user
+                .invoke(found -> {
+                    if (found.isAdmin()) {
+                        throw ApiErrors.badRequest("users.reviewerOnlyEditor");
+                    }
+                    found.setReviewer(reviewer);
+                })
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
+                .invoke(_ -> Log.infof("user %s: reviewer %s", id, reviewer))
+                .flatMap(found -> this.toDto(found, me));
+    }
+
     private Uni<Void> requirePages(final Set<UUID> pages) {
         if (pages.isEmpty()) {
             return Uni.createFrom().voidItem();
@@ -330,7 +379,7 @@ public class UserService {
         return this.appUserRepository.persist(user)
                 .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.USER, saved.getId(), saved.getName()))
                 .flatMap(saved -> this.inviteService.create(saved)
-                        .map(token -> new Invited(this.toDto(saved, List.of(), false, me), token)));
+                        .map(token -> new Invited(this.toDto(saved, List.of(), false, me, null), token)));
     }
 
     /** An admin who becomes an editor: only while another admin is left. */
@@ -365,13 +414,14 @@ public class UserService {
     private Uni<UserDto> toDto(final AppUser user, final UUID me) {
         final Uni<List<WebAuthnCredential>> credentials = this.credentialRepository.findByUser(user.getId());
         return credentials.flatMap(found -> this.passwordLoginRepository.findById(user.getId())
-                .map(login -> this.toDto(user, found, login != null, me)));
+                .flatMap(login -> this.userMailRepository.findById(user.getId())
+                        .map(mail -> this.toDto(user, found, login != null, me, mail == null ? null : mail.getAddress()))));
     }
 
-    private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me) {
+    private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me, final String mail) {
         final Instant lastUsed = credentials.stream().map(WebAuthnCredential::getLastUsedAt).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
         return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me),
-                Set.copyOf(user.getAreaPages()));
+                Set.copyOf(user.getAreaPages()), mail, user.isReviewer());
     }
 }

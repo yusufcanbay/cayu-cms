@@ -26,6 +26,8 @@ import wordPressImport from '../domains/pages/entity/WordPressImportSlice.js';
 import settings from '../domains/settings/entity/SettingsSlice.js';
 import statement from '../domains/accessibility/entity/StatementSlice.js';
 import site from '../domains/settings/entity/SiteSlice.js';
+import review from '../domains/review/entity/ReviewSlice.js';
+import reviewSettings from '../domains/review/entity/ReviewSettingsSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
 
 /**
@@ -55,6 +57,8 @@ const store = configureStore({
         pageCheck,
         pageList,
         pages,
+        review,
+        reviewSettings,
         site,
         siteLaunch,
         siteTemplates,

@@ -433,4 +433,26 @@ public interface SiteMessages {
 
     @Message
     String adminChangeFooter(String admin);
+
+    /** Mails of the review (ReviewMail, ticket #8). */
+    @Message
+    String reviewSubmittedSubject(String page);
+
+    @Message
+    String reviewSubmittedText(String page, String site);
+
+    @Message
+    String reviewRejectedSubject(String page);
+
+    @Message
+    String reviewRejectedText(String page, String reason);
+
+    @Message
+    String reviewPublishedSubject(String page);
+
+    @Message
+    String reviewPublishedText(String page, String site);
+
+    @Message
+    String reviewFooter(String link);
 }

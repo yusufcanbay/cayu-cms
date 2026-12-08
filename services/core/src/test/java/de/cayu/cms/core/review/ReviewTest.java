@@ -1,0 +1,212 @@
+package de.cayu.cms.core.review;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.MockMailbox;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.runtime.QuarkusPrincipal;
+import io.quarkus.security.runtime.QuarkusSecurityIdentity;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.auth.control.UserService;
+import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.review.control.ReviewMail;
+import de.cayu.cms.core.review.control.ReviewService;
+import de.cayu.cms.core.review.control.ReviewSettings;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
+
+/**
+ * Four-eyes principle (ticket #8): with the switch on the editorial team hands a page in instead of publishing it, nothing live is left to
+ * them; a reviewer publishes or refuses with a reason — not their own change. Mails go to the people's own addresses.
+ */
+@QuarkusTest
+class ReviewTest {
+
+    /** The person of the editorial team who changes the page (the request of the test signs in as them). */
+    private static final String EDITOR = "00000008-0000-4000-8000-000000000001";
+    /** A second person of the editorial team who may review. */
+    private static final String REVIEWER = "00000008-0000-4000-8000-000000000002";
+    private static final String EDITOR_MAIL = "redaktion@schule-muster.de";
+    private static final String REVIEWER_MAIL = "freigabe@schule-muster.de";
+    private static final String PAGES = "/api/admin/pages/";
+    private static final String REVIEW = "/api/admin/review/pages/";
+    private static final String CODE = "code";
+
+    @Inject
+    ReviewSettings reviewSettings;
+
+    @Inject
+    ReviewService reviewService;
+
+    @Inject
+    ReviewMail reviewMail;
+
+    @Inject
+    UserService userService;
+
+    @Inject
+    MockMailbox mailbox;
+
+    @BeforeEach
+    void setUp() throws Throwable {
+        TestSettings.siteWithLanguages();
+        this.person(EDITOR, "Freigabe Redaktion");
+        this.person(REVIEWER, "Freigabe Prüfung");
+        VertxContextSupport.subscribeAndAwait(() -> this.userService.setMail(UUID.fromString(EDITOR), EDITOR_MAIL, null));
+        VertxContextSupport.subscribeAndAwait(() -> this.userService.setMail(UUID.fromString(REVIEWER), REVIEWER_MAIL, null));
+        VertxContextSupport.subscribeAndAwait(() -> this.userService.setReviewer(UUID.fromString(REVIEWER), true, null));
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
+        this.mailbox.clear();
+    }
+
+    @AfterEach
+    void tearDown() throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+    }
+
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void editorHandsInAReviewerPublishesOrRefuses() throws Throwable {
+        final String slug = "freigabe-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", slug))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        final UUID page = UUID.fromString(id);
+
+        // no publishing for the editorial team: hand it in
+        given().when().post(PAGES + id + "/publish").then().statusCode(403).body(CODE, is("review.submitInstead"));
+        given().when().get(REVIEW + id).then().statusCode(200).body("enabled", is(true)).body("mayPublish", is(false)).body("waiting", nullValue());
+        given().when().post(REVIEW + id + "/submit").then().statusCode(200).body("waiting.by", is("Freigabe Redaktion"));
+        given().when().get("/api/admin/review").then().statusCode(200).body("waiting", hasItem(id));
+        // the reviewers hear of it, not the one who handed it in
+        assertThat(this.mailbox.getMailsSentTo(REVIEWER_MAIL)).hasSize(1);
+        assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).isEmpty();
+        // refusing is for reviewers
+        given().contentType(ContentType.JSON).body(Map.of("reason", "x")).when().post(REVIEW + id + "/reject").then().statusCode(403);
+
+        // the one who changed it last does not hand their own change through, not even with the role
+        final SecurityIdentity editorAsReviewer = identity(EDITOR, Role.EDITOR_NAME, Role.REVIEWER_NAME);
+        assertThatThrownBy(() -> VertxContextSupport.subscribeAndAwait(() -> this.reviewService.requireMayPublish(editorAsReviewer, page)))
+                .hasMessageContaining("Forbidden");
+        final SecurityIdentity reviewer = identity(REVIEWER, Role.EDITOR_NAME, Role.REVIEWER_NAME);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewService.requireMayPublish(reviewer, page));
+
+        // refused with a reason: shown at the page, mailed to who handed it in
+        this.mailbox.clear();
+        final ReviewService.Event refused = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.reject(reviewer, page, "  Bitte das Datum prüfen.  "));
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewMail.rejected(refused));
+        given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue())
+                .body("rejected.reason", is("Bitte das Datum prüfen.")).body("rejected.by", is("Freigabe Prüfung"));
+        final List<Mail> told = this.mailbox.getMailsSentTo(EDITOR_MAIL);
+        assertThat(told).hasSize(1);
+        assertThat(told.getFirst().getText()).contains("Bitte das Datum prüfen.").contains("/admin/pages/" + id);
+
+        // handed in again: the refusal is over; published by the reviewer: nothing waits, who handed it in hears of it
+        given().when().post(REVIEW + id + "/submit").then().statusCode(200).body("rejected", nullValue()).body("waiting", notNullValue());
+        this.mailbox.clear();
+        final ReviewService.Event published = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.published(reviewer, page));
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewMail.published(published));
+        assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).hasSize(1);
+        given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue()).body("rejected", nullValue());
+        // nothing handed in: nobody to tell
+        final ReviewService.Event nobody = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.published(reviewer, page));
+        assertThat(nobody).isNull();
+
+        // a draft may go, a page online not
+        given().when().delete(PAGES + id).then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void nothingLiveIsLeftToTheEditorialTeam() throws Throwable {
+        final String slug = "freigabe-online-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", slug))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        // online through someone else (the switch off for a moment, as an admin would)
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+        given().when().post(PAGES + id + "/publish").then().statusCode(200);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
+
+        given().when().post(PAGES + id + "/unpublish").then().statusCode(403).body(CODE, is("review.liveReviewersOnly"));
+        given().when().delete(PAGES + id).then().statusCode(403).body(CODE, is("review.liveReviewersOnly"));
+        final Map<String, Object> page = given().when().get(PAGES + id).then().statusCode(200).extract().as(Map.class);
+        final Object version = page.get("version");
+        // a new address would be live at once; a new title is only the draft
+        given().contentType(ContentType.JSON).body(Map.of("translations", Map.of("de", Map.of("slug", slug + "-neu", "title", slug)), "content", page.get("content"),
+                "version", version)).when().put(PAGES + id).then().statusCode(403);
+        given().contentType(ContentType.JSON).body(Map.of("translations", Map.of("de", Map.of("slug", slug, "title", slug + " neu")), "content", page.get("content"),
+                "version", version)).when().put(PAGES + id).then().statusCode(200);
+        // handing in a page without changes: nothing to review — with one there is
+        given().when().post(REVIEW + id + "/submit").then().statusCode(200);
+
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+        given().when().post(PAGES + id + "/unpublish").then().statusCode(200);
+        given().when().delete(PAGES + id).then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = Role.ADMIN_NAME)
+    void adminSwitchesItAndSetsAddressesAndWhoMayReview() {
+        given().contentType(ContentType.JSON).body(Map.of("enabled", false)).when().put("/api/admin/review/settings").then().statusCode(200).body("enabled", is(false));
+        given().when().get("/api/admin/review/settings").then().statusCode(200).body("enabled", is(false));
+        given().contentType(ContentType.JSON).body(Map.of("enabled", true)).when().put("/api/admin/review/settings").then().statusCode(200).body("enabled", is(true));
+
+        final String users = "/api/admin/users/";
+        given().contentType(ContentType.JSON).body(Map.of("address", "keine-adresse")).when().put(users + EDITOR + "/mail").then().statusCode(400);
+        given().contentType(ContentType.JSON).body(Map.of("address", "")).when().put(users + EDITOR + "/mail").then().statusCode(200).body("mail", nullValue());
+        given().contentType(ContentType.JSON).body(Map.of("address", EDITOR_MAIL)).when().put(users + EDITOR + "/mail").then().statusCode(200).body("mail", is(EDITOR_MAIL));
+        given().contentType(ContentType.JSON).body(Map.of("reviewer", false)).when().put(users + REVIEWER + "/reviewer").then().statusCode(200).body("reviewer", is(false));
+        given().contentType(ContentType.JSON).body(Map.of("reviewer", true)).when().put(users + REVIEWER + "/reviewer").then().statusCode(200).body("reviewer", is(true));
+
+        // the admin token is nobody: it neither hands in nor refuses, and a page that does not wait cannot be refused
+        final String unknown = UUID.randomUUID().toString();
+        given().when().post(REVIEW + unknown + "/submit").then().statusCode(409).body(CODE, is("review.personOnly"));
+        given().contentType(ContentType.JSON).body(Map.of("reason", "x")).when().post(REVIEW + unknown + "/reject").then().statusCode(409);
+        given().when().get("/api/admin/review").then().statusCode(200).body("reviewer", is(true));
+    }
+
+    @Test
+    void aLongReasonIsCutForTheLog() {
+        // the log keeps 200 characters of a label: title and reason, cut with an ellipsis
+        final int tooLong = 300;
+        final String label = ReviewService.shortLabel("Titel", "x".repeat(tooLong));
+        assertThat(label).hasSize(ReviewService.MAX_LABEL).endsWith("…");
+        assertThat(ReviewService.shortLabel("Titel", "kurz")).isEqualTo("Titel: kurz");
+    }
+
+    private static SecurityIdentity identity(final String user, final String... roles) {
+        final QuarkusSecurityIdentity.Builder builder = QuarkusSecurityIdentity.builder().setPrincipal(new QuarkusPrincipal(user));
+        for (final String role : roles) {
+            builder.addRole(role);
+        }
+        return builder.build();
+    }
+
+    /** A person of the editorial team with a fixed id (the admin makes ids itself) — once per database. */
+    private void person(final String id, final String name) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                .flatMap(session -> session.createNativeQuery("INSERT INTO app_user (id, name) VALUES (CAST(?1 AS uuid), ?2) ON CONFLICT DO NOTHING")
+                        .setParameter(1, id).setParameter(2, name).executeUpdate()
+                        .flatMap(_ -> session.createNativeQuery("INSERT INTO user_role (user_id, role) VALUES (CAST(?1 AS uuid), 'EDITOR') ON CONFLICT DO NOTHING")
+                                .setParameter(1, id).executeUpdate()))));
+    }
+}

@@ -534,7 +534,8 @@ public class PageService {
     }
 
     /** Title in the site's default language (else any) — the page's name in the log. */
-    private Uni<String> pageLabel(final Page page) {
+    /** The title of the page in the default language (or any) — for the log and the mails. */
+    public Uni<String> pageLabel(final Page page) {
         return this.siteSettingsService.find(SiteSettingsService.SITE)
                 .map(site -> {
                     final PageTranslation own = page.getTranslations().get(this.siteSettingsService.toLanguages(site).defaultLanguage());
