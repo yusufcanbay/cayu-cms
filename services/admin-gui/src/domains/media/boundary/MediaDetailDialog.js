@@ -19,9 +19,9 @@ function viewLabel(view) {
 
 /**
  * Details of a medium: preview, name, alt text per language view, delete.
- * Resolves 'saved', 'deleted' or null (cancelled).
+ * Resolves 'saved', 'deleted' or null (cancelled). Not changeable (someone else's upload, ticket #34): only shown, without save or delete.
  */
-export function mediaDetailDialog(media, views) {
+export function mediaDetailDialog(media, views, changeable) {
     return openDialog(({ host, close, draw }) => {
         let error = null;
         let saving = false;
@@ -60,6 +60,7 @@ export function mediaDetailDialog(media, views) {
                 <form class="pf-dialog cayu-media-detail" role="dialog" aria-modal="true" aria-labelledby="cayu-media-title" @submit="${save}">
                     <h2 class="pf-dialog__title" id="cayu-media-title">${get('media.details')}</h2>
                     ${errorBanner(error)}
+                    ${changeable ? '' : html`<p class="pf-banner pf-banner--info">${get('media.notOwn')}</p>`}
                     <div class="cayu-media-detail__preview">
                         ${isImage(media) ? html`<img src="${mediaUrl(media, DETAIL_PREVIEW_WIDTH)}" alt="">`
                             : isVideo(media) ? html`<video src="${mediaUrl(media)}" controls preload="metadata"></video>`
@@ -71,7 +72,7 @@ export function mediaDetailDialog(media, views) {
                     </p>
                     <div class="pf-field">
                         <label class="pf-field__label" for="cayu-media-name">${get('media.fileName')}</label>
-                        <input class="pf-input" id="cayu-media-name" name="fileName" required maxlength="255"
+                        <input class="pf-input" id="cayu-media-name" name="fileName" required maxlength="255" ?readonly="${!changeable}"
                             .value="${media.fileName.replace(/\.[a-z0-9]+$/, '')}">
                     </div>
                     ${isImage(media) ? html`
@@ -80,13 +81,15 @@ export function mediaDetailDialog(media, views) {
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-alt-${view}">${get('media.altFor', { view: viewLabel(view) })}</label>
                                 <input class="pf-input" id="cayu-alt-${view}" name="alt-${view}" maxlength="300"
-                                    aria-describedby="cayu-alt-hint" .value="${media.altTexts?.[view] ?? ''}">
+                                    aria-describedby="cayu-alt-hint" ?readonly="${!changeable}" .value="${media.altTexts?.[view] ?? ''}">
                             </div>`)}
                     ` : ''}
                     <div class="pf-dialog__actions">
-                        <button type="button" class="pf-btn pf-btn--danger cayu-media-detail__delete" @click="${remove}">${get('pages.delete.confirm')}</button>
-                        <button type="button" class="pf-btn pf-btn--text" @click="${() => close(null)}">${get('common.cancel')}</button>
-                        <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('common.save')}</button>
+                        ${changeable ? html`
+                            <button type="button" class="pf-btn pf-btn--danger cayu-media-detail__delete" @click="${remove}">${get('pages.delete.confirm')}</button>
+                            <button type="button" class="pf-btn pf-btn--text" @click="${() => close(null)}">${get('common.cancel')}</button>
+                            <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('common.save')}</button>
+                        ` : html`<button type="button" class="pf-btn pf-btn--filled" @click="${() => close(null)}">${get('common.close')}</button>`}
                     </div>
                 </form>
             </div>

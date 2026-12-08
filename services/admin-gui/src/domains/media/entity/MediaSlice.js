@@ -1,14 +1,17 @@
 import { createEntityAdapter, createSlice } from '../../../libs/redux-toolkit.esm.js';
-import { loadLibrary, uploadToLibrary } from '../control/MediaRequests.js';
+import { loadChangeableMedia, loadLibrary, uploadToLibrary } from '../control/MediaRequests.js';
 
 /** The media by id, in the order the server sends them (newest first). */
 const mediaAdapter = createEntityAdapter();
 
+/** Until the server said otherwise: no buttons to change or delete. */
+const NONE_CHANGEABLE = { all: false, ids: [] };
+
 /**
  * The media library: the media, an upload running, message { key, values }, errors: of the upload ({ name, tooLarge,
- * info }) or of loading ({ info }).
+ * info }) or of loading ({ info }); changeable: which files may be changed here ({ all, ids }, ticket #34).
  */
-const initialState = mediaAdapter.getInitialState({ loading: true, busy: false, message: null, errors: [] });
+const initialState = mediaAdapter.getInitialState({ loading: true, busy: false, message: null, errors: [], changeable: NONE_CHANGEABLE });
 
 const mediaSlice = createSlice({
     name: 'media',
@@ -28,6 +31,12 @@ const mediaSlice = createSlice({
             .addCase(loadLibrary.fulfilled, (state, { payload: media }) => {
                 state.loading = false;
                 mediaAdapter.setAll(state, media);
+            })
+            .addCase(loadChangeableMedia.fulfilled, (state, { payload }) => {
+                state.changeable = payload;
+            })
+            .addCase(loadChangeableMedia.rejected, (state) => {
+                state.changeable = NONE_CHANGEABLE;
             })
             .addCase(loadLibrary.rejected, (state, { payload }) => {
                 state.loading = false;

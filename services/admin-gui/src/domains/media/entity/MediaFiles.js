@@ -52,5 +52,8 @@ export function fileIcon(media) {
     return 'file-type-pdf';
 }
 
+/** Whether this file may be changed and deleted here: all, or one of the person's own uploads (ticket #34). */
+export const mayChange = (changeable, media) => changeable.all || changeable.ids.includes(media.id);
+
 /** The size as people read it, in whole KB — at least 1, a tiny file is not "0 KB". */
 export const sizeInKb = (bytes) => Math.max(1, Math.round(bytes / KB));

@@ -7,6 +7,7 @@ import { loadLibrary, uploadToLibrary } from '../control/MediaRequests.js';
 import { mediumChanged, selectMedia } from '../entity/MediaSlice.js';
 import { mediaGrid } from './MediaGrid.js';
 import { mediaDetailDialog } from './MediaDetailDialog.js';
+import { mayChange } from '../entity/MediaFiles.js';
 import { dropZone, fileDrop, uploadErrorText } from './UploadButton.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
@@ -40,7 +41,7 @@ class MediaPage extends BaseElement {
     }
 
     async _open(media) {
-        const result = await mediaDetailDialog(media, siteViews(this.state.site));
+        const result = await mediaDetailDialog(media, siteViews(this.state.site), mayChange(this.state.changeable, media));
         if (result) {
             store.dispatch(mediumChanged({ deleted: result === 'deleted', name: media.fileName }));
             store.dispatch(loadLibrary());

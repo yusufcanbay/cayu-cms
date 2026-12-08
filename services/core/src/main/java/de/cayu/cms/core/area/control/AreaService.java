@@ -141,6 +141,20 @@ public class AreaService {
         return this.mediaUploaderRepository.persist(MediaUploader.of(media, userId)).replaceWithVoid();
     }
 
+    /** The files the person asking may change — the admin shows the buttons only for these; the server checks with {@link #requireOwnMedia}. */
+    @WithSession
+    public Uni<ChangeableMedia> changeableMedia(final SecurityIdentity identity) {
+        final Uni<Area> area = this.of(identity);
+        return area.flatMap(found -> {
+            if (found.whole()) {
+                return Uni.createFrom().item(ChangeableMedia.ALL);
+            }
+            final UUID me = UserIds.parse(identity.getPrincipal().getName());
+            final Uni<List<UUID>> own = this.mediaUploaderRepository.listMediaOf(me);
+            return own.map(ids -> new ChangeableMedia(false, Set.copyOf(ids)));
+        });
+    }
+
     /** Changing or deleting a file: for people with areas only one they uploaded themselves. */
     @WithSession
     public Uni<Void> requireOwnMedia(final SecurityIdentity identity, final UUID media) {

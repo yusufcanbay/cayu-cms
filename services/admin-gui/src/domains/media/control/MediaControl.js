@@ -7,6 +7,8 @@ import { maxUploadBytes } from '../entity/MediaFiles.js';
 export const loadMedia   = ()         => get('/api/admin/media').then(response => response.data);
 export const updateMedia = (id, body) => put(`/api/admin/media/${id}`, body).then(response => response.data);
 export const deleteMedia = (id)       => remove(`/api/admin/media/${id}`);
+/** Which files may be changed here: { all } or { ids } — people with areas change only their own uploads (ticket #34). */
+export const loadChangeable = ()      => get('/api/admin/media/changeable').then(response => response.data);
 
 /** Map picture from an address (the server asks OpenStreetMap once) → { mediaId, lat, lon }. */
 export const createMap   = (address, language) => post('/api/admin/maps', { address, language }).then(response => response.data);

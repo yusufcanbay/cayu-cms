@@ -27,6 +27,7 @@ import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 import de.cayu.cms.core.area.control.AreaService;
+import de.cayu.cms.core.area.control.ChangeableMedia;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Uninterrupted;
@@ -56,6 +57,13 @@ public class MediaAdminResource {
     @GET
     public Uni<List<MediaDto>> getAll() {
         return this.mediaService.findAll();
+    }
+
+    /** Which files the person asking may change and delete: all, or only their own uploads (people with areas). */
+    @GET
+    @Path("/changeable")
+    public Uni<ChangeableMedia> changeable() {
+        return this.areaService.changeableMedia(this.identity);
     }
 
     @GET

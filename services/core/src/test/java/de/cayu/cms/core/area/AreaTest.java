@@ -31,6 +31,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 
 /** Rights per area (ticket #34): a person of the editorial team with an area changes only its pages and only their own files. */
 @QuarkusTest
@@ -94,6 +95,9 @@ class AreaTest {
             final String foreign = given().multiPart("file", "fremd.png", image).when().post(MEDIA).then().statusCode(201).extract().path("id");
             this.uploadedBy(foreign, OTHER);
             given().when().delete(MEDIA + foreign).then().statusCode(403).body(CODE, is("area.ownMediaOnly"));
+            // the admin shows the buttons only for the own one
+            given().when().get(MEDIA + "changeable").then().statusCode(200).body("all", is(false))
+                    .body("ids", hasItem(own)).body("ids", not(hasItem(foreign)));
             given().when().delete(MEDIA + own).then().statusCode(204);
             this.uploadedBy(foreign, EDITOR);
             given().when().delete(MEDIA + foreign).then().statusCode(204);
@@ -103,6 +107,7 @@ class AreaTest {
         }
         // no area: the whole website again
         given().when().get(PAGES + outside).then().statusCode(200);
+        given().when().get(MEDIA + "changeable").then().statusCode(200).body("all", is(true));
     }
 
     private Map<String, Object> newPage(final String slug, final String type, final UUID areaPage) {

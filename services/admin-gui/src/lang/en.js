@@ -1039,6 +1039,7 @@ export default {
         },
         altMissing:   'Alt text missing',
         details:      'Edit medium',
+        notOwn:       'Someone else uploaded this file. You can use it on your pages; only the person who uploaded it or an admin can change or delete it.',
         fileName:     'File name',
         altHint:      'Briefly describe what the image shows — for people who cannot see it. Purely decorative images: leave empty.',
         altFor:       'Image description (alt text) {{view}}',

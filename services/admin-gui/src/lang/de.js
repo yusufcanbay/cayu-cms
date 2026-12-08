@@ -1039,6 +1039,7 @@ export default {
         },
         altMissing:   'Alt-Text fehlt',
         details:      'Medium bearbeiten',
+        notOwn:       'Diese Datei hat jemand anderes hochgeladen. Sie können sie auf Ihren Seiten verwenden; ändern oder löschen kann sie nur, wer sie hochgeladen hat, oder ein Admin.',
         fileName:     'Dateiname',
         altHint:      'Beschreiben Sie kurz, was auf dem Bild zu sehen ist — für Menschen, die es nicht sehen können. Rein dekorative Bilder: leer lassen.',
         altFor:       'Bildbeschreibung (Alt-Text) {{view}}',

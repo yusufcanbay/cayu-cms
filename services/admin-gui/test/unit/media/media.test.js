@@ -7,10 +7,10 @@ vi.mock('../../../src/libs/axios.min.js', () => ({ default: { post: vi.fn() } })
 import axios from '../../../src/libs/axios.min.js';
 import { get as apiGet } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import { fileIcon, maxUploadBytes, mediaUrl, sizeInKb } from '../../../src/domains/media/entity/MediaFiles.js';
+import { fileIcon, mayChange, maxUploadBytes, mediaUrl, sizeInKb } from '../../../src/domains/media/entity/MediaFiles.js';
 import reducer, { mediumChanged, selectMedia } from '../../../src/domains/media/entity/MediaSlice.js';
 import { uploadFiles } from '../../../src/domains/media/control/MediaControl.js';
-import { loadLibrary, uploadToLibrary } from '../../../src/domains/media/control/MediaRequests.js';
+import { loadChangeableMedia, loadLibrary, uploadToLibrary } from '../../../src/domains/media/control/MediaRequests.js';
 
 /** Sizes as the server counts them (MediaProcessor: 1024) and its limits: videos 100 MB, subtitles 512 KB, others 50 MB. */
 const KB = 1024;
@@ -86,5 +86,17 @@ describe('MediaSlice', () => {
         apiGet.mockRejectedValue({ code: null });
         await store.dispatch(loadLibrary());
         expect(store.getState().media).toMatchObject({ loading: false, errors: [{ info: { fallbackKey: 'errors.load' } }] });
+        // without an answer no buttons to change: the server would refuse anyway
+        expect(store.getState().media.changeable).toEqual({ all: false, ids: [] });
+    });
+
+    it('showsTheButtonsToChangeOnlyForFilesThatMayBeChanged', () => {
+        // nothing known yet: no buttons
+        expect(mayChange(reducer(undefined, { type: 'start' }).changeable, { id: 'a' })).toBe(false);
+        const own = reducer(undefined, loadChangeableMedia.fulfilled({ all: false, ids: ['a'] }, 'c1')).changeable;
+        expect(mayChange(own, { id: 'a' })).toBe(true);
+        expect(mayChange(own, { id: 'b' })).toBe(false);
+        const all = reducer(undefined, loadChangeableMedia.fulfilled({ all: true, ids: [] }, 'c2')).changeable;
+        expect(mayChange(all, { id: 'b' })).toBe(true);
     });
 });
