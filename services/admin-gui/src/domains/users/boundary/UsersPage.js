@@ -74,7 +74,7 @@ class UsersPage extends BaseElement {
         }
         const label = user.areas.length ? get('users.areaCount', { count: user.areas.length }) : get('users.wholeSite');
         return html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(openAreas(user))}"
-            aria-label="${get('users.areasOf', { name: user.name })}">${label}</button>`;
+            aria-label="${label}, ${get('users.areasOf', { name: user.name })}">${label}</button>`;
     }
 
     /** New link, hand over the owner, remove — what may be done with this person from here. */
