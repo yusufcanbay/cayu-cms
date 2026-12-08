@@ -60,7 +60,7 @@ test('aDateIsEnteredChangedAndDeleted', async ({ page }) => {
         await edit.getByRole('button', { name: 'Abbrechen' }).click();
 
         await row.getByRole('button', { name: `${title} löschen` }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
         await expect(page.getByText(`„${title}“ ist gelöscht.`)).toBeVisible();
     } finally {
         for (const event of await loadEvents()) {
