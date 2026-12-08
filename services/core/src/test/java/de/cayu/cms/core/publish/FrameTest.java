@@ -24,6 +24,7 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.is;
 
 /** The frame for pages made elsewhere under the same domain (assets/frame-<lang>.json): header and footer as on every page. */
 @QuarkusTest
@@ -34,6 +35,8 @@ class FrameTest {
     private static final String HEADER = "header";
     private static final String GERMAN_PATH = "/rahmen-test/";
     private static final String ENGLISH_PATH = "/en/frame-test/";
+    private static final String SWITCH = "/api/admin/settings/frame";
+    private static final String GERMAN_FRAME = "current/assets/frame-de.json";
 
     @Inject
     SiteConfig siteConfig;
@@ -45,6 +48,9 @@ class FrameTest {
 
     @Test
     void everyLanguageGetsTheFrameOfItsPages() throws IOException {
+        // off by default: a website without another program gets no frame
+        given().when().get(SWITCH).then().statusCode(200).body("enabled", is(false));
+        given().contentType(ContentType.JSON).body(Map.of("enabled", true)).when().put(SWITCH).then().statusCode(200).body("enabled", is(true));
         final String id = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE",
                         "translations", Map.of("de", Map.of("slug", "rahmen-test", "title", "Rahmen"), "en", Map.of("slug", "frame-test", "title", "Frame"))))
                 .when().post(PAGES).then().statusCode(201).extract().path("id");
@@ -74,6 +80,10 @@ class FrameTest {
                 .contains("href=\"{{lang-href:en}}\" lang=\"en\" hreflang=\"en\" aria-current=\"true\"");
         assertThat(this.siteConfig.dir().resolve("current/assets/frame-de-x-easy.json")).doesNotExist();
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
+
+        // switched off: the website is made again without the frame
+        given().contentType(ContentType.JSON).body(Map.of("enabled", false)).when().put(SWITCH).then().statusCode(200).body("enabled", is(false));
+        assertThat(this.siteConfig.dir().resolve(GERMAN_FRAME)).doesNotExist();
     }
 
     private String read(final String file) throws IOException {

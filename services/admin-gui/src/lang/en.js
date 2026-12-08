@@ -326,7 +326,7 @@ export default {
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
         col:      { time: 'Time', person: 'Person', what: 'What' },
         types:    { Page: 'Page', Media: 'Medium', Form: 'Form', FormTarget: 'Form target', User: 'User', PageTemplate: 'Template', SiteTemplate: 'Website template', Passkey: 'Passkey of', PasswordLogin: 'Password + code of', Recovery: 'Emergency access for', AccessibilityWords: 'Words of the accessibility check', Menu: 'Menu', SiteSetting: 'Setting' },
-        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)' },
+        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)', frame: 'Frame for other programs' },
         actions:  { CREATED: 'created', UPDATED: 'changed', PUBLISHED: 'published', UNPUBLISHED: 'taken offline', RESTORED: 'earlier version restored', DELETED: 'deleted', SUBMITTED: 'handed in for review', REJECTED: 'not approved' },
         system:   'Script (admin token)',
         removedPerson: 'Removed person',
@@ -1073,6 +1073,14 @@ export default {
         addSubTo:   'Add sub entry to “{{main}}”',
     },
     settings: {
+        frame: {
+            title:    'Frame for other programs',
+            switch:   'Provide the frame of the website for other programs',
+            hint:     'Only needed when another program runs under the same address, e.g. a shop, that should look like your website. CaYu then puts header, footer and design per language into a file (assets/frame-en.json …). Leave it off without such a program.',
+            save:     'Save frame',
+            savedOn:  'Saved — the frame is now ready on the website.',
+            savedOff: 'Saved — the website has no frame for other programs.',
+        },
         review: {
             title:    'Four-eyes principle',
             switch:   'A second person checks before publishing (review)',

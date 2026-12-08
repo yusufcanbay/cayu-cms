@@ -326,7 +326,7 @@ export default {
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
         col:      { time: 'Zeit', person: 'Person', what: 'Was' },
         types:    { Page: 'Seite', Media: 'Medium', Form: 'Formular', FormTarget: 'Formular-Ziel', User: 'Benutzer', PageTemplate: 'Vorlage', SiteTemplate: 'Website-Vorlage', Passkey: 'Passkey von', PasswordLogin: 'Passwort + Code von', Recovery: 'Notfall-Zugang für', AccessibilityWords: 'Wörter der Barrierefreiheits-Prüfung', Menu: 'Menü', SiteSetting: 'Einstellung' },
-        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)' },
+        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme' },
         actions:  { CREATED: 'angelegt', UPDATED: 'geändert', PUBLISHED: 'veröffentlicht', UNPUBLISHED: 'offline genommen', RESTORED: 'frühere Version wiederhergestellt', DELETED: 'gelöscht', SUBMITTED: 'zur Freigabe gegeben', REJECTED: 'nicht freigegeben' },
         system:   'Skript (Admin-Token)',
         removedPerson: 'Entfernte Person',
@@ -1073,6 +1073,14 @@ export default {
         addSubTo:   'Unterpunkt zu „{{main}}“ hinzufügen',
     },
     settings: {
+        frame: {
+            title:    'Rahmen für andere Programme',
+            switch:   'Rahmen der Website für andere Programme bereitstellen',
+            hint:     'Nur nötig, wenn unter derselben Adresse ein weiteres Programm läuft, z. B. ein Shop, das wie Ihre Website aussehen soll. Dann legt CaYu Kopf, Fuß und Gestaltung je Sprache als Datei ab (assets/frame-de.json …). Ohne ein solches Programm ausgeschaltet lassen.',
+            save:     'Rahmen speichern',
+            savedOn:  'Gespeichert — der Rahmen liegt jetzt auf der Website bereit.',
+            savedOff: 'Gespeichert — die Website hat keinen Rahmen für andere Programme.',
+        },
         review: {
             title:    'Vier-Augen-Prinzip',
             switch:   'Vor dem Veröffentlichen prüft eine zweite Person (Freigabe)',

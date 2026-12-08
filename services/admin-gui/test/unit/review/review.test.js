@@ -128,3 +128,18 @@ describe('ReviewSettingsSlice', () => {
         expect(savedMessage(false)).toBe('settings.review.savedOff');
     });
 });
+
+describe('FrameSettingsSlice', () => {
+    it('keepsTheSwitchAndSaysWhatSavingDid', async () => {
+        const { default: frameReducer, frameSwitchToggled, frameSavedMessage } = await import('../../../src/domains/settings/entity/FrameSettingsSlice.js');
+        const { openFrameSettings, saveFrameSettings } = await import('../../../src/domains/settings/control/FrameRequests.js');
+        let state = frameReducer(undefined, openFrameSettings.fulfilled({ enabled: false }, 'f1'));
+        expect(state.draft).toEqual({ enabled: false });
+        state = frameReducer(state, frameSwitchToggled(true));
+        expect(state.draft.enabled).toBe(true);
+        state = frameReducer(state, saveFrameSettings.fulfilled({ enabled: true }, 'f2'));
+        expect(state.message).toBe('settings.frame.savedOn');
+        expect(frameSavedMessage(false)).toBe('settings.frame.savedOff');
+        expect(frameReducer(state, saveFrameSettings.rejected(null, 'f3', undefined, { code: 'x' })).error).toEqual({ code: 'x' });
+    });
+});

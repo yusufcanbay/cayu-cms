@@ -88,7 +88,7 @@ public class SiteModelLoader {
 
     /** The settings the generator needs, loaded together. */
     private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage, SiteSetting country,
-                            SiteSetting addresses) {
+                            SiteSetting addresses, SiteSetting frame) {
     }
 
     public Uni<SiteModel> load(final long sequence) {
@@ -113,7 +113,8 @@ public class SiteModelLoader {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.siteSettingsService.find(SiteSettingsService.SITE), this.siteSettingsService.find(SiteSettingsService.DESIGN),
                         this.siteSettingsService.find(SiteSettingsService.HOME_PAGE), this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE),
-                        this.siteSettingsService.find(CountryService.KEY), this.siteSettingsService.find(AddressService.KEY))
+                        this.siteSettingsService.find(CountryService.KEY), this.siteSettingsService.find(AddressService.KEY),
+                        this.siteSettingsService.find(FrameSettings.KEY))
                 .usingConcurrencyOf(1)
                 .with(Settings::new);
     }
@@ -244,7 +245,8 @@ public class SiteModelLoader {
                 forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
-                SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()));
+                SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
+                FrameSettings.enabled(settings.frame()));
     }
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */

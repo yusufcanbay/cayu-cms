@@ -38,7 +38,9 @@ public record SiteModel(
         Map<String, String> footerTexts,
         String signLanguagePageId,
         SiteCountry country,
-        AddressBook addresses
+        AddressBook addresses,
+        // the frame for other programs under the same domain (assets/frame-<lang>.json) — only when switched on (FrameSettings)
+        boolean frames
 ) {
 
     /**

@@ -24,6 +24,7 @@ import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.version.control.ParkedSite;
+import de.cayu.cms.core.publish.control.FrameSettings;
 import de.cayu.cms.core.review.control.ReviewSettings;
 import de.cayu.cms.core.version.control.SiteVersions;
 
@@ -38,17 +39,18 @@ class AuditEntityTest {
     private static final Path ADMIN_TEXTS = Path.of("../admin-gui/src/lang");
     private static final Path MAIN_CODE = Path.of("src/main/java");
     /** The classes that log changes of settings, with the settings they log. */
-    private static final Map<String, List<String>> LOGGED_SETTINGS = Map.of(
-            SiteSettingsService.class.getSimpleName(), List.of(SiteSettingsService.SITE, SiteSettingsService.DESIGN, SiteSettingsService.HOME_PAGE),
-            SiteLaunch.class.getSimpleName(), List.of(SiteLaunch.KEY),
-            MailSettingsService.class.getSimpleName(), List.of(MailSettingsService.KEY),
-            WarningSettings.class.getSimpleName(), List.of(WarningSettings.KEY),
-            AiSettingsService.class.getSimpleName(), List.of(AiSettingsService.KEY),
-            CountryService.class.getSimpleName(), List.of(CountryService.KEY),
-            AddressService.class.getSimpleName(), List.of(AddressService.KEY),
-            ImportService.class.getSimpleName(), List.of(ImportService.LOGGED),
-            SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY),
-            ReviewSettings.class.getSimpleName(), List.of(ReviewSettings.KEY));
+    private static final Map<String, List<String>> LOGGED_SETTINGS = Map.ofEntries(
+            Map.entry(SiteSettingsService.class.getSimpleName(), List.of(SiteSettingsService.SITE, SiteSettingsService.DESIGN, SiteSettingsService.HOME_PAGE)),
+            Map.entry(SiteLaunch.class.getSimpleName(), List.of(SiteLaunch.KEY)),
+            Map.entry(MailSettingsService.class.getSimpleName(), List.of(MailSettingsService.KEY)),
+            Map.entry(WarningSettings.class.getSimpleName(), List.of(WarningSettings.KEY)),
+            Map.entry(AiSettingsService.class.getSimpleName(), List.of(AiSettingsService.KEY)),
+            Map.entry(CountryService.class.getSimpleName(), List.of(CountryService.KEY)),
+            Map.entry(AddressService.class.getSimpleName(), List.of(AddressService.KEY)),
+            Map.entry(ImportService.class.getSimpleName(), List.of(ImportService.LOGGED)),
+            Map.entry(SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY)),
+            Map.entry(ReviewSettings.class.getSimpleName(), List.of(ReviewSettings.KEY)),
+            Map.entry(FrameSettings.class.getSimpleName(), List.of(FrameSettings.KEY)));
 
     @Test
     void everyKindIsNamedInTheAdmin() throws IOException {

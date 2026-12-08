@@ -66,7 +66,9 @@ public class ExtraPages {
         this.renderBlogIndexes(model, theme, layout, files);
         this.renderSearch(model, theme, layout, files);
         files.put("404.html", utf8(this.renderNotFound(model, layout)));
-        this.renderFrames(model, layout, files);
+        if (model.frames()) {
+            this.renderFrames(model, layout, files);
+        }
         this.renderFormResults(model, layout, files);
         files.put("sitemap.xml", utf8(this.renderSitemap(model)));
         files.put("robots.txt", utf8(this.robotsTxt(model)));

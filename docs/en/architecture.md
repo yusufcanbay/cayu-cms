@@ -251,6 +251,8 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   `siteName`, `htmlClasses`, `bodyClasses`, `stylesheets`, `scripts`, `header` (with "Skip to content" before it),
   `footer` as finished HTML. Nothing is marked as the current page; the links of the language menu are placeholders
   `{{lang-href:<language>}}`, which the program replaces with its own pages. It puts its `<main>` in between.
+  Off by default (Settings → "Frame for other programs", setting `frame`, `FrameSettings`): CaYu runs as usual without
+  such a program and then writes no frame files; switching makes the website again.
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.
