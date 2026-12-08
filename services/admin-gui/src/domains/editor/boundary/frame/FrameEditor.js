@@ -133,6 +133,8 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-form-edit]').forEach(place => this._prepareFormEdit(place, block));
         element.querySelectorAll('[data-cayu-item]').forEach(item => this._prepareItem(item, block));
         element.querySelectorAll('[data-cayu-item-add]').forEach(place => this._prepareItemAdd(place, block));
+        element.querySelectorAll('[data-cayu-event]').forEach(item => this._prepareEvent(item, block));
+        element.querySelectorAll('[data-cayu-event-add]').forEach(place => this._prepareEventAdd(place, block));
         const entries = [...element.querySelectorAll('[data-cayu-entry]')];
         entries.forEach((entry, index) => this._prepareEntry(entry, block, index, entries.length));
         element.querySelectorAll('[data-cayu-entry-add]').forEach(place => this._prepareEntryAdd(place, block));

@@ -2,6 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { BLOCK_SHOW, FIELD_KIND } from '../../../shared/contracts.js';
 import { control } from './BlockControls.js';
+import { fromCalendar } from '../entity/EditorModel.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -10,8 +11,11 @@ import { control } from './BlockControls.js';
  * ctx: { block, schema, view, inlinePaths (Set of field paths editable in the page), easyEnabled, media (library, for
  *        names), icons (name → SVG), posts (all posts, for choosing), language (of titles), addresses (of the website, the
  *        main one first), onValue(path, value, options), onList(list, change, index), onShow(show), onChooseImage(path),
- *        onNewPost(), onAddressChange(address, field, value), onAddressNew(), onAddressDelete(address) } — see EditorItems.blockContext
+ *        eventCategories (the categories of dates, ticket #32), onNewPost(), onAddressChange(address, field, value), onAddressNew(), onAddressDelete(address) } — see EditorItems.blockContext
  */
+
+/** The fields of an events block that only mean something when it shows the calendar (ticket #32). */
+const CALENDAR_FIELDS = ['categories', 'count'];
 
 /** Fields of one level that belong in the panel (not typed in the page). */
 function panelFields(ctx, fields, prefix) {
@@ -107,15 +111,19 @@ export function itemFields(ctx, name, index) {
 /** What the side panel of a block shows: its fields, lists, the extras of entries edited in the page, design options. */
 function panelParts(ctx) {
     const { block, schema } = ctx;
-    // lists whose entries are edited by clicking them in the page are not repeated here
+    // lists whose entries are edited by clicking them in the page are not repeated here; dates of the calendar are not the block's
+    const calendar = fromCalendar(block);
     const lists = Object.entries(schema.fields ?? {})
-        .filter(([name, field]) => field.kind === FIELD_KIND.LIST && !(ctx.itemLists ?? new Set()).has(name));
+        .filter(([name, field]) => field.kind === FIELD_KIND.LIST && !(ctx.itemLists ?? new Set()).has(name))
+        .filter(([name]) => !(calendar && name === 'events'));
     const entryLists = Object.entries(schema.fields ?? {})
         .filter(([name, field]) => field.kind === FIELD_KIND.LIST && (ctx.entryLists ?? new Set()).has(name));
     // posts chosen by hand: all of them appear — their number does not apply
     const options = Object.entries(schema.options ?? {})
         .filter(([name]) => !(name === 'count' && block.data?.selection === 'chosen'));
-    return { fields: panelFields(ctx, schema.fields ?? {}, ''), lists, entryLists, options };
+    // which categories and how many: only when the block shows the calendar
+    const fields = panelFields(ctx, schema.fields ?? {}, '').filter(([name]) => calendar || !CALENDAR_FIELDS.includes(name));
+    return { fields, lists, entryLists, options };
 }
 
 /**

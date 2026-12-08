@@ -440,9 +440,10 @@ export default {
         },
         site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten',
             footerText: 'Kurzer Text in der Fußzeile — gilt für alle Seiten dieser Sprache', footerTextPlaceholder: 'Kurzer Text, z. B. was Sie anbieten' },
+        calendar: { noCategories: 'Noch keine Kategorien, es erscheinen alle Termine. Kategorien legen Sie unter „Termine“ an.' },
         item: {
             edit:   '{{name}} bearbeiten',
-            add:    { days: 'Tag hinzufügen', events: 'Termin hinzufügen' },
+            add:    { calendar: 'Termin hinzufügen', days: 'Tag hinzufügen', events: 'Termin hinzufügen' },
             title:  { days: 'Öffnungszeit', events: 'Termin' },
             remove: 'Zeile löschen',
             done:   'Fertig',
@@ -971,7 +972,7 @@ export default {
         events: 'Termine', date: 'Datum', until: 'Bis (letzter Tag)', place: 'Ort',
     },
     blockFields: {
-        events: { date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
+        events: { source: 'Termine', categories: 'Kategorien', count: 'Wie viele', date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
     },
     blockFieldHints: {
         hero: {
@@ -979,6 +980,8 @@ export default {
             imageFocus: 'Diese Stelle des Fotos bleibt immer sichtbar – am Handy wie am großen Bildschirm.',
         },
         events: {
+            categories: 'Keine angehakt: Termine aller Kategorien.',
+            source: '„Aus Termine“: einmal eintragen, auf allen Seiten gleich. Termine anklicken, um sie zu ändern.',
             until: 'Nur bei mehreren Tagen, z. B. Klassenfahrt oder Projektwoche.',
             to:    'Jeden Tag zur gleichen Zeit, z. B. in einer Projektwoche? Dann Beginn und Ende leer lassen und „täglich 8–13 Uhr“ in den Hinweis schreiben.',
         },
@@ -999,6 +1002,8 @@ export default {
         imageWidth: '{{value}} %',
     },
     choices: {
+        source:        { calendar: 'Aus „Termine“', own: 'Nur hier eingetragen' },
+        count:         { all: 'Alle kommenden' },
         edge:          { straight: 'Gerade', curve: 'Bogen', wave: 'Welle', slant: 'Schräg' },
         coverSize:     { full: 'Ganze Breite und Höhe', tile: 'Als Kachel', low: 'Flach über die ganze Breite' },
         imageFocus:    { center: 'Mitte', top: 'Oben', bottom: 'Unten', left: 'Links', right: 'Rechts', 'top-left': 'Oben links', 'top-right': 'Oben rechts', 'bottom-left': 'Unten links', 'bottom-right': 'Unten rechts' },

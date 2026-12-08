@@ -22,7 +22,7 @@ import { versionsPanel } from './VersionsPanel.js';
  */
 
 /** The part of the store the panels read. */
-const editorState = (state) => ({ ...state.editor, site: state.site.site, pages: state.pages.list });
+const editorState = (state) => ({ ...state.editor, site: state.site.site, pages: state.pages.list, eventCategories: state.events.categories });
 
 class EditorBlockPanel extends BaseElement {
     extractState(state) {

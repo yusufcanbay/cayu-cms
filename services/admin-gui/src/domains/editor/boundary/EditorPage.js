@@ -8,6 +8,8 @@ import { isAdmin } from '../../../shared/session.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
+import '../../events/boundary/EventDialog.js';
+import { loadEvents } from '../../events/control/EventsRequests.js';
 import { loadPreview, loadRevisionPreview } from '../../pages/control/PageControl.js';
 import { PAGE_STATUS } from '../../../shared/contracts.js';
 import { loadAi, loadHints, openEditor, refreshAddresses, saveFooterText, saveSiteName } from '../control/EditorRequests.js';
@@ -47,7 +49,7 @@ const PANELS = {
  */
 class EditorPage extends BaseElement {
     extractState(state) {
-        return { ...state.editor, site: state.site.site, review: state.review.page };
+        return { ...state.editor, site: state.site.site, review: state.review.page, eventDialog: state.events.dialog };
     }
 
     /** Vaadin Router lifecycle: the page id from /admin/pages/:id */
@@ -58,6 +60,8 @@ class EditorPage extends BaseElement {
     connectedCallback() {
         registerEditor(this);
         super.connectedCallback();
+        // the categories of dates for an events block showing the calendar (ticket #32) — without them it shows all, so a failure is no error here
+        store.dispatch(loadEvents());
         this._onBeforeUnload = (event) => {
             if (store.getState().editor.dirty) {
                 event.preventDefault();
@@ -301,7 +305,7 @@ class EditorPage extends BaseElement {
     }
 
     view() {
-        const { loading, page, site, view, panel, message, error, viewing } = this.state;
+        const { loading, page, site, view, panel, message, error, viewing, eventDialog } = this.state;
         if (loading) {
             return spinner();
         }
@@ -326,6 +330,7 @@ class EditorPage extends BaseElement {
                         </aside>` : ''}
                 </div>
             </div>
+            ${eventDialog ? html`<cayu-event-dialog></cayu-event-dialog>` : ''}
         `;
     }
 }

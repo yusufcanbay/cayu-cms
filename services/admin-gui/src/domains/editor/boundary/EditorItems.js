@@ -69,6 +69,7 @@ export function blockContext(blockId, onChange, live = true) {
     return {
         block, schema: schemas[block.type], view, ...marks(blockId), forms, media, icons, pages, addresses,
         posts: postsOf(pages),
+        eventCategories: store.getState().events.categories,
         language: site.defaultLanguage,
         pathOf: (linked) => publicPath(linked, site.defaultLanguage, homePageId),
         notices: notices().filter(notice => notice.blockId === blockId).map(notice => notice.text),

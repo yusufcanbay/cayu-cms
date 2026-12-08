@@ -122,6 +122,16 @@ public final class EditMarks {
         return this.mark("post", pageId);
     }
 
+    /** A date of the calendar shown by an events block (ticket #32): in the editor a click opens it in the dialog of dates. */
+    public RawString event(final String eventId) {
+        return this.mark("event", eventId);
+    }
+
+    /** The place for "add a date" below an events block showing the calendar: the new date goes into the calendar. */
+    public RawString eventAdd() {
+        return this.mark("event-add", "");
+    }
+
     /** The place below a form shown in the page: in the editor a button opens that form in the form builder. */
     public RawString formEdit(final String formId) {
         return this.mark("form-edit", formId);

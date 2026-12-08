@@ -23,6 +23,7 @@ import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.event.boundary.EventDto;
 import de.cayu.cms.core.content.control.BlockJson;
 
 /**
@@ -189,13 +190,14 @@ public class ComponentValidator {
             case DATE -> this.matching(blockId, path, value, 10, TextRules::isDate);
             case MEDIA, FORM, TARGET, ADDRESS -> this.matching(blockId, path, value, 36, TextRules::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
-            case POSTS -> this.postIds(blockId, path, value);
+            case POSTS -> this.ids(blockId, path, value, MAX_POSTS);
+            case CATEGORIES -> this.ids(blockId, path, value, EventDto.MAX_CATEGORIES);
         };
     }
 
-    /** Ids of chosen posts, each once, at most MAX_POSTS — which of them are online is decided when rendering. */
-    private JsonNode postIds(final String blockId, final String path, final JsonNode value) {
-        if (!value.isArray() || value.size() > MAX_POSTS) {
+    /** Ids chosen (posts, categories of dates), each once, at most {@code max} — which of them still exist is decided when rendering. */
+    private JsonNode ids(final String blockId, final String path, final JsonNode value, final int max) {
+        if (!value.isArray() || value.size() > max) {
             throw this.invalid(blockId, path);
         }
         final ArrayNode ids = JsonNodeFactory.instance.arrayNode();

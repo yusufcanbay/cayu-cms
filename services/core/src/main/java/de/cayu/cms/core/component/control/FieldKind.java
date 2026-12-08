@@ -39,7 +39,9 @@ public enum FieldKind {
     /** Posts chosen by hand, in their order: ids of pages of the type POST (latest posts). */
     POSTS,
     /** Id of one of the website's addresses (setting "addresses") — none: its main address. */
-    ADDRESS;
+    ADDRESS,
+    /** Categories of dates chosen (ticket #32): ids of event categories — none: all dates. */
+    CATEGORIES;
 
     @JsonCreator
     public static FieldKind of(final String value) {

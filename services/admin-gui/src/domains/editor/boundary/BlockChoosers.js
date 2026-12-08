@@ -188,3 +188,29 @@ export function postsControl(ctx, id, name, chosen, set) {
             <div class="cayu-panel__actions">${newPost}</div>
         </fieldset>`;
 }
+
+/**
+ * The categories of dates an events block shows (ticket #32): ticked ones, none ticked = all. The names in any language (they are typed in the first
+ * one under "Termine"). Without categories a hint where they are made.
+ */
+export function categoriesControl(ctx, id, label, hint, chosen, set) {
+    const categories = ctx.eventCategories ?? [];
+    const toggle = (categoryId) => set(chosen.includes(categoryId) ? chosen.filter(other => other !== categoryId) : [...chosen, categoryId]);
+    if (!categories.length) {
+        return html`
+            <div class="pf-field">
+                <span class="pf-field__label">${label}</span>
+                <span class="pf-hint">${get('editor.calendar.noCategories')}</span>
+            </div>`;
+    }
+    return html`
+        <fieldset class="cayu-panel__list" aria-describedby="${hint ? `${id}-hint` : ''}">
+            <legend class="pf-field__label">${label}</legend>
+            ${hint ? html`<span class="pf-hint" id="${id}-hint">${hint}</span>` : ''}
+            ${categories.map(category => html`
+                <label class="pf-checkbox">
+                    <input type="checkbox" .checked="${chosen.includes(category.id)}" @change="${() => toggle(category.id)}">
+                    ${Object.values(category.names)[0] ?? ''}
+                </label>`)}
+        </fieldset>`;
+}

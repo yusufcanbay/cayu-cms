@@ -44,6 +44,12 @@ describe('EditorModel', () => {
         expect(newBlock(CARDS, blocks)).toEqual({ type: 'cards', id: 'b4', data: { items: [{}] } });
     });
 
+    it('givesANewBlockTheInitialValuesOfItsFields', () => {
+        // a new events block shows the calendar; one made before keeps its empty source (its own list)
+        const events = { type: 'events', fields: { source: { kind: 'choice', choices: ['calendar', 'own'], default: 'own', initial: 'calendar' }, events: { kind: 'list' } } };
+        expect(newBlock(events, [])).toEqual({ type: 'events', id: 'b1', data: { source: 'calendar' } });
+    });
+
     it('movesBlocksWithinBounds', () => {
         const blocks = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
         expect(moveBlock(blocks, 0, -1)).toBe(false);

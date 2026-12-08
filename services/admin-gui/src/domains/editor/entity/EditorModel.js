@@ -107,12 +107,18 @@ export function uniqueId(blocks) {
     return `b${next}`;
 }
 
-/** New block of a component; a required list starts with one empty item so it can be filled in. */
+/**
+ * New block of a component; a required list starts with one empty item so it can be filled in; a field with an initial value gets it (blocks made
+ * before keep their empty field — an events block of old keeps its own list, a new one shows the calendar).
+ */
 export function newBlock(schema, blocks) {
     const data = {};
     for (const [name, field] of Object.entries(schema.fields ?? {})) {
         if (field.kind === FIELD_KIND.LIST && field.required) {
             data[name] = [{}];
+        }
+        if (field.initial !== undefined) {
+            data[name] = field.initial;
         }
     }
     return { type: schema.type, id: uniqueId(blocks), data };
@@ -188,3 +194,6 @@ function textIn(texts, view) {
     }
     return isEasy(view) ? texts?.[baseLanguage(view)]?.trim() || '' : '';
 }
+
+/** An events block showing the calendar (ticket #32) — one made before there was a calendar has no source and keeps its own list. */
+export const fromCalendar = (block) => block.type === 'events' && block.data?.source === 'calendar';

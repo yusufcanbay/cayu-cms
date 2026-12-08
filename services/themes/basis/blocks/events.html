@@ -10,7 +10,7 @@
 {#else}
     <ul class="cayu-events">
 {#for event in data.events}
-      <li class="cayu-events__item"{edit.item('events', event.index)}>
+      <li class="cayu-events__item"{#if data.calendar}{edit.event(event.id)}{#else}{edit.item('events', event.index)}{/if}>
         <p class="cayu-events__date"><time datetime="{event.start.iso}">{event.start.label}</time>{#if event.end} – <time datetime="{event.end.iso}">{event.end.label}</time>{/if}</p>
         <p class="cayu-events__title">{event.title.or('').tr(view)}</p>
 {#let place=event.place.or('').tr(view) remark=event.note.or('').tr(view)}
@@ -29,9 +29,9 @@
 {/for}
     </ul>
 {/if}
-{! in the editor: a click on a date edits it, below the list a date is added !}
+{! in the editor: a click on a date edits it, below the list a date is added — into the calendar when the block shows it !}
 {#if edit.active}
-    <p{edit.itemAdd('events')}></p>
+    <p{#if data.calendar}{edit.eventAdd}{#else}{edit.itemAdd('events')}{/if}></p>
 {/if}
 {#if note || edit.active}
     <div class="cayu-events__remark cayu-text"{edit.field('note')}>{note.raw}</div>

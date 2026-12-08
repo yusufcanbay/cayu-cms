@@ -264,7 +264,7 @@ public class SiteRenderer {
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
                 this.blockFields.resolve(schema.get().fields(), data, page.view(), model, usedMedia, mode);
-                final Map<String, Object> values = this.blockTemplates.blockValues(type, data, model.country().locale(page.htmlLang()), mode);
+                final Map<String, Object> values = this.blockTemplates.blockValues(type, data, model, page.view(), model.country().locale(page.htmlLang()), mode);
                 final String html = this.blockTemplates.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), BlockTemplates.MAP),
                         first, false, number).render();

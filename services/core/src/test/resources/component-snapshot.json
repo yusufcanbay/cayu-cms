@@ -135,6 +135,13 @@
       }
     },
     "events" : {
+      "data.categories" : {
+        "kind" : "categories"
+      },
+      "data.count" : {
+        "kind" : "choice",
+        "choices" : [ 3, 5, 10, "all" ]
+      },
       "data.events" : {
         "kind" : "list"
       },
@@ -169,6 +176,10 @@
       "data.note" : {
         "kind" : "richtext",
         "translatable" : true
+      },
+      "data.source" : {
+        "kind" : "choice",
+        "choices" : [ "calendar", "own" ]
       }
     },
     "faq" : {

@@ -1,3 +1,7 @@
+import { loadEvents } from '../../events/control/EventsRequests.js';
+import { todayOf } from '../../events/entity/EventModel.js';
+import { choosableCategories, draftChanged, eventDialogOpened } from '../../events/entity/EventsSlice.js';
+import { siteViews } from '../../../shared/utils/views.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
@@ -250,6 +254,9 @@ export async function onAction(action, blockId, path) {
         'menu-entry-quiet': () => openMenuEntry(blockId, false),
         // the form builder leads back here
         'edit-form': () => leaveTo(`/admin/forms/${path}?page=${page.id}`),
+        // a date of the calendar (ticket #32): changed in the dialog of dates, the page shows it anew afterwards
+        event: () => openCalendarEvent(block, path),
+        'event-add': () => openCalendarEvent(block, null),
         // a post in "latest posts": its texts belong to the post, so it is opened
         post: () => leaveTo(`/admin/pages/${path}`),
     };
@@ -258,6 +265,32 @@ export async function onAction(action, blockId, path) {
         return;
     }
     await actions[action]?.();
+}
+
+/**
+ * The dialog of dates over the editor: a date of the calendar, or (id null) a new one in the categories of the block. When it closes, the preview is
+ * made anew — a saved date shows at once where the block shows the calendar.
+ */
+async function openCalendarEvent(block, id) {
+    await store.dispatch(loadEvents());
+    const state = store.getState();
+    const views = siteViews(state.site.site);
+    const event = state.events.list.find(candidate => candidate.id === id) ?? null;
+    store.dispatch(eventDialogOpened({ event, views, day: todayOf(new Date()) }));
+    if (!event) {
+        const choosable = choosableCategories(state.events.categories, state.events.scope).map(category => category.id);
+        const categories = (block.data?.categories ?? []).filter(category => choosable.includes(category));
+        store.dispatch(draftChanged({ categories }));
+    }
+    await new Promise((resolve) => {
+        const stop = store.subscribe(() => {
+            if (!store.getState().events.dialog) {
+                stop();
+                resolve();
+            }
+        });
+    });
+    await refreshPreview();
 }
 
 /** "+ entry" of a list whose entries open in a dialog: an empty one, opened at once. */

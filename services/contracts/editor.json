@@ -1,6 +1,6 @@
 {
   "$comment": "What the editor of the admin finds in the preview of the website: the marks core writes (data-cayu-<mark>, EditMarks and SiteRenderer), the endings of the fields beside an image whose section can be chosen (<image>CropX …, ImageCrops.Crop), the fixed values of edit.site('…') and edit.pageField('…') in the theme, and the classes of the theme the editor looks for or styles. core checks that it writes all of them (ContractsTest), the admin that it uses nothing else (contracts.test.js).",
-  "marks": ["block", "type", "unknown", "field", "resize", "crop", "crop-src", "item", "entry", "link", "entry-add", "item-add", "site", "rating", "page-date", "page-field", "post", "form-edit", "menu", "menu-entry", "page"],
+  "marks": ["block", "type", "unknown", "field", "resize", "crop", "crop-src", "item", "entry", "link", "entry-add", "item-add", "site", "rating", "page-date", "page-field", "post", "event", "event-add", "form-edit", "menu", "menu-entry", "page"],
   "cropFields": ["CropX", "CropY", "CropZoom"],
   "siteParts": ["logo", "name", "footerText"],
   "pageFields": ["title", "description"],

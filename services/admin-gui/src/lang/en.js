@@ -440,9 +440,10 @@ export default {
         },
         site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page',
             footerText: 'Short text in the footer — applies to every page of this language', footerTextPlaceholder: 'Short text, e.g. what you offer' },
+        calendar: { noCategories: 'No categories yet, all dates show. Categories are made under “Dates”.' },
         item: {
             edit:   'Edit {{name}}',
-            add:    { days: 'Add a day', events: 'Add a date' },
+            add:    { calendar: 'Add a date', days: 'Add a day', events: 'Add a date' },
             title:  { days: 'Opening time', events: 'Date' },
             remove: 'Delete row',
             done:   'Done',
@@ -971,7 +972,7 @@ export default {
         events: 'Dates', date: 'Date', until: 'Until (last day)', place: 'Place',
     },
     blockFields: {
-        events: { date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
+        events: { source: 'Dates', categories: 'Categories', count: 'How many', date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
     },
     blockFieldHints: {
         hero: {
@@ -979,6 +980,8 @@ export default {
             imageFocus: 'This part of the photo always stays in view – on a phone as on a large screen.',
         },
         events: {
+            categories: 'None ticked: dates of all categories.',
+            source: '“From Dates”: entered once, the same on every page. Click a date to change it.',
             until: 'Only for several days, e.g. a class trip or a project week.',
             to:    'The same time every day, e.g. in a project week? Then leave start and end empty and write “daily 8 am–1 pm” in the note.',
         },
@@ -999,6 +1002,8 @@ export default {
         imageWidth: '{{value}} %',
     },
     choices: {
+        source:        { calendar: 'From “Dates”', own: 'Entered here only' },
+        count:         { all: 'All coming' },
         edge:          { straight: 'Straight', curve: 'Curve', wave: 'Wave', slant: 'Slanted' },
         coverSize:     { full: 'Full width and height', tile: 'As a tile', low: 'Flat across the full width' },
         imageFocus:    { center: 'Centre', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right', 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' },

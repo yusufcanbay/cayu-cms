@@ -3,7 +3,7 @@ import { get } from '../../../App.js';
 import { readValue } from '../entity/EditorModel.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { FIELD_KIND, MEDIA_KIND } from '../../../shared/contracts.js';
-import { addressControl, linkControl, postsControl, slider } from './BlockChoosers.js';
+import { addressControl, categoriesControl, linkControl, postsControl, slider } from './BlockChoosers.js';
 
 /*
  * One control of the side panel of a component (BlockPanel.js), by the kind of its field: media, link, icon, posts,
@@ -80,6 +80,9 @@ export function control(ctx, path, name, field) {
                 <span class="pf-field__label" id="${id}-label">${label}</span>
                 ${iconField({ labelId: `${id}-label`, set: ctx.icons, value, onChange: set })}
             </div>`;
+    }
+    if (field.kind === FIELD_KIND.CATEGORIES) {
+        return categoriesControl(ctx, id, label, hasHint ? hint : null, value ?? [], set);
     }
     if (field.kind === FIELD_KIND.POSTS) {
         return postsControl(ctx, id, name, value ?? [], set);

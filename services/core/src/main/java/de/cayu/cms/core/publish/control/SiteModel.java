@@ -42,7 +42,9 @@ public record SiteModel(
         // the frame for other programs under the same domain (assets/frame-<lang>.json) — only when switched on (FrameSettings)
         boolean frames,
         // the pages of the legal texts for such a program (assets/legal-<lang>.json) by kind (terms, withdrawal, privacy) — empty when off
-        Map<String, String> legalPages
+        Map<String, String> legalPages,
+        // the dates of the calendar (ticket #32), the earliest first: those online — in the editor preview the drafts too
+        List<CalendarEvents.CalendarEvent> events
 ) {
 
     /**

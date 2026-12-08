@@ -75,6 +75,30 @@ export const entryParts = {
         });
     },
 
+    /** A date of the calendar in an events block (ticket #32): a click opens it in the dialog of dates — it belongs to the calendar, not the page. */
+    _prepareEvent(item, block) {
+        const name = item.textContent.replace(/\s+/g, ' ').trim();
+        const text = this.options.label('editor.item.edit', { name });
+        item.classList.add('cayu-edit-item');
+        item.title = text;
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-item__button';
+        button.setAttribute('aria-label', text);
+        button.appendChild(this.doc.importNode(icon('pencil', 18), true));
+        (item.lastElementChild ?? item).appendChild(button);
+        item.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            this.options.onAction('event', block.id, item.dataset.cayuEvent);
+        });
+    },
+
+    /** Below an events block showing the calendar: a button that makes a new date in the calendar. */
+    _prepareEventAdd(place, block) {
+        this._addButton(place, this.options.label('editor.item.add.calendar'), () => this.options.onAction('event-add', block.id, null));
+    },
+
     /** Below a list shown in the page: a button that adds an entry and opens it. */
     _prepareItemAdd(place, block) {
         const list = place.dataset.cayuItemAdd;

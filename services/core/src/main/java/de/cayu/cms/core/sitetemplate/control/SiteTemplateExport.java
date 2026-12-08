@@ -390,8 +390,9 @@ public class SiteTemplateExport {
             case LIST -> this.list(field, value, refs);
             case MEDIA -> this.reference(value, refs.images.keySet(), refs.usedImages, TemplateJson.MEDIA_REF, id -> this.mediaKey(id, refs));
             case FORM -> this.reference(value, refs.forms.keySet(), refs.usedForms, TemplateJson.FORM_REF, id -> this.formKey(id, refs));
-            // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id
-            case TARGET, POSTS -> null;
+            // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id; categories of dates are
+            // ids of this website (the block shows all dates on the new one until the template takes the calendar along)
+            case TARGET, POSTS, CATEGORIES -> null;
             case ADDRESS -> this.address(value, refs);
             case URL -> this.pageAddress(value, refs);
             case RICHTEXT -> this.withAddresses(value, refs);

@@ -12,6 +12,6 @@
   "statementStatus": ["FULL", "PARTIAL", "NONE"],
   "addressOrder": ["POSTAL_CODE_FIRST", "CITY_FIRST"],
   "wordKind": ["vagueLinks", "emptyAlts"],
-  "fieldKind": ["text", "multiline", "richtext", "number", "boolean", "choice", "url", "email", "phone", "time", "date", "media", "form", "target", "icon", "list", "posts", "address"],
+  "fieldKind": ["text", "multiline", "richtext", "number", "boolean", "choice", "url", "email", "phone", "time", "date", "media", "form", "target", "icon", "list", "posts", "address", "categories"],
   "mediaKind": ["image", "video", "captions", "map"]
 }

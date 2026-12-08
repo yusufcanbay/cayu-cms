@@ -35,6 +35,8 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.control.CountryService;
+import de.cayu.cms.core.event.control.EventRepository;
+import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -67,6 +69,9 @@ public class SiteModelLoader {
 
     @Inject
     PageRepository pageRepository;
+
+    @Inject
+    EventRepository eventRepository;
 
     @Inject
     PageRevisionRepository pageRevisionRepository;
@@ -104,9 +109,10 @@ public class SiteModelLoader {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.loadSettings(), this.pageRepository.findWithTranslations(drafts),
                         this.menuItemRepository.findByMenu(Menu.MAIN), this.menuItemRepository.findByMenu(Menu.FOOTER),
-                        this.mediaRepository.listAll(), this.formRepository.listAll())
+                        this.mediaRepository.listAll(), this.formRepository.listAll(), this.eventRepository.listByStart())
                 .usingConcurrencyOf(1)
-                .with((settings, pages, main, footer, media, forms) -> this.toModel(sequence, settings, pages, main, footer, media, forms, drafts));
+                .with((settings, pages, main, footer, media, forms, events) -> this.toModel(sequence, settings, pages, main, footer, media, forms,
+                        calendar(events, drafts), drafts));
     }
 
     private Uni<Settings> loadSettings() {
@@ -189,7 +195,7 @@ public class SiteModelLoader {
 
     private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media,
-                              final List<Form> forms, final boolean drafts) {
+                              final List<Form> forms, final List<CalendarEvents.CalendarEvent> events, final boolean drafts) {
         final SiteSetting site = settings.site();
         final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
@@ -246,7 +252,12 @@ public class SiteModelLoader {
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
-                FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()));
+                FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events);
+    }
+
+    /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */
+    private static List<CalendarEvents.CalendarEvent> calendar(final List<Event> events, final boolean drafts) {
+        return events.stream().filter(event -> drafts || event.isPublished()).map(CalendarEvents.CalendarEvent::of).toList();
     }
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */

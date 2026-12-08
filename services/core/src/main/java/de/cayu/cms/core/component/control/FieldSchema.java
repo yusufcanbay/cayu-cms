@@ -19,6 +19,7 @@ import java.util.Map;
  * @param choices      choice: allowed values
  * @param fields       list: fields of one item
  * @param defaultValue used for rendering when the field is empty (design options)
+ * @param initial      stored in a new block — unlike {@code defaultValue}, blocks made before keep their empty field (and its default)
  * @param accept       media: images (default), videos, subtitles or a map picture
  * @param internal     set by the editor itself (e.g. coordinates of a map), not shown as a field in the side panel
  * @param headings     formatted text: may contain subheadings (long texts like a CV); the website gives them the level
@@ -37,6 +38,7 @@ public record FieldSchema(
         List<JsonNode> choices,
         Map<String, FieldSchema> fields,
         @JsonProperty("default") JsonNode defaultValue,
+        JsonNode initial,
         MediaKind accept,
         boolean internal,
         boolean headings
