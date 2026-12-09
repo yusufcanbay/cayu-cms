@@ -4,6 +4,7 @@
   "pageType": ["PAGE", "POST"],
   "pageStatus": ["DRAFT", "PUBLISHED"],
   "eventStatus": ["DRAFT", "PUBLISHED"],
+  "registrationStatus": ["PENDING", "CONFIRMED"],
   "repeatEvery": ["WEEKLY", "MONTHLY"],
   "role": ["ADMIN", "EDITOR", "OWNER", "REVIEWER"],
   "auditEntity": ["Page", "PageTemplate", "Event", "EventCategory", "Media", "Menu", "Form", "FormTarget", "SiteSetting", "SiteTemplate", "AccessibilityWords", "User", "Passkey", "PasswordLogin", "Recovery"],

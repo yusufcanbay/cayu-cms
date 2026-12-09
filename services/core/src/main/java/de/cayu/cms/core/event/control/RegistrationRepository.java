@@ -30,6 +30,16 @@ public class RegistrationRepository implements RowDelete<EventRegistration> {
         return this.find("status = ?1", RegistrationStatus.CONFIRMED).list();
     }
 
+    /** Every registration, the earliest first — the overview of the admin groups them by date. */
+    public Uni<List<EventRegistration>> listAllByCreation() {
+        return this.find("order by dateCreated, id").list();
+    }
+
+    /** One registration of a date gone — how many (0: not of this date). */
+    public Uni<Long> deleteOfEvent(final UUID registrationId, final UUID eventId) {
+        return this.delete("id = ?1 and eventId = ?2", registrationId, eventId);
+    }
+
     /** Waited longer than {@code before} for the click in the mail: gone — how many. */
     public Uni<Long> deletePendingBefore(final Instant before) {
         return this.delete("status = ?1 and dateCreated < ?2", RegistrationStatus.PENDING, before);

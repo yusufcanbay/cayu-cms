@@ -3,6 +3,9 @@
 Stand: 09.12.2026, besprochen. Gebaut: Schritt 1 (V10, Einstellung im Termin-Dialog, Export Version 7, Vorlagen Format 10), Schritt 2 (Anmeldeseite,
 Bestätigung, Abmelden, Mails, Link „Anmelden“ im Baustein). Die Links der Mails führen auf eine Seite mit Knopf, erst der Knopf
 bestätigt bzw. meldet ab (Mail-Programme öffnen Links oft selbst). „Meine Anmeldung ändern“ (einzelne Tage nachträglich) kommt später.
+Schritt 4 vorgezogen (09.12.): Bereich „Anmeldungen“ in der Verwaltung — alle Termine mit Anmeldung (belegt je Tag, wartende), Liste der Personen,
+Abmelden von Hand (ohne Mail), CSV (in der Verwaltung erzeugt, Formeln entschärft). Sichtbar für alle, die den Termin bearbeiten dürfen; die
+Einstellung „nur Admins“ kommt mit Schritt 5.
 
 Schon entschieden (09.12.):
 - **Erst Konzept**, dann bauen

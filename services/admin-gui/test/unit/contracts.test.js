@@ -28,6 +28,7 @@ const TEXTS = [
     ['editor.versions.reason.*', ENUMS.revisionReason],
     ['users.roles.*', ENUMS.role],
     ['events.status.*', ENUMS.eventStatus],
+    ['registrations.status.*', ENUMS.registrationStatus],
     ['events.repeatEvery.*', ENUMS.repeatEvery],
     ['pages.type.*', ENUMS.pageType],
     ['menu.*', ENUMS.menu],

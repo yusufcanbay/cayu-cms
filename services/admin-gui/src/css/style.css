@@ -3039,3 +3039,9 @@ details[open] > summary .pf-fold__arrow {
     border: none;
     padding-top: 0;
 }
+
+/* Registrations for dates (ticket #31): the days of a series with how full each is */
+.cayu-registrations__days {
+    margin: 0;
+    padding-left: var(--pf-space-5);
+}

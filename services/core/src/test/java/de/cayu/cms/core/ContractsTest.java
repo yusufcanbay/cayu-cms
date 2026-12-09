@@ -34,6 +34,7 @@ import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.event.entity.EventStatus;
+import de.cayu.cms.core.event.entity.RegistrationStatus;
 import de.cayu.cms.core.event.entity.RepeatEvery;
 import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -81,6 +82,7 @@ class ContractsTest {
         enums.put("pageType", this.json(PageType.values()));
         enums.put("pageStatus", this.json(PageStatus.values()));
         enums.put("eventStatus", this.json(EventStatus.values()));
+        enums.put("registrationStatus", this.json(RegistrationStatus.values()));
         enums.put("repeatEvery", this.json(RepeatEvery.values()));
         enums.put("role", this.json(Role.values()));
         enums.put("auditEntity", this.json(AuditEntity.values()));

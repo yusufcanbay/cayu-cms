@@ -32,8 +32,10 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 
 /**
@@ -48,6 +50,7 @@ class RegistrationTest {
     private static final String EVENTS = "/api/admin/events/";
     private static final String REGISTRATION = "/api/registration/";
     private static final String LOCATION = "Location";
+    private static final String ADMIN = "/api/admin/registrations/";
     /** Days ahead of the first time — never past while the test runs. */
     private static final int AHEAD = 10;
     /** Weekly three times: the last time two weeks after the first. */
@@ -127,6 +130,20 @@ class RegistrationTest {
             this.post("cancel", cancel).header(LOCATION, endsWith("/registration/invalid/"));
             this.signUp(event, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/sent/"));
             this.confirm(this.token(SINGLE, RegistrationMail.CONFIRM_PATH)).header(LOCATION, endsWith("/registration/confirmed/"));
+
+            // the admin: the date with its places per day, the people, one signed off by hand
+            given().when().get(ADMIN).then().statusCode(200).body("find { it.eventId == '" + event + "' }.confirmed", is(ONE))
+                    .body("find { it.eventId == '" + event + "' }.days[0].taken", is(ONE)).body("find { it.eventId == '" + event + "' }.days[1].taken", is(0));
+            // the one refused as full still waits (until it expires): shown as waiting, taking no place
+            final String found = "registrations.find { it.email == '" + SINGLE + "' }";
+            final String single = given().when().get(ADMIN + event).then().statusCode(200).body("registrations.email", contains(LATE, SINGLE))
+                    .body("registrations.find { it.email == '" + LATE + "' }.status", is("PENDING"))
+                    .body(found + ".days", contains(first.toString())).body(found + ".status", is("CONFIRMED")).body("event.pending", is(ONE))
+                    .extract().path(found + ".id");
+            given().when().delete(ADMIN + event + "/" + single).then().statusCode(204);
+            given().when().delete(ADMIN + event + "/" + single).then().statusCode(404);
+            given().when().get(ADMIN + event).then().statusCode(200).body("registrations", hasSize(ONE)).body("event.days[0].taken", is(0));
+            given().when().get(ADMIN + UUID.randomUUID()).then().statusCode(404);
             assertThat(this.mailbox.getMailsSentTo(SINGLE).getLast().getText()).contains(RegistrationMail.CANCEL_PATH);
         } finally {
             given().when().delete(EVENTS + event).then().statusCode(204);

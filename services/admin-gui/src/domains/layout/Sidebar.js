@@ -70,6 +70,7 @@ class Sidebar extends BaseElement {
             { href: '/pages', icon: 'file-text', label: get('nav.pages') },
             { href: '/media', icon: 'photo',     label: get('nav.media') },
             { href: '/events', icon: 'calendar', label: get('nav.events') },
+            { href: '/registrations', icon: 'clipboard-list', label: get('nav.registrations') },
             { href: '/accessibility', icon: 'accessible', label: get('nav.accessibility') },
             ...(isAdmin() ? [
                 { href: '/menu',     icon: 'list',     label: get('nav.menus') },
