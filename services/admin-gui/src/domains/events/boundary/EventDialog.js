@@ -152,6 +152,32 @@ class EventDialog extends BaseElement {
             </details>`;
     }
 
+    /** The categories as a fold like the other parts: closed, its line names the ticked ones. */
+    _categories(draft, categories) {
+        if (!categories.length) {
+            return '';
+        }
+        const view = Object.keys(draft.texts)[0];
+        const ticked = categories.filter(category => draft.categories.includes(category.id)).map(category => categoryName(category, view));
+        return html`
+            <details class="cayu-event-dialog__view">
+                <summary class="cayu-event-dialog__summary">
+                    ${foldArrow()}
+                    <span>${get('events.categories')}</span>
+                    <span class="pf-hint pf-hint--small">${ticked.length ? ticked.join(', ') : get('events.categoriesNone')}</span>
+                </summary>
+                <fieldset class="cayu-event-dialog__fields cayu-event-dialog__categories">
+                    <legend class="pf-visually-hidden">${get('events.categories')}</legend>
+                    ${categories.map(category => html`
+                        <label class="pf-checkbox">
+                            <input type="checkbox" .checked="${draft.categories.includes(category.id)}"
+                                @change="${() => store.dispatch(draftCategoryToggled(category.id))}">
+                            ${categoryName(category, view)}
+                        </label>`)}
+                </fieldset>
+            </details>`;
+    }
+
     view() {
         const { draft, saving, categories, error } = this.state;
         let title = get('events.new');
@@ -168,16 +194,7 @@ class EventDialog extends BaseElement {
                         ${this._when(draft)}
                         ${this._registration(draft)}
                         ${this._texts(draft)}
-                        ${categories.length ? html`
-                            <fieldset class="cayu-event-dialog__categories">
-                                <legend>${get('events.categories')}</legend>
-                                ${categories.map(category => html`
-                                    <label class="pf-checkbox">
-                                        <input type="checkbox" .checked="${draft.categories.includes(category.id)}"
-                                            @change="${() => store.dispatch(draftCategoryToggled(category.id))}">
-                                        ${categoryName(category, Object.keys(draft.texts)[0])}
-                                    </label>`)}
-                            </fieldset>` : ''}
+                        ${this._categories(draft, categories)}
                         <cayu-checkbox control-id="cayu-event-online" .label="${get('events.online')}" .hint="${get('events.onlineHint')}"
                             .checked="${draft.status === EVENT_STATUS.PUBLISHED}"
                             @field-change="${(event) => store.dispatch(draftChanged({ status: event.detail.value ? EVENT_STATUS.PUBLISHED : EVENT_STATUS.DRAFT }))}"></cayu-checkbox>

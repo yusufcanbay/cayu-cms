@@ -1522,6 +1522,7 @@ export default {
         removeOf:      'Delete {{name}}',
         categories:    'Categories',
         categoriesHint: 'They let visitors filter dates, and the editorial team can be limited to some of them.',
+        categoriesNone: 'none',
         noCategories:  'No categories yet.',
         count:         '{{count}} date(s)',
         newCategory:   'New category',

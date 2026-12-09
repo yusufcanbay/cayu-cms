@@ -1522,6 +1522,7 @@ export default {
         removeOf:      '{{name}} löschen',
         categories:    'Kategorien',
         categoriesHint: 'Damit lassen sich Termine filtern, und die Redaktion kann auf einzelne Kategorien beschränkt werden.',
+        categoriesNone: 'keine',
         noCategories:  'Noch keine Kategorien.',
         count:         '{{count}} Termin(e)',
         newCategory:   'Neue Kategorie',

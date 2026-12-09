@@ -2986,8 +2986,7 @@ details[open] > summary .pf-fold__arrow {
     gap: var(--pf-space-3);
 }
 
-.cayu-event-dialog__fields,
-.cayu-event-dialog__categories {
+.cayu-event-dialog__fields {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-3);

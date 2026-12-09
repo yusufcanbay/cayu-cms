@@ -31,6 +31,8 @@ test('aDateIsEnteredChangedAndDeleted', async ({ page }) => {
         await dialog.getByLabel('Uhrzeit bis').fill('20:30');
         await dialog.getByLabel('Titel').first().fill(title);
         await dialog.getByLabel('Ort').first().fill('Turnhalle');
+        // the categories are a fold like the languages: opened first
+        await dialog.locator('summary', { hasText: 'Kategorien' }).click();
         await dialog.getByRole('checkbox', { name: category }).check();
         await dialog.getByLabel('Auf der Website zeigen').check();
         expect(await violations(page)).toEqual([]);
@@ -94,6 +96,8 @@ test('thePeopleListNamesTheCategoriesOfAPerson', async ({ page }) => {
         const row = page.getByRole('table', { name: 'Benutzer' }).getByRole('row').filter({ hasText: name });
         await row.getByRole('button', { name: `Alle Termine, Termine von ${name}` }).click();
         const dialog = page.getByRole('dialog', { name: `Termine von ${name}` });
+        // the categories are a fold like the languages: opened first
+        await dialog.locator('summary', { hasText: 'Kategorien' }).click();
         await dialog.getByRole('checkbox', { name: category }).check();
         expect(await violations(page)).toEqual([]);
         await dialog.getByRole('button', { name: 'Speichern' }).click();
