@@ -184,6 +184,12 @@ public interface SiteMessages {
     @Message
     String showFewerImages();
 
+    @Message
+    String showAllEvents(int count);
+
+    @Message
+    String showFewerEvents();
+
     /** Name of the scrollable row of a gallery (a focusable region, scrolled with the arrow keys). */
     @Message
     String imagesToScroll();

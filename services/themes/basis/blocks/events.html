@@ -1,15 +1,9 @@
 {#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view)}
-<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
-  <div class="cayu-container">
-{#if heading || edit.active}
-    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
-{/if}
-{! the dates come in order of time; past ones are left out on the website (it is made anew every night) !}
-{#if data.events.isEmpty}
-    <p class="cayu-events__none">{site:noEvents}</p>
-{#else}
-    <ul class="cayu-events">
+{! the first dates (shown = 6: a list that still fits a screen), the rest behind "show all" (<details>, no script) !}
+{#let shown=6 count=data.events.size}
+{#fragment id=events_items rendered=false}
 {#for event in data.events}
+{#if event_index >= from && event_index < to}
       <li class="cayu-events__item{#if data.calendar && event.draft} cayu-events__item--draft{/if}"{#if data.calendar}{edit.event(event.id)}{#else}{edit.item('events', event.index)}{/if}>
         <p class="cayu-events__date"><time datetime="{event.start.iso}">{event.start.label}</time>{#if event.end} – <time datetime="{event.end.iso}">{event.end.label}</time>{/if}</p>
         <p class="cayu-events__title">{event.title.or('').tr(view)}</p>
@@ -36,8 +30,30 @@
         <p class="cayu-events__draft">{site:eventDraft}</p>
 {/if}
       </li>
+{/if}
 {/for}
+{/fragment}
+<section class="cayu-block"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{! the dates come in order of time; past ones are left out on the website (it is made anew every night) !}
+{#if data.events.isEmpty}
+    <p class="cayu-events__none">{site:noEvents}</p>
+{#else}
+    <ul class="cayu-events">
+{#include $events_items from=0 to=shown /}
     </ul>
+{#if count > shown}
+{! open in the editor, so every date can be edited !}
+    <details class="cayu-gallery-more cayu-events-more"{#if edit.active} open{/if}>
+      <summary class="cayu-gallery-more__toggle"><span class="cayu-gallery-more__show">{site:showAllEvents(count)}</span><span class="cayu-gallery-more__hide">{site:showFewerEvents}</span></summary>
+      <ul class="cayu-events">
+{#include $events_items from=shown to=count /}
+      </ul>
+    </details>
+{/if}
 {/if}
 {! in the editor: a click on a date edits it, below the list a date is added — into the calendar when the block shows it !}
 {#if edit.active}
@@ -48,4 +64,5 @@
 {/if}
   </div>
 </section>
+{/let}
 {/let}

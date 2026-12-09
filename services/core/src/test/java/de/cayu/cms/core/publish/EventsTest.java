@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,6 +41,10 @@ class EventsTest {
 
     private static final String PAGES = "/api/admin/pages";
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
+    /** The block shows this many dates, the rest behind "show all" (blocks/events.html). */
+    private static final int SHOWN = 6;
+    /** Two more than shown: two go behind the button. */
+    private static final int MANY = SHOWN + 2;
 
     @Inject
     SiteConfig siteConfig;
@@ -109,6 +114,30 @@ class EventsTest {
         assertThat(this.read(slug)).contains("Zurzeit sind keine Termine geplant.").doesNotContain("Elternabend");
 
         given().when().delete(PAGES + "/" + id).then().statusCode(204);
+    }
+
+    @Test
+    void manyDatesTheRestBehindShowAll() throws IOException {
+        final LocalDate today = LocalDate.now(ZONE);
+        final List<Map<String, Object>> events = new ArrayList<>();
+        for (int number = 1; number <= MANY; number++) {
+            events.add(Map.of("title", Map.of("de", "Kurs " + number), "date", today.plusDays(number).toString()));
+        }
+        final String slug = "viele-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Viele")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("events", events))))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        try {
+            given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+            final String html = this.read(slug);
+            final int more = html.indexOf("<details class=\"cayu-gallery-more cayu-events-more\">");
+            assertThat(more).as("show all").isPositive();
+            assertThat(html.substring(0, more)).contains("Kurs " + SHOWN).doesNotContain("Kurs " + (SHOWN + 1));
+            assertThat(html.substring(more)).contains("Alle " + MANY + " Termine zeigen", "Kurs " + (SHOWN + 1), "Kurs " + MANY);
+        } finally {
+            given().when().delete(PAGES + "/" + id).then().statusCode(204);
+        }
     }
 
     @Test
