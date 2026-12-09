@@ -2,6 +2,8 @@ import { EVENT_STATUS } from '../../../shared/contracts.js';
 
 /** Length of "HH:MM" — the server sends "18:00:00", the time field shows minutes. */
 const MINUTES = 5;
+/** A new registration (ticket #31): one person per registration, single days of a repeated date may be chosen. */
+const REGISTRATION_DEFAULTS = { registration: false, places: '', personsMax: '1', daysSelectable: true, lastDay: '' };
 /** The parts of a date typed per language view. */
 export const TEXT_FIELDS = ['title', 'place', 'note'];
 
@@ -10,7 +12,7 @@ const emptyTexts = (views) => Object.fromEntries(views.map(view => [view, { titl
 /** A new date on a day (YYYY-MM-DD), as a draft: one day, no time, a draft, no category. */
 export function emptyDraft(views, day) {
     return { id: null, startDate: day, endDate: '', startTime: '', endTime: '', repeat: '', until: '', texts: emptyTexts(views), categories: [],
-        status: EVENT_STATUS.DRAFT };
+        status: EVENT_STATUS.DRAFT, ...REGISTRATION_DEFAULTS };
 }
 
 /** A date of the server as a draft of the dialog: empty strings where the server has nothing. */
@@ -21,7 +23,24 @@ export function draftOf(event, views) {
     }
     return { id: event.id, startDate: event.startDate, endDate: event.endDate ?? '', startTime: (event.startTime ?? '').slice(0, MINUTES),
         endTime: (event.endTime ?? '').slice(0, MINUTES), repeat: event.repeat?.every ?? '', until: event.repeat?.until ?? '', texts,
-        categories: [...event.categories], status: event.status };
+        categories: [...event.categories], status: event.status, ...registrationDraft(event.registration) };
+}
+
+/** The registration of the server as fields of the dialog — without one the defaults, so switching it on starts sensibly. */
+function registrationDraft(registration) {
+    if (!registration) {
+        return { ...REGISTRATION_DEFAULTS };
+    }
+    return { registration: true, places: String(registration.places), personsMax: String(registration.personsMax),
+        daysSelectable: registration.daysSelectable, lastDay: registration.lastDay ?? '' };
+}
+
+/** What the server gets for the registration: null when it is off. */
+function registrationOf(draft) {
+    if (!draft.registration) {
+        return null;
+    }
+    return { places: Number(draft.places), personsMax: Number(draft.personsMax), daysSelectable: draft.daysSelectable, lastDay: orNull(draft.lastDay) };
 }
 
 const orNull = (value) => (value === '' ? null : value);
@@ -45,7 +64,7 @@ export function toRequest(draft) {
         repeat = { every: draft.repeat, until: draft.until };
     }
     return { startDate: draft.startDate, endDate: orNull(draft.endDate), startTime: orNull(draft.startTime), endTime: orNull(draft.endTime), repeat,
-        titles: textsOf(draft, 'title'), places: textsOf(draft, 'place'), notes: textsOf(draft, 'note'), categories: draft.categories, status: draft.status };
+        registration: registrationOf(draft), titles: textsOf(draft, 'title'), places: textsOf(draft, 'place'), notes: textsOf(draft, 'note'), categories: draft.categories, status: draft.status };
 }
 
 /** The title in this view, else in the first view the date has. */

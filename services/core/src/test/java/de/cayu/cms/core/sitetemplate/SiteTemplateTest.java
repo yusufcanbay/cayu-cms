@@ -81,6 +81,10 @@ class SiteTemplateTest {
     private static final int PAST_DAYS_AGO = 30;
     /** How long the repeated date goes on: four weeks. */
     private static final int REPEATED_DAYS = 28;
+    /** Registration of the training (ticket #31): 15 places a day, one person each, the last day a week before it begins. */
+    private static final int PLACES = 15;
+    private static final int ONE_PERSON = 1;
+    private static final int DEADLINE_DAYS_BEFORE = 7;
     private static final String EVENTS = "/api/admin/events/";
     private static final String CATEGORIES = "/api/admin/event-categories/";
 
@@ -486,7 +490,9 @@ class SiteTemplateTest {
         // every week for four weeks, from 17 to 19 o'clock, with a note
         given().contentType(ContentType.JSON).body(Map.of("startDate", today.plusDays(COMING_IN_DAYS).toString(), "startTime", "17:00", "endTime", "19:00",
                         "repeat", Map.of("every", "WEEKLY", "until", today.plusDays(COMING_IN_DAYS + REPEATED_DAYS).toString()),
-                        "titles", Map.of("de", "Training"), "notes", Map.of("de", "Turnschuhe mitbringen"), "categories", List.of(), "status", "PUBLISHED"))
+                        "titles", Map.of("de", "Training"), "notes", Map.of("de", "Turnschuhe mitbringen"), "categories", List.of(), "status", "PUBLISHED",
+                        "registration", Map.of("places", PLACES, "personsMax", ONE_PERSON, "daysSelectable", true,
+                                "lastDay", today.plusDays(COMING_IN_DAYS - DEADLINE_DAYS_BEFORE).toString())))
                 .when().post(EVENTS).then().statusCode(201);
         given().contentType(ContentType.JSON).body(Map.of("startDate", today.minusDays(PAST_DAYS_AGO).toString(), "titles", Map.of("de", "Vorbei"),
                         "categories", List.of(), "status", "PUBLISHED"))
@@ -501,6 +507,9 @@ class SiteTemplateTest {
         assertThat(site.getList("calendar.events.title", String.class)).containsExactlyInAnyOrder("Sommerfest", "Training");
         assertThat(site.getString("calendar.events.find { it.title == 'Training' }.repeat.until")).isEqualTo("$date:+" + (COMING_IN_DAYS + REPEATED_DAYS));
         assertThat(site.getString("calendar.events.find { it.title == 'Training' }.to")).isEqualTo("19:00");
+        assertThat(site.getInt("calendar.events.find { it.title == 'Training' }.registration.places")).isEqualTo(PLACES);
+        assertThat(site.getString("calendar.events.find { it.title == 'Training' }.registration.lastDay"))
+                .isEqualTo("$date:+" + (COMING_IN_DAYS - DEADLINE_DAYS_BEFORE));
         assertThat(site.getString("calendar.events.find { it.title == 'Sommerfest' }.date")).isEqualTo("$date:+" + COMING_IN_DAYS);
         assertThat(site.getList("calendar.events.find { it.title == 'Sommerfest' }.categories", String.class)).containsExactly("c1");
         assertThat(site.getString("calendar.categories[0].name")).isEqualTo("Ferien");
@@ -517,7 +526,9 @@ class SiteTemplateTest {
         given().when().get(EVENTS).then().statusCode(200).body("status", is(List.of("DRAFT", "DRAFT")))
                 .body("find { it.titles.de == 'Sommerfest' }.startDate", is(today.plusDays(COMING_IN_DAYS).toString()))
                 .body("find { it.titles.de == 'Sommerfest' }.categories", is(List.of(newCategory)))
-                .body("find { it.titles.de == 'Training' }.repeat.every", is("WEEKLY")).body("find { it.titles.de == 'Training' }.notes.de", is("Turnschuhe mitbringen"));
+                .body("find { it.titles.de == 'Training' }.repeat.every", is("WEEKLY")).body("find { it.titles.de == 'Training' }.notes.de", is("Turnschuhe mitbringen"))
+                .body("find { it.titles.de == 'Training' }.registration.places", is(PLACES))
+                .body("find { it.titles.de == 'Training' }.registration.lastDay", is(today.plusDays(COMING_IN_DAYS - DEADLINE_DAYS_BEFORE).toString()));
         final String pageId = given().when().get("/api/admin/pages").then().extract().path("[0].id");
         given().when().get("/api/admin/pages/" + pageId).then().body("content.blocks[0].data.categories", is(List.of(newCategory)));
         given().when().post("/api/admin/site-templates/launch").then().statusCode(200);

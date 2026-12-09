@@ -2,7 +2,7 @@
 
 # Entities — Overview
 
-As of 2026-12-08, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V9__events.sql`.
+As of 2026-12-09, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V10__event_registration.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -26,6 +26,10 @@ erDiagram
     event ||--o{ event_place : "place per language"
     event ||--o{ event_note : "note per language"
     event ||--o| event_repeat : "repeated"
+    event ||--o| event_registration_setup : "with registration"
+    event_registration_setup ||--o| event_registration_deadline : "with deadline"
+    event ||--o{ event_registration : "registrations"
+    event_registration ||--o{ event_registration_day : "single days only"
     event ||--o{ event_in_category : "in categories"
     event_category ||--o{ event_in_category : "has dates"
     event_category ||--|{ event_category_translation : "name per language"
@@ -121,6 +125,31 @@ erDiagram
         UUID event_id PK, FK
         string every "WEEKLY | MONTHLY"
         date until_date "at most 2 years"
+    }
+    event_registration_setup {
+        UUID event_id PK, FK
+        int places "per day"
+        int persons_max "per registration"
+        boolean days_selectable "single days choosable"
+    }
+    event_registration_deadline {
+        UUID event_id PK, FK
+        date last_day "last day to sign up"
+    }
+    event_registration {
+        UUID id PK
+        UUID event_id FK
+        string name
+        string email
+        int persons
+        string language "for the mails"
+        string status "PENDING | CONFIRMED"
+        string token_hash "SHA-256, unique"
+        timestamptz date_created
+    }
+    event_registration_day {
+        UUID registration_id PK, FK
+        date day PK
     }
     event_category {
         UUID id PK

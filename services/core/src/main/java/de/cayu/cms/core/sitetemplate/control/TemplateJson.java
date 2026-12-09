@@ -103,6 +103,12 @@ public final class TemplateJson {
     /** A repeated date: {@code {"every": "WEEKLY", "until": "$date:+90"}}. */
     public static final String REPEAT = "repeat";
     public static final String EVERY = "every";
+    /** Registration for a date (from version 10): {@code {"places": 20, "personsMax": 2, "daysSelectable": true, "lastDay": "$date:+5"}}. */
+    public static final String REGISTRATION = "registration";
+    public static final String PLACES = "places";
+    public static final String PERSONS_MAX = "personsMax";
+    public static final String DAYS_SELECTABLE = "daysSelectable";
+    public static final String LAST_DAY = "lastDay";
 
     // values that stand for something of the new website
     /** {@code $media:m1} — the photo with key m1. */

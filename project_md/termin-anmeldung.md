@@ -1,6 +1,6 @@
 # Anmeldung zu Terminen (#31) — Konzept
 
-Stand: 09.12.2026, Entwurf zum Besprechen. Noch nichts gebaut.
+Stand: 09.12.2026, besprochen. Gebaut: Schritt 1 (V10, Einstellung im Termin-Dialog, Export Version 7, Vorlagen Format 10).
 
 Schon entschieden (09.12.):
 - **Erst Konzept**, dann bauen
@@ -46,7 +46,7 @@ Die Links in den Mails tragen ein Zufalls-Token. In der Datenbank steht nur sein
 ## Ablauf für Betreiber
 
 - Im Termin-Dialog ein Abschnitt **„Anmeldung“** zum Aufklappen: an/aus, Anzahl Plätze, höchstens Personen je Anmeldung (Standard 1), Anmeldeschluss
-  (Datum, freiwillig; ohne: bis zum Beginn)
+  (letzter Tag zum Anmelden, freiwillig; ohne: bis zum Beginn; nicht nach dem Ende des Termins)
 - Beim Termin in der Liste: „8 von 20 Plätzen“, Klick öffnet die **Liste der Anmeldungen** (Name, E-Mail, Personen, angemeldet am). Dort: abmelden,
   **CSV herunterladen**, Mail-Adressen kopieren (für eine Rundmail aus dem eigenen Mailprogramm. CaYu verschickt keine Rundmails)
 - Website-Einstellungen, Abschnitt „Anmeldungen“: Löschfrist in Tagen (Standard 30), Mail bei neuer Anmeldung an/aus + Adresse, wer die Liste sieht
@@ -83,7 +83,7 @@ Felder immer gefüllt, Freiwilliges in eigene Tabellen (globale Regel):
 | Tabelle | Inhalt |
 |---|---|
 | `event_registration_setup` | event_id (PK, FK) → places, persons_max, days_selectable (bei Terminen ohne Wiederholung ohne Wirkung). Nur Termine mit Anmeldung |
-| `event_registration_deadline` | event_id (PK, FK) → closes (Zeitpunkt). Nur mit Anmeldeschluss |
+| `event_registration_deadline` | event_id (PK, FK → setup) → last_day (Datum, letzter Tag zum Anmelden). Nur mit Anmeldeschluss |
 | `event_registration_day` | registration_id + day (PK). Nur Anmeldungen, die nicht für alle Tage gelten |
 | `event_registration` | id, event_id (FK), name, email, persons, language (für die Mails), status (PENDING, CONFIRMED), token_hash, date_created |
 

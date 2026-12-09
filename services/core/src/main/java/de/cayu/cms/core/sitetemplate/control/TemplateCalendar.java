@@ -26,6 +26,7 @@ import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.event.boundary.EventDto;
+import de.cayu.cms.core.event.boundary.RegistrationDto;
 import de.cayu.cms.core.event.boundary.RepeatDto;
 import de.cayu.cms.core.event.control.EventCategoryRepository;
 import de.cayu.cms.core.event.control.EventRepository;
@@ -33,6 +34,7 @@ import de.cayu.cms.core.event.control.EventRules;
 import de.cayu.cms.core.event.control.EventService;
 import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventCategory;
+import de.cayu.cms.core.event.entity.EventRegistrationSetup;
 import de.cayu.cms.core.event.entity.EventStatus;
 import de.cayu.cms.core.event.entity.RepeatEvery;
 import de.cayu.cms.core.export.control.ExportCalendar;
@@ -142,6 +144,16 @@ public class TemplateCalendar {
                     .put(TemplateJson.EVERY, event.getRepeat().getEvery().name())
                     .put(TemplateJson.UNTIL, relative(event.getRepeat().getUntil(), today));
         }
+        final EventRegistrationSetup registration = event.getRegistration();
+        if (registration != null) {
+            final ObjectNode written = node.putObject(TemplateJson.REGISTRATION)
+                    .put(TemplateJson.PLACES, registration.getPlaces())
+                    .put(TemplateJson.PERSONS_MAX, registration.getPersonsMax())
+                    .put(TemplateJson.DAYS_SELECTABLE, registration.isDaysSelectable());
+            if (registration.getLastDay() != null) {
+                written.put(TemplateJson.LAST_DAY, relative(registration.getLastDay(), today));
+            }
+        }
         node.put(TemplateJson.TITLE, title);
         if (event.getPlaces().containsKey(language)) {
             node.put(TemplateJson.PLACE, event.getPlaces().get(language));
@@ -213,8 +225,8 @@ public class TemplateCalendar {
             read.categories().stream().filter(keys::containsKey).map(keys::get).forEach(in::add);
             final EventDto dto = read.dto();
             final Event event = new Event();
-            EventService.apply(event, new EventDto(null, dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), dto.repeat(), dto.titles(),
-                    dto.places(), dto.notes(), in, dto.status()));
+            EventService.apply(event, new EventDto(null, dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), dto.repeat(), dto.registration(),
+                    dto.titles(), dto.places(), dto.notes(), in, dto.status()));
             events.add(event);
         }
         return Multi.createFrom().iterable(categories)
@@ -283,10 +295,12 @@ public class TemplateCalendar {
             if (repeated.isObject()) {
                 repeat = new RepeatDto(RepeatEvery.valueOf(repeated.path(TemplateJson.EVERY).asText()), this.day(repeated.path(TemplateJson.UNTIL), today));
             }
+            final RegistrationDto registration = this.registration(given.path(TemplateJson.REGISTRATION), today);
             final Map<String, String> titles = this.texts(given.path(TemplateJson.TITLE), from, language);
             final Map<String, String> places = this.texts(given.path(TemplateJson.PLACE), from, language);
             final Map<String, String> notes = this.texts(given.path(TemplateJson.NOTE), from, language);
-            final EventDto dto = new EventDto(null, start, end, startTime, endTime, repeat, titles, places, notes, Set.of(), status);
+            final EventDto dto = new EventDto(null, start, end, startTime, endTime, repeat, registration, titles, places, notes, Set.of(),
+                    status);
             if (start == null || !this.validator.validate(dto).isEmpty()) {
                 Log.warnf("date of a template left out: not complete");
                 return null;
@@ -307,6 +321,15 @@ public class TemplateCalendar {
             return null;
         }
         return LocalDate.parse(TemplateContent.dayFrom(value.asText(), today));
+    }
+
+    /** Registration of a date of the template (from version 10) — null without; checked with the rest of the date. */
+    private RegistrationDto registration(final JsonNode value, final LocalDate today) {
+        if (!value.isObject()) {
+            return null;
+        }
+        return new RegistrationDto(value.path(TemplateJson.PLACES).asInt(), value.path(TemplateJson.PERSONS_MAX).asInt(),
+                value.path(TemplateJson.DAYS_SELECTABLE).asBoolean(), this.day(value.path(TemplateJson.LAST_DAY), today));
     }
 
     private LocalTime time(final JsonNode value) {

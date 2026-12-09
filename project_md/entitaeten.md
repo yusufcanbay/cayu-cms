@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 08.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V9__events.sql`.
+Stand 09.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V10__event_registration.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -24,6 +24,10 @@ erDiagram
     event ||--o{ event_place : "Ort je Sprache"
     event ||--o{ event_note : "Hinweis je Sprache"
     event ||--o| event_repeat : "wiederholt"
+    event ||--o| event_registration_setup : "mit Anmeldung"
+    event_registration_setup ||--o| event_registration_deadline : "mit Anmeldeschluss"
+    event ||--o{ event_registration : "Anmeldungen"
+    event_registration ||--o{ event_registration_day : "nur einzelne Tage"
     event ||--o{ event_in_category : "in Kategorien"
     event_category ||--o{ event_in_category : "hat Termine"
     event_category ||--|{ event_category_translation : "Name je Sprache"
@@ -119,6 +123,31 @@ erDiagram
         UUID event_id PK, FK
         string every "WEEKLY | MONTHLY"
         date until_date "höchstens 2 Jahre"
+    }
+    event_registration_setup {
+        UUID event_id PK, FK
+        int places "je Tag"
+        int persons_max "je Anmeldung"
+        boolean days_selectable "Tage einzeln wählbar"
+    }
+    event_registration_deadline {
+        UUID event_id PK, FK
+        date last_day "letzter Tag zum Anmelden"
+    }
+    event_registration {
+        UUID id PK
+        UUID event_id FK
+        string name
+        string email
+        int persons
+        string language "für die Mails"
+        string status "PENDING | CONFIRMED"
+        string token_hash "SHA-256, eindeutig"
+        timestamptz date_created
+    }
+    event_registration_day {
+        UUID registration_id PK, FK
+        date day PK
     }
     event_category {
         UUID id PK

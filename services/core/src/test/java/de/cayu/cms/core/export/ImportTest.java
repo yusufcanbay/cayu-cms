@@ -48,6 +48,9 @@ class ImportTest {
     /** An end before the first day: against the rules (EventRules). */
     private static final String BEFORE_FIRST_DAY = "2030-05-03";
     private static final String STARTS = "18:00:00";
+    /** Registration of the date (ticket #31): 30 places, at most 2 persons each — any sensible values. */
+    private static final int PLACES = 30;
+    private static final int PERSONS = 2;
     /** The last version of the export without the calendar (ExportService.WITHOUT_CALENDAR). */
     private static final int WITHOUT_CALENDAR = 5;
 
@@ -275,6 +278,7 @@ class ImportTest {
         final Map<String, Object> date = new HashMap<>(Map.of("startDate", FIRST_DAY, "startTime", STARTS, "titles", Map.of("de", "Elternabend", "en", "Parents' evening"),
                 "places", Map.of("de", "Aula"), "categories", List.of(category), "status", "PUBLISHED",
                 "repeat", Map.of("every", "WEEKLY", "until", REPEAT_UNTIL)));
+        date.put("registration", Map.of("places", PLACES, "personsMax", PERSONS, "daysSelectable", true));
         final String event = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
         final byte[] export = this.exported("");
 
@@ -287,7 +291,8 @@ class ImportTest {
 
         given().when().get(EVENTS + later).then().statusCode(404);
         given().when().get(EVENTS + event).then().statusCode(200).body("startTime", is(STARTS)).body("titles.en", is("Parents' evening"))
-                .body("places.de", is("Aula")).body("repeat.until", is(REPEAT_UNTIL)).body("categories", contains(category)).body("status", is("PUBLISHED"));
+                .body("places.de", is("Aula")).body("repeat.until", is(REPEAT_UNTIL)).body("categories", contains(category)).body("status", is("PUBLISHED"))
+                .body("registration.places", is(PLACES)).body("registration.personsMax", is(PERSONS)).body("registration.daysSelectable", is(true));
         given().when().get(CATEGORIES).then().statusCode(200).body("find { it.id == '" + category + "' }.names.de", is("Ferien"));
 
         // a date against the rules or in a category the export does not have: refused, nothing changes

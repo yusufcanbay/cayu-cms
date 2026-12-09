@@ -56,6 +56,9 @@ public class Event extends UuidEntity {
     @OneToOne(mappedBy = OWNER, cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private EventRepeat repeat;
 
+    @OneToOne(mappedBy = OWNER, cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private EventRegistrationSetup registration;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "event_translation", joinColumns = @JoinColumn(name = EVENT_ID))
     @MapKeyColumn(name = LANGUAGE, length = 20)
@@ -149,6 +152,20 @@ public class Event extends UuidEntity {
             this.repeat.change(every, until);
         }
     }
+
+    /** Registration for the date (ticket #31) — null if one cannot sign up. */
+    public EventRegistrationSetup getRegistration() { return this.registration; }
+
+    /** One can sign up with these places, persons per registration, choice of days and last day (null: up to the first day). */
+    public void setRegistration(final int places, final int personsMax, final boolean daysSelectable, final LocalDate lastDay) {
+        if (this.registration == null) {
+            this.registration = new EventRegistrationSetup(this);
+        }
+        this.registration.change(places, personsMax, daysSelectable, lastDay);
+    }
+
+    /** One cannot sign up (any more). */
+    public void removeRegistration() { this.registration = null; }
 
     public Map<String, String> getTitles() { return this.titles; }
     public Map<String, String> getPlaces() { return this.places; }

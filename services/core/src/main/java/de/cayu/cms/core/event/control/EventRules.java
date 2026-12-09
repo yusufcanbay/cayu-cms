@@ -5,6 +5,7 @@ import java.time.Period;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.event.boundary.EventDto;
+import de.cayu.cms.core.event.boundary.RegistrationDto;
 import de.cayu.cms.core.event.boundary.RepeatDto;
 
 /** What makes a date sensible — checked before it is saved; each rule refuses with its own code (400), the admin names it. */
@@ -28,6 +29,7 @@ public final class EventRules {
         if (oneDay && dto.endTime() != null && !dto.endTime().isAfter(dto.startTime())) {
             throw ApiErrors.badRequest("events.endTimeBeforeStart");
         }
+        checkRegistration(dto);
         final RepeatDto repeat = dto.repeat();
         if (repeat == null) {
             return;
@@ -40,6 +42,24 @@ public final class EventRules {
         }
         if (repeat.until().isAfter(dto.startDate().plus(MAX_REPEAT))) {
             throw ApiErrors.badRequest("events.repeatTooLong");
+        }
+    }
+
+    /** The last day to sign up (ticket #31) is not after the date is over: later nobody could come any more. */
+    private static void checkRegistration(final EventDto dto) {
+        final RegistrationDto registration = dto.registration();
+        if (registration == null || registration.lastDay() == null) {
+            return;
+        }
+        LocalDate over = dto.startDate();
+        if (dto.endDate() != null) {
+            over = dto.endDate();
+        }
+        if (dto.repeat() != null) {
+            over = dto.repeat().until();
+        }
+        if (registration.lastDay().isAfter(over)) {
+            throw ApiErrors.badRequest("events.registrationLastDay");
         }
     }
 }

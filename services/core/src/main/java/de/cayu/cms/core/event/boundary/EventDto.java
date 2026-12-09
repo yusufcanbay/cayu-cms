@@ -19,7 +19,8 @@ import de.cayu.cms.core.event.entity.EventStatus;
 
 /**
  * A date of the calendar. Texts per language view; {@code endDate} only over several days, {@code endTime} only with {@code startTime},
- * {@code repeat} only for dates of one day — null where there is none. Place and note may be missing or empty in a view.
+ * {@code repeat} only for dates of one day, {@code registration} only for dates one can sign up for (ticket #31) — null where there is none.
+ * Place and note may be missing or empty in a view.
  */
 public record EventDto(
         UUID id,
@@ -28,6 +29,7 @@ public record EventDto(
         LocalTime startTime,
         LocalTime endTime,
         @Valid RepeatDto repeat,
+        @Valid RegistrationDto registration,
         @NotEmpty @Size(max = EventDto.MAX_VIEWS) Map<@Pattern(regexp = Languages.KEY_PATTERN) String,
                 @NotBlank @Size(max = EventDto.MAX_TITLE) @Pattern(regexp = TextRules.ONE_LINE) String> titles,
         @Size(max = EventDto.MAX_VIEWS) Map<@Pattern(regexp = Languages.KEY_PATTERN) String,

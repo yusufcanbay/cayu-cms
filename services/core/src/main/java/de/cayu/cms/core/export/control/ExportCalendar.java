@@ -180,8 +180,8 @@ public class ExportCalendar {
 
     /** The texts of a date in the views of the website only. */
     private EventDto inViews(final EventDto dto, final Set<String> views) {
-        return new EventDto(dto.id(), dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), dto.repeat(), this.inViews(dto.titles(), views),
-                this.inViews(dto.places(), views), this.inViews(dto.notes(), views), dto.categories(), dto.status());
+        return new EventDto(dto.id(), dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), dto.repeat(), dto.registration(),
+                this.inViews(dto.titles(), views), this.inViews(dto.places(), views), this.inViews(dto.notes(), views), dto.categories(), dto.status());
     }
 
     private Map<String, String> inViews(final Map<String, String> texts, final Set<String> views) {

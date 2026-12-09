@@ -15,7 +15,8 @@ import de.cayu.cms.core.event.entity.EventStatus;
 public class EventRepository implements RowDelete<Event> {
 
     /** The parts in tables of their own, in the same query — not one query per date. */
-    private static final String WITH_PARTS = "select distinct e from Event e left join fetch e.end left join fetch e.startTime left join fetch e.endTime left join fetch e.repeat";
+    private static final String WITH_PARTS = "select distinct e from Event e left join fetch e.end left join fetch e.startTime left join fetch e.endTime left join fetch e.repeat"
+            + " left join fetch e.registration r left join fetch r.deadline";
 
     /** All dates with their parts, the earliest first (same day: in the order they were made). */
     public Uni<List<Event>> listByStart() {

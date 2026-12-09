@@ -19,6 +19,11 @@ const MAX_NOTE = 500;
 const OPEN_FOLD = { handleEvent: (event) => event.target.closest('details')?.setAttribute('open', ''), capture: true };
 /** Lines of the note field. */
 const NOTE_ROWS = 2;
+/** Most places and persons per registration — as the server allows them (RegistrationDto). */
+const MAX_PLACES = 5000;
+const MAX_PERSONS = 50;
+/** At least one place and one person — none would be no registration. */
+const AT_LEAST_ONE = 1;
 
 /**
  * A new or changed date (ticket #32): when (one or several days, times, repeated), the texts per language view, the categories, online or not.
@@ -109,6 +114,41 @@ class EventDialog extends BaseElement {
             </div>`;
     }
 
+    /** Sign-up for the date (ticket #31): off, or places per day, persons per registration, choice of days (repeated only) and the last day. */
+    _registration(draft) {
+        return html`
+            <details class="cayu-event-dialog__view" ?open="${draft.registration}">
+                <summary class="cayu-event-dialog__summary">
+                    <span>${get('events.registration.title')}</span>
+                    <span class="pf-hint pf-hint--small">${draft.registration ? get('events.registration.on', { places: draft.places })
+                        : get('events.registration.off')}</span>
+                </summary>
+                <div class="cayu-event-dialog__fields">
+                    <cayu-checkbox control-id="cayu-event-registration" .label="${get('events.registration.enabled')}"
+                        .hint="${get('events.registration.enabledHint')}" .checked="${draft.registration}"
+                        @field-change="${this._changed('registration')}"></cayu-checkbox>
+                    ${draft.registration ? html`
+                        <div class="cayu-event-dialog__row">
+                            <cayu-input small control-id="cayu-event-places" type="number" required .min="${AT_LEAST_ONE}" .max="${MAX_PLACES}"
+                                .label="${draft.repeat ? get('events.registration.placesPerDay') : get('events.registration.places')}" .value="${draft.places}"
+                                @field-change="${this._changed('places')}"></cayu-input>
+                            <cayu-input small control-id="cayu-event-persons" type="number" required .min="${AT_LEAST_ONE}" .max="${MAX_PERSONS}"
+                                .label="${get('events.registration.personsMax')}" .value="${draft.personsMax}"
+                                @field-change="${this._changed('personsMax')}"></cayu-input>
+                        </div>
+                        <div>
+                            <cayu-input small control-id="cayu-event-last-day" type="date" describedby="cayu-event-last-day-hint"
+                                .label="${get('events.registration.lastDay')}" .value="${draft.lastDay}" @field-change="${this._changed('lastDay')}"></cayu-input>
+                            <p class="pf-hint pf-hint--small cayu-event-dialog__below" id="cayu-event-last-day-hint">${get('events.registration.lastDayHint')}</p>
+                        </div>
+                        ${draft.repeat ? html`
+                            <cayu-checkbox control-id="cayu-event-days" .label="${get('events.registration.daysSelectable')}"
+                                .hint="${get('events.registration.daysSelectableHint')}" .checked="${draft.daysSelectable}"
+                                @field-change="${this._changed('daysSelectable')}"></cayu-checkbox>` : ''}` : ''}
+                </div>
+            </details>`;
+    }
+
     view() {
         const { draft, saving, categories, error } = this.state;
         let title = get('events.new');
@@ -124,6 +164,7 @@ class EventDialog extends BaseElement {
                     <div class="pf-dialog__body cayu-event-dialog">
                         ${this._when(draft)}
                         ${this._texts(draft)}
+                        ${this._registration(draft)}
                         ${categories.length ? html`
                             <fieldset class="cayu-event-dialog__categories">
                                 <legend>${get('events.categories')}</legend>

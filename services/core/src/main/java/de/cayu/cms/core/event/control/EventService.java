@@ -21,8 +21,10 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.event.boundary.EventDto;
+import de.cayu.cms.core.event.boundary.RegistrationDto;
 import de.cayu.cms.core.event.boundary.RepeatDto;
 import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventRegistrationSetup;
 import de.cayu.cms.core.event.entity.EventStatus;
 import de.cayu.cms.core.review.control.ReviewService;
 
@@ -161,6 +163,12 @@ public class EventService {
         } else {
             event.setRepeat(repeat.every(), repeat.until());
         }
+        final RegistrationDto registration = dto.registration();
+        if (registration == null) {
+            event.removeRegistration();
+        } else {
+            event.setRegistration(registration.places(), registration.personsMax(), registration.daysSelectable(), registration.lastDay());
+        }
         replace(event.getTitles(), dto.titles());
         replace(event.getPlaces(), dto.places());
         replace(event.getNotes(), dto.notes());
@@ -188,9 +196,17 @@ public class EventService {
         if (event.getRepeat() != null) {
             repeat = new RepeatDto(event.getRepeat().getEvery(), event.getRepeat().getUntil());
         }
-        return new EventDto(event.getId(), event.getStartDate(), event.getEndDate(), event.getStartTime(), event.getEndTime(), repeat,
+        final RegistrationDto registration = registrationDto(event.getRegistration());
+        return new EventDto(event.getId(), event.getStartDate(), event.getEndDate(), event.getStartTime(), event.getEndTime(), repeat, registration,
                 Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), new HashSet<>(event.getCategories()),
                 event.getStatus());
+    }
+
+    private static RegistrationDto registrationDto(final EventRegistrationSetup setup) {
+        if (setup == null) {
+            return null;
+        }
+        return new RegistrationDto(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.getLastDay());
     }
 
     /** For the log: the date and the first title. */

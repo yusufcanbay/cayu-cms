@@ -25,14 +25,15 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 9;
+    public static final int VERSION = 10;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
     /** {@code STEPS.get(i)} turns version {@code i + 1} into {@code i + 2}. */
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
-            TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar);
+            TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar,
+            TemplateFormat::withRegistration);
 
     private TemplateFormat() {
     }
@@ -207,6 +208,14 @@ public final class TemplateFormat {
      * refuses the new ones instead of showing empty blocks.
      */
     private static ObjectNode withCalendar(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 9 → 10: a date of the calendar may let people sign up ({@code "registration"}: places, persons, choice of days, last day from today; ticket #31).
+     * Older templates have none — nothing to change; an older CaYu refuses the new ones instead of dropping the registration.
+     */
+    private static ObjectNode withRegistration(final ObjectNode template) {
         return template;
     }
 

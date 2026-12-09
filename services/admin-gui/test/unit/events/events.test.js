@@ -17,6 +17,9 @@ const DAY = '2030-05-04';
 /** A day long over. */
 const OLD_DAY = '2020-01-10';
 const TODAY = '2026-12-08';
+/** A registration of 20 places, at most 2 persons each — any sensible values. */
+const PLACES = 20;
+const PERSONS = 2;
 
 const SPORT = { id: 'c1', names: { de: 'Sport' }, events: 1 };
 const PARENTS = { id: 'c2', names: { de: 'Eltern', en: 'Parents' }, events: 0 };
@@ -33,8 +36,17 @@ describe('EventModel', () => {
         draft.repeat = 'WEEKLY';
         draft.until = '2030-06-01';
         expect(toRequest(draft)).toEqual({ startDate: DAY, endDate: null, startTime: '18:00', endTime: '20:30', repeat: { every: 'WEEKLY', until: '2030-06-01' },
-            titles: { de: 'Sportfest' }, places: { de: 'Turnhalle' }, notes: {}, categories: ['c1'], status: 'PUBLISHED' });
-        expect(emptyDraft(VIEWS, DAY)).toMatchObject({ id: null, startDate: DAY, status: 'DRAFT', categories: [] });
+            registration: null, titles: { de: 'Sportfest' }, places: { de: 'Turnhalle' }, notes: {}, categories: ['c1'], status: 'PUBLISHED' });
+        expect(emptyDraft(VIEWS, DAY)).toMatchObject({ id: null, startDate: DAY, status: 'DRAFT', categories: [], registration: false, personsMax: '1' });
+    });
+
+    it('bringsTheRegistrationToTheDialogAndBack', () => {
+        const draft = draftOf({ ...FEST, registration: { places: PLACES, personsMax: PERSONS, daysSelectable: false, lastDay: null } }, VIEWS);
+        expect(draft).toMatchObject({ registration: true, places: String(PLACES), personsMax: String(PERSONS), daysSelectable: false, lastDay: '' });
+        draft.lastDay = DAY;
+        expect(toRequest(draft).registration).toEqual({ places: PLACES, personsMax: PERSONS, daysSelectable: false, lastDay: DAY });
+        draft.registration = false;
+        expect(toRequest(draft).registration).toBeNull();
     });
 
     it('namesWhatIsThereAndTellsWhatIsOver', () => {

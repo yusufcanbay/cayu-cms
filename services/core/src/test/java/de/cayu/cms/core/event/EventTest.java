@@ -54,6 +54,11 @@ class EventTest {
     private static final String ENDS = "20:30:00";
     /** Before {@link #STARTS} — refused as the end of a date on one day. */
     private static final String TOO_EARLY = "17:00:00";
+    /** Registration (ticket #31): 20 places, at most 2 persons each — any sensible values; then fewer places, one person each. */
+    private static final int PLACES = 20;
+    private static final int PERSONS = 2;
+    private static final int FEWER_PLACES = 12;
+    private static final int ONE_PERSON = 1;
     /** A day past the longest repetition (two years). */
     private static final LocalDate TOO_FAR = FIRST_DAY.plus(Period.ofYears(2)).plusDays(1);
 
@@ -93,6 +98,19 @@ class EventTest {
         this.assertNoRow("event_start_time", id);
         given().when().get(EVENTS).then().statusCode(200).body("id", hasItem(id));
 
+        // registration on, with a deadline, then changed without, then off: its rows come and go
+        plain.put("registration", registration(PLACES, PERSONS, true, LAST_DAY.toString()));
+        given().contentType(ContentType.JSON).body(plain).when().put(EVENTS + id).then().statusCode(200)
+                .body("registration.places", is(PLACES)).body("registration.personsMax", is(PERSONS)).body("registration.daysSelectable", is(true))
+                .body("registration.lastDay", is(LAST_DAY.toString()));
+        plain.put("registration", registration(FEWER_PLACES, ONE_PERSON, false, null));
+        given().contentType(ContentType.JSON).body(plain).when().put(EVENTS + id).then().statusCode(200)
+                .body("registration.places", is(FEWER_PLACES)).body("registration.daysSelectable", is(false)).body("registration.lastDay", nullValue());
+        this.assertNoRow("event_registration_deadline", id);
+        plain.remove("registration");
+        given().contentType(ContentType.JSON).body(plain).when().put(EVENTS + id).then().statusCode(200).body("registration", nullValue());
+        this.assertNoRow("event_registration_setup", id);
+
         given().when().delete(CATEGORIES + category).then().statusCode(409).body(CODE, is("events.categoryInUse"));
         given().when().delete(EVENTS + id).then().statusCode(204);
         given().when().get(EVENTS + id).then().statusCode(404);
@@ -109,6 +127,7 @@ class EventTest {
         this.refused(Map.of("repeat", Map.of("every", "MONTHLY", "until", FIRST_DAY.toString())), "events.repeatUntil");
         this.refused(Map.of("repeat", Map.of("every", "MONTHLY", "until", TOO_FAR.toString())), "events.repeatTooLong");
         this.refused(Map.of("categories", List.of(UUID.randomUUID().toString())), "events.categoryUnknown");
+        this.refused(Map.of("registration", registration(PLACES, PERSONS, false, FIRST_DAY.plusDays(1).toString())), "events.registrationLastDay");
         // no title: refused by the validation of the request
         given().contentType(ContentType.JSON).body(Map.of("startDate", FIRST_DAY.toString(), "titles", Map.of(), "categories", List.of(), "status", DRAFT))
                 .when().post(EVENTS).then().statusCode(400);
@@ -197,6 +216,13 @@ class EventTest {
         }
         event.put("status", status);
         return event;
+    }
+
+    /** A registration as the admin sends it — {@code lastDay} null: none. */
+    private static Map<String, Object> registration(final int places, final int persons, final boolean daysSelectable, final String lastDay) {
+        final Map<String, Object> registration = new HashMap<>(Map.of("places", places, "personsMax", persons, "daysSelectable", daysSelectable));
+        registration.put("lastDay", lastDay);
+        return registration;
     }
 
     private void refused(final Map<String, Object> parts, final String code) {

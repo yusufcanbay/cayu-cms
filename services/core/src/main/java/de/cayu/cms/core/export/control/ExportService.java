@@ -57,7 +57,7 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 public class ExportService {
 
     /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
-    static final int FORMAT_VERSION = 6;
+    static final int FORMAT_VERSION = 7;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
     /** The last version without the calendar: such an export brings none. */
@@ -84,12 +84,13 @@ public class ExportService {
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
               calendar       Kalender: categories = Kategorien mit Name je Sprache (in ihrer Reihenfolge),
                              events = Termine (startDate, ggf. endDate, startTime, endTime, repeat mit every
-                             WEEKLY/MONTHLY und until, titles/places/notes je Sprache, categories als Ids,
+                             WEEKLY/MONTHLY und until, ggf. registration mit places, personsMax, daysSelectable
+                             und lastDay (ab Version 7), titles/places/notes je Sprache, categories als Ids,
                              status DRAFT oder PUBLISHED)
 
             media/<id>/<datei> — die Originaldateien.
 
-            Nicht enthalten: Benutzer, Passkeys, Protokoll, Mail-Server, Schlüssel der KI-Prüfung und die
+            Nicht enthalten: Anmeldungen zu Terminen (Daten von Personen), Benutzer, Passkeys, Protokoll, Mail-Server, Schlüssel der KI-Prüfung und die
             Geheimnisse der Webhooks. Die Webhook-Adressen sind enthalten (sie werden beim Einspielen gebraucht) —
             steht in einer davon ein Schlüssel (z. B. ?token=…), die Datei wie ein Passwort behandeln.
             Eine vollständige Sicherung des Servers: scripts/docker.sh backup
