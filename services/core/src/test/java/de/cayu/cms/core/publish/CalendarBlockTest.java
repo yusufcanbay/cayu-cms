@@ -42,6 +42,11 @@ class CalendarBlockTest {
     private static final int TRAINING_WEEKS = 2;
     /** The block shows this many dates — fewer than the calendar has. */
     private static final int SHOWN = 3;
+    /** The class and words that mark a date not released yet in the editor. */
+    private static final String DRAFT_MARK = "cayu-events__item--draft";
+    private static final String DRAFT_LABEL = "Entwurf – noch nicht auf der Website";
+    /** Pieces of the preview split at a mark that stands there once: one before it, one after. */
+    private static final int SPLIT_AT_ONE = 2;
 
     @Inject
     SiteConfig siteConfig;
@@ -73,11 +78,15 @@ class CalendarBlockTest {
             // the training three times, the fest between; the draft and the other category not
             assertThat(this.read(slug)).containsSubsequence("Training " + suffix, "Sportfest " + suffix, "Training " + suffix, "Training " + suffix)
                     .contains("<time datetime=\"" + first.plusWeeks(TRAINING_WEEKS) + "\">")
-                    .doesNotContain("Entwurf " + suffix, "Elternabend " + suffix, "data-cayu-event");
+                    .doesNotContain("Entwurf " + suffix, "Elternabend " + suffix, "data-cayu-event", DRAFT_MARK, DRAFT_LABEL);
 
             // the editor shows the draft too, each date marked by its id, and the place to add one
             final String preview = given().when().get(PAGES + "/" + id + "/preview?view=de").then().statusCode(200).extract().asString();
             assertThat(preview).contains("Entwurf " + suffix, "data-cayu-event=\"" + fest + "\"", "data-cayu-event-add").doesNotContain("data-cayu-item=");
+            // only the draft is marked, by frame and words: the dates online are not
+            assertThat(preview.split(DRAFT_MARK, -1)).hasSize(SPLIT_AT_ONE);
+            assertThat(preview.split(DRAFT_LABEL, -1)).hasSize(SPLIT_AT_ONE);
+            assertThat(preview).containsSubsequence(DRAFT_MARK, "Entwurf " + suffix, DRAFT_LABEL);
 
             // as many as the block shows: the first three in order of time
             final int version = given().when().get(PAGES + "/" + id).then().extract().path("version");

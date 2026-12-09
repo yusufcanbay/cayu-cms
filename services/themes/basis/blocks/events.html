@@ -10,7 +10,7 @@
 {#else}
     <ul class="cayu-events">
 {#for event in data.events}
-      <li class="cayu-events__item"{#if data.calendar}{edit.event(event.id)}{#else}{edit.item('events', event.index)}{/if}>
+      <li class="cayu-events__item{#if data.calendar && event.draft} cayu-events__item--draft{/if}"{#if data.calendar}{edit.event(event.id)}{#else}{edit.item('events', event.index)}{/if}>
         <p class="cayu-events__date"><time datetime="{event.start.iso}">{event.start.label}</time>{#if event.end} – <time datetime="{event.end.iso}">{event.end.label}</time>{/if}</p>
         <p class="cayu-events__title">{event.title.or('').tr(view)}</p>
 {#let place=event.place.or('').tr(view) remark=event.note.or('').tr(view)}
@@ -24,6 +24,10 @@
 {/let}
 {#if event.past}
         <p class="cayu-events__past">{site:eventPast}</p>
+{/if}
+{! only the editor preview gets dates not released yet: marked by frame and words, not by colour alone !}
+{#if data.calendar && event.draft}
+        <p class="cayu-events__draft">{site:eventDraft}</p>
 {/if}
       </li>
 {/for}

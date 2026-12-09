@@ -1879,6 +1879,18 @@ img.cayu-text-image__image {
     font: var(--md-sys-typescale-label-medium);
 }
 
+/* A date of the calendar not released yet (editor preview only): dashed frame + label */
+.cayu-events__item--draft {
+    padding: var(--pf-space-3);
+    border: var(--pf-border-dashed-wide);
+    border-radius: var(--md-sys-shape-corner-small);
+}
+
+.cayu-events__draft {
+    font: var(--md-sys-typescale-label-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
 .cayu-events__remark {
     margin: var(--pf-space-4) 0 0;
 }

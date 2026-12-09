@@ -68,6 +68,10 @@ public interface SiteMessages {
     @Message
     String eventPast();
 
+    /** In the editor only: an event of the calendar that is not released yet and not shown on the website. */
+    @Message
+    String eventDraft();
+
     /** URL segment of the easy-language variant, e.g. "leichte-sprache". */
     @Message
     String easyLanguagePath();

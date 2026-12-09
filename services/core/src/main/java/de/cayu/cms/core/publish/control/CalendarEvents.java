@@ -34,13 +34,15 @@ public final class CalendarEvents {
     private static final String TITLE = "title";
     private static final String PLACE = "place";
     private static final String NOTE = "note";
+    /** Not released yet: only the editor preview gets such a date, and marks it. */
+    private static final String DRAFT = "draft";
 
     private CalendarEvents() {
     }
 
     /** One date of the calendar, as the generator needs it — loaded once per website build. */
     public record CalendarEvent(String id, LocalDate start, LocalDate end, LocalTime from, LocalTime to, RepeatEvery every, LocalDate repeatUntil,
-                         Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories) {
+                         Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories, boolean draft) {
 
         public static CalendarEvent of(final Event event) {
             final EventRepeat repeat = event.getRepeat();
@@ -52,7 +54,7 @@ public final class CalendarEvents {
             }
             final Set<String> categories = Set.copyOf(event.getCategories().stream().map(String::valueOf).toList());
             return new CalendarEvent(event.getId().toString(), event.getStartDate(), event.getEndDate(), event.getStartTime(), event.getEndTime(), every,
-                    until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories);
+                    until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories, !event.isPublished());
         }
     }
 
@@ -108,6 +110,7 @@ public final class CalendarEvents {
         entry.put(TITLE, text(event.titles(), view, mainLanguage));
         entry.put(PLACE, text(event.places(), view, mainLanguage));
         entry.put(NOTE, text(event.notes(), view, mainLanguage));
+        entry.put(DRAFT, event.draft());
         return entry;
     }
 

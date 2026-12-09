@@ -243,8 +243,9 @@ public class TemplateCalendar {
                 every = dto.repeat().every();
                 until = dto.repeat().until();
             }
+            // not a draft: a template shows its dates as the website will have them once it is chosen
             shown.add(new CalendarEvents.CalendarEvent("event-" + number, dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), every, until,
-                    dto.titles(), dto.places(), dto.notes(), Set.copyOf(read.categories())));
+                    dto.titles(), dto.places(), dto.notes(), Set.copyOf(read.categories()), false));
         }
         return shown;
     }
