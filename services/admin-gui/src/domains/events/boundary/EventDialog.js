@@ -166,8 +166,8 @@ class EventDialog extends BaseElement {
                     ${errorBanner(infoText(error))}
                     <div class="pf-dialog__body cayu-event-dialog">
                         ${this._when(draft)}
-                        ${this._texts(draft)}
                         ${this._registration(draft)}
+                        ${this._texts(draft)}
                         ${categories.length ? html`
                             <fieldset class="cayu-event-dialog__categories">
                                 <legend>${get('events.categories')}</legend>
