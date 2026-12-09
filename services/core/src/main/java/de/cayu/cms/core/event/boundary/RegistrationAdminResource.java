@@ -17,6 +17,7 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.event.control.RegistrationAdminService;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 
 /** Who signed up for which date (ticket #31) — for those who may change the date (rights per category). */
 @Path("/api/admin/registrations")
@@ -29,6 +30,9 @@ public class RegistrationAdminResource {
 
     @Inject
     SecurityIdentity identity;
+
+    @Inject
+    SiteGenerator siteGenerator;
 
     @GET
     public Uni<List<RegistrationListDto.Overview>> overview() {
@@ -44,6 +48,8 @@ public class RegistrationAdminResource {
     @DELETE
     @Path("/{eventId}/{registrationId}")
     public Uni<Void> remove(@PathParam("eventId") final UUID eventId, @PathParam("registrationId") final UUID registrationId) {
-        return this.registrationAdminService.remove(this.identity, eventId, registrationId);
+        final Uni<Void> removed = this.registrationAdminService.remove(this.identity, eventId, registrationId);
+        // the place is free again: the website shows it
+        return removed.call(this.siteGenerator::generate);
     }
 }

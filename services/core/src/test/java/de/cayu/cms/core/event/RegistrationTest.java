@@ -66,6 +66,8 @@ class RegistrationTest {
     private static final String FAMILY = "familie@example.org";
     private static final String SINGLE = "einzeln@example.org";
     private static final String LATE = "spaet@example.org";
+    /** How the website (German) says the places still free, the number after it. */
+    private static final String FREE = "Freie Plätze: ";
 
     @Inject
     MockMailbox mailbox;
@@ -97,10 +99,11 @@ class RegistrationTest {
         final String event = this.event(first, last, null);
         try {
             // the page of the date: the form with every coming day ticked, the persons, the consent
-            final String page = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/registration/" + event + "/index.html"));
+            final String page = this.registrationPage(event);
+            assertThat(page).contains(FREE + PLACES);
             assertThat(page).contains("action=\"/api/registration/" + event + "\"", "value=\"" + first + "\" checked", "value=\"" + last + "\" checked",
                     "name=\"persons\"", "name=\"consent\"", "noindex");
-            assertThat(this.eventsBlock()).contains("href=\"/registration/" + event + "/\"");
+            assertThat(this.eventsBlock()).contains("href=\"/registration/" + event + "/\"", FREE + PLACES);
 
             // a family for the whole series: a mail with the link, the link shows the button, the button confirms
             this.signUp(event, FAMILY, PERSONS, List.of(first, second, last)).header(LOCATION, endsWith("/registration/sent/"));
@@ -118,7 +121,10 @@ class RegistrationTest {
             this.confirm(family).header(LOCATION, endsWith("/registration/confirmed/"));
             assertThat(this.mailbox.getTotalMessagesSent()).isZero();
 
-            // every day is full now: refused when confirming one sent before ...
+            // every day is full now: the website says so, and offers no form or link to sign up ...
+            assertThat(this.registrationPage(event)).contains("Alle Plätze sind vergeben").doesNotContain("name=\"consent\"");
+            assertThat(this.eventsBlock()).contains("ausgebucht").doesNotContain("href=\"/registration/" + event + "/\"");
+            // ... refused when confirming one sent before ...
             this.confirm(late).header(LOCATION, endsWith("/registration/full/"));
             // ... and when sending
             this.signUp(event, SINGLE, ONE, List.of(second)).header(LOCATION, endsWith("/registration/full/"));
@@ -130,6 +136,8 @@ class RegistrationTest {
             this.post("cancel", cancel).header(LOCATION, endsWith("/registration/invalid/"));
             this.signUp(event, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/sent/"));
             this.confirm(this.token(SINGLE, RegistrationMail.CONFIRM_PATH)).header(LOCATION, endsWith("/registration/confirmed/"));
+            // one place taken on the first day only: counted per day
+            assertThat(this.registrationPage(event)).contains(first + "\" checked", FREE + ONE, FREE + PLACES);
 
             // the admin: the date with its places per day, the people, one signed off by hand
             given().when().get(ADMIN).then().statusCode(200).body("find { it.eventId == '" + event + "' }.confirmed", is(ONE))
@@ -143,6 +151,8 @@ class RegistrationTest {
             given().when().delete(ADMIN + event + "/" + single).then().statusCode(204);
             given().when().delete(ADMIN + event + "/" + single).then().statusCode(404);
             given().when().get(ADMIN + event).then().statusCode(200).body("registrations", hasSize(ONE)).body("event.days[0].taken", is(0));
+            // signed off by hand: the place is free on the website again
+            assertThat(this.registrationPage(event)).doesNotContain(FREE + ONE);
             given().when().get(ADMIN + UUID.randomUUID()).then().statusCode(404);
             assertThat(this.mailbox.getMailsSentTo(SINGLE).getLast().getText()).contains(RegistrationMail.CANCEL_PATH);
         } finally {
@@ -277,6 +287,11 @@ class RegistrationTest {
             return rest.strip();
         }
         return rest.substring(0, end).strip();
+    }
+
+    /** The page to sign up for the date, as the website has it now. */
+    private String registrationPage(final String event) throws IOException {
+        return Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/registration/" + event + "/index.html"));
     }
 
     /** A page with the block "Termine" showing the calendar: the dates link to their registration. */

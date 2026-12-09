@@ -10,7 +10,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.event.control.RegistrationPlaces;
 import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.event.entity.EventRegistrationSetup;
 import de.cayu.cms.core.event.entity.EventRepeat;
 import de.cayu.cms.core.event.entity.RepeatEvery;
@@ -40,6 +42,8 @@ public final class CalendarEvents {
     private static final String DRAFT = "draft";
     /** The page to sign up for the date (ticket #31) — null without registration. */
     private static final String REGISTER_HREF = "registerHref";
+    /** Places still free on the day of the entry — null without registration; 0: booked out, the page to sign up is not offered. */
+    private static final String PLACES_FREE = "placesFree";
 
     private CalendarEvents() {
     }
@@ -49,7 +53,13 @@ public final class CalendarEvents {
                                 Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories,
                                 boolean draft, Registration registration) {
 
+        /** A date as it is, without places taken — enough to know its days. */
         public static CalendarEvent of(final Event event) {
+            return of(event, List.of());
+        }
+
+        /** A date with the {@code confirmed} registrations of it counted against its places (ticket #31). */
+        public static CalendarEvent of(final Event event, final List<EventRegistration> confirmed) {
             final EventRepeat repeat = event.getRepeat();
             RepeatEvery every = null;
             LocalDate until = null;
@@ -58,20 +68,32 @@ public final class CalendarEvents {
                 until = repeat.getUntil();
             }
             final Set<String> categories = Set.copyOf(event.getCategories().stream().map(String::valueOf).toList());
-            return new CalendarEvent(event.getId().toString(), event.getStartDate(), event.getEndDate(), event.getStartTime(), event.getEndTime(), every,
-                    until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories, !event.isPublished(),
-                    Registration.of(event.getRegistration()));
+            final CalendarEvent plain = new CalendarEvent(event.getId().toString(), event.getStartDate(), event.getEndDate(), event.getStartTime(),
+                    event.getEndTime(), every, until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories,
+                    !event.isPublished(), null);
+            final Registration registration = Registration.of(event.getRegistration(), days(plain), confirmed);
+            return new CalendarEvent(plain.id(), plain.start(), plain.end(), plain.from(), plain.to(), plain.every(), plain.repeatUntil(), plain.titles(),
+                    plain.places(), plain.notes(), plain.categories(), plain.draft(), registration);
         }
     }
 
-    /** Registration for a date (ticket #31) as the generator needs it — null on a date one cannot sign up for. */
-    public record Registration(int places, int personsMax, boolean daysSelectable, LocalDate lastDay) {
+    /**
+     * Registration for a date (ticket #31) as the generator needs it — null on a date one cannot sign up for. {@code free}: the places still free on
+     * each day of the date (all free in a template, which has no registrations).
+     */
+    public record Registration(int places, int personsMax, boolean daysSelectable, LocalDate lastDay, Map<LocalDate, Integer> free) {
 
-        static Registration of(final EventRegistrationSetup setup) {
+        static Registration of(final EventRegistrationSetup setup, final List<LocalDate> days, final List<EventRegistration> confirmed) {
             if (setup == null) {
                 return null;
             }
-            return new Registration(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.getLastDay());
+            final Map<LocalDate, Integer> free = RegistrationPlaces.free(setup, days, confirmed);
+            return new Registration(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.getLastDay(), Map.copyOf(free));
+        }
+
+        /** Places free on {@code day} — all of them on a day not counted. */
+        public int freeOn(final LocalDate day) {
+            return this.free.getOrDefault(day, this.places);
         }
     }
 
@@ -132,10 +154,15 @@ public final class CalendarEvents {
         entry.put(DRAFT, event.draft());
         // a draft has no page to sign up yet: it is made with the website once the date is online
         String register = null;
+        Integer free = null;
         if (event.registration() != null && !event.draft()) {
-            register = paths.registration(UUID.fromString(event.id()), view);
+            free = event.registration().freeOn(day);
+            if (free > 0) {
+                register = paths.registration(UUID.fromString(event.id()), view);
+            }
         }
         entry.put(REGISTER_HREF, register);
+        entry.put(PLACES_FREE, free);
         return entry;
     }
 

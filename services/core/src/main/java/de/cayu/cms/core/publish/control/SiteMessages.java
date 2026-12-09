@@ -490,6 +490,12 @@ public interface SiteMessages {
     String registrationDayFull();
 
     @Message
+    String registrationPlacesFree(int places);
+
+    @Message
+    String registrationFull();
+
+    @Message
     String registrationConsent();
 
     @Message

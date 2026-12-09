@@ -36,7 +36,9 @@ import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.event.control.EventRepository;
+import de.cayu.cms.core.event.control.RegistrationRepository;
 import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -74,6 +76,9 @@ public class SiteModelLoader {
     EventRepository eventRepository;
 
     @Inject
+    RegistrationRepository registrationRepository;
+
+    @Inject
     PageRevisionRepository pageRevisionRepository;
 
     @Inject
@@ -109,10 +114,11 @@ public class SiteModelLoader {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.loadSettings(), this.pageRepository.findWithTranslations(drafts),
                         this.menuItemRepository.findByMenu(Menu.MAIN), this.menuItemRepository.findByMenu(Menu.FOOTER),
-                        this.mediaRepository.listAll(), this.formRepository.listAll(), this.eventRepository.listByStart())
+                        this.mediaRepository.listAll(), this.formRepository.listAll(), this.eventRepository.listByStart(),
+                        this.registrationRepository.listConfirmed())
                 .usingConcurrencyOf(1)
-                .with((settings, pages, main, footer, media, forms, events) -> this.toModel(sequence, settings, pages, main, footer, media, forms,
-                        calendar(events, drafts), drafts));
+                .with((settings, pages, main, footer, media, forms, events, confirmed) -> this.toModel(sequence, settings, pages, main, footer, media,
+                        forms, calendar(events, confirmed, drafts), drafts));
     }
 
     private Uni<Settings> loadSettings() {
@@ -256,8 +262,11 @@ public class SiteModelLoader {
     }
 
     /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */
-    private static List<CalendarEvents.CalendarEvent> calendar(final List<Event> events, final boolean drafts) {
-        return events.stream().filter(event -> drafts || event.isPublished()).map(CalendarEvents.CalendarEvent::of).toList();
+    /** The dates shown, each with its confirmed registrations counted against its places (ticket #31). */
+    private static List<CalendarEvents.CalendarEvent> calendar(final List<Event> events, final List<EventRegistration> confirmed, final boolean drafts) {
+        final Map<UUID, List<EventRegistration>> byEvent = confirmed.stream().collect(Collectors.groupingBy(EventRegistration::getEventId));
+        return events.stream().filter(event -> drafts || event.isPublished())
+                .map(event -> CalendarEvents.CalendarEvent.of(event, byEvent.getOrDefault(event.getId(), List.of()))).toList();
     }
 
     /** The page in German Sign Language, if one was made (it shows in the header once it is online). */

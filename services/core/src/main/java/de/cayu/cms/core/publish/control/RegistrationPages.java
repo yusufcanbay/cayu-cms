@@ -45,6 +45,9 @@ public class RegistrationPages {
     private static final String PERSONS_MAX = "personsMax";
     private static final String CHOOSING = "choosing";
     private static final String DAYS = "days";
+    /** Places still free: of the whole date, or (on a day) of that day; booked out = no place left. */
+    private static final String FREE = "free";
+    private static final String FULL = "full";
     private static final String TOKEN = "token";
     private static final String BUTTON = "button";
     private static final String DATA = "registration";
@@ -119,10 +122,19 @@ public class RegistrationPages {
         final Locale locale = model.country().locale(Languages.base(view));
         final DateTimeFormatter written = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale);
         final List<LocalDate> coming = CalendarEvents.days(event).stream().filter(day -> !day.isBefore(today)).toList();
-        final List<Map<String, String>> days = new ArrayList<>();
-        coming.forEach(day -> days.add(Map.of(TemplateData.ISO, day.toString(), TemplateData.LABEL, written.format(day))));
         final CalendarEvents.Registration registration = event.registration();
+        final List<Map<String, Object>> days = new ArrayList<>();
+        coming.forEach(day -> days.add(Map.of(TemplateData.ISO, day.toString(), TemplateData.LABEL, written.format(day), FREE, registration.freeOn(day),
+                FULL, registration.freeOn(day) < 1)));
         final boolean closed = coming.isEmpty() || (registration.lastDay() != null && today.isAfter(registration.lastDay()));
+        final boolean choosing = registration.daysSelectable() && coming.size() > 1;
+        // the whole series: the fewest free places of its days count; days to choose: booked out only when every day is
+        final int fewest = coming.stream().mapToInt(registration::freeOn).min().orElse(0);
+        final int most = coming.stream().mapToInt(registration::freeOn).max().orElse(0);
+        boolean full = fewest < 1;
+        if (choosing) {
+            full = most < 1;
+        }
         final String title = CalendarEvents.text(event.titles(), view, model.defaultLanguage());
         final Map<String, Object> data = new LinkedHashMap<>();
         data.put(KIND, FORM);
@@ -131,7 +143,9 @@ public class RegistrationPages {
         data.put(PLACE, CalendarEvents.text(event.places(), view, model.defaultLanguage()));
         data.put(CLOSED, closed);
         data.put(PERSONS_MAX, registration.personsMax());
-        data.put(CHOOSING, registration.daysSelectable() && coming.size() > 1);
+        data.put(CHOOSING, choosing);
+        data.put(FULL, full);
+        data.put(FREE, fewest);
         data.put(DAYS, days);
         final String heading = SiteTexts.messages(Languages.base(view)).registrationHeading() + ": " + title;
         return this.page(model, layout, body, view, path, heading, data);

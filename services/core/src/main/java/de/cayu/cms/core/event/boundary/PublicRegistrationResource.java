@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 
+import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpServerRequest;
 
@@ -24,6 +25,7 @@ import de.cayu.cms.core.event.control.RegistrationService;
 import de.cayu.cms.core.form.control.FormSubmissionService;
 import de.cayu.cms.core.publish.control.RegistrationPage;
 import de.cayu.cms.core.publish.control.RegistrationPages;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
@@ -53,6 +55,9 @@ public class PublicRegistrationResource {
 
     @Inject
     SiteSettingsService siteSettingsService;
+
+    @Inject
+    SiteGenerator siteGenerator;
 
     @POST
     @Path("/{eventId}")
@@ -96,7 +101,7 @@ public class PublicRegistrationResource {
             final Uni<String> view = this.registrationService.viewOf(token);
             return view.flatMap(found -> {
                 final Uni<RegistrationPage> page = this.registrationService.confirm(token, siteName(site));
-                return page.map(result -> this.redirect(site, result, found));
+                return page.call(this::rebuild).map(result -> this.redirect(site, result, found));
             });
         });
     }
@@ -110,7 +115,7 @@ public class PublicRegistrationResource {
             final Uni<String> view = this.registrationService.viewOf(token);
             return view.flatMap(found -> {
                 final Uni<RegistrationPage> page = this.registrationService.cancel(token);
-                return page.map(result -> this.redirect(site, result, found));
+                return page.call(this::rebuild).map(result -> this.redirect(site, result, found));
             });
         });
     }
@@ -133,6 +138,20 @@ public class PublicRegistrationResource {
                 return Response.ok(html.get(), HTML).header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer").build();
             });
         });
+    }
+
+    /**
+     * A place taken or freed: the website is made anew, so its pages show the free places. Not made: the person still gets the page of the result —
+     * the registration counts all the same, and the next build shows it.
+     */
+    private Uni<Void> rebuild(final RegistrationPage page) {
+        return switch (page) {
+            case CONFIRMED, CANCELLED -> this.siteGenerator.generate()
+                    .onFailure().invoke(failure -> Log.warnf("website not made anew after a registration changed: %s", failure.getClass().getSimpleName()))
+                    .onFailure().recoverWithNull();
+            // nothing changed on these: no new website
+            case SENT, FAILED, FULL, CLOSED, INVALID, CONFIRM, CANCEL -> Uni.createFrom().voidItem();
+        };
     }
 
     private Response redirect(final JsonNode site, final RegistrationPage page, final String view) {

@@ -22,6 +22,9 @@
         <p class="cayu-events__note">{remark}</p>
 {/if}
 {/let}
+{#if data.calendar && event.placesFree != null}
+        <p class="cayu-events__places">{#if event.placesFree > 0}{site:registrationPlacesFree(event.placesFree)}{#else}{site:registrationDayFull}{/if}</p>
+{/if}
 {#if data.calendar && event.registerHref}
         <p class="cayu-events__register"><a class="cayu-button cayu-button--secondary" href="{event.registerHref}" aria-label="{site:eventRegister}: {event.title.or('').tr(view)}">{site:eventRegister}</a></p>
 {/if}

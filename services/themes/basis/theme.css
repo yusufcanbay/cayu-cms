@@ -1895,6 +1895,13 @@ img.cayu-text-image__image {
     margin-top: var(--pf-space-2);
 }
 
+/* Places still free / booked out: in words, so it does not depend on colour */
+.cayu-events__places,
+.cayu-registration__free,
+.cayu-registration__full {
+    font: var(--md-sys-typescale-label-large);
+}
+
 /* Registration for a date (ticket #31): the form on the page of the date, the button behind a link of a mail */
 .cayu-registration {
     display: grid;

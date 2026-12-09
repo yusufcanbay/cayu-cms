@@ -11,7 +11,12 @@
   <p class="cayu-registration__when">{r.when}{#if r.place} · {r.place}{/if}</p>
 {#if r.closed}
   <p>{site:registrationClosed}</p>
+{#else if r.full}
+  <p class="cayu-registration__full">{site:registrationFull}</p>
 {#else}
+{#if !r.choosing}
+  <p class="cayu-registration__free">{site:registrationPlacesFree(r.free)}</p>
+{/if}
   <form class="cayu-form" method="post" action="{r.action}">
     <input type="hidden" name="view" value="{view}">
     <p class="cayu-form__legend">{#if site:formRequiredBefore}{site:formRequiredBefore} {/if}<span class="cayu-form__star">*</span> {site:formRequiredAfter}</p>
@@ -41,8 +46,9 @@
       <div class="cayu-form__hint" id="cayu-registration-days-hint">{site:registrationDaysHint}</div>
 {#for day in r.days}
       <div class="cayu-form__field--check">
-        <input id="cayu-registration-day-{day.iso}" name="day" type="checkbox" value="{day.iso}" checked>
-        <label for="cayu-registration-day-{day.iso}">{day.label}</label>
+{! a booked out day cannot be ticked: said in words beside it, not only by the greyed box !}
+        <input id="cayu-registration-day-{day.iso}" name="day" type="checkbox" value="{day.iso}"{#if day.full} disabled{#else} checked{/if}>
+        <label for="cayu-registration-day-{day.iso}">{day.label} · {#if day.full}{site:registrationDayFull}{#else}{site:registrationPlacesFree(day.free)}{/if}</label>
       </div>
 {/for}
     </fieldset>
