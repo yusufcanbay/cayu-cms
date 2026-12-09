@@ -21,8 +21,9 @@ public final class SitePaths {
     private static final String SEARCH = "search";
     private static final String FORM = "form";
     private static final String REGISTRATION = "registration";
-    /** Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates. */
-    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION);
+    private static final String ARCHIVE = "archive";
+    /** Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates, past dates. */
+    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE);
     /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */
@@ -89,6 +90,18 @@ public final class SitePaths {
     /** The page to sign up for a date (ticket #31): {@code …/registration/<event id>/}. */
     public String registration(final UUID eventId, final String view) {
         return this.prefix(view) + "/" + REGISTRATION + "/" + eventId + "/";
+    }
+
+    /**
+     * The past dates of an events block: {@code …/archive/<page id>/} for the first block of the page that has them, {@code …/archive/<page id>/2/}
+     * for a second one — apart from the pages, so no page can take its address.
+     */
+    public String archive(final String pageId, final int number, final String view) {
+        final String path = this.prefix(view) + "/" + ARCHIVE + "/" + pageId + "/";
+        if (number == 1) {
+            return path;
+        }
+        return path + number + "/";
     }
 
     /** A page of the registration beside the dates: {@code …/registration/sent/}, {@code …/registration/confirm/} … */

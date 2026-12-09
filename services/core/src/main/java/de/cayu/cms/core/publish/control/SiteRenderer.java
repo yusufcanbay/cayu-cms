@@ -245,6 +245,8 @@ public class SiteRenderer {
         final List<RawString> rendered = new ArrayList<>();
         boolean first = true;
         int number = 0;
+        // counted as ArchivePages counts them: the same block leads to the same page of past dates
+        int archives = 0;
         for (final JsonNode block : page.blocks()) {
             final String type = block.path(BlockJson.TYPE).asText();
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
@@ -265,6 +267,10 @@ public class SiteRenderer {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
                 this.blockFields.resolve(schema.get().fields(), data, page.view(), model, usedMedia, mode);
                 final Map<String, Object> values = this.blockTemplates.blockValues(type, data, model, page.view(), model.country().locale(page.htmlLang()), mode);
+                if (ArchivePages.wanted(type, block.get(BlockJson.DATA))) {
+                    archives++;
+                    values.put(BlockTemplates.ARCHIVE_HREF, SiteViews.paths(model).archive(page.pageId(), archives, page.view()));
+                }
                 final String html = this.blockTemplates.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), BlockTemplates.MAP),
                         first, false, number).render();

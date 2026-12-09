@@ -1895,6 +1895,11 @@ img.cayu-text-image__image {
     margin-top: var(--pf-space-2);
 }
 
+/* The link to the page of past dates (and back from it) */
+.cayu-events__archive {
+    margin-top: var(--pf-space-4);
+}
+
 /* Places still free / booked out: in words, so it does not depend on colour */
 .cayu-events__places,
 .cayu-registration__free,

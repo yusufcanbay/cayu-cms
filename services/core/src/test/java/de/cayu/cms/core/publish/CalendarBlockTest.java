@@ -42,6 +42,8 @@ class CalendarBlockTest {
     private static final int TRAINING_WEEKS = 2;
     /** The block shows this many dates — fewer than the calendar has. */
     private static final int SHOWN = 3;
+    /** A date some months back: still on the page of past dates (a year), older than the one of last week. */
+    private static final int MONTHS_AGO = 5;
     /** The class and words that mark a date not released yet in the editor. */
     private static final String DRAFT_MARK = "cayu-events__item--draft";
     private static final String DRAFT_LABEL = "Entwurf – noch nicht auf der Website";
@@ -105,6 +107,43 @@ class CalendarBlockTest {
             given().when().delete(PAGES + "/" + id).then().statusCode(204);
             // the fest may be gone already (deleted above)
             for (final String event : List.of(training, fest, draft, evening)) {
+                given().when().delete(EVENTS + "/" + event);
+            }
+            given().when().delete(CATEGORIES + "/" + sport).then().statusCode(204);
+            given().when().delete(CATEGORIES + "/" + parents).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void pastDatesOfThePastYearOnAPageOfTheirOwn() throws IOException {
+        final LocalDate today = LocalDate.now(ZONE);
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final String sport = this.category("Sport " + suffix);
+        final String parents = this.category("Eltern " + suffix);
+        final String coming = this.event(sport, today.plusDays(AHEAD), "Kommend " + suffix, "PUBLISHED", Map.of());
+        final String lately = this.event(sport, today.minusDays(AHEAD), "Neulich " + suffix, "PUBLISHED", Map.of());
+        final String earlier = this.event(sport, today.minusMonths(MONTHS_AGO), "Früher " + suffix, "PUBLISHED", Map.of());
+        final String tooOld = this.event(sport, today.minusYears(1).minusDays(1), "Zu alt " + suffix, "PUBLISHED", Map.of());
+        final String other = this.event(parents, today.minusDays(AHEAD), "Elternabend " + suffix, "PUBLISHED", Map.of());
+        final String slug = "archiv-" + suffix;
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Sport")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("source", "calendar",
+                                "categories", List.of(sport), "archive", true, "heading", Map.of("de", "Sporttermine")))))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        try {
+            given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+            final String archive = "/archive/" + id + "/";
+            assertThat(this.read(slug)).contains("href=\"" + archive + "\"", "Vergangene Termine", "Kommend " + suffix).doesNotContain("Neulich " + suffix);
+
+            // the past year of the block's categories, the newest first; the title names the block; no way to sign up; back to the coming ones
+            final String past = this.read(archive.substring(1, archive.length() - 1));
+            assertThat(past).containsSubsequence("Vergangene Termine: Sporttermine", "Neulich " + suffix, "Früher " + suffix, "href=\"/" + slug + "/\"")
+                    .contains("Kommende Termine")
+                    .doesNotContain("Kommend " + suffix + "<", "Zu alt " + suffix, "Elternabend " + suffix, "cayu-events__past", "cayu-events__register");
+        } finally {
+            given().when().delete(PAGES + "/" + id).then().statusCode(204);
+            for (final String event : List.of(coming, lately, earlier, tooOld, other)) {
                 given().when().delete(EVENTS + "/" + event);
             }
             given().when().delete(CATEGORIES + "/" + sport).then().statusCode(204);

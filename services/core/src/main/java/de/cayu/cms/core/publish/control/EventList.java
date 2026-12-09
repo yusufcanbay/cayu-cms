@@ -31,9 +31,11 @@ final class EventList {
     private static final String END = "end";
     private static final String CLOCK = "clock";
     private static final String PAST = "past";
+    private static final String DATE = "date";
+    private static final String UNTIL = "until";
 
     private static final Comparator<Map<String, Object>> BY_TIME = Comparator
-            .comparing((final Map<String, Object> event) -> String.valueOf(event.get("date")))
+            .comparing((final Map<String, Object> event) -> String.valueOf(event.get(DATE)))
             .thenComparing(event -> event.get("from") instanceof final String from ? from : "");
 
     private EventList() {
@@ -45,23 +47,55 @@ final class EventList {
      */
     static Map<String, Object> upcoming(final Map<String, Object> data, final LocalDate today, final Locale locale,
                                         final boolean editing) {
-        final Written written = new Written(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
-                DateTimeFormatter.ofPattern(shortWeekday(locale), locale));
-        final List<?> stored = data.get(Components.FIELD_EVENTS) instanceof final List<?> list ? list : List.of();
         final List<Map<String, Object>> events = new ArrayList<>();
-        for (int index = 0; index < stored.size(); index++) {
-            if (stored.get(index) instanceof final Map<?, ?> entry && entry.get("date") instanceof final String start) {
-                final Map<String, Object> event = dated(entry, start, written, today);
-                event.put("index", index);
-                if (editing || !Boolean.TRUE.equals(event.get(PAST))) {
-                    events.add(event);
-                }
+        for (final Map<String, Object> event : all(data, today, locale)) {
+            if (editing || !Boolean.TRUE.equals(event.get(PAST))) {
+                events.add(event);
             }
         }
         events.sort(BY_TIME);
         final Map<String, Object> prepared = new LinkedHashMap<>(data);
         prepared.put(Components.FIELD_EVENTS, events);
         return prepared;
+    }
+
+    /** The block's data with only the dates whose last day lies from {@code since} to yesterday, the newest first — its page of past dates. */
+    static Map<String, Object> archived(final Map<String, Object> data, final LocalDate today, final LocalDate since, final Locale locale) {
+        final List<Map<String, Object>> events = new ArrayList<>();
+        for (final Map<String, Object> event : all(data, today, locale)) {
+            if (Boolean.TRUE.equals(event.get(PAST)) && !since.isAfter(lastDay(event))) {
+                events.add(event);
+            }
+        }
+        events.sort(BY_TIME.reversed());
+        final Map<String, Object> prepared = new LinkedHashMap<>(data);
+        prepared.put(Components.FIELD_EVENTS, events);
+        return prepared;
+    }
+
+    /** Every date of the block, dated, each with its place in the block's own list ({@code index}). */
+    private static List<Map<String, Object>> all(final Map<String, Object> data, final LocalDate today, final Locale locale) {
+        final Written written = new Written(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale),
+                DateTimeFormatter.ofPattern(shortWeekday(locale), locale));
+        final List<?> stored = data.get(Components.FIELD_EVENTS) instanceof final List<?> list ? list : List.of();
+        final List<Map<String, Object>> events = new ArrayList<>();
+        for (int index = 0; index < stored.size(); index++) {
+            if (stored.get(index) instanceof final Map<?, ?> entry && entry.get(DATE) instanceof final String start) {
+                final Map<String, Object> event = dated(entry, start, written, today);
+                event.put("index", index);
+                events.add(event);
+            }
+        }
+        return events;
+    }
+
+    /** The last day of a dated entry: its "until" if later than its first day, else that one. */
+    private static LocalDate lastDay(final Map<String, Object> event) {
+        final LocalDate first = LocalDate.parse(String.valueOf(event.get(DATE)));
+        if (event.get(UNTIL) instanceof final String until && LocalDate.parse(until).isAfter(first)) {
+            return LocalDate.parse(until);
+        }
+        return first;
     }
 
     /** How a day is written: in full on its own, with a short weekday where two days and their times share a line. */
@@ -84,7 +118,7 @@ final class EventList {
         final Map<String, Object> event = new LinkedHashMap<>();
         entry.forEach((key, value) -> event.put(String.valueOf(key), value));
         final LocalDate first = LocalDate.parse(start);
-        final LocalDate until = entry.get("until") instanceof final String text ? LocalDate.parse(text) : first;
+        final LocalDate until = entry.get(UNTIL) instanceof final String text ? LocalDate.parse(text) : first;
         final LocalDate last = until.isAfter(first) ? until : first;
         final String from = time(entry.get("from"));
         final String to = time(entry.get("to"));

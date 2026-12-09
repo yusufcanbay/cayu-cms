@@ -14,8 +14,8 @@ import { fromCalendar } from '../entity/EditorModel.js';
  *        eventCategories (the categories of dates, ticket #32), onNewPost(), onAddressChange(address, field, value), onAddressNew(), onAddressDelete(address) } — see EditorItems.blockContext
  */
 
-/** The fields of an events block that only mean something when it shows the calendar (ticket #32). */
-const CALENDAR_FIELDS = ['categories', 'count'];
+/** The fields of an events block that only mean something when it shows the calendar (ticket #32); past dates only of the calendar. */
+const CALENDAR_FIELDS = ['categories', 'count', 'archive'];
 
 /** Fields of one level that belong in the panel (not typed in the page). */
 function panelFields(ctx, fields, prefix) {

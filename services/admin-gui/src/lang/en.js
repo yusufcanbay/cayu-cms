@@ -973,7 +973,7 @@ export default {
         events: 'Dates', date: 'Date', until: 'Until (last day)', place: 'Place',
     },
     blockFields: {
-        events: { source: 'Dates', categories: 'Categories', count: 'How many', date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
+        events: { source: 'Dates', categories: 'Categories', count: 'How many', archive: 'Show past dates', date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
     },
     blockFieldHints: {
         hero: {
@@ -981,6 +981,7 @@ export default {
             imageFocus: 'This part of the photo always stays in view – on a phone as on a large screen.',
         },
         events: {
+            archive: 'A link below the list leads to a page of its own with the dates of the past year.',
             categories: 'None ticked: dates of all categories.',
             source: '“From Dates”: entered once, the same on every page. Click a date to change it.',
             until: 'Only for several days, e.g. a class trip or a project week.',

@@ -6,6 +6,7 @@
     "source": { "kind": "choice", "choices": ["calendar", "own"], "default": "own", "initial": "calendar" },
     "categories": { "kind": "categories" },
     "count": { "kind": "choice", "choices": [3, 5, 10, "all"], "default": "all" },
+    "archive": { "kind": "boolean" },
     "events": {
       "kind": "list", "max": 100,
       "fields": {

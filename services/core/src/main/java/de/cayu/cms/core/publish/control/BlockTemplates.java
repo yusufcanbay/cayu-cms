@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.HashMap;
@@ -31,6 +32,15 @@ public class BlockTemplates {
     /** The data and options of a block as a map for its template. */
     static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
     };
+    /** The field of an events block that switches its page of past dates on, and what the template gets for it. */
+    static final String ARCHIVE = "archive";
+    static final String ARCHIVE_HREF = "archiveHref";
+    private static final String ARCHIVED = "archived";
+    private static final String BACK_HREF = "backHref";
+    private static final String HEADING = "heading";
+    private static final String NOTE = "note";
+    /** How far back the page of past dates goes: a year — a school year, a season of a club; older dates stay in the calendar of the admin. */
+    private static final Period ARCHIVED_FOR = Period.ofYears(1);
 
     @Inject
     ObjectMapper objectMapper;
@@ -49,16 +59,15 @@ public class BlockTemplates {
             return values;
         }
         final LocalDate today = this.siteClock.today();
+        // the template asks for both on every events block: no page of past dates (yet) — SiteRenderer sets its address when switched on
+        values.put(ARCHIVED, false);
+        values.put(ARCHIVE_HREF, null);
         // the template marks the dates for the editor by their id (calendar) or by their place in the block's own list
         values.put(CalendarEvents.CALENDAR, CalendarEvents.fromCalendar(values));
         if (!CalendarEvents.fromCalendar(values)) {
             return EventList.upcoming(values, today, locale, mode.edit().isActive());
         }
-        final Set<String> categories = new HashSet<>();
-        if (values.get(CalendarEvents.CATEGORIES) instanceof final List<?> chosen) {
-            chosen.forEach(id -> categories.add(String.valueOf(id)));
-        }
-        values.put(Components.FIELD_EVENTS, CalendarEvents.entries(model.events(), categories, view, model.defaultLanguage(),
+        values.put(Components.FIELD_EVENTS, CalendarEvents.entries(model.events(), categoriesOf(values), view, model.defaultLanguage(),
                 SiteViews.paths(model)));
         // in the editor too only what is still to come: the past dates are changed on the page "Termine"
         final Map<String, Object> prepared = EventList.upcoming(values, today, locale, false);
@@ -68,6 +77,33 @@ public class BlockTemplates {
         }
         return prepared;
     }
+    /**
+     * The data of an events block for its page of past dates: the dates of its categories that ended in the past year, the newest first, without
+     * heading and remark (the page has its own title) — {@code archived} tells the template.
+     */
+    Map<String, Object> archiveValues(final ObjectNode data, final SiteModel model, final String view, final Locale locale, final String backHref) {
+        final Map<String, Object> values = this.objectMapper.convertValue(data, MAP);
+        final LocalDate today = this.siteClock.today();
+        values.put(CalendarEvents.CALENDAR, true);
+        values.put(Components.FIELD_EVENTS, CalendarEvents.entries(model.events(), categoriesOf(values), view, model.defaultLanguage(),
+                SiteViews.paths(model)));
+        values.remove(HEADING);
+        values.remove(NOTE);
+        final Map<String, Object> archived = EventList.archived(values, today, today.minus(ARCHIVED_FOR), locale);
+        archived.put(ARCHIVED, true);
+        archived.put(BACK_HREF, backHref);
+        return archived;
+    }
+
+    /** The categories an events block shows — none: all. */
+    private static Set<String> categoriesOf(final Map<String, Object> values) {
+        final Set<String> categories = new HashSet<>();
+        if (values.get(CalendarEvents.CATEGORIES) instanceof final List<?> chosen) {
+            chosen.forEach(id -> categories.add(String.valueOf(id)));
+        }
+        return categories;
+    }
+
     /**
      * Template of one block with everything a block may use: its data and options, the view and its language
      * ({@code lang}), and the posts of the

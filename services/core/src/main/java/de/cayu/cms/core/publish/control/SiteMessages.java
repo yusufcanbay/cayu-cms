@@ -190,6 +190,17 @@ public interface SiteMessages {
     @Message
     String showFewerEvents();
 
+    /** The page of past dates of an events block, the link to it and its title. */
+    @Message
+    String eventsArchive();
+
+    @Message
+    String eventsArchiveNone();
+
+    /** On the page of past dates: back to the page with the coming ones. */
+    @Message
+    String eventsUpcoming();
+
     /** Name of the scrollable row of a gallery (a focusable region, scrolled with the arrow keys). */
     @Message
     String imagesToScroll();

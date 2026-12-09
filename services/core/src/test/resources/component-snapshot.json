@@ -135,6 +135,9 @@
       }
     },
     "events" : {
+      "data.archive" : {
+        "kind" : "boolean"
+      },
       "data.categories" : {
         "kind" : "categories"
       },

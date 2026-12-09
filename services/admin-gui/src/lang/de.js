@@ -973,7 +973,7 @@ export default {
         events: 'Termine', date: 'Datum', until: 'Bis (letzter Tag)', place: 'Ort',
     },
     blockFields: {
-        events: { source: 'Termine', categories: 'Kategorien', count: 'Wie viele', date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
+        events: { source: 'Termine', categories: 'Kategorien', count: 'Wie viele', archive: 'Vergangene Termine zeigen', date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
     },
     blockFieldHints: {
         hero: {
@@ -981,6 +981,7 @@ export default {
             imageFocus: 'Diese Stelle des Fotos bleibt immer sichtbar – am Handy wie am großen Bildschirm.',
         },
         events: {
+            archive: 'Ein Link unter der Liste führt auf eine eigene Seite mit den Terminen des letzten Jahres.',
             categories: 'Keine angehakt: Termine aller Kategorien.',
             source: '„Aus Termine“: einmal eintragen, auf allen Seiten gleich. Termine anklicken, um sie zu ändern.',
             until: 'Nur bei mehreren Tagen, z. B. Klassenfahrt oder Projektwoche.',

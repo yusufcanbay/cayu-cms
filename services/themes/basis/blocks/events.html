@@ -16,13 +16,13 @@
         <p class="cayu-events__note">{remark}</p>
 {/if}
 {/let}
-{#if data.calendar && event.placesFree != null}
+{#if data.calendar && !data.archived && event.placesFree != null}
         <p class="cayu-events__places">{#if event.placesFree > 0}{site:registrationPlacesFree(event.placesFree)}{#else}{site:registrationDayFull}{/if}</p>
 {/if}
-{#if data.calendar && event.registerHref}
+{#if data.calendar && !data.archived && event.registerHref}
         <p class="cayu-events__register"><a class="cayu-button cayu-button--secondary" href="{event.registerHref}" aria-label="{site:eventRegister}: {event.title.or('').tr(view)}">{site:eventRegister}</a></p>
 {/if}
-{#if event.past}
+{#if event.past && !data.archived}
         <p class="cayu-events__past">{site:eventPast}</p>
 {/if}
 {! only the editor preview gets dates not released yet: marked by frame and words, not by colour alone !}
@@ -40,7 +40,12 @@
 {/if}
 {! the dates come in order of time; past ones are left out on the website (it is made anew every night) !}
 {#if data.events.isEmpty}
-    <p class="cayu-events__none">{site:noEvents}</p>
+    <p class="cayu-events__none">{#if data.archived}{site:eventsArchiveNone}{#else}{site:noEvents}{/if}</p>
+{#else if data.archived}
+{! the page of past dates: all of the past year, the newest first — a page of its own, nothing to hide !}
+    <ul class="cayu-events">
+{#include $events_items from=0 to=count /}
+    </ul>
 {#else}
     <ul class="cayu-events">
 {#include $events_items from=0 to=shown /}
@@ -54,6 +59,11 @@
       </ul>
     </details>
 {/if}
+{/if}
+{#if data.archived}
+    <p class="cayu-events__archive"><a href="{data.backHref}">{site:eventsUpcoming}</a></p>
+{#else if data.archiveHref}
+    <p class="cayu-events__archive"><a href="{data.archiveHref}">{site:eventsArchive}</a></p>
 {/if}
 {! in the editor: a click on a date edits it, below the list a date is added — into the calendar when the block shows it !}
 {#if edit.active}
