@@ -50,20 +50,26 @@
     <ul class="cayu-events">
 {#include $events_items from=0 to=shown /}
     </ul>
-{#if count > shown}
-{! open in the editor, so every date can be edited !}
-    <details class="cayu-gallery-more cayu-events-more"{#if edit.active} open{/if}>
-      <summary class="cayu-gallery-more__toggle"><span class="cayu-gallery-more__show">{site:showAllEvents(count)}</span><span class="cayu-gallery-more__hide">{site:showFewerEvents}</span></summary>
-      <ul class="cayu-events">
-{#include $events_items from=shown to=count /}
-      </ul>
-    </details>
-{/if}
 {/if}
 {#if data.archived}
-    <p class="cayu-events__archive"><a href="{data.backHref}">{site:eventsUpcoming}</a></p>
-{#else if data.archiveHref}
-    <p class="cayu-events__archive"><a href="{data.archiveHref}">{site:eventsArchive}</a></p>
+    <p class="cayu-events__archive"><a class="cayu-button cayu-button--secondary" href="{data.backHref}">{site:eventsUpcoming}</a></p>
+{#else if (count > shown) || data.archiveHref}
+{! "show all" and "past dates" side by side; opened, the list takes the whole width and "past dates" moves below it !}
+    <div class="cayu-events-actions">
+{#if count > shown}
+{! open in the editor, so every date can be edited !}
+      <details class="cayu-gallery-more cayu-events-more"{#if edit.active} open{/if}>
+        <summary class="cayu-gallery-more__toggle"><span class="cayu-gallery-more__show">{site:showAllEvents(count)}</span><span class="cayu-gallery-more__hide">{site:showFewerEvents}</span></summary>
+        <ul class="cayu-events">
+{#include $events_items from=shown to=count /}
+        </ul>
+      </details>
+{/if}
+{#if data.archiveHref}
+{! another colour than "show all": it leads to another page, it does not open the list !}
+      <a class="cayu-button cayu-button--tertiary" href="{data.archiveHref}">{site:eventsArchive}</a>
+{/if}
+    </div>
 {/if}
 {! in the editor: a click on a date edits it, below the list a date is added — into the calendar when the block shows it !}
 {#if edit.active}

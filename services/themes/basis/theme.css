@@ -1283,6 +1283,12 @@ img.cayu-text-image__image {
     color: var(--md-sys-color-on-secondary-container);
 }
 
+/* A third colour beside the two: e.g. "past dates" next to "show all" */
+.cayu-button--tertiary {
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
 /* on a coloured tile the filled primary button is the strong one */
 .cayu-button--inverse,
 .cayu-bg-primary .cayu-button--inverse {
@@ -1895,7 +1901,24 @@ img.cayu-text-image__image {
     margin-top: var(--pf-space-2);
 }
 
-/* The link to the page of past dates (and back from it) */
+/* Below the dates: "show all" and "past dates" side by side, wrapping on a narrow screen; opened, the list takes the whole row */
+.cayu-events-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--pf-space-3);
+    margin-top: var(--pf-space-3);
+}
+
+.cayu-events-actions > .cayu-events-more {
+    margin-top: 0;
+}
+
+.cayu-events-actions > .cayu-events-more[open] {
+    flex-basis: 100%;
+}
+
+/* Back from the page of past dates */
 .cayu-events__archive {
     margin-top: var(--pf-space-4);
 }
