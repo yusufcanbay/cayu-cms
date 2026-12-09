@@ -3,6 +3,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import { holdEscape } from '../../../shared/components/Dialog.js';
+import { foldArrow } from '../../../shared/components/Fold.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { baseLanguage, isEasy, languageName } from '../../../shared/utils/views.js';
@@ -72,6 +73,7 @@ class EventDialog extends BaseElement {
         return Object.keys(draft.texts).map((view, index) => html`
             <details class="cayu-event-dialog__view" ?open="${index === 0}">
                 <summary class="cayu-event-dialog__summary">
+                    ${foldArrow()}
                     <span>${this._viewName(view)}</span>
                     <span class="pf-hint pf-hint--small">${draft.texts[view].title || get('events.textsEmpty')}</span>
                 </summary>
@@ -119,6 +121,7 @@ class EventDialog extends BaseElement {
         return html`
             <details class="cayu-event-dialog__view" ?open="${draft.registration}">
                 <summary class="cayu-event-dialog__summary">
+                    ${foldArrow()}
                     <span>${get('events.registration.title')}</span>
                     <span class="pf-hint pf-hint--small">${draft.registration ? get('events.registration.on', { places: draft.places })
                         : get('events.registration.off')}</span>

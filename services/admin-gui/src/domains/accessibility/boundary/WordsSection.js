@@ -8,6 +8,7 @@ import { languageName } from '../../../shared/utils/views.js';
 import { openWords, saveWordsOf } from '../control/AccessibilityRequests.js';
 import { wordsTyped } from '../entity/AccessibilitySlice.js';
 import { WORD_KIND } from '../../../shared/contracts.js';
+import { foldArrow } from '../../../shared/components/Fold.js';
 
 const KINDS = Object.values(WORD_KIND);
 
@@ -80,7 +81,7 @@ class WordsSection extends BaseElement {
             <fieldset class="cayu-words__list">
                 <legend class="cayu-words__legend">${get(`accessibility.words.${kind}`)}</legend>
                 <details>
-                    <summary>${get('accessibility.words.known', { count: list.defaults.length })}</summary>
+                    <summary>${foldArrow()}${get('accessibility.words.known', { count: list.defaults.length })}</summary>
                     <p class="cayu-words__known">${list.defaults.join(', ')}</p>
                 </details>
                 ${this._field(language, kind, 'add')}

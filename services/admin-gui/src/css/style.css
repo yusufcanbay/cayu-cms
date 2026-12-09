@@ -2798,6 +2798,36 @@ cayu-sidebar {
     font: var(--md-sys-typescale-label-medium);
 }
 
+/* Folds (details/summary) everywhere: one arrow at the start instead of the browser's marker, turned up when open */
+summary {
+    display: flex;
+    align-items: center;
+    gap: var(--pf-space-2);
+    list-style: none;
+    cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+.pf-fold__arrow {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--md-sys-color-primary);
+    transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+details[open] > summary .pf-fold__arrow {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pf-fold__arrow {
+        transition: none;
+    }
+}
+
 .cayu-hints__summary {
     margin: 0;
     font: var(--md-sys-typescale-body-large);
@@ -2999,9 +3029,7 @@ cayu-sidebar {
 }
 
 .cayu-event-dialog__summary {
-    display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: var(--pf-space-2);
     padding: var(--pf-space-3);
     cursor: pointer;
