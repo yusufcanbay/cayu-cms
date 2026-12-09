@@ -58,7 +58,8 @@ public class BlockTemplates {
         if (values.get(CalendarEvents.CATEGORIES) instanceof final List<?> chosen) {
             chosen.forEach(id -> categories.add(String.valueOf(id)));
         }
-        values.put(Components.FIELD_EVENTS, CalendarEvents.entries(model.events(), categories, view, model.defaultLanguage()));
+        values.put(Components.FIELD_EVENTS, CalendarEvents.entries(model.events(), categories, view, model.defaultLanguage(),
+                SiteViews.paths(model)));
         // in the editor too only what is still to come: the past dates are changed on the page "Termine"
         final Map<String, Object> prepared = EventList.upcoming(values, today, locale, false);
         if (values.get(CalendarEvents.COUNT) instanceof final Number count && prepared.get(Components.FIELD_EVENTS) instanceof final List<?> events

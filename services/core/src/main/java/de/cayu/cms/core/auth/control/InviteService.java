@@ -1,13 +1,7 @@
 package de.cayu.cms.core.auth.control;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,6 +14,7 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Invite;
+import de.cayu.cms.core.common.SecretTokens;
 
 /**
  * One-time invitations — valid {@code cayu.invite.validity-days} days (7; a demo for reviewers may want 30). The raw token is only returned once; the
@@ -27,8 +22,6 @@ import de.cayu.cms.core.auth.entity.Invite;
  */
 @ApplicationScoped
 public class InviteService {
-
-    private final SecureRandom random = new SecureRandom();
 
     @ConfigProperty(name = "cayu.invite.validity-days", defaultValue = "7")
     int validityDays;
@@ -46,9 +39,7 @@ public class InviteService {
      * never used — maybe still in a mail or chat — no longer opens the account. Call inside a transaction.
      */
     public Uni<String> create(final AppUser user) {
-        final byte[] bytes = new byte[32];
-        this.random.nextBytes(bytes);
-        final String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        final String token = SecretTokens.newToken();
         final Invite invite = Invite.of(hash(token), user, Instant.now().plus(Duration.ofDays(this.validityDays)));
         return this.voidOpen(user.getId())
                 .call(() -> this.inviteRepository.persist(invite))
@@ -70,7 +61,7 @@ public class InviteService {
     /** The usable invitation for a token (not used, not expired), or null — in the caller's session or its own. */
     @WithSession
     public Uni<Invite> findUsable(final String token) {
-        if (token == null || token.length() < 20 || token.length() > 100) {
+        if (!SecretTokens.plausible(token)) {
             return Uni.createFrom().nullItem();
         }
         final Uni<Invite> found = this.inviteRepository.findWithUser(hash(token));
@@ -86,10 +77,6 @@ public class InviteService {
     }
 
     static String hash(final String token) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (final NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
+        return SecretTokens.hash(token);
     }
 }

@@ -10,8 +10,9 @@
 			request>remote_ip delete
 			request>remote_port delete
 			request>client_ip delete
-			# ✓ /api/auth/invite/abc123/totp → /api/auth/invite/***/totp, /api/auth/register?token=abc → ?token=***; ✗ /api/auth/status stays
-			request>uri regexp "(/invite/|[?&]token=)[^/?&]+" "${1}***"
+			# ✓ /api/auth/invite/abc123/totp → /api/auth/invite/***/totp, /api/auth/register?token=abc → ?token=***,
+			#   /api/registration/cancel/abc → /api/registration/cancel/***; ✗ /api/auth/status, /api/registration/<date id> stay
+			request>uri regexp "(/invite/|/registration/confirm/|/registration/cancel/|[?&]token=)[^/?&]+" "${1}***"
 		}
 	}
 }

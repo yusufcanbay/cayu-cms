@@ -459,4 +459,117 @@ public interface SiteMessages {
 
     @Message
     String reviewFooter(String link);
+
+    // ---- registration for dates (ticket #31) ----
+
+    @Message
+    String eventRegister();
+
+    @Message
+    String registrationHeading();
+
+    @Message
+    String registrationName();
+
+    @Message
+    String registrationEmail();
+
+    @Message
+    String registrationEmailHint();
+
+    @Message
+    String registrationPersons();
+
+    @Message
+    String registrationDays();
+
+    @Message
+    String registrationDaysHint();
+
+    @Message
+    String registrationDayFull();
+
+    @Message
+    String registrationConsent();
+
+    @Message
+    String registrationSubmit();
+
+    @Message
+    String registrationClosed();
+
+    @Message
+    String registrationSentTitle();
+
+    @Message
+    String registrationSentText();
+
+    @Message
+    String registrationFailedTitle();
+
+    @Message
+    String registrationFailedText();
+
+    @Message
+    String registrationFullTitle();
+
+    @Message
+    String registrationFullText();
+
+    @Message
+    String registrationClosedTitle();
+
+    @Message
+    String registrationClosedText();
+
+    @Message
+    String registrationConfirmTitle();
+
+    @Message
+    String registrationConfirmText();
+
+    @Message
+    String registrationConfirmButton();
+
+    @Message
+    String registrationCancelTitle();
+
+    @Message
+    String registrationCancelText();
+
+    @Message
+    String registrationCancelButton();
+
+    @Message
+    String registrationConfirmedTitle();
+
+    @Message
+    String registrationConfirmedText();
+
+    @Message
+    String registrationCancelledTitle();
+
+    @Message
+    String registrationCancelledText();
+
+    @Message
+    String registrationInvalidTitle();
+
+    @Message
+    String registrationInvalidText();
+
+    @Message
+    String registrationMailConfirmSubject(String event);
+
+    @Message
+    String registrationMailConfirmText(String event, String when, String link);
+
+    @Message
+    String registrationMailConfirmedSubject(String event);
+
+    @Message
+    String registrationMailConfirmedText(String name, String event, String when, String persons, String link);
+
+    @Message
+    String registrationMailFooter(String site);
 }

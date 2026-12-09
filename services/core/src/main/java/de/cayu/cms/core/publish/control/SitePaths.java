@@ -20,8 +20,9 @@ public final class SitePaths {
     private static final String BLOG = "blog";
     private static final String SEARCH = "search";
     private static final String FORM = "form";
-    /** Sections of the website that are no pages: posts, search, the pages after sending a form. */
-    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM);
+    private static final String REGISTRATION = "registration";
+    /** Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates. */
+    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION);
     /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */
@@ -83,6 +84,16 @@ public final class SitePaths {
     /** Static page after sending a form: {@code …/form/<id>/sent/} (thank you) or {@code …/form/<id>/failed/}. */
     public String formResult(final UUID formId, final String view, final boolean sent) {
         return this.prefix(view) + "/" + FORM + "/" + formId + (sent ? "/sent/" : "/failed/");
+    }
+
+    /** The page to sign up for a date (ticket #31): {@code …/registration/<event id>/}. */
+    public String registration(final UUID eventId, final String view) {
+        return this.prefix(view) + "/" + REGISTRATION + "/" + eventId + "/";
+    }
+
+    /** A page of the registration beside the dates: {@code …/registration/sent/}, {@code …/registration/confirm/} … */
+    public String registration(final RegistrationPage page, final String view) {
+        return this.prefix(view) + "/" + REGISTRATION + "/" + page.segment() + "/";
     }
 
     private String prefix(final String view) {

@@ -1,0 +1,164 @@
+package de.cayu.cms.core.event.boundary;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Optional;
+import java.util.UUID;
+
+import jakarta.annotation.security.PermitAll;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.FormParam;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Response;
+
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.http.HttpServerRequest;
+
+import de.cayu.cms.core.event.control.RegistrationService;
+import de.cayu.cms.core.form.control.FormSubmissionService;
+import de.cayu.cms.core.publish.control.RegistrationPage;
+import de.cayu.cms.core.publish.control.RegistrationPages;
+import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.setting.control.SiteJson;
+import de.cayu.cms.core.setting.control.SiteLanguages;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.setting.entity.SiteSetting;
+
+/**
+ * Registration for dates (ticket #31), public like the forms: plain HTML posts (no JavaScript needed), each answered with a redirect to a static page
+ * of the website in the visitor's language. A link of a mail (GET) only shows a page with a button — only the button (POST) changes something, so
+ * a mail program that opens links by itself neither confirms nor signs off.
+ */
+@Path("/api/registration")
+@PermitAll
+public class PublicRegistrationResource {
+
+    /** As for forms (PublicFormResource): more is not sent by the form. */
+    static final int MAX_BODY = 64 * 1024;
+    /** The hidden field of the buttons that carries the secret of the link. */
+    static final String TOKEN = "token";
+    private static final String HTML = MediaType.TEXT_HTML + ";charset=UTF-8";
+
+    @Inject
+    RegistrationService registrationService;
+
+    @Inject
+    RegistrationPages registrationPages;
+
+    @Inject
+    SiteSettingsService siteSettingsService;
+
+    @POST
+    @Path("/{eventId}")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Uni<Response> submit(@PathParam("eventId") final UUID eventId, final MultivaluedMap<String, String> params,
+                                @HeaderParam("Origin") final String origin, @HeaderParam("Referer") final String referer,
+                                @HeaderParam("Content-Length") final Long length, final HttpServerRequest request) {
+        final Uni<JsonNode> setting = this.site();
+        return setting.flatMap(site -> {
+            final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
+            final String view = FormSubmissionService.viewOf(params, languages);
+            if (length != null && length > MAX_BODY) {
+                return Uni.createFrom().item(redirect(languages, RegistrationPage.FAILED, view));
+            }
+            final Uni<RegistrationPage> page = this.registrationService.submit(eventId, params, request.remoteAddress().host(), origin, referer, view,
+                    siteName(site));
+            return page.map(result -> redirect(languages, result, view));
+        });
+    }
+
+    /** The link of the first mail: the page with the button to confirm. */
+    @GET
+    @Path("/" + RegistrationPages.CONFIRM + "/{token}")
+    public Uni<Response> confirmPage(@PathParam("token") final String token) {
+        return this.buttonPage(RegistrationPage.CONFIRM, token);
+    }
+
+    /** The link of the second mail: the page with the button to sign off. */
+    @GET
+    @Path("/" + RegistrationPages.CANCEL + "/{token}")
+    public Uni<Response> cancelPage(@PathParam("token") final String token) {
+        return this.buttonPage(RegistrationPage.CANCEL, token);
+    }
+
+    @POST
+    @Path("/" + RegistrationPages.CONFIRM)
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Uni<Response> confirm(@FormParam(TOKEN) final String token) {
+        final Uni<JsonNode> setting = this.site();
+        return setting.flatMap(site -> {
+            final Uni<String> view = this.registrationService.viewOf(token);
+            return view.flatMap(found -> {
+                final Uni<RegistrationPage> page = this.registrationService.confirm(token, siteName(site));
+                return page.map(result -> this.redirect(site, result, found));
+            });
+        });
+    }
+
+    @POST
+    @Path("/" + RegistrationPages.CANCEL)
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Uni<Response> cancel(@FormParam(TOKEN) final String token) {
+        final Uni<JsonNode> setting = this.site();
+        return setting.flatMap(site -> {
+            final Uni<String> view = this.registrationService.viewOf(token);
+            return view.flatMap(found -> {
+                final Uni<RegistrationPage> page = this.registrationService.cancel(token);
+                return page.map(result -> this.redirect(site, result, found));
+            });
+        });
+    }
+
+    /** The page with the button in the view of the registration, the secret put in — a secret that is no registration: "link not valid". */
+    private Uni<Response> buttonPage(final RegistrationPage page, final String token) {
+        final Uni<JsonNode> setting = this.site();
+        return setting.flatMap(site -> {
+            final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
+            final Uni<String> view = this.registrationService.viewOf(token);
+            return view.map(found -> {
+                if (found == null || !languages.allows(found)) {
+                    return redirect(languages, RegistrationPage.INVALID, languages.defaultLanguage());
+                }
+                final Optional<String> html = this.registrationPages.withToken(page, found, languages.defaultLanguage(), token);
+                if (html.isEmpty()) {
+                    return redirect(languages, RegistrationPage.INVALID, found);
+                }
+                // the secret is in the page: kept out of caches and of the address of the next page
+                return Response.ok(html.get(), HTML).header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer").build();
+            });
+        });
+    }
+
+    private Response redirect(final JsonNode site, final RegistrationPage page, final String view) {
+        final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
+        String shown = languages.defaultLanguage();
+        if (view != null && languages.allows(view)) {
+            shown = view;
+        }
+        return redirect(languages, page, shown);
+    }
+
+    /** Relative on purpose, as for forms: an absolute address built behind the proxy could lose host or port. */
+    private static Response redirect(final SiteLanguages languages, final RegistrationPage page, final String view) {
+        final String location = SitePaths.of(languages.defaultLanguage()).registration(page, view);
+        return Response.status(Response.Status.SEE_OTHER).header("Location", location).build();
+    }
+
+    private Uni<JsonNode> site() {
+        final Uni<SiteSetting> site = this.siteSettingsService.find(SiteSettingsService.SITE);
+        return site.map(setting -> setting == null ? null : setting.getValue());
+    }
+
+    private static String siteName(final JsonNode site) {
+        if (site != null && site.hasNonNull(SiteJson.NAME)) {
+            return site.get(SiteJson.NAME).asText();
+        }
+        return "";
+    }
+}

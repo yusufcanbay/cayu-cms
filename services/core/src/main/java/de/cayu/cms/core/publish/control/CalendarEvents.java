@@ -7,9 +7,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventRegistrationSetup;
 import de.cayu.cms.core.event.entity.EventRepeat;
 import de.cayu.cms.core.event.entity.RepeatEvery;
 
@@ -36,13 +38,16 @@ public final class CalendarEvents {
     private static final String NOTE = "note";
     /** Not released yet: only the editor preview gets such a date, and marks it. */
     private static final String DRAFT = "draft";
+    /** The page to sign up for the date (ticket #31) — null without registration. */
+    private static final String REGISTER_HREF = "registerHref";
 
     private CalendarEvents() {
     }
 
     /** One date of the calendar, as the generator needs it — loaded once per website build. */
     public record CalendarEvent(String id, LocalDate start, LocalDate end, LocalTime from, LocalTime to, RepeatEvery every, LocalDate repeatUntil,
-                         Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories, boolean draft) {
+                                Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories,
+                                boolean draft, Registration registration) {
 
         public static CalendarEvent of(final Event event) {
             final EventRepeat repeat = event.getRepeat();
@@ -54,7 +59,19 @@ public final class CalendarEvents {
             }
             final Set<String> categories = Set.copyOf(event.getCategories().stream().map(String::valueOf).toList());
             return new CalendarEvent(event.getId().toString(), event.getStartDate(), event.getEndDate(), event.getStartTime(), event.getEndTime(), every,
-                    until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories, !event.isPublished());
+                    until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories, !event.isPublished(),
+                    Registration.of(event.getRegistration()));
+        }
+    }
+
+    /** Registration for a date (ticket #31) as the generator needs it — null on a date one cannot sign up for. */
+    public record Registration(int places, int personsMax, boolean daysSelectable, LocalDate lastDay) {
+
+        static Registration of(final EventRegistrationSetup setup) {
+            if (setup == null) {
+                return null;
+            }
+            return new Registration(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.getLastDay());
         }
     }
 
@@ -67,21 +84,22 @@ public final class CalendarEvents {
      * The dates of these categories (none chosen: all), each repeated one once per day, as entries of the block's list — their texts in {@code view},
      * else in its language, else in the main language of the website (a date typed in one language still shows everywhere).
      */
-    static List<Map<String, Object>> entries(final List<CalendarEvent> events, final Set<String> categories, final String view, final String mainLanguage) {
+    static List<Map<String, Object>> entries(final List<CalendarEvent> events, final Set<String> categories, final String view, final String mainLanguage,
+                                             final SitePaths paths) {
         final List<Map<String, Object>> entries = new ArrayList<>();
         for (final CalendarEvent event : events) {
             if (!categories.isEmpty() && event.categories().stream().noneMatch(categories::contains)) {
                 continue;
             }
             for (final LocalDate day : days(event)) {
-                entries.add(entry(event, day, view, mainLanguage));
+                entries.add(entry(event, day, view, mainLanguage, paths));
             }
         }
         return entries;
     }
 
     /** The days a date is on: its first day, and for a repeated one every week or month after it up to its last time. */
-    static List<LocalDate> days(final CalendarEvent event) {
+    public static List<LocalDate> days(final CalendarEvent event) {
         if (event.every() == null) {
             return List.of(event.start());
         }
@@ -99,7 +117,8 @@ public final class CalendarEvents {
         }
     }
 
-    private static Map<String, Object> entry(final CalendarEvent event, final LocalDate day, final String view, final String mainLanguage) {
+    private static Map<String, Object> entry(final CalendarEvent event, final LocalDate day, final String view, final String mainLanguage,
+                                             final SitePaths paths) {
         final Map<String, Object> entry = new LinkedHashMap<>();
         entry.put(ID, event.id());
         entry.put(DATE, day.toString());
@@ -111,10 +130,16 @@ public final class CalendarEvents {
         entry.put(PLACE, text(event.places(), view, mainLanguage));
         entry.put(NOTE, text(event.notes(), view, mainLanguage));
         entry.put(DRAFT, event.draft());
+        // a draft has no page to sign up yet: it is made with the website once the date is online
+        String register = null;
+        if (event.registration() != null && !event.draft()) {
+            register = paths.registration(UUID.fromString(event.id()), view);
+        }
+        entry.put(REGISTER_HREF, register);
         return entry;
     }
 
-    private static String text(final Map<String, String> texts, final String view, final String mainLanguage) {
+    static String text(final Map<String, String> texts, final String view, final String mainLanguage) {
         String text = texts.get(view);
         if (text == null) {
             text = texts.get(Languages.base(view));
@@ -143,7 +168,7 @@ public final class CalendarEvents {
     }
 
     /** {@code HH:MM}, as the block's own list keeps a time. */
-    private static String clock(final LocalTime time) {
+    public static String clock(final LocalTime time) {
         return String.format("%02d:%02d", time.getHour(), time.getMinute());
     }
 }

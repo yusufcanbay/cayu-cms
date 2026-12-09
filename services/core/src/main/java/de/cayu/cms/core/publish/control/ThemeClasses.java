@@ -19,7 +19,8 @@ public final class ThemeClasses {
             "blocks/call-to-action.html"})
     public static final String TEXT = "cayu-text";
     /** A button — one without a target is reported. */
-    @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/form.html", "blocks/contact-box.html", "search.html"})
+    @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/form.html", "blocks/contact-box.html", "blocks/events.html",
+            "search.html", "registration.html"})
     public static final String BUTTON = "cayu-button";
     /** The text inside a button. */
     @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/contact-box.html"})

@@ -14,6 +14,7 @@ As of: 2026-10-23 (DB: PostgreSQL, login: passkeys — decided)
                └┬───────┬┘
    /*  (static) │       │ /admin/*, /api/admin/*  (optionally internal/VPN only)
                  │       │ /api/form/*            (contact form, rate-limited)
+                 │       │ /api/registration/*    (registration for dates, rate-limited)
         ┌────────▼──┐  ┌─▼──────────────────────┐
         │ site/     │◄─┤ core (Quarkus, :8090)  │
         │ (HTML,CSS,│  │ Content API, media,    │
@@ -584,8 +585,12 @@ A small editor for all formatted texts (text blocks in the page editor, notice a
 
 - **Cryptography**: all methods and their status regarding quantum safety in [kryptografie.md](kryptografie.md) (BSI recommendation 03.12.2026)
 - **Public is static only** — no template rendering, no DB query per visitor
-- **Only public dynamic endpoint**: `POST /api/form/{formId}` (origin check, rate limit, honeypot,
-  size limit, strict field check, no storage — mail delivery only)
+- **Public dynamic endpoints**: `POST /api/form/{formId}` (origin check, rate limit, honeypot,
+  size limit, strict field check, no storage — mail delivery only) and the registration for dates (#31) under
+  `/api/registration/*`: the same checks, only name, email, persons and chosen days are stored
+  (double opt-in, unconfirmed deleted after 24 hours). The links of the mails (`GET …/confirm/{token}`, `…/cancel/{token}`)
+  only show a ready-made page with a button into which the server puts the secret; only the button (`POST`) changes anything.
+  The secret is kept only as SHA-256 in the database, Caddy hides it in the log
 - **Admin** under `/admin` + `/api/admin/*`, optionally restrictable to internal IPs/VPN via Caddy
 - **Login** passkeys only; registration only via invitation or setup code
 - **Uploads**: check type via magic bytes, re-encode images (removes metadata and embedded

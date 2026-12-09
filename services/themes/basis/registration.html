@@ -1,0 +1,61 @@
+{! registration for a date (ticket #31): the form on the page of the date, or the button behind a link of a mail (the server puts in the secret) !}
+{#let r=registration}
+<div class="cayu-container cayu-registration">
+{#if r.kind == 'action'}
+  <p>{r.text}</p>
+  <form class="cayu-form" method="post" action="{r.action}">
+    <input type="hidden" name="token" value="{r.token}">
+    <button class="cayu-button cayu-button--primary" type="submit">{r.button}</button>
+  </form>
+{#else}
+  <p class="cayu-registration__when">{r.when}{#if r.place} · {r.place}{/if}</p>
+{#if r.closed}
+  <p>{site:registrationClosed}</p>
+{#else}
+  <form class="cayu-form" method="post" action="{r.action}">
+    <input type="hidden" name="view" value="{view}">
+    <p class="cayu-form__legend">{#if site:formRequiredBefore}{site:formRequiredBefore} {/if}<span class="cayu-form__star">*</span> {site:formRequiredAfter}</p>
+    <div class="cayu-form__hp" aria-hidden="true">
+      <label for="cayu-registration-website">Website</label>
+      <input id="cayu-registration-website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+    <div class="cayu-form__field">
+      <label for="cayu-registration-name">{site:registrationName} <span class="cayu-form__star" aria-hidden="true">*</span></label>
+      <input id="cayu-registration-name" name="name" type="text" autocomplete="name" maxlength="200" required>
+    </div>
+    <div class="cayu-form__field">
+      <label for="cayu-registration-email">{site:registrationEmail} <span class="cayu-form__star" aria-hidden="true">*</span></label>
+      <div class="cayu-form__hint" id="cayu-registration-email-hint">{site:registrationEmailHint}</div>
+      <input id="cayu-registration-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="cayu-registration-email-hint" required>
+    </div>
+{#if r.personsMax > 1}
+    <div class="cayu-form__field">
+      <label for="cayu-registration-persons">{site:registrationPersons} <span class="cayu-form__star" aria-hidden="true">*</span></label>
+      <input id="cayu-registration-persons" name="persons" type="number" inputmode="numeric" min="1" max="{r.personsMax}" value="1" required>
+    </div>
+{/if}
+{#if r.choosing}
+    <input type="hidden" name="days" value="offered">
+    <fieldset class="cayu-form__field cayu-registration__days" aria-describedby="cayu-registration-days-hint">
+      <legend>{site:registrationDays}</legend>
+      <div class="cayu-form__hint" id="cayu-registration-days-hint">{site:registrationDaysHint}</div>
+{#for day in r.days}
+      <div class="cayu-form__field--check">
+        <input id="cayu-registration-day-{day.iso}" name="day" type="checkbox" value="{day.iso}" checked>
+        <label for="cayu-registration-day-{day.iso}">{day.label}</label>
+      </div>
+{/for}
+    </fieldset>
+{/if}
+    <div class="cayu-form__field cayu-form__field--check">
+      <input id="cayu-registration-consent" name="consent" type="checkbox" value="on" required>
+      <div class="cayu-form__check-text">
+        <label for="cayu-registration-consent">{site:registrationConsent} <span class="cayu-form__star" aria-hidden="true">*</span></label>
+      </div>
+    </div>
+    <button class="cayu-button cayu-button--primary" type="submit">{site:registrationSubmit}</button>
+  </form>
+{/if}
+{/if}
+</div>
+{/let}

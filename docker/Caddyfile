@@ -1,4 +1,4 @@
-# Public website = static files from core's generator. Only /admin and /api/admin/* go to core.
+# Public website = static files from core's generator. Only /admin, /api/admin/*, the forms and the registration for dates go to core.
 {
 	admin off
 	# Behind the shared entrance (docker/edge/, several websites on one server) every request comes from it: trust its address for
@@ -15,9 +15,10 @@
 			request>remote_ip delete
 			request>remote_port delete
 			request>client_ip delete
-			# invitation links carry their token in the address: hidden, it opens an account
-			# ✓ /api/auth/invite/abc123/totp → /api/auth/invite/***/totp, /api/auth/register?token=abc → ?token=***; ✗ /api/auth/status stays
-			request>uri regexp "(/invite/|[?&]token=)[^/?&]+" "${1}***"
+			# invitation links carry their token in the address: hidden, it opens an account; so do the links of the registration for dates
+			# ✓ /api/auth/invite/abc123/totp → /api/auth/invite/***/totp, /api/auth/register?token=abc → ?token=***,
+			#   /api/registration/cancel/abc → /api/registration/cancel/***; ✗ /api/auth/status, /api/registration/<date id> stay
+			request>uri regexp "(/invite/|/registration/confirm/|/registration/cancel/|[?&]token=)[^/?&]+" "${1}***"
 		}
 	}
 }
@@ -126,8 +127,16 @@
 		reverse_proxy core:8090
 	}
 
-	# Forms: the only public dynamic endpoint (checks and rate limits in core)
+	# Forms: public (checks and rate limits in core)
 	handle /api/form/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy core:8090
+	}
+
+	# Registration for dates (ticket #31): sign up, and the links of the mails (checks and rate limits in core)
+	handle /api/registration/* {
 		request_body {
 			max_size 64KB
 		}

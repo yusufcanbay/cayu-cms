@@ -1891,6 +1891,28 @@ img.cayu-text-image__image {
     color: var(--md-sys-color-on-surface-variant);
 }
 
+.cayu-events__register {
+    margin-top: var(--pf-space-2);
+}
+
+/* Registration for a date (ticket #31): the form on the page of the date, the button behind a link of a mail */
+.cayu-registration {
+    display: grid;
+    gap: var(--pf-space-4);
+    max-width: var(--cayu-text-width);
+    padding-bottom: var(--pf-space-8);
+}
+
+.cayu-registration__when {
+    font: var(--md-sys-typescale-title-medium);
+}
+
+.cayu-registration__days {
+    border: var(--pf-border);
+    border-radius: var(--md-sys-shape-corner-small);
+    padding: var(--pf-space-3);
+}
+
 .cayu-events__remark {
     margin: var(--pf-space-4) 0 0;
 }

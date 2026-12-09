@@ -1,6 +1,8 @@
 # Anmeldung zu Terminen (#31) — Konzept
 
-Stand: 09.12.2026, besprochen. Gebaut: Schritt 1 (V10, Einstellung im Termin-Dialog, Export Version 7, Vorlagen Format 10).
+Stand: 09.12.2026, besprochen. Gebaut: Schritt 1 (V10, Einstellung im Termin-Dialog, Export Version 7, Vorlagen Format 10), Schritt 2 (Anmeldeseite,
+Bestätigung, Abmelden, Mails, Link „Anmelden“ im Baustein). Die Links der Mails führen auf eine Seite mit Knopf, erst der Knopf
+bestätigt bzw. meldet ab (Mail-Programme öffnen Links oft selbst). „Meine Anmeldung ändern“ (einzelne Tage nachträglich) kommt später.
 
 Schon entschieden (09.12.):
 - **Erst Konzept**, dann bauen

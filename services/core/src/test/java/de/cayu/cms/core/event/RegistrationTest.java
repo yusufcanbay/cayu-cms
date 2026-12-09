@@ -1,0 +1,279 @@
+package de.cayu.cms.core.event;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.MockMailbox;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
+import io.restassured.specification.RequestSpecification;
+
+import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.common.SecretTokens;
+import de.cayu.cms.core.event.control.RegistrationMail;
+import de.cayu.cms.core.event.control.RegistrationService;
+import de.cayu.cms.core.form.control.RateLimiter;
+import de.cayu.cms.core.publish.control.SiteClock;
+import de.cayu.cms.core.publish.control.SiteConfig;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.is;
+
+/**
+ * Registration for dates (ticket #31), the public side: the page of the date, sign up, confirm by the button behind the link of the mail, places per
+ * day, sign off — and what is refused.
+ */
+@QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
+class RegistrationTest {
+
+    private static final String ORIGIN = "http://localhost:8080";
+    private static final String EVENTS = "/api/admin/events/";
+    private static final String REGISTRATION = "/api/registration/";
+    private static final String LOCATION = "Location";
+    /** Days ahead of the first time — never past while the test runs. */
+    private static final int AHEAD = 10;
+    /** Weekly three times: the last time two weeks after the first. */
+    private static final int WEEKS = 2;
+    /** Two places a day, at most two persons per registration: one family fills a day. */
+    private static final int PLACES = 2;
+    private static final int PERSONS = 2;
+    private static final int ONE = 1;
+    /** One more sign-up than a visitor may send in a row (RateLimiter.PER_CLIENT). */
+    private static final int BEYOND_LIMIT = 6;
+    /** Waited two days for the click: longer than a link holds (24 hours). */
+    private static final int DAYS_WAITED = 2;
+    private static final String FAMILY = "familie@example.org";
+    private static final String SINGLE = "einzeln@example.org";
+    private static final String LATE = "spaet@example.org";
+
+    @Inject
+    MockMailbox mailbox;
+
+    @Inject
+    RateLimiter rateLimiter;
+
+    @Inject
+    SiteConfig siteConfig;
+
+    @Inject
+    SiteClock siteClock;
+
+    @Inject
+    RegistrationService registrationService;
+
+    @BeforeEach
+    void reset() {
+        TestSettings.siteWithLanguages();
+        this.mailbox.clear();
+        this.rateLimiter.reset();
+    }
+
+    @Test
+    void signUpConfirmFillTheDayAndSignOff() throws IOException {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        final LocalDate second = first.plusWeeks(1);
+        final LocalDate last = first.plusWeeks(WEEKS);
+        final String event = this.event(first, last, null);
+        try {
+            // the page of the date: the form with every coming day ticked, the persons, the consent
+            final String page = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/registration/" + event + "/index.html"));
+            assertThat(page).contains("action=\"/api/registration/" + event + "\"", "value=\"" + first + "\" checked", "value=\"" + last + "\" checked",
+                    "name=\"persons\"", "name=\"consent\"", "noindex");
+            assertThat(this.eventsBlock()).contains("href=\"/registration/" + event + "/\"");
+
+            // a family for the whole series: a mail with the link, the link shows the button, the button confirms
+            this.signUp(event, FAMILY, PERSONS, List.of(first, second, last)).header(LOCATION, endsWith("/registration/sent/"));
+            final String family = this.token(FAMILY, RegistrationMail.CONFIRM_PATH);
+            // somebody for the first day, not confirmed yet: the family's click comes first
+            this.signUp(event, LATE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/sent/"));
+            final String late = this.token(LATE, RegistrationMail.CONFIRM_PATH);
+            given().when().get(REGISTRATION + "confirm/" + family).then().statusCode(200).header("Cache-Control", is("no-store"))
+                    .body(containsString("value=\"" + family + "\""), containsString("action=\"/api/registration/confirm\""));
+            this.confirm(family).header(LOCATION, endsWith("/registration/confirmed/"));
+            final String cancel = this.token(FAMILY, RegistrationMail.CANCEL_PATH);
+            assertThat(cancel).isEqualTo(family);
+            // clicked again: still confirmed, no second mail
+            this.mailbox.clear();
+            this.confirm(family).header(LOCATION, endsWith("/registration/confirmed/"));
+            assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+
+            // every day is full now: refused when confirming one sent before ...
+            this.confirm(late).header(LOCATION, endsWith("/registration/full/"));
+            // ... and when sending
+            this.signUp(event, SINGLE, ONE, List.of(second)).header(LOCATION, endsWith("/registration/full/"));
+            assertThat(this.mailbox.getMailsSentTo(SINGLE)).isEmpty();
+
+            // the family signs off behind the link of the second mail: the places are free, one day can be taken alone
+            given().when().get(REGISTRATION + "cancel/" + cancel).then().statusCode(200).body(containsString("action=\"/api/registration/cancel\""));
+            this.post("cancel", cancel).header(LOCATION, endsWith("/registration/cancelled/"));
+            this.post("cancel", cancel).header(LOCATION, endsWith("/registration/invalid/"));
+            this.signUp(event, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/sent/"));
+            this.confirm(this.token(SINGLE, RegistrationMail.CONFIRM_PATH)).header(LOCATION, endsWith("/registration/confirmed/"));
+            assertThat(this.mailbox.getMailsSentTo(SINGLE).getLast().getText()).contains(RegistrationMail.CANCEL_PATH);
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void whatIsRefused() {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        final String event = this.event(first, first.plusWeeks(WEEKS), null);
+        final String closed = this.event(first, first.plusWeeks(WEEKS), this.siteClock.today().minusDays(ONE));
+        try {
+            // from another website, without consent, without a day ticked, a day the date does not have, too many persons
+            given().redirects().follow(false).header("Origin", "https://evil.example").formParams(this.form(SINGLE, ONE)).formParam("day", first.toString())
+                    .when().post(REGISTRATION + event).then().statusCode(303).header(LOCATION, endsWith("/registration/failed/"));
+            final Map<String, Object> noConsent = this.form(SINGLE, ONE);
+            noConsent.remove("consent");
+            this.request().formParams(noConsent).formParam("day", first.toString()).when().post(REGISTRATION + event).then()
+                    .header(LOCATION, endsWith("/registration/failed/"));
+            this.request().formParams(this.form(SINGLE, ONE)).when().post(REGISTRATION + event).then().header(LOCATION, endsWith("/registration/failed/"));
+            this.signUp(event, SINGLE, ONE, List.of(first.plusDays(ONE))).header(LOCATION, endsWith("/registration/failed/"));
+            this.signUp(event, SINGLE, PERSONS + ONE, List.of(first)).header(LOCATION, endsWith("/registration/failed/"));
+            // past the last day to sign up
+            this.signUp(closed, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/closed/"));
+            // a bot fills the hidden field: it reads "sent", nothing is kept or mailed
+            this.request().formParams(this.form(SINGLE, ONE)).formParam("day", first.toString()).formParam("website", "http://spam.example")
+                    .when().post(REGISTRATION + event).then().header(LOCATION, endsWith("/registration/sent/"));
+            assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+            // a secret that is no registration
+            given().redirects().follow(false).when().get(REGISTRATION + "confirm/" + SecretTokens.newToken()).then().statusCode(303)
+                    .header(LOCATION, endsWith("/registration/invalid/"));
+            this.confirm("too-short").header(LOCATION, endsWith("/registration/invalid/"));
+            this.post("cancel", "too-short").header(LOCATION, endsWith("/registration/invalid/"));
+            // a name over two lines, an address that is none, persons that are no number, a field twice
+            this.request().formParams(this.form(SINGLE, ONE)).formParam("day", first.toString()).formParam("name", "Zeile\nZwei")
+                    .when().post(REGISTRATION + event).then().header(LOCATION, endsWith("/registration/failed/"));
+            this.request().formParams(this.form("keine-adresse", ONE)).formParam("day", first.toString())
+                    .when().post(REGISTRATION + event).then().header(LOCATION, endsWith("/registration/failed/"));
+            final Map<String, Object> words = this.form(SINGLE, ONE);
+            words.put("persons", "zwei");
+            this.request().formParams(words).formParam("day", first.toString()).when().post(REGISTRATION + event).then()
+                    .header(LOCATION, endsWith("/registration/failed/"));
+            this.request().formParams(this.form(SINGLE, ONE)).formParam("day", first.toString()).formParam("email", LATE)
+                    .when().post(REGISTRATION + event).then().header(LOCATION, endsWith("/registration/failed/"));
+            // more than the limit per visitor (RateLimiter: five in ten minutes): refused before anything is kept
+            for (int sent = 0; sent < BEYOND_LIMIT; sent++) {
+                this.signUp(event, SINGLE, ONE, List.of(first));
+            }
+            this.signUp(event, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/failed/"));
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+            given().when().delete(EVENTS + closed).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void aDateOverSeveralDaysWithTimesAndALinkThatExpired() throws Throwable {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        final Map<String, Object> registration = new HashMap<>(Map.of("places", PLACES, "personsMax", ONE, "daysSelectable", false));
+        final String event = given().contentType(ContentType.JSON).body(Map.of("startDate", first.toString(), "endDate", first.plusDays(PERSONS).toString(),
+                        "startTime", "09:00", "endTime", "16:00", "registration", registration, "titles", Map.of("de", "Projekttage"),
+                        "categories", List.of(), "status", "PUBLISHED"))
+                .when().post(EVENTS).then().statusCode(201).extract().path("id");
+        try {
+            // one form for all days: no days to tick, no persons to give; the mail names first and last day with the times — the title in German,
+            // the only language the date has
+            final Map<String, Object> form = this.form(SINGLE, ONE);
+            form.remove("days");
+            form.remove("persons");
+            form.put("view", "en");
+            this.request().formParams(form).when().post(REGISTRATION + event).then().statusCode(303).header(LOCATION, endsWith("/en/registration/sent/"));
+            final String text = this.mailbox.getMailsSentTo(SINGLE).getLast().getText();
+            assertThat(text).contains("Projekttage", " – ", "09:00", "16:00");
+            final String token = this.token(SINGLE, RegistrationMail.CONFIRM_PATH);
+
+            // never clicked for two days: the link holds no more, and the hourly clean-up deletes it
+            VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session
+                    .createNativeQuery("UPDATE event_registration SET date_created = now() - make_interval(days => ?1) WHERE event_id = CAST(?2 AS uuid)")
+                    .setParameter(1, DAYS_WAITED).setParameter(2, event).executeUpdate())));
+            this.confirm(token).header(LOCATION, endsWith("/en/registration/invalid/"));
+            VertxContextSupport.subscribeAndAwait(() -> this.registrationService.forgetUnconfirmed());
+            given().redirects().follow(false).when().get(REGISTRATION + "confirm/" + token).then().statusCode(303)
+                    .header(LOCATION, endsWith("/registration/invalid/"));
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
+    /** A weekly date online with registration — {@code lastDay} null: up to the date. */
+    private String event(final LocalDate first, final LocalDate last, final LocalDate lastDay) {
+        final Map<String, Object> registration = new HashMap<>(Map.of("places", PLACES, "personsMax", PERSONS, "daysSelectable", true));
+        registration.put("lastDay", lastDay == null ? null : lastDay.toString());
+        return given().contentType(ContentType.JSON).body(Map.of("startDate", first.toString(), "repeat", Map.of("every", "WEEKLY", "until", last.toString()),
+                        "registration", registration, "titles", Map.of("de", "Kurs"), "categories", List.of(), "status", "PUBLISHED"))
+                .when().post(EVENTS).then().statusCode(201).extract().path("id");
+    }
+
+    private ValidatableResponse signUp(final String event, final String email, final int persons, final List<LocalDate> days) {
+        final RequestSpecification request = this.request().formParams(this.form(email, persons));
+        days.forEach(day -> request.formParam("day", day.toString()));
+        return request.when().post(REGISTRATION + event).then().statusCode(303);
+    }
+
+    private Map<String, Object> form(final String email, final int persons) {
+        return new HashMap<>(Map.of("view", "de", "name", "Familie Muster", "email", email, "persons", String.valueOf(persons), "consent", "on",
+                "days", "offered"));
+    }
+
+    private RequestSpecification request() {
+        return given().redirects().follow(false).header("Origin", ORIGIN);
+    }
+
+    private ValidatableResponse confirm(final String token) {
+        return this.post("confirm", token);
+    }
+
+    private ValidatableResponse post(final String action, final String token) {
+        return given().redirects().follow(false).formParam("token", token).when().post(REGISTRATION + action).then().statusCode(303);
+    }
+
+    /** The secret of the link in the newest mail to {@code email} that leads to {@code path}. */
+    private String token(final String email, final String path) {
+        final List<Mail> mails = this.mailbox.getMailsSentTo(email);
+        assertThat(mails).isNotEmpty();
+        final String text = mails.getLast().getText();
+        final int start = text.indexOf(path);
+        assertThat(start).as("link in the mail").isNotNegative();
+        final String rest = text.substring(start + path.length());
+        final int end = rest.indexOf('\n');
+        if (end < 0) {
+            return rest.strip();
+        }
+        return rest.substring(0, end).strip();
+    }
+
+    /** A page with the block "Termine" showing the calendar: the dates link to their registration. */
+    private String eventsBlock() throws IOException {
+        final String slug = "kurse-" + UUID.randomUUID();
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Kurse")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("source", "calendar"))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + id + "/publish").then().statusCode(200);
+        try {
+            return Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/" + slug + "/index.html"));
+        } finally {
+            given().when().delete("/api/admin/pages/" + id).then().statusCode(204);
+        }
+    }
+}

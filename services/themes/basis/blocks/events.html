@@ -22,6 +22,9 @@
         <p class="cayu-events__note">{remark}</p>
 {/if}
 {/let}
+{#if data.calendar && event.registerHref}
+        <p class="cayu-events__register"><a class="cayu-button cayu-button--secondary" href="{event.registerHref}" aria-label="{site:eventRegister}: {event.title.or('').tr(view)}">{site:eventRegister}</a></p>
+{/if}
 {#if event.past}
         <p class="cayu-events__past">{site:eventPast}</p>
 {/if}

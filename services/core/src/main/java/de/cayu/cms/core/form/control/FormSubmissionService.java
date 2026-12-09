@@ -155,7 +155,7 @@ public class FormSubmissionService {
             return this.done(formId, Outcome.RATE_LIMITED);
         }
         final List<Answer> answers = this.answers(form, params, language);
-        final Uni<Delivery> delivery = this.delivery(form, this.value(params, TARGET));
+        final Uni<Delivery> delivery = this.delivery(form, value(params, TARGET));
         return delivery.flatMap(to -> this.sentTo(to, form, answers, language, view, siteName))
                 .invoke(outcome -> Log.infof("form %s: %s", formId, outcome));
     }
@@ -287,13 +287,13 @@ public class FormSubmissionService {
                 return Outcome.INVALID;
             }
         }
-        if (!this.value(params, HONEYPOT).isEmpty() || this.links(fields, params) > MAX_LINKS) {
+        if (!value(params, HONEYPOT).isEmpty() || this.links(fields, params) > MAX_LINKS) {
             return Outcome.SPAM;
         }
-        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
+        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> value(params, id));
         for (final JsonNode field : fields) {
             final String id = field.path(FormJson.ID).asText();
-            if (visible.contains(id) && !this.fieldOk(field, this.value(params, id))) {
+            if (visible.contains(id) && !this.fieldOk(field, value(params, id))) {
                 return Outcome.INVALID;
             }
         }
@@ -304,7 +304,7 @@ public class FormSubmissionService {
     private int links(final List<JsonNode> fields, final MultivaluedMap<String, String> params) {
         int count = 0;
         for (final JsonNode field : fields) {
-            final Matcher address = WEB_ADDRESS.matcher(this.value(params, field.path(FormJson.ID).asText()));
+            final Matcher address = WEB_ADDRESS.matcher(value(params, field.path(FormJson.ID).asText()));
             while (address.find()) {
                 count++;
             }
@@ -334,7 +334,7 @@ public class FormSubmissionService {
     }
 
     /** Origin (or, without it, Referer) must be the own website — forms on other sites cannot post here. */
-    private boolean fromOwnSite(final String origin, final String referer) {
+    public boolean fromOwnSite(final String origin, final String referer) {
         final String own = this.origin(this.siteConfig.baseUrl());
         if (origin != null && !origin.isBlank() && !"null".equals(origin)) {
             return own.equals(this.origin(origin));
@@ -369,10 +369,10 @@ public class FormSubmissionService {
     /** The visible answered fields, in order — hidden ones (by their condition) are left out. */
     private List<Answer> answers(final Form form, final MultivaluedMap<String, String> params, final String language) {
         final SiteMessages texts = SiteTexts.messages(language);
-        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> this.value(params, id));
+        final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> value(params, id));
         return this.answered(form).stream()
                 .filter(field -> visible.contains(field.path(FormJson.ID).asText()))
-                .map(field -> this.answer(field, this.value(params, field.path(FormJson.ID).asText()), language, texts))
+                .map(field -> this.answer(field, value(params, field.path(FormJson.ID).asText()), language, texts))
                 .toList();
     }
 
@@ -423,7 +423,8 @@ public class FormSubmissionService {
         return this.inputs(form).stream().filter(field -> !FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText())).toList();
     }
 
-    private String value(final MultivaluedMap<String, String> params, final String name) {
+    /** A sent value as text: one kind of line break, composed characters, without spaces around — empty if missing. */
+    public static String value(final MultivaluedMap<String, String> params, final String name) {
         final String value = params.getFirst(name);
         return value == null ? "" : Normalizer.normalize(value.replace("\r\n", "\n"), Normalizer.Form.NFC).strip();
     }

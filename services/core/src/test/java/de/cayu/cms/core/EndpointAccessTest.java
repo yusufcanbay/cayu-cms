@@ -45,6 +45,12 @@ class EndpointAccessTest {
             "GET /admin",
             "GET /admin/{path:.+}",
             "POST /api/form/{id}",
+            // registration for dates (ticket #31): sign up, the pages behind the links of the mails, their buttons
+            "POST /api/registration/{eventId}",
+            "GET /api/registration/confirm/{token}",
+            "POST /api/registration/confirm",
+            "GET /api/registration/cancel/{token}",
+            "POST /api/registration/cancel",
             "GET /api/auth/status",
             "POST /api/auth/login",
             "POST /api/auth/setup",

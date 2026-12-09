@@ -12,6 +12,7 @@ Stand: 2026-10-23 (DB: PostgreSQL, Login: Passkeys — entschieden)
                └┬───────┬┘
    /*  (statisch)│       │ /admin/*, /api/admin/*  (optional nur intern/VPN)
                  │       │ /api/form/*            (Kontaktformular, rate-limited)
+                 │       │ /api/registration/*    (Anmeldung zu Terminen, rate-limited)
         ┌────────▼──┐  ┌─▼──────────────────────┐
         │ site/     │◄─┤ core (Quarkus, :8090)  │
         │ (HTML,CSS,│  │ Content-API, Medien,   │
@@ -583,8 +584,12 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 
 - **Kryptografie**: alle Verfahren und ihr Stand bei Quantensicherheit in `project_md/kryptografie.md` (BSI-Empfehlung 03.12.2026)
 - **Öffentlich nur statisch** — kein Template-Rendering, keine DB-Abfrage pro Besucher
-- **Einziger öffentlicher dynamischer Endpunkt**: `POST /api/form/{formId}` (Origin-Prüfung, Rate-Limit, Honeypot,
-  Größenlimit, strenge Feldprüfung, keine Speicherung — nur Mailversand)
+- **Öffentliche dynamische Endpunkte**: `POST /api/form/{formId}` (Origin-Prüfung, Rate-Limit, Honeypot,
+  Größenlimit, strenge Feldprüfung, keine Speicherung — nur Mailversand) und die Anmeldung zu Terminen (#31) unter
+  `/api/registration/*`: dieselben Prüfungen, gespeichert werden nur Name, E-Mail, Personen und gewählte Tage
+  (Double-Opt-in, unbestätigt nach 24 Stunden gelöscht). Die Links der Mails (`GET …/confirm/{token}`, `…/cancel/{token}`)
+  zeigen nur eine fertige Seite mit Knopf, in die der Server den Schlüssel einsetzt; erst der Knopf (`POST`) ändert etwas.
+  Der Schlüssel liegt nur als SHA-256 in der Datenbank, Caddy blendet ihn im Log aus
 - **Admin** unter `/admin` + `/api/admin/*`, per Caddy optional auf interne IPs/VPN beschränkbar
 - **Login** nur Passkeys; Registrierung nur per Einladung bzw. Einrichtungs-Code
 - **Uploads**: Typ über Magic-Bytes prüfen, Bilder neu kodieren (entfernt Metadaten und eingebetteten
