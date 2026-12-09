@@ -31,6 +31,10 @@ test('aDateOfTheCalendarIsChangedWhereItShows', async ({ page }) => {
         const added = page.getByRole('dialog', { name: 'Neuer Termin' });
         await added.getByLabel('Beginn').fill(DAY);
         await added.getByLabel('Titel').first().fill(`E2E Probe ${suffix}`);
+        // the category of the block is ticked already: the closed fold names it, open it shows the tick
+        const categories = added.locator('summary', { hasText: 'Kategorien' });
+        await expect(categories).toContainText(`E2E Block ${suffix}`);
+        await categories.click();
         await expect(added.getByRole('checkbox', { name: `E2E Block ${suffix}` })).toBeChecked();
         await added.getByRole('button', { name: 'Speichern' }).click();
         await expect(frame.getByText(`E2E Probe ${suffix}`)).toBeVisible();
