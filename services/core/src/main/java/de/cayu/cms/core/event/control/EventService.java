@@ -149,7 +149,7 @@ public class EventService {
     }
 
     /** The values of the request onto the date — an empty place or note is no row; an end on the first day is no end. */
-    static void apply(final Event event, final EventDto dto) {
+    public static void apply(final Event event, final EventDto dto) {
         event.setStartDate(dto.startDate());
         final boolean severalDays = dto.endDate() != null && !dto.endDate().equals(dto.startDate());
         event.setEndDate(severalDays ? dto.endDate() : null);
@@ -183,7 +183,7 @@ public class EventService {
         });
     }
 
-    static EventDto toDto(final Event event) {
+    public static EventDto toDto(final Event event) {
         RepeatDto repeat = null;
         if (event.getRepeat() != null) {
             repeat = new RepeatDto(event.getRepeat().getEvery(), event.getRepeat().getUntil());

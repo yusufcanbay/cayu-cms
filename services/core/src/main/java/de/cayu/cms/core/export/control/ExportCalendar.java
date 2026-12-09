@@ -1,0 +1,214 @@
+package de.cayu.cms.core.export.control;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.validation.Validator;
+import jakarta.ws.rs.BadRequestException;
+
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.event.boundary.EventCategoryDto;
+import de.cayu.cms.core.event.boundary.EventDto;
+import de.cayu.cms.core.event.control.EventCategoryRepository;
+import de.cayu.cms.core.event.control.EventRepository;
+import de.cayu.cms.core.event.control.EventRules;
+import de.cayu.cms.core.event.control.EventService;
+import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventCategory;
+
+/**
+ * The calendar in an export ({@code "calendar": {"categories": […], "events": […]}}, from format version 6): the categories in their order with their
+ * names per view, the dates as the admin sends them (EventDto: the names of its parts are part of the format — renamed → raise FORMAT_VERSION).
+ * Read back, each date is checked as if it were typed in; texts of a view the website does not have are left out.
+ */
+@ApplicationScoped
+public class ExportCalendar {
+
+    @Inject
+    EventRepository eventRepository;
+
+    @Inject
+    EventCategoryRepository categoryRepository;
+
+    @Inject
+    Validator validator;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    /** The categories in their order and all dates, the earliest first. */
+    public record Calendar(List<EventCategory> categories, List<Event> events) {
+
+        /** What an export without a calendar (older than version 6) brings: none. */
+        static final Calendar EMPTY = new Calendar(List.of(), List.of());
+    }
+
+    /** Not a calendar as the export writes it. */
+    static final class BadCalendarException extends IllegalArgumentException {
+
+        BadCalendarException(final String message) {
+            super(message);
+        }
+    }
+
+    /** One after another: they share the database session of the caller. */
+    public Uni<Calendar> load() {
+        final Uni<List<EventCategory>> categories = this.categoryRepository.listByPosition();
+        return categories.flatMap(found -> {
+            final Uni<List<Event>> events = this.eventRepository.listByStart();
+            return events.map(dates -> new Calendar(found, dates));
+        });
+    }
+
+    ObjectNode written(final Calendar calendar) {
+        final ObjectNode node = this.objectMapper.createObjectNode();
+        final ArrayNode categories = node.putArray(ExportJson.CATEGORIES);
+        calendar.categories().forEach(category -> categories.addObject()
+                .put(ExportJson.ID, category.getId().toString())
+                .set(ExportJson.NAMES, this.objectMapper.valueToTree(category.getNames())));
+        final ArrayNode events = node.putArray(ExportJson.EVENTS);
+        calendar.events().forEach(event -> {
+            final EventDto dto = EventService.toDto(event);
+            events.add(this.objectMapper.<JsonNode>valueToTree(dto));
+        });
+        return node;
+    }
+
+    /** The calendar of an export, checked; {@code views}: the language views of the website it comes to. */
+    Calendar read(final JsonNode node, final Set<String> views) {
+        final List<EventCategory> categories = new ArrayList<>();
+        final Set<UUID> categoryIds = new HashSet<>();
+        int position = 0;
+        for (final JsonNode given : node.path(ExportJson.CATEGORIES)) {
+            final EventCategoryDto dto = this.valid(this.read(given, EventCategoryDto.class));
+            if (dto.id() == null || !categoryIds.add(dto.id())) {
+                throw new BadCalendarException("category without id or twice");
+            }
+            final EventCategory category = new EventCategory();
+            category.setId(dto.id());
+            category.setPosition(position);
+            category.setNames(this.inViews(dto.names(), views));
+            if (category.getNames().isEmpty()) {
+                throw new BadCalendarException("category without a name in a view of the website");
+            }
+            categories.add(category);
+            position++;
+        }
+        final List<Event> events = new ArrayList<>();
+        final Set<UUID> eventIds = new HashSet<>();
+        for (final JsonNode given : node.path(ExportJson.EVENTS)) {
+            final EventDto dto = this.valid(this.read(given, EventDto.class));
+            if (dto.id() == null || !eventIds.add(dto.id())) {
+                throw new BadCalendarException("date without id or twice");
+            }
+            if (!categoryIds.containsAll(dto.categories())) {
+                throw new BadCalendarException("date in a category the export does not have");
+            }
+            try {
+                EventRules.check(dto);
+            } catch (final BadRequestException exception) {
+                // the code says which rule (events.endBeforeStart …), never what the file says
+                throw new BadCalendarException("date against " + exception.getMessage());
+            }
+            final Event event = new Event();
+            event.setId(dto.id());
+            final EventDto kept = this.inViews(dto, views);
+            EventService.apply(event, kept);
+            if (event.getTitles().isEmpty()) {
+                throw new BadCalendarException("date without a title in a view of the website");
+            }
+            events.add(event);
+        }
+        return new Calendar(categories, events);
+    }
+
+    /**
+     * The calendar of the export instead of the one there — in the caller's transaction. A category the export has again keeps its row (and so the
+     * people of the editorial team who may change its dates), the others go with their rights.
+     */
+    Uni<Void> replaced(final Calendar calendar) {
+        final Map<UUID, EventCategory> given = new LinkedHashMap<>();
+        calendar.categories().forEach(category -> given.put(category.getId(), category));
+        final Uni<Long> deleted = this.eventRepository.deleteAll();
+        return deleted
+                .chain(() -> this.categoryRepository.listByPosition())
+                .flatMap(existing -> {
+                    final Map<UUID, EventCategory> stored = new HashMap<>();
+                    existing.forEach(category -> stored.put(category.getId(), category));
+                    return Multi.createFrom().iterable(existing)
+                            .filter(category -> !given.containsKey(category.getId()))
+                            .onItem().transformToUniAndConcatenate(category -> this.categoryRepository.deleteRow(category.getId()))
+                            .collect().last()
+                            .chain(() -> Multi.createFrom().iterable(given.values())
+                                    .onItem().transformToUniAndConcatenate(category -> this.categorySaved(category, stored.get(category.getId())))
+                                    .collect().last());
+                })
+                .chain(() -> this.categoryRepository.flush())
+                .chain(() -> Multi.createFrom().iterable(calendar.events())
+                        .onItem().transformToUniAndConcatenate(event -> this.eventRepository.persist(event))
+                        .collect().last())
+                .chain(() -> this.eventRepository.flush())
+                .invoke(() -> Log.infof("calendar imported: %d categories, %d dates", calendar.categories().size(), calendar.events().size()))
+                .replaceWithVoid();
+    }
+
+    /** A new category as it is, one there with the names and place of the export. */
+    private Uni<EventCategory> categorySaved(final EventCategory given, final EventCategory stored) {
+        if (stored == null) {
+            return this.categoryRepository.persist(given);
+        }
+        stored.setNames(given.getNames());
+        stored.setPosition(given.getPosition());
+        return Uni.createFrom().item(stored);
+    }
+
+    /** The texts of a date in the views of the website only. */
+    private EventDto inViews(final EventDto dto, final Set<String> views) {
+        return new EventDto(dto.id(), dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), dto.repeat(), this.inViews(dto.titles(), views),
+                this.inViews(dto.places(), views), this.inViews(dto.notes(), views), dto.categories(), dto.status());
+    }
+
+    private Map<String, String> inViews(final Map<String, String> texts, final Set<String> views) {
+        final Map<String, String> kept = new HashMap<>();
+        if (texts != null) {
+            texts.forEach((view, text) -> {
+                if (views.contains(view)) {
+                    kept.put(view, text);
+                }
+            });
+        }
+        return kept;
+    }
+
+    private <T> T read(final JsonNode value, final Class<T> type) {
+        try {
+            return this.objectMapper.treeToValue(value, type);
+        } catch (final IOException exception) {
+            // not of the form written by the export (the message would quote the file)
+            throw new BadCalendarException("part of the calendar not readable");
+        }
+    }
+
+    private <T> T valid(final T value) {
+        if (value == null || !this.validator.validate(value).isEmpty()) {
+            throw new BadCalendarException("part of the calendar not valid");
+        }
+        return value;
+    }
+}

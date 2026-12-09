@@ -31,14 +31,14 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 ## Try something new without anyone noticing
 
 - **New version:** You start a new website – with a template or blank – while the current one stays online unchanged,
-  together with its forms: requests keep arriving as usual. Both share images and videos.
+  together with its forms: requests keep arriving as usual. Both share images, videos and the calendar.
 - **One button decides:** "Put this version online" (the old one stays on the server as a backup) or
   "Discard and go back" (the new one is kept as its own template, nothing is lost).
 
 ## Move, share, bring back
 
 - **Export:** all content as a ZIP in an open format (described in a LIESMICH file) – pages in all
-  languages, menus, forms, settings, images. Without passwords and other credentials. Earlier versions of the
+  languages, menus, forms, dates, settings, images. Without passwords and other credentials. Earlier versions of the
   pages only on request, because they also contain what you deliberately deleted.
 - **Import:** An export comes back with one click – onto the same or another CaYu server. Before that,
   the current state is backed up automatically. A faulty file changes nothing.

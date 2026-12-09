@@ -1,0 +1,326 @@
+package de.cayu.cms.core.sitetemplate.control;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.validation.Validator;
+import jakarta.ws.rs.BadRequestException;
+
+import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+
+import de.cayu.cms.core.event.boundary.EventDto;
+import de.cayu.cms.core.event.boundary.RepeatDto;
+import de.cayu.cms.core.event.control.EventCategoryRepository;
+import de.cayu.cms.core.event.control.EventRepository;
+import de.cayu.cms.core.event.control.EventRules;
+import de.cayu.cms.core.event.control.EventService;
+import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventCategory;
+import de.cayu.cms.core.event.entity.EventStatus;
+import de.cayu.cms.core.event.entity.RepeatEvery;
+import de.cayu.cms.core.export.control.ExportCalendar;
+import de.cayu.cms.core.publish.control.CalendarEvents;
+import de.cayu.cms.core.publish.control.SiteClock;
+
+/**
+ * The calendar of a website template ({@code "calendar"}, see TemplateJson): written from the website in its main language, the days counted from
+ * today ({@code "$date:+21"}), so a template is never full of past dates; the categories by key, a block names one as {@code $category:c1}. Applied,
+ * the dates come in as drafts — and only into an empty calendar: during a new version of the website (both share the calendar) the real dates
+ * stay among themselves. Going online (SiteLaunch) puts the drafts online.
+ */
+@ApplicationScoped
+public class TemplateCalendar {
+
+    /** The most days a template counts from today: DATE in TemplateContent lets 3 digits through. */
+    private static final long MAX_DAYS = 999;
+    private static final String CATEGORY_KEY = "c";
+    /** A day counted from today, as TemplateContent reads it: {@code $date:+21}, {@code $date:-3}. */
+    private static final String DAYS_FROM_TODAY = "$date:";
+
+    @Inject
+    EventRepository eventRepository;
+
+    @Inject
+    EventCategoryRepository categoryRepository;
+
+    @Inject
+    SiteClock siteClock;
+
+    @Inject
+    Validator validator;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    /** A date of a template, read: as the admin would send it (without categories), and the keys of its categories. */
+    record TemplateEvent(EventDto dto, List<String> categories) {
+    }
+
+    // ---- the website as a template ----
+
+    /** The key of each category with a name in {@code language} ({@code c1}, {@code c2} … in their order) — blocks name them by it. */
+    Map<UUID, String> categoryKeys(final ExportCalendar.Calendar calendar, final String language) {
+        final Map<UUID, String> keys = new LinkedHashMap<>();
+        for (final EventCategory category : calendar.categories()) {
+            if (category.getNames().containsKey(language)) {
+                keys.put(category.getId(), CATEGORY_KEY + (keys.size() + 1));
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * The calendar as the template writes it — null without a date to bring. Left out: dates without a title in {@code language}, those already over
+     * and those further away than a template can count.
+     */
+    ObjectNode written(final ExportCalendar.Calendar calendar, final String language, final Map<UUID, String> keys) {
+        final LocalDate today = this.siteClock.today();
+        final ArrayNode events = this.objectMapper.createArrayNode();
+        for (final Event event : calendar.events()) {
+            final ObjectNode written = this.event(event, language, keys, today);
+            if (written != null) {
+                events.add(written);
+            }
+        }
+        if (events.isEmpty()) {
+            return null;
+        }
+        final ObjectNode node = this.objectMapper.createObjectNode();
+        final ArrayNode categories = node.putArray(TemplateJson.CATEGORIES);
+        calendar.categories().stream()
+                .filter(category -> keys.containsKey(category.getId()))
+                .forEach(category -> categories.addObject()
+                        .put(TemplateJson.KEY, keys.get(category.getId()))
+                        .put(TemplateJson.NAME, category.getNames().get(language)));
+        node.set(TemplateJson.EVENTS, events);
+        return node;
+    }
+
+    private ObjectNode event(final Event event, final String language, final Map<UUID, String> keys, final LocalDate today) {
+        final String title = event.getTitles().get(language);
+        LocalDate last = event.getStartDate();
+        if (event.getEndDate() != null) {
+            last = event.getEndDate();
+        }
+        if (event.getRepeat() != null) {
+            last = event.getRepeat().getUntil();
+        }
+        if (title == null || last.isBefore(today) || ChronoUnit.DAYS.between(today, last) > MAX_DAYS
+                || ChronoUnit.DAYS.between(event.getStartDate(), today) > MAX_DAYS) {
+            return null;
+        }
+        final ObjectNode node = this.objectMapper.createObjectNode();
+        node.put(TemplateJson.DATE, relative(event.getStartDate(), today));
+        if (event.getEndDate() != null) {
+            node.put(TemplateJson.UNTIL, relative(event.getEndDate(), today));
+        }
+        if (event.getStartTime() != null) {
+            node.put(TemplateJson.FROM, event.getStartTime().toString());
+        }
+        if (event.getEndTime() != null) {
+            node.put(TemplateJson.TO, event.getEndTime().toString());
+        }
+        if (event.getRepeat() != null) {
+            node.putObject(TemplateJson.REPEAT)
+                    .put(TemplateJson.EVERY, event.getRepeat().getEvery().name())
+                    .put(TemplateJson.UNTIL, relative(event.getRepeat().getUntil(), today));
+        }
+        node.put(TemplateJson.TITLE, title);
+        if (event.getPlaces().containsKey(language)) {
+            node.put(TemplateJson.PLACE, event.getPlaces().get(language));
+        }
+        if (event.getNotes().containsKey(language)) {
+            node.put(TemplateJson.NOTE, event.getNotes().get(language));
+        }
+        final ArrayNode categories = this.objectMapper.createArrayNode();
+        event.getCategories().stream().filter(keys::containsKey).map(keys::get).sorted().forEach(categories::add);
+        if (!categories.isEmpty()) {
+            node.set(TemplateJson.CATEGORIES, categories);
+        }
+        return node;
+    }
+
+    /** {@code $date:+21} — the day counted from today, as TemplateContent reads it back. */
+    private static String relative(final LocalDate day, final LocalDate today) {
+        final long days = ChronoUnit.DAYS.between(today, day);
+        if (days < 0) {
+            return DAYS_FROM_TODAY + days;
+        }
+        return DAYS_FROM_TODAY + "+" + days;
+    }
+
+    // ---- a template applied ----
+
+    /**
+     * The categories and dates of the template, in the website's main language {@code language} (texts written in {@code from}), as drafts —
+     * only into an empty calendar; {@code ids} learns which category a {@code $category:c1} stands for. In the transaction of the template.
+     */
+    Uni<Void> created(final JsonNode template, final String from, final String language, final Map<String, String> ids) {
+        final JsonNode calendar = template.path(TemplateJson.CALENDAR);
+        if (!calendar.path(TemplateJson.EVENTS).isArray() || calendar.path(TemplateJson.EVENTS).isEmpty()) {
+            return Uni.createFrom().voidItem();
+        }
+        final Uni<Long> dates = this.eventRepository.count();
+        return dates.flatMap(dateCount -> {
+            final Uni<Long> categories = this.categoryRepository.count();
+            return categories.flatMap(categoryCount -> {
+                if (dateCount > 0 || categoryCount > 0) {
+                    Log.infof("calendar of the template left out: the calendar has dates already");
+                    return Uni.createFrom().voidItem();
+                }
+                return this.persisted(calendar, from, language, ids);
+            });
+        });
+    }
+
+    private Uni<Void> persisted(final JsonNode calendar, final String from, final String language, final Map<String, String> ids) {
+        final Map<String, UUID> keys = new LinkedHashMap<>();
+        final List<EventCategory> categories = new ArrayList<>();
+        for (final JsonNode given : calendar.path(TemplateJson.CATEGORIES)) {
+            final String key = given.path(TemplateJson.KEY).asText("");
+            final String name = TemplateContent.text(given.path(TemplateJson.NAME), from).strip();
+            if (key.isEmpty() || name.isEmpty() || keys.containsKey(key)) {
+                continue;
+            }
+            final EventCategory category = new EventCategory();
+            category.setId(UUID.randomUUID());
+            category.setPosition(categories.size());
+            category.setNames(Map.of(language, name));
+            categories.add(category);
+            keys.put(key, category.getId());
+            ids.put(TemplateJson.CATEGORY_REF + key, category.getId().toString());
+        }
+        final List<Event> events = new ArrayList<>();
+        for (final TemplateEvent read : this.events(calendar, from, language, EventStatus.DRAFT)) {
+            final Set<UUID> in = new HashSet<>();
+            read.categories().stream().filter(keys::containsKey).map(keys::get).forEach(in::add);
+            final EventDto dto = read.dto();
+            final Event event = new Event();
+            EventService.apply(event, new EventDto(null, dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), dto.repeat(), dto.titles(),
+                    dto.places(), dto.notes(), in, dto.status()));
+            events.add(event);
+        }
+        return Multi.createFrom().iterable(categories)
+                .onItem().transformToUniAndConcatenate(category -> this.categoryRepository.persist(category))
+                .collect().last()
+                .chain(() -> this.categoryRepository.flush())
+                .chain(() -> Multi.createFrom().iterable(events)
+                        .onItem().transformToUniAndConcatenate(event -> this.eventRepository.persist(event))
+                        .collect().last())
+                .invoke(() -> Log.infof("calendar of the template applied: %d categories, %d dates", categories.size(), events.size()))
+                .replaceWithVoid();
+    }
+
+    // ---- shown before it is applied ----
+
+    /** The dates of the template as the preview shows them, online; a category keeps its key as its id (the blocks name it so, see SiteTemplatePreview). */
+    public List<CalendarEvents.CalendarEvent> preview(final JsonNode template, final String language) {
+        final List<CalendarEvents.CalendarEvent> shown = new ArrayList<>();
+        int number = 0;
+        for (final TemplateEvent read : this.events(template.path(TemplateJson.CALENDAR), language, language, EventStatus.PUBLISHED)) {
+            number++;
+            final EventDto dto = read.dto();
+            RepeatEvery every = null;
+            LocalDate until = null;
+            if (dto.repeat() != null) {
+                every = dto.repeat().every();
+                until = dto.repeat().until();
+            }
+            shown.add(new CalendarEvents.CalendarEvent("event-" + number, dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), every, until,
+                    dto.titles(), dto.places(), dto.notes(), Set.copyOf(read.categories())));
+        }
+        return shown;
+    }
+
+    /** The keys of the template's categories as the preview names them ({@code $category:c1} → {@code c1}). */
+    void previewIds(final JsonNode template, final Map<String, String> ids) {
+        template.path(TemplateJson.CALENDAR).path(TemplateJson.CATEGORIES)
+                .forEach(category -> ids.put(TemplateJson.CATEGORY_REF + category.path(TemplateJson.KEY).asText(), category.path(TemplateJson.KEY).asText()));
+    }
+
+    /**
+     * The dates of the template, each checked as if it were typed in — one that is not sensible (a template edited by hand) is left out, the rest
+     * comes all the same; texts written in {@code from}, kept in {@code language}.
+     */
+    private List<TemplateEvent> events(final JsonNode calendar, final String from, final String language, final EventStatus status) {
+        final LocalDate today = this.siteClock.today();
+        final List<TemplateEvent> events = new ArrayList<>();
+        for (final JsonNode given : calendar.path(TemplateJson.EVENTS)) {
+            final TemplateEvent read = this.event(given, from, language, status, today);
+            if (read != null) {
+                events.add(read);
+            }
+        }
+        return events;
+    }
+
+    private TemplateEvent event(final JsonNode given, final String from, final String language, final EventStatus status, final LocalDate today) {
+        try {
+            final LocalDate start = this.day(given.path(TemplateJson.DATE), today);
+            final LocalDate end = this.day(given.path(TemplateJson.UNTIL), today);
+            final LocalTime startTime = this.time(given.path(TemplateJson.FROM));
+            final LocalTime endTime = this.time(given.path(TemplateJson.TO));
+            RepeatDto repeat = null;
+            final JsonNode repeated = given.path(TemplateJson.REPEAT);
+            if (repeated.isObject()) {
+                repeat = new RepeatDto(RepeatEvery.valueOf(repeated.path(TemplateJson.EVERY).asText()), this.day(repeated.path(TemplateJson.UNTIL), today));
+            }
+            final Map<String, String> titles = this.texts(given.path(TemplateJson.TITLE), from, language);
+            final Map<String, String> places = this.texts(given.path(TemplateJson.PLACE), from, language);
+            final Map<String, String> notes = this.texts(given.path(TemplateJson.NOTE), from, language);
+            final EventDto dto = new EventDto(null, start, end, startTime, endTime, repeat, titles, places, notes, Set.of(), status);
+            if (start == null || !this.validator.validate(dto).isEmpty()) {
+                Log.warnf("date of a template left out: not complete");
+                return null;
+            }
+            EventRules.check(dto);
+            final List<String> categories = new ArrayList<>();
+            given.path(TemplateJson.CATEGORIES).forEach(key -> categories.add(key.asText()));
+            return new TemplateEvent(dto, categories);
+        } catch (final BadRequestException | IllegalArgumentException | DateTimeParseException exception) {
+            Log.warnf("date of a template left out: %s", exception.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /** A day of the template ({@code "$date:+21"} or an ISO day); null without one. */
+    private LocalDate day(final JsonNode value, final LocalDate today) {
+        if (!value.isTextual()) {
+            return null;
+        }
+        return LocalDate.parse(TemplateContent.dayFrom(value.asText(), today));
+    }
+
+    private LocalTime time(final JsonNode value) {
+        if (!value.isTextual()) {
+            return null;
+        }
+        return LocalTime.parse(value.asText());
+    }
+
+    /** The text in the template's language, kept in the website's — none if it is empty. */
+    private Map<String, String> texts(final JsonNode value, final String from, final String language) {
+        final String text = TemplateContent.text(value, from).strip();
+        if (text.isEmpty()) {
+            return Map.of();
+        }
+        return Map.of(language, text);
+    }
+}

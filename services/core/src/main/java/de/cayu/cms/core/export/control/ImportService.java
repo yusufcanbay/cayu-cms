@@ -91,7 +91,7 @@ import de.cayu.cms.core.template.control.PageTemplateRepository;
 import de.cayu.cms.core.template.entity.PageTemplate;
 
 /**
- * An export ({@link ExportService}) brought back — from this website or from another CaYu: it replaces the website (pages, posts, menus, forms, own page
+ * An export ({@link ExportService}) brought back — from this website or from another CaYu: it replaces the website (pages, posts, menus, forms, the calendar, own page
  * templates, the settings of the website and its design), under the ids of the export, so the pages still name their photos and forms. Everything is
  * checked first, as if it were typed in; one thing wrong and nothing is changed. Before, the website as it was is kept on the server ({@link SiteBackups}).
  * Stay as they are: people and passkeys, the mail server, the AI check and the country (they belong to this server and its people, not to the content),
@@ -115,6 +115,9 @@ public class ImportService {
 
     @Inject
     ImportArchive importArchive;
+
+    @Inject
+    ExportCalendar exportCalendar;
 
     @Inject
     SiteBackups siteBackups;
@@ -185,17 +188,19 @@ public class ImportService {
     /** Everything checked, ready to be written. */
     record Plan(SiteSettingsDto site, SiteLanguages languages, DesignDto design, List<Page> pages, List<Revision> revisions, List<Form> forms,
                 List<FormTarget> targets, Map<Menu, List<MenuItemDto>> menus, List<PageTemplate> templates, Map<String, JsonNode> settings,
-                List<LanguageWordsDto> words, Map<UUID, ImportArchive.Medium> media, Map<UUID, Map<String, String>> altTexts, int webhooks) {
+                List<LanguageWordsDto> words, Map<UUID, ImportArchive.Medium> media, Map<UUID, Map<String, String>> altTexts, int webhooks,
+                ExportCalendar.Calendar calendar) {
     }
 
     /**
      * How the export comes in: an import from a file (the website kept before, everything replaced) — or the website online brought back after a new
      * version was tried ({@code SiteVersions}): its forms stayed in the database all along (with their webhooks), and the own page templates are tools
-     * of both versions, so neither is replaced; nothing to keep before, the new version was kept as a template.
+     * of both versions, so neither is replaced, nor is the calendar (both versions share it, like the media — its categories keep the rights of the
+     * editorial team); nothing to keep before, the new version was kept as a template.
      */
-    record Mode(boolean backup, Set<UUID> keptForms, boolean templates) {
+    record Mode(boolean backup, Set<UUID> keptForms, boolean templates, boolean calendar) {
 
-        static final Mode IMPORT = new Mode(true, Set.of(), true);
+        static final Mode IMPORT = new Mode(true, Set.of(), true, true);
     }
 
     public Uni<Report> importFile(final Path upload) {
@@ -204,7 +209,7 @@ public class ImportService {
 
     /** The website online again, from the export kept when a new version was started; {@code keptForms}: its forms, which never left. */
     public Uni<Report> restore(final Path kept, final Set<UUID> keptForms) {
-        return this.run(kept, new Mode(false, keptForms, false), this.importArchive::readOwn);
+        return this.run(kept, new Mode(false, keptForms, false, false), this.importArchive::readOwn);
     }
 
     private Uni<Report> run(final Path zip, final Mode mode, final Function<Path, ImportArchive.Read> reader) {
@@ -269,6 +274,7 @@ public class ImportService {
         return this.emptied(mode)
                 .chain(() -> this.siteSettingsService.saveSite(plan.site()))
                 .chain(() -> this.persisted(plan))
+                .chain(() -> this.calendarReplaced(plan))
                 .chain(() -> this.menusSaved(plan.menus()))
                 .chain(() -> this.settingsSaved(plan))
                 .chain(() -> this.auditService.record(AuditAction.RESTORED, AuditEntity.SITE_SETTING, LOGGED));
@@ -325,6 +331,14 @@ public class ImportService {
                         .onItem().transformToUniAndConcatenate(revision -> this.pageRevisionRepository.keepDates(revision.id(), revision.created(), revision.modified()))
                         .collect().last())
                 .replaceWithVoid();
+    }
+
+    /** The calendar of the export — none to replace when going back from a new version (null). */
+    private Uni<Void> calendarReplaced(final Plan plan) {
+        if (plan.calendar() == null) {
+            return Uni.createFrom().voidItem();
+        }
+        return this.exportCalendar.replaced(plan.calendar());
     }
 
     private Uni<Void> menusSaved(final Map<Menu, List<MenuItemDto>> menus) {
@@ -402,8 +416,25 @@ public class ImportService {
         final Map<String, JsonNode> kept = this.keptSettings(settings, pages.keySet(), formIds, languages, contentVersion);
         final List<LanguageWordsDto> words = this.words(settings.path(AccessibilityWords.KEY), languages);
         final DesignDto design = this.design(settings);
+        final ExportCalendar.Calendar calendar = this.calendar(content, languages, mode);
         return new Plan(site, languages, design, List.copyOf(pages.values()), revisions, forms, targets, menus, templates, kept, words, read.media(),
-                altTexts, webhooks);
+                altTexts, webhooks, calendar);
+    }
+
+    /** The calendar of the export, checked — an older export has none (the website it came from had none); null: the calendar stays. */
+    private ExportCalendar.Calendar calendar(final JsonNode content, final SiteLanguages languages, final Mode mode) {
+        if (!mode.calendar()) {
+            return null;
+        }
+        if (content.path(ExportJson.VERSION).asInt() <= ExportService.WITHOUT_CALENDAR) {
+            return ExportCalendar.Calendar.EMPTY;
+        }
+        try {
+            return this.exportCalendar.read(content.path(ExportJson.CALENDAR), Set.copyOf(languages.views()));
+        } catch (final ExportCalendar.BadCalendarException exception) {
+            Log.debugf("import refused: %s", exception.getMessage());
+            throw this.bad();
+        }
     }
 
     private Map<UUID, Page> pages(final JsonNode list, final SiteLanguages languages, final ContentVersion contentVersion) {

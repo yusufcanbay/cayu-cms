@@ -1,6 +1,6 @@
 # Kalender (#32) und bessere Suche — Konzept
 
-Stand: 08.12.2026, besprochen (Entscheidungen unten). Noch nicht gebaut.
+Stand: 08.12.2026, besprochen (Entscheidungen unten). Gebaut: Schritte 1 und 2 (Termine im Admin, Baustein, Export, Vorlagen).
 
 ## Warum
 
@@ -68,7 +68,16 @@ Bausteine haben die Auswahl nicht gespeichert und bleiben damit „eigene Liste�
 Kalender. Keine Migration: Termine stehen heute in Online-Fassung, Entwurf, Versionen und Seitenvorlagen, die sich unterscheiden können; ein
 Umzug müsste je Termin eine Fassung wählen, und zurückgeholte Versionen verlören ihre Termine. Später möglich: Knopf „in den Kalender übernehmen“.
 Im Editor öffnet ein Klick auf einen Kalender-Termin denselben Termin-Dialog wie unter „Termine“, „+ Termin“ legt einen in der Kategorie des
-Bausteins an (Entscheidung 08.12.2026). Website-Vorlagen und Export müssen die Kalender-Termine mitnehmen (eigene Formatversion).
+Bausteins an (Entscheidung 08.12.2026).
+
+### Export, Vorlagen, neue Fassung (gebaut 08.12.2026)
+
+- **Export** (Version 6): Kategorien und Termine unter ihren Ids; der Import prüft jeden Termin wie eine Eingabe und ersetzt den
+  Kalender. Eine Kategorie, die wieder kommt, behält ihre Zeile — und damit, wer aus der Redaktion ihre Termine ändern darf.
+- **Website-Vorlagen** (Format 9): die kommenden Termine in der Hauptsprache, Tage ab heute (`$date:+21`), Kategorien als `$category:c1`.
+  Übernommen kommen sie als Entwürfe und nur in einen leeren Kalender; „Website online stellen“ stellt sie mit online.
+- **Neue Fassung**: Den Kalender teilen sich beide Fassungen wie die Medien (nicht geleert, nicht zurückgeholt), sonst gingen die Rechte je
+  Kategorie verloren. Eine Vorlage in der neuen Fassung bringt ihre Termine deshalb nur, wenn der Kalender leer ist.
 
 ## Teil 2: Suche
 
@@ -96,7 +105,7 @@ Weiter: nichts wird verschickt, kein Server-Code; `search.js` bleibt das einzige
 ## Reihenfolge (Vorschlag)
 
 1. Datenmodell + Admin-Bereich „Termine“ mit Kategorien
-2. Baustein „Termine“ mit Auswahl Kalender / eigene Liste, Editor-Klick öffnet den Termin-Dialog; Vorlagen + Export mit Kalender-Terminen
+2. ~~Baustein „Termine“ mit Auswahl Kalender / eigene Liste, Editor-Klick öffnet den Termin-Dialog; Vorlagen + Export mit Kalender-Terminen~~ (08.12.)
 3. Kalender-Seite mit Liste, Kategorie-Filter, iCal
 4. Suche: ganzer Text, Termine, Filter, Vorschläge
 5. Monatsansicht, schema.org

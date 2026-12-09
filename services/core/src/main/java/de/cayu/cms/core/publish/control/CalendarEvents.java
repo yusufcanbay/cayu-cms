@@ -17,7 +17,7 @@ import de.cayu.cms.core.event.entity.RepeatEvery;
  * The dates of the calendar (ticket #32) as an events block shows them: each repeated date once per day it comes again, in the shape of the block's
  * own list ({@code date}, {@code until} = last day, {@code from}, {@code to}, texts per view) — so the block shows both the same way.
  */
-final class CalendarEvents {
+public final class CalendarEvents {
 
     /** The block field that says where its dates come from, and its values. */
     static final String SOURCE = "source";
@@ -39,10 +39,10 @@ final class CalendarEvents {
     }
 
     /** One date of the calendar, as the generator needs it — loaded once per website build. */
-    record CalendarEvent(String id, LocalDate start, LocalDate end, LocalTime from, LocalTime to, RepeatEvery every, LocalDate repeatUntil,
+    public record CalendarEvent(String id, LocalDate start, LocalDate end, LocalTime from, LocalTime to, RepeatEvery every, LocalDate repeatUntil,
                          Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories) {
 
-        static CalendarEvent of(final Event event) {
+        public static CalendarEvent of(final Event event) {
             final EventRepeat repeat = event.getRepeat();
             RepeatEvery every = null;
             LocalDate until = null;

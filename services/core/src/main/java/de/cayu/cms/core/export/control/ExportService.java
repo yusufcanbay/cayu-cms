@@ -47,7 +47,7 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 
 /**
  * Everything the people of a website made, as one ZIP in an open format — so nobody is bound to CaYu:
- * {@code content.json} (pages with all language views, menus, forms, settings, own templates, media information),
+ * {@code content.json} (pages with all language views, menus, forms, settings, own templates, media information, the calendar),
  * {@code media/<id>/<file>} (the originals) and {@code LIESMICH.txt}. Earlier versions of the pages only when asked for: they can hold what was
  * deleted on purpose (an old phone number, a person who left) — not for a file given to others. Not included: people, passkeys, the log, the
  * mail server, the key of the AI check and the secrets of webhooks — access data does not belong in a file. A full backup of a server is
@@ -57,9 +57,11 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 public class ExportService {
 
     /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
-    static final int FORMAT_VERSION = 5;
+    static final int FORMAT_VERSION = 6;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
+    /** The last version without the calendar: such an export brings none. */
+    static final int WITHOUT_CALENDAR = 5;
 
     private static final String README = """
             Export aus CaYu CMS
@@ -80,6 +82,10 @@ public class ExportService {
                              Empfänger (Name, Adresse, ggf. Webhook-Adresse)
               pageTemplates  eigene Seitenvorlagen
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
+              calendar       Kalender: categories = Kategorien mit Name je Sprache (in ihrer Reihenfolge),
+                             events = Termine (startDate, ggf. endDate, startTime, endTime, repeat mit every
+                             WEEKLY/MONTHLY und until, titles/places/notes je Sprache, categories als Ids,
+                             status DRAFT oder PUBLISHED)
 
             media/<id>/<datei> — die Originaldateien.
 
@@ -117,10 +123,13 @@ public class ExportService {
     MediaStorage mediaStorage;
 
     @Inject
+    ExportCalendar exportCalendar;
+
+    @Inject
     ObjectMapper objectMapper;
 
     record Data(List<Page> pages, List<MenuItem> menuItems, List<Form> forms, List<FormTarget> targets, List<SiteSetting> settings,
-                List<PageTemplate> templates, List<Media> media, List<PageRevision> revisions) {
+                List<PageTemplate> templates, List<Media> media, List<PageRevision> revisions, ExportCalendar.Calendar calendar) {
     }
 
     /** Writes the export into a temporary file (the caller sends and deletes it); {@code revisions}: with the earlier versions of the pages. */
@@ -142,7 +151,7 @@ public class ExportService {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.pageRepository.findAllSorted(null), this.menuItemRepository.listWithPages(), this.formRepository.listAll(),
                         this.formTargetRepository.listOldestFirst(), this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(),
-                        this.mediaRepository.listAll(), earlier)
+                        this.mediaRepository.listAll(), earlier, this.exportCalendar.load())
                 .usingConcurrencyOf(1)
                 .with(Data::new);
     }
@@ -258,6 +267,7 @@ public class ExportService {
                 .put(ExportJson.WIDTH, medium.getWidth())
                 .put(ExportJson.HEIGHT, medium.getHeight())
                 .set(ExportJson.ALT_TEXTS, medium.getAltTexts()));
+        root.set(ExportJson.CALENDAR, this.exportCalendar.written(data.calendar()));
         return root;
     }
 

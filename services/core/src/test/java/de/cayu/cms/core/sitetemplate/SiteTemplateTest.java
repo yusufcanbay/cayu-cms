@@ -27,6 +27,7 @@ import io.restassured.path.json.JsonPath;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.sitetemplate.control.TemplateFormat;
 
@@ -36,6 +37,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 
 /**
  * A whole website from a template — only while it is empty. Own profile: the app starts anew, so the database is
@@ -70,6 +72,17 @@ class SiteTemplateTest {
 
     @Inject
     MediaConfig mediaConfig;
+
+    @Inject
+    SiteClock siteClock;
+
+    /** A coming date three weeks from today, one a month ago (over: not in the template). */
+    private static final int COMING_IN_DAYS = 21;
+    private static final int PAST_DAYS_AGO = 30;
+    /** How long the repeated date goes on: four weeks. */
+    private static final int REPEATED_DAYS = 28;
+    private static final String EVENTS = "/api/admin/events/";
+    private static final String CATEGORIES = "/api/admin/event-categories/";
 
     @Test
     void everyTemplateMakesAWebsiteWhoseStartPageIsOnlineAtOnce() throws IOException {
@@ -456,6 +469,78 @@ class SiteTemplateTest {
 
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         this.emptied();
+    }
+
+    @Test
+    void savedTemplateTakesTheComingDatesAlongAsDraftsIntoAnEmptyCalendar() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        this.calendarEmptied();
+        final LocalDate today = this.siteClock.today();
+        final String category = given().contentType(ContentType.JSON).body(Map.of("names", Map.of("de", "Ferien")))
+                .when().post(CATEGORIES).then().statusCode(201).extract().path("id");
+        given().contentType(ContentType.JSON).body(Map.of("startDate", today.plusDays(COMING_IN_DAYS).toString(), "startTime", "18:00",
+                        "titles", Map.of("de", "Sommerfest", "en", "Summer party"), "places", Map.of("de", "Schulhof"), "categories", List.of(category),
+                        "status", "PUBLISHED"))
+                .when().post(EVENTS).then().statusCode(201);
+        // every week for four weeks, from 17 to 19 o'clock, with a note
+        given().contentType(ContentType.JSON).body(Map.of("startDate", today.plusDays(COMING_IN_DAYS).toString(), "startTime", "17:00", "endTime", "19:00",
+                        "repeat", Map.of("every", "WEEKLY", "until", today.plusDays(COMING_IN_DAYS + REPEATED_DAYS).toString()),
+                        "titles", Map.of("de", "Training"), "notes", Map.of("de", "Turnschuhe mitbringen"), "categories", List.of(), "status", "PUBLISHED"))
+                .when().post(EVENTS).then().statusCode(201);
+        given().contentType(ContentType.JSON).body(Map.of("startDate", today.minusDays(PAST_DAYS_AGO).toString(), "titles", Map.of("de", "Vorbei"),
+                        "categories", List.of(), "status", "PUBLISHED"))
+                .when().post(EVENTS).then().statusCode(201);
+        this.page("PAGE", "termine", "Termine", List.of(Map.of("type", "events", "id", "e1",
+                "data", Map.of("source", "calendar", "categories", List.of(category), "count", "all"))));
+
+        final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Schule mit Terminen"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final JsonPath site = new JsonPath(Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json")));
+        // days counted from today, the category by its key, texts in the main language; what is over stays behind
+        assertThat(site.getList("calendar.events.title", String.class)).containsExactlyInAnyOrder("Sommerfest", "Training");
+        assertThat(site.getString("calendar.events.find { it.title == 'Training' }.repeat.until")).isEqualTo("$date:+" + (COMING_IN_DAYS + REPEATED_DAYS));
+        assertThat(site.getString("calendar.events.find { it.title == 'Training' }.to")).isEqualTo("19:00");
+        assertThat(site.getString("calendar.events.find { it.title == 'Sommerfest' }.date")).isEqualTo("$date:+" + COMING_IN_DAYS);
+        assertThat(site.getList("calendar.events.find { it.title == 'Sommerfest' }.categories", String.class)).containsExactly("c1");
+        assertThat(site.getString("calendar.categories[0].name")).isEqualTo("Ferien");
+        assertThat(site.getList("pages[0].blocks[0].data.categories", String.class)).containsExactly("$category:c1");
+        given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200).body(containsString("Sommerfest"));
+
+        // somebody else gets the dates as drafts in their own category; going online puts them online
+        this.emptied();
+        this.calendarEmptied();
+        final Map<String, String> basics = Map.of("name", "Schule am Hang", "street", "Am Hang 9", "postalCode", "54321",
+                "city", "Anderswo", "phone", "040 987654", "email", "schule@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        final String newCategory = given().when().get(CATEGORIES).then().statusCode(200).body("names.de", is(List.of("Ferien"))).extract().path("[0].id");
+        given().when().get(EVENTS).then().statusCode(200).body("status", is(List.of("DRAFT", "DRAFT")))
+                .body("find { it.titles.de == 'Sommerfest' }.startDate", is(today.plusDays(COMING_IN_DAYS).toString()))
+                .body("find { it.titles.de == 'Sommerfest' }.categories", is(List.of(newCategory)))
+                .body("find { it.titles.de == 'Training' }.repeat.every", is("WEEKLY")).body("find { it.titles.de == 'Training' }.notes.de", is("Turnschuhe mitbringen"));
+        final String pageId = given().when().get("/api/admin/pages").then().extract().path("[0].id");
+        given().when().get("/api/admin/pages/" + pageId).then().body("content.blocks[0].data.categories", is(List.of(newCategory)));
+        given().when().post("/api/admin/site-templates/launch").then().statusCode(200);
+        given().when().get(EVENTS).then().body("status", is(List.of("PUBLISHED", "PUBLISHED")));
+
+        // a calendar with dates keeps them among themselves (a new version of the website shares it): the block names no category, it shows all
+        this.emptied();
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        given().when().get(EVENTS).then().body("size()", is(2));
+        final String again = given().when().get("/api/admin/pages").then().extract().path("[0].id");
+        given().when().get("/api/admin/pages/" + again).then().body("content.blocks[0].data.categories", nullValue());
+
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        this.emptied();
+        this.calendarEmptied();
+    }
+
+    /** No date and no category left. */
+    private void calendarEmptied() {
+        final List<String> events = given().when().get(EVENTS).then().extract().path("id");
+        events.forEach(id -> given().when().delete(EVENTS + id).then().statusCode(204));
+        final List<String> categories = given().when().get(CATEGORIES).then().extract().path("id");
+        categories.forEach(id -> given().when().delete(CATEGORIES + id).then().statusCode(204));
     }
 
     @Test

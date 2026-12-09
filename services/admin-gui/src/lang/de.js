@@ -80,7 +80,7 @@ export default {
         backText:    'Die neue Fassung wird als eigene Vorlage „{{name}}“ gespeichert, Sie verlieren nichts. Danach bearbeiten Sie wieder die Website, die online ist.',
         keptName:    'Neue Fassung vom {{date}}',
         startTitle:  'Neue Fassung ausprobieren',
-        startHint:   'Probieren Sie in Ruhe etwas Neues aus, mit einer Vorlage oder leer. Ihre Website bleibt so lange unverändert online, samt ihren Formularen. Erst wenn Sie die neue Fassung online stellen, sehen Besucher sie. Bilder und Videos teilen sich beide.',
+        startHint:   'Probieren Sie in Ruhe etwas Neues aus, mit einer Vorlage oder leer. Ihre Website bleibt so lange unverändert online, samt ihren Formularen. Erst wenn Sie die neue Fassung online stellen, sehen Besucher sie. Bilder, Videos und Termine gehören zu beiden.',
         start:       'Neue Fassung anfangen',
         startText:   'Ihre jetzige Website wird beiseitegelegt und bleibt online. Die Verwaltung beginnt leer, Sie wählen eine Vorlage oder fangen leer an. Zurück geht jederzeit.',
     },

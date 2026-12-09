@@ -30,14 +30,15 @@ kümmert sich CaYu.
 ## Etwas Neues ausprobieren, ohne dass es jemand merkt
 
 - **Neue Fassung:** Man fängt eine neue Website an – mit einer Vorlage oder leer –, während die bisherige unverändert
-  online bleibt, samt ihren Formularen: Anfragen kommen weiter an wie gewohnt. Bilder und Videos teilen sich beide.
+  online bleibt, samt ihren Formularen: Anfragen kommen weiter an wie gewohnt. Bilder, Videos und der Kalender gehören
+  zu beiden.
 - **Ein Knopf entscheidet:** „Diese Fassung online stellen“ (die alte bleibt als Sicherung auf dem Server) oder
   „Verwerfen und zurück“ (die neue wird als eigene Vorlage aufgehoben, nichts geht verloren).
 
 ## Umziehen, weitergeben, zurückholen
 
 - **Export:** alle Inhalte als ZIP in einem offenen Format (beschrieben in einer LIESMICH-Datei) – Seiten in allen
-  Sprachen, Menüs, Formulare, Einstellungen, Bilder. Ohne Passwörter und andere Zugangsdaten. Frühere Versionen der
+  Sprachen, Menüs, Formulare, Termine, Einstellungen, Bilder. Ohne Passwörter und andere Zugangsdaten. Frühere Versionen der
   Seiten nur auf Wunsch, denn darin steht auch, was man bewusst gelöscht hat.
 - **Import:** Ein Export kommt mit einem Klick wieder zurück – auf denselben oder einen anderen CaYu-Server. Vorher
   wird der jetzige Stand automatisch gesichert. Eine fehlerhafte Datei ändert nichts.

@@ -369,6 +369,13 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   die Haupttexte; Videos und Untertitel (`.webm`, `.mp4`, `.vtt`, nur eingebaute Vorlagen), Beiträge mit
   `"postDate": "$date:-12"`, Links auf Seiten der Vorlage `"$page:kontakt"` (nur auf Seiten davor in `pages`),
   `"hidden": true` (nicht in der Sammlung). Die versteckte Vorlage **demo** ist die Demo von `scripts/docker.sh demo`.
+- **Seit Version 9**: Kalender (`"calendar"`: `categories` mit `key` + `name`, `events` mit `date`, `until`, `from`, `to`,
+  `title`, `place`, `note`, `repeat` `{every, until}`, `categories` als Schlüssel), Tage ab heute (`"$date:+21"`); ein
+  Baustein „Termine“ nennt Kategorien als `"$category:c1"` (`TemplateCalendar`). Eigene Vorlagen nehmen die kommenden
+  Termine in der Hauptsprache mit (Vergangenes und mehr als 999 Tage entfernt nicht). Übernommen kommen sie als
+  Entwürfe und **nur in einen leeren Kalender** (in einer neuen Fassung bleiben die echten Termine unter sich, der
+  Baustein zeigt dann alle); „Website online stellen“ (`SiteLaunch`) stellt die Entwürfe des Kalenders mit online.
+  Die Vorschau zeigt die Termine der Vorlage.
 - **Format**: Texte in `language` (Standard `de`) als `{"de": …}`; die sechs Grunddaten als `[[Name]]`,
   `[[Straße und Hausnummer]]`, `[[PLZ]]`, `[[Ort]]`, `[[Telefon]]`, `[[E-Mail]]` — beim Übernehmen abgefragt und
   eingesetzt; `example` = Beispielwerte für die Vorschau. Fotos/Formulare als `$media:<key>`/`$form:<key>`, Links auf
@@ -631,15 +638,17 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 ## Export und Import
 
 - `GET /api/admin/export` (nur Admins, Passkey-Bestätigung; Knopf in den Einstellungen): ZIP mit `content.json`
-  (Format `cayu-export`, Version 4: Einstellungen, Seiten mit allen Sprachansichten samt Entwurf und veröffentlichtem
-  Stand, Menüs mit Knopf, Formulare mit weiteren Empfängern, eigene Seitenvorlagen, Medien-Infos), `media/<id>/<datei>`
+  (Format `cayu-export`, Version 6: Einstellungen, Seiten mit allen Sprachansichten samt Entwurf und veröffentlichtem
+  Stand, Menüs mit Knopf, Formulare mit weiteren Empfängern, eigene Seitenvorlagen, Medien-Infos, Kalender mit
+  Kategorien und Terminen — `ExportCalendar`, Termine im Format von `EventDto`), `media/<id>/<datei>`
   und `LIESMICH.txt`. Ohne Benutzer, Passkeys, Protokoll, Mailserver, KI-Schlüssel, Geheimnisse der Webhooks;
   frühere Versionen nur mit `?revisions=true` (ohne Autor).
 - `POST /api/admin/import/cayu` (nur Admins, Passkey-Bestätigung, bis 1 GB — eigene Grenze in Caddy): `ImportArchive`
   liest nur `content.json`, `LIESMICH.txt` und `media/<id>/<datei>` (Größen begrenzt, nie unter dem Namen aus der
   Datei geschrieben), `ImportService` prüft alles wie eine Eingabe (Seiten und Blöcke wie im Editor, Formulare, Menüs,
-  Design, Medien wie ein Upload) und ersetzt dann in einer Transaktion Seiten, Menüs, Formulare, Seitenvorlagen und
-  Einstellungen **unter den Ids des Exports**. Ein Fehler → nichts geändert. Vorher legt `SiteBackups` den jetzigen
+  Design, Medien wie ein Upload, Termine wie im Admin) und ersetzt dann in einer Transaktion Seiten, Menüs, Formulare,
+  Seitenvorlagen, Kalender und Einstellungen **unter den Ids des Exports** (eine Kategorie, die wieder kommt, behält
+  ihre Zeile und damit die Rechte der Redaktion; ein Export vor Version 6 bringt einen leeren Kalender). Ein Fehler → nichts geändert. Vorher legt `SiteBackups` den jetzigen
   Stand als Export unter `media/site-backups/` ab (die neuesten 5). Bleiben: Personen, Passkeys, Mailserver, KI, Land,
   vorhandene Medien. Verweise auf Gelöschtes, unsichere Menü-Links und kaputte frühere Versionen fallen weg wie auf
   der Website; Blöcke eines anderen Stils bleiben stehen. Gesperrt, solange eine neue Fassung läuft.
@@ -654,6 +663,8 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 - `POST …/online` (Passkey): Formulare der alten Website gelöscht, deren Export unter die Sicherungen, alle fertigen
   Seiten veröffentlicht, Website gebaut. `POST …/back` (Passkey, `name`): die neue Fassung als eigene Vorlage, die alte
   per `ImportService.restore` zurück (ihre Formulare und die Seitenvorlagen bleiben, wie sie sind).
+- Den **Kalender** teilen sich beide Fassungen wie die Medien: nicht geleert, nicht zurückgeholt (sonst gingen die
+  Rechte je Kategorie verloren). Eine Vorlage bringt ihre Termine nur in einen leeren Kalender.
 - Banner auf jeder Seite der Verwaltung (`cayu-site-version-banner`, auch für Redakteure sichtbar, Knöpfe nur für Admins).
 
 

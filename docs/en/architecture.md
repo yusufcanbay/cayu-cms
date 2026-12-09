@@ -371,6 +371,12 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
   the main texts; videos and subtitles (`.webm`, `.mp4`, `.vtt`, built-in templates only), posts with
   `"postDate": "$date:-12"`, links to pages of the template `"$page:kontakt"` (only to pages earlier in `pages`),
   `"hidden": true` (not in the collection). The hidden template **demo** is the demo of `scripts/docker.sh demo`.
+- **Since version 9**: calendar (`"calendar"`: `categories` with `key` + `name`, `events` with `date`, `until`, `from`, `to`,
+  `title`, `place`, `note`, `repeat` `{every, until}`, `categories` as keys), days from today (`"$date:+21"`); an
+  "events" block names categories as `"$category:c1"` (`TemplateCalendar`). Custom templates take the coming dates
+  along in the main language (not what is over or more than 999 days away). Applied, they come as drafts and **only
+  into an empty calendar** (in a new version the real dates stay among themselves, the block then shows all);
+  "Put the website online" (`SiteLaunch`) puts the drafts of the calendar online too. The preview shows the template's dates.
 - **Format**: texts in `language` (default `de`) as `{"de": …}`; the six basic details as `[[Name]]`,
   `[[Straße und Hausnummer]]`, `[[PLZ]]`, `[[Ort]]`, `[[Telefon]]`, `[[E-Mail]]` (name, street and number, postcode, city, phone, email) — asked for and
   filled in when applying; `example` = sample values for the preview. Photos/forms as `$media:<key>`/`$form:<key>`, links to
@@ -633,15 +639,17 @@ A small editor for all formatted texts (text blocks in the page editor, notice a
 ## Export and import
 
 - `GET /api/admin/export` (admins only, passkey confirmation; button in the settings): ZIP with `content.json`
-  (format `cayu-export`, version 4: settings, pages with all language views including draft and published
-  state, menus with button, forms with further recipients, custom page templates, media info), `media/<id>/<file>`
+  (format `cayu-export`, version 6: settings, pages with all language views including draft and published
+  state, menus with button, forms with further recipients, custom page templates, media info, calendar with
+  categories and dates — `ExportCalendar`, dates in the format of `EventDto`), `media/<id>/<file>`
   and `LIESMICH.txt`. Without users, passkeys, log, mail server, AI key, webhook secrets;
   earlier revisions only with `?revisions=true` (without author).
 - `POST /api/admin/import/cayu` (admins only, passkey confirmation, up to 1 GB — own limit in Caddy): `ImportArchive`
   reads only `content.json`, `LIESMICH.txt` and `media/<id>/<file>` (sizes limited, never written under the name from the
   file), `ImportService` checks everything like input (pages and blocks as in the editor, forms, menus,
-  design, media like an upload) and then replaces pages, menus, forms, page templates and
-  settings in one transaction **under the ids of the export**. One error → nothing changed. Beforehand `SiteBackups` stores the current
+  design, media like an upload, dates as in the admin) and then replaces pages, menus, forms, page templates, calendar and
+  settings in one transaction **under the ids of the export** (a category that comes again keeps its row and so the
+  rights of the editorial team; an export before version 6 brings an empty calendar). One error → nothing changed. Beforehand `SiteBackups` stores the current
   state as an export under `media/site-backups/` (the newest 5). Kept: people, passkeys, mail server, AI, country,
   existing media. References to deleted items, unsafe menu links and broken earlier revisions are dropped as on
   the website; blocks of another style remain. Locked while a new version is running.
@@ -656,6 +664,8 @@ A small editor for all formatted texts (text blocks in the page editor, notice a
 - `POST …/online` (passkey): forms of the old website deleted, its export goes to the backups, all finished
   pages published, website built. `POST …/back` (passkey, `name`): the new version as a custom template, the old one
   back via `ImportService.restore` (its forms and the page templates stay as they are).
+- Both versions share the **calendar** like the media: not emptied, not brought back (otherwise the rights per
+  category would be lost). A template brings its dates only into an empty calendar.
 - Banner on every admin page (`cayu-site-version-banner`, also visible to editors, buttons only for admins).
 
 

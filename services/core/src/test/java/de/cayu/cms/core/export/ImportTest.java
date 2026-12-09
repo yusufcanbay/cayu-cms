@@ -40,6 +40,16 @@ class ImportTest {
     private static final String IMPORT = "/api/admin/import/cayu";
     private static final String CONTENT = "content.json";
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String EVENTS = "/api/admin/events/";
+    private static final String CATEGORIES = "/api/admin/event-categories/";
+    /** A day far ahead, so the date is never past; repeated every week for four weeks. */
+    private static final String FIRST_DAY = "2030-05-04";
+    private static final String REPEAT_UNTIL = "2030-06-01";
+    /** An end before the first day: against the rules (EventRules). */
+    private static final String BEFORE_FIRST_DAY = "2030-05-03";
+    private static final String STARTS = "18:00:00";
+    /** The last version of the export without the calendar (ExportService.WITHOUT_CALENDAR). */
+    private static final int WITHOUT_CALENDAR = 5;
 
     /** The website of the other tests — an import replaces it, so it is brought back afterwards. */
     private byte[] before;
@@ -255,6 +265,44 @@ class ImportTest {
                 .put("id", UUID.randomUUID().toString()).put("phone", "keine Nummer"))).statusCode(400);
         this.imported(this.changed(export, content -> ((ObjectNode) content.path("settings")).putObject("addresses").put("list", "keine Liste")))
                 .statusCode(400).body("code", is("import.badExport"));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void theCalendarComesBackUnderItsIdsAnOlderExportHasNone() throws IOException {
+        final String category = given().contentType(ContentType.JSON).body(Map.of("names", Map.of("de", "Ferien", "en", "Holidays")))
+                .when().post(CATEGORIES).then().statusCode(201).extract().path("id");
+        final Map<String, Object> date = new HashMap<>(Map.of("startDate", FIRST_DAY, "startTime", STARTS, "titles", Map.of("de", "Elternabend", "en", "Parents' evening"),
+                "places", Map.of("de", "Aula"), "categories", List.of(category), "status", "PUBLISHED",
+                "repeat", Map.of("every", "WEEKLY", "until", REPEAT_UNTIL)));
+        final String event = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+
+        // afterwards: renamed, another date added — the import brings back the calendar of the export
+        given().contentType(ContentType.JSON).body(Map.of("names", Map.of("de", "Umbenannt"))).when().put(CATEGORIES + category).then().statusCode(200);
+        date.put("titles", Map.of("de", "Später"));
+        final String later = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
+
+        this.imported(export).statusCode(200);
+
+        given().when().get(EVENTS + later).then().statusCode(404);
+        given().when().get(EVENTS + event).then().statusCode(200).body("startTime", is(STARTS)).body("titles.en", is("Parents' evening"))
+                .body("places.de", is("Aula")).body("repeat.until", is(REPEAT_UNTIL)).body("categories", contains(category)).body("status", is("PUBLISHED"));
+        given().when().get(CATEGORIES).then().statusCode(200).body("find { it.id == '" + category + "' }.names.de", is("Ferien"));
+
+        // a date against the rules or in a category the export does not have: refused, nothing changes
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("calendar").path("events").get(0)).put("endDate", BEFORE_FIRST_DAY)))
+                .statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("calendar").path("events").get(0)).putArray("categories")
+                .add(UUID.randomUUID().toString()))).statusCode(400).body("code", is("import.badExport"));
+        this.imported(this.changed(export, content -> content.withArray("/calendar/events").add(content.path("calendar").path("events").get(0).deepCopy())))
+                .statusCode(400).body("code", is("import.badExport"));
+        given().when().get(EVENTS + event).then().statusCode(200);
+
+        // written before the calendar: the website it came from had none
+        this.imported(this.changed(export, content -> content.put("version", WITHOUT_CALENDAR))).statusCode(200);
+        given().when().get(EVENTS).then().statusCode(200).body("size()", is(0));
+        given().when().get(CATEGORIES).then().statusCode(200).body("size()", is(0));
     }
 
     @Test

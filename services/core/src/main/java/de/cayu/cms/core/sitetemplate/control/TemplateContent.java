@@ -263,7 +263,8 @@ public class TemplateContent {
 
     /**
      * A phone number, mail address … not typed in yet: left out (the field stays empty), never saved as "[[…]]". So is an address the template
-     * does not bring ({@code $address:…} still there) — the block shows the main one.
+     * does not bring ({@code $address:…} still there) — the block shows the main one — and a category of dates that did not come
+     * ({@code $category:…}).
      */
     public void withoutTypedPlaceholders(final JsonNode block) {
         this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
@@ -316,6 +317,9 @@ public class TemplateContent {
                 entries.remove();
             } else if (field.kind() == FieldKind.ADDRESS && entry.getValue().asText().startsWith(TemplateJson.ADDRESS_REF)) {
                 entries.remove();
+            } else if (field.kind() == FieldKind.CATEGORIES && entry.getValue() instanceof final ArrayNode categories) {
+                // a category the calendar did not take (it had dates already): the block shows the dates of the others, or all
+                categories.removeIf(category -> category.asText().startsWith(TemplateJson.CATEGORY_REF));
             }
         }
     }

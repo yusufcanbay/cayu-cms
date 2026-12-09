@@ -8,7 +8,7 @@ import de.cayu.cms.core.event.boundary.EventDto;
 import de.cayu.cms.core.event.boundary.RepeatDto;
 
 /** What makes a date sensible — checked before it is saved; each rule refuses with its own code (400), the admin names it. */
-final class EventRules {
+public final class EventRules {
 
     /** How far a repetition reaches at most: the calendar shows each repeated day, so the website must not grow without end. */
     static final Period MAX_REPEAT = Period.ofYears(2);
@@ -16,7 +16,7 @@ final class EventRules {
     private EventRules() {
     }
 
-    static void check(final EventDto dto) {
+    public static void check(final EventDto dto) {
         final LocalDate end = dto.endDate();
         if (end != null && end.isBefore(dto.startDate())) {
             throw ApiErrors.badRequest("events.endBeforeStart");

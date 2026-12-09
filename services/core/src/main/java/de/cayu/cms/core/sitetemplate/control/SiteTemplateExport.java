@@ -47,6 +47,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.export.control.ExportCalendar;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
@@ -68,7 +69,8 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
 /**
  * The website as an own template, in the format of the built-in ones: pages, menus, forms, the photos they show and the
  * design — in the main language only. Name, address, phone and mail become their {@code [[…]]} again (and are kept as
- * the template's {@code "example"}, to show it with); ids of photos and forms become {@code $media:…}/{@code $form:…},
+ * the template's {@code "example"}, to show it with); ids of photos and forms become {@code $media:…}/{@code $form:…}, the coming dates of the calendar
+ * come along (TemplateCalendar),
  * links to pages their address. Legal notice and privacy policy are found by their address and marked, so a website
  * made from the template waits for them again (see {@link SiteLaunch}).
  */
@@ -110,6 +112,12 @@ public class SiteTemplateExport {
     @Inject
     CurrentTemplate currentTemplate;
 
+    @Inject
+    ExportCalendar exportCalendar;
+
+    @Inject
+    TemplateCalendar templateCalendar;
+
     /** The version of CaYu (from Gradle). */
     @ConfigProperty(name = "quarkus.application.version", defaultValue = "unknown")
     String cayuVersion;
@@ -119,7 +127,8 @@ public class SiteTemplateExport {
 
     /** Everything the template is made of, loaded in one session. */
     record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
-                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, SiteSetting addresses) {
+                           List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, SiteSetting addresses,
+                           ExportCalendar.Calendar calendar) {
     }
 
     /** The template and its photos (file name → bytes), before they are written. */
@@ -153,12 +162,14 @@ public class SiteTemplateExport {
     /** The website as it is now — in its own session, closed before the files are written. */
     @WithSession
     Uni<Website> load() {
-        // one after another (concurrency 1): all queries share one database session, which takes no two at once
-        return Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(), this.siteSettingsService.getHomePage(),
-                        this.pageRepository.findAllOldestFirst(), this.menuService.find(Menu.MAIN), this.menuService.find(Menu.FOOTER),
-                        this.formService.findAll(), this.mediaService.findAll(), this.siteSettingsService.find(AddressService.KEY))
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once — the calendar first
+        final Uni<ExportCalendar.Calendar> calendar = this.exportCalendar.load();
+        return calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(),
+                        this.siteSettingsService.getHomePage(), this.pageRepository.findAllOldestFirst(), this.menuService.find(Menu.MAIN),
+                        this.menuService.find(Menu.FOOTER), this.formService.findAll(), this.mediaService.findAll(), this.siteSettingsService.find(AddressService.KEY))
                 .usingConcurrencyOf(1)
-                .with(Website::new);
+                .with((site, design, home, pages, main, footer, forms, media, addresses) -> new Website(site, design, home, pages, main, footer, forms, media,
+                        addresses, found)));
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -201,7 +212,8 @@ public class SiteTemplateExport {
         final Map<UUID, FormDto> forms = new LinkedHashMap<>();
         website.forms().forEach(form -> forms.put(form.id(), form));
         final AddressBook addresses = AddressService.book(website.addresses());
-        final Refs refs = new Refs(language, images, forms, pageAddresses, addresses);
+        final Map<UUID, String> categoryKeys = this.templateCalendar.categoryKeys(website.calendar(), language);
+        final Refs refs = new Refs(language, images, forms, pageAddresses, addresses, categoryKeys);
 
         final ObjectNode template = TemplateFormat.stamped(this.objectMapper.createObjectNode());
         // only to know later which CaYu made it — what is read depends on the format's version
@@ -228,6 +240,10 @@ public class SiteTemplateExport {
         template.set(TemplateJson.DESIGN, design);
         template.set(TemplateJson.MEDIA, media);
         template.set(TemplateJson.FORMS, formList);
+        final ObjectNode calendar = this.templateCalendar.written(website.calendar(), language, categoryKeys);
+        if (calendar != null) {
+            template.set(TemplateJson.CALENDAR, calendar);
+        }
         // the home page, if it is among the pages; else the first of them
         final String homeKey;
         if (home != null && pageKeys.containsKey(home)) {
@@ -264,14 +280,17 @@ public class SiteTemplateExport {
         final Map<UUID, FormDto> forms;
         final Map<String, String> pageAddresses;
         final AddressBook addresses;
+        /** The categories of dates the template brings, by their key ({@code c1}). */
+        final Map<UUID, String> categoryKeys;
         final List<UUID> usedImages = new ArrayList<>();
         final List<UUID> usedForms = new ArrayList<>();
         /** Addresses besides the main one, in the order the pages show them — their key in the template is {@code a1}, {@code a2} … by it. */
         final List<String> usedAddresses = new ArrayList<>();
 
         Refs(final String language, final Map<UUID, MediaDto> images, final Map<UUID, FormDto> forms,
-             final Map<String, String> pageAddresses, final AddressBook addresses) {
+             final Map<String, String> pageAddresses, final AddressBook addresses, final Map<UUID, String> categoryKeys) {
             this.language = language;
+            this.categoryKeys = categoryKeys;
             this.images = images;
             this.forms = forms;
             this.pageAddresses = pageAddresses;
@@ -390,15 +409,30 @@ public class SiteTemplateExport {
             case LIST -> this.list(field, value, refs);
             case MEDIA -> this.reference(value, refs.images.keySet(), refs.usedImages, TemplateJson.MEDIA_REF, id -> this.mediaKey(id, refs));
             case FORM -> this.reference(value, refs.forms.keySet(), refs.usedForms, TemplateJson.FORM_REF, id -> this.formKey(id, refs));
-            // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id; categories of dates are
-            // ids of this website (the block shows all dates on the new one until the template takes the calendar along)
-            case TARGET, POSTS, CATEGORIES -> null;
+            // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id
+            case TARGET, POSTS -> null;
+            case CATEGORIES -> this.categories(value, refs);
             case ADDRESS -> this.address(value, refs);
             case URL -> this.pageAddress(value, refs);
             case RICHTEXT -> this.withAddresses(value, refs);
             // the same on every website
             case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, ICON -> value;
         };
+    }
+
+    /** Categories of dates by their key in the template ({@code $category:c1}); one the template does not bring is left out — none left: all dates. */
+    private JsonNode categories(final JsonNode value, final Refs refs) {
+        final ArrayNode keys = this.objectMapper.createArrayNode();
+        for (final JsonNode id : value) {
+            final UUID category = TextRules.uuidOrNull(id.asText());
+            if (category != null && refs.categoryKeys.containsKey(category)) {
+                keys.add(TemplateJson.CATEGORY_REF + refs.categoryKeys.get(category));
+            }
+        }
+        if (keys.isEmpty()) {
+            return null;
+        }
+        return keys;
     }
 
     /** Each entry of a list with its own fields, as the template writes them. */

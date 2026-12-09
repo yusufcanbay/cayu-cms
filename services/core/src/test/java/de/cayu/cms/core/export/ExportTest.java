@@ -73,7 +73,7 @@ class ExportTest {
         assertThat(content.path("menuItems").findValuesAsText("pageId")).contains(pageId);
         assertThat(content.path("pageTemplates").findValuesAsText("name")).contains("Export-Vorlage");
         // the edition of content.json written now (ExportService.FORMAT_VERSION)
-        final int formatVersion = 5;
+        final int formatVersion = 6;
         assertThat(content.path("version").asInt()).isEqualTo(formatVersion);
         assertThat(content.path("menuItems").findValuesAsText("button")).contains("true");
         assertThat(content.path("forms").findValues("targets").toString()).contains("Praxis Süd").contains("sued@example.org");

@@ -39,6 +39,7 @@ import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuLevels;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.CalendarEvents;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
@@ -57,6 +58,9 @@ import de.cayu.cms.core.template.control.PageTemplateService;
  */
 @ApplicationScoped
 public class SiteTemplatePreview {
+
+    @Inject
+    TemplateCalendar templateCalendar;
 
     @Inject
     SiteTemplates siteTemplates;
@@ -130,6 +134,7 @@ public class SiteTemplatePreview {
         final Map<String, String> ids = new HashMap<>();
         template.path(TemplateJson.MEDIA).forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), photo.path(TemplateJson.KEY).asText()));
         template.path(TemplateJson.FORMS).forEach(form -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), form.path(TemplateJson.KEY).asText()));
+        this.templateCalendar.previewIds(template, ids);
         // addresses too: numbered in the order they come, the main one (from the example) first
         final AtomicInteger number = new AtomicInteger();
         final ArrayNode addresses = this.templateContent.addresses(template, example, () -> "address-" + number.incrementAndGet(), ids);
@@ -160,10 +165,11 @@ public class SiteTemplatePreview {
         final Map<String, List<PostLink>> posts = this.posts(pages, language);
         // the preview shows the template as it comes, with the country it is made for
         final SiteModel.SiteCountry country = SiteModel.SiteCountry.of(this.countrySuggestions.fallback());
+        final List<CalendarEvents.CalendarEvent> events = this.templateCalendar.preview(template, language);
         return new SiteModel(0, design.theme(), name, true, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
                 forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
                     throw new IllegalStateException("the preview adds no address");
-                }), false, Map.of(), List.of());
+                }), false, Map.of(), events);
     }
 
     /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */

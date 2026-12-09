@@ -85,6 +85,25 @@ public final class TemplateJson {
     public static final String ICON = "icon";
     public static final String BUTTON = "button";
 
+    // the calendar of the template (from version 9): {"categories": [{"key": "c1", "name": "Ferien"}], "events": [{"date": "$date:+21", …}]}
+    /** Its categories (each with its {@link #KEY} and {@link #NAME}) and its dates. */
+    public static final String CALENDAR = "calendar";
+    public static final String CATEGORIES = "categories";
+    public static final String EVENTS = "events";
+    /**
+     * A date: its first day, its last ({@code until}, only over several days), the times ({@code from}, {@code to}), {@link #TITLE}, place and note,
+     * the keys of its categories; days counted from the day the template is applied ({@code "$date:+21"}).
+     */
+    public static final String DATE = "date";
+    public static final String UNTIL = "until";
+    public static final String FROM = "from";
+    public static final String TO = "to";
+    public static final String PLACE = "place";
+    public static final String NOTE = "note";
+    /** A repeated date: {@code {"every": "WEEKLY", "until": "$date:+90"}}. */
+    public static final String REPEAT = "repeat";
+    public static final String EVERY = "every";
+
     // values that stand for something of the new website
     /** {@code $media:m1} — the photo with key m1. */
     public static final String MEDIA_REF = "$media:";
@@ -97,6 +116,8 @@ public final class TemplateJson {
     public static final String PAGE_REF = "$page:";
     /** {@code $address:a1} — the address with key a1. */
     public static final String ADDRESS_REF = "$address:";
+    /** {@code $category:c1} — the category of dates with key c1 (the block "Termine" shows its dates). */
+    public static final String CATEGORY_REF = "$category:";
 
     private TemplateJson() {
     }

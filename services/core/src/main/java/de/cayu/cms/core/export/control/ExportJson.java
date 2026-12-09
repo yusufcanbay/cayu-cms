@@ -21,6 +21,12 @@ public final class ExportJson {
     public static final String PAGE_TEMPLATES = "pageTemplates";
     public static final String MEDIA = "media";
     public static final String REVISIONS = "revisions";
+    /** The calendar (from version 6): its categories and dates (ExportCalendar). */
+    public static final String CALENDAR = "calendar";
+    public static final String CATEGORIES = "categories";
+    public static final String EVENTS = "events";
+    /** The name of a category per view. */
+    public static final String NAMES = "names";
 
     /** Of pages, forms, templates and media alike. */
     public static final String ID = "id";

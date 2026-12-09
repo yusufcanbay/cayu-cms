@@ -80,7 +80,7 @@ export default {
         backText:    'The new version is saved as the own template “{{name}}”, nothing is lost. Then you work on the website online again.',
         keptName:    'New version of {{date}}',
         startTitle:  'Try a new version',
-        startHint:   'Try something new at your own pace, with a template or blank. Your website stays online unchanged meanwhile, with its forms. Visitors only see the new version once you put it online. Pictures and videos are shared by both.',
+        startHint:   'Try something new at your own pace, with a template or blank. Your website stays online unchanged meanwhile, with its forms. Visitors only see the new version once you put it online. Pictures, videos and dates are shared by both.',
         start:       'Start a new version',
         startText:   'Your current website is put aside and stays online. The admin starts empty, you choose a template or start blank. Going back is possible at any time.',
     },

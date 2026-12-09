@@ -27,6 +27,7 @@ import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.event.control.EventRepository;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -36,7 +37,7 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
  * A website made from a template starts as drafts; one step puts every complete page online at once. Until then (site
  * setting "launch" = the ids of the template's legal notice and privacy policy) the pages list reminds of those two:
  * they are examples, the people of the website are responsible for them. Nothing waits for them — single pages can be
- * published any time, and once one is online the reminder is gone.
+ * published any time, and once one is online the reminder is gone. Going online puts the drafts of the calendar online as well (TemplateCalendar).
  */
 @ApplicationScoped
 public class SiteLaunch {
@@ -45,6 +46,9 @@ public class SiteLaunch {
     private static final Status NONE = new Status(false, List.of());
     /** The legal notice and privacy policy to remind of (ids), in the setting {@value #KEY}. */
     private static final String LEGAL_PAGES = "legal";
+
+    @Inject
+    EventRepository eventRepository;
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -101,11 +105,14 @@ public class SiteLaunch {
                 .invoke(published -> Log.infof("website launched: %d pages online", published));
     }
 
-    /** No more reminder; the log keeps who put the website online. */
+    /** No more reminder, the dates of the calendar online (those of the template came as drafts); the log keeps who put the website online. */
     @WithTransaction
     Uni<Void> launched() {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
-        return deleted.chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, KEY));
+        return deleted
+                .chain(() -> this.eventRepository.publishDrafts())
+                .invoke(dates -> Log.infof("website launched: %d dates of the calendar online", dates))
+                .chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, KEY));
     }
 
     /** All pages, by id — each is published in its own transaction afterwards. */
