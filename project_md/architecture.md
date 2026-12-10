@@ -261,7 +261,7 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - **Zusatzprogramme daneben** (`docker/extensions/`, nicht im Git, `extension/`): CaYu kennt keins. Ihr Installationsskript
   legt `*.caddy` (im Caddyfile per `import extensions/*.caddy`, eigener Pfad, eigene CSP im `handle`) und
   `docker-compose.*.yml` (nimmt `scripts/docker.sh` mit `-f` dazu) ab. Nur bei eingeschaltetem Rahmen: Einträge in der
-  Seitenleiste für Admins aus `CAYU_EXTENSIONS` (`Name|/pfad/`, `;`-getrennt, nur Pfade derselben Website,
+  Seitenleiste für Admins aus `CAYU_EXTENSIONS` (`Name|/pfad/` oder `Name|/pfad/|symbol`, `;`-getrennt, nur Pfade derselben Website,
   `GET /api/admin/extensions`) und `GET /api/auth/check` für Caddys `forward_auth` (200 mit `X-Cayu-User`, `X-Cayu-Name`
   UTF-8 Prozent-kodiert, `X-Cayu-Roles`; 401 ohne Sitzung; 404 bei ausgeschaltetem Rahmen; von außen per Caddy 404).
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und

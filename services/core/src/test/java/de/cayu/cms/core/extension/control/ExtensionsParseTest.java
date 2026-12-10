@@ -10,10 +10,13 @@ class ExtensionsParseTest {
     @Test
     void goodEntriesStayTheOthersAreLeftOut() {
         final String text = " Laden | /laden/admin/ ;;Buchung|/buchung/;"
-                // elsewhere, a script, no path, no name, too many parts, a name over the limit
+                // elsewhere, a script, no path, no name, an icon that is no name, a name over the limit
                 + "Fremd|//example.org/;Skript|javascript:alert(1);Leer|;|/ohne-name/;A|/a/|/b/;" + "x".repeat(Extensions.NAME_MAX + 1) + "|/lang/;"
                 + "Umlaut|/läden/";
-        assertThat(Extensions.parse(text)).containsExactly(new Extensions.Entry("Laden", "/laden/admin/"), new Extensions.Entry("Buchung", "/buchung/"));
+        assertThat(Extensions.parse(text)).containsExactly(new Extensions.Entry("Laden", "/laden/admin/", Extensions.DEFAULT_ICON),
+                new Extensions.Entry("Buchung", "/buchung/", Extensions.DEFAULT_ICON));
+        assertThat(Extensions.parse("Shop|/shop/admin/|shopping-bag;Kaputt|/k/|<svg>;Vier|/v/|a|b"))
+                .containsExactly(new Extensions.Entry("Shop", "/shop/admin/", "shopping-bag"));
         assertThat(Extensions.parse("")).isEmpty();
     }
 }

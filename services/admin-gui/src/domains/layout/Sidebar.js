@@ -1,7 +1,7 @@
 import { html } from '../../libs/lit-html.js';
 import BaseElement from '../../BaseElement.js';
 import { get } from '../../App.js';
-import { icon } from '../../shared/icons.js';
+import { hasIcon, icon } from '../../shared/icons.js';
 import { isAdmin, productName } from '../../shared/session.js';
 import { loadPages } from '../pages/control/PageControl.js';
 import { notOnlineCount } from '../pages/entity/PagesSlice.js';
@@ -125,7 +125,7 @@ class Sidebar extends BaseElement {
                             <a class="pf-nav__item" href="${entry.href}" router-ignore
                                 title="${this._expanded ? '' : entry.name}"
                                 aria-label="${entry.name}">
-                                ${icon('external-link', 24)}
+                                ${icon(hasIcon(entry.icon) ? entry.icon : 'external-link', 24)}
                                 <span class="pf-nav__label">${entry.name}</span>
                             </a>
                         </li>
