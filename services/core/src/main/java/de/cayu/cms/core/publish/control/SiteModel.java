@@ -47,8 +47,18 @@ public record SiteModel(
         // the dates of the calendar (ticket #32), the earliest first: those online — in the editor preview the drafts too
         List<CalendarEvents.CalendarEvent> events,
         // the settings of the registration for dates (ticket #31): how long the people are kept and the privacy page the form links to
-        RegistrationSettingsDto registration
+        RegistrationSettingsDto registration,
+        // the HTML of the blocks of programs next to CaYu (ExtensionContent), cleaned, by block and view (ExtensionContent.key) — empty while the frame
+        // for other programs is off; a block without HTML here is left out
+        Map<String, String> extensions
 ) {
+
+    /** The same website with the HTML of the blocks of programs next to CaYu. */
+    public SiteModel withExtensions(final Map<String, String> html) {
+        return new SiteModel(this.sequence, this.theme, this.siteName, this.searchEngines, this.defaultLanguage, this.pages, this.homeHrefs, this.mainMenus,
+                this.footerMenus, this.media, this.design, this.forms, this.posts, this.footerTexts, this.signLanguagePageId, this.country, this.addresses,
+                this.frames, this.legalPages, this.events, this.registration, html);
+    }
 
     /**
      * What the templates take from the country of the website: phone links that work from abroad

@@ -30,6 +30,8 @@ import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.extension.control.ExtensionBlocks;
+import de.cayu.cms.core.extension.control.ExtensionContent;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
@@ -74,6 +76,10 @@ public class SiteRenderer {
     /** Templates of a theme: the page around everything, one per block type ("blocks/text"). */
     private static final String LAYOUT = "layout";
     static final String BLOCK_TEMPLATES = "blocks/";
+    /** The template of every block of a program next to CaYu, and what it gets: the cleaned HTML and the key of the block (for a class). */
+    private static final String EXTENSION_TEMPLATE = "extension";
+    private static final String EXTENSION_HTML = "html";
+    private static final String EXTENSION_KEY = "key";
     /** Type of a block, used as the name of its template file: small letters, digits, "-". "text-image" ✓, "../x" ✗. */
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     /** Length of a UUID — what comes after it in the used media is a section ({@code -crop-…}). */
@@ -249,6 +255,15 @@ public class SiteRenderer {
         int archives = 0;
         for (final JsonNode block : page.blocks()) {
             final String type = block.path(BlockJson.TYPE).asText();
+            if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
+                final RawString html = this.extensionBlock(model, theme, page, block, mode, first, number);
+                if (html != null) {
+                    rendered.add(html);
+                    first = false;
+                    number++;
+                }
+                continue;
+            }
             final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
             Template template = null;
             if (schema.isPresent() && BLOCK_TYPE.matcher(type).matches()) {
@@ -283,6 +298,31 @@ public class SiteRenderer {
             }
         }
         return rendered;
+    }
+
+    /**
+     * A block of a program next to CaYu: its HTML as asked before (ExtensionContent), in the theme's {@code blocks/extension.html}. Without HTML (the
+     * frame is off, the program did not answer) it is left out — in the editor an empty placeholder stays, so it can still be moved or deleted.
+     */
+    private RawString extensionBlock(final SiteModel model, final String theme, final PageView page, final JsonNode block, final Mode mode,
+                                     final boolean first, final int number) {
+        final String html = model.extensions().get(ExtensionContent.key(block.path(BlockJson.ID).asText(), page.view()));
+        final Template template = this.themes.template(theme, BLOCK_TEMPLATES + EXTENSION_TEMPLATE);
+        if (html == null || template == null) {
+            Log.debugf("block %s of type %s has no HTML, left out (page %s)", block.path(BlockJson.ID).asText(), block.path(BlockJson.TYPE).asText(),
+                    page.path());
+            if (mode.edit().isActive()) {
+                return this.editWrapper(block, "", false);
+            }
+            return null;
+        }
+        final Map<String, Object> values = Map.of(EXTENSION_HTML, new RawString(html), EXTENSION_KEY, ExtensionBlocks.keyOf(block.path(BlockJson.TYPE).asText()));
+        final String rendered = this.blockTemplates.blockInstance(template, model, page.view(), page.htmlLang(), mode, values, Map.of(), first, false, number)
+                .render();
+        if (mode.edit().isActive()) {
+            return this.editWrapper(block, rendered, false);
+        }
+        return new RawString(rendered);
     }
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */

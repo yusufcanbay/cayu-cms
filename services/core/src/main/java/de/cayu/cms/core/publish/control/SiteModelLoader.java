@@ -260,7 +260,7 @@ public class SiteModelLoader {
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
                 FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events,
-                RegistrationSettings.toDto(settings.registration()));
+                RegistrationSettings.toDto(settings.registration()), Map.of());
     }
 
     /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */

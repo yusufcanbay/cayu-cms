@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -12,6 +13,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Workers;
+import de.cayu.cms.core.extension.control.ExtensionContent;
 import de.cayu.cms.core.version.control.ParkedSite;
 
 /**
@@ -29,6 +31,9 @@ public class SiteGenerator {
 
     @Inject
     SiteModelLoader siteModelLoader;
+
+    @Inject
+    ExtensionContent extensionContent;
 
     @Inject
     SiteRenderer siteRenderer;
@@ -59,7 +64,7 @@ public class SiteGenerator {
      */
     private Uni<Void> renderedOnly() {
         final long run = this.sequence.incrementAndGet();
-        final Uni<SiteModel> loaded = this.siteModelLoader.load(run);
+        final Uni<SiteModel> loaded = this.siteModelLoader.load(run).flatMap(this.extensionContent::added);
         final Uni<SiteFiles> rendered = this.onWorker(loaded, this.siteRenderer::render);
         return rendered
                 .invoke(files -> Log.debugf("website built but not written (run %d): a new version is worked on", run))
@@ -72,7 +77,7 @@ public class SiteGenerator {
     private Uni<Void> written() {
         // each run gets a number, so an older run never overwrites a newer website
         final long run = this.sequence.incrementAndGet();
-        final Uni<SiteModel> loaded = this.siteModelLoader.load(run);
+        final Uni<SiteModel> loaded = this.siteModelLoader.load(run).flatMap(this.extensionContent::added);
         final Uni<Boolean> written = this.onWorker(loaded, this::renderAndWrite);
         return written
                 .invoke(this::remember)
@@ -90,13 +95,13 @@ public class SiteGenerator {
 
     /** HTML of a page draft as the editor shows it; null if the page does not exist. */
     public Uni<String> preview(final UUID pageId, final String view) {
-        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view).flatMap(this::withExtensions);
         return this.onWorker(loaded, this::renderPreview);
     }
 
     /** HTML of a page draft as the website will show it (no edit marks); null if the page does not exist. */
     public Uni<String> previewAsOnWebsite(final UUID pageId, final String view) {
-        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view).flatMap(this::withExtensions);
         return this.onWorker(loaded, this::renderAsOnWebsite);
     }
 
@@ -109,7 +114,7 @@ public class SiteGenerator {
 
     /** HTML of a page draft for the accessibility check (blocks marked, links as on the website); null if none. */
     public Uni<String> forCheck(final UUID pageId, final String view) {
-        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view);
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view).flatMap(this::withExtensions);
         return this.onWorker(loaded, this::renderForCheck);
     }
 
@@ -122,7 +127,7 @@ public class SiteGenerator {
 
     /** HTML of an earlier revision of a page, shown read-only in the editor; null if it has no such view. */
     public Uni<String> revisionPreview(final UUID pageId, final UUID revisionId, final String view) {
-        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadRevisionPreview(pageId, revisionId, view);
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadRevisionPreview(pageId, revisionId, view).flatMap(this::withExtensions);
         return this.onWorker(loaded, this::renderPreview);
     }
 
@@ -156,5 +161,14 @@ public class SiteGenerator {
         Log.infof("website generated (run %d): rendered in %d ms, written in %d ms", model.sequence(),
                 (rendered - start) / 1_000_000, (done - rendered) / 1_000_000);
         return true;
+    }
+
+    /** A preview with the HTML of the blocks of programs next to CaYu on its page — only that page is asked for. */
+    private Uni<SiteModelLoader.Preview> withExtensions(final SiteModelLoader.Preview preview) {
+        if (preview == null) {
+            return Uni.createFrom().nullItem();
+        }
+        final Uni<SiteModel> model = this.extensionContent.added(preview.model(), List.of(preview.page()));
+        return model.map(added -> new SiteModelLoader.Preview(added, preview.page()));
     }
 }

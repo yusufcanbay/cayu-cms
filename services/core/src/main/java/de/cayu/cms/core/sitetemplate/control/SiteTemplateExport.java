@@ -43,6 +43,7 @@ import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.extension.control.ExtensionBlocks;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
@@ -355,6 +356,10 @@ public class SiteTemplateExport {
         for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
             // the easy-language blocks belong to a language view a template does not have
             if (BlockJson.SHOW_EASY.equals(block.path(BlockJson.SHOW).asText())) {
+                continue;
+            }
+            // a block of a program next to CaYu (a shop) means nothing on another website, which may not have that program
+            if (block.path(BlockJson.TYPE).asText().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
                 continue;
             }
             final ObjectNode copy = block.deepCopy();

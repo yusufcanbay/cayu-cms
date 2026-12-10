@@ -266,6 +266,15 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   admins from `CAYU_EXTENSIONS` (`Name|/path/`, split by `;`, only paths of the same website, `GET /api/admin/extensions`) and
   `GET /api/auth/check` for Caddy's `forward_auth` (200 with `X-Cayu-User`, `X-Cayu-Name` UTF-8 percent-encoded, `X-Cayu-Roles`;
   401 without a session; 404 while the frame is off; 404 from outside through Caddy).
+- **Blocks of extension programs** (`ExtensionBlocks`, `ExtensionContent`, `ExtensionHtml`): only while the frame is on. A program
+  names itself in `CAYU_EXTENSION_BLOCKS` (`Name|http://host:port/path/`, an address in the Docker network), its secret lies in
+  `/run/secrets/extension-<name>` and is sent as `X-Cayu-Extension-Secret`. CaYu asks `<address>blocks` (the description, kept for a
+  minute; only field kinds without CaYu ids, so no media, forms, pages) and offers each block as a type of its own
+  `extension:<name>:<key>` in the editor (group "Extensions", `GET /api/admin/extension-blocks`). On save checked against the
+  description, without an answer only by shape. Before the website (and the preview) is built, CaYu asks `<address>render` per block and
+  language (`{"block", "language", "values"}`, at most 4 at once, 5 s, 1 MB) and cleans the HTML: headings, text, lists, links, pictures
+  only of the same website (path with `/`), classes only `cayu-…`, nothing that runs. If the program does not answer, only its block is
+  missing. Site templates leave such blocks out; the export (backup) keeps them.
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.

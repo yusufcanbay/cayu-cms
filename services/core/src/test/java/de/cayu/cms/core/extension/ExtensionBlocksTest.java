@@ -53,6 +53,9 @@ class ExtensionBlocksTest {
     private static final int NOT_FOUND = 404;
     /** More characters than values that cannot be checked may have (PageContentValidator: 20 000). */
     private static final int TOO_LONG = 20_001;
+    /** The HTML of the pretend shop: a product with what CaYu must take out — a script, a picture from another server, a class of its own. */
+    private static final String PRODUCT = "<section aria-labelledby=\"p1\"><h3 id=\"p1\" class=\"cayu-product laden-x\">Sachertorte</h3>"
+            + "<img src=\"/laden/p1.webp\" alt=\"Torte\"><img src=\"https://other.example/t.gif\" alt=\"\"><script>alert(1)</script></section>";
     /** An answer one byte larger than CaYu takes (ExtensionClient: 1 MB). */
     private static final int TOO_BIG = 1024 * 1024 + 1;
     private static final String ADDRESS = "http://127.0.0.1:" + PORT + "/laden/api/cayu/";
@@ -85,6 +88,7 @@ class ExtensionBlocksTest {
         this.shop = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
         this.shop.createContext("/laden/api/cayu/blocks", this::blocks);
         this.shop.createContext("/laden/api/cayu/echo", this::echo);
+        this.shop.createContext("/laden/api/cayu/render", this::render);
         this.shop.createContext("/laden/api/cayu/big", this::big);
         this.shop.start();
     }
@@ -140,6 +144,39 @@ class ExtensionBlocksTest {
                 .isInstanceOf(ExtensionClient.NoAnswer.class);
     }
 
+    @Test
+    void theHtmlOfTheShopShowsCleanedInThePreviewAndLeavesWhenItIsGone() throws IOException {
+        this.frameOn();
+        final String page = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug",
+                        "laden-" + System.nanoTime(), "title", "Laden")), "content", Map.of("blocks", List.of())))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        try {
+            this.save(page, Map.of("mode", "category", "category", "torten")).statusCode(OK);
+            final String shown = given().when().get("/api/admin/pages/" + page + "/preview/website?view=de").then().statusCode(OK).extract().asString();
+            assertThat(shown).contains("cayu-extension--products", "Sachertorte", "class=\"cayu-product\"", "src=\"/laden/p1.webp\"")
+                    .doesNotContain("<script", "other.example", "laden-x");
+
+            // in the editor the block is marked, so it can be moved and deleted
+            final String edited = given().when().get("/api/admin/pages/" + page + "/preview?view=de").then().statusCode(OK).extract().asString();
+            assertThat(edited).contains("data-cayu-type=\"" + TYPE + "\"", "Sachertorte");
+
+            // the shop does not answer: the block is left out, the page is still there — in the editor an empty place stays
+            this.answering = false;
+            final String without = given().when().get("/api/admin/pages/" + page + "/preview/website?view=de").then().statusCode(OK).extract().asString();
+            assertThat(without).doesNotContain("Sachertorte", "cayu-extension--products");
+            final String placeholder = given().when().get("/api/admin/pages/" + page + "/preview?view=de").then().statusCode(OK).extract().asString();
+            assertThat(placeholder).contains("data-cayu-type=\"" + TYPE + "\"").doesNotContain("Sachertorte");
+
+            // no secret: nothing is asked
+            this.answering = true;
+            Files.delete(SECRET);
+            final String unasked = given().when().get("/api/admin/pages/" + page + "/preview/website?view=de").then().statusCode(OK).extract().asString();
+            assertThat(unasked).doesNotContain("Sachertorte");
+        } finally {
+            given().when().delete("/api/admin/pages/" + page).then().statusCode(204);
+        }
+    }
+
     private void frameOn() {
         given().contentType(ContentType.JSON).body(Map.of("enabled", true)).when().put(FRAME).then().statusCode(OK);
     }
@@ -149,6 +186,18 @@ class ExtensionBlocksTest {
         return given().contentType(ContentType.JSON).body(Map.of("translations", Map.of("de", Map.of("slug", "laden-" + page, "title", "Laden")),
                         "content", Map.of("blocks", List.of(Map.of("type", TYPE, "id", "p1", "data", data))), "version", version))
                 .when().put("/api/admin/pages/" + page).then();
+    }
+
+    /** The HTML of the products block — with the secret, while "running", for the language and the block it was asked for. */
+    private void render(final HttpExchange exchange) throws IOException {
+        final String question = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        final boolean known = SECRET_VALUE.equals(exchange.getRequestHeaders().getFirst(ExtensionClient.SECRET_HEADER));
+        if (!known || !this.answering || !question.contains("\"block\":\"products\"") || !question.contains("\"language\":\"de\"")) {
+            exchange.sendResponseHeaders(NOT_FOUND, -1);
+            exchange.close();
+            return;
+        }
+        this.answer(exchange, PRODUCT.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Sends back what it got, with the secret only. */

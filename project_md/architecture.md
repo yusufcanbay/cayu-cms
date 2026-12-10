@@ -264,6 +264,15 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   Seitenleiste für Admins aus `CAYU_EXTENSIONS` (`Name|/pfad/` oder `Name|/pfad/|symbol`, `;`-getrennt, nur Pfade derselben Website,
   `GET /api/admin/extensions`) und `GET /api/auth/check` für Caddys `forward_auth` (200 mit `X-Cayu-User`, `X-Cayu-Name`
   UTF-8 Prozent-kodiert, `X-Cayu-Roles`; 401 ohne Sitzung; 404 bei ausgeschaltetem Rahmen; von außen per Caddy 404).
+- **Bausteine aus Zusatzprogrammen** (`ExtensionBlocks`, `ExtensionContent`, `ExtensionHtml`): nur bei eingeschaltetem Rahmen. Ein
+  Programm nennt sich in `CAYU_EXTENSION_BLOCKS` (`Name|http://host:port/pfad/`, Adresse im Docker-Netz), sein Geheimnis liegt in
+  `/run/secrets/extension-<name>` und geht als `X-Cayu-Extension-Secret` mit. CaYu fragt `<adresse>blocks` (Beschreibung, eine Minute
+  behalten; nur Feldarten ohne CaYu-Ids, also keine Medien, Formulare, Seiten) und bietet jeden Baustein als eigenen Typ
+  `extension:<name>:<key>` im Editor an (Gruppe „Erweiterungen“, `GET /api/admin/extension-blocks`). Beim Speichern Prüfung gegen die
+  Beschreibung, ohne Antwort nur nach Form. Vor dem Bauen der Website (und der Vorschau) fragt CaYu je Baustein und Sprache
+  `<adresse>render` (`{"block", "language", "values"}`, höchstens 4 gleichzeitig, 5 s, 1 MB) und reinigt das HTML: Überschriften, Text,
+  Listen, Links, Bilder nur von derselben Website (Pfad mit `/`), Klassen nur `cayu-…`, nichts Ausführbares. Antwortet das Programm nicht,
+  fehlt nur sein Baustein. Website-Vorlagen nehmen solche Bausteine nicht mit; der Export (Sicherung) behält sie.
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.
