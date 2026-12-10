@@ -1,6 +1,7 @@
 package de.cayu.cms.core.event.control;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,5 +54,18 @@ public class RegistrationRepository implements RowDelete<EventRegistration> {
         final Uni<Object> locked = this.getSession().flatMap(session -> session.createNativeQuery(
                 "SELECT event_id FROM event_registration_setup WHERE event_id = ?1 FOR UPDATE").setParameter(1, eventId).getSingleResultOrNull());
         return locked.flatMap(_ -> this.listByEvent(eventId));
+    }
+
+    /**
+     * The people of every date whose last day (start, end or end of the series — GREATEST skips what a date does not have) lies before {@code limit}:
+     * gone — how many. One statement for the whole website.
+     */
+    public Uni<Integer> deleteOfDatesEndedBefore(final LocalDate limit) {
+        return this.getSession().flatMap(session -> session.createNativeQuery("""
+                DELETE FROM event_registration WHERE event_id IN (
+                    SELECT e.id FROM event e
+                    LEFT JOIN event_end en ON en.event_id = e.id
+                    LEFT JOIN event_repeat rp ON rp.event_id = e.id
+                    WHERE GREATEST(e.start_date, en.end_date, rp.until_date) < ?1)""").setParameter(1, limit).executeUpdate());
     }
 }

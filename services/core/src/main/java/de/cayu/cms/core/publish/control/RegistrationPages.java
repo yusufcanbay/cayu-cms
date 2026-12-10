@@ -48,6 +48,9 @@ public class RegistrationPages {
     /** Places still free: of the whole date, or (on a day) of that day; booked out = no place left. */
     private static final String FREE = "free";
     private static final String FULL = "full";
+    private static final String KEEP_DAYS = "keepDays";
+    /** The privacy page in the view of the form (RegistrationSettings) — missing when none is chosen or it is not online in this view. */
+    private static final String PRIVACY_HREF = "privacyHref";
     private static final String TOKEN = "token";
     private static final String BUTTON = "button";
     private static final String DATA = "registration";
@@ -147,6 +150,10 @@ public class RegistrationPages {
         data.put(FULL, full);
         data.put(FREE, fewest);
         data.put(DAYS, days);
+        data.put(KEEP_DAYS, model.registration().keepDays());
+        final String privacyPage = model.registration().privacyPage() == null ? null : model.registration().privacyPage().toString();
+        final SiteModel.PageView privacy = privacyPage == null ? null : SiteViews.pageIn(model, privacyPage, view);
+        data.put(PRIVACY_HREF, privacy == null ? null : privacy.path());
         final String heading = SiteTexts.messages(Languages.base(view)).registrationHeading() + ": " + title;
         return this.page(model, layout, body, view, path, heading, data);
     }

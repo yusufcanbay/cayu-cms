@@ -513,7 +513,7 @@ public interface SiteMessages {
     String registrationFull();
 
     @Message
-    String registrationConsent();
+    String registrationConsent(int days);
 
     @Message
     String registrationSubmit();
@@ -595,4 +595,10 @@ public interface SiteMessages {
 
     @Message
     String registrationMailFooter(String site);
+
+    @Message
+    String registrationNotifySubject(String event);
+
+    @Message
+    String registrationNotifyText(String event, String when, String persons, String link);
 }

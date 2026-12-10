@@ -593,7 +593,9 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
 - **Öffentliche dynamische Endpunkte**: `POST /api/form/{formId}` (Origin-Prüfung, Rate-Limit, Honeypot,
   Größenlimit, strenge Feldprüfung, keine Speicherung — nur Mailversand) und die Anmeldung zu Terminen (#31) unter
   `/api/registration/*`: dieselben Prüfungen, gespeichert werden nur Name, E-Mail, Personen und gewählte Tage
-  (Double-Opt-in, unbestätigt nach 24 Stunden gelöscht). Die Links der Mails (`GET …/confirm/{token}`, `…/cancel/{token}`)
+  (Double-Opt-in, unbestätigt nach 24 Stunden gelöscht, bestätigt eine einstellbare Frist nach dem letzten Tag des Termins,
+  Standard 30 Tage — täglich, `RegistrationRetention`). Wer die Liste sieht, stellen Admins ein (alle, die den Termin ändern
+  dürfen, oder nur Admins); die Mail an die Website nennt nur Termin und Anzahl. Die Links der Mails (`GET …/confirm/{token}`, `…/cancel/{token}`)
   zeigen nur eine fertige Seite mit Knopf, in die der Server den Schlüssel einsetzt; erst der Knopf (`POST`) ändert etwas.
   Der Schlüssel liegt nur als SHA-256 in der Datenbank, Caddy blendet ihn im Log aus
 - **Admin** unter `/admin` + `/api/admin/*`, per Caddy optional auf interne IPs/VPN beschränkbar

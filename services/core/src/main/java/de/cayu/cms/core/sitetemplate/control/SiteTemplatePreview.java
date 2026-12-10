@@ -34,6 +34,7 @@ import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.control.CountrySuggestions;
+import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
@@ -169,7 +170,7 @@ public class SiteTemplatePreview {
         return new SiteModel(0, design.theme(), name, true, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
                 forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
                     throw new IllegalStateException("the preview adds no address");
-                }), false, Map.of(), events);
+                }), false, Map.of(), events, RegistrationSettings.DEFAULTS);
     }
 
     /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */

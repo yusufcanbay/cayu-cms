@@ -32,7 +32,8 @@ const AT_LEAST_ONE = 1;
  */
 class EventDialog extends BaseElement {
     extractState(state) {
-        return { ...state.events.dialog, categories: choosableCategories(state.events.categories, state.events.scope), error: state.events.error };
+        return { ...state.events.dialog, categories: choosableCategories(state.events.categories, state.events.scope), error: state.events.error,
+            noPrivacyPage: state.registrationSettings.draft?.privacyPage === '' };
     }
 
     connectedCallback() {
@@ -130,6 +131,8 @@ class EventDialog extends BaseElement {
                     <cayu-checkbox control-id="cayu-event-registration" .label="${get('events.registration.enabled')}"
                         .hint="${get('events.registration.enabledHint')}" .checked="${draft.registration}"
                         @field-change="${this._changed('registration')}"></cayu-checkbox>
+                    ${draft.registration && this.state.noPrivacyPage ? html`
+                        <p class="pf-banner pf-banner--warning" role="status">${get('events.registration.noPrivacy')}</p>` : ''}
                     ${draft.registration ? html`
                         <div class="cayu-event-dialog__row">
                             <cayu-input small control-id="cayu-event-places" type="number" required .min="${AT_LEAST_ONE}" .max="${MAX_PLACES}"

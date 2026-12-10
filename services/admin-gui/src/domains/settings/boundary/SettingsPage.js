@@ -16,6 +16,7 @@ import './ServerHealth.js';
 import './SiteImport.js';
 import '../../review/boundary/ReviewSettings.js';
 import './FrameSettings.js';
+import '../../registrations/boundary/RegistrationSettings.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
@@ -121,6 +122,7 @@ class SettingsPage extends BaseElement {
                 <cayu-country-settings></cayu-country-settings>
                 <cayu-mail-settings></cayu-mail-settings>
                 <cayu-review-settings></cayu-review-settings>
+                <cayu-registration-settings></cayu-registration-settings>
                 <cayu-frame-settings></cayu-frame-settings>
                 <cayu-server-health></cayu-server-health>
 

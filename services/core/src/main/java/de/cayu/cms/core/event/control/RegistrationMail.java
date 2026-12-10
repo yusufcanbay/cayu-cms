@@ -16,6 +16,7 @@ import io.quarkus.mailer.Mail;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
 import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.mail.control.MailSender;
@@ -23,6 +24,8 @@ import de.cayu.cms.core.publish.control.CalendarEvents;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
+import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
  * The two mails of a registration (ticket #31), plain text in the view it was made in: the link to confirm, then "you are signed up" with the link to
@@ -37,12 +40,20 @@ public class RegistrationMail {
     /** More days than this are written as first – last: a weekly course over a year would fill the mail. */
     private static final int MAX_LISTED_DAYS = 8;
     private static final String DASH = " – ";
+    /** The registrations in the admin (RegistrationsPage). */
+    private static final String ADMIN_LIST = "/admin/registrations";
 
     @Inject
     MailSender mailSender;
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    RegistrationSettings registrationSettings;
+
+    @Inject
+    SiteSettingsService siteSettingsService;
 
     /** The first mail: please confirm. Fails if it cannot be sent — then the registration is not kept. */
     Uni<Void> askToConfirm(final EventRegistration registration, final Event event, final String token, final List<LocalDate> days, final String siteName) {
@@ -67,6 +78,36 @@ public class RegistrationMail {
                     Log.warnf("registration %s: confirmation not mailed (%s)", registration.getId(), MailSender.failureOf(failure));
                     return null;
                 });
+    }
+
+    /**
+     * To the people running the website, when the setting names an address: a registration is confirmed — the date and how many, no name and no address
+     * of the person (they are in the admin). Not sent: the registration holds all the same — only logged.
+     */
+    Uni<Void> notifyNew(final EventRegistration registration, final Event event, final List<LocalDate> days) {
+        final Uni<RegistrationSettingsDto> settings = this.registrationSettings.get();
+        return settings.flatMap(found -> {
+            if (found.notifyEmail() == null) {
+                return Uni.createFrom().voidItem();
+            }
+            final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
+            return site.flatMap(loaded -> this.sendNotice(found.notifyEmail(), registration, event, days, loaded));
+        }).onFailure().recoverWithItem(failure -> {
+            Log.warnf("registration %s: notice to the website not mailed (%s)", registration.getId(), MailSender.failureOf(failure));
+            return null;
+        });
+    }
+
+    private Uni<Void> sendNotice(final String to, final EventRegistration registration, final Event event, final List<LocalDate> days,
+                                 final SiteSettingsDto site) {
+        final String language = site.defaultLanguage();
+        final SiteMessages texts = SiteTexts.messages(Languages.base(language));
+        final String title = title(event, language);
+        final String body = texts.registrationNotifyText(title, this.when(event, days, language), String.valueOf(registration.getPersons()),
+                this.siteConfig.baseUrl() + ADMIN_LIST);
+        final Mail mail = Mail.withText(to, texts.registrationNotifySubject(title), withFooter(body, texts, site.name()));
+        return this.mailSender.send(mail)
+                .invoke(() -> Log.infof("registration %s for event %s: notice sent to the website", registration.getId(), event.getId()));
     }
 
     private String link(final String path, final String token) {

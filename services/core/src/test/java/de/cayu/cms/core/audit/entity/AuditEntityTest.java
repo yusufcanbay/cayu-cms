@@ -17,6 +17,7 @@ import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.ai.control.AiSettingsService;
 import de.cayu.cms.core.common.AdminLanguages;
 import de.cayu.cms.core.country.control.CountryService;
+import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.export.control.ImportService;
 import de.cayu.cms.core.health.control.WarningSettings;
 import de.cayu.cms.core.mail.control.MailSettingsService;
@@ -50,7 +51,8 @@ class AuditEntityTest {
             Map.entry(ImportService.class.getSimpleName(), List.of(ImportService.LOGGED)),
             Map.entry(SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY)),
             Map.entry(ReviewSettings.class.getSimpleName(), List.of(ReviewSettings.KEY)),
-            Map.entry(FrameSettings.class.getSimpleName(), List.of(FrameSettings.KEY)));
+            Map.entry(FrameSettings.class.getSimpleName(), List.of(FrameSettings.KEY)),
+            Map.entry(RegistrationSettings.class.getSimpleName(), List.of(RegistrationSettings.KEY)));
 
     @Test
     void everyKindIsNamedInTheAdmin() throws IOException {

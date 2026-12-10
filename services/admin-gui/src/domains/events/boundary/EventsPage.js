@@ -10,6 +10,7 @@ import { infoText } from '../../../shared/utils/errorText.js';
 import { siteViews } from '../../../shared/utils/views.js';
 import { EVENT_STATUS } from '../../../shared/contracts.js';
 import './EventDialog.js';
+import { openRegistrationSettings } from '../../registrations/control/RegistrationSettingsRequests.js';
 import { createCategory, loadEvents, removeCategory, removeEvent, renameCategory } from '../control/EventsRequests.js';
 import { categoryName, splitByToday, titleOf, todayOf, whenLabel } from '../entity/EventModel.js';
 import { eventDialogOpened } from '../entity/EventsSlice.js';
@@ -26,6 +27,8 @@ class EventsPage extends BaseElement {
     connectedCallback() {
         super.connectedCallback();
         store.dispatch(loadEvents());
+        // the dialog warns at a date with registration when no privacy page is chosen
+        store.dispatch(openRegistrationSettings());
     }
 
     /** The first view of the website: names and titles are shown and typed in it. */

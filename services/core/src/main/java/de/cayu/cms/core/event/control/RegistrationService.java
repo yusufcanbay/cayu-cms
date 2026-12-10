@@ -170,7 +170,9 @@ public class RegistrationService {
                 return Uni.createFrom().item(result.page());
             }
             final Uni<Void> mailed = this.registrationMail.confirmed(result.registration(), result.event(), token, result.days(), siteName);
-            return mailed.map(_ -> result.page());
+            return mailed
+                    .call(() -> this.registrationMail.notifyNew(result.registration(), result.event(), result.days()))
+                    .map(_ -> result.page());
         });
     }
 

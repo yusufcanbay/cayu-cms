@@ -56,7 +56,7 @@
     <div class="cayu-form__field cayu-form__field--check">
       <input id="cayu-registration-consent" name="consent" type="checkbox" value="on" required>
       <div class="cayu-form__check-text">
-        <label for="cayu-registration-consent">{site:registrationConsent} <span class="cayu-form__star" aria-hidden="true">*</span></label>
+        <label for="cayu-registration-consent">{site:registrationConsent(r.keepDays)}{#if r.privacyHref} <a href="{r.privacyHref}">{site:formConsentLink}</a>{/if} <span class="cayu-form__star" aria-hidden="true">*</span></label>
       </div>
     </div>
     <button class="cayu-button cayu-button--primary" type="submit">{site:registrationSubmit}</button>

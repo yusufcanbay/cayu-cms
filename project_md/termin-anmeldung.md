@@ -5,7 +5,11 @@ Bestätigung, Abmelden, Mails, Link „Anmelden“ im Baustein). Die Links der M
 bestätigt bzw. meldet ab (Mail-Programme öffnen Links oft selbst). „Meine Anmeldung ändern“ (einzelne Tage nachträglich) kommt später.
 Schritt 4 vorgezogen (09.12.): Bereich „Anmeldungen“ in der Verwaltung — alle Termine mit Anmeldung (belegt je Tag, wartende), Liste der Personen,
 Abmelden von Hand (ohne Mail), CSV (in der Verwaltung erzeugt, Formeln entschärft). Sichtbar für alle, die den Termin bearbeiten dürfen; die
-Einstellung „nur Admins“ kommt mit Schritt 5.
+Schritt 5 (10.12.): Einstellung „Anmeldung zu Terminen“ (nur Admins ändern): Löschfrist (Standard 30 Tage, täglich gelöscht),
+Mail an die Website bei bestätigter Anmeldung (nur Termin und Anzahl), „nur Admins sehen die Anmeldungen“ (Standard: alle, die den
+Termin ändern dürfen — die Betreiber wissen, wie heikel ihre Daten sind), Seite der Datenschutzerklärung. Das Formular nennt die
+Löschfrist und verlinkt die Datenschutzerklärung; ohne gewählte Seite warnt der Termin-Dialog. Den Text der Datenschutzerklärung
+schreiben die Betreiber, CaYu fügt nichts ein.
 
 Schon entschieden (09.12.):
 - **Erst Konzept**, dann bauen
@@ -31,8 +35,8 @@ Wer angemeldet ist, muss gezählt und wieder abgemeldet werden können. Deshalb 
 - So kurz wie möglich: alles wird eine einstellbare Zeit nach dem Termin gelöscht (Standard 30 Tage), unbestätigte Anmeldungen nach 24 Stunden
 - Nur für die, die es brauchen: Die Liste sieht, wer den Termin bearbeiten darf (Rechte je Kategorie, #34)
 - Nie im Log: kein Name, keine Adresse (Regel aus CLAUDE.md)
-- Die Datenschutzerklärung bekommt einen Abschnitt „Anmeldung zu Terminen“, sobald ein Termin eine Anmeldung hat. Den Text schreiben die Betreiber
-  (CaYu schlägt ihn vor und warnt beim Veröffentlichen, wie bei den Pflichtseiten)
+- Die Datenschutzerklärung beschreibt die Anmeldung zu Terminen. Den Text schreiben die Betreiber; das Formular verlinkt die in den Einstellungen
+  gewählte Seite, ohne gewählte Seite warnt der Termin-Dialog (geändert 10.12.: kein Textvorschlag, nichts eingefügt)
 
 ## Ablauf für Besucher
 

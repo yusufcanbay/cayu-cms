@@ -7,6 +7,7 @@ import design from '../domains/design/entity/DesignSlice.js';
 import editor from '../domains/editor/entity/EditorSlice.js';
 import events from '../domains/events/entity/EventsSlice.js';
 import registrations from '../domains/registrations/entity/RegistrationsSlice.js';
+import registrationSettings from '../domains/registrations/entity/RegistrationSettingsSlice.js';
 import formDelivery from '../domains/forms/entity/FormDeliverySlice.js';
 import formTargets from '../domains/forms/entity/FormTargetsSlice.js';
 import formBuilder from '../domains/forms/entity/FormBuilderSlice.js';
@@ -49,6 +50,7 @@ const store = configureStore({
         editor,
         events,
         registrations,
+        registrationSettings,
         formBuilder,
         formDelivery,
         forms,

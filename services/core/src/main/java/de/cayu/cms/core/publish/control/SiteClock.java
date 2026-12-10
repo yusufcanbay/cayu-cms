@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
 
@@ -17,13 +19,22 @@ public class SiteClock {
 
     private volatile ZoneId zone;
 
+    @Inject
+    Event<ZoneChanged> zoneChanged;
+
+    /** Told when the website's day starts at another moment: read at the start ({@code first}) or another country saved. */
+    public record ZoneChanged(ZoneId zone, boolean first) {
+    }
+
     /** The time zone of the country as stored ("Europe/Berlin"). */
     public void use(final String timeZone) {
         final ZoneId chosen = ZoneId.of(timeZone);
-        if (!chosen.equals(this.zone)) {
-            Log.infof("time zone of the website: %s", chosen);
-        }
+        final ZoneId before = this.zone;
         this.zone = chosen;
+        if (!chosen.equals(before)) {
+            Log.infof("time zone of the website: %s", chosen);
+            this.zoneChanged.fire(new ZoneChanged(chosen, before == null));
+        }
     }
 
     public ZoneId zone() {

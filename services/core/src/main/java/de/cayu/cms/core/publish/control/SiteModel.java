@@ -13,6 +13,7 @@ import de.cayu.cms.core.address.control.AddressBook;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.boundary.CountryDto;
+import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 
 /**
@@ -44,7 +45,9 @@ public record SiteModel(
         // the pages of the legal texts for such a program (assets/legal-<lang>.json) by kind (terms, withdrawal, privacy) — empty when off
         Map<String, String> legalPages,
         // the dates of the calendar (ticket #32), the earliest first: those online — in the editor preview the drafts too
-        List<CalendarEvents.CalendarEvent> events
+        List<CalendarEvents.CalendarEvent> events,
+        // the settings of the registration for dates (ticket #31): how long the people are kept and the privacy page the form links to
+        RegistrationSettingsDto registration
 ) {
 
     /**

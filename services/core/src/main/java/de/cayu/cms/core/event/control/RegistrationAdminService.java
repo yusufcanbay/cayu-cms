@@ -18,8 +18,10 @@ import io.quarkus.logging.Log;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.event.boundary.RegistrationListDto;
+import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
 import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.publish.control.CalendarEvents;
@@ -32,6 +34,9 @@ import de.cayu.cms.core.publish.control.SiteClock;
 @ApplicationScoped
 public class RegistrationAdminService {
 
+    /** The lists are kept to admins (RegistrationSettings). */
+    static final String ADMINS_ONLY = "registrations.adminsOnly";
+
     @Inject
     EventRepository eventRepository;
 
@@ -42,11 +47,24 @@ public class RegistrationAdminService {
     EventRights eventRights;
 
     @Inject
+    RegistrationSettings registrationSettings;
+
+    @Inject
     SiteClock siteClock;
 
     /** Every date with registration the person may change, the earliest first, with its places — one query for the dates, one for the people. */
     @WithSession
     public Uni<List<RegistrationListDto.Overview>> overview(final SecurityIdentity identity) {
+        final Uni<Boolean> shown = this.maySee(identity);
+        return shown.flatMap(may -> {
+            if (!may) {
+                throw ApiErrors.forbidden(ADMINS_ONLY);
+            }
+            return this.overviewOf(identity);
+        });
+    }
+
+    private Uni<List<RegistrationListDto.Overview>> overviewOf(final SecurityIdentity identity) {
         final Uni<EventScope> scope = this.eventRights.of(identity);
         return scope.flatMap(found -> {
             final Uni<List<Event>> events = this.eventRepository.listByStart();
@@ -88,8 +106,27 @@ public class RegistrationAdminService {
                 .replaceWithVoid();
     }
 
+    /** Whether the person may see people at all: admins always, the others unless the setting keeps the lists to admins. */
+    Uni<Boolean> maySee(final SecurityIdentity identity) {
+        if (identity.hasRole(Role.ADMIN_NAME)) {
+            return Uni.createFrom().item(true);
+        }
+        final Uni<RegistrationSettingsDto> settings = this.registrationSettings.get();
+        return settings.map(found -> !found.adminsOnly());
+    }
+
     /** The date if it has registration and is the person's — otherwise not found or forbidden. */
     private Uni<Event> allowed(final SecurityIdentity identity, final UUID eventId) {
+        final Uni<Boolean> shown = this.maySee(identity);
+        return shown.flatMap(may -> {
+            if (!may) {
+                throw ApiErrors.forbidden(ADMINS_ONLY);
+            }
+            return this.ownDate(identity, eventId);
+        });
+    }
+
+    private Uni<Event> ownDate(final SecurityIdentity identity, final UUID eventId) {
         final Uni<EventScope> scope = this.eventRights.of(identity);
         return scope.flatMap(found -> {
             final Uni<Event> event = this.eventRepository.findWithParts(eventId);

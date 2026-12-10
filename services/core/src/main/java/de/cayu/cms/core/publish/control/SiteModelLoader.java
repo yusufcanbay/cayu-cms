@@ -37,6 +37,7 @@ import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.event.control.EventRepository;
 import de.cayu.cms.core.event.control.RegistrationRepository;
+import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.form.control.FormRepository;
@@ -98,7 +99,7 @@ public class SiteModelLoader {
 
     /** The settings the generator needs, loaded together. */
     private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage, SiteSetting country,
-                            SiteSetting addresses, SiteSetting frame) {
+                            SiteSetting addresses, SiteSetting frame, SiteSetting registration) {
     }
 
     public Uni<SiteModel> load(final long sequence) {
@@ -126,7 +127,7 @@ public class SiteModelLoader {
         return Uni.combine().all().unis(this.siteSettingsService.find(SiteSettingsService.SITE), this.siteSettingsService.find(SiteSettingsService.DESIGN),
                         this.siteSettingsService.find(SiteSettingsService.HOME_PAGE), this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE),
                         this.siteSettingsService.find(CountryService.KEY), this.siteSettingsService.find(AddressService.KEY),
-                        this.siteSettingsService.find(FrameSettings.KEY))
+                        this.siteSettingsService.find(FrameSettings.KEY), this.siteSettingsService.find(RegistrationSettings.KEY))
                 .usingConcurrencyOf(1)
                 .with(Settings::new);
     }
@@ -258,7 +259,8 @@ public class SiteModelLoader {
                         form -> new FormData(form.getId().toString(), form.getDefinition()))),
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
-                FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events);
+                FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events,
+                RegistrationSettings.toDto(settings.registration()));
     }
 
     /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */
