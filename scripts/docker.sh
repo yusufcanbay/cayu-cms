@@ -69,6 +69,13 @@ compose_files() {
     if [ "$(env_value CAYU_EDGE)" = yes ]; then
         COMPOSE+=(-f docker/docker-compose.edge.yml)
     fi
+    # other programs next to CaYu: their own Compose files, put into docker/extensions/ by their install script (not in git)
+    local extension
+    for extension in docker/extensions/docker-compose.*.yml; do
+        if [ -f "$extension" ]; then
+            COMPOSE+=(-f "$extension")
+        fi
+    done
 }
 compose_files
 

@@ -111,6 +111,11 @@
 		reverse_proxy core:8090
 	}
 
+	# Who is signed in, for another program next to CaYu: only Caddy itself asks core (forward_auth in docker/extensions/), never a visitor
+	handle /api/auth/check {
+		respond 404
+	}
+
 	handle /api/auth/* {
 		# without a limit core would read up to 1 GB before sign-in (max-body-size is for the imports)
 		request_body {
@@ -142,6 +147,10 @@
 		}
 		reverse_proxy core:8090
 	}
+
+	# Other programs next to CaYu under the same domain, each under its own path (e.g. /…/*): their Caddy part, put there by their own install
+	# script (docker/extensions/, not in git). None there: nothing changes. They set their own Content-Security-Policy inside their handle block
+	import extensions/*.caddy
 
 	# Nothing else under /api is public
 	handle /api/* {

@@ -258,6 +258,12 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   (`<main>`) der eben erzeugten Seite als reiner Text: Absätze durch eine Leerzeile getrennt, Überschriften eigene Zeile,
   Listenpunkte mit „- “, Links mit Adresse in Klammern — z. B. für die Bestell-Mail eines Shops. Keine Seite gewählt
   oder in der Sprache nicht veröffentlicht → der Eintrag fehlt.
+- **Zusatzprogramme daneben** (`docker/extensions/`, nicht im Git, `extension/`): CaYu kennt keins. Ihr Installationsskript
+  legt `*.caddy` (im Caddyfile per `import extensions/*.caddy`, eigener Pfad, eigene CSP im `handle`) und
+  `docker-compose.*.yml` (nimmt `scripts/docker.sh` mit `-f` dazu) ab. Nur bei eingeschaltetem Rahmen: Einträge in der
+  Seitenleiste für Admins aus `CAYU_EXTENSIONS` (`Name|/pfad/`, `;`-getrennt, nur Pfade derselben Website,
+  `GET /api/admin/extensions`) und `GET /api/auth/check` für Caddys `forward_auth` (200 mit `X-Cayu-User`, `X-Cayu-Name`
+  UTF-8 Prozent-kodiert, `X-Cayu-Roles`; 401 ohne Sitzung; 404 bei ausgeschaltetem Rahmen; von außen per Caddy 404).
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.

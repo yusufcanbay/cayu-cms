@@ -119,6 +119,8 @@ services:
       - "${CAYU_HTTPS_PORT:-8443}:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # the Caddy parts of other programs next to CaYu (scripts/docker.sh, Caddyfile "import extensions/*.caddy") — empty: none
+      - ./extensions:/etc/caddy/extensions:ro
       # Caddy only reads the website — core writes it
       - site:/srv/site:ro
       - caddy_data:/data

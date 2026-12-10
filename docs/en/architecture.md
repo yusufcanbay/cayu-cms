@@ -260,6 +260,12 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   (`<main>`) of the page just made, as plain text: paragraphs separated by a blank line, headings on their own line,
   list items with "- ", links with the address in brackets — e.g. for the order mail of a shop. No page chosen, or not
   published in that language → the entry is missing.
+- **Other programs next to CaYu** (`docker/extensions/`, not in git, `extension/`): CaYu knows none of them. Their install
+  script puts `*.caddy` (read by the Caddyfile with `import extensions/*.caddy`, own path, own CSP inside its `handle`) and
+  `docker-compose.*.yml` (added by `scripts/docker.sh` with `-f`) there. Only while the frame is on: entries in the side bar for
+  admins from `CAYU_EXTENSIONS` (`Name|/path/`, split by `;`, only paths of the same website, `GET /api/admin/extensions`) and
+  `GET /api/auth/check` for Caddy's `forward_auth` (200 with `X-Cayu-User`, `X-Cayu-Name` UTF-8 percent-encoded, `X-Cayu-Roles`;
+  401 without a session; 404 while the frame is off; 404 from outside through Caddy).
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.

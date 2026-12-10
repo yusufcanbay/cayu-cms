@@ -1,6 +1,7 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
 import { errorInfo, get, put } from '../../../shared/services/Action.js';
 import { frameBody } from '../entity/FrameSettingsSlice.js';
+import { loadExtensions } from '../../extensions/control/ExtensionRequests.js';
 
 const FRAME = '/api/admin/settings/frame';
 
@@ -16,9 +17,12 @@ export const openFrameSettings = createAsyncThunk('frameSettings/open', async (_
 });
 
 /** Saved: the server makes the website again, with or without the frame. */
-export const saveFrameSettings = createAsyncThunk('frameSettings/save', async (_, { getState, rejectWithValue }) => {
+export const saveFrameSettings = createAsyncThunk('frameSettings/save', async (_, { dispatch, getState, rejectWithValue }) => {
     try {
-        return (await put(FRAME, frameBody(getState().frameSettings.draft))).data;
+        const { data } = await put(FRAME, frameBody(getState().frameSettings.draft));
+        // switched on or off: the entries of other programs come or go in the side bar
+        dispatch(loadExtensions());
+        return data;
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }

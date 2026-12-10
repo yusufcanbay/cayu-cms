@@ -5,6 +5,8 @@ import { icon } from '../../shared/icons.js';
 import { isAdmin, productName } from '../../shared/session.js';
 import { loadPages } from '../pages/control/PageControl.js';
 import { notOnlineCount } from '../pages/entity/PagesSlice.js';
+import { loadExtensions } from '../extensions/control/ExtensionRequests.js';
+import store from '../../store/Store.js';
 
 // Tablet and smaller: icon rail by default, full navigation opens over the content
 const COMPACT = window.matchMedia('(max-width: 1279px)');
@@ -17,7 +19,7 @@ class Sidebar extends BaseElement {
 
     /** The pages in the store: how many are not (completely) online is the red number at "Seiten". */
     extractState(state) {
-        return { notOnline: notOnlineCount(state.pages.list) };
+        return { notOnline: notOnlineCount(state.pages.list), extensions: state.extensions.list };
     }
 
     connectedCallback() {
@@ -42,6 +44,10 @@ class Sidebar extends BaseElement {
         super.connectedCallback();
         // no number on a failure: the pages list itself says what is wrong
         loadPages().catch(() => {});
+        // other programs next to CaYu: run by admins, only they get their entries
+        if (isAdmin()) {
+            store.dispatch(loadExtensions());
+        }
     }
 
     disconnectedCallback() {
@@ -112,6 +118,16 @@ class Sidebar extends BaseElement {
                                 <a class="cayu-nav-count" href="/admin/pages?filter=not-online"
                                     aria-label="${get('nav.notOnline', { count: this.state.notOnline })}" title="${get('nav.notOnline', { count: this.state.notOnline })}">
                                     ${this.state.notOnline}</a>` : ''}
+                        </li>
+                    `)}
+                    ${this.state.extensions.map(entry => html`
+                        <li class="cayu-nav-entry">
+                            <a class="pf-nav__item" href="${entry.href}" router-ignore
+                                title="${this._expanded ? '' : entry.name}"
+                                aria-label="${entry.name}">
+                                ${icon('external-link', 24)}
+                                <span class="pf-nav__label">${entry.name}</span>
+                            </a>
                         </li>
                     `)}
                 </ul>

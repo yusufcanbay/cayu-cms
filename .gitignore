@@ -29,3 +29,7 @@ backups/
 
 # database password (scripts/docker.sh)
 docker/secrets/
+
+# other programs next to CaYu (their Caddy part and Compose file, put there by their install script) — only the note stays in git
+docker/extensions/*
+!docker/extensions/README.md
