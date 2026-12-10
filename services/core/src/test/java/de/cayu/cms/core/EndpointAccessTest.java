@@ -45,6 +45,8 @@ class EndpointAccessTest {
             "GET /admin",
             "GET /admin/{path:.+}",
             "POST /api/form/{id}",
+            // a program next to CaYu published a change: checked by its secret, only inside the Docker network (Caddy: 404 from outside)
+            "POST /api/extensions/{name}/stale",
             // registration for dates (ticket #31): sign up, the pages behind the links of the mails, their buttons
             "POST /api/registration/{eventId}",
             "GET /api/registration/confirm/{token}",

@@ -273,6 +273,9 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   `<adresse>render` (`{"block", "language", "values"}`, höchstens 4 gleichzeitig, 5 s, 1 MB) und reinigt das HTML: Überschriften, Text,
   Listen, Links, Bilder nur von derselben Website (Pfad mit `/`), Klassen nur `cayu-…`, nichts Ausführbares. Antwortet das Programm nicht,
   fehlt nur sein Baustein. Website-Vorlagen nehmen solche Bausteine nicht mit; der Export (Sicherung) behält sie.
+  Veröffentlicht das Programm eine Änderung, meldet es `POST /api/extensions/<name>/stale` mit seinem Geheimnis (nur im Docker-Netz,
+  Caddy antwortet von außen 404): CaYu baut die Website sofort neu, wenn eine veröffentlichte Seite einen seiner Bausteine zeigt —
+  niemand muss in CaYu noch einmal klicken. Rahmen aus, unbekannter Name oder falsches Geheimnis → 404.
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.

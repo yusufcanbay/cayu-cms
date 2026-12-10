@@ -275,6 +275,9 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   language (`{"block", "language", "values"}`, at most 4 at once, 5 s, 1 MB) and cleans the HTML: headings, text, lists, links, pictures
   only of the same website (path with `/`), classes only `cayu-…`, nothing that runs. If the program does not answer, only its block is
   missing. Site templates leave such blocks out; the export (backup) keeps them.
+  When the program publishes a change, it calls `POST /api/extensions/<name>/stale` with its secret (only inside the Docker network,
+  Caddy answers 404 from outside): CaYu builds the website again at once if a published page shows one of its blocks — nobody has to
+  press anything in CaYu as well. Frame off, unknown name or wrong secret → 404.
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.

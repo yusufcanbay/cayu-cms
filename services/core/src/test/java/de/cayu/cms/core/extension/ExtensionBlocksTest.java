@@ -5,6 +5,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +26,7 @@ import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.extension.control.ExtensionBlocks;
 import de.cayu.cms.core.extension.control.ExtensionClient;
+import de.cayu.cms.core.publish.control.SiteBuilds;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +53,7 @@ class ExtensionBlocksTest {
     private static final String TYPE = "extension:laden:products";
     private static final int OK = 200;
     private static final int NOT_FOUND = 404;
+    private static final int NO_CONTENT = 204;
     /** More characters than values that cannot be checked may have (PageContentValidator: 20 000). */
     private static final int TOO_LONG = 20_001;
     /** The HTML of the pretend shop: a product with what CaYu must take out — a script, a picture from another server, a class of its own. */
@@ -75,6 +78,9 @@ class ExtensionBlocksTest {
 
     @Inject
     ExtensionClient extensionClient;
+
+    @Inject
+    SiteBuilds siteBuilds;
 
     private HttpServer shop;
     private volatile boolean answering = true;
@@ -175,6 +181,47 @@ class ExtensionBlocksTest {
         } finally {
             given().when().delete("/api/admin/pages/" + page).then().statusCode(204);
         }
+    }
+
+    @Test
+    void aChangePublishedInTheShopBuildsTheWebsiteAtOnce() throws IOException {
+        // the frame off: as if there were no such address
+        this.stale(SECRET_VALUE).statusCode(NOT_FOUND);
+        this.frameOn();
+        this.stale("falsch").statusCode(NOT_FOUND);
+        given().when().post("/api/extensions/unbekannt/stale").then().statusCode(NOT_FOUND);
+
+        final String page = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug",
+                        "laden-" + System.nanoTime(), "title", "Laden")), "content", Map.of("blocks", List.of())))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        try {
+            // online without a block of the shop: nothing to build
+            given().when().post("/api/admin/pages/" + page + "/publish").then().statusCode(OK);
+            final Instant before = this.siteBuilds.last().succeededAt();
+            this.stale(SECRET_VALUE).statusCode(NO_CONTENT);
+            assertThat(this.siteBuilds.last().succeededAt()).isEqualTo(before);
+
+            // the block only in the draft: the website does not show it yet, still nothing to build
+            this.save(page, Map.of("mode", "category", "category", "torten")).statusCode(OK);
+            final Instant saved = this.siteBuilds.last().succeededAt();
+            this.stale(SECRET_VALUE).statusCode(NO_CONTENT);
+            assertThat(this.siteBuilds.last().succeededAt()).isEqualTo(saved);
+
+            given().when().post("/api/admin/pages/" + page + "/publish").then().statusCode(OK);
+            final Instant published = this.siteBuilds.last().succeededAt();
+            this.stale(SECRET_VALUE).statusCode(NO_CONTENT);
+            assertThat(this.siteBuilds.last().succeededAt()).isAfter(published);
+
+            // no secret on CaYu's side: nobody is believed
+            Files.delete(SECRET);
+            this.stale(SECRET_VALUE).statusCode(NOT_FOUND);
+        } finally {
+            given().when().delete("/api/admin/pages/" + page).then().statusCode(204);
+        }
+    }
+
+    private ValidatableResponse stale(final String secret) {
+        return given().header(ExtensionClient.SECRET_HEADER, secret).when().post("/api/extensions/laden/stale").then();
     }
 
     private void frameOn() {
