@@ -35,6 +35,7 @@ import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.MissingText;
 import de.cayu.cms.core.content.boundary.MissingTextDto;
@@ -53,6 +54,7 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
+import de.cayu.cms.core.extension.control.ExtensionBlocks;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -82,6 +84,9 @@ public class PageService {
 
     @Inject
     PageContentValidator contentValidator;
+
+    @Inject
+    ExtensionBlocks extensionBlocks;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -194,20 +199,33 @@ public class PageService {
                     }
                 })
                 .call(page -> this.targetsByAdminsOnly(page.getContent(), dto.content()))
-                .call(page -> this.checkTranslations(page.getType(), dto.translations(), page.getId(),
+                .call(page -> {
+                    final Uni<Map<String, ComponentSchema>> extensions = this.extensionSchemasFor(dto.content());
+                    return extensions.flatMap(found -> this.checkTranslations(page.getType(), dto.translations(), page.getId(),
                                 page.getTranslations().keySet())
                         .invoke(languages -> {
                             final JsonNode content = this.contentValidator.validate(dto.content(), page.getContent(),
-                                    this.editableViews(languages, page));
+                                    this.editableViews(languages, page), found);
                             this.applyTranslations(page, dto.translations());
                             page.setContent(content);
                             if (dto.postDate() != null && page.getType() == PageType.POST) {
                                 page.setPostDate(dto.postDate());
                             }
-                        }))
+                        }));
+                })
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
                 .invoke(_ -> Log.infof("page %s updated", id))
                 .flatMap(this::toDto);
+    }
+
+    /** The blocks of programs next to CaYu, asked only when the content has one of theirs (else nobody is asked anything). */
+    private Uni<Map<String, ComponentSchema>> extensionSchemasFor(final JsonNode content) {
+        for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
+            if (block.path(BlockJson.TYPE).asText().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
+                return this.extensionBlocks.schemas();
+            }
+        }
+        return Uni.createFrom().item(Map.of());
     }
 
     /**

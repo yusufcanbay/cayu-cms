@@ -20,6 +20,7 @@ import { fieldSchema, readValue } from '../entity/EditorModel.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockValueChanged, editorRefused, entryAdded,
     mapCreated, mediaChosen, panelOpened, postCreatedFor } from '../entity/EditorSlice.js';
 import { addBlockDialog } from './AddBlockDialog.js';
+import { componentName } from '../entity/ComponentName.js';
 import { editItem } from './EditorItems.js';
 import { moveMenuEntry, newMenuPage, openMenuEntry } from './EditorMenu.js';
 import { frameEditor, inEditor, refreshPreview, saveAndRefresh } from './EditorHost.js';
@@ -170,7 +171,8 @@ export async function insertBlock(position) {
 }
 
 async function deleteBlock(block) {
-    const name = editor().schemas[block.type] ? get(`components.${block.type}`) : get('editor.unknownComponent');
+    const schema = editor().schemas[block.type];
+    const name = schema ? componentName(schema, get, document.documentElement.lang) : get('editor.unknownComponent');
     if (await confirmDialog({ title: get('editor.deleteTitle'), text: get('editor.deleteText', { name }), confirmLabel: get('pages.delete.confirm'),
         danger: true })) {
         await chosen(blockRemoved({ blockId: block.id }));

@@ -53,6 +53,8 @@ export const loadRevisionPreview = (id, revisionId, view) =>
 export const restoreRevision = (id, revisionId) => post(`/api/admin/pages/${id}/revisions/${revisionId}/restore`).then(response => response.data);
 export const loadComponents = ()         => get('/api/admin/components').then(response => response.data);
 export const loadIcons      = ()         => get('/api/admin/components/icons').then(response => response.data);
+/** Blocks of programs next to CaYu (e.g. a shop) — none while the frame for other programs is off. */
+export const loadExtensionBlocks = () => get('/api/admin/extension-blocks').then(response => response.data);
 export const loadForms      = ()         => get('/api/admin/forms').then(response => response.data);
 
 export const loadPageTemplates  = ()                => get('/api/admin/page-templates').then(response => response.data);

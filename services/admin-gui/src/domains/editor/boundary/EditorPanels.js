@@ -1,4 +1,5 @@
 import { html } from '../../../libs/lit-html.js';
+import { componentName } from '../entity/ComponentName.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { MENU, PAGE_STATUS } from '../../../shared/contracts.js';
@@ -36,7 +37,7 @@ class EditorBlockPanel extends BaseElement {
             return '';
         }
         return html`
-            <h2 class="cayu-panel__title" tabindex="-1">${get(`components.${block.type}`)}</h2>
+            <h2 class="cayu-panel__title" tabindex="-1">${componentName(schemas[block.type], get, document.documentElement.lang)}</h2>
             ${blockPanel(blockContext(block.id, () => this.triggerViewUpdate()))}`;
     }
 }

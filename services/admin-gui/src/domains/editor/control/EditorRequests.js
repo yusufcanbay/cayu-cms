@@ -1,12 +1,13 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
 import { errorInfo } from '../../../shared/services/Action.js';
-import { loadComponents, loadForms, loadIcons, loadPage, loadPages, savePage } from '../../pages/control/PageControl.js';
+import { loadComponents, loadExtensionBlocks, loadForms, loadIcons, loadPage, loadPages, savePage } from '../../pages/control/PageControl.js';
 import { loadDesign, loadHomePage, loadSite, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
 import { loadAiStatus } from '../../accessibility/control/AiControl.js';
 import { createAddress, deleteAddress, loadAddresses, saveAddress } from './AddressControl.js';
 import { openingView } from '../entity/EditorDraft.js';
+import { extensionSchemas } from '../entity/ComponentName.js';
 import { ADDRESS_FIELDS } from '../../../shared/contracts.js';
 
 // own file next to the other controls: the slice needs these for its extraReducers (one file would be a cycle, like audit)
@@ -29,9 +30,9 @@ const request = (type, run) => createAsyncThunk(type, async (arg, api) => {
  */
 export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { rejectWithValue }) => {
     try {
-        const [page, site, components, forms, media, icons, , , addresses] = await Promise.all([loadPage(pageId), loadSite(), loadComponents(),
-            loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses()]);
-        const schemas = Object.fromEntries(components.map(schema => [schema.type, schema]));
+        const [page, site, components, forms, media, icons, , , addresses, extensions] = await Promise.all([loadPage(pageId), loadSite(), loadComponents(),
+            loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses(), loadExtensionBlocks()]);
+        const schemas = Object.fromEntries([...components, ...extensionSchemas(extensions)].map(schema => [schema.type, schema]));
         return { page, schemas, forms, media, icons, addresses, view: openingView(page, site, askedView) };
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));

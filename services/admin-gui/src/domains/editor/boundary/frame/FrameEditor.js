@@ -1,4 +1,5 @@
 import { icon } from '../../../../shared/icons.js';
+import { componentName } from '../../entity/ComponentName.js';
 import { pastePlain } from '../../../../shared/utils/richText.js';
 import { pageParts } from './FramePage.js';
 import { menuParts } from './FrameMenu.js';
@@ -82,7 +83,7 @@ export class FrameEditor {
         const blockId = element.dataset.cayuBlock;
         const type = element.dataset.cayuType;
         const schema = schemas[type];
-        const name = schema ? label(`components.${type}`) : label('editor.unknownComponent');
+        const name = schema ? componentName(schema, label, document.documentElement.lang) : label('editor.unknownComponent');
         if (!schema) {
             element.dataset.unknownLabel = label('editor.unknownComponentHint', { type });
         }

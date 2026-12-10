@@ -17,11 +17,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.common.JsonFields;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.MissingText;
+import de.cayu.cms.core.extension.control.ExtensionBlocks;
 
 /**
  * Checks page content
@@ -33,6 +35,8 @@ import de.cayu.cms.core.component.control.MissingText;
 public class PageContentValidator {
 
     static final int MAX_BLOCKS = 200;
+    /** Most characters of the values of a block of an extension that could not be checked (a heading, a choice, a few products). */
+    static final int MAX_UNCHECKED = 20_000;
     private static final Set<String> CONTENT_KEYS = Set.of(BlockJson.BLOCKS);
     private static final Set<String> BLOCK_KEYS = Set.of(BlockJson.TYPE, BlockJson.ID, BlockJson.SHOW, BlockJson.DATA, BlockJson.OPTIONS);
     private static final Set<String> SHOW_VALUES = Set.of(BlockJson.SHOW_ALL, BlockJson.SHOW_NORMAL, BlockJson.SHOW_EASY);
@@ -50,6 +54,14 @@ public class PageContentValidator {
      * @param views    language views switched on for the site
      */
     public JsonNode validate(final JsonNode content, final JsonNode previous, final Collection<String> views) {
+        return this.validate(content, previous, views, Map.of());
+    }
+
+    /**
+     * @param extensions the blocks of programs next to CaYu by their type (ExtensionBlocks) — a block of an extension not among them (it did not
+     *                   answer, or the frame is off) is kept as it was, or taken with its values checked only for their shape
+     */
+    public JsonNode validate(final JsonNode content, final JsonNode previous, final Collection<String> views, final Map<String, ComponentSchema> extensions) {
         if (content == null || !content.isObject() || JsonFields.hasOtherKeys(content, CONTENT_KEYS)) {
             throw ApiErrors.badRequest(INVALID);
         }
@@ -66,7 +78,7 @@ public class PageContentValidator {
             if (!ids.add(id)) {
                 throw ApiErrors.badRequest("page.content.duplicateBlockId", Map.of(BlockJson.BLOCK_ID, id));
             }
-            normalized.add(this.normalizeBlock(block, stored.get(id), views));
+            normalized.add(this.normalizeBlock(block, stored.get(id), views, extensions));
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         result.set(BlockJson.BLOCKS, normalized);
@@ -96,13 +108,20 @@ public class PageContentValidator {
         return BlockJson.isShownIn(block, view);
     }
 
-    private JsonNode normalizeBlock(final JsonNode block, final JsonNode stored, final Collection<String> views) {
+    private JsonNode normalizeBlock(final JsonNode block, final JsonNode stored, final Collection<String> views,
+                                    final Map<String, ComponentSchema> extensions) {
         final String id = block.get(BlockJson.ID).asText();
         final String type = block.get(BlockJson.TYPE).asText();
-        final Optional<ComponentSchema> schema = this.componentRegistry.find(type);
+        Optional<ComponentSchema> schema = this.componentRegistry.find(type);
+        if (schema.isEmpty()) {
+            schema = Optional.ofNullable(extensions.get(type));
+        }
         if (schema.isEmpty()) {
             if (block.equals(stored)) {
                 return block.deepCopy();
+            }
+            if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
+                return this.unchecked(block, id);
             }
             throw ApiErrors.badRequest("block.unknownType", Map.of(BlockJson.BLOCK_ID, id, BlockJson.TYPE, type));
         }
@@ -118,6 +137,19 @@ public class PageContentValidator {
             result.set(BlockJson.OPTIONS, options);
         }
         return result;
+    }
+
+    /**
+     * A block of an extension that cannot be asked now: taken (the editor saves while the shop restarts), its values only checked for their shape —
+     * an object of no more than {@value #MAX_UNCHECKED} characters, no options. The next save while the extension answers checks them fully.
+     */
+    private JsonNode unchecked(final JsonNode block, final String id) {
+        final JsonNode data = block.get(BlockJson.DATA);
+        final boolean shaped = data == null || data.isObject() && data.toString().length() <= MAX_UNCHECKED;
+        if (!shaped || block.has(BlockJson.OPTIONS)) {
+            throw ApiErrors.badRequest("block.invalidValue", Map.of(BlockJson.BLOCK_ID, id, ErrorDto.FIELD, BlockJson.DATA));
+        }
+        return block.deepCopy();
     }
 
     private void checkStructure(final JsonNode block) {

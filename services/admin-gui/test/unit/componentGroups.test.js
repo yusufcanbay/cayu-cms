@@ -22,3 +22,10 @@ describe('componentGroups', () => {
         expect(groupedSchemas([{ type: 'newcomer' }])).toEqual([{ key: 'more', schemas: [{ type: 'newcomer' }] }]);
     });
 });
+
+describe('blocks of a program next to CaYu', () => {
+    it('come last, under "extensions", not under "more"', () => {
+        const groups = groupedSchemas([{ type: 'text' }, { type: 'extension:shop:products', extensionName: { de: 'Produkte' } }]);
+        expect(groups.map(group => group.key)).toEqual(['text', 'extensions']);
+    });
+});
