@@ -418,6 +418,7 @@ export default {
         },
     },
     editor: {
+        noMatch:       'Nothing found',
         consentMissingTitle: 'Without the consent to data protection?',
         consentMissingText:  'The form “{{forms}}” does not ask for the consent to data protection. Whether you need it is up to you. In the form you can add it as a field on the left.',
         consentPublishAnyway: 'Publish anyway',

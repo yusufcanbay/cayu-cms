@@ -24,6 +24,9 @@ import java.util.Map;
  * @param internal     set by the editor itself (e.g. coordinates of a map), not shown as a field in the side panel
  * @param headings     formatted text: may contain subheadings (long texts like a CV); the website gives them the level
  *                     below the block's heading
+ * @param when         shown (and required) only while another field of the same level has a value — e.g. the category only when the
+ *                     products come from a category
+ * @param searchable   choice: many entries — the editor offers a field to search in instead of a long list
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -41,8 +44,37 @@ public record FieldSchema(
         JsonNode initial,
         MediaKind accept,
         boolean internal,
-        boolean headings
+        boolean headings,
+        When when,
+        boolean searchable
 ) {
+
+    /** The field and value another field depends on: {@code {"field": "mode", "is": "category"}}. */
+    public record When(String field, JsonNode is) {
+    }
+
+    /** Key of a choice given with its label per language: {@code {"value": "torten", "label": {"de": "Torten"}}}. */
+    public static final String CHOICE_VALUE = "value";
+    public static final String CHOICE_LABEL = "label";
+
+    /** Whether {@code value} is one of the choices — a plain one, or the value of one with a label. */
+    public boolean allows(final JsonNode value) {
+        for (final JsonNode choice : this.choices) {
+            final JsonNode own = choice.isObject() ? choice.get(CHOICE_VALUE) : choice;
+            if (value.equals(own)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the field counts beside these values of its level: always, or while the field it depends on has the value named. */
+    public boolean appliesWith(final JsonNode siblings) {
+        if (this.when == null) {
+            return true;
+        }
+        return siblings != null && this.when.is().equals(siblings.get(this.when.field()));
+    }
 
     /** Media kind of a media field (images unless the schema says otherwise). */
     public MediaKind mediaKind() {

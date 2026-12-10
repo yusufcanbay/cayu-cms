@@ -197,3 +197,31 @@ function textIn(texts, view) {
 
 /** An events block showing the calendar (ticket #32) — one made before there was a calendar has no source and keeps its own list. */
 export const fromCalendar = (block) => block.type === 'events' && block.data?.source === 'calendar';
+
+/**
+ * Whether a field counts beside the values of its level (siblings): always, or while the field it depends on has the value named — e.g. the
+ * category of products only when they come from a category ({"when": {"field": "mode", "is": "category"}}).
+ */
+export function appliesWith(field, siblings) {
+    if (!field.when) {
+        return true;
+    }
+    return siblings?.[field.when.field] === field.when.is;
+}
+
+/**
+ * The choices of a choice field for a select: by their place (a choice may be a number or a text), the label of a choice that brings one in
+ * the view (else its first), else the text the admin has for it (plainLabel).
+ */
+export function choiceOptions(field, view, plainLabel) {
+    return field.choices.map((choice, index) => {
+        if (choice !== null && typeof choice === 'object') {
+            return { value: String(index), label: choice.label[view] ?? choice.label[view.split('-')[0]] ?? Object.values(choice.label)[0] };
+        }
+        return { value: String(index), label: plainLabel(choice) };
+    });
+}
+
+/** The stored value of a choice (a labelled one keeps only its value). */
+export const choiceValue = (choice) => (choice !== null && typeof choice === 'object' ? choice.value : choice);
+

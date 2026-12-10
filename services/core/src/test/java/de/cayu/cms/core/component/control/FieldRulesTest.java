@@ -1,0 +1,80 @@
+package de.cayu.cms.core.component.control;
+
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.ws.rs.BadRequestException;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Choices with a label per language, fields shown only while another has a value ("when"), searchable choices — as a program next to CaYu
+ * describes its blocks (ExtensionBlocks), and as CaYu's own components may.
+ */
+class FieldRulesTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** Products from a category (then the category is needed) or chosen by hand (then the product). */
+    private static final String FIELDS = """
+            {
+              "mode": { "kind": "choice", "choices": ["category", "hand"], "default": "category" },
+              "category": { "kind": "choice", "required": true, "when": { "field": "mode", "is": "category" },
+                            "choices": [{ "value": "torten", "label": { "de": "Torten", "en": "Cakes" } }] },
+              "product": { "kind": "choice", "required": true, "searchable": true, "when": { "field": "mode", "is": "hand" },
+                           "choices": [{ "value": "p1", "label": { "de": "Sachertorte" } }] },
+              "count": { "kind": "choice", "choices": [3, 6, "all"] }
+            }""";
+    private static final List<String> VIEWS = List.of("de");
+
+    private final ComponentValidator validator = new ComponentValidator();
+
+    @Test
+    void labelledChoicesTakeTheirValueOnly() throws Exception {
+        final ComponentSchema schema = this.schema(FIELDS);
+        assertThat(this.validator.validateData("b1", schema, JSON.readTree("{\"category\": \"torten\", \"count\": 6}"), VIEWS))
+                .hasToString("{\"category\":\"torten\",\"count\":6}");
+        // the label is no value, nor is a value of another field
+        assertThatThrownBy(() -> this.validator.validateData("b1", schema, JSON.readTree("{\"category\": \"Torten\"}"), VIEWS))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> this.validator.validateData("b1", schema, JSON.readTree("{\"category\": \"p1\"}"), VIEWS))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void requiredOnlyWhileItsFieldHasTheValue() throws Exception {
+        final ComponentSchema schema = this.schema(FIELDS);
+        assertThat(this.missing(schema, "{\"mode\": \"category\"}")).containsExactly("category");
+        assertThat(this.missing(schema, "{\"mode\": \"hand\"}")).containsExactly("product");
+        assertThat(this.missing(schema, "{\"mode\": \"hand\", \"product\": \"p1\"}")).isEmpty();
+    }
+
+    @Test
+    void schemasThatMakeNoSenseAreRefused() {
+        assertThatThrownBy(() -> this.schema("{\"a\": {\"kind\": \"text\", \"when\": {\"field\": \"nobody\", \"is\": \"x\"}}}"))
+                .hasMessageContaining("when names no other field");
+        assertThatThrownBy(() -> this.schema("{\"a\": {\"kind\": \"text\", \"when\": {\"field\": \"a\", \"is\": \"x\"}}}"))
+                .hasMessageContaining("when names no other field");
+        assertThatThrownBy(() -> this.schema("{\"a\": {\"kind\": \"text\", \"searchable\": true}}")).hasMessageContaining("searchable only for choice");
+        assertThatThrownBy(() -> this.schema("{\"a\": {\"kind\": \"choice\", \"choices\": [{\"value\": \"x\"}]}}"))
+                .hasMessageContaining("needs a value and a label");
+        assertThatThrownBy(() -> this.schema("{\"a\": {\"kind\": \"choice\", \"choices\": [{\"value\": \"x\", \"label\": {\"de\": 1}}]}}"))
+                .hasMessageContaining("needs a value and a label");
+    }
+
+    private ComponentSchema schema(final String fields) throws Exception {
+        final Map<String, FieldSchema> parsed = JSON.readValue(fields, new TypeReference<>() {
+        });
+        ComponentRegistry.check("test", parsed);
+        return new ComponentSchema("test", false, parsed, null);
+    }
+
+    private List<String> missing(final ComponentSchema schema, final String data) throws Exception {
+        return this.validator.missing("b1", schema, JSON.readTree(data), "de", Map.of()).stream().map(MissingText::field).toList();
+    }
+}

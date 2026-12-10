@@ -177,7 +177,7 @@ public class ComponentValidator {
                 yield value;
             }
             case CHOICE -> {
-                if (!field.choices().contains(value)) {
+                if (!field.allows(value)) {
                     throw this.invalid(blockId, path);
                 }
                 yield value;
@@ -258,6 +258,10 @@ public class ComponentValidator {
         for (final Map.Entry<String, FieldSchema> entry : fields.entrySet()) {
             final String path = prefix + entry.getKey();
             final FieldSchema field = entry.getValue();
+            // depends on another field that has another value: not shown, so not needed
+            if (!field.appliesWith(values)) {
+                continue;
+            }
             final JsonNode value = values != null ? values.get(entry.getKey()) : null;
             if (field.kind() == FieldKind.LIST) {
                 this.collectMissingInList(search, field, value, path);

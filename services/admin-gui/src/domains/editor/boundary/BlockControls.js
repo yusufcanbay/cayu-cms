@@ -1,6 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { readValue } from '../entity/EditorModel.js';
+import { choiceOptions, choiceValue, readValue } from '../entity/EditorModel.js';
+import '../../../shared/components/Combobox.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { FIELD_KIND, MEDIA_KIND } from '../../../shared/contracts.js';
 import { addressControl, categoriesControl, linkControl, postsControl, slider } from './BlockChoosers.js';
@@ -9,6 +10,9 @@ import { addressControl, categoriesControl, linkControl, postsControl, slider } 
  * One control of the side panel of a component (BlockPanel.js), by the kind of its field: media, link, icon, posts,
  * address, form, yes/no, choice, a number in steps, else an input. ctx: see BlockPanel.js.
  */
+
+/** A searchable choice with this many entries or more gets a field to search in instead of a long list. */
+const SEARCH_FROM = 10;
 
 const INPUT_TYPES = { email: 'email', phone: 'tel', time: 'time', date: 'date', number: 'number', text: 'text', multiline: 'text' };
 
@@ -104,15 +108,23 @@ export function control(ctx, path, name, field) {
     }
     if (field.kind === FIELD_KIND.CHOICE) {
         const current = value ?? field.default ?? null;
-        // the choices by their place: a choice may be a number or a text
-        const options = field.choices.map((choice, index) => ({ value: String(index), label: choiceLabel(name, choice) }));
+        const options = choiceOptions(field, ctx.view, (choice) => choiceLabel(name, choice));
         if (!field.required && field.default == null) {
             options.unshift({ value: '', label: '—' });
         }
-        const chosen = field.choices.indexOf(current);
+        const chosen = field.choices.findIndex(choice => choiceValue(choice) === current);
+        const picked = (text) => set(text === '' ? null : choiceValue(field.choices[Number(text)]));
+        if (field.searchable && field.choices.length >= SEARCH_FROM) {
+            return html`
+                <div class="pf-field">
+                    <span class="pf-field__label" id="${id}-label">${label}</span>
+                    <cayu-combobox .options="${options}" .value="${chosen < 0 ? '' : String(chosen)}" .label="${label}" .emptyText="${get('editor.noMatch')}"
+                        @combobox-change="${(event) => picked(event.detail.value)}"></cayu-combobox>
+                </div>`;
+        }
         return html`
             <cayu-select control-id="${id}" .label="${label}" .value="${chosen < 0 ? '' : String(chosen)}" .options="${options}"
-                @field-change="${(event) => set(event.detail.value === '' ? null : field.choices[Number(event.detail.value)])}"></cayu-select>`;
+                @field-change="${(event) => picked(event.detail.value)}"></cayu-select>`;
     }
     if (field.kind === FIELD_KIND.NUMBER && field.step) {
         return slider(id, hintId, hasHint ? hint : null, name, field, value ?? field.default ?? field.min, set);

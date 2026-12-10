@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { BLOCK_SHOW, FIELD_KIND } from '../../../shared/contracts.js';
 import { control } from './BlockControls.js';
-import { fromCalendar } from '../entity/EditorModel.js';
+import { appliesWith, fromCalendar } from '../entity/EditorModel.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -18,9 +18,22 @@ import { fromCalendar } from '../entity/EditorModel.js';
 const CALENDAR_FIELDS = ['categories', 'count', 'archive'];
 
 /** Fields of one level that belong in the panel (not typed in the page). */
+/** The values of the level of {@code prefix}: the block's data, or one entry of a list ("cards[2]." → data.cards[2]). */
+function levelValues(block, prefix) {
+    if (prefix === '') {
+        return block.data;
+    }
+    // "name[index]." — ✓ "cards[2].", ✗ "cards.2."
+    const entry = prefix.match(/^(\w+)\[(\d+)\]\.$/);
+    return entry ? block.data?.[entry[1]]?.[Number(entry[2])] : null;
+}
+
 function panelFields(ctx, fields, prefix) {
+    const siblings = levelValues(ctx.block, prefix);
     return Object.entries(fields)
         .filter(([name, field]) => field.kind !== FIELD_KIND.LIST && !field.internal)
+        // depends on another field with another value: not shown
+        .filter(([, field]) => appliesWith(field, siblings))
         // what is typed or clicked in the page itself (texts, the stars of a rating) is not repeated here
         .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice', 'phone', 'email'].includes(field.kind)
             || !ctx.inlinePaths.has(prefix + name))

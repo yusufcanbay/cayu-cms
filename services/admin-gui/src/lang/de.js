@@ -418,6 +418,7 @@ export default {
         },
     },
     editor: {
+        noMatch:       'Nichts gefunden',
         consentMissingTitle: 'Ohne Einwilligung zum Datenschutz?',
         consentMissingText:  'Das Formular „{{forms}}“ fragt nicht nach der Einwilligung zum Datenschutz. Ob Sie sie brauchen, entscheiden Sie selbst. Im Formular können Sie sie links als Feld hinzufügen.',
         consentPublishAnyway: 'Trotzdem veröffentlichen',
