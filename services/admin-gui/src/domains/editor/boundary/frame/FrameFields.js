@@ -1,4 +1,5 @@
 import { fieldSchema, readValue } from '../../entity/EditorModel.js';
+import { fieldLabel as nameOfField } from '../../entity/ComponentName.js';
 import { icon } from '../../../../shared/icons.js';
 import { pastePlain, pasteRich, shortcut } from '../../../../shared/utils/richText.js';
 import { FIELD_KIND } from '../../../../shared/contracts.js';
@@ -44,7 +45,7 @@ export const fieldParts = {
         }
         const { view, label } = this.options;
         const fieldName = path.split('.').pop();
-        const fieldLabel = label(`fields.${fieldName}`);
+        const fieldLabel = nameOfField(field, fieldName, label, document.documentElement.lang);
         element.setAttribute('contenteditable', field.kind === FIELD_KIND.RICHTEXT ? 'true' : 'plaintext-only');
         element.setAttribute('role', 'textbox');
         element.setAttribute('aria-label', fieldLabel);

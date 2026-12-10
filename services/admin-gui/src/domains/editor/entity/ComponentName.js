@@ -18,3 +18,15 @@ export function componentName(schema, translate, language) {
 
 /** The schemas of the extension blocks (GET /api/admin/extension-blocks) as the editor knows its components: by type, with name and extension. */
 export const extensionSchemas = (blocks) => blocks.map(block => ({ ...block.schema, extensionName: block.name, extension: block.extension }));
+
+/**
+ * The name of a field as the editor shows it: the one a program next to CaYu gives with it ({"label": {"de": "Kategorie"}}) in the language of
+ * the admin — else German, else any —, CaYu's own from the texts (fields.<name>).
+ */
+export function fieldLabel(field, name, translate, language) {
+    const names = field?.label;
+    if (!names) {
+        return translate(`fields.${name}`);
+    }
+    return names[language] ?? names.de ?? Object.values(names)[0] ?? name;
+}

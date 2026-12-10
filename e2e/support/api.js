@@ -59,6 +59,9 @@ export const saveHomePage = (homePage) => call('PUT', '/api/admin/settings/home-
 
 export const loadMediaList = () => call('GET', '/api/admin/media');
 
+/** The blocks of programs next to CaYu — none while the frame for other programs is off. */
+export const loadExtensionBlocks = () => call('GET', '/api/admin/extension-blocks');
+
 export const loadForms = () => call('GET', '/api/admin/forms');
 
 export const deleteMedia = (id) => call('DELETE', `/api/admin/media/${id}`);

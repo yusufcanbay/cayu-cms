@@ -267,7 +267,8 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 - **Bausteine aus Zusatzprogrammen** (`ExtensionBlocks`, `ExtensionContent`, `ExtensionHtml`): nur bei eingeschaltetem Rahmen. Ein
   Programm nennt sich in `CAYU_EXTENSION_BLOCKS` (`Name|http://host:port/pfad/`, Adresse im Docker-Netz), sein Geheimnis liegt in
   `/run/secrets/extension-<name>` und geht als `X-Cayu-Extension-Secret` mit. CaYu fragt `<adresse>blocks` (Beschreibung, eine Minute
-  behalten; nur Feldarten ohne CaYu-Ids, also keine Medien, Formulare, Seiten) und bietet jeden Baustein als eigenen Typ
+  behalten; nur Feldarten ohne CaYu-Ids, also keine Medien, Formulare, Seiten; jedes Feld mit `label` je Sprache, jede Auswahl mit
+  Bezeichnungen — sonst wird der Baustein weggelassen) und bietet jeden Baustein als eigenen Typ
   `extension:<name>:<key>` im Editor an (Gruppe „Erweiterungen“, `GET /api/admin/extension-blocks`). Beim Speichern Prüfung gegen die
   Beschreibung, ohne Antwort nur nach Form. Vor dem Bauen der Website (und der Vorschau) fragt CaYu je Baustein und Sprache
   `<adresse>render` (`{"block", "language", "values"}`, höchstens 4 gleichzeitig, 5 s, 1 MB) und reinigt das HTML: Überschriften, Text,

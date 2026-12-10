@@ -3,6 +3,7 @@ import { get } from '../../../App.js';
 import { BLOCK_SHOW, FIELD_KIND } from '../../../shared/contracts.js';
 import { control } from './BlockControls.js';
 import { appliesWith, fromCalendar } from '../entity/EditorModel.js';
+import { fieldLabel } from '../entity/ComponentName.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -33,7 +34,7 @@ function panelFields(ctx, fields, prefix) {
     return Object.entries(fields)
         .filter(([name, field]) => field.kind !== FIELD_KIND.LIST && !field.internal)
         // depends on another field with another value: not shown
-        .filter(([, field]) => appliesWith(field, siblings))
+        .filter(([, field]) => appliesWith(field, siblings, fields))
         // what is typed or clicked in the page itself (texts, the stars of a rating) is not repeated here
         .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice', 'phone', 'email'].includes(field.kind)
             || !ctx.inlinePaths.has(prefix + name))
@@ -47,7 +48,7 @@ function list(ctx, name, field) {
     const change = (kind, index) => ctx.onList(name, kind, index);
     return html`
         <fieldset class="cayu-panel__list">
-            <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
+            <legend class="pf-field__label">${fieldLabel(field, name, get, document.documentElement.lang)}</legend>
             ${items.map((item, index) => html`
                 <div class="cayu-panel__item">
                     <div class="cayu-panel__item-header">
@@ -96,7 +97,7 @@ function entryExtras(ctx, name, field) {
     }
     return html`
         <fieldset class="cayu-panel__list">
-            <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
+            <legend class="pf-field__label">${fieldLabel(field, name, get, document.documentElement.lang)}</legend>
             ${entries.map(({ item, index, fields }) => html`
                 <div class="cayu-panel__item">
                     <div class="cayu-panel__item-header">
@@ -128,6 +129,7 @@ function panelParts(ctx) {
     const calendar = fromCalendar(block);
     const lists = Object.entries(schema.fields ?? {})
         .filter(([name, field]) => field.kind === FIELD_KIND.LIST && !(ctx.itemLists ?? new Set()).has(name))
+        .filter(([, field]) => appliesWith(field, block.data, schema.fields))
         .filter(([name]) => !(calendar && name === 'events'));
     const entryLists = Object.entries(schema.fields ?? {})
         .filter(([name, field]) => field.kind === FIELD_KIND.LIST && (ctx.entryLists ?? new Set()).has(name));

@@ -27,6 +27,7 @@ import java.util.Map;
  * @param when         shown (and required) only while another field of the same level has a value — e.g. the category only when the
  *                     products come from a category
  * @param searchable   choice: many entries — the editor offers a field to search in instead of a long list
+ * @param label        the name of the field per language, given by a program next to CaYu (CaYu's own fields have theirs in the texts of the admin)
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -46,7 +47,8 @@ public record FieldSchema(
         boolean internal,
         boolean headings,
         When when,
-        boolean searchable
+        boolean searchable,
+        Map<String, String> label
 ) {
 
     /** The field and value another field depends on: {@code {"field": "mode", "is": "category"}}. */
@@ -69,11 +71,19 @@ public record FieldSchema(
     }
 
     /** Whether the field counts beside these values of its level: always, or while the field it depends on has the value named. */
-    public boolean appliesWith(final JsonNode siblings) {
+    public boolean appliesWith(final JsonNode siblings, final Map<String, FieldSchema> level) {
         if (this.when == null) {
             return true;
         }
-        return siblings != null && this.when.is().equals(siblings.get(this.when.field()));
+        JsonNode value = null;
+        if (siblings != null) {
+            value = siblings.get(this.when.field());
+        }
+        // nothing chosen yet: the field depended on shows its default, so that counts (a new block stores none)
+        if (value == null && level.get(this.when.field()) != null) {
+            value = level.get(this.when.field()).defaultValue();
+        }
+        return this.when.is().equals(value);
     }
 
     /** Media kind of a media field (images unless the schema says otherwise). */

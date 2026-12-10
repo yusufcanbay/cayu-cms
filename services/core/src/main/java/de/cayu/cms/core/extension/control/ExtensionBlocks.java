@@ -209,6 +209,9 @@ public class ExtensionBlocks {
         if (!kindsAllowed(described.fields())) {
             return "a field of a kind CaYu does not take from an extension";
         }
+        if (!named(described.fields())) {
+            return "a field without a label, or a choice without labels — CaYu has no names for the fields of an extension";
+        }
         try {
             ComponentRegistry.check(TYPE_PREFIX + described.key(), described.fields());
         } catch (final IllegalStateException exception) {
@@ -216,6 +219,16 @@ public class ExtensionBlocks {
             return exception.getMessage();
         }
         return null;
+    }
+
+    /** Every field has a name per language, every choice a label (the editor shows them; CaYu's texts know none of them). */
+    private static boolean named(final Map<String, FieldSchema> fields) {
+        return fields.values().stream().allMatch(field -> field.label() != null && !field.label().isEmpty() && labelledChoices(field)
+                && (field.fields() == null || named(field.fields())));
+    }
+
+    private static boolean labelledChoices(final FieldSchema field) {
+        return field.choices() == null || field.choices().stream().allMatch(choice -> choice.isObject() && choice.has(FieldSchema.CHOICE_LABEL));
     }
 
     private static boolean kindsAllowed(final Map<String, FieldSchema> fields) {

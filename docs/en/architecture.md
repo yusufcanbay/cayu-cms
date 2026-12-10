@@ -269,7 +269,8 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
 - **Blocks of extension programs** (`ExtensionBlocks`, `ExtensionContent`, `ExtensionHtml`): only while the frame is on. A program
   names itself in `CAYU_EXTENSION_BLOCKS` (`Name|http://host:port/path/`, an address in the Docker network), its secret lies in
   `/run/secrets/extension-<name>` and is sent as `X-Cayu-Extension-Secret`. CaYu asks `<address>blocks` (the description, kept for a
-  minute; only field kinds without CaYu ids, so no media, forms, pages) and offers each block as a type of its own
+  minute; only field kinds without CaYu ids, so no media, forms, pages; every field with a `label` per language, every choice with
+  labels — else the block is left out) and offers each block as a type of its own
   `extension:<name>:<key>` in the editor (group "Extensions", `GET /api/admin/extension-blocks`). On save checked against the
   description, without an answer only by shape. Before the website (and the preview) is built, CaYu asks `<address>render` per block and
   language (`{"block", "language", "values"}`, at most 4 at once, 5 s, 1 MB) and cleans the HTML: headings, text, lists, links, pictures

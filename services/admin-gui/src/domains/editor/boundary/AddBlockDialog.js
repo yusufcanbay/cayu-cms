@@ -1,6 +1,6 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
-import { componentSketch } from './ComponentSketch.js';
+import { componentSketch, EXTENSION_SKETCH } from './ComponentSketch.js';
 import { groupedSchemas } from '../control/ComponentGroups.js';
 import { componentName, isExtension } from '../entity/ComponentName.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
@@ -23,7 +23,7 @@ export function addBlockDialog(schemas) {
                                     ${group.schemas.map(schema => html`
                                         <li>
                                             <button type="button" class="cayu-add-block__choice" @click="${() => close(schema.type)}">
-                                                ${componentSketch(schema.type)}
+                                                ${componentSketch(isExtension(schema) ? EXTENSION_SKETCH : schema.type)}
                                                 <span class="cayu-add-block__name">${componentName(schema, get, document.documentElement.lang)}</span>
                                                 <span class="pf-hint pf-hint--small">${isExtension(schema) ? get('editor.fromExtension', { name: schema.extension }) : get(`componentHints.${schema.type}`)}</span>
                                             </button>

@@ -10,6 +10,12 @@ describe('fields that depend on another', () => {
         expect(appliesWith(category, { mode: 'hand' })).toBe(false);
         expect(appliesWith(category, null)).toBe(false);
     });
+
+    it('takes the default of the other field while nothing is chosen (a new block)', () => {
+        const level = { mode: { kind: 'choice', default: 'category' } };
+        expect(appliesWith(category, {}, level)).toBe(true);
+        expect(appliesWith(category, { mode: 'hand' }, level)).toBe(false);
+    });
 });
 
 describe('choices with labels', () => {

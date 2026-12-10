@@ -3,6 +3,7 @@ package de.cayu.cms.core.extension.control;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -46,11 +47,17 @@ class ExtensionSourcesTest {
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", Map.of(), Map.of("heading", text)))).isNotNull();
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("image", this.field(FieldKind.MEDIA))))).isNotNull();
         // a field shown only "when" a field that does not exist has a value
-        final FieldSchema orphan = JSON.convertValue(Map.of("kind", "text", "when", Map.of("field", "nobody", "is", "x")), FieldSchema.class);
+        final FieldSchema orphan = JSON.convertValue(Map.of("kind", "text", "label", Map.of("de", "Feld"), "when", Map.of("field", "nobody", "is", "x")),
+                FieldSchema.class);
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("heading", orphan)))).contains("when");
         // a list may hold only kinds an extension may use either
         final FieldSchema list = JSON.convertValue(Map.of("kind", "list", "fields", Map.of("image", Map.of("kind", "media"))), FieldSchema.class);
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("items", list)))).isNotNull();
+        // the editor has no name for a field without a label, nor for a choice without one
+        final FieldSchema nameless = JSON.convertValue(Map.of("kind", "text"), FieldSchema.class);
+        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("heading", nameless)))).contains("label");
+        final FieldSchema plain = JSON.convertValue(Map.of("kind", "choice", "label", Map.of("de", "Anzahl"), "choices", List.of(3, 6)), FieldSchema.class);
+        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("count", plain)))).contains("label");
     }
 
     @Test
@@ -84,6 +91,6 @@ class ExtensionSourcesTest {
     }
 
     private FieldSchema field(final FieldKind kind) {
-        return JSON.convertValue(Map.of("kind", kind.name().toLowerCase(Locale.ROOT)), FieldSchema.class);
+        return JSON.convertValue(Map.of("kind", kind.name().toLowerCase(Locale.ROOT), "label", Map.of("de", "Feld")), FieldSchema.class);
     }
 }

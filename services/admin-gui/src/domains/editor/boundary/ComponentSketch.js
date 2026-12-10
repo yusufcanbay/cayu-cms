@@ -33,7 +33,11 @@ function star(cx, cy, outer) {
     return svg`<polygon class="cayu-sketch__strong" points="${points.join(' ')}"/>`;
 }
 
+/** The sketch of every block of a program next to CaYu: a box with a picture and text — CaYu cannot know how it looks. */
+export const EXTENSION_SKETCH = 'extension';
+
 const SKETCHES = {
+    [EXTENSION_SKETCH]: () => svg`${frame(8, 8, 104, 56, 4)}${picture(16, 16, 36, 40)}${strong(60, 18, 40, 6)}${line(60, 32, 44)}${line(60, 42, 36)}`,
     heading: () => svg`${strong(10, 20, 72, 10, 3)}${line(10, 40, 100)}${line(10, 50, 86)}`,
     text: () => svg`${line(10, 10, 100)}${line(10, 20, 94)}${line(10, 30, 100)}${line(10, 40, 70)}
         ${circle('strong', 13, 54, 2.5)}${line(20, 52, 60)}${circle('strong', 13, 63, 2.5)}${line(20, 61, 48)}`,

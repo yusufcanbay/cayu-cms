@@ -259,7 +259,7 @@ public class ComponentValidator {
             final String path = prefix + entry.getKey();
             final FieldSchema field = entry.getValue();
             // depends on another field that has another value: not shown, so not needed
-            if (!field.appliesWith(values)) {
+            if (!field.appliesWith(values, fields)) {
                 continue;
             }
             final JsonNode value = values != null ? values.get(entry.getKey()) : null;

@@ -50,6 +50,8 @@ class FieldRulesTest {
     void requiredOnlyWhileItsFieldHasTheValue() throws Exception {
         final ComponentSchema schema = this.schema(FIELDS);
         assertThat(this.missing(schema, "{\"mode\": \"category\"}")).containsExactly("category");
+        // a new block stores no mode: its default (category) counts
+        assertThat(this.missing(schema, "{}")).containsExactly("category");
         assertThat(this.missing(schema, "{\"mode\": \"hand\"}")).containsExactly("product");
         assertThat(this.missing(schema, "{\"mode\": \"hand\", \"product\": \"p1\"}")).isEmpty();
     }

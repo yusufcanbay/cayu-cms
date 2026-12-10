@@ -62,16 +62,19 @@ class ExtensionBlocksTest {
     /** An answer one byte larger than CaYu takes (ExtensionClient: 1 MB). */
     private static final int TOO_BIG = 1024 * 1024 + 1;
     private static final String ADDRESS = "http://127.0.0.1:" + PORT + "/laden/api/cayu/";
-    /** Products from a category or by hand; a second block with a field of CaYu's media, which an extension may not use. */
+    /** Products from a category or by hand; a block with a field of CaYu's media, which an extension may not use; one with a field without a name. */
     private static final String DESCRIPTION = """
             [{ "key": "products", "name": { "de": "Produkte", "en": "Products" },
                "fields": {
-                 "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
-                 "mode": { "kind": "choice", "choices": ["category", "hand"], "default": "category" },
-                 "category": { "kind": "choice", "required": true, "when": { "field": "mode", "is": "category" },
+                 "heading": { "kind": "text", "translatable": true, "maxLength": 200, "label": { "de": "Überschrift" } },
+                 "mode": { "kind": "choice", "label": { "de": "Auswahl" }, "default": "category",
+                           "choices": [{ "value": "category", "label": { "de": "aus Kategorie" } }, { "value": "hand", "label": { "de": "von Hand" } }] },
+                 "category": { "kind": "choice", "required": true, "when": { "field": "mode", "is": "category" }, "label": { "de": "Kategorie" },
                                "choices": [{ "value": "torten", "label": { "de": "Torten" } }] },
-                 "count": { "kind": "choice", "choices": [3, 6, "all"] } } },
-             { "key": "pictures", "name": { "de": "Bilder" }, "fields": { "image": { "kind": "media" } } }]""";
+                 "count": { "kind": "choice", "label": { "de": "Anzahl" },
+                            "choices": [{ "value": 3, "label": { "de": "3" } }, { "value": 6, "label": { "de": "6" } }, { "value": "all", "label": { "de": "alle" } }] } } },
+             { "key": "pictures", "name": { "de": "Bilder" }, "fields": { "image": { "kind": "media", "label": { "de": "Bild" } } } },
+             { "key": "nameless", "name": { "de": "Ohne Namen" }, "fields": { "text": { "kind": "text" } } }]""";
 
     @Inject
     ExtensionBlocks extensionBlocks;

@@ -1,4 +1,3 @@
-{! A block of a program next to CaYu (e.g. products of a shop): its HTML, cleaned by CaYu (ExtensionHtml), inside the width of the theme. !}
-<div class="cayu-block cayu-extension cayu-extension--{data.key}">
-  <div class="cayu-container">{data.html}</div>
-</div>
+{! A block of a program next to CaYu (e.g. products of a shop): its HTML, cleaned by CaYu (ExtensionHtml). The program sets the width and spacing
+   itself with the classes of the theme (cayu-block, cayu-container), so nothing is doubled here. !}
+<div class="cayu-extension cayu-extension--{data.key}">{data.html}</div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { componentName, extensionSchemas, isExtension } from '../../src/domains/editor/entity/ComponentName.js';
+import { componentName, extensionSchemas, fieldLabel, isExtension } from '../../src/domains/editor/entity/ComponentName.js';
 
 const translate = (key) => `text:${key}`;
 const BLOCK = { type: 'extension:shop:products', extension: 'Shop', name: { de: 'Produkte', en: 'Products' }, schema: { type: 'extension:shop:products', fields: {} } };
@@ -16,5 +16,13 @@ describe('componentName', () => {
         expect(componentName(schema, translate, 'en')).toBe('Products');
         expect(componentName(schema, translate, 'fr')).toBe('Produkte');
         expect(componentName({ type: 'x', extensionName: { tr: 'Ürünler' } }, translate, 'en')).toBe('Ürünler');
+    });
+});
+
+describe('fieldLabel', () => {
+    it('takes the name a program gives with its field, else CaYu\'s own text', () => {
+        expect(fieldLabel({ kind: 'choice', label: { de: 'Kategorie', en: 'Category' } }, 'category', translate, 'en')).toBe('Category');
+        expect(fieldLabel({ kind: 'choice', label: { de: 'Kategorie' } }, 'category', translate, 'fr')).toBe('Kategorie');
+        expect(fieldLabel({ kind: 'text' }, 'heading', translate, 'de')).toBe('text:fields.heading');
     });
 });

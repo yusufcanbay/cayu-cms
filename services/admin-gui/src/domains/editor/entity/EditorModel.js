@@ -200,13 +200,16 @@ export const fromCalendar = (block) => block.type === 'events' && block.data?.so
 
 /**
  * Whether a field counts beside the values of its level (siblings): always, or while the field it depends on has the value named — e.g. the
- * category of products only when they come from a category ({"when": {"field": "mode", "is": "category"}}).
+ * category of products only when they come from a category ({"when": {"field": "mode", "is": "category"}}). levelFields: the schemas of that
+ * level, for the default of the field depended on.
  */
-export function appliesWith(field, siblings) {
+export function appliesWith(field, siblings, levelFields) {
     if (!field.when) {
         return true;
     }
-    return siblings?.[field.when.field] === field.when.is;
+    // nothing chosen yet: the other field shows its default, so that counts (a new block stores none)
+    const value = siblings?.[field.when.field] ?? levelFields?.[field.when.field]?.default;
+    return value === field.when.is;
 }
 
 /**

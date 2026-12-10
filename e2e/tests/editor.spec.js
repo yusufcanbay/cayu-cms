@@ -120,12 +120,14 @@ test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browser
     await frame.locator('[data-cayu-block="hero"]').hover();
     await frame.getByRole('button', { name: 'Komponente unter Hero einfügen' }).click();
     const dialog = browserPage.getByRole('dialog', { name: 'Komponente einfügen' });
-    await expect(dialog.getByRole('heading', { level: 3 })).toHaveText(['Text', 'Bilder und Medien', 'Hervorheben',
+    // CaYu's own groups; with the frame for other programs on, blocks of a shop may follow under "Erweiterungen" (extension-blocks.spec)
+    const own = dialog.locator('.cayu-add-block__group').filter({ hasNot: browserPage.locator('#cayu-add-group-extensions') });
+    await expect(own.getByRole('heading', { level: 3 })).toHaveText(['Text', 'Bilder und Medien', 'Hervorheben',
         'Personen und Beiträge', 'Kontakt und Anfahrt']);
     await expect(dialog.getByRole('region', { name: 'Personen und Beiträge' }).getByRole('button')).toHaveCount(3);
     // every component drawn, none with the empty frame of an unknown one
-    await expect(dialog.locator('.cayu-add-block__choice')).toHaveCount(20);
-    await expect(dialog.locator('.cayu-add-block__choice svg.cayu-sketch')).toHaveCount(20);
+    await expect(own.locator('.cayu-add-block__choice')).toHaveCount(20);
+    await expect(own.locator('.cayu-add-block__choice svg.cayu-sketch')).toHaveCount(20);
     await expect(dialog.locator('.cayu-sketch--none')).toHaveCount(0);
     await browserPage.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

@@ -1,6 +1,7 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { choiceOptions, choiceValue, readValue } from '../entity/EditorModel.js';
+import { fieldLabel } from '../entity/ComponentName.js';
 import '../../../shared/components/Combobox.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
 import { FIELD_KIND, MEDIA_KIND } from '../../../shared/contracts.js';
@@ -40,7 +41,7 @@ export function control(ctx, path, name, field) {
     const { block, schema, view } = ctx;
     const id = fieldId(block.id, path);
     const value = readValue(block, schema, path, view);
-    const label = ownText('blockFields', block.type, name, `fields.${name}`);
+    const label = field.label ? fieldLabel(field, name, get, document.documentElement.lang) : ownText('blockFields', block.type, name, `fields.${name}`);
     const hintId = `${id}-hint`;
     const hintKey = ['alt', 'captions', 'map', 'decorative', 'hideHeading', 'imageWidth'].includes(name)
         ? `fieldHints.${name}` : `fieldHints.${field.kind}`;
