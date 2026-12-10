@@ -18,8 +18,8 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.health.boundary.HealthDto;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -145,7 +145,7 @@ public class ServerWarnings {
     }
 
     private Mail mail(final String to, final Change change, final SiteSettingsDto site) {
-        final SiteMessages texts = SiteTexts.messages(site.defaultLanguage());
+        final MailMessages texts = SiteTexts.mail(site.defaultLanguage());
         final String subject;
         if (change.clear()) {
             subject = texts.warningClearSubject(site.name());
@@ -174,7 +174,7 @@ public class ServerWarnings {
         return Mail.withText(to, subject, text.toString());
     }
 
-    private void section(final StringBuilder text, final String heading, final List<HealthDto.Part> parts, final SiteMessages texts) {
+    private void section(final StringBuilder text, final String heading, final List<HealthDto.Part> parts, final MailMessages texts) {
         if (parts.isEmpty()) {
             return;
         }

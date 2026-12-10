@@ -31,9 +31,9 @@ import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.SecretBox;
+import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 
@@ -208,7 +208,7 @@ public class FormSubmissionService {
     private Uni<Outcome> mailedInstead(final Form form, final Delivery to, final List<Answer> answers, final String language,
                                        final String siteName, final Throwable error) {
         Log.warnf("form %s: webhook did not take the answers (%s) — mailed instead", form.getId(), error.getMessage());
-        final String note = SiteTexts.messages(language).mailWebhookFailed(WebhookSender.serverOf(to.webhookUrl()));
+        final String note = SiteTexts.mail(language).mailWebhookFailed(WebhookSender.serverOf(to.webhookUrl()));
         return this.mailed(form, to, answers, language, siteName, note, Outcome.SENT_BY_MAIL);
     }
 
@@ -258,7 +258,7 @@ public class FormSubmissionService {
 
     /** Made-up answers for every field — what a test sending carries. */
     public List<Answer> sampleAnswers(final Form form, final String language) {
-        final SiteMessages texts = SiteTexts.messages(language);
+        final MailMessages texts = SiteTexts.mail(language);
         return this.answered(form).stream().map(field -> {
             final String type = field.path(FormJson.TYPE).asText();
             final String value = switch (type) {
@@ -368,7 +368,7 @@ public class FormSubmissionService {
 
     /** The visible answered fields, in order — hidden ones (by their condition) are left out. */
     private List<Answer> answers(final Form form, final MultivaluedMap<String, String> params, final String language) {
-        final SiteMessages texts = SiteTexts.messages(language);
+        final MailMessages texts = SiteTexts.mail(language);
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> value(params, id));
         return this.answered(form).stream()
                 .filter(field -> visible.contains(field.path(FormJson.ID).asText()))
@@ -376,7 +376,7 @@ public class FormSubmissionService {
                 .toList();
     }
 
-    private Answer answer(final JsonNode field, final String value, final String language, final SiteMessages texts) {
+    private Answer answer(final JsonNode field, final String value, final String language, final MailMessages texts) {
         final String type = field.path(FormJson.TYPE).asText();
         final String text = switch (type) {
             case FormJson.TYPE_CHECKBOX -> value.isEmpty() ? texts.mailNo() : texts.mailYes();
@@ -389,7 +389,7 @@ public class FormSubmissionService {
     /** The mail of the answers — with a note above them when they were meant for the webhook. */
     private Mail mail(final Form form, final String recipient, final List<Answer> answers, final String language, final String siteName,
                       final String note) {
-        final SiteMessages texts = SiteTexts.messages(language);
+        final MailMessages texts = SiteTexts.mail(language);
         final StringBuilder body = new StringBuilder();
         if (note != null) {
             body.append(note).append("\n\n");

@@ -1,6 +1,6 @@
 package de.cayu.cms.core.health.control;
 
-import de.cayu.cms.core.publish.control.SiteMessages;
+import de.cayu.cms.core.publish.control.MailMessages;
 
 /** The names of the parts and the problems in the mail of a warning, in the language of the website. */
 final class WarningTexts {
@@ -8,7 +8,7 @@ final class WarningTexts {
     private WarningTexts() {
     }
 
-    static String part(final SiteMessages texts, final HealthPart part) {
+    static String part(final MailMessages texts, final HealthPart part) {
         return switch (part) {
             case DATABASE -> texts.warningPartDatabase();
             case WEBSITE -> texts.warningPartWebsite();
@@ -21,7 +21,7 @@ final class WarningTexts {
         };
     }
 
-    static String problem(final SiteMessages texts, final HealthProblem problem) {
+    static String problem(final MailMessages texts, final HealthProblem problem) {
         return switch (problem) {
             case UNREACHABLE -> texts.warningProblemUnreachable();
             case NOT_WRITABLE -> texts.warningProblemNotWritable();

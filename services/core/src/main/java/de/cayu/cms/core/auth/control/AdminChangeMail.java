@@ -14,8 +14,8 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.health.control.WarningSettings;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -81,7 +81,7 @@ public class AdminChangeMail {
     }
 
     private Mail mail(final String to, final AdminChange change, final String by, final SiteSettingsDto site) {
-        final SiteMessages texts = SiteTexts.messages(site.defaultLanguage());
+        final MailMessages texts = SiteTexts.mail(site.defaultLanguage());
         final String what = switch (change.kind()) {
             case BECAME_ADMIN -> texts.adminChangeBecameAdmin(change.name(), site.name());
             case NO_LONGER_ADMIN -> texts.adminChangeNoLongerAdmin(change.name(), site.name());

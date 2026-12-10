@@ -25,7 +25,7 @@ import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.MailSettingsService;
-import de.cayu.cms.core.publish.control.SiteMessages;
+import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -86,7 +86,7 @@ public class MailAdminResource {
     }
 
     private Mail testMail(final String to, final SiteSettingsDto site) {
-        final SiteMessages texts = SiteTexts.messages(site.defaultLanguage());
+        final MailMessages texts = SiteTexts.mail(site.defaultLanguage());
         return Mail.withText(to, texts.mailTestSubject(site.name()), texts.mailTestText(site.name()));
     }
 }

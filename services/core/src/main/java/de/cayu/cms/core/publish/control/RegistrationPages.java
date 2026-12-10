@@ -78,20 +78,20 @@ public class RegistrationPages {
         }
         final SitePaths paths = SiteViews.paths(model);
         for (final String view : model.homeHrefs().keySet()) {
-            final SiteMessages texts = SiteTexts.messages(Languages.base(view));
+            final RegistrationMessages texts = SiteTexts.registration(Languages.base(view));
             for (final RegistrationPage page : RegistrationPage.values()) {
                 final String html = switch (page) {
-                    case SENT -> this.notice(model, layout, view, texts.registrationSentTitle(), texts.registrationSentText());
-                    case FAILED -> this.notice(model, layout, view, texts.registrationFailedTitle(), texts.registrationFailedText());
-                    case FULL -> this.notice(model, layout, view, texts.registrationFullTitle(), texts.registrationFullText());
-                    case CLOSED -> this.notice(model, layout, view, texts.registrationClosedTitle(), texts.registrationClosedText());
-                    case CONFIRMED -> this.notice(model, layout, view, texts.registrationConfirmedTitle(), texts.registrationConfirmedText());
-                    case CANCELLED -> this.notice(model, layout, view, texts.registrationCancelledTitle(), texts.registrationCancelledText());
-                    case INVALID -> this.notice(model, layout, view, texts.registrationInvalidTitle(), texts.registrationInvalidText());
-                    case CONFIRM -> this.button(model, layout, body, view, paths.registration(page, view), texts.registrationConfirmTitle(),
-                            texts.registrationConfirmText(), texts.registrationConfirmButton(), ACTION + CONFIRM);
-                    case CANCEL -> this.button(model, layout, body, view, paths.registration(page, view), texts.registrationCancelTitle(),
-                            texts.registrationCancelText(), texts.registrationCancelButton(), ACTION + CANCEL);
+                    case SENT -> this.notice(model, layout, view, texts.sentTitle(), texts.sentText());
+                    case FAILED -> this.notice(model, layout, view, texts.failedTitle(), texts.failedText());
+                    case FULL -> this.notice(model, layout, view, texts.fullTitle(), texts.fullText());
+                    case CLOSED -> this.notice(model, layout, view, texts.closedTitle(), texts.closedText());
+                    case CONFIRMED -> this.notice(model, layout, view, texts.confirmedTitle(), texts.confirmedText());
+                    case CANCELLED -> this.notice(model, layout, view, texts.cancelledTitle(), texts.cancelledText());
+                    case INVALID -> this.notice(model, layout, view, texts.invalidTitle(), texts.invalidText());
+                    case CONFIRM -> this.button(model, layout, body, view, paths.registration(page, view), texts.confirmTitle(),
+                            texts.confirmText(), texts.confirmButton(), ACTION + CONFIRM);
+                    case CANCEL -> this.button(model, layout, body, view, paths.registration(page, view), texts.cancelTitle(),
+                            texts.cancelText(), texts.cancelButton(), ACTION + CANCEL);
                 };
                 files.put(paths.registration(page, view).substring(1) + SiteRenderer.INDEX_HTML, utf8(html));
             }
@@ -154,7 +154,7 @@ public class RegistrationPages {
         final String privacyPage = model.registration().privacyPage() == null ? null : model.registration().privacyPage().toString();
         final SiteModel.PageView privacy = privacyPage == null ? null : SiteViews.pageIn(model, privacyPage, view);
         data.put(PRIVACY_HREF, privacy == null ? null : privacy.path());
-        final String heading = SiteTexts.messages(Languages.base(view)).registrationHeading() + ": " + title;
+        final String heading = SiteTexts.registration(Languages.base(view)).heading() + ": " + title;
         return this.page(model, layout, body, view, path, heading, data);
     }
 

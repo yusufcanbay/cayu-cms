@@ -21,8 +21,8 @@ import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.publish.control.CalendarEvents;
+import de.cayu.cms.core.publish.control.RegistrationMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -57,21 +57,21 @@ public class RegistrationMail {
 
     /** The first mail: please confirm. Fails if it cannot be sent — then the registration is not kept. */
     Uni<Void> askToConfirm(final EventRegistration registration, final Event event, final String token, final List<LocalDate> days, final String siteName) {
-        final SiteMessages texts = SiteTexts.messages(Languages.base(registration.getLanguage()));
+        final RegistrationMessages texts = SiteTexts.registration(Languages.base(registration.getLanguage()));
         final String title = title(event, registration.getLanguage());
-        final String body = texts.registrationMailConfirmText(title, this.when(event, days, registration.getLanguage()), this.link(CONFIRM_PATH, token));
-        final Mail mail = Mail.withText(registration.getEmail(), texts.registrationMailConfirmSubject(title), withFooter(body, texts, siteName));
+        final String body = texts.mailConfirmText(title, this.when(event, days, registration.getLanguage()), this.link(CONFIRM_PATH, token));
+        final Mail mail = Mail.withText(registration.getEmail(), texts.mailConfirmSubject(title), withFooter(body, texts, siteName));
         return this.mailSender.send(mail)
                 .invoke(() -> Log.infof("registration %s for event %s: mail to confirm sent", registration.getId(), event.getId()));
     }
 
     /** The second mail: signed up, with the link to sign off. Not sent: the registration holds all the same — only logged. */
     Uni<Void> confirmed(final EventRegistration registration, final Event event, final String token, final List<LocalDate> days, final String siteName) {
-        final SiteMessages texts = SiteTexts.messages(Languages.base(registration.getLanguage()));
+        final RegistrationMessages texts = SiteTexts.registration(Languages.base(registration.getLanguage()));
         final String title = title(event, registration.getLanguage());
-        final String body = texts.registrationMailConfirmedText(registration.getName(), title, this.when(event, days, registration.getLanguage()),
+        final String body = texts.mailConfirmedText(registration.getName(), title, this.when(event, days, registration.getLanguage()),
                 String.valueOf(registration.getPersons()), this.link(CANCEL_PATH, token));
-        final Mail mail = Mail.withText(registration.getEmail(), texts.registrationMailConfirmedSubject(title), withFooter(body, texts, siteName));
+        final Mail mail = Mail.withText(registration.getEmail(), texts.mailConfirmedSubject(title), withFooter(body, texts, siteName));
         return this.mailSender.send(mail)
                 .invoke(() -> Log.infof("registration %s for event %s: confirmation sent", registration.getId(), event.getId()))
                 .onFailure().recoverWithItem(failure -> {
@@ -101,11 +101,11 @@ public class RegistrationMail {
     private Uni<Void> sendNotice(final String to, final EventRegistration registration, final Event event, final List<LocalDate> days,
                                  final SiteSettingsDto site) {
         final String language = site.defaultLanguage();
-        final SiteMessages texts = SiteTexts.messages(Languages.base(language));
+        final RegistrationMessages texts = SiteTexts.registration(Languages.base(language));
         final String title = title(event, language);
-        final String body = texts.registrationNotifyText(title, this.when(event, days, language), String.valueOf(registration.getPersons()),
+        final String body = texts.notifyText(title, this.when(event, days, language), String.valueOf(registration.getPersons()),
                 this.siteConfig.baseUrl() + ADMIN_LIST);
-        final Mail mail = Mail.withText(to, texts.registrationNotifySubject(title), withFooter(body, texts, site.name()));
+        final Mail mail = Mail.withText(to, texts.notifySubject(title), withFooter(body, texts, site.name()));
         return this.mailSender.send(mail)
                 .invoke(() -> Log.infof("registration %s for event %s: notice sent to the website", registration.getId(), event.getId()));
     }
@@ -148,7 +148,7 @@ public class RegistrationMail {
         return text;
     }
 
-    private static String withFooter(final String body, final SiteMessages texts, final String siteName) {
-        return body + "\n\n—\n" + texts.registrationMailFooter(siteName);
+    private static String withFooter(final String body, final RegistrationMessages texts, final String siteName) {
+        return body + "\n\n—\n" + texts.mailFooter(siteName);
     }
 }

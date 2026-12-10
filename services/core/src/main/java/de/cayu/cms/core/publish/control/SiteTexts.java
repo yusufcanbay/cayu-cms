@@ -15,11 +15,25 @@ public final class SiteTexts {
 
     /** Messages in the given language; falls back to the default bundle if the language has no file. */
     public static SiteMessages messages(final String language) {
+        return bundle(SiteMessages.class, language);
+    }
+
+    /** The texts of the registration for dates in the given language (RegistrationMessages). */
+    public static RegistrationMessages registration(final String language) {
+        return bundle(RegistrationMessages.class, language);
+    }
+
+    /** The texts of the mails to the people running the website in the given language (MailMessages). */
+    public static MailMessages mail(final String language) {
+        return bundle(MailMessages.class, language);
+    }
+
+    private static <T> T bundle(final Class<T> type, final String language) {
         try {
-            return MessageBundles.get(SiteMessages.class, Localized.Literal.of(language));
+            return MessageBundles.get(type, Localized.Literal.of(language));
         } catch (final RuntimeException _) {
             // no texts in this language (not translated yet): the default ones
-            return MessageBundles.get(SiteMessages.class);
+            return MessageBundles.get(type);
         }
     }
 

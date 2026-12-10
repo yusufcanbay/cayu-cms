@@ -17,7 +17,7 @@
 {/if}
 {/let}
 {#if data.calendar && !data.archived && event.placesFree != null}
-        <p class="cayu-events__places">{#if event.placesFree > 0}{site:registrationPlacesFree(event.placesFree)}{#else}{site:registrationDayFull}{/if}</p>
+        <p class="cayu-events__places">{#if event.placesFree > 0}{registration:placesFree(event.placesFree)}{#else}{registration:dayFull}{/if}</p>
 {/if}
 {#if data.calendar && !data.archived && event.registerHref}
         <p class="cayu-events__register"><a class="cayu-button cayu-button--secondary" href="{event.registerHref}" aria-label="{site:eventRegister}: {event.title.or('').tr(view)}">{site:eventRegister}</a></p>

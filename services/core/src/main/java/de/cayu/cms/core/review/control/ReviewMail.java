@@ -18,8 +18,8 @@ import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.UserMail;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -114,7 +114,7 @@ public class ReviewMail {
     }
 
     private Uni<Void> sendAll(final List<String> to, final Kind kind, final ReviewService.Event event, final SiteSettingsDto site) {
-        final SiteMessages texts = SiteTexts.messages(site.defaultLanguage());
+        final MailMessages texts = SiteTexts.mail(site.defaultLanguage());
         final String link = this.siteConfig.baseUrl() + "/admin/pages/" + event.pageId();
         final Texts mailText = switch (kind) {
             case SUBMITTED -> new Texts(texts.reviewSubmittedSubject(event.title()), texts.reviewSubmittedText(event.title(), site.name()));
