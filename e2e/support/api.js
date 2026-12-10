@@ -195,3 +195,8 @@ export const setEventCategories = (id, categories) => call('PUT', `/api/admin/us
 export const createEventCategory = (name) => call('POST', '/api/admin/event-categories', { names: { de: name } });
 
 export const createEvent = (event) => call('POST', '/api/admin/events', event);
+
+/** The settings of the registration for dates: { keepDays, notifyEmail, adminsOnly, privacyPage }. */
+export const loadRegistrationSettings = () => call('GET', '/api/admin/registrations/settings');
+
+export const saveRegistrationSettings = (settings) => call('PUT', '/api/admin/registrations/settings', settings);
