@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addEntry, branchEnd, canHaveSubEntries, canIndent, canMove, childrenOf, forSaving, groupAt, indent, mainOf, moveBranchBefore, moveEntry, moveGroupBefore,
-    outdent, parentOf, removeEntry } from '../../src/domains/menu/entity/MenuModel.js';
+    outdent, placesAfterMove, parentOf, removeEntry } from '../../src/domains/menu/entity/MenuModel.js';
 
 /** "A" = main entry, "-a" = level 1, "--a" = level 2 */
 const menu = (...names) => names.map(name => ({ name: name.replace(/^-+/, ''), level: name.match(/^-*/)[0].length }));
@@ -128,5 +128,16 @@ describe('MenuModel', () => {
         // main entries as before
         expect(moveBranchBefore(list, 5, 0)).toBe(0);
         expect(names(list)).toEqual(['B', '-b1', 'A', '-a1', '--a11', '-a3', '-a2']);
+    });
+
+    it('saysWhereEveryEntryStandsAfterAMove', () => {
+        const list = menu('A', '-a1', 'B', 'C', '-c1');
+        // C with c1 in front of A: C 3→0, c1 4→1, A 0→2, a1 1→3, B 2→4
+        expect(placesAfterMove(list, 3, 0)).toEqual([2, 3, 4, 0, 1]);
+        // a tab to the end of its siblings: nothing else of the menu moves
+        expect(placesAfterMove(menu('A', '-a1', '-a2', 'B'), 1, null)).toEqual([0, 2, 1, 3]);
+        // the list itself stays as it was
+        expect(names(list)).toEqual(['A', '-a1', 'B', 'C', '-c1']);
+        expect(placesAfterMove(list, 0, 2)).toBeNull();
     });
 });

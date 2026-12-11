@@ -81,10 +81,27 @@ export function addSubEntry(pageId) {
  * An entry of the main menu (a main entry, or a tab among its siblings) dragged or moved with its arrows in the page:
  * saved, the preview renewed — the keyboard stays on the arrow; an open menu panel shows the new order.
  */
-export async function moveMenuEntry({ from, before, step }) {
-    const moved = await store.dispatch(moveMainMenuEntry({ from, before }));
+export function moveMenuEntry(move) {
+    // one after another: a move asks for the places only once the one before has numbered the preview anew
+    moving = moving.then(() => movedEntry(move));
+    return moving;
+}
+
+let moving = Promise.resolve();
+
+async function movedEntry({ entry, before, step }) {
+    const shown = entry.ownerDocument;
+    const from = Number(entry.dataset.cayuMenuEntry);
+    const to = before ? Number(before.dataset.cayuMenuEntry) : null;
+    const moved = await store.dispatch(moveMainMenuEntry({ from, before: to }));
     if (moved.error || moved.payload.at < 0) {
+        // the preview showed a move that did not happen
+        await refreshPreview();
         return;
+    }
+    // only the preview the move was made in: one drawn meanwhile has the new places already
+    if (frameEditor()?.doc === shown) {
+        frameEditor().renumberMenu(moved.payload.places);
     }
     await refreshPreview();
     if (step) {

@@ -70,7 +70,7 @@ export const menuParts = {
             attachMenuDrag(doc, entries, {
                 vertical,
                 label: this.options.label,
-                onMove: (from, before, step) => this.options.onAction('menu-move', MENU.MAIN, { from, before, step }),
+                onMove: (entry, before, step) => this.options.onAction('menu-move', MENU.MAIN, { entry, before, step }),
             });
         }
     },
@@ -78,6 +78,13 @@ export const menuParts = {
     /** Whether the main menu stands at the side, one entry below the other (else in a row: moved left and right). */
     isMenuAtTheSide() {
         return this.doc?.body?.classList.contains(SIDE_NAV) === true;
+    },
+
+    /** The places of the entries after a move (index = old place, see placesAfterMove) — the preview names them by it until it is drawn anew. */
+    renumberMenu(places) {
+        this.doc?.querySelectorAll('[data-cayu-menu-entry]').forEach((entry) => {
+            entry.dataset.cayuMenuEntry = String(places[Number(entry.dataset.cayuMenuEntry)]);
+        });
     },
 
     /** Back on the arrow button of a moved menu entry (keyboard users keep their place). */

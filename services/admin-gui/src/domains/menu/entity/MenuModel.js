@@ -152,6 +152,22 @@ export function moveBranchBefore(list, index, before) {
     return target;
 }
 
+/**
+ * Where each entry stands after the move of {@link moveBranchBefore}: the new place for every old one (index = old place) — the preview,
+ * which names the entries by their place, is numbered anew with it before it is drawn again. Null when nothing moved.
+ */
+export function placesAfterMove(list, index, before) {
+    const places = list.map((entry, place) => ({ level: entry.level, place }));
+    if (moveBranchBefore(places, index, before) < 0) {
+        return null;
+    }
+    const after = new Array(places.length);
+    places.forEach((entry, place) => {
+        after[entry.place] = place;
+    });
+    return after;
+}
+
 /** Goes below the entry before it at the same level, with its branch — as long as it stays within three levels. */
 export function canIndent(list, index) {
     return siblingBefore(list, index) >= 0 && levelOf(list[index]) + 1 + depthBelow(list, index) <= DEEPEST;

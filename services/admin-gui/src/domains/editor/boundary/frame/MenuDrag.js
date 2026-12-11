@@ -4,7 +4,8 @@ import { icon } from '../../../../shared/icons.js';
  * Moving the main entries of the main menu in the editor preview, like tiles: drag an entry to another place (a line
  * shows where it lands), or use its arrow buttons (keyboard, screen readers). A short click still opens the page. The
  * entries carry their place in the stored menu (data-cayu-menu-entry, {edit.menuEntry}); the move is saved by the
- * editor — a main entry always moves with its sub entries.
+ * editor — a main entry always moves with its sub entries. The entry moves in the preview at once: a second move right
+ * after the first, before the preview is drawn anew, finds every entry where it is shown.
  */
 
 // moving less than this is a click
@@ -13,21 +14,17 @@ const DRAG_START = 6;
 /**
  * @param {Document} doc the preview document
  * @param {HTMLElement[]} entries the main entries in the order shown (li elements)
- * @param {object} options { vertical (menu at the side: up/down), label(key, values), onMove(from, before, byKey) }
- *                 from/before: places in the stored menu, before null = to the end
+ * @param {object} options { vertical (menu at the side: up/down), label(key, values), onMove(entry, before, step) }
+ *                 entry/before: the li elements, before null = to the end; step 0 when dragged
  */
 export function attachMenuDrag(doc, entries, options) {
-    const { vertical, label, onMove } = options;
-    const position = (entry) => Number(entry.dataset.cayuMenuEntry);
-    // in front of which entry a move by one lands
-    const beforeOf = (index, step) => {
-        if (step < 0) {
-            return position(entries[index - 1]);
-        }
-        return entries[index + 2] ? position(entries[index + 2]) : null;
+    const { vertical, label } = options;
+    const onMove = (entry, before, step) => {
+        moveShown(entry, before);
+        options.onMove(entry, before, step);
     };
 
-    entries.forEach((entry, index) => {
+    entries.forEach((entry) => {
         const name = entry.querySelector('a')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
         entry.classList.add('cayu-edit-menu-item');
         entry.querySelectorAll('a').forEach(link => { link.draggable = false; });
@@ -44,7 +41,6 @@ export function attachMenuDrag(doc, entries, options) {
             const button = doc.createElement('button');
             button.type = 'button';
             button.className = 'cayu-edit-menu-item__button';
-            button.disabled = index + step < 0 || index + step >= entries.length;
             button.dataset.step = String(step);
             button.setAttribute('aria-label', label(`editor.menuMove.${key}`, { name }));
             button.title = button.getAttribute('aria-label');
@@ -52,13 +48,41 @@ export function attachMenuDrag(doc, entries, options) {
             button.addEventListener('click', (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                onMove(position(entry), beforeOf(index, step), step);
+                // in front of which entry a move by one lands — as the row is shown now
+                const row = rowOf(entry);
+                const at = row.indexOf(entry);
+                const before = step < 0 ? row[at - 1] : (row[at + 2] ?? null);
+                onMove(entry, before, step);
+                // moving the element took the focus from its button
+                button.focus();
             });
             tools.appendChild(button);
         }
         entry.prepend(tools);
         attachDrag(doc, entry, entries, vertical, onMove);
     });
+    arrowsOf(entries[0]);
+}
+
+/** The entries of the row the entry stands in, in the order shown. */
+function rowOf(entry) {
+    return [...entry.parentElement.children].filter(element => element.hasAttribute('data-cayu-menu-entry'));
+}
+
+/** The entry shown at its new place (in front of before, else after the last of its row); the arrows at the ends of the row are off. */
+function moveShown(entry, before) {
+    const row = rowOf(entry);
+    entry.parentElement.insertBefore(entry, before ?? row[row.length - 1].nextSibling);
+    arrowsOf(entry);
+}
+
+/** The first entry cannot go further forward, the last not further back. */
+function arrowsOf(entry) {
+    const row = rowOf(entry);
+    row.forEach((element, index) => element.querySelectorAll('.cayu-edit-menu-item__button').forEach((button) => {
+        const step = Number(button.dataset.step);
+        button.disabled = index + step < 0 || index + step >= row.length;
+    }));
 }
 
 /** Dragging one entry: the entry under the pointer and its half say where it lands. */
@@ -88,12 +112,18 @@ function attachDrag(doc, entry, entries, vertical, onMove) {
         };
         const end = () => {
             entry.removeEventListener('pointermove', move);
+            // only the click of this release is no click — a key pressed on an arrow right after it is one
+            setTimeout(() => {
+                dragging = false;
+            });
             entry.classList.remove('cayu-edit-menu-item--dragging');
             drop?.target.classList.remove('cayu-edit-menu-item--drop-before', 'cayu-edit-menu-item--drop-after');
             if (dragging && drop && drop.target !== entry) {
-                const next = entries[entries.indexOf(drop.target) + 1];
-                const before = drop.after ? (next ? Number(next.dataset.cayuMenuEntry) : null) : Number(drop.target.dataset.cayuMenuEntry);
-                onMove(Number(entry.dataset.cayuMenuEntry), before, 0);
+                const row = rowOf(drop.target);
+                const before = drop.after ? (row[row.indexOf(drop.target) + 1] ?? null) : drop.target;
+                if (before !== entry) {
+                    onMove(entry, before, 0);
+                }
             }
         };
         entry.addEventListener('pointermove', move);

@@ -189,9 +189,4 @@ export const entryParts = {
             },
         });
     },
-
-    /** Back on the resize handle of a block after the preview was renewed (keyboard users keep their place). */
-    focusResize(blockId) {
-        this.doc?.querySelector(`[data-cayu-block="${blockId}"] .cayu-edit-resize`)?.focus();
-    },
 };

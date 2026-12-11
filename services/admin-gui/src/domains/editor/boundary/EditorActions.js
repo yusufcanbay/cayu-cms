@@ -199,7 +199,7 @@ export async function dropBlock(blockId, insertAt) {
     }
 }
 
-/** An option changed in the page itself, e.g. the image width dragged with its handle — the keyboard stays on the handle (EditorPage.refreshPreview). */
+/** An option changed in the page itself, e.g. the image width dragged with its handle — the keyboard stays on the handle (EditorPage.refreshPreview keeps the focus). */
 export async function dragOption(blockId, name, value) {
     await chosen(blockOptionDragged({ blockId, name, value }));
 }

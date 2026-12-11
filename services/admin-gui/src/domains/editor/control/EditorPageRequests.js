@@ -2,7 +2,7 @@ import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
 import { errorInfo } from '../../../shared/services/Action.js';
 import { discardPage, loadMenu, loadPages, loadRevisions, publishPage, restoreRevision, saveMenu, savePageTemplate, unpublishPage }
     from '../../pages/control/PageControl.js';
-import { forSaving, moveBranchBefore } from '../../menu/entity/MenuModel.js';
+import { forSaving, moveBranchBefore, placesAfterMove } from '../../menu/entity/MenuModel.js';
 import { MENU } from '../../../shared/contracts.js';
 
 // own file next to EditorRequests: the slice needs these for its extraReducers (one file would be a cycle, like audit)
@@ -48,13 +48,14 @@ export const saveMenuItems = request('editor/menuSave', async ({ menu, items }) 
 
 /**
  * An entry of the main menu dragged or moved with its arrows in the page: saved; at: where it stands now (-1 when it
- * stayed where it was).
+ * stayed where it was); places: the new place of every entry (index = old place), null when nothing moved.
  */
 export const moveMainMenuEntry = request('editor/menuMove', async ({ from, before }) => {
     const items = structuredClone(await loadMenu(MENU.MAIN));
+    const places = placesAfterMove(items, from, before);
     const at = moveBranchBefore(items, from, before);
     if (at >= 0) {
         await saveMenu(MENU.MAIN, forSaving(MENU.MAIN, items));
     }
-    return { menu: MENU.MAIN, items, at };
+    return { menu: MENU.MAIN, items, at, places };
 });
