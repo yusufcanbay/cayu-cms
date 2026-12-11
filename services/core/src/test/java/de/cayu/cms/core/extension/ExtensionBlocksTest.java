@@ -170,8 +170,10 @@ class ExtensionBlocksTest {
             assertThat(shown).contains("cayu-extension--products", "Sachertorte", "class=\"cayu-product\"", "src=\"/laden/p1.webp\"")
                     .doesNotContain("<script", "other.example", "laden-x");
             // the shop's link in the header, beside the search: its own path with its icon, the one to another server left out
-            assertThat(shown).containsPattern("class=\"cayu-search-link cayu-extension-link\" href=\"/laden/\"><svg [^>]*aria-hidden=\"true\"[^>]*>.*?</svg>Laden</a>")
+            assertThat(shown).containsPattern("class=\"cayu-search-link cayu-extension-link\" href=\"/laden/\"><svg [^>]*aria-hidden=\"true\"[^>]*>.*?</svg><span class=\"cayu-search-link__label\">Laden</span></a>")
                     .doesNotContain("Fremd");
+            // with a link of another program the tools show icons on a phone, so the row does not break
+            assertThat(shown).contains("class=\"cayu-header__tools cayu-header__tools--icons\"");
 
             // in the editor the block is marked, so it can be moved and deleted
             final String edited = given().when().get("/api/admin/pages/" + page + "/preview?view=de").then().statusCode(OK).extract().asString();

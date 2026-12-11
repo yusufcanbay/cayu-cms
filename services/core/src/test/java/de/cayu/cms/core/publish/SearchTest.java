@@ -71,7 +71,9 @@ class SearchTest {
         // every page links to the search, but only the search page loads the script
         final String normal = this.read("suche-impfung/index.html");
         assertThat(normal).contains("<a class=\"cayu-search-link\" href=\"/search/\"><svg class=\"cayu-search-link__icon\"")
-                .contains("</svg>Suche</a>").doesNotContain("<script");
+                .contains("</svg><span class=\"cayu-search-link__label\">Suche</span></a>").doesNotContain("<script")
+                // no link of another program: the search keeps its word on a phone too
+                .doesNotContain("cayu-header__tools--icons");
     }
 
     @Test

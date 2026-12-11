@@ -383,6 +383,17 @@ summary:focus-visible {
     .cayu-header__tools {
         gap: var(--pf-space-2);
     }
+
+    /* with a link of another program (a shop) the row would break: search and that link show their icon only, the name stays for screen readers */
+    .cayu-header__tools--icons .cayu-search-link__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 /* Link to the search page in the header */
