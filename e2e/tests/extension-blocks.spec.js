@@ -60,4 +60,9 @@ test('productsOfTheShopInsertedChosenAndPublished', async ({ page: browserPage, 
     await expect(products.getByRole('heading', { level: 2, name: 'Unsere Torten' })).toBeVisible();
     await expect(products.getByRole('heading', { level: 3 }).first()).toBeVisible();
     expect(await violations(browserPage)).toEqual([]);
+
+    // the shop's link in the header beside the search, with its bag, leads to the shop
+    const shopLink = browserPage.locator('.cayu-header__tools').getByRole('link', { name: 'Shop' });
+    await expect(shopLink).toHaveAttribute('href', '/shop/');
+    await expect(shopLink.locator('svg')).toBeVisible();
 });

@@ -279,6 +279,9 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   When the program publishes a change, it calls `POST /api/extensions/<name>/stale` with its secret (only inside the Docker network,
   Caddy answers 404 from outside): CaYu builds the website again at once if a published page shows one of its blocks — nobody has to
   press anything in CaYu as well. Frame off, unknown name or wrong secret → 404.
+  Links in the header of the website (`ExtensionLinks`): while building, CaYu also asks `<address>site` (`[{"name": {"de": …},
+  "href": "/shop/", "icon": "shopping-bag"}]`, at most 2 per program, only paths of the same website, icon from the website icons) and
+  shows them beside "Search" — e.g. "Shop". If the program does not answer, there is no link.
 - **Search engines** (Settings → Website, `site.searchEngines`, missing = yes): off → `robots.txt` with `Disallow: /` and
   `<meta name="robots" content="noindex">` in every page, e.g. while a website is under construction (also the demo).
 - **Accessibility in the layout**: `lang`, "Skip to content" („Zum Inhalt springen“), landmarks, `aria-current`, visible focus.

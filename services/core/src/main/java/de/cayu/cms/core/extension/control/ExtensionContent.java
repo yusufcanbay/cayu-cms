@@ -18,10 +18,11 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.publish.control.SiteModel;
+import de.cayu.cms.core.publish.control.SiteModel.ExtensionLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 
 /**
- * The HTML of the blocks of programs next to CaYu, asked before the website is built (building is not reactive, asking is): for each such block in
+ * The HTML of the blocks of programs next to CaYu and their links in the header (ExtensionLinks), asked before the website is built (building is not reactive, asking is): for each such block in
  * each view {@code <address>render} with {@code {"block": key, "language": …, "values": data}}, the answer cleaned (ExtensionHtml). A program that
  * does not answer costs only its blocks — the rest of the website is built as always. While the frame for other programs is off nothing is asked.
  */
@@ -39,6 +40,9 @@ public class ExtensionContent {
 
     @Inject
     ExtensionClient extensionClient;
+
+    @Inject
+    ExtensionLinks extensionLinks;
 
     @Inject
     ObjectMapper objectMapper;
@@ -59,15 +63,15 @@ public class ExtensionContent {
 
     /** The website with the HTML of the blocks of these pages (the preview: only the page shown). */
     public Uni<SiteModel> added(final SiteModel model, final List<PageView> pages) {
-        final List<Wanted> wanted = wanted(pages);
-        if (wanted.isEmpty() || !model.frames()) {
+        if (!model.frames()) {
             return Uni.createFrom().item(model);
         }
         final Map<String, String> html = new ConcurrentHashMap<>();
-        final Uni<Void> asked = Multi.createFrom().iterable(wanted)
+        final Uni<Void> asked = Multi.createFrom().iterable(wanted(pages))
                 .onItem().transformToUni(block -> this.asked(block, html)).merge(AT_ONCE)
                 .collect().last().replaceWithVoid();
-        return asked.map(done -> model.withExtensions(Map.copyOf(html)));
+        final Uni<List<ExtensionLink>> links = this.extensionLinks.links();
+        return Uni.combine().all().unis(asked, links).with((done, header) -> model.withExtensions(Map.copyOf(html), header));
     }
 
     private Uni<Void> asked(final Wanted wanted, final Map<String, String> html) {

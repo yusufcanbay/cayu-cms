@@ -59,6 +59,10 @@ class ExtensionBlocksTest {
     /** The HTML of the pretend shop: a product with what CaYu must take out — a script, a picture from another server, a class of its own. */
     private static final String PRODUCT = "<section aria-labelledby=\"p1\"><h3 id=\"p1\" class=\"cayu-product laden-x\">Sachertorte</h3>"
             + "<img src=\"/laden/p1.webp\" alt=\"Torte\"><img src=\"https://other.example/t.gif\" alt=\"\"><script>alert(1)</script></section>";
+    /** The links of the pretend shop for the header: its own, one to another server, one with an icon CaYu does not have. */
+    private static final String SITE = """
+            [{ "name": { "de": "Laden", "en": "Shop" }, "href": "/laden/", "icon": "shopping-bag" },
+             { "name": { "de": "Fremd" }, "href": "//other.example/", "icon": "shopping-bag" }]""";
     /** An answer one byte larger than CaYu takes (ExtensionClient: 1 MB). */
     private static final int TOO_BIG = 1024 * 1024 + 1;
     private static final String ADDRESS = "http://127.0.0.1:" + PORT + "/laden/api/cayu/";
@@ -98,6 +102,7 @@ class ExtensionBlocksTest {
         this.shop.createContext("/laden/api/cayu/blocks", this::blocks);
         this.shop.createContext("/laden/api/cayu/echo", this::echo);
         this.shop.createContext("/laden/api/cayu/render", this::render);
+        this.shop.createContext("/laden/api/cayu/site", this::site);
         this.shop.createContext("/laden/api/cayu/big", this::big);
         this.shop.start();
     }
@@ -164,6 +169,9 @@ class ExtensionBlocksTest {
             final String shown = given().when().get("/api/admin/pages/" + page + "/preview/website?view=de").then().statusCode(OK).extract().asString();
             assertThat(shown).contains("cayu-extension--products", "Sachertorte", "class=\"cayu-product\"", "src=\"/laden/p1.webp\"")
                     .doesNotContain("<script", "other.example", "laden-x");
+            // the shop's link in the header, beside the search: its own path with its icon, the one to another server left out
+            assertThat(shown).containsPattern("class=\"cayu-search-link cayu-extension-link\" href=\"/laden/\"><svg [^>]*aria-hidden=\"true\"[^>]*>.*?</svg>Laden</a>")
+                    .doesNotContain("Fremd");
 
             // in the editor the block is marked, so it can be moved and deleted
             final String edited = given().when().get("/api/admin/pages/" + page + "/preview?view=de").then().statusCode(OK).extract().asString();
@@ -172,7 +180,7 @@ class ExtensionBlocksTest {
             // the shop does not answer: the block is left out, the page is still there — in the editor an empty place stays
             this.answering = false;
             final String without = given().when().get("/api/admin/pages/" + page + "/preview/website?view=de").then().statusCode(OK).extract().asString();
-            assertThat(without).doesNotContain("Sachertorte", "cayu-extension--products");
+            assertThat(without).doesNotContain("Sachertorte", "cayu-extension--products", "cayu-extension-link");
             final String placeholder = given().when().get("/api/admin/pages/" + page + "/preview?view=de").then().statusCode(OK).extract().asString();
             assertThat(placeholder).contains("data-cayu-type=\"" + TYPE + "\"").doesNotContain("Sachertorte");
 
@@ -248,6 +256,16 @@ class ExtensionBlocksTest {
             return;
         }
         this.answer(exchange, PRODUCT.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void site(final HttpExchange exchange) throws IOException {
+        final boolean known = SECRET_VALUE.equals(exchange.getRequestHeaders().getFirst(ExtensionClient.SECRET_HEADER));
+        if (!known || !this.answering) {
+            exchange.sendResponseHeaders(NOT_FOUND, -1);
+            exchange.close();
+            return;
+        }
+        this.answer(exchange, SITE.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Sends back what it got, with the secret only. */

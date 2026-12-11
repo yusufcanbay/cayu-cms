@@ -455,6 +455,7 @@ summary:focus-visible {
 
 /* line icons of the header (search, language): drawn in the text colour */
 .cayu-search-link__icon,
+.cayu-extension-link svg,
 .cayu-sign-link__icon,
 .cayu-languages__icon,
 .cayu-languages__chevron {

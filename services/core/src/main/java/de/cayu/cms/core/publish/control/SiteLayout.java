@@ -70,6 +70,7 @@ public class SiteLayout {
                 // scripts only where needed: search page, forms with steps or conditions
                 .data(TemplateData.SCRIPTS, List.of())
                 .data(TemplateData.SEARCH_HREF, this.themes.hasSearch(this.themes.themeOf(model)) ? SiteViews.paths(model).search(view) : null)
+                .data(TemplateData.EXTENSION_LINKS, extensionLinks(model, language))
                 .data(TemplateData.EDIT, mode.edit())
                 .data(TemplateData.HTML_CLASSES, htmlClasses(model.design()))
                 .data(TemplateData.BODY_CLASSES, bodyClasses(model.design()))
@@ -234,5 +235,22 @@ public class SiteLayout {
 
     private static byte[] utf8(final String text) {
         return text.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** The links of programs next to CaYu for the header, named in the language of the page — else the website's, else any the program gives. */
+    static List<Map<String, Object>> extensionLinks(final SiteModel model, final String language) {
+        final List<Map<String, Object>> links = new ArrayList<>();
+        for (final SiteModel.ExtensionLink link : model.extensionLinks()) {
+            String label = link.name().get(language);
+            if (label == null) {
+                label = link.name().getOrDefault(model.defaultLanguage(), link.name().values().iterator().next());
+            }
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put(TemplateData.HREF, link.href());
+            entry.put(TemplateData.LABEL, label);
+            entry.put(TemplateData.ICON, link.icon());
+            links.add(entry);
+        }
+        return links;
     }
 }

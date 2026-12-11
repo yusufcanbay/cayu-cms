@@ -277,6 +277,9 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   Veröffentlicht das Programm eine Änderung, meldet es `POST /api/extensions/<name>/stale` mit seinem Geheimnis (nur im Docker-Netz,
   Caddy antwortet von außen 404): CaYu baut die Website sofort neu, wenn eine veröffentlichte Seite einen seiner Bausteine zeigt —
   niemand muss in CaYu noch einmal klicken. Rahmen aus, unbekannter Name oder falsches Geheimnis → 404.
+  Links im Kopf der Website (`ExtensionLinks`): CaYu fragt beim Bauen auch `<adresse>site` (`[{"name": {"de": …}, "href": "/shop/",
+  "icon": "shopping-bag"}]`, höchstens 2 je Programm, nur Pfade derselben Website, Symbol aus den Website-Symbolen) und zeigt sie neben
+  „Suche“ — z. B. „Shop“. Antwortet das Programm nicht, gibt es keinen Link.
 - **Suchmaschinen** (Einstellungen → Website, `site.searchEngines`, fehlt = ja): aus → `robots.txt` mit `Disallow: /` und
   `<meta name="robots" content="noindex">` in jeder Seite, z. B. solange eine Website im Aufbau ist (auch die Demo).
 - **Barrierefreiheit im Layout**: `lang`, „Zum Inhalt springen“, Landmarks, `aria-current`, sichtbarer Fokus.

@@ -21,6 +21,9 @@ public final class TemplateData {
     /** The language of the page in the country, for dates and times ({@code en-DE}): {@code {entry.from.clock(locale)}}. */
     public static final String LOCALE = "locale";
     public static final String SEARCH_HREF = "searchHref";
+    /** The links of programs next to CaYu in the header ("Shop"): each with href, label and icon (an icon name, or null). */
+    public static final String EXTENSION_LINKS = "extensionLinks";
+    public static final String ICON = "icon";
     public static final String HOME_HREF = "homeHref";
     public static final String CURRENT_PATH = "currentPath";
     public static final String SCRIPTS = "scripts";

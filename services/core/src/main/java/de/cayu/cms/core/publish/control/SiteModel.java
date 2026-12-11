@@ -50,14 +50,20 @@ public record SiteModel(
         RegistrationSettingsDto registration,
         // the HTML of the blocks of programs next to CaYu (ExtensionContent), cleaned, by block and view (ExtensionContent.key) — empty while the frame
         // for other programs is off; a block without HTML here is left out
-        Map<String, String> extensions
+        Map<String, String> extensions,
+        // the links of programs next to CaYu in the header of the website (e.g. "Shop" beside "Suche") — empty while the frame is off
+        List<ExtensionLink> extensionLinks
 ) {
 
-    /** The same website with the HTML of the blocks of programs next to CaYu. */
-    public SiteModel withExtensions(final Map<String, String> html) {
+    /** A link of a program next to CaYu in the header: its name per language, a path on the same website, one of the website icons (or none). */
+    public record ExtensionLink(Map<String, String> name, String href, String icon) {
+    }
+
+    /** The same website with the HTML of the blocks of programs next to CaYu and their links in the header. */
+    public SiteModel withExtensions(final Map<String, String> html, final List<ExtensionLink> links) {
         return new SiteModel(this.sequence, this.theme, this.siteName, this.searchEngines, this.defaultLanguage, this.pages, this.homeHrefs, this.mainMenus,
                 this.footerMenus, this.media, this.design, this.forms, this.posts, this.footerTexts, this.signLanguagePageId, this.country, this.addresses,
-                this.frames, this.legalPages, this.events, this.registration, html);
+                this.frames, this.legalPages, this.events, this.registration, html, links);
     }
 
     /**
