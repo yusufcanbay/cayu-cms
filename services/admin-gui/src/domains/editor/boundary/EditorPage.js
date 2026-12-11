@@ -143,6 +143,9 @@ class EditorPage extends BaseElement {
         const htmlText = viewing
             ? await loadRevisionPreview(page.id, viewing.id, revisionView(viewing, view, site.defaultLanguage))
             : await loadPreview(page.id, view);
+        // the keyboard on an image's width handle stays there: arrow keys right after dragging must not lose it to the new preview —
+        // asked only now, the preview was loading meanwhile
+        const resizing = frame.contentDocument?.activeElement?.closest('.cayu-edit-resize')?.closest('[data-cayu-block]')?.dataset.cayuBlock;
         await new Promise((resolve) => {
             frame.onload = resolve;
             frame.srcdoc = htmlText;
@@ -157,6 +160,9 @@ class EditorPage extends BaseElement {
         }
         this._attach(frame);
         frame.contentWindow.scrollTo(0, scrollY);
+        if (resizing) {
+            this.frameEditor.focusResize(resizing);
+        }
         this._loadHints();
         // the menu panel says left/right or up/down by how the preview shows the menu
         this.triggerViewUpdate();

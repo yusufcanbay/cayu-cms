@@ -199,13 +199,9 @@ export async function dropBlock(blockId, insertAt) {
     }
 }
 
-/** An option changed in the page itself, e.g. the image width dragged with its handle — the keyboard stays on the handle. */
+/** An option changed in the page itself, e.g. the image width dragged with its handle — the keyboard stays on the handle (EditorPage.refreshPreview). */
 export async function dragOption(blockId, name, value) {
-    const onHandle = frameEditor()?.doc?.activeElement?.classList.contains('cayu-edit-resize');
     await chosen(blockOptionDragged({ blockId, name, value }));
-    if (onHandle) {
-        frameEditor()?.focusResize(blockId);
-    }
 }
 
 /** This page saved first, then another page of the admin. */
