@@ -8,6 +8,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import javax.imageio.ImageIO;
 import jakarta.ws.rs.BadRequestException;
@@ -176,6 +177,39 @@ class MediaProcessorTest {
                 .isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> MediaProcessor.prepare(this.write("foto.avif", TestVideos.phoneMp4("avif"))))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void aVideoOfExactlyTheLargestSizeIsTaken() throws IOException {
+        final Path file = this.write("genau.mp4", TestVideos.phoneMp4("isom"));
+        try (RandomAccessFile big = new RandomAccessFile(file.toFile(), "rw")) {
+            big.setLength(MediaProcessor.MAX_VIDEO_BYTES);
+        }
+        assertThat(MediaProcessor.prepare(file).mimeType()).isEqualTo("video/mp4");
+    }
+
+    @Test
+    void aFileOfExactlyTheLargestSizeIsTakenOneByteMoreNot() throws IOException {
+        // a PDF is kept as it is: only the size decides
+        final byte[] start = "%PDF-1.7\n".getBytes(StandardCharsets.ISO_8859_1);
+        final byte[] largest = Arrays.copyOf(start, (int) MediaProcessor.MAX_BYTES);
+        assertThat(MediaProcessor.prepare(largest).mimeType()).isEqualTo("application/pdf");
+        assertThat(MediaProcessor.prepare(this.write("genau.pdf", largest)).mimeType()).isEqualTo("application/pdf");
+        final byte[] tooLarge = Arrays.copyOf(start, (int) MediaProcessor.MAX_BYTES + 1);
+        assertThatThrownBy(() -> MediaProcessor.prepare(tooLarge)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("zu-gross.pdf", tooLarge))).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void subtitlesOfExactlyTheLargestSizeAreTakenOneByteMoreNot() throws IOException {
+        final byte[] start = "WEBVTT\n\n00:00.000 --> 00:02.000\n".getBytes(StandardCharsets.UTF_8);
+        final int fill = (int) MediaProcessor.MAX_CAPTIONS_BYTES - start.length;
+        final byte[] largest = TestVideos.concat(start, "x".repeat(fill).getBytes(StandardCharsets.UTF_8));
+        assertThat(MediaProcessor.prepare(largest).mimeType()).isEqualTo("text/vtt");
+        assertThat(MediaProcessor.prepare(this.write("genau.vtt", largest)).mimeType()).isEqualTo("text/vtt");
+        final byte[] tooLarge = TestVideos.concat(largest, "x".getBytes(StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> MediaProcessor.prepare(tooLarge)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> MediaProcessor.prepare(this.write("zu-gross.vtt", tooLarge))).isInstanceOf(BadRequestException.class);
     }
 
     @Test

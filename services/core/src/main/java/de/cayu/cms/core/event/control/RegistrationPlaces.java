@@ -96,6 +96,11 @@ public final class RegistrationPlaces {
         if (coming.isEmpty()) {
             return false;
         }
-        return setup.getLastDay() == null || !today.isAfter(setup.getLastDay());
+        return withinDeadline(setup.getLastDay(), today);
+    }
+
+    /** Signing up is open up to the last day itself (null: no last day, up to the date) — the day after it is closed. Also for the page on the website. */
+    public static boolean withinDeadline(final LocalDate lastDay, final LocalDate today) {
+        return lastDay == null || !today.isAfter(lastDay);
     }
 }

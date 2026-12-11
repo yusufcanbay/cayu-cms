@@ -43,10 +43,15 @@ public class UpdateLock {
             Log.warnf("update lock unreadable (%s), counts as running", exception.getClass().getSimpleName());
             return true;
         }
-        final boolean running = Instant.now().isBefore(started.plus(AT_MOST));
+        final boolean running = stillRunning(started, Instant.now());
         if (!running) {
             Log.warnf("update lock of %s left behind — no longer counts", started);
         }
         return running;
+    }
+
+    /** An update counts as running for {@link #AT_MOST} after it started — at exactly that time the lock is left behind. */
+    static boolean stillRunning(final Instant started, final Instant now) {
+        return now.isBefore(started.plus(AT_MOST));
     }
 }

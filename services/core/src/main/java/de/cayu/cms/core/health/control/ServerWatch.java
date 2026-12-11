@@ -100,6 +100,16 @@ public class ServerWatch {
         return free < MIN_FREE_BYTES || free * 100 < total * MIN_FREE_PERCENT;
     }
 
+    /** The last backup is older than {@link #BACKUP_MAX_AGE} — exactly that old is still fine. */
+    static boolean backupTooOld(final Instant at, final Instant now) {
+        return at.isBefore(now.minus(BACKUP_MAX_AGE));
+    }
+
+    /** The certificate holds less than {@link #CERTIFICATE_MIN_LEFT} more — exactly that long is still fine. */
+    static boolean certificateExpiring(final Instant validUntil, final Instant now) {
+        return validUntil.isBefore(now.plus(CERTIFICATE_MIN_LEFT));
+    }
+
     /** When the last backup was made, from the file scripts/docker.sh backup touches. */
     HealthDto.Part backup(final Instant now) {
         final String name = HealthPart.BACKUP.key();
@@ -114,7 +124,7 @@ public class ServerWatch {
             Log.warnf("health: time of the last backup unknown (%s)", exception.getClass().getSimpleName());
             return HealthDto.Part.down(name, HealthProblem.UNREADABLE.key());
         }
-        final boolean old = at.isBefore(now.minus(BACKUP_MAX_AGE));
+        final boolean old = backupTooOld(at, now);
         final String problem = old ? HealthProblem.BACKUP_OLD.key() : null;
         return new HealthDto.Part(name, !old, null, null, null, at.toString(), null, problem);
     }
@@ -133,7 +143,7 @@ public class ServerWatch {
         if (answer.validUntil() == null) {
             return List.of(HealthDto.Part.fine(outside));
         }
-        final boolean expiring = answer.validUntil().isBefore(now.plus(CERTIFICATE_MIN_LEFT));
+        final boolean expiring = certificateExpiring(answer.validUntil(), now);
         final String problem = expiring ? HealthProblem.CERTIFICATE_EXPIRING.key() : null;
         return List.of(HealthDto.Part.fine(outside),
                 new HealthDto.Part(certificate, !expiring, null, null, null, null, answer.validUntil().toString(), problem));

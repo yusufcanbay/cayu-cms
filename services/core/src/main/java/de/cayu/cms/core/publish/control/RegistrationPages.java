@@ -24,6 +24,7 @@ import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.event.control.RegistrationPlaces;
 
 /**
  * The pages of the registration for dates (ticket #31), written with the website: per view the page to sign up for each date online with
@@ -129,7 +130,7 @@ public class RegistrationPages {
         final List<Map<String, Object>> days = new ArrayList<>();
         coming.forEach(day -> days.add(Map.of(TemplateData.ISO, day.toString(), TemplateData.LABEL, written.format(day), FREE, registration.freeOn(day),
                 FULL, registration.freeOn(day) < 1)));
-        final boolean closed = coming.isEmpty() || (registration.lastDay() != null && today.isAfter(registration.lastDay()));
+        final boolean closed = coming.isEmpty() || !RegistrationPlaces.withinDeadline(registration.lastDay(), today);
         final boolean choosing = registration.daysSelectable() && coming.size() > 1;
         // the whole series: the fewest free places of its days count; days to choose: booked out only when every day is
         final int fewest = coming.stream().mapToInt(registration::freeOn).min().orElse(0);

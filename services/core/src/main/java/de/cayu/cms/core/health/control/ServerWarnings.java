@@ -114,13 +114,18 @@ public class ServerWarnings {
         return down;
     }
 
+    /** A warning still standing is mailed again once {@link #REMIND_AFTER} has passed since the last mail — exactly then, not a moment earlier. */
+    static boolean remindNow(final Instant mailedAt, final Instant now) {
+        return !now.isBefore(mailedAt.plus(REMIND_AFTER));
+    }
+
     /** What to mail now, null when nothing. */
     private Change change(final List<HealthDto.Part> down, final Instant now) {
         final List<HealthDto.Part> fresh = down.stream().filter(part -> !this.mailed.contains(part.name())).toList();
         final List<HealthDto.Part> still = down.stream().filter(part -> this.mailed.contains(part.name())).toList();
         final Set<String> names = new LinkedHashSet<>(down.stream().map(HealthDto.Part::name).toList());
         final List<String> solved = this.mailed.stream().filter(name -> !names.contains(name)).toList();
-        final boolean remind = !still.isEmpty() && !now.isBefore(this.mailedAt.plus(REMIND_AFTER));
+        final boolean remind = !still.isEmpty() && remindNow(this.mailedAt, now);
         if (fresh.isEmpty() && solved.isEmpty() && !remind) {
             return null;
         }

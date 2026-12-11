@@ -79,8 +79,12 @@ public class PageRevision extends UuidEntity {
 
     /** True if a save of this person still belongs to this revision: a SAVED one, started less than session ago. */
     public boolean takesSaveOf(final UUID user, final Instant now, final Duration session) {
-        return this.reason == RevisionReason.SAVED && Objects.equals(this.userId, user)
-                && this.getDateCreated().isAfter(now.minus(session));
+        return this.reason == RevisionReason.SAVED && Objects.equals(this.userId, user) && withinSession(this.getDateCreated(), now, session);
+    }
+
+    /** A save at {@code now} still goes into a revision started at {@code created}: less than {@code session} later — exactly then it starts a new one. */
+    public static boolean withinSession(final Instant created, final Instant now, final Duration session) {
+        return created.isAfter(now.minus(session));
     }
 
     /** Takes the current state of the page (a further save in the same session); its date_modified becomes the time of this save. */
