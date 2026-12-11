@@ -29,6 +29,7 @@ import de.cayu.cms.core.area.boundary.InArea;
 import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.Uninterrupted;
+import de.cayu.cms.core.content.control.PageRevisions;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
@@ -55,6 +56,9 @@ public class PageAdminResource {
 
     @Inject
     PageService pageService;
+
+    @Inject
+    PageRevisions pageRevisions;
 
     @Inject
     SiteGenerator siteGenerator;
@@ -198,14 +202,14 @@ public class PageAdminResource {
     @InArea
     @Path("/{id}/revisions")
     public Uni<List<RevisionSummaryDto>> getRevisions(@PathParam("id") final UUID id) {
-        return this.pageService.findRevisions(id);
+        return this.pageRevisions.findRevisions(id);
     }
 
     @GET
     @InArea
     @Path("/{id}/revisions/{revisionId}")
     public Uni<RevisionDto> getRevision(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
-        return this.pageService.findRevision(id, revisionId);
+        return this.pageRevisions.findRevision(id, revisionId);
     }
 
     /** An earlier revision in one language view, as the editor shows it before restoring. */
@@ -226,7 +230,7 @@ public class PageAdminResource {
     @Consumes(MediaType.WILDCARD)
     public Uni<PageDto> restore(@PathParam("id") final UUID id, @PathParam("revisionId") final UUID revisionId) {
         // a restored revision may remove a language view of a published page → rebuild; with the four-eyes principle only reviewers
-        final Uni<RevisionDto> revision = this.pageService.findRevision(id, revisionId);
+        final Uni<RevisionDto> revision = this.pageRevisions.findRevision(id, revisionId);
         return revision
                 .call(found -> this.reviewService.requireNoLiveChange(this.identity, id, slugsOf(found)))
                 .flatMap(_ -> this.pageService.restore(id, revisionId))

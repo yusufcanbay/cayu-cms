@@ -2,20 +2,17 @@ package de.cayu.cms.core.content.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -30,7 +27,6 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
-import de.cayu.cms.core.auth.control.AppUserRepository;
 import de.cayu.cms.core.auth.control.CurrentUser;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
@@ -43,13 +39,10 @@ import de.cayu.cms.core.content.boundary.PageCreateDto;
 import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.PageSummaryDto;
 import de.cayu.cms.core.content.boundary.PageUpdateDto;
-import de.cayu.cms.core.content.boundary.RevisionDto;
-import de.cayu.cms.core.content.boundary.RevisionSummaryDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.boundary.ViewStateDto;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.Page;
-import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
@@ -65,7 +58,7 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.template.control.PageTemplateService;
 
 /**
- * Pages: drafts, publishing, revisions. Every change writes a revision snapshot and an audit event in the
+ * Pages: drafts, publishing, revisions (kept by {@link PageRevisions}). Every change writes a revision snapshot and an audit event in the
  * same transaction.
  */
 @ApplicationScoped
@@ -73,8 +66,6 @@ public class PageService {
 
     /** A view that is not switched on for the site. */
     private static final String INVALID_VIEW = "preview.invalidView";
-    /** Saves of one person within this time go into one revision (autosave saves every few seconds). */
-    static final Duration SAVE_SESSION = Duration.ofMinutes(10);
 
     @Inject
     PageRepository pageRepository;
@@ -100,9 +91,8 @@ public class PageService {
     @Inject
     CurrentUser currentUser;
 
-
     @Inject
-    AppUserRepository appUserRepository;
+    PageRevisions pageRevisions;
 
     @Inject
     MediaRepository mediaRepository;
@@ -380,19 +370,6 @@ public class PageService {
                 .replaceWithVoid();
     }
 
-    @WithTransaction
-    public Uni<List<RevisionSummaryDto>> findRevisions(final UUID pageId) {
-        return this.findPage(pageId)
-                .flatMap(_ -> this.pageRevisionRepository.findByPage(pageId))
-                .flatMap(revisions -> this.userNames(revisions)
-                        .map(names -> revisions.stream().map(revision -> this.toRevisionSummaryDto(revision, names)).toList()));
-    }
-
-    @WithTransaction
-    public Uni<RevisionDto> findRevision(final UUID pageId, final UUID revisionId) {
-        return this.findRevisionOfPage(pageId, revisionId).map(this::toRevisionDto);
-    }
-
     /**
      * The changes since publishing are dropped: the draft is again what the website shows — its blocks, the titles and descriptions of the
      * views online; views added since (not online yet) go too. A page not published, or without changes, stays as it is. The dropped state
@@ -421,10 +398,10 @@ public class PageService {
     /** Puts an earlier state (texts of all language views + structure) back into the draft; publishing is a separate step. */
     @WithTransaction
     public Uni<PageDto> restore(final UUID pageId, final UUID revisionId) {
-        return this.findRevisionOfPage(pageId, revisionId)
+        return this.pageRevisions.ofPage(pageId, revisionId)
                 .flatMap(revision -> {
                     final Page page = revision.getPage();
-                    final Map<String, TranslationDto> translations = this.translationsFromJson(revision.getTranslations());
+                    final Map<String, TranslationDto> translations = this.pageRevisions.translationsOf(revision.getTranslations());
                     return this.checkTranslations(page.getType(), translations, page.getId(), page.getTranslations().keySet())
                             .map(languages -> {
                                 // the revision itself counts as "stored", so blocks of unknown types are kept
@@ -442,17 +419,6 @@ public class PageService {
 
     private Uni<Page> findPage(final UUID id) {
         return this.pageRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
-    }
-
-    private Uni<PageRevision> findRevisionOfPage(final UUID pageId, final UUID revisionId) {
-        return this.pageRevisionRepository.findOfPage(pageId, revisionId).onItem().ifNull().failWith(NotFoundException::new);
-    }
-
-    /** Names of the authors, by id (removed people and the admin token have none). */
-    private Uni<Map<UUID, String>> userNames(final List<PageRevision> revisions) {
-        final Set<UUID> ids = revisions.stream().map(PageRevision::getUserId).filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        return this.appUserRepository.namesById(ids);
     }
 
     /**
@@ -529,26 +495,12 @@ public class PageService {
      */
     private Uni<Void> snapshot(final Page page, final RevisionReason reason, final AuditAction action) {
         return this.pageRepository.flush()
-                .chain(() -> this.currentUser.id().flatMap(userId -> this.writeRevision(page, reason, userId)))
+                .chain(() -> this.currentUser.id().flatMap(userId -> this.pageRevisions.written(page, reason, userId)))
                 .call(started -> started
                         ? this.pageLabel(page).flatMap(label -> this.auditService.record(action, AuditEntity.PAGE, page.getId(), label))
                         : Uni.createFrom().voidItem())
                 .call(() -> this.pageRepository.flush())
                 .replaceWithVoid();
-    }
-
-    /** A save continues the person's SAVED revision of the last minutes; everything else starts a new one (→ true). */
-    private Uni<Boolean> writeRevision(final Page page, final RevisionReason reason, final UUID userId) {
-        if (reason != RevisionReason.SAVED) {
-            return this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId)).replaceWith(true);
-        }
-        return this.pageRevisionRepository.findNewest(page.getId()).flatMap(newest -> {
-            if (newest != null && newest.takesSaveOf(userId, Instant.now(), SAVE_SESSION)) {
-                newest.replaceWith(page);
-                return Uni.createFrom().item(false);
-            }
-            return this.pageRevisionRepository.persist(PageRevision.of(page, reason, userId)).replaceWith(true);
-        });
     }
 
     /** Title in the site's default language (else any) — the page's name in the log. */
@@ -560,15 +512,6 @@ public class PageService {
                     return own != null ? own.getTitle()
                             : page.getTranslations().values().stream().map(PageTranslation::getTitle).findFirst().orElse(null);
                 });
-    }
-
-    private Map<String, TranslationDto> translationsFromJson(final JsonNode json) {
-        final Map<String, TranslationDto> translations = new LinkedHashMap<>();
-        json.properties().forEach(entry -> translations.put(entry.getKey(), new TranslationDto(
-                entry.getValue().path(PageRevision.SLUG).textValue(),
-                entry.getValue().path(PageRevision.TITLE).asText(),
-                entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
-        return translations;
     }
 
     /** Given blocks, else those of the chosen template, else none. */
@@ -624,17 +567,4 @@ public class PageService {
                 page.getDateModified());
     }
 
-    private RevisionSummaryDto toRevisionSummaryDto(final PageRevision revision, final Map<UUID, String> userNames) {
-        final Map<String, String> titles = new TreeMap<>();
-        revision.getTranslations().properties()
-                .forEach(entry -> titles.put(entry.getKey(), entry.getValue().path(PageRevision.TITLE).asText()));
-        return new RevisionSummaryDto(revision.getId(), revision.getReason(), titles, revision.getUserId(),
-                revision.getUserId() == null ? null : userNames.get(revision.getUserId()),
-                revision.getDateCreated(), revision.getDateModified());
-    }
-
-    private RevisionDto toRevisionDto(final PageRevision revision) {
-        return new RevisionDto(revision.getId(), revision.getReason(), revision.getTranslations(), revision.getContent(),
-                revision.getUserId(), revision.getDateCreated(), revision.getDateModified());
-    }
 }
