@@ -35,16 +35,25 @@ public class AdminTokenMechanism implements HttpAuthenticationMechanism {
     private static final String BEARER = "Bearer ";
 
     public static final String PRINCIPAL = "admin-token";
-    private static final int MIN_LENGTH = 32;
+    /** Shorter tokens are ignored: 32 random characters are not guessed. */
+    static final int MIN_LENGTH = 32;
 
     private final byte[] token;
 
     public AdminTokenMechanism(@ConfigProperty(name = "cayu.admin-token") final Optional<String> token) {
+        this.token = usable(token);
+    }
+
+    /** The token as bytes to compare with, or null: none set, or too short to be safe (then it is ignored, with a warning). */
+    static byte[] usable(final Optional<String> token) {
         final String value = token.map(String::strip).orElse("");
         if (!value.isEmpty() && value.length() < MIN_LENGTH) {
             Log.warnf("cayu.admin-token ignored: shorter than %d characters", MIN_LENGTH);
         }
-        this.token = value.length() >= MIN_LENGTH ? value.getBytes(StandardCharsets.UTF_8) : null;
+        if (value.length() < MIN_LENGTH) {
+            return null;
+        }
+        return value.getBytes(StandardCharsets.UTF_8);
     }
 
     @Override

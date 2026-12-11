@@ -87,12 +87,17 @@ public class ServerWatch {
             Log.warnf("health: free space of the disk unknown (%s)", exception.getClass().getSimpleName());
             return HealthDto.Part.down(name, HealthProblem.UNREADABLE.key());
         }
-        final boolean low = free < MIN_FREE_BYTES || free * 100 < total * MIN_FREE_PERCENT;
+        final boolean low = almostFull(free, total);
         if (low) {
             Log.warnf("health: the disk has only %d MB of %d MB free", free / (1000 * 1000), total / (1000 * 1000));
         }
         final String problem = low ? HealthProblem.DISK_LOW.key() : null;
         return new HealthDto.Part(name, !low, free, total, null, null, null, problem);
+    }
+
+    /** Too little free: below {@link #MIN_FREE_BYTES}, or below {@link #MIN_FREE_PERCENT} % of the disk — exactly at either limit is still enough. */
+    static boolean almostFull(final long free, final long total) {
+        return free < MIN_FREE_BYTES || free * 100 < total * MIN_FREE_PERCENT;
     }
 
     /** When the last backup was made, from the file scripts/docker.sh backup touches. */

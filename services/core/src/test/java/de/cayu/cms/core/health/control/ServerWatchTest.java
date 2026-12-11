@@ -26,6 +26,12 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 /** The checks that only warn: the disk, the last backup, the website from outside and its certificate — the last three only on a server. */
 class ServerWatchTest {
 
+    /** 10 GB: its 10 % (1 GB) lie below the 2 GB, so the 2 GB decide. */
+    private static final long BYTES_DECIDE = 10L * 1000 * 1000 * 1000;
+    /** 100 GB: its 10 % (10 GB) lie above the 2 GB, so the share decides. */
+    private static final long SHARE_DECIDES = 100L * 1000 * 1000 * 1000;
+    private static final long PERCENT = 100;
+
     private static final Instant NOW = Instant.parse("2026-11-13T12:00:00Z");
     private static final String SERVER = "https://praxis-muster.de";
 
@@ -86,8 +92,16 @@ class ServerWatchTest {
         final HealthDto.Part disk = this.watch.disk();
         assertThat(disk.freeBytes()).isPositive();
         assertThat(disk.totalBytes()).isGreaterThanOrEqualTo(disk.freeBytes());
-        final boolean low = disk.freeBytes() < ServerWatch.MIN_FREE_BYTES || disk.freeBytes() * 100 < disk.totalBytes() * ServerWatch.MIN_FREE_PERCENT;
-        assertThat(disk.up()).isEqualTo(!low);
+        assertThat(disk.up()).isEqualTo(!ServerWatch.almostFull(disk.freeBytes(), disk.totalBytes()));
+    }
+
+    @Test
+    void theDiskIsAlmostFullExactlyBelowEitherLimit() {
+        assertThat(ServerWatch.almostFull(ServerWatch.MIN_FREE_BYTES, BYTES_DECIDE)).as("exactly 2 GB free").isFalse();
+        assertThat(ServerWatch.almostFull(ServerWatch.MIN_FREE_BYTES - 1, BYTES_DECIDE)).as("one byte below 2 GB").isTrue();
+        final long tenth = SHARE_DECIDES * ServerWatch.MIN_FREE_PERCENT / PERCENT;
+        assertThat(ServerWatch.almostFull(tenth, SHARE_DECIDES)).as("exactly 10 % free").isFalse();
+        assertThat(ServerWatch.almostFull(tenth - 1, SHARE_DECIDES)).as("one byte below 10 %").isTrue();
     }
 
     @Test

@@ -187,7 +187,7 @@ public class RegistrationService {
             if (registration.isConfirmed()) {
                 return Uni.createFrom().item(Kept.refused(RegistrationPage.CONFIRMED));
             }
-            if (registration.getDateCreated().plus(PENDING_VALID).isBefore(Instant.now())) {
+            if (!stillValid(registration.getDateCreated(), Instant.now())) {
                 return Uni.createFrom().item(Kept.refused(RegistrationPage.INVALID));
             }
             final Uni<List<EventRegistration>> locked = this.registrationRepository.listByEventLocked(registration.getEventId());
@@ -240,6 +240,11 @@ public class RegistrationService {
         }
         final Uni<EventRegistration> found = this.registrationRepository.findByTokenHash(SecretTokens.hash(token));
         return found.map(registration -> registration == null ? null : registration.getLanguage());
+    }
+
+    /** The link of a registration not confirmed yet holds up to exactly a day after it was sent, not a moment longer. */
+    static boolean stillValid(final Instant created, final Instant now) {
+        return !created.plus(PENDING_VALID).isBefore(now);
     }
 
     /** Never confirmed: gone after a day — nobody can use the link any more, and CaYu keeps no address it was not asked to keep. */

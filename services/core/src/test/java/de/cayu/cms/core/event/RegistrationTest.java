@@ -161,6 +161,18 @@ class RegistrationTest {
     }
 
     @Test
+    void theLastDayToSignUpIsStillOpen() {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        // the last day is today: signing up still works — "past it" is refused in whatIsRefused
+        final String event = this.event(first, first.plusWeeks(WEEKS), this.siteClock.today());
+        try {
+            this.signUp(event, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/sent/"));
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
+    @Test
     void whatIsRefused() {
         final LocalDate first = this.siteClock.today().plusDays(AHEAD);
         final String event = this.event(first, first.plusWeeks(WEEKS), null);

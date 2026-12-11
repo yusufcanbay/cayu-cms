@@ -16,8 +16,8 @@ public final class SecretTokens {
     /** 256 bits of chance: never guessed. */
     private static final int BYTES = 32;
     /** Shorter or longer than any token made here (43 characters) — not looked up at all. */
-    private static final int MIN_LENGTH = 20;
-    private static final int MAX_LENGTH = 100;
+    static final int MIN_LENGTH = 20;
+    static final int MAX_LENGTH = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private SecretTokens() {
