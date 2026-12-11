@@ -140,6 +140,16 @@ public class SiteModelLoader {
         return this.load(0, true).flatMap(model -> this.draftPreview(model, pageId, view));
     }
 
+    /** The model of the drafts once, for many previews in a row (the check of every page): each then loads only its own page ({@link #loadPreview(SiteModel, UUID, String)}). */
+    public Uni<SiteModel> loadForPreviews() {
+        return this.load(0, true);
+    }
+
+    /** Like {@link #loadPreview(UUID, String)}, with a model loaded before ({@link #loadForPreviews()}). */
+    public Uni<Preview> loadPreview(final SiteModel model, final UUID pageId, final String view) {
+        return this.draftPreview(model, pageId, view);
+    }
+
     @WithSession
     Uni<Preview> draftPreview(final SiteModel model, final UUID pageId, final String view) {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once

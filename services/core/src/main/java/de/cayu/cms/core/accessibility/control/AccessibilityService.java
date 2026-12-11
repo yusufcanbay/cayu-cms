@@ -2,6 +2,7 @@ package de.cayu.cms.core.accessibility.control;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,6 +17,7 @@ import de.cayu.cms.core.content.boundary.PageSummaryDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.publish.control.SiteModel;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /** The accessibility hints of a page (for the editor and before publishing) and of the whole website (overview). */
@@ -48,9 +50,15 @@ public class AccessibilityService {
         final Uni<List<String>> views = this.siteSettingsService.languages().map(languages -> languages.views());
         return views.flatMap(switchedOn -> this.accessibilityWords.forViews(switchedOn)
                 .flatMap(words -> this.pageService.findAll(null)
-                        .flatMap(pages -> Multi.createFrom().iterable(this.pageViews(pages, switchedOn))
-                                .onItem().transformToUniAndConcatenate(page -> this.hintsOf(page, words.get(page.view())))
-                                .collect().asList())));
+                        .flatMap(pages -> this.siteGenerator.modelForCheck()
+                                .flatMap(model -> this.hintsOfAll(model, this.pageViews(pages, switchedOn), words)))));
+    }
+
+    /** Each page in each view built on the same model of the website — loading it again for every page made the check grow with the square of the pages. */
+    private Uni<List<PageHintsDto>> hintsOfAll(final SiteModel model, final List<PageHintsDto> pageViews, final Map<String, AccessibilityWords.Words> words) {
+        return Multi.createFrom().iterable(pageViews)
+                .onItem().transformToUniAndConcatenate(page -> this.hintsOf(model, page, words.get(page.view())))
+                .collect().asList();
     }
 
     private List<PageHintsDto> pageViews(final List<PageSummaryDto> pages, final List<String> switchedOn) {
@@ -66,8 +74,8 @@ public class AccessibilityService {
         return pageViews;
     }
 
-    private Uni<PageHintsDto> hintsOf(final PageHintsDto page, final AccessibilityWords.Words words) {
-        final Uni<String> html = this.siteGenerator.forCheck(page.pageId(), page.view());
+    private Uni<PageHintsDto> hintsOf(final SiteModel model, final PageHintsDto page, final AccessibilityWords.Words words) {
+        final Uni<String> html = this.siteGenerator.forCheck(model, page.pageId(), page.view());
         return html.map(rendered -> {
             final List<AccessibilityHint> hints = rendered == null ? List.of() : AccessibilityCheck.of(rendered, page.view(), words);
             return new PageHintsDto(page.pageId(), page.type(), page.view(), page.title(), page.slug(), hints);

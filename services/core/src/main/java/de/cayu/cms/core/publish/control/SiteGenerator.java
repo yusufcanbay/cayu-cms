@@ -118,6 +118,17 @@ public class SiteGenerator {
         return this.onWorker(loaded, this::renderForCheck);
     }
 
+    /** The model for checking many pages in a row ({@link #forCheck(SiteModel, UUID, String)}) — loaded once, not again for every page. */
+    public Uni<SiteModel> modelForCheck() {
+        return this.siteModelLoader.loadForPreviews();
+    }
+
+    /** Like {@link #forCheck(UUID, String)}, with the model of {@link #modelForCheck()}. */
+    public Uni<String> forCheck(final SiteModel model, final UUID pageId, final String view) {
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(model, pageId, view).flatMap(this::withExtensions);
+        return this.onWorker(loaded, this::renderForCheck);
+    }
+
     private String renderForCheck(final SiteModelLoader.Preview preview) {
         if (preview == null) {
             return null;
