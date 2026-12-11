@@ -1,5 +1,10 @@
 package de.cayu.cms.core.form.control;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,6 +16,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RateLimiterTest {
 
     private static final String FORM = "form-a";
+    private static final Instant NOW = Instant.parse("2026-12-11T10:00:00Z");
+    /** The smallest step of the clock: an attempt counts up to the end of its window, and not a moment longer. */
+    private static final Duration JUST_AFTER = Duration.ofNanos(1);
 
     private final RateLimiter limiter = new RateLimiter();
 
@@ -78,6 +86,47 @@ class RateLimiterTest {
         }
         this.limiter.reset();
         assertThat(this.limiter.allow(FORM, this.address(0))).isTrue();
+    }
+
+    @Test
+    void aSenderMayTryAgainJustAfterItsWindow() {
+        this.at(NOW);
+        for (int attempt = 0; attempt < RateLimiter.PER_CLIENT; attempt++) {
+            this.limiter.allow(FORM, "203.0.113.7");
+        }
+        this.at(NOW.plus(RateLimiter.CLIENT_WINDOW));
+        assertThat(this.limiter.allow(FORM, "203.0.113.7")).as("at the end of the window").isFalse();
+        this.at(NOW.plus(RateLimiter.CLIENT_WINDOW).plus(JUST_AFTER));
+        assertThat(this.limiter.allow(FORM, "203.0.113.7")).as("just after it").isTrue();
+    }
+
+    @Test
+    void aFormTakesMoreJustAfterItsWindow() {
+        this.at(NOW);
+        for (int sender = 0; sender < RateLimiter.PER_FORM; sender++) {
+            this.limiter.allow(FORM, this.address(sender));
+        }
+        this.at(NOW.plus(RateLimiter.FORM_WINDOW));
+        assertThat(this.limiter.allow(FORM, this.address(RateLimiter.PER_FORM))).as("at the end of the window").isFalse();
+        this.at(NOW.plus(RateLimiter.FORM_WINDOW).plus(JUST_AFTER));
+        assertThat(this.limiter.allow(FORM, this.address(RateLimiter.PER_FORM))).as("just after it").isTrue();
+    }
+
+    @Test
+    void theWebsiteTakesMoreJustAfterItsWindow() {
+        this.at(NOW);
+        for (int sender = 0; sender < RateLimiter.PER_SITE; sender++) {
+            this.limiter.allow("form-" + sender / RateLimiter.PER_FORM, this.address(sender));
+        }
+        // a new form and sender: only the limit of the website can refuse
+        this.at(NOW.plus(RateLimiter.SITE_WINDOW));
+        assertThat(this.limiter.allow("form-new", this.address(RateLimiter.PER_SITE))).as("at the end of the window").isFalse();
+        this.at(NOW.plus(RateLimiter.SITE_WINDOW).plus(JUST_AFTER));
+        assertThat(this.limiter.allow("form-new", this.address(RateLimiter.PER_SITE))).as("just after it").isTrue();
+    }
+
+    private void at(final Instant instant) {
+        this.limiter.clock = Clock.fixed(instant, ZoneOffset.UTC);
     }
 
     private String address(final int number) {

@@ -2,6 +2,7 @@ package de.cayu.cms.core.form.control;
 
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -38,12 +39,15 @@ public class RateLimiter {
     private final Map<String, Deque<Instant>> forms = new HashMap<>();
     private final Deque<Instant> site = new ArrayDeque<>();
 
+    /** The time of the attempts; tests set their own. */
+    Clock clock = Clock.systemUTC();
+
     /** Counts the attempt if all three limits allow it. */
     public synchronized boolean allow(final String formId, final String client) {
         if (this.clients.size() >= MAX_CLIENTS) {
             this.clients.clear();
         }
-        final Instant now = Instant.now();
+        final Instant now = this.clock.instant();
         final Deque<Instant> perClient = window(this.clients, formId + " " + sender(client), now.minus(CLIENT_WINDOW));
         final Deque<Instant> perForm = window(this.forms, formId, now.minus(FORM_WINDOW));
         trim(this.site, now.minus(SITE_WINDOW));
