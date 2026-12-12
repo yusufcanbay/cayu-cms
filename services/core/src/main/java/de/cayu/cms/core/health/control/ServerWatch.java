@@ -29,8 +29,10 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 @ApplicationScoped
 public class ServerWatch {
 
+    /** A megabyte as disks count it (SI, 1000 × 1000 bytes) — for the log. */
+    private static final long MEGABYTE = 1000L * 1000;
     /** Below this much free space, or {@value #MIN_FREE_PERCENT} % of the disk, the disk counts as almost full — time enough to make room. */
-    static final long MIN_FREE_BYTES = 2L * 1000 * 1000 * 1000;
+    static final long MIN_FREE_BYTES = 2000 * MEGABYTE;
     static final int MIN_FREE_PERCENT = 10;
     /** The backup runs every night at 3:30 — older than a day and a bit, the last one did not work. */
     static final Duration BACKUP_MAX_AGE = Duration.ofHours(26);
@@ -89,7 +91,7 @@ public class ServerWatch {
         }
         final boolean low = almostFull(free, total);
         if (low) {
-            Log.warnf("health: the disk has only %d MB of %d MB free", free / (1000 * 1000), total / (1000 * 1000));
+            Log.warnf("health: the disk has only %d MB of %d MB free", free / MEGABYTE, total / MEGABYTE);
         }
         final String problem = low ? HealthProblem.DISK_LOW.key() : null;
         return new HealthDto.Part(name, !low, free, total, null, null, null, problem);

@@ -25,4 +25,28 @@ class ExtensionsParseTest {
         final String longest = "x".repeat(Extensions.NAME_MAX);
         assertThat(Extensions.parse(longest + "|/lang/")).containsExactly(new Extensions.Entry(longest, "/lang/", Extensions.DEFAULT_ICON));
     }
+
+    @Test
+    void anIconNameUpToItsLimitOfSmallLettersDigitsAndDashes() {
+        // the first and last letter and digit of each range: a swapped "<" / "<=" leaves one of them out
+        final String longest = "a".repeat(Extensions.ICON_MAX);
+        assertThat(this.icon("az09-")).isEqualTo("az09-");
+        assertThat(this.icon(longest)).isEqualTo(longest);
+        assertThat(Extensions.parse("Shop|/shop/|" + longest + "a")).isEmpty();
+        // just outside each range: "`" before "a", "{" after "z", "/" before "0", ":" after "9"
+        assertThat(Extensions.parse("Shop|/shop/|a`;Shop|/shop/|a{;Shop|/shop/|a/;Shop|/shop/|a:")).isEmpty();
+    }
+
+    @Test
+    void aPathUpToItsLimit() {
+        final String longest = "/" + "a".repeat(Extensions.PATH_MAX - 1);
+        assertThat(Extensions.parse("Shop|" + longest)).extracting(Extensions.Entry::href).containsExactly(longest);
+        assertThat(Extensions.parse("Shop|" + longest + "a")).isEmpty();
+        // letters only of plain ASCII: "ä" is a letter, but not one of the first 128 characters
+        assertThat(Extensions.parse("Shop|/a_b.c-d/;Laden|/läden/")).extracting(Extensions.Entry::href).containsExactly("/a_b.c-d/");
+    }
+
+    private String icon(final String icon) {
+        return Extensions.parse("Shop|/shop/|" + icon).getFirst().icon();
+    }
 }

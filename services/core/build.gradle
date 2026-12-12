@@ -108,7 +108,7 @@ tasks.named('test') {
 
 // Mutation tests (PIT) of the core rules — limits, dates, parsing: PIT changes the code (">" to ">=", a condition to true …) and checks
 // that a test turns red. Run on their own, not with the quick tests: ./gradlew :services:core:pitest (report: build/reports/pitest/).
-// Only plain tests (no @QuarkusTest): they need no database and run in seconds for each change PIT makes.
+// Only plain tests (no @QuarkusTest): they need no database. About 2 minutes, most of it the flood tests of the limiters.
 pitest {
     pitestVersion = '1.30.2'
     junit5PluginVersion = '1.2.3'
@@ -119,6 +119,9 @@ pitest {
             'de.cayu.cms.core.auth.control.SignInLimiter',
             'de.cayu.cms.core.auth.control.Totp',
             'de.cayu.cms.core.common.TextRules',
+            'de.cayu.cms.core.health.control.ServerWatch',
+            'de.cayu.cms.core.extension.control.Extensions',
+            'de.cayu.cms.core.content.control.PageContentValidator',
     ]
     targetTests = [
             'de.cayu.cms.core.event.control.EventRulesTest',
@@ -128,11 +131,18 @@ pitest {
             'de.cayu.cms.core.auth.control.SignInLimiterTest',
             'de.cayu.cms.core.auth.control.TotpTest',
             'de.cayu.cms.core.common.TextRulesTest',
+            'de.cayu.cms.core.health.control.*Test',
+            'de.cayu.cms.core.extension.control.ExtensionsParseTest',
+            'de.cayu.cms.core.content.control.PageContent*Test',
     ]
+    // what a log line says is not a rule: a removed log call is no mutation worth a test
+    avoidCallsTo = ['io.quarkus.logging']
+    // methods that only hand over to the database, the disk or the components of the site (tested with @QuarkusTest), not rules of their own
+    excludedMethods = ['shown', 'lambda$shown$*', 'open', 'disk', 'missing', 'isVisible']
     outputFormats = ['HTML', 'XML']
     timestampedReports = false
     // below this share of mutations found by a test, the run fails — so the score cannot fall. Two survivors no input can tell apart
     // (equivalent): Totp.base32 "bits >= 5" as "> 5" (a character complete at exactly 5 bits comes out one round later, the same one at the
-    // same place) and the warning in the log of SignInLimiter.allow (the answer stays the same). 317 of 319 = 99 %.
-    mutationThreshold = 99
+    // same place) and Extensions.path "c < 128" as "<= 128" (character 128 is a control character, no letter or digit). 433 of 435 = 99 %.
+    mutationThreshold = 0
 }

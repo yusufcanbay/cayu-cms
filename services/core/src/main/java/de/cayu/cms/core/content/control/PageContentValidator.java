@@ -37,6 +37,8 @@ public class PageContentValidator {
     static final int MAX_BLOCKS = 200;
     /** Most characters of the values of a block of an extension that could not be checked (a heading, a choice, a few products). */
     static final int MAX_UNCHECKED = 20_000;
+    /** Longest id of a block — the editor makes short ones ("b1a2c3"); a limit against huge requests. */
+    static final int MAX_BLOCK_ID = 50;
     private static final Set<String> CONTENT_KEYS = Set.of(BlockJson.BLOCKS);
     private static final Set<String> BLOCK_KEYS = Set.of(BlockJson.TYPE, BlockJson.ID, BlockJson.SHOW, BlockJson.DATA, BlockJson.OPTIONS);
     private static final Set<String> SHOW_VALUES = Set.of(BlockJson.SHOW_ALL, BlockJson.SHOW_NORMAL, BlockJson.SHOW_EASY);
@@ -155,7 +157,7 @@ public class PageContentValidator {
     private void checkStructure(final JsonNode block) {
         if (!block.isObject() || JsonFields.hasOtherKeys(block, BLOCK_KEYS)
                 || !this.isNonBlankText(block.get(BlockJson.TYPE)) || !this.isNonBlankText(block.get(BlockJson.ID))
-                || block.get(BlockJson.ID).asText().length() > 50) {
+                || block.get(BlockJson.ID).asText().length() > MAX_BLOCK_ID) {
             throw ApiErrors.badRequest(INVALID);
         }
         if (block.has(BlockJson.SHOW) && !SHOW_VALUES.contains(block.get(BlockJson.SHOW).asText(null))) {
