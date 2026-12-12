@@ -2,6 +2,7 @@ package de.cayu.cms.core.export;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -27,6 +28,7 @@ import io.restassured.response.ValidatableResponse;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -236,6 +238,62 @@ class ImportTest {
                 .body("code", is("import.badExport"));
 
         given().when().get("/api/admin/pages/" + pageId).then().statusCode(200).body("translations.de.title", is("Bleibt"));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void brokenPartsOfAnExportAreRefusedEachOnItsOwn() throws IOException {
+        given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "teil", "title", "Teil"))))
+                .when().post("/api/admin/pages").then().statusCode(201);
+        final byte[] export = this.exported("");
+        final String unknown = "01a1b780-0000-7000-8000-00000000000a";
+
+        this.refused(export, content -> content.put("contentVersion", 0));
+        this.refused(export, content -> this.firstPage(content).putObject("translations").putObject("kein schlüssel").put("title", "X"));
+        this.refused(export, content -> this.firstPage(content).put("content", "kein inhalt"));
+        this.refused(export, content -> this.firstPage(content).put("publishedAt", "gestern"));
+        this.refused(export, content -> this.firstPage(content).put("type", "POST").put("postDate", "gestern"));
+        // the same page twice: under the same address a conflict, under another the same id
+        this.imported(this.changed(export, content -> content.withArray("pages").add(this.firstPage(content).deepCopy()))).statusCode(409)
+                .body("code", is("page.slugTaken"));
+        this.refused(export, content -> {
+            final ObjectNode copy = this.firstPage(content).deepCopy();
+            // another address in every language the page has, so only the id is the same
+            copy.path("translations").properties().forEach(view -> ((ObjectNode) view.getValue()).put("slug", "anders-" + view.getKey()));
+            content.withArray("pages").add(copy);
+        });
+        // a version of a page that is not in the export, or with a language that is no language key
+        this.refused(export, content -> content.withArray("revisions").addObject().put("pageId", unknown));
+        this.refused(export, content -> content.withArray("revisions").addObject().put("pageId", this.firstPage(content).path("id").asText())
+                .putObject("translations").putObject("kein schlüssel"));
+        // menu entries four levels deep, or linking a page that is not in the export
+        this.refused(export, content -> {
+            final ArrayNode items = content.putArray("menuItems");
+            String parent = null;
+            for (int level = 0; level <= MenuItemDto.DEEPEST + 1; level++) {
+                final String id = "01a1b780-0000-7000-8000-00000000010" + level;
+                items.addObject().put("id", id).put("menu", "MAIN").put("url", "/e" + level + "/").put("parentId", parent).putObject("labels").put("de", "E");
+                parent = id;
+            }
+        });
+        this.refused(export, content -> content.putArray("menuItems").addObject().put("id", unknown).put("menu", "MAIN").put("pageId", unknown)
+                .putObject("labels").put("de", "E"));
+        // a medium the ZIP does not hold
+        this.refused(export, content -> content.withArray("media").addObject().put("id", unknown));
+        this.refused(export, content -> content.withArray("media").addObject().put("file", "ohne-id.jpg"));
+        // settings: a template key that is none, addresses that are no list or have no id, a statement that is no statement
+        this.refused(export, content -> content.withObject("settings").putObject("siteTemplate").put("key", "Kein Schlüssel"));
+        this.refused(export, content -> content.withObject("settings").putObject("addresses").put("list", "keine liste"));
+        this.refused(export, content -> content.withObject("settings").putObject("addresses").putArray("list").addObject().put("name", "Ohne Id"));
+        this.refused(export, content -> content.withObject("settings").put("accessibilityStatement", "keine erklärung"));
+    }
+
+    private void refused(final byte[] export, final Change change) throws IOException {
+        this.imported(this.changed(export, change)).statusCode(400).body("code", is("import.badExport"));
+    }
+
+    private ObjectNode firstPage(final ObjectNode content) {
+        return (ObjectNode) content.withArray("pages").get(0);
     }
 
     @Test
