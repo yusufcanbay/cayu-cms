@@ -57,6 +57,7 @@ import de.cayu.cms.core.form.boundary.FormTargetDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
+import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.boundary.DesignDto;
@@ -67,6 +68,7 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+import de.cayu.cms.core.template.boundary.PageTemplateCreateDto;
 import de.cayu.cms.core.template.entity.PageTemplate;
 
 /**
@@ -80,7 +82,8 @@ public class ImportPlan {
     private static final Pattern TEMPLATE_KEY = Pattern.compile("^[a-z0-9-]{1,40}$");
     private static final String LEGAL = "legal";
     private static final String KEY = "key";
-    private static final int MAX_TEMPLATE_NAME = 120;
+    /** Longest name of a page template (characters), the same as when saving one in the admin. */
+    static final int MAX_TEMPLATE_NAME = PageTemplateCreateDto.MAX_NAME;
 
     @Inject
     ExportCalendar exportCalendar;
@@ -387,17 +390,22 @@ public class ImportPlan {
     private List<PageTemplate> templates(final JsonNode list, final SiteLanguages languages, final ContentVersion contentVersion) {
         final List<PageTemplate> templates = new ArrayList<>();
         for (final JsonNode node : list) {
-            final String name = node.path(ExportJson.NAME).asText("").strip();
-            if (name.isEmpty() || name.length() > MAX_TEMPLATE_NAME) {
-                throw this.bad();
-            }
             final PageTemplate template = new PageTemplate();
             template.setId(this.id(node));
-            template.setName(name);
+            template.setName(this.templateName(node));
             template.setContent(this.blocks("page template", template.getId(), node.path(ExportJson.CONTENT), contentVersion, languages.views()));
             templates.add(template);
         }
         return templates;
+    }
+
+    /** The name of a page template, trimmed: not empty, at most {@link #MAX_TEMPLATE_NAME} characters. */
+    String templateName(final JsonNode node) {
+        final String name = node.path(ExportJson.NAME).asText("").strip();
+        if (name.isEmpty() || name.length() > MAX_TEMPLATE_NAME) {
+            throw this.bad();
+        }
+        return name;
     }
 
     /** The descriptions of the media in the ZIP, by id — each medium the export lists must be in it. */
@@ -411,7 +419,7 @@ public class ImportPlan {
             final Map<String, String> texts = new LinkedHashMap<>();
             node.path(ExportJson.ALT_TEXTS).properties().forEach(text -> {
                 final String value = text.getValue().asText("");
-                if (!text.getKey().matches(Languages.KEY_PATTERN) || value.length() > 300) {
+                if (!text.getKey().matches(Languages.KEY_PATTERN) || value.length() > MediaUpdateDto.MAX_ALT_TEXT) {
                     throw this.bad();
                 }
                 texts.put(text.getKey(), value);

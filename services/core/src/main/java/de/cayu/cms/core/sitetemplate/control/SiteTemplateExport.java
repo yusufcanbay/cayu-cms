@@ -83,7 +83,7 @@ public class SiteTemplateExport {
     /** A language key ("de", "de-x-easy"), see Languages.KEY_PATTERN. */
     private static final Pattern LANGUAGE_KEY = Pattern.compile(Languages.KEY_PATTERN);
     /** Shorter values (a house number …) would replace too much. */
-    private static final int MIN_BASIC_LENGTH = 3;
+    static final int MIN_BASIC_LENGTH = 3;
     /** Key in the template of the home page, which has no address of its own. */
     private static final String HOME_KEY = "start";
     /** Start of the key of a post, so it never takes the key of a page with the same address: "post-news" beside "news". */
@@ -491,7 +491,7 @@ public class SiteTemplateExport {
     }
 
     /** The basics back to their {@code [[…]]} — the longest first, so a name inside another stays whole. */
-    private JsonNode withPlaceholders(final JsonNode template, final Map<String, String> basics) {
+    JsonNode withPlaceholders(final JsonNode template, final Map<String, String> basics) {
         try {
             String json = this.objectMapper.writeValueAsString(template);
             final List<Map.Entry<String, String>> longestFirst = new ArrayList<>(basics.entrySet());

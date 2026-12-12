@@ -10,7 +10,10 @@ import jakarta.validation.constraints.Size;
  * "Save this page as a template": its current draft becomes a template with this name.
  */
 public record PageTemplateCreateDto(
-        @NotBlank @Size(max = 120) String name,
+        @NotBlank @Size(max = PageTemplateCreateDto.MAX_NAME) String name,
         @NotNull UUID pageId
 ) {
+
+    /** Longest name of a page template (characters) — a short title in the list of templates. */
+    public static final int MAX_NAME = 120;
 }

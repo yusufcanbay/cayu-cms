@@ -28,6 +28,7 @@ import de.cayu.cms.core.component.control.ComponentValidator;
 import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 
 /**
  * Turns the content of a WordPress page or post into CaYu blocks: headings, text (paragraphs, lists, links) and
@@ -45,8 +46,10 @@ public final class HtmlToBlocks {
     static final String SRC = "src";
     private static final String ALT_ATTRIBUTE = "alt";
     private static final String HREF = "href";
-    private static final int HEADING_LENGTH = 200;
-    private static final int ALT_LENGTH = 300;
+    /** Longest heading taken over from WordPress — longer ones are cut with "…". */
+    static final int HEADING_LENGTH = 200;
+    /** Longest image description and caption taken over, as for a medium in the admin — longer ones are cut with "…". */
+    static final int ALT_LENGTH = MediaUpdateDto.MAX_ALT_TEXT;
     /**
      * A WordPress shortcode: "[", optional "/" (group 1, a closing one), its name (group 2: a small letter, then small
      * letters, digits, "_" or "-" — as WordPress and its plugins name them), optionally a space and anything up to "]".
@@ -405,7 +408,8 @@ public final class HtmlToBlocks {
         }
     }
 
-    private static String cut(final String text, final int length) {
+    /** The text if it fits, otherwise cut to {@code length} characters with "…" as the last one. */
+    static String cut(final String text, final int length) {
         return text.length() <= length ? text : text.substring(0, length - 1).strip() + "…";
     }
 

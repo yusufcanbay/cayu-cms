@@ -15,6 +15,9 @@ import de.cayu.cms.core.common.Languages;
 public record MediaUpdateDto(
         @NotBlank @Size(max = 255) String fileName,
         @NotNull @Size(max = 20)
-        Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotNull @Size(max = 300) String> altTexts
+        Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotNull @Size(max = MediaUpdateDto.MAX_ALT_TEXT) String> altTexts
 ) {
+
+    /** Longest alternative text of an image (characters) — a short description for screen readers, not a caption. */
+    public static final int MAX_ALT_TEXT = 300;
 }

@@ -51,7 +51,7 @@ import de.cayu.cms.core.publish.control.SiteClock;
 public class TemplateCalendar {
 
     /** The most days a template counts from today: DATE in TemplateContent lets 3 digits through. */
-    private static final long MAX_DAYS = 999;
+    static final long MAX_DAYS = 999;
     /** Start of the key of a category of dates in the template: {@code c1}, {@code c2} … ({@code $category:c1}), counted from 1 as people count. */
     private static final String CATEGORY_KEY = "c";
     /** A day counted from today, as TemplateContent reads it: {@code $date:+21}, {@code $date:-3}. */
@@ -116,7 +116,7 @@ public class TemplateCalendar {
         return node;
     }
 
-    private ObjectNode event(final Event event, final String language, final Map<UUID, String> keys, final LocalDate today) {
+    ObjectNode event(final Event event, final String language, final Map<UUID, String> keys, final LocalDate today) {
         final String title = event.getTitles().get(language);
         LocalDate last = event.getStartDate();
         if (event.getEndDate() != null) {

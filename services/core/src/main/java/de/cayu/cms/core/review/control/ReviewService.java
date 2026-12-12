@@ -182,7 +182,7 @@ public class ReviewService {
             return Uni.createFrom().failure(ApiErrors.conflict(PERSON_ONLY));
         }
         final String text = reason == null ? "" : reason.strip();
-        if (text.isEmpty() || text.length() > PageRejection.MAX_REASON) {
+        if (!fitsAsReason(text)) {
             return Uni.createFrom().failure(ApiErrors.badRequest("review.reason"));
         }
         final Uni<PageReview> waiting = this.pageReviewRepository.findById(pageId);
@@ -270,5 +270,10 @@ public class ReviewService {
 
     private Uni<Page> findPage(final UUID id) {
         return this.pageRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
+    }
+
+    /** A reason for refusing, already trimmed: not empty, at most {@link PageRejection#MAX_REASON} characters. */
+    static boolean fitsAsReason(final String text) {
+        return !text.isEmpty() && text.length() <= PageRejection.MAX_REASON;
     }
 }

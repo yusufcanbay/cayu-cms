@@ -65,7 +65,7 @@ public class TemplateArchive {
     static final String SITE = "site.json";
     /** The ZIP is no template (wrong files, names or content); a file in it, or all of it, is too large. */
     public static final String BAD_ZIP = "siteTemplate.badZip";
-    private static final String TOO_LARGE = "siteTemplate.tooLarge";
+    static final String TOO_LARGE = "siteTemplate.tooLarge";
     private static final String ZIP = ".zip";
     /**
      * Notes beside the files (sources of the photos …) — taken along, never read: letters, digits, "_" or "-", then
@@ -82,10 +82,15 @@ public class TemplateArchive {
     private static final Pattern EXAMPLE = Pattern.compile("^[^\\r\\n\\[\\]<>]{0,200}$");
     /** A page template that comes with CaYu: 1 to 30 small letters. "kontakt" ✓, "mein-template" ✗. */
     private static final Pattern BUILT_IN_PAGE_TEMPLATE = Pattern.compile("^[a-z]{1,30}$");
-    private static final int MAX_ENTRIES = 100;
+    /** Most entries in an uploaded ZIP — site.json, photos and notes; checked before anything is read. */
+    static final int MAX_ENTRIES = 100;
+    /** Longest file name of a downloaded template, from its name. */
     private static final int FILE_NAME_LENGTH = 80;
-    private static final long MAX_SITE_BYTES = 5L * 1024 * 1024;
-    private static final long MAX_TOTAL_BYTES = 200L * 1024 * 1024;
+    private static final long MEGABYTE = 1024L * 1024;
+    /** Largest site.json in a ZIP — pages, forms and texts, no pictures. */
+    static final long MAX_SITE_BYTES = 5 * MEGABYTE;
+    /** Largest ZIP unpacked, all entries together. */
+    private static final long MAX_TOTAL_BYTES = 200 * MEGABYTE;
     private static final String LICENCES = "LIZENZEN.md";
 
     @Inject
@@ -184,7 +189,7 @@ public class TemplateArchive {
     }
 
     /** The entries of the ZIP by name — only site.json, pictures and notes, nothing in folders, limited in size. */
-    private Map<String, byte[]> entries(final Path upload) {
+    Map<String, byte[]> entries(final Path upload) {
         final Map<String, byte[]> files = new LinkedHashMap<>();
         long total = 0;
         try (ZipFile zip = new ZipFile(upload.toFile())) {

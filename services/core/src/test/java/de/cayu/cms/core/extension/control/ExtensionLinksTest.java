@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ExtensionLinksTest {
 
     private static final ExtensionBlocks.Source SHOP = new ExtensionBlocks.Source("Shop", "shop", "http://shop:8095/shop/api/cayu/");
+    /** Exactly as long as a name in the header may be: still taken. */
+    private static final String LONGEST = "x".repeat(ExtensionLinks.NAME_MAX);
     /** One character more than a name in the header may have (ExtensionLinks: 30). */
     private static final String TOO_LONG = "x".repeat(ExtensionLinks.NAME_MAX + 1);
 
@@ -35,6 +37,12 @@ class ExtensionLinksTest {
                 + " {\"name\": {\"de\": \"A\"}, \"href\": \"https://x/\"}, {\"name\": {\"de\": \"B\"}, \"href\": \"/a b/\"}]")).isEmpty();
         assertThat(this.links.valid(SHOP, "[{\"name\": {\"de\": \"A\"}, \"href\": \"/a/\"}, {\"name\": {\"de\": \"B\"}, \"href\": \"/b/\"},"
                 + " {\"name\": {\"de\": \"C\"}, \"href\": \"/c/\"}]")).hasSize(ExtensionLinks.MAX_PER_EXTENSION);
+    }
+
+    @Test
+    void aNameExactlyAtTheLimitIsTaken() {
+        assertThat(this.links.valid(SHOP, "[{\"name\": {\"de\": \"" + LONGEST + "\"}, \"href\": \"/shop/\"}]"))
+                .containsExactly(new ExtensionLink(Map.of("de", LONGEST), "/shop/", null));
     }
 
     @Test

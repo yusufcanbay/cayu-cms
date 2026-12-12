@@ -19,4 +19,10 @@ class ExtensionsParseTest {
                 .containsExactly(new Extensions.Entry("Shop", "/shop/admin/", "shopping-bag"));
         assertThat(Extensions.parse("")).isEmpty();
     }
+
+    @Test
+    void aNameExactlyAtTheLimitStays() {
+        final String longest = "x".repeat(Extensions.NAME_MAX);
+        assertThat(Extensions.parse(longest + "|/lang/")).containsExactly(new Extensions.Entry(longest, "/lang/", Extensions.DEFAULT_ICON));
+    }
 }
