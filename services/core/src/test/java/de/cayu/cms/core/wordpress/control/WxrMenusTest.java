@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
+import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,5 +83,37 @@ class WxrMenusTest {
         assertThat(main.getFirst().pageId()).isEqualTo(ABOUT);
         assertThat(this.build().warnings()).contains(ImportWarning.MENU_ENTRY_CATEGORY.with(Map.of(ImportWarning.ENTRY, "Neuigkeiten")),
                 ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, "Alte Kategorie")), ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, "Böse")));
+    }
+
+    @Test
+    void mainEntriesUpToTheLimitTheRestNamed() {
+        // a menu becomes the main menu only with a page in it: the first entry
+        this.entry(1, "Hauptmenü", 1, 0, "post_type", 2, null, "Punkt 1");
+        for (int entry = 2; entry <= MenuService.MAX_MAIN_ENTRIES + 1; entry++) {
+            this.entry(entry, "Hauptmenü", entry, 0, "custom", 0, "https://example.org/" + entry, "Punkt " + entry);
+        }
+        final WxrMenus.Result result = this.build();
+        assertThat(result.menus().get(Menu.MAIN)).hasSize(MenuService.MAX_MAIN_ENTRIES);
+        final String dropped = "Punkt " + (MenuService.MAX_MAIN_ENTRIES + 1);
+        assertThat(result.warnings()).containsExactly(ImportWarning.MENU_ENTRY_TOO_MANY.with(Map.of(ImportWarning.ENTRY, dropped,
+                ImportWarning.MAX, String.valueOf(MenuService.MAX_MAIN_ENTRIES))));
+    }
+
+    @Test
+    void aHeadingBelowAHeadingLeadsWhereTheFirstEntryBelowBothLeads() {
+        this.entry(1, "Menü", 1, 0, "custom", 0, "#", "Oben");
+        this.entry(2, "Menü", 2, 1, "custom", 0, "#", "Mitte");
+        this.entry(3, "Menü", 3, 2, "post_type", 4, null, "");
+        assertThat(this.build().menus().get(Menu.MAIN).getFirst().pageId()).isEqualTo(TEAM);
+    }
+
+    @Test
+    void aLabelUpToTheLimitLongerOnesCut() {
+        final String longest = "x".repeat(MenuItemDto.MAX_LABEL);
+        this.entry(1, "Menü", 1, 0, "custom", 0, "https://example.org/a", longest);
+        this.entry(2, "Menü", 2, 0, "custom", 0, "https://example.org/b", longest + "y");
+        // a menu becomes the main menu only with a page in it
+        this.entry(3, "Menü", 3, 0, "post_type", 2, null, "");
+        assertThat(this.build().menus().get(Menu.MAIN)).extracting(item -> item.labels().get("de")).containsExactly(longest, longest, "Start");
     }
 }

@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Fields for an e-mail address and a phone number (blocks of extensions have them): a valid one taken, up to its length, one character more
- * refused even where the pattern alone would let it through.
+ * refused even where the pattern alone would let it through; and what counts as no value at all.
  */
 class ContactKindsTest {
 
@@ -47,9 +47,31 @@ class ContactKindsTest {
         assertThatThrownBy(() -> this.checked("phone", "030 abc")).isInstanceOf(BadRequestException.class);
     }
 
+    @Test
+    void aNumberIsNoAddress() {
+        final ObjectNode data = JsonNodeFactory.instance.objectNode().put("value", 5);
+        assertThatThrownBy(() -> this.validator.validateData("b1", this.schema("email", false), data, VIEWS)).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void emptyValuesAreLeftOut() {
+        // nothing, nothing in a language, only spaces in formatted text: the block has no such value
+        final ObjectNode data = JsonNodeFactory.instance.objectNode();
+        data.putNull("value");
+        assertThat(this.validator.validateData("b1", this.schema("text", true), data, VIEWS).has("value")).isFalse();
+        data.putObject("value").putNull("de");
+        assertThat(this.validator.validateData("b1", this.schema("text", true), data, VIEWS).has("value")).isFalse();
+        data.putObject("value").put("de", "   ");
+        assertThat(this.validator.validateData("b1", this.schema("richtext", true), data, VIEWS).has("value")).isFalse();
+    }
+
+    private ComponentSchema schema(final String kind, final boolean translatable) {
+        final FieldSchema field = JSON.convertValue(Map.of("kind", kind, "translatable", translatable, "label", Map.of("de", "Feld")), FieldSchema.class);
+        return new ComponentSchema("extension:test:contact", false, Map.of("value", field), Map.of());
+    }
+
     private String checked(final String kind, final String value) {
-        final FieldSchema field = JSON.convertValue(Map.of("kind", kind, "label", Map.of("de", "Kontakt")), FieldSchema.class);
-        final ComponentSchema schema = new ComponentSchema("extension:test:contact", false, Map.of("value", field), Map.of());
+        final ComponentSchema schema = this.schema(kind, false);
         final ObjectNode data = JsonNodeFactory.instance.objectNode().put("value", value);
         return this.validator.validateData("b1", schema, data, VIEWS).path("value").asText();
     }

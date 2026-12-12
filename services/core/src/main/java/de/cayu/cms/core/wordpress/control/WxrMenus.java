@@ -33,7 +33,7 @@ final class WxrMenus {
      * A name of a menu meant for the bottom of the page. "Footer" ✓, "Fußzeile" ✓, "Social menu" ✓, "Rechtliches" ✓, "Hauptmenü" ✗, "Primary" ✗.
      */
     private static final Pattern FOOTER = Pattern.compile("footer|fu(ß|ss)|social|legal|rechtlich|bottom|unten");
-    private static final int LABEL_LENGTH = 100;
+
     private static final String POST_TYPE = "post_type";
     private static final String CUSTOM = "custom";
 
@@ -247,8 +247,8 @@ final class WxrMenus {
         if (label.isEmpty() && target.title() != null) {
             label = target.title().strip();
         }
-        if (label.length() > LABEL_LENGTH) {
-            return label.substring(0, LABEL_LENGTH);
+        if (label.length() > MenuItemDto.MAX_LABEL) {
+            return label.substring(0, MenuItemDto.MAX_LABEL);
         }
         return label;
     }

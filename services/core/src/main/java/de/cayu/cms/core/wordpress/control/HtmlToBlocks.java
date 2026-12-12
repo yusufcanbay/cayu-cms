@@ -78,6 +78,10 @@ public final class HtmlToBlocks {
     /** Where the posts were — one CaYu block for all lists of a page (a gallery of three columns is one list here). */
     private static final String POSTS = "cayu-posts";
     private static final String COUNT = "data-count";
+    /** What WordPress shows of "latest-posts" without a number of its own. */
+    private static final int LATEST_POSTS_SHOWN = 5;
+    /** A "query" without a number: one row here. */
+    private static final int QUERY_POSTS_SHOWN = 3;
     /** CaYu shows 3, 6 or 9 latest posts. */
     private static final List<Integer> COUNTS = List.of(3, 6, 9);
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -133,11 +137,10 @@ public final class HtmlToBlocks {
         final Matcher list = POST_LIST.matcher(html);
         int count = 0;
         while (list.find()) {
-            // WordPress shows 5 latest posts, a query without a number 3 here (a row)
             if (list.group(whole).contains("wp:latest-posts")) {
-                count += settings(list.group(latest)).path("postsToShow").asInt(5);
+                count += settings(list.group(latest)).path("postsToShow").asInt(LATEST_POSTS_SHOWN);
             } else {
-                count += settings(list.group(query)).path("query").path("perPage").asInt(3);
+                count += settings(list.group(query)).path("query").path("perPage").asInt(QUERY_POSTS_SHOWN);
             }
         }
         if (count == 0) {
@@ -161,7 +164,6 @@ public final class HtmlToBlocks {
         return result.toString();
     }
 
-    /** 3, 6 or 9 — the next that shows them all, at most 9. */
     /** The count of the marker made above — or, for a {@value #POSTS} that was in the WordPress content itself, the smallest one. */
     private static int postCount(final String count) {
         try {
@@ -172,6 +174,7 @@ public final class HtmlToBlocks {
         }
     }
 
+    /** 3, 6 or 9 — the next that shows them all, at most 9. */
     private static int countOf(final int count) {
         for (final int option : COUNTS) {
             if (count <= option) {
