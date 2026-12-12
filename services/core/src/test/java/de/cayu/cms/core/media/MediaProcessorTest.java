@@ -152,6 +152,22 @@ class MediaProcessorTest {
     }
 
     @Test
+    void aGifIsKnownButNotTaken() {
+        // "GIF89a": the start of every GIF — an animation would not move on the website as people expect
+        final byte[] gif = "GIF89a\u0001\u0000\u0001\u0000".getBytes(StandardCharsets.ISO_8859_1);
+        assertThatThrownBy(() -> MediaProcessor.prepare(gif)).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void aWebpUploadBecomesAPhotoLikeAnyOther() throws IOException {
+        assumeTrue(WebpEncoder.available(), "libwebp not installed");
+        final byte[] webp = MediaProcessor.prepare(TestImages.jpeg(TestImages.redBlue(WIDTH, HEIGHT))).webp().getFirst().bytes();
+        final MediaProcessor.Prepared prepared = MediaProcessor.prepare(webp);
+        assertThat(prepared.width()).isEqualTo(WIDTH);
+        assertThat(prepared.mimeType()).isEqualTo("image/jpeg");
+    }
+
+    @Test
     void brokenImageIsRefused() {
         final byte[] broken = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x01, 0x02};
         assertThatThrownBy(() -> MediaProcessor.prepare(broken)).isInstanceOf(BadRequestException.class);

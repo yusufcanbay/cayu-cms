@@ -1,12 +1,18 @@
 package de.cayu.cms.core.sitetemplate.control;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
 import java.util.Map;
 
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventStatus;
 import de.cayu.cms.core.event.entity.RepeatEvery;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,9 +25,50 @@ class TemplateCalendarLimitsTest {
     private static final String LANGUAGE = "de";
 
     private final TemplateCalendar calendar = new TemplateCalendar();
+    private final ValidatorFactory validation = Validation.buildDefaultValidatorFactory();
 
     TemplateCalendarLimitsTest() {
         this.calendar.objectMapper = new ObjectMapper();
+        this.calendar.validator = this.validation.getValidator();
+    }
+
+    @AfterEach
+    void closeValidation() {
+        this.validation.close();
+    }
+
+    @Test
+    void aDateOfSeveralDaysKeepsItsLastDayCountedFromToday() {
+        final Event days = on(TODAY.plusDays(2));
+        days.setEndDate(TODAY.plusDays(4));
+        assertThat(this.calendar.event(days, LANGUAGE, Map.of(), TODAY).path(TemplateJson.UNTIL).asText()).isEqualTo("$date:+4");
+    }
+
+    @Test
+    void aDateOfATemplateThatIsNotCompleteOrAgainstTheRulesIsLeftOut() {
+        // no title; an end before the first day; a repetition CaYu does not know — each only this date goes, the template stays
+        assertThat(this.read(this.given("$date:+1", null, null))).isNull();
+        assertThat(this.read(this.given("$date:+3", "$date:+2", "Termin"))).isNull();
+        final ObjectNode yearly = this.given("$date:+1", null, "Termin");
+        yearly.putObject(TemplateJson.REPEAT).put(TemplateJson.EVERY, "YEARLY").put(TemplateJson.UNTIL, "$date:+30");
+        assertThat(this.read(yearly)).isNull();
+        assertThat(this.read(this.given("$date:+1", "$date:+2", "Termin")).dto().endDate()).isEqualTo(TODAY.plusDays(2));
+    }
+
+    private TemplateCalendar.TemplateEvent read(final ObjectNode given) {
+        return this.calendar.event(given, LANGUAGE, LANGUAGE, EventStatus.DRAFT, TODAY);
+    }
+
+    /** A date of a template: its first day, its last (or none), its title in German (or none). */
+    private ObjectNode given(final String date, final String until, final String title) {
+        final ObjectNode given = new ObjectMapper().createObjectNode().put(TemplateJson.DATE, date);
+        if (until != null) {
+            given.put(TemplateJson.UNTIL, until);
+        }
+        if (title != null) {
+            given.put(TemplateJson.TITLE, title);
+        }
+        return given;
     }
 
     @Test

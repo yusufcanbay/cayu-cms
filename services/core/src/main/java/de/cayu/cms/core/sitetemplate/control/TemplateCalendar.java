@@ -285,7 +285,7 @@ public class TemplateCalendar {
         return events;
     }
 
-    private TemplateEvent event(final JsonNode given, final String from, final String language, final EventStatus status, final LocalDate today) {
+    TemplateEvent event(final JsonNode given, final String from, final String language, final EventStatus status, final LocalDate today) {
         try {
             final LocalDate start = this.day(given.path(TemplateJson.DATE), today);
             final LocalDate end = this.day(given.path(TemplateJson.UNTIL), today);
