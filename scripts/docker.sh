@@ -265,12 +265,13 @@ restore_data() {
     tmp=$(mktemp -d backups/.tmp.XXXXXX)
     local removeSite='rm -f /srv/site/current'
     [ "$site" = keep-site ] && removeSite=true
+    # dropdb --force: an extension (CAYU_EXTENSIONS) may still be connected to the database, it would block dropping it — and core would stay stopped
     # each step checked by hand: called as "if ! restore_data", where bash ignores set -e
     local result=0
     tar -C "$tmp" -xzf "$file" db.dump media.tar \
         && "${COMPOSE[@]}" up -d db \
         && "${COMPOSE[@]}" stop core \
-        && "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists cayu && createdb -U cayu cayu' \
+        && "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists --force cayu && createdb -U cayu cayu' \
         && "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump" \
         && "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
             "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar" \

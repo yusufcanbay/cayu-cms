@@ -13,7 +13,10 @@ URL="${CAYU_URL:-http://localhost:8480}"
 TOKEN=$(sed -n 's/^CAYU_ADMIN_TOKEN=//p' docker/secrets/core.properties 2>/dev/null || true)
 [ -n "$TOKEN" ] || TOKEN=$(grep '^CAYU_ADMIN_TOKEN=' docker/.env | cut -d= -f2- | tr -d "'")
 AUTH="Authorization: Bearer $TOKEN"
-BROKEN=services/core/src/main/resources/db/migration/V2__update_test_broken.sql
+MIGRATIONS=services/core/src/main/resources/db/migration
+# the step after the newest one (V10__… → V11): an existing version number would stop Flyway before the step even runs
+NEXT=$(( $(ls "$MIGRATIONS" | sed -n 's/^V\([0-9]*\)__.*/\1/p' | sort -n | tail -1) + 1 ))
+BROKEN="$MIGRATIONS/V${NEXT}__update_test_broken.sql"
 failures=0
 
 # the broken step never stays behind, whatever happens
@@ -79,7 +82,7 @@ check "alle Inhalte da" "$(content)" "$before"
 check "Verwaltung wieder frei" "$(locked)" no
 check "Website online" "$(curl -s -o /dev/null -w '%{http_code}' "$URL/robots.txt")" 200
 check "kein halber Datenbank-Schritt" \
-    "$("${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -tAc "select count(*) from flyway_schema_history where version = '2'")" 0
+    "$("${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -tAc "select count(*) from flyway_schema_history where version = '$NEXT'")" 0
 
 if [ "$failures" -gt 0 ]; then
     echo "$failures Prüfungen fehlgeschlagen — Protokolle: /tmp/cayu-update-good.log, /tmp/cayu-update-broken.log" >&2
