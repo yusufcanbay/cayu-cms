@@ -74,9 +74,9 @@ quarkusDev {
     jvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
-// At least 95 % of the lines covered by the tests: checked after a full test run (not when only some tests run via
+// At least 96 % of the lines covered by the tests: checked after a full test run (not when only some tests run via
 // --tests), from the report quarkus-jacoco writes at the end of the tests. Below it, the build fails.
-def minimumLineCoverage = 0.95
+def minimumLineCoverage = 0.96
 tasks.register('checkCoverage') {
     description = 'Fails below the minimum line coverage of the tests.'
     def report = layout.buildDirectory.file('jacoco-report/jacoco.xml')
