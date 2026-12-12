@@ -1,6 +1,7 @@
 plugins {
     id 'buildlogic.java-conventions'
     id 'io.quarkus'
+    id 'info.solidsoft.pitest'
 }
 
 dependencies {
@@ -103,4 +104,35 @@ tasks.named('test') {
     // the report belongs to the test run: a result from the build cache brings its own report along
     outputs.dir(layout.buildDirectory.dir('jacoco-report'))
     finalizedBy 'checkCoverage'
+}
+
+// Mutation tests (PIT) of the core rules — limits, dates, parsing: PIT changes the code (">" to ">=", a condition to true …) and checks
+// that a test turns red. Run on their own, not with the quick tests: ./gradlew :services:core:pitest (report: build/reports/pitest/).
+// Only plain tests (no @QuarkusTest): they need no database and run in seconds for each change PIT makes.
+pitest {
+    pitestVersion = '1.30.2'
+    junit5PluginVersion = '1.2.3'
+    targetClasses = [
+            'de.cayu.cms.core.event.control.EventRules',
+            'de.cayu.cms.core.form.control.FormDefinition',
+            'de.cayu.cms.core.form.control.RateLimiter',
+            'de.cayu.cms.core.auth.control.SignInLimiter',
+            'de.cayu.cms.core.auth.control.Totp',
+            'de.cayu.cms.core.common.TextRules',
+    ]
+    targetTests = [
+            'de.cayu.cms.core.event.control.EventRulesTest',
+            'de.cayu.cms.core.form.control.FormDefinition*Test',
+            'de.cayu.cms.core.form.control.FormConditionsTest',
+            'de.cayu.cms.core.form.control.RateLimiterTest',
+            'de.cayu.cms.core.auth.control.SignInLimiterTest',
+            'de.cayu.cms.core.auth.control.TotpTest',
+            'de.cayu.cms.core.common.TextRulesTest',
+    ]
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+    // below this share of mutations found by a test, the run fails — so the score cannot fall. Two survivors no input can tell apart
+    // (equivalent): Totp.base32 "bits >= 5" as "> 5" (a character complete at exactly 5 bits comes out one round later, the same one at the
+    // same place) and the warning in the log of SignInLimiter.allow (the answer stays the same). 317 of 319 = 99 %.
+    mutationThreshold = 99
 }

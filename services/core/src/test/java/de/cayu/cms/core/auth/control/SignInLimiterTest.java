@@ -37,6 +37,30 @@ class SignInLimiterTest {
     }
 
     @Test
+    void resetForgetsTheAttempts() {
+        this.at(NOW);
+        for (int attempt = 0; attempt < SignInLimiter.PER_NAME_AND_SENDER; attempt++) {
+            this.limiter.allow(VICTIM, ATTACKER);
+        }
+        this.limiter.reset();
+        assertThat(this.limiter.allow(VICTIM, ATTACKER)).isTrue();
+    }
+
+    @Test
+    void resetForgetsTheLimitsPerNameAndPerSender() {
+        this.at(NOW);
+        for (int attempt = 0; attempt < SignInLimiter.PER_NAME; attempt++) {
+            this.limiter.allow(VICTIM, "10.0." + attempt / SignInLimiter.PER_NAME_AND_SENDER + ".1");
+        }
+        for (int name = 0; name < SignInLimiter.PER_SENDER; name++) {
+            this.limiter.allow("name-" + name, ATTACKER);
+        }
+        this.limiter.reset();
+        assertThat(this.limiter.allow(VICTIM, OWNER)).as("the name").isTrue();
+        assertThat(this.limiter.allow("name-new", ATTACKER)).as("the sender").isTrue();
+    }
+
+    @Test
     void perNameFromManySenders() {
         this.at(NOW);
         for (int attempt = 0; attempt < SignInLimiter.PER_NAME; attempt++) {

@@ -2,6 +2,8 @@ package de.cayu.cms.core.auth.control;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -55,5 +57,25 @@ class TotpTest {
         assertThat(Totp.newSecret()).isNotEqualTo(secret);
         assertThat(Totp.uri("CaYu CMS", "Kenan", secret))
                 .isEqualTo("otpauth://totp/CaYu%20CMS%3AKenan?secret=" + secret + "&issuer=CaYu%20CMS&digits=6&period=30");
+    }
+
+    @Test
+    void base32OfTheRfcEachLengthOfTheRest() {
+        // RFC 4648, section 10, without the "=" padding authenticator apps leave out: 1 to 5 bytes leave each a different rest of bits
+        final Map<String, String> vectors = new LinkedHashMap<>();
+        vectors.put("", "");
+        vectors.put("f", "MY");
+        vectors.put("fo", "MZXQ");
+        vectors.put("foo", "MZXW6");
+        vectors.put("foob", "MZXW6YQ");
+        vectors.put("fooba", "MZXW6YTB");
+        vectors.put("foobar", "MZXW6YTBOI");
+        vectors.forEach((plain, encoded) -> {
+            final byte[] bytes = plain.getBytes(StandardCharsets.US_ASCII);
+            assertThat(Totp.base32(bytes)).as(plain).isEqualTo(encoded);
+            assertThat(Totp.decode(encoded)).as(encoded).isEqualTo(bytes);
+        });
+        // "A" is the first letter of the alphabet, the value 0 — a valid one
+        assertThat(Totp.decode("AA")).containsExactly(0);
     }
 }

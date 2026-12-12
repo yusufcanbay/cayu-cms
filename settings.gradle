@@ -6,6 +6,8 @@ pluginManagement {
     }
     plugins {
         id "io.quarkus" version "${quarkusPluginVersion}"
+        // mutation tests of the core rules (PIT), run on their own: ./gradlew :services:core:pitest
+        id "info.solidsoft.pitest" version "1.19.0"
     }
 }
 

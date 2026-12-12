@@ -21,6 +21,8 @@ class RateLimiterTest {
     private static final Duration JUST_AFTER = Duration.ofNanos(1);
 
     private final RateLimiter limiter = new RateLimiter();
+    /** New senders so far, each with its own name. */
+    private int floods;
 
     @Test
     void oneSenderMayTryFiveTimes() {
@@ -59,6 +61,33 @@ class RateLimiterTest {
             assertThat(this.limiter.allow(FORM, "flood-" + sender)).isFalse();
         }
         assertThat(this.limiter.allow(FORM, "flood-new")).isFalse();
+    }
+
+    @Test
+    void aFullListOfSendersIsForgottenExactlyWhenItReachesTheLimit() {
+        final String blocked = "203.0.113.7";
+        for (int attempt = 0; attempt < RateLimiter.PER_CLIENT; attempt++) {
+            this.limiter.allow(FORM, blocked);
+        }
+        // the others try another form, so the limit of FORM stays free; with the blocked sender the list holds one less than the limit
+        this.flood(RateLimiter.MAX_CLIENTS - 2);
+        assertThat(this.limiter.allow(FORM, blocked)).as("one below the limit: still known").isFalse();
+        this.flood(1);
+        assertThat(this.limiter.allow(FORM, blocked)).as("at the limit: forgotten").isTrue();
+    }
+
+    @Test
+    void resetForgetsEveryLimit() {
+        for (int attempt = 0; attempt < RateLimiter.PER_CLIENT; attempt++) {
+            this.limiter.allow(FORM, this.address(0));
+        }
+        for (int sender = 0; sender < RateLimiter.PER_SITE; sender++) {
+            this.limiter.allow("form-" + sender / RateLimiter.PER_FORM, this.address(sender));
+        }
+        this.limiter.reset();
+        for (int attempt = 0; attempt < RateLimiter.PER_CLIENT; attempt++) {
+            assertThat(this.limiter.allow(FORM, this.address(0))).isTrue();
+        }
     }
 
     @Test
@@ -131,5 +160,12 @@ class RateLimiterTest {
 
     private String address(final int number) {
         return "198.51." + number / 256 + "." + number % 256;
+    }
+
+    /** New senders on another form — each one is kept in the list, allowed or not. */
+    private void flood(final int senders) {
+        for (int sender = 0; sender < senders; sender++) {
+            this.limiter.allow("form-flood", "flood-" + this.floods++);
+        }
     }
 }

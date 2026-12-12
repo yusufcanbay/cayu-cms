@@ -71,7 +71,7 @@ public final class FormDefinition {
     private static final Set<String> STEP_KEYS = Set.of(FormJson.ID, FormJson.TITLE, FormJson.FIELDS);
     private static final Set<String> FIELD_KEYS = Set.of(FormJson.ID, FormJson.TYPE, FormJson.LABEL, FormJson.REQUIRED, FormJson.MAX_LENGTH,
             FormJson.AUTOCOMPLETE, FormJson.OPTIONS, FormJson.CONDITION, FormJson.LINK_PAGE_ID, FormJson.LINK_LABEL, FormJson.HINT);
-    private static final int NOTE_LENGTH = 3000;
+    static final int NOTE_LENGTH = 3000;
     private static final int HINT_LENGTH = 1000;
     /** Longest step title per language — a short heading above the step. */
     private static final int STEP_TITLE_LENGTH = 120;
@@ -80,13 +80,13 @@ public final class FormDefinition {
     /** Longest thank-you message after sending per language — a few sentences. */
     private static final int SUCCESS_MESSAGE_LENGTH = 500;
     /** Longest label of a field or an option per language. */
-    private static final int LABEL_LENGTH = 200;
+    static final int LABEL_LENGTH = 200;
     /** Longest link text in a consent field per language — a few words inside the sentence. */
     private static final int LINK_LABEL_LENGTH = 80;
     /** Answer length of a single-line text field when the form sets none. */
-    private static final int DEFAULT_TEXT_LENGTH = 200;
+    static final int DEFAULT_TEXT_LENGTH = 200;
     /** Answer length of a multi-line text field when the form sets none — room for a longer message. */
-    private static final int DEFAULT_TEXTAREA_LENGTH = 5000;
+    static final int DEFAULT_TEXTAREA_LENGTH = 5000;
     /** The space — the first character that is no control character; all below it are (NUL, tab, line breaks …). */
     private static final int SPACE = 0x20;
     /** DEL — the one control character above the space. */

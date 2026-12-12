@@ -68,4 +68,19 @@ class TextRulesTest {
         assertThat(TextRules.CONTROL_CHARACTERS.matcher("Zeile\nZeile\tTab").find()).isFalse();
         assertThat(TextRules.CONTROL_CHARACTERS.matcher("a\u0000b").find()).isTrue();
     }
+
+    @Test
+    void datesOfTheCalendarOnly() {
+        assertThat(TextRules.isDate("2026-11-14")).isTrue();
+        assertThat(TextRules.isDate("2026-02-30")).as("no such day").isFalse();
+        assertThat(TextRules.isDate("14.11.2026")).isFalse();
+    }
+
+    @Test
+    void strippedOrNullForEmptyText() {
+        assertThat(TextRules.strippedOrNull(" Anna ")).isEqualTo("Anna");
+        assertThat(TextRules.strippedOrNull("  ")).isNull();
+        assertThat(TextRules.strippedOrNull("")).isNull();
+        assertThat(TextRules.strippedOrNull(null)).isNull();
+    }
 }

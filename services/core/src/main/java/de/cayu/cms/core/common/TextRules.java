@@ -150,7 +150,6 @@ public final class TextRules {
         return text.substring(start, end);
     }
 
-    /** Without this character at the end, however often: "https://x.de//" with '/' → "https://x.de". */
     /** The text without spaces at its ends — null if there is none or only spaces: " Anna " → "Anna", "  " → null. */
     public static String strippedOrNull(final String text) {
         if (text == null || text.isBlank()) {
@@ -159,6 +158,7 @@ public final class TextRules {
         return text.strip();
     }
 
+    /** Without this character at the end, however often: "https://x.de//" with '/' → "https://x.de". */
     public static String stripTrailing(final String text, final char character) {
         int end = text.length();
         while (end > 0 && text.charAt(end - 1) == character) {

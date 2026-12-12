@@ -25,6 +25,9 @@ Roadmap & offene Tasks: `project_md/roadmap.md`
 # Tests — der ganze Lauf bricht unter 95 % Zeilen-Abdeckung ab (Bericht: services/core/build/jacoco-report/index.html)
 ./gradlew test
 
+# Mutationstests der Kernregeln (PIT, ~40 s, eigener Lauf) — bricht unter 99 % gefundener Mutationen ab (Bericht: services/core/build/reports/pitest/)
+./gradlew :services:core:pitest
+
 # Docker (PostgreSQL + core + Caddy) → http://localhost:8480
 scripts/docker.sh up      # bauen (komplett in Docker) + starten
 scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache, jeder Baustein) — Vorlage „demo“, nur auf leerer Website

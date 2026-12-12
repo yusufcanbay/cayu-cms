@@ -47,6 +47,19 @@ class EventRulesTest {
     }
 
     @Test
+    void endTimeOnlyWithAStartTime() {
+        final EventDto noStart = new EventDto(null, START, null, null, TEN, null, null, Map.of("de", "Termin"), Map.of(), Map.of(), Set.of(), EventStatus.DRAFT);
+        assertThat(refusal(noStart)).isEqualTo("events.endTimeWithoutStart");
+    }
+
+    @Test
+    void endTimeBeforeTheStartTimeOnlyOverSeveralDays() {
+        // ending on the first day counts as one day: the end time must come after the start time; a day later it may be earlier
+        assertThat(refusal(event(START, TEN, null, null))).isEqualTo("events.endTimeBeforeStart");
+        assertThatCode(() -> EventRules.check(event(START.plus(ONE_DAY), TEN.minus(ONE_MINUTE), null, null))).doesNotThrowAnyException();
+    }
+
+    @Test
     void repetitionFromTheNextDayToTheLimit() {
         final LocalDate furthest = START.plus(EventRules.MAX_REPEAT);
         assertThatCode(() -> EventRules.check(event(null, null, START.plus(ONE_DAY), null))).doesNotThrowAnyException();
