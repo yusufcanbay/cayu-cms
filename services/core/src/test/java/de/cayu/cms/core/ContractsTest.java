@@ -46,6 +46,7 @@ import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SitePaths;
+import de.cayu.cms.core.wordpress.control.ImportWarning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -94,6 +95,7 @@ class ContractsTest {
         enums.put("wordKind", Arrays.stream(WordKind.values()).map(WordKind::key).toList());
         enums.put("fieldKind", this.json(FieldKind.values()));
         enums.put("mediaKind", this.json(MediaKind.values()));
+        enums.put("importWarning", Arrays.stream(ImportWarning.values()).map(ImportWarning::json).toList());
 
         final List<String> lists = new ArrayList<>();
         file.fieldNames().forEachRemaining(lists::add);

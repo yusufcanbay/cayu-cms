@@ -39,6 +39,7 @@ const TEXTS = [
     // a map is made from the address, not chosen
     ['media.pick.*', ENUMS.mediaKind.filter(kind => kind !== contracts.MEDIA_KIND.MAP)],
     ['media.drop.hints.*', ENUMS.mediaKind.filter(kind => kind !== contracts.MEDIA_KIND.MAP)],
+    ['import.warning.*', ENUMS.importWarning],
     ['forms.types.*', FORMS.fieldTypes],
     ['forms.builder.conditionTypes.*', FORMS.conditionTypes],
     ['forms.builder.conditionShort.*', FORMS.conditionTypes],

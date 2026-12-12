@@ -67,9 +67,9 @@ class WordPressImportTest {
             assertThat(report.getInt("media")).isEqualTo(1);
             // the page in the trash
             assertThat(report.getInt("skipped")).isEqualTo(1);
-            assertThat(report.getList("warnings", String.class)).contains(
-                    "„Über uns“: Shortcode [contact-form-7] entfernt",
-                    "„Über uns“: Eingebetteter Inhalt entfernt (iframe, www.youtube.com)");
+            assertThat(report.getList("warnings", Map.class)).contains(
+                    this.warning("shortcodeRemoved", Map.of("name", "contact-form-7", "page", "Über uns")),
+                    this.warning("embedRemovedFrom", Map.of("element", "iframe", "host", "www.youtube.com", "page", "Über uns")));
 
             final Map<String, Object> about = this.pageTitled("Über uns");
             assertThat(about.get("status")).isEqualTo("DRAFT");
@@ -143,8 +143,8 @@ class WordPressImportTest {
             assertThat(report.getInt("pages")).isEqualTo(2);
             assertThat(report.getInt("posts")).isEqualTo(1);
             assertThat(report.getInt("media")).isZero();
-            assertThat(report.getList("warnings", String.class)).contains(
-                    "„Anfahrt & Parken“: Bild nicht übernommen: http://localhost:8091/wp-content/uploads/fehlt.png");
+            assertThat(report.getList("warnings", Map.class)).contains(this.warning("imageNotTaken",
+                    Map.of("address", "http://localhost:8091/wp-content/uploads/fehlt.png", "page", "Anfahrt & Parken")));
             final List<String> slugs = given().when().get("/api/admin/pages").then().extract().jsonPath()
                     .getList("translations.de.slug", String.class);
             assertThat(slugs).contains("anfahrt-parken").anyMatch(slug -> slug.startsWith("seite")).anyMatch(slug -> slug.startsWith("beitrag"));
@@ -219,8 +219,8 @@ class WordPressImportTest {
                         .when().post(IMPORT).then().statusCode(200).extract().jsonPath();
 
                 assertThat(report.getInt("menus")).isEqualTo(2);
-                assertThat(report.getList("warnings", String.class)).contains("Menü „Extra“ nicht übernommen — CaYu hat ein Hauptmenü und eine Fußzeile",
-                        "„Termine Menü-Test“: Link auf die alte Website als Text übernommen: alte Kategorie");
+                assertThat(report.getList("warnings", Map.class)).contains(this.warning("menuUnknown", Map.of("menu", "Extra")),
+                        this.warning("oldSiteLink", Map.of("text", "alte Kategorie", "page", "Termine Menü-Test")));
                 final Map<String, Object> page = this.pageTitled("Mitmachen Menü-Test");
                 final Map<String, Object> post = this.pageTitled("Termine Menü-Test");
                 final String pageSlug = ((Map<String, Map<String, Object>>) page.get("translations")).get("de").get("slug").toString();
@@ -235,7 +235,7 @@ class WordPressImportTest {
                 final JsonPath again = given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
                         .when().post(IMPORT).then().statusCode(200).extract().jsonPath();
                 assertThat(again.getInt("menus")).isZero();
-                assertThat(again.getList("warnings", String.class)).contains("Hauptmenü nicht übernommen — es hat in CaYu schon Einträge");
+                assertThat(again.getList("warnings", Map.class)).contains(this.warning("menuHasEntries", Map.of("menu", "MAIN")));
             } finally {
                 given().contentType(ContentType.JSON).body(mainBefore).when().put("/api/admin/menus/MAIN").then().statusCode(200);
                 given().contentType(ContentType.JSON).body(footerBefore).when().put("/api/admin/menus/FOOTER").then().statusCode(200);
@@ -280,5 +280,10 @@ class WordPressImportTest {
         given().contentType(ContentType.JSON).body(Map.of("name", "WP-Test")).when().post("/api/admin/site-version/back").then().statusCode(200);
         final List<String> keys = given().when().get("/api/admin/site-templates").then().extract().path("templates.findAll { it.own && it.name == 'WP-Test' }.key");
         keys.forEach(key -> given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204));
+    }
+
+    /** A warning of the report as the JSON has it: its kind and the values of its text. */
+    private Map<String, Object> warning(final String kind, final Map<String, String> values) {
+        return Map.of("kind", kind, "values", values);
     }
 }

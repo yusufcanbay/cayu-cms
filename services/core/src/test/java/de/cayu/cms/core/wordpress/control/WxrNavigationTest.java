@@ -44,7 +44,7 @@ class WxrNavigationTest {
         // the page list (all three pages) is the menu with the most pages; the draft never counts
         assertThat(entries).extracting(entry -> entry.menuEntry().menu()).doesNotContain("Footer navigation");
         assertThat(menus.menus().get(Menu.MAIN)).extracting(MenuItemDto::pageId).containsExactly(ABOUT, SAMPLE, SOON);
-        assertThat(menus.warnings()).contains("Menü „Navigation“ nicht übernommen — CaYu hat ein Hauptmenü und eine Fußzeile");
+        assertThat(menus.warnings()).contains(ImportWarning.MENU_UNKNOWN.with(Map.of(ImportWarning.MENU, "Navigation")));
     }
 
     @Test

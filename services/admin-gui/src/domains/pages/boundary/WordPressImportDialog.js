@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import { runWordPressImport, takeOldColor } from '../control/SiteTemplateRequests.js';
 import { importFileChosen, wordPressImportOpened } from '../entity/WordPressImportSlice.js';
+import { importWarningText } from '../entity/ImportWarnings.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { holdEscape } from '../../../shared/components/Dialog.js';
@@ -101,7 +102,7 @@ class WordPressImportDialog extends BaseElement {
                 <h3 class="cayu-import__subtitle" id="cayu-import-warnings">${get('import.warnings', { count: report.warnings.length })}</h3>
                 <!-- scrolls when long: focusable, so it can be scrolled with the keyboard -->
                 <ul class="cayu-import__warnings" tabindex="0" aria-labelledby="cayu-import-warnings">
-                    ${report.warnings.map(warning => html`<li>${warning}</li>`)}
+                    ${report.warnings.map(warning => html`<li>${importWarningText(warning, get)}</li>`)}
                 </ul>` : ''}
             ${report.template ? html`
                 <p>${get('import.template')}</p>

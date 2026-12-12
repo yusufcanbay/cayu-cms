@@ -9,6 +9,7 @@ import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.wordpress.control.HtmlToBlocks;
+import de.cayu.cms.core.wordpress.control.ImportWarning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
@@ -71,7 +72,7 @@ class HtmlToBlocksTest {
         final HtmlToBlocks.Result result = this.convert("<p>Route A: [Example Area 1] - [Name] [gallery ids=\"1,2\"]</p>");
 
         assertThat(result.blocks().get(0).at("/data/text/de").asText()).contains("Route A: [Example Area 1] - [Name]").doesNotContain("gallery");
-        assertThat(result.warnings()).containsExactly("Shortcode [gallery] entfernt");
+        assertThat(result.warnings()).containsExactly(ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, "gallery")));
     }
 
     /** Found with the official WordPress test data: dated paths of posts, relative links and links to what did not come along. */
@@ -85,7 +86,7 @@ class HtmlToBlocksTest {
         final String text = result.blocks().get(0).at("/data/text/de").asText();
         assertThat(text).contains("<a href=\"/blog/sommerfest/\">Sommerfest</a>").contains("<a href=\"/kontakt/\">Kontakt</a>")
                 .contains("<a href=\"https://example.org/\"").contains("alle Neuigkeiten").doesNotContain("category");
-        assertThat(result.warnings()).contains("Link auf die alte Website als Text übernommen: alle Neuigkeiten");
+        assertThat(result.warnings()).contains(ImportWarning.OLD_SITE_LINK.with(Map.of(ImportWarning.TEXT, "alle Neuigkeiten")));
     }
 
     @Test
@@ -137,12 +138,12 @@ class HtmlToBlocksTest {
         assertThat(result.blocks().get(0).at("/data/text/de").asText()).isEqualTo("<p>Vorher  nachher Text</p>");
         assertThat(result.blocks().get(1).at("/data/text/de").asText()).isEqualTo("<p>Tag – Zeit</p><p>Montag – 8–12 Uhr</p>");
         assertThat(result.warnings()).containsExactly(
-                "Shortcode [gallery] entfernt",
-                "Shortcode [caption] entfernt",
-                "Eingebetteter Inhalt entfernt (iframe, www.youtube.com)",
-                "Bild nicht übernommen: https://anderswo.de/bild.jpg",
-                "Tabelle als Text übernommen",
-                "Eingebetteter Inhalt entfernt (script)");
+                ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, "gallery")),
+                ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, "caption")),
+                ImportWarning.EMBED_REMOVED_FROM.with(Map.of(ImportWarning.ELEMENT, "iframe", ImportWarning.HOST, "www.youtube.com")),
+                ImportWarning.IMAGE_NOT_TAKEN.with(Map.of(ImportWarning.ADDRESS, "https://anderswo.de/bild.jpg")),
+                ImportWarning.TABLE_AS_TEXT.with(Map.of()),
+                ImportWarning.EMBED_REMOVED.with(Map.of(ImportWarning.ELEMENT, "script")));
     }
 
     @Test
@@ -169,6 +170,6 @@ class HtmlToBlocksTest {
                 .contains("Vorher").contains("nachher").contains("<a href=\"/kontakt/#weg\">Kontakt</a>")
                 .doesNotContain("<img").doesNotContain("iframe").doesNotContain("uploads");
         assertThat(result.blocks().get(3).at("/data/alt/de").asText()).isEqualTo("groß");
-        assertThat(result.warnings()).containsExactly("Eingebetteter Inhalt entfernt (iframe, maps.example)");
+        assertThat(result.warnings()).containsExactly(ImportWarning.EMBED_REMOVED_FROM.with(Map.of(ImportWarning.ELEMENT, "iframe", ImportWarning.HOST, "maps.example")));
     }
 }

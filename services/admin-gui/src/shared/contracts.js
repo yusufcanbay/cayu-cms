@@ -30,6 +30,7 @@ export const ADDRESS_ORDER = named(ENUMS.addressOrder);
 export const WORD_KIND = named(ENUMS.wordKind);
 export const FIELD_KIND = named(ENUMS.fieldKind);
 export const MEDIA_KIND = named(ENUMS.mediaKind);
+export const IMPORT_WARNING = named(ENUMS.importWarning);
 
 export const FIELD_TYPE = named(FORMS.fieldTypes);
 export const CONDITION = named(FORMS.conditionTypes);

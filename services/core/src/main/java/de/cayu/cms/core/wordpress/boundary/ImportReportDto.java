@@ -4,11 +4,11 @@ import java.util.List;
 
 /**
  * What an import took over (all as drafts), how many pages and posts it skipped (trash, revisions …) and what it
- * left out within the content, per page — in German, for the person importing. {@code color}: the colour of the old website as "#rrggbb"
+ * left out within the content, per page — named by kind, the admin has the texts. {@code color}: the colour of the old website as "#rrggbb"
  * (null: the export has none) — the admin offers it for the design. {@code siteTitle}: the name of the old website; {@code template}: the key of the
  * own website template the import became (null: it went into the new version being worked on).
  */
-public record ImportReportDto(int pages, int posts, int media, int menus, int skipped, List<String> warnings, String color, String siteTitle,
+public record ImportReportDto(int pages, int posts, int media, int menus, int skipped, List<ImportWarningDto> warnings, String color, String siteTitle,
                               String template) {
 
     /** The same report, for what became an own website template (its key). */

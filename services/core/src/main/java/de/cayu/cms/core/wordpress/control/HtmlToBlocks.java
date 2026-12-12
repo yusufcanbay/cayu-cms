@@ -10,6 +10,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -29,6 +30,7 @@ import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.RichTextSanitizer;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
+import de.cayu.cms.core.wordpress.boundary.ImportWarningDto;
 
 /**
  * Turns the content of a WordPress page or post into CaYu blocks: headings, text (paragraphs, lists, links) and
@@ -83,7 +85,7 @@ public final class HtmlToBlocks {
             "form", "noscript", "canvas", "svg");
 
     /** Blocks plus what was left out (in German, shown to the person importing). */
-    public record Result(ArrayNode blocks, List<String> warnings) {
+    public record Result(ArrayNode blocks, List<ImportWarningDto> warnings) {
     }
 
     private final String language;
@@ -91,7 +93,7 @@ public final class HtmlToBlocks {
     private final Function<String, String> imageIds;
     private final Function<URI, String> addresses;
     private final ArrayNode blocks = JsonNodeFactory.instance.arrayNode();
-    private final List<String> warnings = new ArrayList<>();
+    private final List<ImportWarningDto> warnings = new ArrayList<>();
     private final StringBuilder text = new StringBuilder();
     private int counter;
 
@@ -214,7 +216,7 @@ public final class HtmlToBlocks {
         while (matcher.find()) {
             // reported once, at its opening
             if (matcher.group(closing).isEmpty()) {
-                this.warn("Shortcode [" + matcher.group(name) + "] entfernt");
+                this.warn(ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, matcher.group(name))));
             }
             matcher.appendReplacement(result, "");
         }
@@ -312,7 +314,7 @@ public final class HtmlToBlocks {
         this.flushText();
         final String mediaId = this.imageIds.apply(src);
         if (mediaId == null) {
-            this.warn("Bild nicht übernommen: " + src);
+            this.warn(ImportWarning.IMAGE_NOT_TAKEN.with(Map.of(ImportWarning.ADDRESS, src)));
             return;
         }
         final ObjectNode data = JsonNodeFactory.instance.objectNode();
@@ -329,7 +331,7 @@ public final class HtmlToBlocks {
 
     /** One paragraph per row, cells separated by a dash — CaYu has no table component. */
     private void table(final Element table) {
-        this.warn("Tabelle als Text übernommen");
+        this.warn(ImportWarning.TABLE_AS_TEXT.with(Map.of()));
         for (final Element row : table.select("tr")) {
             final List<String> cells = row.select("th, td").stream().map(Element::text).filter(cell -> !cell.isBlank()).toList();
             if (!cells.isEmpty()) {
@@ -359,7 +361,7 @@ public final class HtmlToBlocks {
             }
             final String address = this.addresses.apply(uri);
             if (address == null) {
-                this.warn("Link auf die alte Website als Text übernommen: " + link.text().strip());
+                this.warn(ImportWarning.OLD_SITE_LINK.with(Map.of(ImportWarning.TEXT, link.text().strip())));
                 link.unwrap();
             } else {
                 link.attr(HREF, address + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
@@ -396,13 +398,15 @@ public final class HtmlToBlocks {
         block.set(BlockJson.DATA, data);
     }
 
-    private String describeDropped(final Element element) {
-        final String src = element.attr(SRC);
-        final String host = host(src);
-        return "Eingebetteter Inhalt entfernt (" + element.normalName() + (host != null ? ", " + host : "") + ")";
+    private ImportWarningDto describeDropped(final Element element) {
+        final String host = host(element.attr(SRC));
+        if (host == null) {
+            return ImportWarning.EMBED_REMOVED.with(Map.of(ImportWarning.ELEMENT, element.normalName()));
+        }
+        return ImportWarning.EMBED_REMOVED_FROM.with(Map.of(ImportWarning.ELEMENT, element.normalName(), ImportWarning.HOST, host));
     }
 
-    private void warn(final String warning) {
+    private void warn(final ImportWarningDto warning) {
         if (!this.warnings.contains(warning)) {
             this.warnings.add(warning);
         }

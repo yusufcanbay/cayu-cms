@@ -59,8 +59,8 @@ class WxrMenusTest {
                 new MenuItemDto(Map.of("de", "Wer wir sind"), ABOUT, null, 0, null, false),
                 new MenuItemDto(Map.of("de", "Unser Team"), TEAM, null, 1, null, false));
         assertThat(result.menus().get(Menu.FOOTER)).containsExactly(new MenuItemDto(Map.of("de", "Verband"), null, "https://example.org/verband", 0, null, false));
-        assertThat(result.warnings()).contains("Menü „Kurz“ nicht übernommen — CaYu hat ein Hauptmenü und eine Fußzeile",
-                "Menü „Extras“ nicht übernommen — CaYu hat ein Hauptmenü und eine Fußzeile");
+        assertThat(result.warnings()).contains(ImportWarning.MENU_UNKNOWN.with(Map.of(ImportWarning.MENU, "Kurz")),
+                ImportWarning.MENU_UNKNOWN.with(Map.of(ImportWarning.MENU, "Extras")));
     }
 
     @Test
@@ -80,7 +80,7 @@ class WxrMenusTest {
                 .containsExactly("Seiten 0", "Über uns 1", "Team 2", "Ganz tief 2", "Start 0");
         // the heading leads where its first sub-entry leads
         assertThat(main.getFirst().pageId()).isEqualTo(ABOUT);
-        assertThat(this.build().warnings()).contains("Menüpunkt „Neuigkeiten“ nicht übernommen — Kategorien und Schlagwörter gibt es in CaYu nicht",
-                "Menüpunkt „Alte Kategorie“ nicht übernommen — sein Ziel kam nicht mit", "Menüpunkt „Böse“ nicht übernommen — sein Ziel kam nicht mit");
+        assertThat(this.build().warnings()).contains(ImportWarning.MENU_ENTRY_CATEGORY.with(Map.of(ImportWarning.ENTRY, "Neuigkeiten")),
+                ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, "Alte Kategorie")), ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, "Böse")));
     }
 }

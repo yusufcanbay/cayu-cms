@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +58,7 @@ import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
+import de.cayu.cms.core.wordpress.boundary.ImportWarningDto;
 
 /**
  * Takes pages and posts of a WordPress export over as drafts (never online by themselves) in the site's default
@@ -70,7 +72,6 @@ public class WordPressImportService {
     /** Key of a page or post by its WordPress id in the addresses ("p=12"), for links like "?p=12" or "?page_id=12". */
     private static final String ID_QUERY = "p=";
     /** How the report names CaYu's menus. */
-    private static final Map<Menu, String> MENU_NAMES = Map.of(Menu.MAIN, "Hauptmenü", Menu.FOOTER, "Fußzeile");
     private static final Set<String> ID_PARAMETERS = Set.of("p", "page_id");
 
     /** Statuses of content worth taking over — not trash, auto-drafts or revisions. */
@@ -162,7 +163,7 @@ public class WordPressImportService {
         private final Map<String, WxrExport.Item> attachmentsByUrl = new HashMap<>();
         /** original image address → medium id (null: could not be taken over) */
         private final Map<String, String> media = new HashMap<>();
-        private final List<String> warnings = new ArrayList<>();
+        private final List<ImportWarningDto> warnings = new ArrayList<>();
         /** The address each page and post gets here — given before any is made, so links between them can point to it. */
         private final Map<WxrExport.Item, String> slugs = new HashMap<>();
         /** The old address of a page or post (its path, "/2010/09/10/gallery/") or "p=<id>" → its address here. */
@@ -364,7 +365,7 @@ public class WordPressImportService {
                     })
                     .replaceWithVoid()
                     .onFailure().recoverWithItem(failure -> {
-                        this.warn(title, "nicht übernommen (" + reason(failure) + ")");
+                        this.warn(title, ImportWarning.PAGE_NOT_TAKEN.with(Map.of(ImportWarning.REASON, reason(failure))));
                         return null;
                     });
         }
@@ -398,14 +399,14 @@ public class WordPressImportService {
             final Uni<List<MenuItemDto>> existing = WordPressImportService.this.menuService.find(menu);
             return existing.flatMap(found -> {
                 if (!found.isEmpty()) {
-                    this.warnings.add(MENU_NAMES.get(menu) + " nicht übernommen — es hat in CaYu schon Einträge");
+                    this.warnings.add(ImportWarning.MENU_HAS_ENTRIES.with(Map.of(ImportWarning.MENU, menu.name())));
                     return Uni.createFrom().voidItem();
                 }
                 return WordPressImportService.this.menuService.replace(menu, items)
                         .invoke(_ -> this.menus++)
                         .replaceWithVoid()
                         .onFailure().recoverWithItem(failure -> {
-                            this.warnings.add(MENU_NAMES.get(menu) + " nicht übernommen (" + reason(failure) + ")");
+                            this.warnings.add(ImportWarning.MENU_FAILED.with(Map.of(ImportWarning.MENU, menu.name(), ImportWarning.REASON, reason(failure))));
                             return null;
                         });
             });
@@ -437,8 +438,11 @@ public class WordPressImportService {
             return slug;
         }
 
-        private void warn(final String title, final String warning) {
-            this.warnings.add("„" + title + "“: " + warning);
+        /** The warning, with the page it is on. */
+        private void warn(final String title, final ImportWarningDto warning) {
+            final Map<String, String> values = new LinkedHashMap<>(warning.values());
+            values.put(ImportWarning.PAGE, title);
+            this.warnings.add(new ImportWarningDto(warning.kind(), values));
         }
     }
 

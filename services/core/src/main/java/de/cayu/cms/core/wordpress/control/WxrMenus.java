@@ -18,6 +18,7 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.wordpress.boundary.ImportWarningDto;
 
 /**
  * The menus of a WordPress export as CaYu has them: a main menu and a footer. WordPress has any number of menus and does not say in the export which
@@ -35,16 +36,13 @@ final class WxrMenus {
     private static final int LABEL_LENGTH = 100;
     private static final String POST_TYPE = "post_type";
     private static final String CUSTOM = "custom";
-    /** How the report names an entry that was left out, and why: "Menüpunkt „Team“ nicht übernommen — …". */
-    private static final String ENTRY = "Menüpunkt „";
-    private static final String NOT_TAKEN = "“ nicht übernommen — ";
 
     /** A page or post that came along: its id here and its title. */
     record Page(UUID id, String title) {
     }
 
-    /** The menus to use, and what was left out (in German, for the report). */
-    record Result(Map<Menu, List<MenuItemDto>> menus, List<String> warnings) {
+    /** The menus to use, and what was left out. */
+    record Result(Map<Menu, List<MenuItemDto>> menus, List<ImportWarningDto> warnings) {
     }
 
     /** Where an entry leads: a page here or an address elsewhere; both null: nowhere. */
@@ -58,7 +56,7 @@ final class WxrMenus {
     private final Map<Long, Page> pages;
     private final Function<String, Long> oldSitePage;
     private final String language;
-    private final List<String> warnings = new ArrayList<>();
+    private final List<ImportWarningDto> warnings = new ArrayList<>();
 
     /**
      * @param pages       WordPress id of a page or post → what it became here
@@ -110,7 +108,7 @@ final class WxrMenus {
                 // the footer is one row
                 menus.put(Menu.FOOTER, this.items(menu.getValue(), 0));
             } else {
-                this.warnings.add("Menü „" + menu.getKey() + NOT_TAKEN + "CaYu hat ein Hauptmenü und eine Fußzeile");
+                this.warnings.add(ImportWarning.MENU_UNKNOWN.with(Map.of(ImportWarning.MENU, menu.getKey())));
             }
         }
         return new Result(menus, this.warnings);
@@ -133,8 +131,8 @@ final class WxrMenus {
                 dropping = main > MenuService.MAX_MAIN_ENTRIES;
             }
             if (dropping) {
-                this.warnings.add(ENTRY + item.labels().get(this.language) + NOT_TAKEN + "höchstens " + MenuService.MAX_MAIN_ENTRIES
-                        + " Hauptpunkte");
+                this.warnings.add(ImportWarning.MENU_ENTRY_TOO_MANY.with(Map.of(ImportWarning.ENTRY, item.labels().get(this.language),
+                        ImportWarning.MAX, String.valueOf(MenuService.MAX_MAIN_ENTRIES))));
             } else {
                 kept.add(item);
             }
@@ -177,13 +175,11 @@ final class WxrMenus {
             }
             final String label = this.label(entry, target);
             if (!target.exists() || label.isBlank()) {
-                final String why;
+                ImportWarning why = ImportWarning.MENU_ENTRY_CATEGORY;
                 if (POST_TYPE.equals(entry.menuEntry().type()) || CUSTOM.equals(entry.menuEntry().type())) {
-                    why = "sein Ziel kam nicht mit";
-                } else {
-                    why = "Kategorien und Schlagwörter gibt es in CaYu nicht";
+                    why = ImportWarning.MENU_ENTRY_NO_TARGET;
                 }
-                this.warnings.add(ENTRY + label + NOT_TAKEN + why);
+                this.warnings.add(why.with(Map.of(ImportWarning.ENTRY, label)));
                 // what was below it moves up to its place
                 this.add(below, level, deepest, children, items);
                 continue;
