@@ -97,3 +97,4 @@ entstanden ist, nach Bereichen geordnet.
 - Zustand des Servers in der Verwaltung; Warnungen per Mail bei voller Platte, fehlender Sicherung, ablaufendem
   Zertifikat oder wenn die Website von außen nicht erreichbar ist.
 - Schalter „Suchmaschinen dürfen die Website finden“ für Websites im Aufbau.
+- Quarkus 3.40.2 (vorher 3.38.1): aktuelle Sicherheits- und Fehlerkorrekturen.

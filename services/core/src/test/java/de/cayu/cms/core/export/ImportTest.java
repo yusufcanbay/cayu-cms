@@ -138,7 +138,7 @@ class ImportTest {
                 .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
         final String gone = "01a1b780-0000-7000-8000-000000000000";
         final byte[] export = this.changed(this.exported(""), content -> {
-            final ObjectNode settings = content.with("settings");
+            final ObjectNode settings = content.withObjectProperty("settings");
             settings.putObject("homePage").put("pageId", gone);
             settings.putObject("signLanguage").put("pageId", pageId);
             settings.putObject("launch").putArray("legal").add(pageId).add(gone);
@@ -151,7 +151,7 @@ class ImportTest {
             final ObjectNode words = settings.putObject("accessibilityWords");
             words.putObject("de").set("vagueLinks", MAPPER.createObjectNode().<ObjectNode>set("add", MAPPER.createArrayNode().add("klicken"))
                     .set("ignore", MAPPER.createArrayNode()));
-            words.with("de").set("emptyAlts", MAPPER.createObjectNode().<ObjectNode>set("add", MAPPER.createArrayNode()).set("ignore", MAPPER.createArrayNode()));
+            words.withObjectProperty("de").set("emptyAlts", MAPPER.createObjectNode().<ObjectNode>set("add", MAPPER.createArrayNode()).set("ignore", MAPPER.createArrayNode()));
             words.putObject("fr");
             final ObjectNode statement = settings.putObject("accessibilityStatement").put("organisation", "Praxis").put("status", "PARTIAL")
                     .put("pageId", gone).put("formId", gone);
