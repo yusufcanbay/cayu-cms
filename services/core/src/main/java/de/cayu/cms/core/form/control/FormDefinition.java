@@ -73,6 +73,20 @@ public final class FormDefinition {
             FormJson.AUTOCOMPLETE, FormJson.OPTIONS, FormJson.CONDITION, FormJson.LINK_PAGE_ID, FormJson.LINK_LABEL, FormJson.HINT);
     private static final int NOTE_LENGTH = 3000;
     private static final int HINT_LENGTH = 1000;
+    /** Longest step title per language — a short heading above the step. */
+    private static final int STEP_TITLE_LENGTH = 120;
+    /** Longest text of the send button per language — must fit on one button. */
+    private static final int SUBMIT_LABEL_LENGTH = 60;
+    /** Longest thank-you message after sending per language — a few sentences. */
+    private static final int SUCCESS_MESSAGE_LENGTH = 500;
+    /** Longest label of a field or an option per language. */
+    private static final int LABEL_LENGTH = 200;
+    /** Longest link text in a consent field per language — a few words inside the sentence. */
+    private static final int LINK_LABEL_LENGTH = 80;
+    /** Answer length of a single-line text field when the form sets none. */
+    private static final int DEFAULT_TEXT_LENGTH = 200;
+    /** Answer length of a multi-line text field when the form sets none — room for a longer message. */
+    private static final int DEFAULT_TEXTAREA_LENGTH = 5000;
     /** The space — the first character that is no control character; all below it are (NUL, tab, line breaks …). */
     private static final int SPACE = 0x20;
     /** DEL — the one control character above the space. */
@@ -109,7 +123,7 @@ public final class FormDefinition {
                 throw invalid("stepId");
             }
             final ObjectNode normalizedStep = normalizedSteps.addObject().put(FormJson.ID, stepId);
-            putTexts(normalizedStep, FormJson.TITLE, step.get(FormJson.TITLE), views, 120);
+            putTexts(normalizedStep, FormJson.TITLE, step.get(FormJson.TITLE), views, STEP_TITLE_LENGTH);
             final JsonNode fields = step.get(FormJson.FIELDS);
             if (fields == null || !fields.isArray() || fields.isEmpty()) {
                 throw invalid(FormJson.FIELDS);
@@ -135,8 +149,8 @@ public final class FormDefinition {
                 throw invalid(FormJson.CONSENT_PAGE_ID);
             }
         }
-        putTexts(result, FormJson.SUBMIT_LABEL, definition.get(FormJson.SUBMIT_LABEL), views, 60);
-        putTexts(result, FormJson.SUCCESS_MESSAGE, definition.get(FormJson.SUCCESS_MESSAGE), views, 500);
+        putTexts(result, FormJson.SUBMIT_LABEL, definition.get(FormJson.SUBMIT_LABEL), views, SUBMIT_LABEL_LENGTH);
+        putTexts(result, FormJson.SUCCESS_MESSAGE, definition.get(FormJson.SUCCESS_MESSAGE), views, SUCCESS_MESSAGE_LENGTH);
         return result;
     }
 
@@ -177,7 +191,7 @@ public final class FormDefinition {
         if (type.equals(FormJson.TYPE_NOTE)) {
             putRichTexts(result, FormJson.LABEL, field.get(FormJson.LABEL), views, NOTE_LENGTH);
         } else {
-            putTexts(result, FormJson.LABEL, field.get(FormJson.LABEL), views, 200);
+            putTexts(result, FormJson.LABEL, field.get(FormJson.LABEL), views, LABEL_LENGTH);
         }
         if (!result.has(FormJson.LABEL) && !consent) {
             throw invalid("fieldLabel");
@@ -205,10 +219,10 @@ public final class FormDefinition {
             } catch (final IllegalArgumentException _) {
                 throw invalid(INVALID_LINK);
             }
-            putTexts(result, FormJson.LINK_LABEL, field.get(FormJson.LINK_LABEL), views, 80);
+            putTexts(result, FormJson.LINK_LABEL, field.get(FormJson.LINK_LABEL), views, LINK_LABEL_LENGTH);
         }
         if (type.equals(FormJson.TYPE_TEXT) || type.equals(FormJson.TYPE_TEXTAREA)) {
-            final int fallback = type.equals(FormJson.TYPE_TEXTAREA) ? 5000 : 200;
+            final int fallback = type.equals(FormJson.TYPE_TEXTAREA) ? DEFAULT_TEXTAREA_LENGTH : DEFAULT_TEXT_LENGTH;
             final int maxLength = field.path(FormJson.MAX_LENGTH).asInt(fallback);
             if (maxLength < 1 || maxLength > MAX_TEXT) {
                 throw invalid(FormJson.MAX_LENGTH);
@@ -235,7 +249,7 @@ public final class FormDefinition {
                     throw invalid("optionValue");
                 }
                 final ObjectNode normalizedOption = normalized.addObject().put(FormJson.VALUE, value);
-                putTexts(normalizedOption, FormJson.LABEL, option.get(FormJson.LABEL), views, 200);
+                putTexts(normalizedOption, FormJson.LABEL, option.get(FormJson.LABEL), views, LABEL_LENGTH);
                 if (!normalizedOption.has(FormJson.LABEL)) {
                     throw invalid("optionLabel");
                 }
