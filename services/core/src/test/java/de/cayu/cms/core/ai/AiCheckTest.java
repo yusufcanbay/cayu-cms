@@ -21,6 +21,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.TestImages;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +40,9 @@ class AiCheckTest {
 
     private static final String AI = "/api/admin/accessibility/ai";
     private static final ObjectMapper JSON = new ObjectMapper();
+    /** Wider than the small version sent to the AI (AiCheckService.PHOTO_WIDTH), so that version exists. */
+    private static final int PHOTO_WIDTH = 1000;
+    private static final int PHOTO_HEIGHT = 600;
 
     public static class OwnNetwork implements QuarkusTestProfile {
         @Override
@@ -140,6 +144,30 @@ class AiCheckTest {
         // photos only when the admin allows it
         assertThat(this.sent.at("/messages/1/content").size()).isEqualTo(1);
         this.delete(id);
+    }
+
+    @Test
+    void photosOnlyWhenAllowedAsTheSmallVersionInline() throws Exception {
+        final byte[] png = TestImages.png(TestImages.redBlue(PHOTO_WIDTH, PHOTO_HEIGHT));
+        final String mediaId = given().multiPart("file", "foto.png", png).when().post("/api/admin/media/").then().statusCode(201).extract().path("id");
+        final String slug = "ki-foto-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Foto")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "image", "id", "i1", "data", Map.of("image", mediaId))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final Map<String, Object> settings = this.settings(true, "mistral", this.base() + "/v1/", "mistral-test", "geheim");
+        settings.put("images", true);
+        given().contentType(ContentType.JSON).body(settings).when().put(AI + "/settings").then().statusCode(200);
+        this.answer = JSON.writeValueAsString(Map.of("choices", List.of(Map.of("message", Map.of("content", "{\"hints\": []}")))));
+
+        given().queryParam("view", "de").queryParam("lang", "de").when().post(AI + "/pages/" + id).then().statusCode(200);
+
+        // the page and its photo: the photo inline as data, never as a link the service would fetch
+        final JsonNode content = this.sent.at("/messages/1/content");
+        assertThat(content.size()).isEqualTo(2);
+        assertThat(content.findValuesAsText("url")).singleElement().asString().startsWith("data:image/");
+        this.delete(id);
+        given().when().delete("/api/admin/media/" + mediaId).then().statusCode(204);
     }
 
     @Test
