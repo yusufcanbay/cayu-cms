@@ -39,7 +39,7 @@ public class ImportArchive {
     public static final String BAD_FILE = "import.badExport";
     /** Made by a newer CaYu: its format is not known here yet. */
     static final String NEWER = "import.newerExport";
-    private static final String TOO_LARGE = "import.tooLarge";
+    static final String TOO_LARGE = "import.tooLarge";
     static final String CONTENT = "content.json";
     private static final String README = "LIESMICH.txt";
     private static final String MEDIA = "media/";
@@ -52,6 +52,8 @@ public class ImportArchive {
     /** Like the limit of the upload (Caddyfile, application.properties) — the files unpacked are hardly larger than the ZIP. */
     private static final long MAX_TOTAL_BYTES = 1024L * 1024 * 1024;
     private static final int MAX_FILE_NAME = 255;
+    /** Bytes copied at a time from the ZIP into a file. */
+    private static final int COPY_BUFFER = 64 * 1024;
 
     @Inject
     ObjectMapper objectMapper;
@@ -65,7 +67,7 @@ public class ImportArchive {
     }
 
     /** How much a ZIP may hold: a file from elsewhere is limited like an upload, the website's own export (parked by a new version) not at all. */
-    private record Limits(int entries, long content, long medium, long total) {
+    record Limits(int entries, long content, long medium, long total) {
     }
 
     private static final Limits UPLOAD = new Limits(MAX_ENTRIES, MAX_CONTENT_BYTES, MAX_MEDIUM_BYTES, MAX_TOTAL_BYTES);
@@ -84,7 +86,7 @@ public class ImportArchive {
         return this.read(export, OWN);
     }
 
-    private Read read(final Path upload, final Limits limits) {
+    Read read(final Path upload, final Limits limits) {
         final Path directory;
         try {
             directory = Files.createTempDirectory("cayu-import-");
@@ -182,7 +184,7 @@ public class ImportArchive {
 
     /** Copies at most {@code limit} bytes (one medium, or what is left of the whole); more → refused. */
     private long copied(final InputStream in, final Path file, final long limit) throws IOException {
-        final byte[] buffer = new byte[64 * 1024];
+        final byte[] buffer = new byte[COPY_BUFFER];
         long copied = 0;
         try (OutputStream out = Files.newOutputStream(file)) {
             for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {

@@ -1,0 +1,56 @@
+package de.cayu.cms.core.component.control;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.List;
+import java.util.Map;
+
+import jakarta.ws.rs.BadRequestException;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Fields for an e-mail address and a phone number (blocks of extensions have them): a valid one taken, up to its length, one character more
+ * refused even where the pattern alone would let it through.
+ */
+class ContactKindsTest {
+
+    private static final List<String> VIEWS = List.of("de");
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** The longest part before the "@" the pattern takes (TextRules.EMAIL). */
+    private static final int LOCAL_PART = 64;
+    private static final String DOMAIN_END = ".de";
+
+    private final ComponentValidator validator = new ComponentValidator();
+
+    @Test
+    void anEMailAddressUpToItsLength() {
+        // 64 + "@" + domain + ".de": the domain fits the pattern on both sides, only the whole length decides
+        final String local = "a".repeat(LOCAL_PART);
+        final int domain = ComponentValidator.EMAIL_LENGTH - LOCAL_PART - 1 - DOMAIN_END.length();
+        final String longest = local + "@" + "b".repeat(domain) + DOMAIN_END;
+        assertThat(this.checked("email", longest)).isEqualTo(longest);
+        assertThatThrownBy(() -> this.checked("email", local + "@" + "b".repeat(domain + 1) + DOMAIN_END)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> this.checked("email", "praxis@localhost")).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void aPhoneNumberUpToItsLength() {
+        // "+" and digits: the pattern would take one more, the length does not
+        final String longest = "+" + "1".repeat(ComponentValidator.PHONE_LENGTH - 1);
+        assertThat(this.checked("phone", longest)).isEqualTo(longest);
+        assertThatThrownBy(() -> this.checked("phone", longest + "1")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> this.checked("phone", "030 abc")).isInstanceOf(BadRequestException.class);
+    }
+
+    private String checked(final String kind, final String value) {
+        final FieldSchema field = JSON.convertValue(Map.of("kind", kind, "label", Map.of("de", "Kontakt")), FieldSchema.class);
+        final ComponentSchema schema = new ComponentSchema("extension:test:contact", false, Map.of("value", field), Map.of());
+        final ObjectNode data = JsonNodeFactory.instance.objectNode().put("value", value);
+        return this.validator.validateData("b1", schema, data, VIEWS).path("value").asText();
+    }
+}

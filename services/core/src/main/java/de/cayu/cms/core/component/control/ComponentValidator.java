@@ -50,6 +50,18 @@ public class ComponentValidator {
     private static final int DEFAULT_RICHTEXT_LENGTH = 20000;
     private static final int DEFAULT_LIST_SIZE = 50;
     private static final int URL_LENGTH = 1000;
+    /** Longest name of an icon of the website icon set ("calendar-check"). */
+    private static final int ICON_LENGTH = 40;
+    /** Longest e-mail address: the limit of a path in SMTP (RFC 5321, 4.5.3.1.3) less the angle brackets. */
+    static final int EMAIL_LENGTH = 254;
+    /** Longest phone number as people type it, with spaces, "+", "/" and "-". */
+    static final int PHONE_LENGTH = 30;
+    /** A time as "hh:mm". */
+    private static final int TIME_LENGTH = "hh:mm".length();
+    /** A date as "yyyy-mm-dd" (ISO 8601). */
+    private static final int DATE_LENGTH = "yyyy-mm-dd".length();
+    /** An id in its usual form (RFC 9562): 32 hex digits and 4 dashes. */
+    private static final int UUID_LENGTH = 36;
     private static final int MAX_POSTS = 24;
 
     public ObjectNode validateData(final String blockId, final ComponentSchema schema, final JsonNode data,
@@ -182,13 +194,13 @@ public class ComponentValidator {
                 }
                 yield value;
             }
-            case ICON -> this.matching(blockId, path, value, 40, SiteIcons::exists);
+            case ICON -> this.matching(blockId, path, value, ICON_LENGTH, SiteIcons::exists);
             case URL -> this.matching(blockId, path, value, URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text) || Urls.isSiteContact(text));
-            case EMAIL -> this.matching(blockId, path, value, 254, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
-            case PHONE -> this.matching(blockId, path, value, 30, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
-            case TIME -> this.matching(blockId, path, value, 5, this::isTime);
-            case DATE -> this.matching(blockId, path, value, 10, TextRules::isDate);
-            case MEDIA, FORM, TARGET, ADDRESS -> this.matching(blockId, path, value, 36, TextRules::isUuid);
+            case EMAIL -> this.matching(blockId, path, value, EMAIL_LENGTH, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
+            case PHONE -> this.matching(blockId, path, value, PHONE_LENGTH, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
+            case TIME -> this.matching(blockId, path, value, TIME_LENGTH, this::isTime);
+            case DATE -> this.matching(blockId, path, value, DATE_LENGTH, TextRules::isDate);
+            case MEDIA, FORM, TARGET, ADDRESS -> this.matching(blockId, path, value, UUID_LENGTH, TextRules::isUuid);
             case LIST -> this.list(blockId, path, field, value, views);
             case POSTS -> this.ids(blockId, path, value, MAX_POSTS);
             case CATEGORIES -> this.ids(blockId, path, value, EventDto.MAX_CATEGORIES);
