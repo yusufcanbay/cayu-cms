@@ -101,7 +101,7 @@ public class MenuService {
     }
 
     /** How many entries, how deep and where buttons may be — refused before anything is read or written. */
-    private static void checkShape(final Menu menu, final List<MenuItemDto> items) {
+    static void checkShape(final Menu menu, final List<MenuItemDto> items) {
         final int maxItems = switch (menu) {
             case MAIN -> MAX_MAIN_MENU_ITEMS;
             case FOOTER -> MAX_FOOTER_ITEMS;
