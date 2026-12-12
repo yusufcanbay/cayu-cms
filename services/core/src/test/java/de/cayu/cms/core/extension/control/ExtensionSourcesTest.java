@@ -43,16 +43,16 @@ class ExtensionSourcesTest {
         final FieldSchema text = this.field(FieldKind.TEXT);
         final Map<String, String> name = Map.of("de", "Produkte");
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("heading", text)))).isNull();
-        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("Pro dukte", name, Map.of("heading", text)))).isNotNull();
-        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", Map.of(), Map.of("heading", text)))).isNotNull();
-        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("image", this.field(FieldKind.MEDIA))))).isNotNull();
+        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("Pro dukte", name, Map.of("heading", text)))).contains("key");
+        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", Map.of(), Map.of("heading", text)))).contains("no name");
+        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("image", this.field(FieldKind.MEDIA))))).contains("kind");
         // a field shown only "when" a field that does not exist has a value
         final FieldSchema orphan = JSON.convertValue(Map.of("kind", "text", "label", Map.of("de", "Feld"), "when", Map.of("field", "nobody", "is", "x")),
                 FieldSchema.class);
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("heading", orphan)))).contains("when");
         // a list may hold only kinds an extension may use either
         final FieldSchema list = JSON.convertValue(Map.of("kind", "list", "fields", Map.of("image", Map.of("kind", "media"))), FieldSchema.class);
-        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("items", list)))).isNotNull();
+        assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("items", list)))).contains("kind");
         // the editor has no name for a field without a label, nor for a choice without one
         final FieldSchema nameless = JSON.convertValue(Map.of("kind", "text"), FieldSchema.class);
         assertThat(ExtensionBlocks.problem(new ExtensionBlocks.Described("products", name, Map.of("heading", nameless)))).contains("label");
