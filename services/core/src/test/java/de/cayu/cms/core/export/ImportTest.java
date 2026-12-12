@@ -282,10 +282,10 @@ class ImportTest {
         this.refused(export, content -> content.withArray("media").addObject().put("id", unknown));
         this.refused(export, content -> content.withArray("media").addObject().put("file", "ohne-id.jpg"));
         // settings: a template key that is none, addresses that are no list or have no id, a statement that is no statement
-        this.refused(export, content -> content.withObject("settings").putObject("siteTemplate").put("key", "Kein Schlüssel"));
-        this.refused(export, content -> content.withObject("settings").putObject("addresses").put("list", "keine liste"));
-        this.refused(export, content -> content.withObject("settings").putObject("addresses").putArray("list").addObject().put("name", "Ohne Id"));
-        this.refused(export, content -> content.withObject("settings").put("accessibilityStatement", "keine erklärung"));
+        this.refused(export, content -> content.withObjectProperty("settings").putObject("siteTemplate").put("key", "Kein Schlüssel"));
+        this.refused(export, content -> content.withObjectProperty("settings").putObject("addresses").put("list", "keine liste"));
+        this.refused(export, content -> content.withObjectProperty("settings").putObject("addresses").putArray("list").addObject().put("name", "Ohne Id"));
+        this.refused(export, content -> content.withObjectProperty("settings").put("accessibilityStatement", "keine erklärung"));
     }
 
     private void refused(final byte[] export, final Change change) throws IOException {
