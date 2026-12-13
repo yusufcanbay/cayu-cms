@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -229,26 +230,68 @@ public class SiteMedia {
      * website is still published. The version of the header is enough and quicker to read than the original.
      */
     Map<String, byte[]> icons(final MediaFile logo, final String siteName, final String designCss) {
-        if (logo != null) {
-            final Path dir = this.mediaConfig.dir().toAbsolutePath();
-            final Path source = dir.resolve(logo.variantWidths().contains(SiteLayout.LOGO_WIDTH) ? logo.id() + "-" + SiteLayout.LOGO_WIDTH : logo.id());
-            try {
-                final BufferedImage image = Files.isRegularFile(source) ? ImageIO.read(source.toFile()) : null;
-                if (image != null) {
-                    return SiteIcons.fromLogo(image);
-                }
-                Log.warnf("logo %s not readable, icons from the name", logo.id());
-            } catch (final IOException exception) {
-                Log.warnf("logo %s not readable (%s), icons from the name", logo.id(), exception.getClass().getSimpleName());
+        if (logo == null) {
+            return SiteIcons.fromName(siteName, designCss);
+        }
+        final Path dir = this.mediaConfig.dir().toAbsolutePath();
+        final Map<String, byte[]> icons = new LinkedHashMap<>();
+        if (logo.isSvg()) {
+            // the cleaned drawing is the icon of every browser that reads SVG; ICO and PNG from the picture the admin's browser drew of it
+            final byte[] drawing = this.read(dir.resolve(logo.id()), logo);
+            if (drawing != null) {
+                icons.put(SiteIcons.SVG, drawing);
             }
         }
-        return SiteIcons.fromName(siteName, designCss);
+        final String source = this.iconSource(logo);
+        final BufferedImage picture = source == null ? null : this.picture(dir.resolve(source), logo);
+        if (picture != null) {
+            icons.putAll(SiteIcons.fromLogo(picture));
+            return icons;
+        }
+        Log.warnf("logo %s has no picture to read, tab icons from the name", logo.id());
+        final Map<String, byte[]> fromName = SiteIcons.fromName(siteName, designCss);
+        // a drawing stays the SVG icon — only ICO and PNG from the name
+        fromName.putAll(icons);
+        return fromName;
+    }
+
+    /**
+     * The file the icons are drawn from: a picture's header version (enough, and quicker than the original), a drawing's PNG version — null for a
+     * drawing without one (imported, or from a template).
+     */
+    private String iconSource(final MediaFile logo) {
+        if (logo.isSvg()) {
+            return logo.variantWidths().isEmpty() ? null : logo.id() + "-" + logo.variantWidths().getFirst();
+        }
+        return logo.variantWidths().contains(SiteLayout.LOGO_WIDTH) ? logo.id() + "-" + SiteLayout.LOGO_WIDTH : logo.id();
+    }
+
+    private BufferedImage picture(final Path source, final MediaFile logo) {
+        if (!Files.isRegularFile(source)) {
+            return null;
+        }
+        try {
+            return ImageIO.read(source.toFile());
+        } catch (final IOException exception) {
+            Log.warnf("logo %s not readable (%s)", logo.id(), exception.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private byte[] read(final Path source, final MediaFile logo) {
+        try {
+            return Files.readAllBytes(source);
+        } catch (final IOException exception) {
+            Log.warnf("drawing of logo %s not readable (%s)", logo.id(), exception.getClass().getSimpleName());
+            return null;
+        }
     }
 
     /** Original and all versions of a used medium (their stored files — the writer links or copies them). */
     void addMedia(final MediaFile file, final Map<String, Path> media) {
         final Path dir = this.mediaConfig.dir().toAbsolutePath();
-        final List<Integer> widths = new ArrayList<>(file.variantWidths());
+        // a drawing only as itself: its version is the browser's PNG, kept for the icons, not for the website
+        final List<Integer> widths = file.isSvg() ? new ArrayList<>() : new ArrayList<>(file.variantWidths());
         widths.add(null);
         for (final Integer width : widths) {
             final Path source = dir.resolve(width == null ? file.id() : file.id() + "-" + width);

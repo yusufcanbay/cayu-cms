@@ -52,6 +52,8 @@ has been built so far, sorted by area.
 - Fonts served locally; background, accent color, website width and shape of portrait images selectable.
 - The icon in the browser tab and on the home screen (favicon) is made automatically from the logo, without a logo
   from the first letter of the name in the main color; the admin has an icon of its own.
+- The logo may be an SVG drawing: it is cleaned on upload (only shapes, colors, text; scripts and links to other
+  servers are removed); what cannot be read safely is refused with the reason.
 
 ### Checking and explaining accessibility
 

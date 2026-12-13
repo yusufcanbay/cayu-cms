@@ -107,6 +107,11 @@ public record SiteModel(
         public boolean isImage() {
             return MediaKind.IMAGE.matches(this.mimeType);
         }
+
+        /** A drawing — only ever the logo, shown as itself. */
+        public boolean isSvg() {
+            return MediaKind.SVG_TYPE.equals(this.mimeType);
+        }
     }
 
     /**

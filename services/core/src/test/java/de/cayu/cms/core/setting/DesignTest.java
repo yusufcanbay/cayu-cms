@@ -442,6 +442,32 @@ class DesignTest {
     }
 
     @Test
+    void drawingAsLogoIsShownItselfAndIsTheSvgIcon() throws IOException {
+        final String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 100\"><rect width=\"300\" height=\"100\" fill=\"#123456\"/></svg>";
+        final String logoId = given().multiPart("file", "logo.svg", svg.getBytes(StandardCharsets.UTF_8))
+                .multiPart("raster", "logo.png", TestImages.png(TestImages.redBlue(480, 160)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "logoId", logoId, "showName", true))
+                .then().statusCode(200);
+
+        // the drawing itself in the header, sharp at any size — its PNG version is not on the website
+        assertThat(this.read("404.html")).contains("src=\"/media/" + logoId + "/logo.svg\"").contains("width=\"300\" height=\"100\"")
+                .contains("href=\"/favicon.svg\"");
+        assertThat(this.read("media/" + logoId + "/logo.svg")).contains("fill=\"#123456\"");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/media/" + logoId + "/logo-480.svg")).doesNotExist();
+        assertThat(this.read("favicon.svg")).contains("fill=\"#123456\"");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/favicon.ico")).isNotEmptyFile();
+
+        // without the browser's picture (imported, or it could not draw): still the drawing as SVG icon, the others from the name
+        final String bareId = given().multiPart("file", "bare.svg", svg.getBytes(StandardCharsets.UTF_8))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "logoId", bareId, "showName", true))
+                .then().statusCode(200);
+        assertThat(this.read("favicon.svg")).contains("fill=\"#123456\"");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/apple-touch-icon.png")).isNotEmptyFile();
+    }
+
+    @Test
     void invalidDesignIsRefused() {
         this.save(Map.of("color", "neon", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
                 .then().statusCode(400).body("code", is("design.unknownColor"));

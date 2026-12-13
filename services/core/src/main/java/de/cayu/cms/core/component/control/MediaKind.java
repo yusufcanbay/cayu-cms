@@ -15,6 +15,9 @@ public enum MediaKind {
     /** A map picture — an image, but made in the editor from an address instead of chosen. */
     MAP("image/");
 
+    /** Drawings (SVG): an image type, but only taken as the logo (ticket #43) — no crop, sizes or AI check for them in the blocks. */
+    public static final String SVG_TYPE = "image/svg+xml";
+
     private final String mimePrefix;
 
     MediaKind(final String mimePrefix) {
@@ -30,7 +33,18 @@ public enum MediaKind {
     }
 
     public boolean matches(final String mimeType) {
-        return mimeType != null && mimeType.startsWith(this.mimePrefix);
+        if (mimeType == null || !mimeType.startsWith(this.mimePrefix)) {
+            return false;
+        }
+        return switch (this) {
+            case IMAGE, MAP -> !SVG_TYPE.equals(mimeType);
+            case VIDEO, CAPTIONS -> true;
+        };
+    }
+
+    /** What may be the logo of the website: a picture or a drawing. */
+    public static boolean fitsAsLogo(final String mimeType) {
+        return IMAGE.matches(mimeType) || SVG_TYPE.equals(mimeType);
     }
 
     @JsonCreator

@@ -55,6 +55,8 @@ public final class MediaProcessor {
     private static final String UNSUPPORTED = "media.unsupportedType";
     /** Image format for pictures with see-through parts (ending and ImageIO name); the others become JPEG. */
     private static final String PNG = "png";
+    /** Ending of a drawing's file. */
+    private static final String SVG_ENDING = "svg";
     public static final long MAX_BYTES = 50L * 1024 * 1024;
     public static final long MAX_VIDEO_BYTES = 100L * 1024 * 1024;
     public static final long MAX_CAPTIONS_BYTES = 512L * 1024;
@@ -118,6 +120,14 @@ public final class MediaProcessor {
 
     /** An uploaded file: videos stay a file, everything else is checked in memory. */
     public static Prepared prepare(final Path upload) {
+        return prepare(upload, null);
+    }
+
+    /**
+     * An uploaded file, for an SVG with the picture the admin's browser drew of it ({@code raster}, a PNG, may be null) — the server draws no SVG
+     * itself. Other files ignore the picture.
+     */
+    public static Prepared prepare(final Path upload, final Path raster) {
         try {
             final long size = Files.size(upload);
             final byte[] head = new byte[(int) Math.min(FileKind.HEAD_BYTES, size)];
@@ -136,6 +146,12 @@ public final class MediaProcessor {
                 }
                 // photos, PDF and unknown files: read into memory and checked there — prepare(byte[]) says no to what is not taken
                 case JPEG, PNG, WEBP, GIF, PDF -> inMemory(upload, size);
+                case SVG -> {
+                    if (size > SvgCleaner.MAX_BYTES || raster != null && Files.size(raster) > MAX_BYTES) {
+                        throw ApiErrors.badRequest(SvgCleaner.TOO_LARGE);
+                    }
+                    yield svg(Files.readAllBytes(upload), raster == null ? null : Files.readAllBytes(raster));
+                }
                 case null -> inMemory(upload, size);
             };
         } catch (final IOException exception) {
@@ -190,10 +206,29 @@ public final class MediaProcessor {
                 }
                 yield captions(upload);
             }
+            // an SVG without a picture of it (import, template): shown as itself, the icons of the website then come from its name
+            case SVG -> svg(upload, null);
             // GIF is known, but not taken; videos only come as a file (prepare(Path)), never as bytes in memory
             case GIF, MP4, WEBM -> throw ApiErrors.badRequest(UNSUPPORTED);
             case null -> throw ApiErrors.badRequest(UNSUPPORTED);
         };
+    }
+
+    /**
+     * A drawing: cleaned first (so a refused file says why), then the browser's picture of it checked like any photo and kept as the drawing's
+     * version of its width — for the icons of the website. Size of the medium: the drawing's own.
+     */
+    static Prepared svg(final byte[] upload, final byte[] raster) {
+        final SvgCleaner.Cleaned cleaned = SvgCleaner.clean(upload);
+        if (raster == null) {
+            return new Prepared(FileKind.SVG.mimeType(), SVG_ENDING, cleaned.width(), cleaned.height(), cleaned.svg(), List.of());
+        }
+        if (FileKind.of(raster) != FileKind.PNG) {
+            throw ApiErrors.badRequest(SvgCleaner.RASTER_NOT_PNG);
+        }
+        final Prepared picture = image(raster, FileKind.PNG);
+        final Variant version = new Variant(picture.width(), picture.height(), picture.original());
+        return new Prepared(FileKind.SVG.mimeType(), SVG_ENDING, cleaned.width(), cleaned.height(), cleaned.svg(), List.of(version));
     }
 
     /** A photo: turned upright, made smaller if needed, in every width as JPEG/PNG and WebP — at most {@value #PARALLEL_IMAGES} at a time. */
@@ -243,7 +278,7 @@ public final class MediaProcessor {
         return switch (kind) {
             case WEBP -> true;
             case JPEG -> progressive(upload);
-            case PNG, GIF, PDF, VTT, MP4, WEBM -> false;
+            case PNG, GIF, PDF, VTT, MP4, WEBM, SVG -> false;
         };
     }
 

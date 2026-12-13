@@ -97,7 +97,15 @@ test('largePhotoIsMadeSmallerOnUpload', async ({ page }) => {
 test('fileWithWrongContentIsRefused', async ({ page }) => {
     await page.goto('/admin/media');
     await page.getByLabel('Hochladen').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload="alert(1)"/>') });
-    await expect(page.getByRole('alert')).toContainText('logo.png: Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM) und Untertitel (.vtt).');
+    // it starts like a drawing, but without the SVG namespace no browser draws it — the reason is said
+    await expect(page.getByRole('alert')).toContainText('logo.png: Die Datei ist keine SVG-Zeichnung');
+});
+
+test('refusedDrawingSaysWhy', async ({ page }) => {
+    await page.goto('/admin/media');
+    const doctype = '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "x">]><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">&a;</svg>';
+    await page.getByLabel('Hochladen').setInputFiles({ name: 'bombe.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(doctype) });
+    await expect(page.getByRole('alert')).toContainText('bombe.svg: Die SVG-Datei enthält einen DOCTYPE oder eigene Entities.');
 });
 
 test('imageIsChosenInTheEditorAndPublishedWithSizesAndWebp', async ({ page, request }) => {

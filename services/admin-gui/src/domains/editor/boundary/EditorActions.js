@@ -11,6 +11,7 @@ import { linkTargetDialog, richTextLinkDialog } from '../../../shared/components
 import { baseLanguage, publicPath } from '../../../shared/utils/views.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
+import { LOGO_KIND } from '../../media/entity/MediaFiles.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
 import { MEDIA_KIND, PAGE_TYPE } from '../../../shared/contracts.js';
 import { chooseLogo, loadEditorMedia, makeMap } from '../control/EditorRequests.js';
@@ -51,7 +52,7 @@ export function linkTarget(current, removable) {
 
 /** The logo clicked in the header (or "+ Logo"): another image from the media, for the whole website. */
 async function chooseLogoImage() {
-    const mediaId = await pickMedia({ language: store.getState().site.site.defaultLanguage, kind: MEDIA_KIND.IMAGE });
+    const mediaId = await pickMedia({ language: store.getState().site.site.defaultLanguage, kind: LOGO_KIND });
     if (mediaId) {
         const chosen = await store.dispatch(chooseLogo(mediaId));
         if (!chosen.error) {

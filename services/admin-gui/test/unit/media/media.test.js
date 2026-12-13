@@ -7,7 +7,8 @@ vi.mock('../../../src/libs/axios.min.js', () => ({ default: { post: vi.fn() } })
 import axios from '../../../src/libs/axios.min.js';
 import { get as apiGet } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import { fileIcon, mayChange, maxUploadBytes, mediaUrl, sizeInKb } from '../../../src/domains/media/entity/MediaFiles.js';
+import { fileIcon, hasPicture, isImage, isSvgFile, LOGO_KIND, MEDIA_KINDS, mayChange, maxUploadBytes, mediaUrl, sizeInKb, SVG_PICTURE_WIDTH,
+    svgPictureSize } from '../../../src/domains/media/entity/MediaFiles.js';
 import reducer, { mediumChanged, selectMedia } from '../../../src/domains/media/entity/MediaSlice.js';
 import { uploadFiles } from '../../../src/domains/media/control/MediaControl.js';
 import { loadChangeableMedia, loadLibrary, uploadToLibrary } from '../../../src/domains/media/control/MediaRequests.js';
@@ -18,6 +19,10 @@ const MB = KB * KB;
 const VIDEO_LIMIT = 100 * MB;
 const CAPTIONS_LIMIT = 512 * KB;
 const OTHER_LIMIT = 50 * MB;
+/** Drawings (SVG) up to 1 MB, as SvgCleaner. */
+const SVG_LIMIT = 1 * MB;
+/** A drawing three times as wide as high: its picture is a third of SVG_PICTURE_WIDTH high. */
+const WIDE_RATIO = 3;
 
 /** The widths the server made of a photo, and widths asked for: below the smallest, between, above the largest. */
 const VARIANTS = [480, 960, 1920];
@@ -48,6 +53,38 @@ describe('MediaFiles', () => {
             .toEqual(['movie', 'badge-cc', 'file-type-pdf']);
         // a tiny file is 1 KB, not 0; otherwise rounded
         expect([sizeInKb(1), sizeInKb(KB + KB / 2)]).toEqual([1, 2]);
+    });
+});
+
+describe('drawings (SVG)', () => {
+    const drawing = { mimeType: 'image/svg+xml' };
+    const photo = { mimeType: 'image/png' };
+
+    it('areChosenOnlyAsTheLogo', () => {
+        expect([isImage(drawing), hasPicture(drawing), isImage(photo), hasPicture(photo)]).toEqual([false, true, true, true]);
+        expect(MEDIA_KINDS.image.matches(drawing)).toBe(false);
+        expect(MEDIA_KINDS[LOGO_KIND].matches(drawing)).toBe(true);
+        expect(MEDIA_KINDS[LOGO_KIND].matches(photo)).toBe(true);
+        expect(MEDIA_KINDS[LOGO_KIND].matches({ mimeType: 'video/mp4' })).toBe(false);
+    });
+
+    it('areKnownByTypeOrEndingAndTakenUpToOneMegabyte', () => {
+        expect([isSvgFile(file('a.SVG', '', 0)), isSvgFile(file('a', 'image/svg+xml', 0)), isSvgFile(file('a.png', 'image/png', 0))])
+            .toEqual([true, true, false]);
+        expect(maxUploadBytes(file('logo.svg', 'image/svg+xml', 0))).toBe(SVG_LIMIT);
+    });
+
+    it('getAPictureAsWideAsTheHeaderShowsHighAsTheirShape', () => {
+        expect(svgPictureSize('0 0 300 100')).toEqual({ width: SVG_PICTURE_WIDTH, height: SVG_PICTURE_WIDTH / WIDE_RATIO });
+        expect(svgPictureSize('0,0,300,100')).toEqual({ width: SVG_PICTURE_WIDTH, height: SVG_PICTURE_WIDTH / WIDE_RATIO });
+        // no viewBox (or an empty one): width and height in pixels
+        expect(svgPictureSize(null, '300px', '100')).toEqual({ width: SVG_PICTURE_WIDTH, height: SVG_PICTURE_WIDTH / WIDE_RATIO });
+        expect(svgPictureSize('0 0 0 0', '300', '100')).toEqual({ width: SVG_PICTURE_WIDTH, height: SVG_PICTURE_WIDTH / WIDE_RATIO });
+        // a very flat drawing is still one pixel high
+        expect(svgPictureSize('0 0 100000 1').height).toBe(1);
+        // no size at all: no picture — the server says why
+        expect(svgPictureSize(null, null, null)).toBeNull();
+        expect(svgPictureSize('0 0 300')).toBeNull();
     });
 });
 

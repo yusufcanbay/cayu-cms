@@ -18,12 +18,14 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.media.control.SvgCleaner;
 import de.cayu.cms.core.media.control.WebpEncoder;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 
@@ -35,6 +37,8 @@ class MediaAdminResourceTest {
     private static final int WHOLE_DECODE_TOO_LARGE = 8000;
 
     private static final String MEDIA = "/api/admin/media";
+    /** Width of the picture the admin's browser draws of a drawing (DesignPage asks for this width). */
+    private static final int LOGO_PICTURE_WIDTH = 480;
 
     @Inject
     SiteConfig siteConfig;
@@ -62,7 +66,10 @@ class MediaAdminResourceTest {
 
     @Test
     void wrongContentIsRefusedWhateverTheName() {
+        // a drawing is only taken as one (ticket #43): this one has no SVG namespace, so no browser would draw it
         this.upload("<svg onload=\"alert(1)\"/>".getBytes(), "logo.png")
+                .then().statusCode(400).body("code", is("media.svg.notSvg"));
+        this.upload("%PS-Adobe".getBytes(), "logo.png")
                 .then().statusCode(400).body("code", is("media.unsupportedType"));
         this.upload(TestImages.pngClaiming(50_000, 50_000), "riesig.png")
                 .then().statusCode(400).body("code", is("media.tooManyPixels"));
@@ -71,6 +78,41 @@ class MediaAdminResourceTest {
                 .then().statusCode(400).body("code", is("media.tooManyPixels"));
         this.upload(TestImages.jpegClaiming(WHOLE_DECODE_TOO_LARGE, WHOLE_DECODE_TOO_LARGE, false), "baseline.jpg")
                 .then().statusCode(400).body("code", is("media.unreadable"));
+    }
+
+    @Test
+    void drawingIsCleanedAndKeepsTheBrowsersPictureAsItsVersion() throws IOException {
+        final String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 100\"><script>alert(1)</script><rect width=\"300\" height=\"100\"/></svg>";
+        final byte[] picture = TestImages.png(TestImages.redBlue(LOGO_PICTURE_WIDTH, LOGO_PICTURE_WIDTH / 3));
+        final String id = given().multiPart("file", "Logo.svg", svg.getBytes(StandardCharsets.UTF_8))
+                .multiPart("raster", "logo.png", picture)
+                .when().post(MEDIA).then().statusCode(201)
+                .body("fileName", is("logo.svg")).body("mimeType", is("image/svg+xml"))
+                .body("width", is(300)).body("height", is(100)).body("variants", contains(LOGO_PICTURE_WIDTH))
+                .extract().path("id");
+
+        final String stored = given().when().get(MEDIA + "/" + id + "/file").then().statusCode(200).contentType("image/svg+xml").extract().asString();
+        assertThat(stored).contains("<rect").doesNotContain("script");
+        // the version is the browser's PNG — sent as what it is
+        final byte[] version = given().queryParam("w", LOGO_PICTURE_WIDTH).when().get(MEDIA + "/" + id + "/file")
+                .then().statusCode(200).contentType("image/png").extract().asByteArray();
+        assertThat(ImageIO.read(new ByteArrayInputStream(version)).getWidth()).isEqualTo(LOGO_PICTURE_WIDTH);
+    }
+
+    @Test
+    void drawingWithAPictureThatIsNoPngIsRefusedWithoutOneTaken() throws IOException {
+        final byte[] svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"/>".getBytes(StandardCharsets.UTF_8);
+        given().multiPart("file", "logo.svg", svg).multiPart("raster", "logo.jpg", TestImages.jpeg(TestImages.redBlue(20, 10)))
+                .when().post(MEDIA).then().statusCode(400).body("code", is("media.svg.rasterNotPng"));
+        // without a picture (the browser could not draw it): taken, without a version
+        given().multiPart("file", "logo.svg", svg).when().post(MEDIA).then().statusCode(201).body("variants", empty());
+        // larger than a drawing may be: refused before it is read
+        final byte[] large = ("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"><desc>" + "x".repeat(SvgCleaner.MAX_BYTES) + "</desc></svg>")
+                .getBytes(StandardCharsets.UTF_8);
+        given().multiPart("file", "logo.svg", large).when().post(MEDIA).then().statusCode(400).body("code", is("media.svg.tooLarge"));
+        // the reason of a refused drawing comes back as it is
+        given().multiPart("file", "logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8))
+                .when().post(MEDIA).then().statusCode(400).body("code", is("media.svg.noSize"));
     }
 
     @Test

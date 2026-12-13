@@ -49,6 +49,8 @@ entstanden ist, nach Bereichen geordnet.
 - Schriften lokal ausgeliefert, Hintergrund, Akzentfarbe, Breite der Website und Form der Personenbilder wählbar.
 - Symbol im Browser-Tab und auf dem Startbildschirm (Favicon) entsteht von selbst aus dem Logo, ohne Logo aus dem
   Anfangsbuchstaben des Namens in der Hauptfarbe; die Verwaltung hat ein eigenes Symbol.
+- Das Logo darf eine SVG-Zeichnung sein: Beim Hochladen wird sie gesäubert (nur Formen, Farben, Text; Skripte und
+  Verweise nach außen fallen weg), was nicht sicher lesbar ist, wird mit Begründung abgelehnt.
 
 ### Barrierefreiheit prüfen und erklären
 

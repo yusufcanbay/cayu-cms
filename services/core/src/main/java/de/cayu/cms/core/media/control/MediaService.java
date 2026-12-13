@@ -74,7 +74,12 @@ public class MediaService {
 
     /** The uploaded file (temporary, deleted after the request); videos are copied without loading them. */
     public Uni<MediaDto> upload(final Path upload, final String fileName) {
-        return this.store(() -> MediaProcessor.prepare(upload), fileName);
+        return this.upload(upload, null, fileName);
+    }
+
+    /** An upload; an SVG with the picture the browser drew of it (may be null). */
+    public Uni<MediaDto> upload(final Path upload, final Path raster, final String fileName) {
+        return this.store(() -> MediaProcessor.prepare(upload, raster), fileName);
     }
 
     /** A picture made by CaYu CMS itself (e.g. a map) with its alt texts — checked and prepared like an upload. */

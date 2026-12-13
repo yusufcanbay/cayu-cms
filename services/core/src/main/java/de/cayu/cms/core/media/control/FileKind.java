@@ -1,6 +1,7 @@
 package de.cayu.cms.core.media.control;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -16,7 +17,9 @@ public enum FileKind {
     PDF("application/pdf"),
     MP4("video/mp4"),
     WEBM("video/webm"),
-    VTT("text/vtt");
+    VTT("text/vtt"),
+    /** Only a candidate by its start — SvgCleaner decides whether it really is a drawing. */
+    SVG("image/svg+xml");
 
     /** JPEG: FF D8 ("start of image"), then FF (the next marker). */
     private static final int[] JPEG_START = {0xFF, 0xD8, 0xFF};
@@ -45,6 +48,8 @@ public enum FileKind {
     private static final int[] BYTE_ORDER_MARK = {0xEF, 0xBB, 0xBF};
     private static final int[] WEBVTT = {'W', 'E', 'B', 'V', 'T', 'T'};
     private static final String AFTER_WEBVTT = " \t\r\n";
+    /** SVG: after a byte order mark and blanks, the element itself, an XML declaration or a comment before it. */
+    private static final List<String> SVG_STARTS = List.of("<svg", "<?xml", "<!--");
     /** How many first bytes are enough to tell every kind. */
     public static final int HEAD_BYTES = 64;
 
@@ -86,6 +91,10 @@ public enum FileKind {
         final int end = start + WEBVTT.length;
         if (startsWith(bytes, start, WEBVTT) && (bytes.length == end || AFTER_WEBVTT.indexOf(bytes[end]) >= 0)) {
             return VTT;
+        }
+        final String text = new String(bytes, start, Math.min(bytes.length, HEAD_BYTES) - start, StandardCharsets.UTF_8).stripLeading();
+        if (SVG_STARTS.stream().anyMatch(text::startsWith)) {
+            return SVG;
         }
         return null;
     }

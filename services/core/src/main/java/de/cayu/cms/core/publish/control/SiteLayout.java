@@ -22,6 +22,7 @@ import jakarta.inject.Inject;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 
+import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.content.control.BlockJson;
@@ -77,12 +78,12 @@ public class SiteLayout {
                 .data(TemplateData.NAV_PANEL, model.design().nav() == Nav.PANEL)
                 .data(TemplateData.SHOW_NAME, model.design().showName() || logo == null)
                 .data(TemplateData.LOGO, logo == null ? null : Map.of(
-                        TemplateData.SRC, this.media.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
+                        TemplateData.SRC, this.media.mediaUrl(mode, logo, this.logoWidth(logo)),
                         TemplateData.WIDTH, String.valueOf(logo.width()),
                         TemplateData.HEIGHT, String.valueOf(logo.height())))
                 // the icons are files of the published website — the previews show no page of their own in a tab
                 .data(TemplateData.ICONS, mode == SiteRenderer.PUBLIC)
-                .data(TemplateData.ICON_SVG, logo == null)
+                .data(TemplateData.ICON_SVG, logo == null || logo.isSvg())
                 .data(TemplateData.LANG, language)
                 .data(TemplateData.SITE_NAME, model.siteName())
                 .data(TemplateData.NOINDEX, !model.searchEngines())
@@ -226,11 +227,19 @@ public class SiteLayout {
             throw new IllegalStateException(exception);
         }
     }
-    /** Logo from the design settings, if it is an uploaded image. */
+    /** The version of the logo the header shows: a drawing itself (sharp at any size), a picture at LOGO_WIDTH if it has that version. */
+    private Integer logoWidth(final MediaFile logo) {
+        if (logo.isSvg() || !logo.variantWidths().contains(LOGO_WIDTH)) {
+            return null;
+        }
+        return LOGO_WIDTH;
+    }
+
+    /** Logo from the design settings, if it is an uploaded image or drawing. */
     MediaFile logo(final SiteModel model) {
         final UUID logoId = model.design().logoId();
         final MediaFile file = logoId == null ? null : model.media().get(logoId.toString());
-        if (file != null && file.isImage()) {
+        if (file != null && MediaKind.fitsAsLogo(file.mimeType())) {
             return file;
         }
         return null;

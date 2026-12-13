@@ -4,6 +4,7 @@ import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import { loadWebsitePreview } from '../../pages/control/PageControl.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
+import { LOGO_KIND } from '../../media/entity/MediaFiles.js';
 import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' with { type: 'json' };
 import { markColor } from '../../../../../design-system/js/sitePalette.js';
 import { pageOfLink } from '../entity/PreviewLinks.js';
@@ -100,7 +101,8 @@ class DesignPage extends BaseElement {
     }
 
     async _chooseLogo() {
-        const id = await pickMedia({ language: this.state.site.defaultLanguage });
+        // the logo may also be a drawing (SVG, MEDIA_KINDS.logo)
+        const id = await pickMedia({ language: this.state.site.defaultLanguage, kind: LOGO_KIND });
         if (id) {
             this._change('logoId', id);
         }

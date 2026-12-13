@@ -1450,7 +1450,7 @@ test('siteNameAndLogoAreChangedInTheHeaderOfAnyPage', async ({ page, request }) 
 
         // no logo yet: "+ Logo" right there; the image chosen applies to the whole website
         await frame.getByRole('button', { name: 'Logo hinzufügen — gilt für alle Seiten' }).click();
-        await page.getByRole('dialog', { name: 'Bild auswählen' }).getByRole('button', { name: new RegExp(name) }).click();
+        await page.getByRole('dialog', { name: 'Logo auswählen' }).getByRole('button', { name: new RegExp(name) }).click();
         await expect.poll(async () => (await loadDesign()).logoId).toBe(logo.id);
         await expect(frame.getByRole('button', { name: 'Logo ändern — gilt für alle Seiten' })).toBeVisible();
         const html = await (await request.get(SITE.contact)).text();
@@ -1460,6 +1460,46 @@ test('siteNameAndLogoAreChangedInTheHeaderOfAnyPage', async ({ page, request }) 
         await saveSite(site);
         await saveDesign(design);
         await deleteMedia(logo.id);
+    }
+});
+
+test('drawingUploadedAsLogoIsShownItselfAndBecomesTheIcon', async ({ page, request }) => {
+    // the logo applies to every page — kept and put back here
+    const design = await loadDesign();
+    const name = uniqueSlug('e2e-logo-svg');
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><script>alert(1)</script>'
+        + '<rect width="300" height="100" fill="#1e5aa0" onclick="alert(2)"/><text x="150" y="60" text-anchor="middle" fill="#fff">CaYu</text></svg>';
+    let logoId = null;
+    try {
+        await saveDesign({ ...design, logoId: null, showName: true });
+        const team = await findPageBySlug('team');
+        await page.goto(`/admin/pages/${team.id}`);
+        const frame = page.frameLocator('.cayu-editor__frame');
+
+        // uploaded right in the choice of the logo: the browser draws its picture, the one new file is the choice
+        await frame.getByRole('button', { name: 'Logo hinzufügen — gilt für alle Seiten' }).click();
+        const picker = page.getByRole('dialog', { name: 'Logo auswählen' });
+        await picker.getByLabel('Hochladen').setInputFiles({ name: `${name}.svg`, mimeType: 'image/svg+xml', buffer: Buffer.from(drawing) });
+        await expect.poll(async () => (await loadDesign()).logoId).not.toBeNull();
+        logoId = (await loadDesign()).logoId;
+        const medium = await findMediaByName(`${name}.svg`);
+        expect(medium.mimeType).toBe('image/svg+xml');
+        expect(medium.variants).toEqual([480]);
+
+        // on the website: the cleaned drawing itself in the header, and as the icon
+        const html = await (await request.get(SITE.contact)).text();
+        expect(html).toContain(`src="/media/${logoId}/${name}.svg"`);
+        expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+        const shown = await (await request.get(`/media/${logoId}/${name}.svg`)).text();
+        expect(shown).toContain('fill="#1e5aa0"');
+        expect(shown).not.toContain('alert');
+        expect(await (await request.get('/favicon.svg')).text()).toContain('fill="#1e5aa0"');
+        expect((await request.get('/favicon.ico')).status()).toBe(200);
+    } finally {
+        await saveDesign(design);
+        if (logoId) {
+            await deleteMedia(logoId);
+        }
     }
 });
 

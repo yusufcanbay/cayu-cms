@@ -31,6 +31,7 @@ import de.cayu.cms.core.area.control.ChangeableMedia;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Uninterrupted;
+import de.cayu.cms.core.media.control.FileKind;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 
@@ -74,11 +75,13 @@ public class MediaAdminResource {
 
     @POST
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    public Uni<Response> upload(@RestForm("file") final FileUpload file) {
+    public Uni<Response> upload(@RestForm("file") final FileUpload file, @RestForm("raster") final FileUpload raster) {
         if (file == null) {
             throw ApiErrors.badRequest("media.noFile");
         }
-        return this.mediaService.upload(file.uploadedFile(), file.fileName())
+        // an SVG comes with the picture the browser drew of it — the server draws no SVG itself
+        final java.nio.file.Path picture = raster == null ? null : raster.uploadedFile();
+        return this.mediaService.upload(file.uploadedFile(), picture, file.fileName())
                 // who uploaded it: people with areas change and delete only their own
                 .call(created -> this.areaService.uploaded(this.identity, created.id()))
                 .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
@@ -113,10 +116,19 @@ public class MediaAdminResource {
         return found
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .map(media -> this.mediaStorage.file(id, width)
-                        .map(stored -> Response.ok(stored.toFile(), media.mimeType())
+                        .map(stored -> Response.ok(stored.toFile(), this.typeOf(media, id, stored))
                                 .header("Content-Disposition", "inline")
                                 .header("Cache-Control", "private, max-age=3600")
                                 .build())
                         .orElseThrow(NotFoundException::new));
+    }
+
+    /** The type of the file sent: the medium's — but a version of a drawing (SVG) is the PNG the browser drew of it. */
+    private String typeOf(final MediaDto media, final UUID id, final java.nio.file.Path stored) {
+        final boolean version = !stored.getFileName().toString().equals(id.toString());
+        if (version && FileKind.SVG.mimeType().equals(media.mimeType())) {
+            return FileKind.PNG.mimeType();
+        }
+        return media.mimeType();
     }
 }

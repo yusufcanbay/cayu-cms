@@ -4,7 +4,7 @@ import { errorCode } from '../../../shared/services/Action.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy } from '../../../shared/utils/views.js';
 import { deleteMedia, updateMedia } from '../control/MediaControl.js';
-import { isImage, isVideo, mediaUrl, sizeInKb } from '../entity/MediaFiles.js';
+import { hasPicture, isImage, isVideo, mediaUrl, sizeInKb } from '../entity/MediaFiles.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
@@ -62,7 +62,7 @@ export function mediaDetailDialog(media, views, changeable) {
                     ${errorBanner(error)}
                     ${changeable ? '' : html`<p class="pf-banner pf-banner--info">${get('media.notOwn')}</p>`}
                     <div class="cayu-media-detail__preview">
-                        ${isImage(media) ? html`<img src="${mediaUrl(media, DETAIL_PREVIEW_WIDTH)}" alt="">`
+                        ${hasPicture(media) ? html`<img src="${mediaUrl(media, DETAIL_PREVIEW_WIDTH)}" alt="">`
                             : isVideo(media) ? html`<video src="${mediaUrl(media)}" controls preload="metadata"></video>`
                             : html`<span>${media.fileName}</span>`}
                     </div>

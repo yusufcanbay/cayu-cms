@@ -141,7 +141,7 @@ public class SiteSettingsService {
         final Uni<Void> check = dto.logoId() == null ? Uni.createFrom().voidItem()
                 : this.mediaRepository.findById(dto.logoId())
                         .invoke(media -> {
-                            if (media == null || !MediaKind.IMAGE.matches(media.getMimeType())) {
+                            if (media == null || !MediaKind.fitsAsLogo(media.getMimeType())) {
                                 throw ApiErrors.badRequest("design.logoNotAnImage");
                             }
                         })
