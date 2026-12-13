@@ -25,7 +25,7 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 10;
+    public static final int VERSION = 11;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
@@ -33,7 +33,7 @@ public final class TemplateFormat {
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
             TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar,
-            TemplateFormat::withRegistration);
+            TemplateFormat::withRegistration, TemplateFormat::withSocial);
 
     private TemplateFormat() {
     }
@@ -216,6 +216,14 @@ public final class TemplateFormat {
      * Older templates have none — nothing to change; an older CaYu refuses the new ones instead of dropping the registration.
      */
     private static ObjectNode withRegistration(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 10 → 11: an own template may bring the website's social media links ({@code "social"}: platform and address; ticket #28). Older templates have
+     * none — nothing to change; an older CaYu refuses the new ones instead of dropping the links.
+     */
+    private static ObjectNode withSocial(final ObjectNode template) {
         return template;
     }
 

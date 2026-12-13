@@ -61,6 +61,8 @@ public final class TemplateData {
     public static final String FOOTER_TEXT = "footerText";
     public static final String FOOTER_CONTACT = "footerContact";
     public static final String FOOTER_HOURS = "footerHours";
+    /** The links to the website's social media profiles (ticket #28): each with {@link #HREF}, {@link #LABEL} (the platform) and {@link #ICON}. */
+    public static final String FOOTER_SOCIAL = "footerSocial";
 
     // a block (blocks/<type>.html)
     public static final String DATA = "data";

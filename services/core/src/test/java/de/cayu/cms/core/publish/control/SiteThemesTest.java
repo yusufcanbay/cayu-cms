@@ -25,7 +25,7 @@ class SiteThemesTest {
     @Test
     void aThemeThatIsNotThereBecomesTheDefault() {
         final SiteModel model = new SiteModel(1, "gibt-es-nicht", null, true, null, null, null, null, null, null, null, null, null, null, null, null, null, false, Map.of(),
-                List.of(), null, Map.of(), List.of());
+                List.of(), null, Map.of(), List.of(), List.of());
 
         assertThat(this.siteThemes.themeOf(model)).isEqualTo(ThemeRegistry.DEFAULT_THEME);
     }

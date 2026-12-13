@@ -68,6 +68,8 @@ import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+import de.cayu.cms.core.social.control.SocialLinks;
+import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.template.boundary.PageTemplateCreateDto;
 import de.cayu.cms.core.template.entity.PageTemplate;
 
@@ -468,6 +470,11 @@ public class ImportPlan {
         final JsonNode statement = settings.path(StatementService.KEY);
         if (!statement.isMissingNode()) {
             kept.put(StatementService.KEY, this.statement(statement, pages, forms, languages, contentVersion));
+        }
+        // what is not a link to a known platform (a hand-made file) is left out, as the website would not show it
+        final JsonNode social = settings.path(SocialService.KEY);
+        if (!social.isMissingNode()) {
+            kept.put(SocialService.KEY, SocialLinks.stored(SocialLinks.listOf(social)));
         }
         // after all blocks: older ones bring theirs along
         if (!contentVersion.addresses().list().isEmpty()) {

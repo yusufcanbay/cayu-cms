@@ -59,6 +59,7 @@ import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
+import de.cayu.cms.core.social.control.SocialService;
 
 /**
  * Loads the published state of the site into a detached {@link SiteModel}: every published page in every
@@ -99,7 +100,7 @@ public class SiteModelLoader {
 
     /** The settings the generator needs, loaded together. */
     private record Settings(SiteSetting site, SiteSetting design, SiteSetting home, SiteSetting signLanguage, SiteSetting country,
-                            SiteSetting addresses, SiteSetting frame, SiteSetting registration) {
+                            SiteSetting addresses, SiteSetting frame, SiteSetting registration, SiteSetting social) {
     }
 
     public Uni<SiteModel> load(final long sequence) {
@@ -127,7 +128,8 @@ public class SiteModelLoader {
         return Uni.combine().all().unis(this.siteSettingsService.find(SiteSettingsService.SITE), this.siteSettingsService.find(SiteSettingsService.DESIGN),
                         this.siteSettingsService.find(SiteSettingsService.HOME_PAGE), this.siteSettingsService.find(SiteSettingsService.SIGN_LANGUAGE),
                         this.siteSettingsService.find(CountryService.KEY), this.siteSettingsService.find(AddressService.KEY),
-                        this.siteSettingsService.find(FrameSettings.KEY), this.siteSettingsService.find(RegistrationSettings.KEY))
+                        this.siteSettingsService.find(FrameSettings.KEY), this.siteSettingsService.find(RegistrationSettings.KEY),
+                        this.siteSettingsService.find(SocialService.KEY))
                 .usingConcurrencyOf(1)
                 .with(Settings::new);
     }
@@ -270,7 +272,7 @@ public class SiteModelLoader {
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
                 FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events,
-                RegistrationSettings.toDto(settings.registration()), Map.of(), List.of());
+                RegistrationSettings.toDto(settings.registration()), Map.of(), List.of(), SocialService.links(settings.social()));
     }
 
     /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */

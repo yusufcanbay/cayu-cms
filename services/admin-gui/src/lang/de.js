@@ -46,6 +46,7 @@ export default {
             menuEntryNoTarget: 'Menüpunkt „{{entry}}“ nicht übernommen — sein Ziel kam nicht mit',
             menuHasEntries:    '{{menu}} nicht übernommen — es hat in CaYu schon Einträge',
             menuFailed:        '{{menu}} nicht übernommen ({{reason}})',
+            socialHasEntries:  'Social-Media-Links nicht übernommen — die Website hat schon welche',
         },
         menus:     'Menüs aus WordPress übernommen: {{count}} — prüfen Sie sie unter „Menü“.',
         color:      'Farbe Ihrer alten Website: {{color}}',
@@ -344,7 +345,7 @@ export default {
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
         col:      { time: 'Zeit', person: 'Person', what: 'Was' },
         types:    { Page: 'Seite', Event: 'Termin', EventCategory: 'Termin-Kategorie', Media: 'Medium', Form: 'Formular', FormTarget: 'Formular-Ziel', User: 'Benutzer', PageTemplate: 'Vorlage', SiteTemplate: 'Website-Vorlage', Passkey: 'Passkey von', PasswordLogin: 'Passwort + Code von', Recovery: 'Notfall-Zugang für', AccessibilityWords: 'Wörter der Barrierefreiheits-Prüfung', Menu: 'Menü', SiteSetting: 'Einstellung' },
-        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme', registration: 'Anmeldung zu Terminen' },
+        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', social: 'Social Media', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme', registration: 'Anmeldung zu Terminen' },
         actions:  { CREATED: 'angelegt', UPDATED: 'geändert', PUBLISHED: 'veröffentlicht', UNPUBLISHED: 'offline genommen', RESTORED: 'frühere Version wiederhergestellt', DELETED: 'gelöscht', SUBMITTED: 'zur Freigabe gegeben', REJECTED: 'nicht freigegeben' },
         system:   'Skript (Admin-Token)',
         removedPerson: 'Entfernte Person',
@@ -1100,6 +1101,17 @@ export default {
         addSubTo:   'Unterpunkt zu „{{main}}“ hinzufügen',
     },
     settings: {
+        social: {
+            title:    'Social Media',
+            hint:     'Kopieren Sie die Adresse Ihres Profils hinein, z. B. https://www.instagram.com/ihr-name. Die Fußzeile der Website zeigt die Links als Symbole. Es sind nur Links: Von den Plattformen wird nichts geladen, Besucher geben ihnen nichts preis.',
+            address:  'Adresse des Profils {{number}}',
+            platform: 'Plattform {{number}}',
+            other:    'Andere',
+            remove:   'Link {{number}} entfernen',
+            add:      'Link hinzufügen',
+            save:     'Links speichern',
+            saved:    'Gespeichert — die Fußzeile zeigt die Links.',
+        },
         frame: {
             title:    'Rahmen für andere Programme',
             switch:   'Rahmen der Website für andere Programme bereitstellen',
@@ -1900,6 +1912,11 @@ export default {
         },
         passkeys: {
             last: 'Ihr letztes Gerät bleibt: Sonst könnten Sie sich nicht mehr anmelden.',
+        },
+        social: {
+            tooMany:         'Höchstens 20 Links.',
+            unknownPlatform: 'Diese Plattform kennt CaYu nicht. Bitte neu laden.',
+            badUrl:          'Bitte eine vollständige Adresse eingeben, die mit https:// beginnt.',
         },
         frame: { pageUnknown: 'Diese Seite gibt es nicht mehr. Bitte neu laden und eine andere wählen.' },
         review: {

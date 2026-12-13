@@ -66,6 +66,8 @@ class SiteTemplateTest {
 
     /** The font of the practice template (site-templates/praxis/site.json): serif headings, sans-serif text. */
     private static final String PRACTICE_FONT = "source";
+    /** A profile of the website on a social media platform (ticket #28) — any address of a known platform. */
+    private static final String SOCIAL_PROFILE = "https://www.instagram.com/praxis-sonne";
 
     @Inject
     SiteConfig siteConfig;
@@ -586,6 +588,9 @@ class SiteTemplateTest {
                 .when().post("/api/admin/addresses").then().statusCode(201).body("main", is(false)).extract().path("id");
         this.page("PAGE", "zweigpraxis", "Zweigpraxis", List.of(Map.of("type", "contact-box", "id", "z1", "data", Map.of("address", branch))));
         given().when().get("/api/admin/addresses").then().body("find { it.id == '" + branch + "' }.pages.size()", is(1));
+        // the social media links go along with an own template (ticket #28) — not when it is passed on as a ZIP
+        given().contentType(ContentType.JSON).body(List.of(Map.of("platform", "instagram", "url", SOCIAL_PROFILE)))
+                .when().put("/api/admin/social").then().statusCode(200);
 
         final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Zwei Standorte"))
                 .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
@@ -594,6 +599,7 @@ class SiteTemplateTest {
         assertThat(site.getMap("addresses[0]")).isEqualTo(Map.of("key", "a1", "name", "Zweigpraxis Nord", "street", "Nordring 7", "city", "[[Ort]]"));
         assertThat(site.getString("pages.find { it.key == 'zweigpraxis' }.blocks[0].data.address")).isEqualTo("$address:a1");
         assertThat(site.getMap("pages.find { it.key == 'kontakt' }.blocks[0].data")).doesNotContainKey("address");
+        assertThat(site.getList("social")).isEqualTo(List.of(Map.of("platform", "instagram", "url", SOCIAL_PROFILE)));
         given().when().get("/api/admin/site-templates/" + key + "/preview?path=/zweigpraxis/").then().statusCode(200)
                 .body(containsString("Zweigpraxis Nord")).body(containsString("Nordring 7"));
         // passed on as a ZIP: the branch is the neutral example too — and it comes in again, checked
@@ -601,7 +607,7 @@ class SiteTemplateTest {
         final Map<String, byte[]> entries = this.unzipped(zip);
         final String passedOn = new String(entries.get("site.json"), StandardCharsets.UTF_8);
         assertThat(new JsonPath(passedOn).getString("addresses[0].name")).isEqualTo("Muster GmbH");
-        assertThat(passedOn).doesNotContain("Zweigpraxis Nord", "Nordring 7");
+        assertThat(passedOn).doesNotContain("Zweigpraxis Nord", "Nordring 7", SOCIAL_PROFILE, "\"social\"");
         final String uploaded = this.uploaded(zip).statusCode(200).extract().path("key");
         given().when().delete("/api/admin/site-templates/" + uploaded).then().statusCode(204);
         for (final String broken : List.of(passedOn.replace("\"key\" : \"a1\"", "\"key\" : \"A 1\""),
@@ -615,7 +621,9 @@ class SiteTemplateTest {
         this.emptied();
         final Map<String, String> other = Map.of("name", "Praxis Mond", "street", "Am Hang 9", "postalCode", "54321",
                 "city", "Anderswo", "phone", "040 987654", "email", "mond@example.org");
+        given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
         given().contentType(ContentType.JSON).body(other).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        given().when().get("/api/admin/social").then().statusCode(200).body("url", is(List.of(SOCIAL_PROFILE)));
         final JsonPath addresses = new JsonPath(given().when().get("/api/admin/addresses").then().statusCode(200).extract().asString());
         assertThat(addresses.getList("name", String.class)).containsExactly("Praxis Mond", "Zweigpraxis Nord");
         assertThat(addresses.getString("[1].city")).isEqualTo("Anderswo");
@@ -624,6 +632,7 @@ class SiteTemplateTest {
         final String page = given().when().get("/api/admin/pages/" + addresses.getList("[1].pages", String.class).getFirst()).then().extract().asString();
         assertThat(page).contains(made);
 
+        given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         this.emptied();
     }

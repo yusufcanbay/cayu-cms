@@ -179,6 +179,7 @@ class WordPressImportTest {
             final List<Map<String, Object>> footerBefore = given().when().get("/api/admin/menus/FOOTER").then().extract().path("$");
             given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/menus/MAIN").then().statusCode(200);
             given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/menus/FOOTER").then().statusCode(200);
+            given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
             final String export = """
                     <?xml version="1.0" encoding="UTF-8" ?>
                     <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="https://wordpress.org/export/1.2/">
@@ -212,13 +213,18 @@ class WordPressImportTest {
                         <category domain="nav_menu" nicename="extra"><![CDATA[Extra]]></category>
                         <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
                         <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>https://example.org/</wp:meta_value></wp:postmeta></item>
+                      <item><title>Instagram</title><wp:post_id>44</wp:post_id><wp:menu_order>1</wp:menu_order><wp:status>publish</wp:status><wp:post_type>nav_menu_item</wp:post_type>
+                        <category domain="nav_menu" nicename="social"><![CDATA[Social]]></category>
+                        <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+                        <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>https://www.instagram.com/verein</wp:meta_value></wp:postmeta></item>
                     </channel>
                     </rss>""";
             try {
                 final JsonPath report = given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
                         .when().post(IMPORT).then().statusCode(200).extract().jsonPath();
 
-                assertThat(report.getInt("menus")).isEqualTo(2);
+                // main menu, footer and the social media links
+                assertThat(report.getInt("menus")).isEqualTo(3);
                 assertThat(report.getList("warnings", Map.class)).contains(this.warning("menuUnknown", Map.of("menu", "Extra")),
                         this.warning("oldSiteLink", Map.of("text", "alte Kategorie", "page", "Termine Menü-Test")));
                 final Map<String, Object> page = this.pageTitled("Mitmachen Menü-Test");
@@ -230,15 +236,19 @@ class WordPressImportTest {
                         .body("[0].labels.de", is("Mitmachen Menü-Test")).body("[0].pageId", is(page.get("id")))
                         .body("[1].labels.de", is("Neues")).body("[1].level", is(1)).body("[1].pageId", is(post.get("id")));
                 given().when().get("/api/admin/menus/FOOTER").then().statusCode(200).body("[0].url", is("https://example.org/verband"));
+                given().when().get("/api/admin/social").then().statusCode(200).body("platform", is(List.of("instagram")))
+                        .body("url", is(List.of("https://www.instagram.com/verein")));
 
                 // a second time: the menus have entries now and stay as they are
                 final JsonPath again = given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
                         .when().post(IMPORT).then().statusCode(200).extract().jsonPath();
                 assertThat(again.getInt("menus")).isZero();
-                assertThat(again.getList("warnings", Map.class)).contains(this.warning("menuHasEntries", Map.of("menu", "MAIN")));
+                assertThat(again.getList("warnings", Map.class)).contains(this.warning("menuHasEntries", Map.of("menu", "MAIN")),
+                        this.warning("socialHasEntries", Map.of()));
             } finally {
                 given().contentType(ContentType.JSON).body(mainBefore).when().put("/api/admin/menus/MAIN").then().statusCode(200);
                 given().contentType(ContentType.JSON).body(footerBefore).when().put("/api/admin/menus/FOOTER").then().statusCode(200);
+                given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
             }
     
         } finally {

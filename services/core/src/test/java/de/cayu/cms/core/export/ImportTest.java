@@ -144,6 +144,11 @@ class ImportTest {
             settings.putObject("launch").putArray("legal").add(pageId).add(gone);
             settings.putObject("siteTemplate").put("key", "meine-vorlage");
             settings.putObject("design").put("theme", "sanft").put("color", "kein-farbton");
+            // the social media links: one that is no web address (a hand-made file) is left out, the others come in their order
+            final ArrayNode social = settings.putObject("social").putArray("list");
+            social.addObject().put("platform", "instagram").put("url", "https://instagram.com/import");
+            social.addObject().put("platform", "other").put("url", "javascript:alert(1)");
+            social.addObject().put("platform", "mastodon").put("url", "https://social.example/@import");
             final ObjectNode post = content.withArray("pages").addObject().put("id", "01a1b780-0000-7000-8000-000000000007").put("type", "POST")
                     .put("status", "DRAFT").put("postDate", "2025-05-01");
             post.putObject("translations").putObject("de").put("slug", "alter-beitrag").put("title", "Alter Beitrag");
@@ -187,6 +192,7 @@ class ImportTest {
         given().when().get("/api/admin/page-templates").then().statusCode(200).body("name", hasItem("Leere Vorlage"));
         given().when().get("/api/admin/menus/MAIN").then().statusCode(200).body("[1].level", is(1)).body("[1].url", is("https://example.org"));
         given().when().get("/api/admin/pages/" + pageId + "/revisions").then().statusCode(200).body("size()", is(0));
+        given().when().get("/api/admin/social").then().statusCode(200).body("platform", contains("instagram", "mastodon"));
     }
 
     @Test

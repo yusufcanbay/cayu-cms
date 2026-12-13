@@ -15,5 +15,5 @@
   "wordKind": ["vagueLinks", "emptyAlts"],
   "fieldKind": ["text", "multiline", "richtext", "number", "boolean", "choice", "url", "email", "phone", "time", "date", "media", "form", "target", "icon", "list", "posts", "address", "categories"],
   "mediaKind": ["image", "video", "captions", "map"],
-  "importWarning": ["shortcodeRemoved", "embedRemoved", "embedRemovedFrom", "imageNotTaken", "tableAsText", "oldSiteLink", "pageNotTaken", "menuUnknown", "menuEntryTooMany", "menuEntryCategory", "menuEntryNoTarget", "menuHasEntries", "menuFailed"]
+  "importWarning": ["shortcodeRemoved", "embedRemoved", "embedRemovedFrom", "imageNotTaken", "tableAsText", "oldSiteLink", "pageNotTaken", "menuUnknown", "menuEntryTooMany", "menuEntryCategory", "menuEntryNoTarget", "menuHasEntries", "menuFailed", "socialHasEntries"]
 }

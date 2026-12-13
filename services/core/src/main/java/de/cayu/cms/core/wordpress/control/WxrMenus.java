@@ -18,21 +18,28 @@ import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
+import de.cayu.cms.core.social.control.SocialLinks;
+import de.cayu.cms.core.social.control.SocialPlatforms;
 import de.cayu.cms.core.wordpress.boundary.ImportWarningDto;
 
 /**
  * The menus of a WordPress export as CaYu has them: a main menu and a footer. WordPress has any number of menus and does not say in the export which
  * one a theme shows where — the main menu is the one with the most pages and posts that came along, the footer one whose name says so ("Footer",
- * "Fußzeile", "Social" …). An entry points to a page or post that came along, or to an address elsewhere; a WordPress "#" entry (only a heading
+ * "Fußzeile" …). A menu named "Social" holds the links to the profiles: they become the website's social media links (ticket #28), the platform
+ * told by the address. An entry points to a page or post that came along, or to an address elsewhere; a WordPress "#" entry (only a heading
  * above its sub-entries) leads to its first sub-entry; a category (CaYu has none) goes, its sub-entries move up. More than three levels move up to the
  * third. Pure — the import decides whether a menu is used (only into an empty one).
  */
 final class WxrMenus {
 
     /**
-     * A name of a menu meant for the bottom of the page. "Footer" ✓, "Fußzeile" ✓, "Social menu" ✓, "Rechtliches" ✓, "Hauptmenü" ✗, "Primary" ✗.
+     * A name of a menu meant for the bottom of the page. "Footer" ✓, "Fußzeile" ✓, "Rechtliches" ✓, "Hauptmenü" ✗, "Primary" ✗, "Social menu" ✗ (see
+     * {@link #SOCIAL}).
      */
-    private static final Pattern FOOTER = Pattern.compile("footer|fu(ß|ss)|social|legal|rechtlich|bottom|unten");
+    private static final Pattern FOOTER = Pattern.compile("footer|fu(ß|ss)|legal|rechtlich|bottom|unten");
+    /** A name of a menu with the links to the profiles. "Social" ✓, "Social Links Menu" ✓, "Soziale Medien" ✓, "Footer" ✗, "Primary" ✗. */
+    private static final Pattern SOCIAL = Pattern.compile("social|sozial");
 
     private static final String POST_TYPE = "post_type";
     private static final String CUSTOM = "custom";
@@ -41,8 +48,8 @@ final class WxrMenus {
     record Page(UUID id, String title) {
     }
 
-    /** The menus to use, and what was left out. */
-    record Result(Map<Menu, List<MenuItemDto>> menus, List<ImportWarningDto> warnings) {
+    /** The menus to use, the social media links (empty without a menu of them), and what was left out. */
+    record Result(Map<Menu, List<MenuItemDto>> menus, List<SocialLinkDto> social, List<ImportWarningDto> warnings) {
     }
 
     /** Where an entry leads: a page here or an address elsewhere; both null: nowhere. */
@@ -79,8 +86,12 @@ final class WxrMenus {
         entries.stream().filter(WxrExport.Item::isMenuEntry)
                 .forEach(entry -> byMenu.computeIfAbsent(entry.menuEntry().menu(), _ -> new ArrayList<>()).add(entry));
         String footer = null;
+        String social = null;
         for (final String name : byMenu.keySet()) {
-            if (footer == null && this.isFooter(name)) {
+            final String lower = name.toLowerCase(Locale.ROOT);
+            if (social == null && SOCIAL.matcher(lower).find()) {
+                social = name;
+            } else if (footer == null && FOOTER.matcher(lower).find()) {
                 footer = name;
             }
         }
@@ -89,7 +100,7 @@ final class WxrMenus {
         long most = 0;
         boolean fits = false;
         for (final Map.Entry<String, List<WxrExport.Item>> menu : byMenu.entrySet()) {
-            if (menu.getKey().equals(footer)) {
+            if (menu.getKey().equals(footer) || menu.getKey().equals(social)) {
                 continue;
             }
             final long usable = menu.getValue().stream().filter(entry -> this.target(entry).pageId() != null).count();
@@ -101,8 +112,11 @@ final class WxrMenus {
             }
         }
         final Map<Menu, List<MenuItemDto>> menus = new EnumMap<>(Menu.class);
+        List<SocialLinkDto> links = List.of();
         for (final Map.Entry<String, List<WxrExport.Item>> menu : byMenu.entrySet()) {
-            if (menu.getKey().equals(main)) {
+            if (menu.getKey().equals(social)) {
+                links = this.social(menu.getValue());
+            } else if (menu.getKey().equals(main)) {
                 menus.put(Menu.MAIN, this.limited(this.items(menu.getValue(), MenuItemDto.DEEPEST)));
             } else if (menu.getKey().equals(footer)) {
                 // the footer is one row
@@ -111,7 +125,24 @@ final class WxrMenus {
                 this.warnings.add(ImportWarning.MENU_UNKNOWN.with(Map.of(ImportWarning.MENU, menu.getKey())));
             }
         }
-        return new Result(menus, this.warnings);
+        return new Result(menus, links, this.warnings);
+    }
+
+    /** The links of the social menu in their order, each with the platform its address tells — an entry that is no web address is named in the report. */
+    private List<SocialLinkDto> social(final List<WxrExport.Item> entries) {
+        final List<WxrExport.Item> sorted = new ArrayList<>(entries);
+        sorted.sort(Comparator.comparingInt(entry -> entry.menuEntry().order()));
+        final List<SocialLinkDto> links = new ArrayList<>();
+        for (final WxrExport.Item entry : sorted) {
+            final String url = entry.menuEntry().url() == null ? "" : entry.menuEntry().url().strip();
+            final SocialLinkDto link = new SocialLinkDto(SocialPlatforms.of(url), url);
+            if (!CUSTOM.equals(entry.menuEntry().type()) || !SocialLinks.isWebAddress(url)) {
+                this.warnings.add(ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, this.label(entry, new Target(null, null, null)))));
+            } else if (links.size() < SocialLinks.MAX_LINKS) {
+                links.add(link);
+            }
+        }
+        return links;
     }
 
     /** How many main entries the menu would have — built on the side, its notes not kept. */
@@ -138,10 +169,6 @@ final class WxrMenus {
             }
         }
         return kept;
-    }
-
-    private boolean isFooter(final String name) {
-        return FOOTER.matcher(name.toLowerCase(Locale.ROOT)).find();
     }
 
     /** The entries in their order, each below the one above it (at most {@code deepest}). */

@@ -43,6 +43,10 @@ public interface SiteMessages {
     @Message
     String footerMenu();
 
+    /** The name of the list of social media links in the footer (ticket #28). */
+    @Message
+    String socialMedia();
+
     @Message
     String languageMenu();
 

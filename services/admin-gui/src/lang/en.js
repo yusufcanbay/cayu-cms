@@ -46,6 +46,7 @@ export default {
             menuEntryNoTarget: 'Menu item “{{entry}}” not taken over — its target did not come along',
             menuHasEntries:    '{{menu}} not taken over — it already has entries in CaYu',
             menuFailed:        '{{menu}} not taken over ({{reason}})',
+            socialHasEntries:  'Social media links not taken over — the website has some already',
         },
         menus:     'Menus taken over from WordPress: {{count}} — check them under “Menu”.',
         color:      'Colour of your old website: {{color}}',
@@ -344,7 +345,7 @@ export default {
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
         col:      { time: 'Time', person: 'Person', what: 'What' },
         types:    { Page: 'Page', Event: 'Date', EventCategory: 'Date category', Media: 'Medium', Form: 'Form', FormTarget: 'Form target', User: 'User', PageTemplate: 'Template', SiteTemplate: 'Website template', Passkey: 'Passkey of', PasswordLogin: 'Password + code of', Recovery: 'Emergency access for', AccessibilityWords: 'Words of the accessibility check', Menu: 'Menu', SiteSetting: 'Setting' },
-        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)', frame: 'Frame for other programs', registration: 'Registration for dates' },
+        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', social: 'Social media', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)', frame: 'Frame for other programs', registration: 'Registration for dates' },
         actions:  { CREATED: 'created', UPDATED: 'changed', PUBLISHED: 'published', UNPUBLISHED: 'taken offline', RESTORED: 'earlier version restored', DELETED: 'deleted', SUBMITTED: 'handed in for review', REJECTED: 'not approved' },
         system:   'Script (admin token)',
         removedPerson: 'Removed person',
@@ -1100,6 +1101,17 @@ export default {
         addSubTo:   'Add sub entry to “{{main}}”',
     },
     settings: {
+        social: {
+            title:    'Social media',
+            hint:     'Paste the address of your profile, e.g. https://www.instagram.com/your-name. The footer of the website shows the links as icons. They are only links: nothing is loaded from the platforms, visitors give them nothing away.',
+            address:  'Address of profile {{number}}',
+            platform: 'Platform {{number}}',
+            other:    'Other',
+            remove:   'Remove link {{number}}',
+            add:      'Add link',
+            save:     'Save links',
+            saved:    'Saved — the footer shows the links.',
+        },
         frame: {
             title:    'Frame for other programs',
             switch:   'Provide the frame of the website for other programs',
@@ -1900,6 +1912,11 @@ export default {
         },
         passkeys: {
             last: 'Your last device stays: otherwise you could not sign in any more.',
+        },
+        social: {
+            tooMany:         'At most 20 links.',
+            unknownPlatform: 'CaYu does not know this platform. Please reload.',
+            badUrl:          'Please enter a complete address starting with https://.',
         },
         frame: { pageUnknown: 'This page no longer exists. Please reload and choose another one.' },
         review: {

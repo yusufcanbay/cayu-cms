@@ -976,6 +976,20 @@ cayu-sidebar {
     margin: 0;
 }
 
+/* one social media link: address, platform, remove — side by side where there is room */
+.cayu-social-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    gap: var(--pf-space-3);
+    align-items: end;
+}
+
+@media (max-width: 40rem) {
+    .cayu-social-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+}
+
 /* ── Design ───────────────────────────────────────────────────────────────── */
 
 .pf-layout:has(.cayu-design) .pf-topbar { display: none; }

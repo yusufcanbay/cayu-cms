@@ -69,7 +69,7 @@ public class ExportService {
 
             content.json — alle Inhalte als JSON:
               contentVersion Version des Formats der Blöcke (content, publishedContent, pageTemplates)
-              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite)
+              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite, Social Media)
               pages          Seiten und Beiträge; translations = je Sprachansicht (z. B. "de", "en",
                              "de-x-easy" = Leichte Sprache) Adresse und Titel; content = Entwurf,
                              publishedContent = was online ist. Texte stehen in den Blöcken je Sprache:

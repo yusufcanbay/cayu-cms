@@ -24,6 +24,7 @@ import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.version.control.ParkedSite;
 import de.cayu.cms.core.publish.control.FrameSettings;
 import de.cayu.cms.core.review.control.ReviewSettings;
@@ -48,6 +49,7 @@ class AuditEntityTest {
             Map.entry(AiSettingsService.class.getSimpleName(), List.of(AiSettingsService.KEY)),
             Map.entry(CountryService.class.getSimpleName(), List.of(CountryService.KEY)),
             Map.entry(AddressService.class.getSimpleName(), List.of(AddressService.KEY)),
+            Map.entry(SocialService.class.getSimpleName(), List.of(SocialService.KEY)),
             Map.entry(ImportService.class.getSimpleName(), List.of(ImportService.LOGGED)),
             Map.entry(SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY)),
             Map.entry(ReviewSettings.class.getSimpleName(), List.of(ReviewSettings.KEY)),

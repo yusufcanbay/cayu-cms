@@ -51,6 +51,9 @@ entstanden ist, nach Bereichen geordnet.
   Anfangsbuchstaben des Namens in der Hauptfarbe; die Verwaltung hat ein eigenes Symbol.
 - Das Logo darf eine SVG-Zeichnung sein: Beim Hochladen wird sie gesäubert (nur Formen, Farben, Text; Skripte und
   Verweise nach außen fallen weg), was nicht sicher lesbar ist, wird mit Begründung abgelehnt.
+- Social-Media-Links in der Fußzeile: In den Einstellungen die Adresse des Profils hineinkopieren, die Plattform ist
+  schon vorausgewählt. Nur Links mit eigenen Symbolen, von den Plattformen wird nichts geladen. Eigene Vorlagen und der
+  WordPress-Import (Menü „Social“) nehmen sie mit, eine weitergegebene Vorlage nicht.
 
 ### Barrierefreiheit prüfen und erklären
 

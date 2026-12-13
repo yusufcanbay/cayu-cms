@@ -57,6 +57,8 @@ import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
+import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
 import de.cayu.cms.core.wordpress.boundary.ImportWarningDto;
 
@@ -98,6 +100,9 @@ public class WordPressImportService {
 
     @Inject
     MenuService menuService;
+
+    @Inject
+    SocialService socialService;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -389,7 +394,23 @@ public class WordPressImportService {
             return Multi.createFrom().iterable(menus.menus().entrySet())
                     .onItem().transformToUniAndConcatenate(menu -> this.menuTakenOver(menu.getKey(), menu.getValue()))
                     .collect().last()
+                    .chain(() -> this.socialTakenOver(menus.social()))
                     .replaceWithVoid();
+        }
+
+        /** The links of the social menu become the website's social media links — like a menu only where there are none yet. */
+        private Uni<Void> socialTakenOver(final List<SocialLinkDto> links) {
+            if (links.isEmpty()) {
+                return Uni.createFrom().voidItem();
+            }
+            final Uni<Boolean> taken = WordPressImportService.this.socialService.takeIfNone(links);
+            return taken.invoke(done -> {
+                if (done) {
+                    this.menus++;
+                } else {
+                    this.warnings.add(ImportWarning.SOCIAL_HAS_ENTRIES.with(Map.of()));
+                }
+            }).replaceWithVoid();
         }
 
         private Uni<Void> menuTakenOver(final Menu menu, final List<MenuItemDto> items) {

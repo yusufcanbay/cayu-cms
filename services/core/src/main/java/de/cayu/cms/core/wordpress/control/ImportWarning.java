@@ -32,7 +32,9 @@ public enum ImportWarning {
     /** A menu here has entries already: {@link #MENU} (MAIN or FOOTER). */
     MENU_HAS_ENTRIES("menuHasEntries"),
     /** A menu that could not be saved: {@link #MENU} (MAIN or FOOTER), {@link #REASON}. */
-    MENU_FAILED("menuFailed");
+    MENU_FAILED("menuFailed"),
+    /** The social menu not taken: the website has social media links already (ticket #28). */
+    SOCIAL_HAS_ENTRIES("socialHasEntries");
 
     /** The title of the page a warning is on. */
     public static final String PAGE = "page";

@@ -41,6 +41,7 @@ import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
+import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.template.control.PageTemplateRepository;
 
 /**
@@ -56,7 +57,7 @@ public class ImportService {
 
     /** Settings of the website an export brings (the rest of what it has is left alone, see above). */
     private static final List<String> REPLACED = List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE, SiteSettingsService.DESIGN,
-            AddressService.KEY,
+            AddressService.KEY, SocialService.KEY,
             StatementService.KEY, AccessibilityWords.KEY, SiteLaunch.KEY, CurrentTemplate.KEY);
     /** How the log names an import (audit.names in the admin). */
     public static final String LOGGED = "import";

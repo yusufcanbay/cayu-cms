@@ -15,6 +15,7 @@ import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
 
 /**
  * Detached snapshot of everything the generator needs, loaded in one database session. Everything per
@@ -52,7 +53,9 @@ public record SiteModel(
         // for other programs is off; a block without HTML here is left out
         Map<String, String> extensions,
         // the links of programs next to CaYu in the header of the website (e.g. "Shop" beside "Suche") — empty while the frame is off
-        List<ExtensionLink> extensionLinks
+        List<ExtensionLink> extensionLinks,
+        // the links to the website's social media profiles in the footer (ticket #28), in their order
+        List<SocialLinkDto> social
 ) {
 
     /** A link of a program next to CaYu in the header: its name per language, a path on the same website, one of the website icons (or none). */
@@ -63,7 +66,7 @@ public record SiteModel(
     public SiteModel withExtensions(final Map<String, String> html, final List<ExtensionLink> links) {
         return new SiteModel(this.sequence, this.theme, this.siteName, this.searchEngines, this.defaultLanguage, this.pages, this.homeHrefs, this.mainMenus,
                 this.footerMenus, this.media, this.design, this.forms, this.posts, this.footerTexts, this.signLanguagePageId, this.country, this.addresses,
-                this.frames, this.legalPages, this.events, this.registration, html, links);
+                this.frames, this.legalPages, this.events, this.registration, html, links, this.social);
     }
 
     /**

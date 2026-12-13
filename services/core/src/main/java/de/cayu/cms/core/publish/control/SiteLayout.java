@@ -25,6 +25,7 @@ import io.quarkus.qute.TemplateInstance;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.Components;
+import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
@@ -37,6 +38,8 @@ import de.cayu.cms.core.setting.boundary.Portraits;
 import de.cayu.cms.core.setting.boundary.Scheme;
 import de.cayu.cms.core.setting.boundary.Width;
 import de.cayu.cms.core.setting.control.CustomPalette;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
+import de.cayu.cms.core.social.control.SocialPlatforms;
 
 /**
  * What every page has around its content: the layout of the theme with the menus, logo, footer (contact, opening hours), the classes and
@@ -98,6 +101,7 @@ public class SiteLayout {
                 .data(TemplateData.FOOTER_CONTACT, this.footerContact(model))
                 .data(TemplateData.COUNTRY, model.country())
                 .data(TemplateData.FOOTER_HOURS, this.footerHours(model, view))
+                .data(TemplateData.FOOTER_SOCIAL, footerSocial(model))
                 .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view))
                 // what a page sets; the callers only override what they have (a later data() wins)
                 .data(TemplateData.NOTICE, null)
@@ -131,6 +135,16 @@ public class SiteLayout {
     private Map<String, String> footerContact(final SiteModel model) {
         return SiteViews.addressValues(model.addresses().main());
     }
+    /** The social media links of the footer: where, the platform's name for screen readers, its icon (an SVG hidden from them). */
+    private static List<Map<String, String>> footerSocial(final SiteModel model) {
+        final List<Map<String, String>> links = new ArrayList<>();
+        for (final SocialLinkDto link : model.social()) {
+            links.add(Map.of(TemplateData.HREF, link.url(), TemplateData.LABEL, SocialPlatforms.name(link.platform(), link.url()),
+                    TemplateData.ICON, SiteIcons.socialSvg(link.platform())));
+        }
+        return links;
+    }
+
     private List<Map<String, String>> footerHours(final SiteModel model, final String view) {
         final JsonNode data = this.firstBlock(model, view, Components.OPENING_HOURS);
         final List<Map<String, String>> days = new ArrayList<>();

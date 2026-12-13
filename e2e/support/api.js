@@ -80,6 +80,10 @@ export const deleteAddress = (id) => call('DELETE', `/api/admin/addresses/${id}`
 
 export const saveAddress = (id, address) => call('PUT', `/api/admin/addresses/${id}`, address);
 
+export const loadSocial = () => call('GET', '/api/admin/social');
+
+export const saveSocial = (links) => call('PUT', '/api/admin/social', links);
+
 export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);
 
 export const loadDesign = () => call('GET', '/api/admin/settings/design');

@@ -43,6 +43,8 @@ public final class TemplateJson {
      * fields of an address (ContactField); a contact box names one by {@link #ADDRESS_REF}, or none for the main one.
      */
     public static final String ADDRESSES = "addresses";
+    /** The website's social media links ({@code [{"platform", "url"}]}, ticket #28) — only in own templates, those of the collection have none. */
+    public static final String SOCIAL = "social";
     /** Name, address, phone and mail of the website it was made from — shown in its preview instead of {@code [[…]]}. */
     public static final String EXAMPLE = "example";
     /** Whether the template brings texts in easy language ({@code "de-x-easy"}) — then they are applied where the website has it. */

@@ -32,6 +32,7 @@ import site from '../domains/settings/entity/SiteSlice.js';
 import review from '../domains/review/entity/ReviewSlice.js';
 import reviewSettings from '../domains/review/entity/ReviewSettingsSlice.js';
 import frameSettings from '../domains/settings/entity/FrameSettingsSlice.js';
+import social from '../domains/settings/entity/SocialSlice.js';
 import extensions from '../domains/extensions/entity/ExtensionsSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
 
@@ -68,6 +69,7 @@ const store = configureStore({
         review,
         reviewSettings,
         frameSettings,
+        social,
         extensions,
         site,
         siteLaunch,

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, loadSocial, saveSocial, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -50,6 +50,31 @@ test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) 
         expect(footerHtml.indexOf('>Ärzteverband</a>')).toBeLessThan(footerHtml.indexOf('>Impressum</a>'));
     } finally {
         await saveMenu('FOOTER', before);
+    }
+});
+
+// Ticket #28: a profile address chooses its platform, the footer shows it as an icon with its name — only a link, nothing of the platform loaded
+test('socialMediaLinkIsTypedOnceAndShownInTheFooter', async ({ page }) => {
+    const before = await loadSocial();
+    const profile = 'https://www.instagram.com/e2e-praxis';
+    try {
+        await saveSocial([]);
+        await page.goto('/admin/settings');
+        const card = page.getByRole('region', { name: 'Social Media' });
+        await card.getByRole('button', { name: 'Link hinzufügen' }).click();
+        await card.getByLabel('Adresse des Profils 1').fill(profile);
+        await expect(card.getByLabel('Plattform 1')).toHaveValue('instagram');
+        await card.getByRole('button', { name: 'Links speichern' }).click();
+        await expect(card.getByText('Gespeichert — die Fußzeile zeigt die Links.')).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        await page.goto(SITE.contact);
+        const link = page.getByRole('list', { name: 'Social Media' }).getByRole('link', { name: 'Instagram' });
+        await expect(link).toHaveAttribute('href', profile);
+        await expect(link).toHaveAttribute('rel', 'me noopener');
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveSocial(before);
     }
 });
 

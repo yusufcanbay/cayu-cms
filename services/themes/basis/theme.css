@@ -167,6 +167,7 @@ summary:focus-visible {
 .cayu-nav__list,
 .cayu-nav__mobile-list,
 .cayu-footer__list,
+.cayu-social,
 .cayu-languages__list {
     margin: 0;
     padding: 0;
@@ -2794,6 +2795,36 @@ img.cayu-text-image__image {
 
 .cayu-footer__link {
     color: var(--md-sys-color-on-surface-variant);
+}
+
+/* the social media links (ticket #28): a row of icons below the rest of the footer, each a target of 44 px (WCAG 2.5.5) */
+.cayu-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+    margin-block-start: var(--pf-space-4);
+}
+
+.cayu-social__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--md-sys-shape-corner-full);
+    /* the colour of the footer's text — every theme gives its footer one with enough contrast (light or dark footer) */
+    color: inherit;
+}
+
+.cayu-social__link:hover {
+    background: color-mix(in srgb, currentColor var(--md-sys-state-hover-opacity), transparent);
+}
+
+.cayu-social__icon,
+.cayu-social__icon svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 /* ── A menu entry as a button (menu: "Als Knopf zeigen") ───────────────────── */

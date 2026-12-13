@@ -1,0 +1,92 @@
+{
+  "$comment": "The platforms a website can link its profiles to (ticket #28), in the order the admin offers them, each with its name (a brand, the same in every language; \"other\" has none (\"\"): the website names the host of the address, the admin its own text) and the hosts of its addresses — a profile address on one of them chooses it beforehand (core: SocialPlatforms for the WordPress import; admin: entity/social.js). An address on another host whose path starts with /@ is taken for Mastodon (any server). \"other\" is last and has the general link icon. The icons: generate-site-icons.mjs takes Tabler's brand-<key>.",
+  "platforms": {
+    "instagram": {
+      "name": "Instagram",
+      "hosts": [
+        "instagram.com"
+      ]
+    },
+    "facebook": {
+      "name": "Facebook",
+      "hosts": [
+        "facebook.com",
+        "fb.com"
+      ]
+    },
+    "mastodon": {
+      "name": "Mastodon",
+      "hosts": []
+    },
+    "bluesky": {
+      "name": "Bluesky",
+      "hosts": [
+        "bsky.app"
+      ]
+    },
+    "threads": {
+      "name": "Threads",
+      "hosts": [
+        "threads.net",
+        "threads.com"
+      ]
+    },
+    "x": {
+      "name": "X",
+      "hosts": [
+        "x.com",
+        "twitter.com"
+      ]
+    },
+    "youtube": {
+      "name": "YouTube",
+      "hosts": [
+        "youtube.com",
+        "youtu.be"
+      ]
+    },
+    "tiktok": {
+      "name": "TikTok",
+      "hosts": [
+        "tiktok.com"
+      ]
+    },
+    "linkedin": {
+      "name": "LinkedIn",
+      "hosts": [
+        "linkedin.com"
+      ]
+    },
+    "xing": {
+      "name": "XING",
+      "hosts": [
+        "xing.com"
+      ]
+    },
+    "whatsapp": {
+      "name": "WhatsApp",
+      "hosts": [
+        "wa.me",
+        "whatsapp.com"
+      ]
+    },
+    "telegram": {
+      "name": "Telegram",
+      "hosts": [
+        "t.me",
+        "telegram.me"
+      ]
+    },
+    "pinterest": {
+      "name": "Pinterest",
+      "hosts": [
+        "pinterest.com",
+        "pinterest.de"
+      ]
+    },
+    "other": {
+      "name": "",
+      "hosts": []
+    }
+  }
+}

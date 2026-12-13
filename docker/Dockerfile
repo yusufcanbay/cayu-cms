@@ -20,6 +20,8 @@ COPY buildSrc/ buildSrc/
 COPY services/core/ services/core/
 COPY services/design-system/ services/design-system/
 COPY services/themes/ services/themes/
+# the names core and the admin share (lists.json, social.json — read by core at runtime)
+COPY services/contracts/ services/contracts/
 COPY --from=admin-gui /src/services/core/src/main/resources/META-INF/resources/ services/core/src/main/resources/META-INF/resources/
 RUN --mount=type=cache,target=/root/.gradle ./gradlew :services:core:build -x test -q --no-daemon
 

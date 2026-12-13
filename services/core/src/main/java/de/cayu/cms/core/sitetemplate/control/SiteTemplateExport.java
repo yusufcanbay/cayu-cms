@@ -65,6 +65,9 @@ import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
+import de.cayu.cms.core.social.control.SocialLinks;
+import de.cayu.cms.core.social.control.SocialService;
 
 /**
  * The website as an own template, in the format of the built-in ones: pages, menus, forms, the photos they show and the
@@ -139,7 +142,7 @@ public class SiteTemplateExport {
     /** Everything the template is made of, loaded in one session. */
     record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
                            List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, SiteSetting addresses,
-                           ExportCalendar.Calendar calendar) {
+                           ExportCalendar.Calendar calendar, List<SocialLinkDto> social) {
     }
 
     /** The template and its photos (file name → bytes), before they are written. */
@@ -175,12 +178,14 @@ public class SiteTemplateExport {
     Uni<Website> load() {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once — the calendar first
         final Uni<ExportCalendar.Calendar> calendar = this.exportCalendar.load();
-        return calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(),
+        // the social media links before: a combination takes at most nine
+        final Uni<SiteSetting> social = this.siteSettingsService.find(SocialService.KEY);
+        return social.flatMap(links -> calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(),
                         this.siteSettingsService.getHomePage(), this.pageRepository.findAllOldestFirst(), this.menuService.find(Menu.MAIN),
                         this.menuService.find(Menu.FOOTER), this.formService.findAll(), this.mediaService.findAll(), this.siteSettingsService.find(AddressService.KEY))
                 .usingConcurrencyOf(1)
                 .with((site, design, home, pages, main, footer, forms, media, addresses) -> new Website(site, design, home, pages, main, footer, forms, media,
-                        addresses, found)));
+                        addresses, found, SocialService.links(links)))));
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -247,6 +252,9 @@ public class SiteTemplateExport {
         final ArrayNode formList = this.forms(refs, pageKeys);
         if (!refs.usedAddresses.isEmpty()) {
             template.set(TemplateJson.ADDRESSES, this.templateFields.addresses(refs));
+        }
+        if (!website.social().isEmpty()) {
+            template.set(TemplateJson.SOCIAL, SocialLinks.written(website.social()));
         }
         template.set(TemplateJson.DESIGN, design);
         template.set(TemplateJson.MEDIA, media);

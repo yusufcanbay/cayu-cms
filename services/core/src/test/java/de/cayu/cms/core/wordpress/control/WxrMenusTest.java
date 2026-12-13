@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
+import de.cayu.cms.core.social.control.SocialLinks;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -115,5 +117,40 @@ class WxrMenusTest {
         // a menu becomes the main menu only with a page in it
         this.entry(3, "Menü", 3, 0, "post_type", 2, null, "");
         assertThat(this.build().menus().get(Menu.MAIN)).extracting(item -> item.labels().get("de")).containsExactly(longest, longest, "Start");
+    }
+
+    @Test
+    void theSocialMenuBecomesTheSocialMediaLinksNotTheFooter() {
+        // "Social Links Menu": the profiles — the platform told by the address; "Footer" stays the footer
+        this.entry(50, "Social Links Menu", 2, 0, "custom", 0, "https://social.example/@schule", "Mastodon");
+        this.entry(51, "Social Links Menu", 1, 0, "custom", 0, "https://www.instagram.com/schule", "Instagram");
+        this.entry(52, "Social Links Menu", 3, 0, "custom", 0, "#", "Nur eine Überschrift");
+        this.entry(53, "Social Links Menu", 4, 0, "post_type", 2, null, "Start");
+        this.entry(60, "Footer", 1, 0, "custom", 0, "https://example.org/verband", "Verband");
+
+        final WxrMenus.Result result = this.build();
+
+        assertThat(result.social()).containsExactly(new SocialLinkDto("instagram", "https://www.instagram.com/schule"),
+                new SocialLinkDto("mastodon", "https://social.example/@schule"));
+        assertThat(result.menus().get(Menu.FOOTER)).extracting(MenuItemDto::url).containsExactly("https://example.org/verband");
+        assertThat(result.warnings()).contains(ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, "Nur eine Überschrift")),
+                ImportWarning.MENU_ENTRY_NO_TARGET.with(Map.of(ImportWarning.ENTRY, "Start")));
+    }
+
+    @Test
+    void theSocialMenuKeepsAtMostTheLinksTheWebsiteTakes() {
+        for (int number = 0; number <= SocialLinks.MAX_LINKS; number++) {
+            this.entry(100 + number, "Social", number, 0, "custom", 0, "https://example.org/" + number, "Link " + number);
+        }
+
+        // one more than the website takes: the last stays out
+        assertThat(this.build().social()).hasSize(SocialLinks.MAX_LINKS);
+    }
+
+    @Test
+    void withoutASocialMenuThereAreNoLinks() {
+        this.entry(60, "Footer", 1, 0, "custom", 0, "https://example.org/verband", "Verband");
+
+        assertThat(this.build().social()).isEmpty();
     }
 }

@@ -314,6 +314,16 @@
     </nav>
 {/if}
   </div>
+{#if footerSocial}
+{! only links to the profiles: nothing of the platforms is loaded; rel="me" lets a profile (e.g. on Mastodon) confirm the website as its own !}
+  <div class="cayu-container">
+    <ul class="cayu-social" aria-label="{site:socialMedia}">
+{#for link in footerSocial}
+      <li><a class="cayu-social__link" href="{link.href}" rel="me noopener"><span class="cayu-social__icon">{link.icon.raw}</span><span class="cayu-visually-hidden">{link.label}</span></a></li>
+{/for}
+    </ul>
+  </div>
+{/if}
 </footer>
 </body>
 </html>

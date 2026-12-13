@@ -56,6 +56,8 @@ import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.boundary.SiteBasicsDto;
+import de.cayu.cms.core.social.control.SocialLinks;
+import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.template.control.PageTemplateService;
 
 /**
@@ -102,6 +104,9 @@ public class SiteTemplateService {
 
     @Inject
     AddressService addressService;
+
+    @Inject
+    SocialService socialService;
 
     @Inject
     TemplateCalendar templateCalendar;
@@ -156,6 +161,8 @@ public class SiteTemplateService {
                 this.easyLanguages(template, site, language), null, null);
         return this.siteSettingsService.saveSite(settings)
                 .chain(() -> this.addressService.replaceAll(addresses))
+                // an own template brings the links of the website it was made from; one of the collection has none
+                .chain(() -> this.socialService.replace(SocialLinks.read(template.path(TemplateJson.SOCIAL))))
                 .chain(() -> media)
                 .chain(() -> forms)
                 // the categories before the pages, whose blocks name them

@@ -136,6 +136,8 @@ public class TemplateArchive {
                     entry.put(field.key(), example.path(field.placeholder()).asText());
                 }
             }
+            // the social media profiles are this website's own: they stay here
+            template.remove(TemplateJson.SOCIAL);
         }
         try {
             final Path archive = Files.createTempFile("cayu-template-", ZIP);

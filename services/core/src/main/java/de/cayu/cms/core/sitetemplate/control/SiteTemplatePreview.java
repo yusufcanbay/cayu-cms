@@ -170,7 +170,7 @@ public class SiteTemplatePreview {
         return new SiteModel(0, design.theme(), name, true, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
                 forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
                     throw new IllegalStateException("the preview adds no address");
-                }), false, Map.of(), events, RegistrationSettings.DEFAULTS, Map.of(), List.of());
+                }), false, Map.of(), events, RegistrationSettings.DEFAULTS, Map.of(), List.of(), List.of());
     }
 
     /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */

@@ -68,7 +68,8 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 - **Appearance:** 8 styles, 16 ready-made colors or a custom color, logo, font and menu type. Every color – including your
   own – is checked for sufficient contrast. So you can't choose anything unreadable. The icon in the browser tab
   (favicon) is made automatically from the logo or the first letter. The logo may also be an SVG drawing; it is
-  cleaned on upload.
+  cleaned on upload. Links to your own social media profiles appear in the footer as icons, without anything being
+  loaded from the platforms.
 
 ## Accessible out of the box
 

@@ -1,7 +1,8 @@
 /*
  * Icons for the website (cards): a chosen set of Tabler Icons (MIT, https://tabler.io/icons), written as the inner
  * SVG of each icon (with the groups and the <svg> frame around them) to icons/site-icons.json — core puts them inline into the page (nothing is loaded from elsewhere),
- * the admin shows them in the icon choice. Only the drawing elements and their geometry are taken over.
+ * the admin shows them in the icon choice. Only the drawing elements and their geometry are taken over. Beside them the icons of the social media
+ * platforms in contracts/social.json (Tabler's brand-<key>, "other" the link icon) — for the links in the footer, not for the icon choice.
  *
  *   npm pack @tabler/icons@3 && tar -xzf tabler-icons-*.tgz
  *   node services/design-system/scripts/generate-site-icons.mjs package/tabler-nodes-outline.json
@@ -59,13 +60,15 @@ const ELEMENTS = new Set(['path', 'circle', 'rect', 'line', 'polyline', 'ellipse
 const ATTRIBUTES = new Set(['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points']);
 const SAFE = /^[0-9a-zA-Z .,\-]*$/;
 
+const here = dirname(fileURLToPath(import.meta.url));
 const nodes = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const icons = {};
-for (const name of Object.values(SITE_ICON_GROUPS).flat()) {
+
+/** The inner SVG of a Tabler icon: only its drawing elements with their geometry. */
+function inner(name) {
     if (!nodes[name]) {
         throw new Error(`no icon "${name}"`);
     }
-    icons[name] = nodes[name]
+    return nodes[name]
         // the invisible 24×24 box of every Tabler icon is not needed
         .filter(([tag, attrs]) => ELEMENTS.has(tag) && attrs.d !== 'M0 0h24v24H0z')
         .map(([tag, attrs]) => `<${tag} ${Object.entries(attrs)
@@ -73,6 +76,16 @@ for (const name of Object.values(SITE_ICON_GROUPS).flat()) {
             .map(([key, value]) => `${key}="${value}"`).join(' ')}/>`)
         .join('');
 }
-const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'icons', 'site-icons.json');
-writeFileSync(out, JSON.stringify({ frame: FRAME, groups: SITE_ICON_GROUPS, icons }, null, 1) + '\n');
-console.log(`${Object.keys(icons).length} icons in ${Object.keys(SITE_ICON_GROUPS).length} groups written to icons/site-icons.json`);
+
+const icons = {};
+for (const name of Object.values(SITE_ICON_GROUPS).flat()) {
+    icons[name] = inner(name);
+}
+const platforms = JSON.parse(readFileSync(join(here, '..', '..', 'contracts', 'social.json'), 'utf8')).platforms;
+const social = {};
+for (const key of Object.keys(platforms)) {
+    social[key] = inner(key === 'other' ? 'link' : `brand-${key}`);
+}
+const out = join(here, '..', 'icons', 'site-icons.json');
+writeFileSync(out, JSON.stringify({ frame: FRAME, groups: SITE_ICON_GROUPS, icons, social }, null, 1) + '\n');
+console.log(`${Object.keys(icons).length} icons in ${Object.keys(SITE_ICON_GROUPS).length} groups and ${Object.keys(social).length} social icons written to icons/site-icons.json`);

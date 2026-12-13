@@ -68,7 +68,8 @@ kümmert sich CaYu.
 - **Aussehen:** 8 Stile, 16 fertige Farben oder eine eigene Farbe, Logo, Schrift und Menü-Art. Jede Farbe – auch die
   eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen. Das Symbol im
   Browser-Tab (Favicon) entsteht von selbst aus dem Logo oder dem Anfangsbuchstaben. Das Logo darf auch eine
-  SVG-Zeichnung sein; sie wird beim Hochladen gesäubert.
+  SVG-Zeichnung sein; sie wird beim Hochladen gesäubert. Links zu den eigenen Social-Media-Profilen zeigt die
+  Fußzeile als Symbole, ohne dass etwas von den Plattformen geladen wird.
 
 ## Barrierefrei ab Werk
 
