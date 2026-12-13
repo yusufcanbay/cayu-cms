@@ -1314,6 +1314,8 @@ export default {
         navHint:     { top: 'Logo left, menu right', centered: 'Logo centred, menu below', side: 'Menu as a column (large screens)', hamburger: 'Menu behind a button, also on computers', panel: 'A button opens a panel on the right, sub pages to open' },
         stickyHeader: 'Header stays at the top while scrolling',
         stickyHeaderHint: 'The menu is always at hand — on large screens only, so nothing is hidden on phones.',
+        contactBar: 'Contact bar above the header',
+        contactBarHint: 'A narrow bar with the phone and email of the main address and a link to the opening hours. Change them where they are: in the contact box and the opening hours.',
         width:       'Width of the website',
         widthHint:   'Only on large screens: pages and text get wider, pictures and tiles bigger. On phones and laptops everything stays as it is — which is why the preview here hardly shows it. To see it: open the website in a large window.',
         widths: {

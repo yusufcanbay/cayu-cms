@@ -37,6 +37,8 @@ public final class SiteJson {
     /** Setting "design": the style (theme) and whether the header stays on top when scrolling. */
     public static final String THEME = "theme";
     public static final String STICKY_HEADER = "stickyHeader";
+    /** Setting "design": the bar with phone, mail and opening hours above the header (missing: off — as every website was before). */
+    public static final String CONTACT_BAR = "contactBar";
 
     /** Settings "homePage" and "signLanguage": the page they point to. */
     public static final String PAGE_ID = "pageId";

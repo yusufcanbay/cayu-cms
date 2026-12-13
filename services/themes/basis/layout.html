@@ -33,6 +33,22 @@
 <body class="{bodyClasses}">
 <a class="cayu-skip-link" href="#main">{site:skipToContent}</a>
 <header class="cayu-header">
+{#if contactBar}
+{! the bar above the header (design: contact bar) — phone and mail of the main address, the page with the opening hours !}
+  <div class="cayu-contact-bar">
+    <ul class="cayu-container cayu-contact-bar__list">
+{#if contactBar.phone}
+      <li>{site:phone}: <a href="{contactBar.phone.telHref(country)}">{contactBar.phone}</a></li>
+{/if}
+{#if contactBar.email}
+      <li>{site:email}: <a href="mailto:{contactBar.email}">{contactBar.email}</a></li>
+{/if}
+{#if contactBar.hoursHref}
+      <li><a href="{contactBar.hoursHref}">{site:footerHours}</a></li>
+{/if}
+    </ul>
+  </div>
+{/if}
   <div class="cayu-container cayu-header__inner">
     <a class="cayu-header__brand" href="{homeHref}">
 {! name and logo: in the editor typed / chosen right here (by admins — they apply to every page) !}

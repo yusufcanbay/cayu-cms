@@ -63,6 +63,13 @@ public final class TemplateData {
     public static final String FOOTER_HOURS = "footerHours";
     /** The links to the website's social media profiles (ticket #28): each with {@link #HREF}, {@link #LABEL} (the platform) and {@link #ICON}. */
     public static final String FOOTER_SOCIAL = "footerSocial";
+    /**
+     * The bar above the header (ticket #24) when the design has it and there is something to show: the main address's {@code phone} and
+     * {@code email} and {@link #HOURS_HREF} (each "" when there is none); null otherwise.
+     */
+    public static final String CONTACT_BAR = "contactBar";
+    /** In the contact bar: the page with the opening hours (the first that has them, the home page first), or none. */
+    public static final String HOURS_HREF = "hoursHref";
 
     // a block (blocks/<type>.html)
     public static final String DATA = "data";

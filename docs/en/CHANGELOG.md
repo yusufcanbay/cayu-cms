@@ -54,6 +54,8 @@ has been built so far, sorted by area.
   from the first letter of the name in the main color; the admin has an icon of its own.
 - The logo may be an SVG drawing: it is cleaned on upload (only shapes, colors, text; scripts and links to other
   servers are removed); what cannot be read safely is refused with the reason.
+- Contact bar above the header (switched on in the design, off by default): phone and email of the main address and a
+  link to the page with the opening hours, from what the website already has.
 - Social media links in the footer: paste the address of the profile in the settings, the platform is already chosen.
   Only links with icons of their own, nothing is loaded from the platforms. Own templates and the WordPress import
   (menu "Social") take them along, a template passed on does not.

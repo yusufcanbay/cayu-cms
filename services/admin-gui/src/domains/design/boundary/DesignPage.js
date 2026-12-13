@@ -183,6 +183,13 @@ class DesignPage extends BaseElement {
                             <span class="pf-checkbox__label">${get('design.stickyHeader')}</span>
                         </label>
                         <span class="pf-hint" id="cayu-design-sticky-hint">${get('design.stickyHeaderHint')}</span>
+                        <label class="pf-checkbox">
+                            <input class="pf-checkbox__input" type="checkbox" .checked="${design.contactBar}"
+                                aria-describedby="cayu-design-contact-bar-hint" @change="${(event) => this._change('contactBar', event.target.checked)}">
+                            <span class="pf-checkbox__box" aria-hidden="true"></span>
+                            <span class="pf-checkbox__label">${get('design.contactBar')}</span>
+                        </label>
+                        <span class="pf-hint" id="cayu-design-contact-bar-hint">${get('design.contactBarHint')}</span>
                     </fieldset>
 
                     <fieldset class="cayu-design__group" aria-describedby="cayu-design-width-hint">

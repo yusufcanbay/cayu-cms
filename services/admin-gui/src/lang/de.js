@@ -1314,6 +1314,8 @@ export default {
         navHint:     { top: 'Logo links, Menü rechts', centered: 'Logo mittig, Menü darunter', side: 'Menü als Spalte (große Bildschirme)', hamburger: 'Menü auch am Computer hinter einem Knopf', panel: 'Knopf öffnet rechts eine Leiste, Unterseiten zum Aufklappen' },
         stickyHeader: 'Kopf bleibt beim Scrollen oben',
         stickyHeaderHint: 'Das Menü ist immer erreichbar — nur auf großen Bildschirmen, damit auf dem Handy nichts verdeckt wird.',
+        contactBar: 'Kontaktleiste über dem Kopf',
+        contactBarHint: 'Eine schmale Leiste mit Telefon und E-Mail der Hauptadresse und einem Link zu den Öffnungszeiten. Ändern Sie die Angaben dort, wo sie stehen: in der Kontakt-Box und bei den Öffnungszeiten.',
         width:       'Breite der Website',
         widthHint:   'Wirkt nur auf großen Bildschirmen: Seiten und Text werden breiter, Bilder und Kacheln größer. Auf Handy und Laptop bleibt alles, wie es ist — deshalb sieht man es in der Vorschau hier kaum. Ansehen: die Website in einem großen Fenster öffnen.',
         widths: {

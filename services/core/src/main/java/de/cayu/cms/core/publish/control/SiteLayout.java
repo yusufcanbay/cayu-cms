@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,6 +26,7 @@ import io.quarkus.qute.TemplateInstance;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.Components;
+import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
@@ -102,6 +104,7 @@ public class SiteLayout {
                 .data(TemplateData.COUNTRY, model.country())
                 .data(TemplateData.FOOTER_HOURS, this.footerHours(model, view))
                 .data(TemplateData.FOOTER_SOCIAL, footerSocial(model))
+                .data(TemplateData.CONTACT_BAR, this.contactBar(model, view))
                 .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view))
                 // what a page sets; the callers only override what they have (a later data() wins)
                 .data(TemplateData.NOTICE, null)
@@ -164,14 +167,48 @@ public class SiteLayout {
     }
     /** The data of the first block of a type on the pages of this view — the home page first, then by address. */
     private JsonNode firstBlock(final SiteModel model, final String view, final String type) {
+        return this.pagesFirstHome(model, view)
+                .flatMap(page -> blocksOf(page, type))
+                .map(block -> block.path(BlockJson.DATA))
+                .findFirst().orElse(null);
+    }
+
+    /** The first page of the view with a block of this type — the home page first, then by address; null without one. */
+    private PageView firstPageWith(final SiteModel model, final String view, final String type) {
+        return this.pagesFirstHome(model, view).filter(page -> blocksOf(page, type).findAny().isPresent()).findFirst().orElse(null);
+    }
+
+    private Stream<PageView> pagesFirstHome(final SiteModel model, final String view) {
         final String home = model.homeHrefs().get(view);
         return model.pages().stream()
                 .filter(page -> page.view().equals(view))
-                .sorted(Comparator.comparing((PageView page) -> !page.path().equals(home)).thenComparing(PageView::path))
-                .flatMap(page -> StreamSupport.stream(page.blocks().spliterator(), false))
-                .filter(block -> type.equals(block.path(BlockJson.TYPE).asText()))
-                .map(block -> block.path(BlockJson.DATA))
-                .findFirst().orElse(null);
+                .sorted(Comparator.comparing((PageView page) -> !page.path().equals(home)).thenComparing(PageView::path));
+    }
+
+    private static Stream<JsonNode> blocksOf(final PageView page, final String type) {
+        return StreamSupport.stream(page.blocks().spliterator(), false).filter(block -> type.equals(block.path(BlockJson.TYPE).asText()));
+    }
+
+    /**
+     * The bar above the header (ticket #24): phone and mail of the main address and the page with the opening hours — nothing typed twice. Null
+     * while the design has none or there is nothing to show.
+     */
+    private Map<String, String> contactBar(final SiteModel model, final String view) {
+        if (!model.design().contactBar()) {
+            return null;
+        }
+        // every key is there (the template reads each), "" where there is nothing
+        final Map<String, String> bar = new LinkedHashMap<>();
+        final Map<String, String> contact = Objects.requireNonNullElse(this.footerContact(model), Map.of());
+        for (final ContactField field : List.of(ContactField.PHONE, ContactField.EMAIL)) {
+            bar.put(field.key(), contact.getOrDefault(field.key(), ""));
+        }
+        final PageView hours = this.firstPageWith(model, view, Components.OPENING_HOURS);
+        bar.put(TemplateData.HOURS_HREF, hours != null ? hours.path() : "");
+        if (bar.values().stream().allMatch(String::isEmpty)) {
+            return null;
+        }
+        return bar;
     }
     /**
      * The colours chosen in the design settings: the checked palette ({@code design-system/css/colors/<key>.css}, the other variants

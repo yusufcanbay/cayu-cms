@@ -177,7 +177,7 @@ public class SiteSettingsService {
                 given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
                 given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME, customColor, palettes,
                 given.background() != null ? given.background() : DesignDto.DEFAULT.background(), accentColor,
-                given.portraits() != null ? given.portraits() : DesignDto.DEFAULT.portraits(), given.stickyHeader(),
+                given.portraits() != null ? given.portraits() : DesignDto.DEFAULT.portraits(), given.stickyHeader(), given.contactBar(),
                 given.footer() != null ? given.footer() : DesignDto.DEFAULT.footer(),
                 given.width() != null ? given.width() : DesignDto.DEFAULT.width());
         if (!custom && !paletteExists(dto.color())) {
@@ -227,6 +227,7 @@ public class SiteSettingsService {
                 DesignChoice.read(value, SiteJson.BACKGROUND, fallback.background()), accentColor,
                 DesignChoice.read(value, SiteJson.PORTRAITS, fallback.portraits()),
                 value.path(SiteJson.STICKY_HEADER).asBoolean(fallback.stickyHeader()),
+                value.path(SiteJson.CONTACT_BAR).asBoolean(fallback.contactBar()),
                 DesignChoice.read(value, SiteJson.FOOTER, fallback.footer()),
                 DesignChoice.read(value, SiteJson.WIDTH, fallback.width()));
     }

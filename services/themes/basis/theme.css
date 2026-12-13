@@ -2779,6 +2779,30 @@ img.cayu-text-image__image {
     border: 0;
 }
 
+/* ── Contact bar above the header (design: contact bar, ticket #24) ───────── */
+
+.cayu-contact-bar {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font: var(--md-sys-typescale-body-small);
+}
+
+.cayu-contact-bar__list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--pf-space-1) var(--pf-space-6);
+    margin-block: 0;
+    padding-block: var(--pf-space-1);
+    list-style: none;
+}
+
+/* on the main colour: links in its text colour, underlined so they stay links without a colour of their own */
+.cayu-contact-bar a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 /* ── Footer ────────────────────────────────────────────────────────────────── */
 
 .cayu-footer {

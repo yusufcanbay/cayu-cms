@@ -53,6 +53,24 @@ test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) 
     }
 });
 
+// Ticket #24: the contact bar above the header, switched on in the design — phone and mail of the main address, a link to the opening hours
+test('contactBarShowsWhatTheWebsiteAlreadyHas', async ({ page }) => {
+    const before = await loadDesign();
+    try {
+        await page.goto('/admin/design');
+        await expect(page.getByRole('checkbox', { name: 'Kontaktleiste über dem Kopf' })).not.toBeChecked();
+        await saveDesign({ ...before, contactBar: true });
+        await page.goto(SITE.contact);
+        const bar = page.getByRole('banner').locator('.cayu-contact-bar');
+        await expect(bar.getByRole('link').first()).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await saveDesign(before);
+    }
+    await page.goto(SITE.contact);
+    await expect(page.locator('.cayu-contact-bar')).toHaveCount(0);
+});
+
 // Ticket #28: a profile address chooses its platform, the footer shows it as an icon with its name — only a link, nothing of the platform loaded
 test('socialMediaLinkIsTypedOnceAndShownInTheFooter', async ({ page }) => {
     const before = await loadSocial();

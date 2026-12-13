@@ -199,18 +199,22 @@ class DesignTest {
                     .body("footerText.de", is("Ihre Praxis\nmitten in der Stadt"));
 
             this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true,
-                    "stickyHeader", true, "footer", "columns")).then().statusCode(200).body("stickyHeader", is(true)).body("footer", is("columns"));
+                    "stickyHeader", true, "contactBar", true, "footer", "columns")).then().statusCode(200).body("stickyHeader", is(true))
+                    .body("contactBar", is(true)).body("footer", is("columns"));
             final String page = this.read("404.html");
             assertThat(page).contains("cayu-header-sticky\">").contains("<footer class=\"cayu-footer cayu-footer--columns\">")
                     .contains("Ihre Praxis\nmitten in der Stadt").contains(">Kontakt</h2>").contains("Fußzeilenweg 1")
                     .contains("12345 Fußzeilenstadt").contains("href=\"tel:+4930123456\"").contains(">Öffnungszeiten</h2>")
                     .contains("<time>08:00</time>–<time>12:00</time>");
             assertThat(this.read("assets/theme.css")).contains(".cayu-header-sticky:not(.cayu-nav-side) .cayu-header {");
+            // the contact bar (ticket #24): the phone of the main address, no mail (it has none), the page with the opening hours
+            final String bar = page.substring(page.indexOf("<div class=\"cayu-contact-bar\">"), page.indexOf("cayu-header__inner"));
+            assertThat(bar).contains("href=\"tel:+4930123456\">030 123456</a>").contains("href=\"/aa-fusszeile/\">Öffnungszeiten</a>").doesNotContain("mailto:");
 
             // simple again: only the links
             this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true))
-                    .then().statusCode(200).body("stickyHeader", is(false)).body("footer", is("simple"));
-            assertThat(this.read("404.html")).doesNotContain("cayu-header-sticky").doesNotContain("Fußzeilenweg 1");
+                    .then().statusCode(200).body("stickyHeader", is(false)).body("contactBar", is(false)).body("footer", is("simple"));
+            assertThat(this.read("404.html")).doesNotContain("cayu-header-sticky").doesNotContain("Fußzeilenweg 1").doesNotContain("cayu-contact-bar\"");
             this.save(Map.of("color", "green", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true, "footer", "big"))
                     .then().statusCode(400);
         } finally {

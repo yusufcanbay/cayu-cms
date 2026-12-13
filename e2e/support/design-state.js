@@ -19,7 +19,7 @@ const KEPT = join(tmpdir(), 'cayu-e2e-design.json');
 
 /** Every design setting at the server's default (DesignDto.DEFAULT) — a new setting belongs in here too. */
 export const START_DESIGN = { color: 'blue', scheme: 'calm', accentColor: null, background: 'tinted', theme: 'klar',
-    font: 'roboto', corners: 'rounded', nav: 'top', logoId: null, showName: true, portraits: 'theme', stickyHeader: false,
+    font: 'roboto', corners: 'rounded', nav: 'top', logoId: null, showName: true, portraits: 'theme', stickyHeader: false, contactBar: false,
     footer: 'simple', width: 'normal' };
 
 /** The languages of the demo (site template "demo"): German with easy language, and English. */
