@@ -311,6 +311,8 @@ test('componentsAreDraggedToAnotherPlace', async ({ page: browserPage }) => {
     // lower half of the last component → after it
     await dragComponent(browserPage, frame, 'hero', 'heading', 'bottom');
     await expect.poll(order).toEqual(['hours', 'heading', 'hero']);
+    // saved, but the preview is drawn anew afterwards: the next drag must hit the new one, not the old about to be replaced
+    await expect(frame.locator('[data-cayu-block]').first()).toHaveAttribute('data-cayu-block', 'hours');
 
     // upper half of the first component → before it
     await dragComponent(browserPage, frame, 'heading', 'hours', 'top');
