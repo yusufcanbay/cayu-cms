@@ -1264,7 +1264,8 @@ test('everyFontIsChosenInTheDesignAndReallyLoadsOnTheWebsite', async ({ page }) 
     // option → [font of the text, font of the headings]
     const fonts = {
         atkinson: ['Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Next'], inter: ['Inter', 'Inter'], nunito: ['Nunito', 'Nunito'],
-        barlow: ['Barlow', 'Barlow'], source: ['Source Sans 3', 'Source Serif 4'], elegant: ['Source Sans 3', 'Playfair Display'],
+        barlow: ['Barlow', 'Barlow'], lexend: ['Lexend', 'Lexend'], opensans: ['Open Sans', 'Open Sans'], fira: ['Fira Sans', 'Fira Sans'],
+        merriweather: ['Merriweather', 'Merriweather'], source: ['Source Sans 3', 'Source Serif 4'], elegant: ['Source Sans 3', 'Playfair Display'],
     };
     try {
         // chosen in the design page like an admin does

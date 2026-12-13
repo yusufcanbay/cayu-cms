@@ -51,6 +51,7 @@ entstanden ist, nach Bereichen geordnet.
   Anfangsbuchstaben des Namens in der Hauptfarbe; die Verwaltung hat ein eigenes Symbol.
 - Das Logo darf eine SVG-Zeichnung sein: Beim Hochladen wird sie gesäubert (nur Formen, Farben, Text; Skripte und
   Verweise nach außen fallen weg), was nicht sicher lesbar ist, wird mit Begründung abgelehnt.
+- Vier weitere Schriften (alle mit offener Lizenz, lokal ausgeliefert): Lexend, Open Sans, Fira Sans und Merriweather.
 - Kontaktleiste über dem Kopf (im Design einschaltbar, Standard aus): Telefon und E-Mail der Hauptadresse und ein Link
   zur Seite mit den Öffnungszeiten, aus den Angaben, die es schon gibt.
 - Social-Media-Links in der Fußzeile: In den Einstellungen die Adresse des Profils hineinkopieren, die Plattform ist

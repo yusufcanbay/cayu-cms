@@ -1415,6 +1415,10 @@ cayu-sidebar {
 .cayu-font-sketch--source { font-family: 'Source Serif 4', serif; }
 .cayu-font-sketch--elegant { font-family: 'Playfair Display', serif; }
 .cayu-font-sketch--barlow { font-family: 'Barlow', sans-serif; }
+.cayu-font-sketch--lexend { font-family: 'Lexend', sans-serif; }
+.cayu-font-sketch--opensans { font-family: 'Open Sans', sans-serif; }
+.cayu-font-sketch--fira { font-family: 'Fira Sans', sans-serif; }
+.cayu-font-sketch--merriweather { font-family: 'Merriweather', serif; }
 
 /* ── Sign-in, invitation, people ──────────────────────────────────────────── */
 

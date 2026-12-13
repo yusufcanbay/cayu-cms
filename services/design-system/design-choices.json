@@ -2,7 +2,7 @@
   "$comment": "The fixed choices of the design settings, in the order the admin shows them; the first value is the default. 'class': prefix of a class on the website — corners and font on <html> (the tokens on :root are made from them), the others on <body> (cayu-nav-side, cayu-width-wide). Read by the admin (DesignPage, FrameEditor) and the palette script; core's enums (setting/boundary) are checked against it by DesignChoicesTest.",
   "scheme": { "values": ["calm", "vivid", "brand"] },
   "corners": { "class": "cayu-corners-", "values": ["rounded", "soft", "square"] },
-  "font": { "class": "cayu-font-", "values": ["roboto", "atkinson", "inter", "nunito", "barlow", "source", "elegant", "system"] },
+  "font": { "class": "cayu-font-", "values": ["roboto", "atkinson", "inter", "nunito", "barlow", "lexend", "opensans", "fira", "merriweather", "source", "elegant", "system"] },
   "nav": { "class": "cayu-nav-", "values": ["top", "centered", "side", "hamburger", "panel"] },
   "background": { "class": "cayu-surface-", "values": ["tinted", "white", "colored"] },
   "portraits": { "class": "cayu-portraits-", "values": ["theme", "round", "rounded", "square"] },

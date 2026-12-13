@@ -7,6 +7,10 @@ public enum Font implements DesignChoice {
     INTER,
     NUNITO,
     BARLOW,
+    LEXEND,
+    OPENSANS,
+    FIRA,
+    MERRIWEATHER,
     SOURCE,
     ELEGANT,
     SYSTEM;
