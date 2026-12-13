@@ -66,7 +66,8 @@ kümmert sich CaYu.
   Rückmeldung. Felder für Text, E-Mail, Telefon, Nachricht, Auswahl, Ankreuzfeld, Datum und Zahl, dazu Hinweistexte,
   Pflichtfelder, mehrere Schritte und Felder, die nur bei einer bestimmten Antwort erscheinen. Alles barrierefrei.
 - **Aussehen:** 8 Stile, 16 fertige Farben oder eine eigene Farbe, Logo, Schrift und Menü-Art. Jede Farbe – auch die
-  eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen.
+  eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen. Das Symbol im
+  Browser-Tab (Favicon) entsteht von selbst aus dem Logo oder dem Anfangsbuchstaben.
 
 ## Barrierefrei ab Werk
 

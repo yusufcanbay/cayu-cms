@@ -49,7 +49,7 @@ public class SiteLayout {
     private static final String FROM = "from";
     private static final String TO = "to";
     /** Width of the logo version the header shows (pixels) — sharp on high-density screens at its shown size. */
-    private static final int LOGO_WIDTH = 480;
+    static final int LOGO_WIDTH = 480;
 
     @Inject
     SiteThemes themes;
@@ -80,6 +80,9 @@ public class SiteLayout {
                         TemplateData.SRC, this.media.mediaUrl(mode, logo, logo.variantWidths().contains(LOGO_WIDTH) ? LOGO_WIDTH : null),
                         TemplateData.WIDTH, String.valueOf(logo.width()),
                         TemplateData.HEIGHT, String.valueOf(logo.height())))
+                // the icons are files of the published website — the previews show no page of their own in a tab
+                .data(TemplateData.ICONS, mode == SiteRenderer.PUBLIC)
+                .data(TemplateData.ICON_SVG, logo == null)
                 .data(TemplateData.LANG, language)
                 .data(TemplateData.SITE_NAME, model.siteName())
                 .data(TemplateData.NOINDEX, !model.searchEngines())

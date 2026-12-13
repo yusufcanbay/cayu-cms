@@ -2,6 +2,8 @@ package de.cayu.cms.core.publish.control;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,6 +12,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+
+import javax.imageio.ImageIO;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -220,6 +224,27 @@ public class SiteMedia {
         final int dot = safe.lastIndexOf('.');
         return dot < 0 ? safe + "-" + width : safe.substring(0, dot) + "-" + width + safe.substring(dot);
     }
+    /**
+     * The icons of the website ({@link SiteIcons}): from the logo, else from the name — also when the logo's file is missing or unreadable, so the
+     * website is still published. The version of the header is enough and quicker to read than the original.
+     */
+    Map<String, byte[]> icons(final MediaFile logo, final String siteName, final String designCss) {
+        if (logo != null) {
+            final Path dir = this.mediaConfig.dir().toAbsolutePath();
+            final Path source = dir.resolve(logo.variantWidths().contains(SiteLayout.LOGO_WIDTH) ? logo.id() + "-" + SiteLayout.LOGO_WIDTH : logo.id());
+            try {
+                final BufferedImage image = Files.isRegularFile(source) ? ImageIO.read(source.toFile()) : null;
+                if (image != null) {
+                    return SiteIcons.fromLogo(image);
+                }
+                Log.warnf("logo %s not readable, icons from the name", logo.id());
+            } catch (final IOException exception) {
+                Log.warnf("logo %s not readable (%s), icons from the name", logo.id(), exception.getClass().getSimpleName());
+            }
+        }
+        return SiteIcons.fromName(siteName, designCss);
+    }
+
     /** Original and all versions of a used medium (their stored files — the writer links or copies them). */
     void addMedia(final MediaFile file, final Map<String, Path> media) {
         final Path dir = this.mediaConfig.dir().toAbsolutePath();

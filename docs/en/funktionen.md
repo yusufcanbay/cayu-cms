@@ -66,7 +66,8 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
   feedback. Fields for text, email, phone, message, choice, checkbox, date and number, plus hint texts,
   required fields, multiple steps and fields that appear only for a particular answer. All accessible.
 - **Appearance:** 8 styles, 16 ready-made colors or a custom color, logo, font and menu type. Every color – including your
-  own – is checked for sufficient contrast. So you can't choose anything unreadable.
+  own – is checked for sufficient contrast. So you can't choose anything unreadable. The icon in the browser tab
+  (favicon) is made automatically from the logo or the first letter.
 
 ## Accessible out of the box
 

@@ -136,8 +136,10 @@ public class SiteRenderer {
         files.put(ASSETS + SiteAssets.THEME_CSS, this.themes.themeCss(theme));
         files.put(ASSETS + SiteAssets.SEARCH_SCRIPT, this.themes.readAsset(SiteAssets.SEARCH_SCRIPT));
         files.put(ASSETS + SiteAssets.FORMS_SCRIPT, this.themes.readAsset(SiteAssets.FORMS_SCRIPT));
-        files.put(ASSETS + SiteAssets.DESIGN_CSS, this.utf8(this.layout.designCss(model.design())));
+        final String designCss = this.layout.designCss(model.design());
+        files.put(ASSETS + SiteAssets.DESIGN_CSS, this.utf8(designCss));
         final MediaFile logo = this.layout.logo(model);
+        files.putAll(this.media.icons(logo, model.siteName(), designCss));
         if (logo != null) {
             usedMedia.add(logo.id());
         }

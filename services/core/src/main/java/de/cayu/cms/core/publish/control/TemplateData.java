@@ -41,6 +41,9 @@ public final class TemplateData {
     public static final String ASSET_VERSION = "assetVersion";
     public static final String SITE_NAME = "siteName";
     public static final String LOGO = "logo";
+    /** Whether the page links the website's icons, and whether there is the SVG among them (only without a logo, SiteIcons). */
+    public static final String ICONS = "icons";
+    public static final String ICON_SVG = "iconSvg";
     public static final String SHOW_NAME = "showName";
     /** Classes of {@code <body>} from the design ({@code cayu-body cayu-nav-top cayu-surface-tinted …}). */
     public static final String BODY_CLASSES = "bodyClasses";

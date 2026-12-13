@@ -50,6 +50,8 @@ has been built so far, sorted by area.
 - Colors according to Material 3, every palette checked for contrast, including a custom color; high contrast (7:1)
   for visitors who have enabled it.
 - Fonts served locally; background, accent color, website width and shape of portrait images selectable.
+- The icon in the browser tab and on the home screen (favicon) is made automatically from the logo, without a logo
+  from the first letter of the name in the main color; the admin has an icon of its own.
 
 ### Checking and explaining accessibility
 

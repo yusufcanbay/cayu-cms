@@ -47,6 +47,8 @@ entstanden ist, nach Bereichen geordnet.
 - Farben nach Material 3, jede Palette auf Kontrast geprüft, auch eine eigene Farbe; hoher Kontrast (7:1) für
   Besucher, die ihn eingestellt haben.
 - Schriften lokal ausgeliefert, Hintergrund, Akzentfarbe, Breite der Website und Form der Personenbilder wählbar.
+- Symbol im Browser-Tab und auf dem Startbildschirm (Favicon) entsteht von selbst aus dem Logo, ohne Logo aus dem
+  Anfangsbuchstaben des Namens in der Hauptfarbe; die Verwaltung hat ein eigenes Symbol.
 
 ### Barrierefreiheit prüfen und erklären
 

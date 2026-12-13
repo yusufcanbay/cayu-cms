@@ -210,3 +210,23 @@ test('mobileMenuOpensWithoutJavaScript', async ({ browser, baseURL }) => {
     await expect(page).toHaveURL(new RegExp(`${SITE.contact}$`));
     await context.close();
 });
+
+test('websiteAndAdminHaveTheirOwnIcons', async ({ page, request }) => {
+    // browsers ask for /favicon.ico even without a link — it is there, made when the website is published
+    for (const path of ['/favicon.ico', '/apple-touch-icon.png']) {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        expect((await response.body()).length, path).toBeGreaterThan(0);
+    }
+    await page.goto(SITE.home);
+    await expect(page.locator('head link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+    await expect(page.locator('head link[rel="apple-touch-icon"]')).toHaveCount(1);
+    // the SVG with the first letter only without a logo — linked exactly when it is there
+    const svgLinks = await page.locator('head link[href="/favicon.svg"]').count();
+    expect((await request.get('/favicon.svg')).status()).toBe(svgLinks ? 200 : 404);
+
+    // the admin: its own icon, to tell it from the website in the tabs
+    await page.goto('/admin/');
+    await expect(page.locator('head link[rel="icon"]')).toHaveAttribute('href', '/admin/favicon.svg');
+    expect((await request.get('/admin/favicon.svg')).status()).toBe(200);
+});

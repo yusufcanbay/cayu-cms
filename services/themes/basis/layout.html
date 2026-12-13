@@ -16,6 +16,13 @@
 {#for alternate in alternates}
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
 {/for}
+{#if icons}
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+{#if iconSvg}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{/if}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+{/if}
 <link rel="stylesheet" href="{assetBase}design-system/css/tokens.css?v={assetVersion}">
 <link rel="stylesheet" href="{assetBase}design.css?v={assetVersion}">
 <link rel="stylesheet" href="{assetBase}theme.css?v={assetVersion}">

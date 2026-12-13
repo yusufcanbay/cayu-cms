@@ -3,6 +3,8 @@ package de.cayu.cms.core.setting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +23,7 @@ import io.restassured.http.ContentType;
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.address.TestAddresses;
 import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
@@ -37,6 +40,12 @@ class DesignTest {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    MediaConfig mediaConfig;
+
+    /** Bytes of a PNG kept: the signature (8) and half of the header chunk — too little to read its size. */
+    private static final int PNG_CUT_IN_HEADER = 16;
 
     @BeforeEach
     void enableLanguages() {
@@ -389,6 +398,47 @@ class DesignTest {
                 .then().statusCode(200);
         html = this.read("404.html");
         assertThat(html).contains("alt=\"\"").contains("<span class=\"cayu-header__name\">Praxis Muster</span>");
+    }
+
+    @Test
+    void websiteGetsIconsFromTheLogoElseFromTheName() throws IOException {
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "showName", true)).then().statusCode(200);
+        // without a logo: the letter in the SVG, linked on every page
+        assertThat(this.read("favicon.svg")).contains(">P</text>").contains("fill=\"" + this.palette("teal.css").get("primary") + "\"");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/favicon.ico")).isNotEmptyFile();
+        assertThat(this.read("404.html")).contains("<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"32x32\">")
+                .contains("<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">")
+                .contains("<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">");
+
+        final String logoId = given().multiPart("file", "logo.png", TestImages.png(TestImages.redBlue(600, 200)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "logoId", logoId, "showName", true))
+                .then().statusCode(200);
+        // with a logo: no letter — the SVG of before is gone with the old release
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/favicon.svg")).doesNotExist();
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/apple-touch-icon.png")).isNotEmptyFile();
+        assertThat(this.read("404.html")).contains("href=\"/favicon.ico\"").doesNotContain("favicon.svg");
+    }
+
+    @Test
+    void unreadableOrMissingLogoFileStillPublishesWithIconsFromTheName() throws IOException {
+        final String logoId = given().multiPart("file", "logo.png", TestImages.png(TestImages.redBlue(600, 200)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        // the version the icons are made from: broken, then gone
+        final Path version = this.mediaConfig.dir().toAbsolutePath().resolve(logoId + "-480");
+        Files.write(version, "no picture".getBytes(StandardCharsets.UTF_8));
+        this.save(Map.of("color", "teal", "corners", "rounded", "font", "roboto", "nav", "top", "logoId", logoId, "showName", true))
+                .then().statusCode(200);
+        assertThat(this.read("favicon.svg")).contains(">P</text>");
+
+        // a PNG cut off inside its header: the reader fails instead of saying "no picture"
+        Files.write(version, Arrays.copyOf(TestImages.png(TestImages.redBlue(600, 200)), PNG_CUT_IN_HEADER));
+        given().when().post("/api/admin/site/generate").then().statusCode(204);
+        assertThat(this.read("favicon.svg")).contains(">P</text>");
+
+        Files.delete(version);
+        given().when().post("/api/admin/site/generate").then().statusCode(204);
+        assertThat(this.read("favicon.svg")).contains(">P</text>");
     }
 
     @Test
