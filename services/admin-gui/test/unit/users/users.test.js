@@ -13,6 +13,8 @@ import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadUsers, openAre
 const ADA_DEVICES = 2;
 
 const ADA = { id: 'u1', name: 'Ada', role: 'ADMIN', passkeys: ADA_DEVICES, password: false, me: true };
+/** Until when an open invitation is valid. */
+const UNTIL = '2026-12-20T10:00:00Z';
 const BEN = { id: 'u2', name: 'Ben', role: 'EDITOR', passkeys: 0, password: false };
 
 describe('UsersSlice', () => {
@@ -43,9 +45,13 @@ describe('UsersSlice', () => {
 
     it('buildsTheLinkWithTheTokenAfterTheHashAndNamesHowOneSignsIn', () => {
         expect(inviteUrl('https://example.org', 'tok')).toBe('https://example.org/admin/invite#tok');
-        expect(loginKinds(BEN)).toEqual({ pending: true, devices: false, password: false });
-        expect(loginKinds(ADA)).toEqual({ pending: false, devices: true, password: false });
-        expect(loginKinds({ ...BEN, password: true })).toEqual({ pending: false, devices: false, password: true });
+        // invited, not come yet: open while the link works, else expired (ticket #3)
+        expect(loginKinds({ ...BEN, inviteUntil: UNTIL })).toEqual({ pending: true, expired: false, newLink: false, devices: false, password: false });
+        expect(loginKinds(BEN)).toEqual({ pending: false, expired: true, newLink: false, devices: false, password: false });
+        expect(loginKinds(ADA)).toEqual({ pending: false, expired: false, newLink: false, devices: true, password: false });
+        // signs in already: an open link is one for another device, no link is nothing to say
+        expect(loginKinds({ ...ADA, inviteUntil: UNTIL })).toEqual({ pending: false, expired: false, newLink: true, devices: true, password: false });
+        expect(loginKinds({ ...BEN, password: true })).toEqual({ pending: false, expired: false, newLink: false, devices: false, password: true });
     });
 });
 

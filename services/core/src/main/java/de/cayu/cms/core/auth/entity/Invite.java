@@ -47,5 +47,6 @@ public class Invite extends MainEntity {
     }
 
     public AppUser getUser() { return this.user; }
+    public Instant getExpiresAt() { return this.expiresAt; }
     public void markUsed() { this.usedAt = Instant.now(); }
 }

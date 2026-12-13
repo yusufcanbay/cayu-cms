@@ -15,7 +15,8 @@ import './MailDialog.js';
 import './DateCategoriesDialog.js';
 import { mailCell, reviewerCell } from './UserColumns.js';
 import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser } from '../control/UsersRequests.js';
+import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser, withdrawInvite } from '../control/UsersRequests.js';
+import { formatDateTime } from '../../../shared/utils/dates.js';
 import { CHOOSABLE_ROLES, areaNames, canHandOverTo, dateCategoriesOpened, dateCategoryNames, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
 
 /** Columns of the list: name, role, areas, dates, mail address, review, sign-in, actions. */
@@ -51,6 +52,14 @@ class UsersPage extends BaseElement {
             return;
         }
         store.dispatch(removeUser(user));
+    }
+
+    async _withdraw(user) {
+        if (!await confirmDialog({ title: get('users.withdrawTitle'), text: get('users.withdrawText', { name: user.name }),
+            confirmLabel: get('users.withdraw') })) {
+            return;
+        }
+        store.dispatch(withdrawInvite(user));
     }
 
     async _handOver(user) {
@@ -117,6 +126,9 @@ class UsersPage extends BaseElement {
         return html`
             <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(reinviteUser(user))}"
                 aria-label="${get('users.newLinkFor', { name: user.name })}">${get('users.newLink')}</button>
+            ${user.inviteUntil ? html`
+                <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._withdraw(user)}"
+                    aria-label="${get('users.withdrawFor', { name: user.name })}">${get('users.withdraw')}</button>` : ''}
             ${canHandOverTo(meIsOwner, user) ? html`
                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._handOver(user)}"
                     aria-label="${get('users.handOverTo', { name: user.name })}">${get('users.handOver')}</button>` : ''}
@@ -134,7 +146,9 @@ class UsersPage extends BaseElement {
     _logins(user) {
         const kinds = loginKinds(user);
         return html`
-            ${kinds.pending ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending')}</span>` : ''}
+            ${kinds.pending ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending', { until: formatDateTime(user.inviteUntil) })}</span>` : ''}
+            ${kinds.expired ? html`<span class="pf-badge pf-badge--error">${get('users.inviteExpired')}</span>` : ''}
+            ${kinds.newLink ? html`<span class="pf-badge">${get('users.newLinkOpen', { until: formatDateTime(user.inviteUntil) })}</span>` : ''}
             ${kinds.devices ? html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
                 aria-label="${get('users.devicesLabel', { count: user.passkeys, name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>` : ''}
             ${kinds.password ? html`<span class="pf-badge">${get('users.passwordLogin')}</span>` : ''}`;

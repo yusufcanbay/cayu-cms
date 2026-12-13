@@ -135,7 +135,8 @@ public class UserService {
         final Uni<List<AppUser>> users = this.appUserRepository.listWithRoles();
         final Uni<Map<UUID, String>> mails = this.userMailRepository.listAll()
                 .map(found -> found.stream().collect(Collectors.toMap(UserMail::getUserId, UserMail::getAddress)));
-        return mails.flatMap(addresses -> users.flatMap(all -> this.passwordLoginRepository.listAll()
+        final Uni<Map<UUID, Instant>> invites = this.inviteService.openUntil();
+        return invites.flatMap(openUntil -> mails.flatMap(addresses -> users.flatMap(all -> this.passwordLoginRepository.listAll()
                 .map(logins -> logins.stream().map(PasswordLogin::getUserId).collect(Collectors.toSet()))
                 .flatMap(withPassword -> this.credentialRepository.listWithUsers()
                         .map(credentials -> {
@@ -144,9 +145,9 @@ public class UserService {
                             return all.stream()
                                     .sorted(Comparator.comparing(AppUser::getName, String.CASE_INSENSITIVE_ORDER))
                                     .map(user -> this.toDto(user, byUser.getOrDefault(user.getId(), List.of()), withPassword.contains(user.getId()), me,
-                                            addresses.get(user.getId())))
+                                            addresses.get(user.getId()), openUntil.get(user.getId())))
                                     .toList();
-                        }))));
+                        })))));
     }
 
     @WithTransaction
@@ -168,6 +169,18 @@ public class UserService {
                 .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
                 .flatMap(found -> this.inviteService.create(found).map(token -> new Invitation(token, adminOnly(found, AdminChange.Kind.NEW_DEVICE))))
                 .invoke(_ -> Log.infof("user %s: new invitation (another device), older open ones void", id));
+    }
+
+    /** The person's open invitation withdrawn (ticket #3): the link sent no longer opens the account; the person and their sign-ins stay. */
+    @WithTransaction
+    public Uni<UserDto> withdrawInvite(final UUID id, final UUID me) {
+        final Uni<AppUser> user = this.find(id);
+        return user
+                .invoke(found -> requireNotOthersOwner(found, me))
+                .call(_ -> this.inviteService.voidOpen(id))
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.USER, id, found.getName()))
+                .invoke(_ -> Log.infof("user %s: open invitation withdrawn", id))
+                .flatMap(found -> this.toDto(found, me));
     }
 
     @WithTransaction
@@ -412,7 +425,7 @@ public class UserService {
         return this.appUserRepository.persist(user)
                 .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.USER, saved.getId(), saved.getName()))
                 .flatMap(saved -> this.inviteService.create(saved)
-                        .map(token -> new Invited(this.toDto(saved, List.of(), false, me, null), token)));
+                        .map(token -> new Invited(this.toDto(saved, List.of(), false, me, null, this.inviteService.untilFromNow()), token)));
     }
 
     /** An admin who becomes an editor: only while another admin is left. */
@@ -446,15 +459,17 @@ public class UserService {
     /** One person with their passkeys and password login, for the answer after a change. */
     private Uni<UserDto> toDto(final AppUser user, final UUID me) {
         final Uni<List<WebAuthnCredential>> credentials = this.credentialRepository.findByUser(user.getId());
-        return credentials.flatMap(found -> this.passwordLoginRepository.findById(user.getId())
+        final Uni<Map<UUID, Instant>> invites = this.inviteService.openUntil();
+        return invites.flatMap(openUntil -> credentials.flatMap(found -> this.passwordLoginRepository.findById(user.getId())
                 .flatMap(login -> this.userMailRepository.findById(user.getId())
-                        .map(mail -> this.toDto(user, found, login != null, me, mail == null ? null : mail.getAddress()))));
+                        .map(mail -> this.toDto(user, found, login != null, me, mail == null ? null : mail.getAddress(), openUntil.get(user.getId()))))));
     }
 
-    private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me, final String mail) {
+    private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me, final String mail,
+                          final Instant inviteUntil) {
         final Instant lastUsed = credentials.stream().map(WebAuthnCredential::getLastUsedAt).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
         return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me),
-                Set.copyOf(user.getAreaPages()), mail, user.isReviewer(), Set.copyOf(user.getEventCategories()));
+                Set.copyOf(user.getAreaPages()), mail, user.isReviewer(), Set.copyOf(user.getEventCategories()), inviteUntil);
     }
 }

@@ -79,6 +79,8 @@ entstanden ist, nach Bereichen geordnet.
 
 ### Anmeldung und Rechte
 
+- Offene Einladungen zeigen in der Personenliste, bis wann der Link gilt, abgelaufene sind markiert; eine offene
+  Einladung lässt sich zurückziehen, die Person bleibt.
 - Passwort und App-Code lassen sich jederzeit in „Meine Anmeldung“ einrichten, ändern (neues Passwort, neues
   Handy) und wieder entfernen, solange ein Passkey bleibt.
 - Anmeldung mit Passkeys; ohne Passkey mit Passwort und Code aus einer Authenticator-App, mit Notfall-Codes.

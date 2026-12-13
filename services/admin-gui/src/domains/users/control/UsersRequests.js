@@ -61,10 +61,23 @@ export const inviteUser = createAsyncThunk('users/invite', async (_, { getState,
 });
 
 /** A new link for a person, e.g. for another device. */
-export const reinviteUser = createAsyncThunk('users/reinvite', async (user, { rejectWithValue }) => {
+export const reinviteUser = createAsyncThunk('users/reinvite', async (user, { dispatch, rejectWithValue }) => {
     try {
         const { data } = await post(`${USERS}/${user.id}/invite`);
+        // the list shows until when the new link is valid
+        dispatch(loadUsers());
         return { name: user.name, token: data.inviteToken };
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
+});
+
+/** The open invitation taken back (ticket #3): the link sent no longer works, the person stays. */
+export const withdrawInvite = createAsyncThunk('users/withdrawInvite', async (user, { dispatch, rejectWithValue }) => {
+    try {
+        await remove(`${USERS}/${user.id}/invite`);
+        dispatch(loadUsers());
+        return { name: user.name };
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }

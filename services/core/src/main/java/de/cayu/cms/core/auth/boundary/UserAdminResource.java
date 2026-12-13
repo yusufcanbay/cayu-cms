@@ -94,6 +94,14 @@ public class UserAdminResource {
                 .map(invitation -> Map.of(INVITE_TOKEN, invitation.inviteToken()));
     }
 
+    /** The open invitation withdrawn (ticket #3) — the link no longer works; the person stays. */
+    @DELETE
+    @Confirmed
+    @Path("/{id}/invite")
+    public Uni<UserDto> withdrawInvite(@PathParam("id") final UUID id) {
+        return this.userService.withdrawInvite(id, this.me());
+    }
+
     /** The owner hands over to another admin (only the owner may). */
     @POST
     @Confirmed

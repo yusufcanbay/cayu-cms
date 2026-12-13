@@ -11,8 +11,8 @@ test('areasHaveTheirOwnColumnWithTheirNames', async ({ page }) => {
     const name = `E2E Spalte ${suffix}`;
     const label = `E2E Bereich ${suffix}`;
     const area = await createPage(uniqueSlug('e2e-spalte'), label);
-    const before = await loadMenu('MAIN');
-    await saveMenu('MAIN', [...before, { labels: { de: label }, pageId: area.id, url: null, level: 0, icon: null, button: false }]);
+    // only this test's own entry is added and removed: the other browser runs the same test on the same menu at the same time
+    await saveMenu('MAIN', [...await loadMenu('MAIN'), { labels: { de: label }, pageId: area.id, url: null, level: 0, icon: null, button: false }]);
     const { user } = await createUser(name, 'EDITOR');
     try {
         await page.goto('/admin/users');
@@ -27,7 +27,28 @@ test('areasHaveTheirOwnColumnWithTheirNames', async ({ page }) => {
         expect(await violations(page)).toEqual([]);
     } finally {
         await deleteUser(user.id);
-        await saveMenu('MAIN', before);
+        const now = await loadMenu('MAIN');
+        await saveMenu('MAIN', now.filter(entry => entry.pageId !== area.id));
         await deletePage(area.id);
+    }
+});
+
+// Ticket #3: an open invitation shows until when it is valid and can be withdrawn — the person stays.
+test('openInvitationShowsItsEndAndCanBeWithdrawn', async ({ page }) => {
+    const name = `E2E Einladung ${Math.random().toString(36).slice(2, 7)}`;
+    const { user } = await createUser(name, 'EDITOR');
+    try {
+        await page.goto('/admin/users');
+        const row = page.getByRole('table', { name: 'Benutzer' }).getByRole('row').filter({ hasText: name });
+        await expect(row.getByText(/^Einladung offen bis /)).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        await row.getByRole('button', { name: `Einladung von ${name} zurückziehen` }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Einladung zurückziehen' }).click();
+        await expect(row.getByText(/^Einladung offen bis /)).toHaveCount(0);
+        await expect(row.getByRole('button', { name: `Einladung von ${name} zurückziehen` })).toHaveCount(0);
+        await expect(row).toBeVisible();
+    } finally {
+        await deleteUser(user.id);
     }
 });

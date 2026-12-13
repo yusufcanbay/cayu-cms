@@ -1,6 +1,6 @@
 import { createEntityAdapter, createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { ROLE } from '../../../shared/contracts.js';
-import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadDateCategories, loadUsers, openAreas, reinviteUser, removeUser, saveAreas, changeReviewer, saveDateCategories,
+import { changeRole, handOverOwner, inviteUser, loadAreaMenu, loadDateCategories, loadUsers, openAreas, reinviteUser, removeUser, withdrawInvite, saveAreas, changeReviewer, saveDateCategories,
     saveMail } from '../control/UsersRequests.js';
 
 /** The people by id, in the order the server sends them. */
@@ -161,7 +161,13 @@ const usersSlice = createSlice({
                 said(state, 'users.removed', { name });
                 state.link = null;
             })
-            .addCase(removeUser.rejected, failed);
+            .addCase(removeUser.rejected, failed)
+            .addCase(withdrawInvite.fulfilled, (state, { payload: { name } }) => {
+                said(state, 'users.inviteWithdrawn', { name });
+                // the link shown above is the one just taken back
+                state.link = null;
+            })
+            .addCase(withdrawInvite.rejected, failed);
     },
 });
 
@@ -173,7 +179,17 @@ export const inviteUrl = (origin, token) => `${origin}/admin/invite#${token}`;
 
 /** How a person signs in, as the badges of the list: invitation still open, devices with a passkey, password + code. */
 export function loginKinds(user) {
-    return { pending: user.passkeys === 0 && !user.password, devices: user.passkeys > 0, password: Boolean(user.password) };
+    const signsIn = user.passkeys > 0 || Boolean(user.password);
+    const open = Boolean(user.inviteUntil);
+    return {
+        // invited, not come yet: the link still works — or it ran out (or was withdrawn) and a new one is needed
+        pending: !signsIn && open,
+        expired: !signsIn && !open,
+        // signs in already, and a link for another device is open (ticket #3)
+        newLink: signsIn && open,
+        devices: user.passkeys > 0,
+        password: Boolean(user.password),
+    };
 }
 
 export const { areaToggled, areasClosed, dateCategoriesClosed, dateCategoriesOpened, dateCategoryToggled, inviteDraftChanged, linkCopied, mailAddressTyped, mailDialogClosed, mailDialogOpened } = usersSlice.actions;

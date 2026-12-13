@@ -2,7 +2,12 @@ package de.cayu.cms.core.auth.control;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.BinaryOperator;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -40,10 +45,21 @@ public class InviteService {
      */
     public Uni<String> create(final AppUser user) {
         final String token = SecretTokens.newToken();
-        final Invite invite = Invite.of(hash(token), user, Instant.now().plus(Duration.ofDays(this.validityDays)));
+        final Invite invite = Invite.of(hash(token), user, this.untilFromNow());
         return this.voidOpen(user.getId())
                 .call(() -> this.inviteRepository.persist(invite))
                 .replaceWith(token);
+    }
+
+    /** Until when the person's open invitations are valid, by person — the latest if there are several (there is one: a new one voids the others). */
+    public Uni<Map<UUID, Instant>> openUntil() {
+        final Uni<List<Invite>> open = this.inviteRepository.listOpen(Instant.now());
+        return open.map(found -> found.stream().collect(Collectors.toMap(invite -> invite.getUser().getId(), Invite::getExpiresAt, BinaryOperator.maxBy(Comparator.naturalOrder()))));
+    }
+
+    /** Until when a new invitation is valid. */
+    public Instant untilFromNow() {
+        return Instant.now().plus(Duration.ofDays(this.validityDays));
     }
 
     /** The person's invitations not used yet are void — after a new one, "sign out everywhere". Call inside a transaction. */
