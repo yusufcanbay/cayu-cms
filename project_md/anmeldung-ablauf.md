@@ -156,8 +156,13 @@ sequenceDiagram
   Jede Fehlerursache gibt dieselbe Antwort `auth.signInFailed`.
 - **Bestätigen:** Wer Passwort + Code hat, bestätigt gefährliche Aktionen mit dem App-Code (`POST /api/auth/confirm-code`),
   sonst wie beim Passkey.
-- **Handy weg oder Passwort vergessen:** Die Admin-Person schickt einen neuen Einladungslink. Damit richtet die Person
-  beides neu ein, alle ihre Sitzungen enden. Notfall-Codes neu: „Meine Anmeldung“ (mit Bestätigung).
+- **Nachträglich, ändern, entfernen (Ticket #4):** In „Meine Anmeldung“ richtet die Person Passwort + Code selbst ein
+  oder neu ein (neues Passwort, neues Handy; `GET /api/admin/account/totp`, `POST /api/admin/account/password-login`)
+  und entfernt sie wieder (`DELETE …/password-login`), jeweils mit erneuter Bestätigung. Entfernen geht nur, solange ein
+  Passkey bleibt (`auth.passwordLast`). Neu einrichten oder entfernen beendet die Sitzungen auf anderen Geräten, dieser
+  Browser bleibt angemeldet. Neue Notfall-Codes ebenfalls dort.
+- **Handy weg und kein Notfall-Code mehr:** Die Admin-Person schickt einen neuen Einladungslink. Damit richtet die Person
+  beides neu ein, alle ihre Sitzungen enden.
 - **Letzter Admin:** zählt jede Person, die sich anmelden kann, mit Passkey oder mit Passwort + Code.
 - Das App-Geheimnis liegt im Klartext in der Datenbank (der Server muss es lesen können). Wer die Datenbank hat, hat
   ohnehin alles.

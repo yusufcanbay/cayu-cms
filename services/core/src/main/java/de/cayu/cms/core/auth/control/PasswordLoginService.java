@@ -44,6 +44,8 @@ public class PasswordLoginService {
     private static final String CODE_WRONG = "auth.codeWrong";
     private static final String INVITE_INVALID = "auth.inviteInvalid";
     private static final String TOO_MANY_ATTEMPTS = "auth.tooManyAttempts";
+    /** Password + code is the person's only way in: it stays until a passkey is added. */
+    static final String LAST_WAY = "auth.passwordLast";
 
     /** The clock the app codes are checked against — tests move it on ({@link #useClock}). */
     private Clock clock = Clock.systemUTC();
@@ -59,6 +61,9 @@ public class PasswordLoginService {
 
     @Inject
     PasswordLoginRepository loginRepository;
+
+    @Inject
+    AppUserRepository appUserRepository;
 
     @Inject
     RecoveryCodeRepository recoveryCodeRepository;
@@ -149,6 +154,68 @@ public class PasswordLoginService {
             user.endSessions();
             return Uni.createFrom().voidItem();
         });
+    }
+
+    /** A new secret for the authenticator app of the signed-in person (nothing stored yet — setUp sends it back with a code). */
+    @WithSession
+    public Uni<TotpSetupDto> totpForUser(final UUID userId) {
+        final Uni<AppUser> user = this.appUserRepository.findById(userId);
+        return user
+                .onItem().ifNull().failWith(NotFoundException::new)
+                .map(found -> this.totpSetup(found.getName()));
+    }
+
+    /**
+     * Password + code added later by the signed-in person in "Meine Anmeldung" (ticket #4), or changed: the code proves the app has the secret.
+     * Returns the new recovery codes and the session generation — a login replaced ends the person's other sessions.
+     */
+    public Uni<SetUp> setUp(final UUID userId, final PasswordSetupDto dto) {
+        final long step = this.matchingStep(dto.secret(), dto.code(), 0);
+        if (step < 0) {
+            return Uni.createFrom().failure(ApiErrors.badRequest(CODE_WRONG));
+        }
+        final String loginName = normalized(dto.loginName());
+        final Uni<String> hash = Workers.blocking(() -> PasswordHashing.hash(dto.password().toCharArray()));
+        return hash.flatMap(hashed -> this.storeFor(userId, new Wanted(loginName, hashed, dto.secret()), step));
+    }
+
+    /** New recovery codes, shown once, and the session generation after the change. */
+    public record SetUp(List<String> recoveryCodes, int sessionGeneration) {
+    }
+
+    /** Hashed and checked: stored with new recovery codes. */
+    @WithTransaction
+    Uni<SetUp> storeFor(final UUID userId, final Wanted wanted, final long step) {
+        final Uni<AppUser> user = this.appUserRepository.findById(userId);
+        return user
+                .onItem().ifNull().failWith(NotFoundException::new)
+                .call(found -> this.requireNameFree(wanted.loginName(), userId))
+                .call(found -> this.storeLogin(found, wanted, step))
+                .call(found -> this.auditService.record(AuditAction.UPDATED, AuditEntity.PASSWORD_LOGIN, userId, found.getName()))
+                .flatMap(found -> this.replaceRecoveryCodes(found).map(codes -> new SetUp(codes, found.getSessionGeneration())))
+                .invoke(_ -> Log.infof("user %s: password + code set up in the account", userId));
+    }
+
+    /**
+     * Password + code removed by the person — only while a passkey is left (else no way back in). All other sessions end (one may be open on a
+     * computer that used the password); returns the new session generation.
+     */
+    @WithTransaction
+    public Uni<Integer> remove(final UUID userId) {
+        final Uni<PasswordLogin> login = this.loginRepository.findWithUser(userId);
+        return login
+                .onItem().ifNull().failWith(NotFoundException::new)
+                .call(_ -> this.credentialRepository.countByUser(userId).invoke(passkeys -> {
+                    if (passkeys == 0) {
+                        throw ApiErrors.conflict(LAST_WAY);
+                    }
+                }))
+                .call(_ -> this.recoveryCodeRepository.deleteByUser(userId))
+                .call(_ -> this.loginRepository.deleteRow(userId))
+                .call(found -> this.auditService.record(AuditAction.DELETED, AuditEntity.PASSWORD_LOGIN, userId, found.getUser().getName()))
+                .invoke(found -> found.getUser().endSessions())
+                .invoke(_ -> Log.infof("user %s: password + code removed, other sessions ended", userId))
+                .map(found -> found.getUser().getSessionGeneration());
     }
 
     /** Ten new recovery codes; the old ones are void. */

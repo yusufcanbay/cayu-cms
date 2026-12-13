@@ -61,3 +61,9 @@ export const confirmWithCode   = (code) => post('/api/auth/confirm-code', { code
 export const loadSignInWays    = () => get('/api/admin/account/sign-in-ways').then(response => response.data);
 /** New recovery codes, the old ones are void. Needs a confirmation first. */
 export const newRecoveryCodes  = () => post('/api/admin/account/recovery-codes').then(response => response.data.recoveryCodes);
+/** A new secret for the app of the signed-in person, to add or change password + code (ticket #4): { secret, uri, qrSvg }. */
+export const loadAccountTotp   = () => get('/api/admin/account/totp').then(response => response.data);
+/** Password + code set up or changed; returns the new recovery codes (shown once). Needs a confirmation first. */
+export const setUpMyPassword   = (data) => post('/api/admin/account/password-login', data).then(response => response.data.recoveryCodes);
+/** Password + code removed (only while a passkey is left). Needs a confirmation first. */
+export const removeMyPassword  = () => remove('/api/admin/account/password-login');

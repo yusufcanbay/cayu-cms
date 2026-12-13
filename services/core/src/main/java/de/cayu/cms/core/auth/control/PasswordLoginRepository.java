@@ -4,13 +4,13 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
-import io.quarkus.hibernate.reactive.panache.PanacheRepositoryBase;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.PasswordLogin;
+import de.cayu.cms.core.common.RowDelete;
 
 @ApplicationScoped
-public class PasswordLoginRepository implements PanacheRepositoryBase<PasswordLogin, UUID> {
+public class PasswordLoginRepository implements RowDelete<PasswordLogin> {
 
     /** The login of this person with the person, or null. */
     public Uni<PasswordLogin> findWithUser(final UUID userId) {

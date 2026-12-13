@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -36,6 +38,9 @@ import de.cayu.cms.core.auth.entity.Role;
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class AccountAdminResource {
+
+    /** Name of the new recovery codes in the answer. */
+    private static final String RECOVERY_CODES = "recoveryCodes";
 
     @Inject
     PasskeyService passkeyService;
@@ -80,10 +85,7 @@ public class AccountAdminResource {
     @GET
     @Path("/sign-in-ways")
     public Uni<SignInWaysDto> signInWays() {
-        final UUID me = this.me();
-        if (me == null) {
-            throw new NotFoundException();
-        }
+        final UUID me = this.requireMe();
         return this.passwordLoginService.signInWays(me);
     }
 
@@ -93,11 +95,38 @@ public class AccountAdminResource {
     @Path("/recovery-codes")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, List<String>>> newRecoveryCodes() {
-        final UUID me = this.me();
-        if (me == null) {
-            throw new NotFoundException();
-        }
-        return this.passwordLoginService.newRecoveryCodes(me).map(codes -> Map.of("recoveryCodes", codes));
+        final UUID me = this.requireMe();
+        return this.passwordLoginService.newRecoveryCodes(me).map(codes -> Map.of(RECOVERY_CODES, codes));
+    }
+
+    /** A new secret for the authenticator app, to add password + code (ticket #4) — nothing is stored until the code comes back. */
+    @GET
+    @Path("/totp")
+    public Uni<TotpSetupDto> totp() {
+        return this.passwordLoginService.totpForUser(this.requireMe());
+    }
+
+    /** Password + code added or changed (for a computer without passkeys); new recovery codes, shown this once. This browser stays signed in. */
+    @POST
+    @Confirmed
+    @Path("/password-login")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Map<String, List<String>>> setUpPassword(@NotNull @Valid final PasswordSetupDto dto, final RoutingContext context) {
+        final UUID me = this.requireMe();
+        return this.passwordLoginService.setUp(me, dto)
+                .invoke(done -> this.sessionService.keep(me, done.sessionGeneration(), context))
+                .map(done -> Map.of(RECOVERY_CODES, done.recoveryCodes()));
+    }
+
+    /** Password + code removed — only while a passkey is left. Other sessions end, this one stays. */
+    @DELETE
+    @Confirmed
+    @Path("/password-login")
+    public Uni<Response> removePassword(final RoutingContext context) {
+        final UUID me = this.requireMe();
+        return this.passwordLoginService.remove(me)
+                .invoke(generation -> this.sessionService.keep(me, generation, context))
+                .map(_ -> Response.noContent().build());
     }
 
     /** Signed in somewhere else, e.g. on a lost phone: those sessions end, this one stays. */
@@ -105,11 +134,17 @@ public class AccountAdminResource {
     @Path("/sign-out-others")
     @Consumes(MediaType.WILDCARD)
     public Uni<Response> signOutOthers(final RoutingContext context) {
+        final UUID me = this.requireMe();
+        return this.sessionService.endOthers(me, context).map(_ -> Response.noContent().build());
+    }
+
+    /** The signed-in person — the admin token is nobody with a sign-in of their own. */
+    private UUID requireMe() {
         final UUID me = this.me();
         if (me == null) {
             throw new NotFoundException();
         }
-        return this.sessionService.endOthers(me, context).map(_ -> Response.noContent().build());
+        return me;
     }
 
     private UUID me() {

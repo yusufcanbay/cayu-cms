@@ -79,6 +79,8 @@ entstanden ist, nach Bereichen geordnet.
 
 ### Anmeldung und Rechte
 
+- Passwort und App-Code lassen sich jederzeit in „Meine Anmeldung“ einrichten, ändern (neues Passwort, neues
+  Handy) und wieder entfernen, solange ein Passkey bleibt.
 - Anmeldung mit Passkeys; ohne Passkey mit Passwort und Code aus einer Authenticator-App, mit Notfall-Codes.
 - Einladungen, Rollen Admin und Redaktion (als eigene Tabelle), Inhaber der Website: andere Admins können ihn nicht
   entfernen oder sein Konto ändern, übergeben nur er selbst oder ein Befehl auf dem Server; eigene Geräte verwalten, überall abmelden, erneute Bestätigung vor

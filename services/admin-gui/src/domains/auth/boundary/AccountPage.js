@@ -5,8 +5,9 @@ import { icon } from '../../../shared/icons.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
-import { addPasskey, loadMyPasskeys, loadSignInWays, newRecoveryCodes, removeMyPasskey, signOutOthers } from '../control/AuthControl.js';
-import { recoveryCodesView } from './RecoveryCodes.js';
+import { addPasskey, loadAccountTotp, loadMyPasskeys, loadSignInWays, newRecoveryCodes, removeMyPassword, removeMyPasskey, setUpMyPassword, signOutOthers }
+    from '../control/AuthControl.js';
+import { accountPasswordSection } from './AccountPassword.js';
 import { ensureConfirmed } from './ConfirmPasskeyDialog.js';
 import { deviceTable } from './DeviceTable.js';
 import { passkeyError } from './PasskeyErrors.js';
@@ -19,7 +20,7 @@ import { passkeyHelp } from './PasskeyHelp.js';
 class AccountPage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, devices: [], ways: null, codes: null, busy: false, message: null, error: null };
+        this.state = { loading: true, devices: [], ways: null, codes: null, busy: false, message: null, error: null, setup: false, totp: null };
     }
 
     connectedCallback() {
@@ -85,21 +86,60 @@ class AccountPage extends BaseElement {
         }
     }
 
+    /** The form for password + code: a new secret for the app each time it opens. */
+    async _openPassword() {
+        this._set({ setup: true, totp: null, codes: null, message: null, error: null });
+        try {
+            this._set({ totp: await loadAccountTotp() });
+        } catch (err) {
+            this._set({ error: errorText(err) });
+        }
+    }
+
+    async _setUpPassword({ loginName, password, repeated, code }) {
+        if (password !== repeated) {
+            this._set({ error: get('password.mismatch') });
+            return;
+        }
+        this._set({ busy: true, message: null, error: null });
+        try {
+            // first the way in that is already there — a stolen session must not set its own password
+            if (!await ensureConfirmed()) {
+                this._set({ busy: false });
+                return;
+            }
+            const codes = await setUpMyPassword({ loginName, password, secret: this.state.totp.secret, code });
+            this._set({ busy: false, setup: false, totp: null, codes, message: get('password.saved') });
+            await this._load();
+        } catch (err) {
+            this._set({ busy: false, error: errorText(err, 'auth.failed') });
+        }
+    }
+
+    async _removePassword() {
+        if (!await confirmDialog({ title: get('password.removeTitle'), text: get('password.removeText'),
+            confirmLabel: get('password.remove'), danger: true })) {
+            return;
+        }
+        this._set({ busy: true, message: null, error: null });
+        try {
+            if (!await ensureConfirmed()) {
+                this._set({ busy: false });
+                return;
+            }
+            await removeMyPassword();
+            this._set({ busy: false, codes: null, message: get('password.removed') });
+            await this._load();
+        } catch (err) {
+            this._set({ busy: false, error: errorText(err) });
+        }
+    }
+
     _passwordSection() {
-        const { ways, codes, busy } = this.state;
-        return html`
-            <section class="pf-card pf-section" aria-labelledby="cayu-account-password">
-                <h2 class="pf-section__title" id="cayu-account-password">${get('password.sectionTitle')}</h2>
-                <p class="pf-hint">${get('password.sectionText', { loginName: ways.loginName, count: ways.recoveryCodes })}</p>
-                ${ways.recoveryCodes < 3 ? html`<p class="pf-banner pf-banner--warning">${get('password.fewCodes')}</p>` : ''}
-                ${codes ? recoveryCodesView(codes) : ''}
-                <p class="pf-hint">${get('password.changeHint')}</p>
-                <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._newCodes()}">
-                        ${icon('refresh')} ${get('password.newCodes')}
-                    </button>
-                </div>
-            </section>`;
+        const { ways, codes, busy, setup, totp } = this.state;
+        return accountPasswordSection({ ways, codes, busy, setup, totp,
+            onOpen: () => this._openPassword(), onClose: () => this._set({ setup: false, totp: null }),
+            onSubmit: (data) => this._setUpPassword(data), onRemove: () => this._removePassword(), onNewCodes: () => this._newCodes() });
     }
 
     async _signOutOthers() {
@@ -131,7 +171,7 @@ class AccountPage extends BaseElement {
                         : deviceTable(devices, 'cayu-account-devices', get('account.devices'), onlyOne ? null : (device) => this._remove(device))}
                 </section>
                 ${onlyOne ? html`<p class="pf-hint">${get('account.lastHint')}</p>` : ''}
-                ${password ? this._passwordSection() : ''}
+                ${ways ? this._passwordSection() : ''}
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-account-add">
                     <h2 class="pf-section__title" id="cayu-account-add">${get('account.add')}</h2>

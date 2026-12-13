@@ -35,6 +35,10 @@ class PasswordLoginTest {
 
     private static final String ADMIN_TOKEN = "Bearer test-token-0123456789-abcdefghijklmnopqrstuvwxyz";
     private static final String PASSWORD = "ein sehr langes Passwort";
+    private static final String OTHER_PASSWORD = "ein anderes langes Passwort";
+    private static final String ACCOUNT_PASSWORD = "/api/admin/account/password-login";
+    /** COSE number of the key type ES256 — any number does here, nobody signs with this passkey. */
+    private static final long ES256 = -7;
     private static final Instant START = Instant.parse("2026-11-21T10:00:00Z");
 
     @Inject
@@ -172,6 +176,68 @@ class PasswordLoginTest {
 
         asAdmin().when().delete("/api/admin/users/" + person.get("id")).then().statusCode(204);
         asAdmin().when().delete("/api/admin/users/" + second.get("id")).then().statusCode(204);
+    }
+
+    @Test
+    void passwordAndCodeAreChangedAndRemovedInTheAccount() throws Throwable {
+        // ticket #4: added or changed later in "Meine Anmeldung", removed again — each confirmed again
+        final Map<String, String> person = invite("Konto Person");
+        final String token = person.get("token");
+        final String firstSecret = secretFor(token);
+        final CookieFilter browser = new CookieFilter();
+        given().filter(browser).contentType(ContentType.JSON).body(setup("konto", PASSWORD, firstSecret, this.nextCode(firstSecret)))
+                .when().post("/api/auth/register-password?token=" + token).then().statusCode(200);
+        final CookieFilter other = new CookieFilter();
+        given().filter(other).contentType(ContentType.JSON).body(signIn("konto", PASSWORD, this.nextCode(firstSecret)))
+                .when().post("/api/auth/password-login").then().statusCode(204);
+
+        // a new secret for the app — nothing changes until a code of it comes back, confirmed
+        final String secret = given().filter(browser).when().get("/api/admin/account/totp").then().statusCode(200)
+                .body("qrSvg", containsString("<svg")).extract().path("secret");
+        final Map<String, String> changed = setup("konto-neu", OTHER_PASSWORD, secret, this.nextCode(secret));
+        given().filter(browser).contentType(ContentType.JSON).body(changed)
+                .when().post(ACCOUNT_PASSWORD).then().statusCode(403).body("code", is("auth.confirmRequired"));
+        this.confirm(browser, firstSecret);
+        given().filter(browser).contentType(ContentType.JSON).body(setup("konto-neu", OTHER_PASSWORD, secret, "000000"))
+                .when().post(ACCOUNT_PASSWORD).then().statusCode(400).body("code", is("auth.codeWrong"));
+        final List<String> codes = given().filter(browser).contentType(ContentType.JSON).body(setup("konto-neu", OTHER_PASSWORD, secret, this.nextCode(secret)))
+                .when().post(ACCOUNT_PASSWORD).then().statusCode(200).extract().path("recoveryCodes");
+        assertThat(codes).hasSize(RecoveryCodes.COUNT);
+        // this browser stays, the other session ends; the old name and password no longer work
+        given().filter(browser).when().get("/api/auth/me").then().statusCode(200);
+        given().filter(other).when().get("/api/auth/me").then().statusCode(401);
+        given().contentType(ContentType.JSON).body(signIn("konto", PASSWORD, this.nextCode(secret)))
+                .when().post("/api/auth/password-login").then().statusCode(400);
+        given().contentType(ContentType.JSON).body(signIn("konto-neu", OTHER_PASSWORD, this.nextCode(secret)))
+                .when().post("/api/auth/password-login").then().statusCode(204);
+
+        // the only way in stays — until there is a passkey
+        this.confirm(browser, secret);
+        given().filter(browser).when().delete(ACCOUNT_PASSWORD).then().statusCode(409).body("code", is("auth.passwordLast"));
+        this.addPasskey(UUID.fromString(person.get("id")));
+        given().filter(browser).when().delete(ACCOUNT_PASSWORD).then().statusCode(204);
+        given().filter(browser).when().get("/api/admin/account/sign-in-ways").then().body("password", is(false)).body("passkeys", is(1));
+        given().filter(browser).when().get("/api/auth/me").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(signIn("konto-neu", OTHER_PASSWORD, this.nextCode(secret)))
+                .when().post("/api/auth/password-login").then().statusCode(400);
+        given().filter(browser).when().delete(ACCOUNT_PASSWORD).then().statusCode(404);
+
+        asAdmin().when().delete("/api/admin/users/" + person.get("id")).then().statusCode(204);
+    }
+
+    /** Confirmed with the current app code — protected actions need it. */
+    private void confirm(final CookieFilter browser, final String secret) {
+        given().filter(browser).contentType(ContentType.JSON).body(Map.of("code", this.nextCode(secret)))
+                .when().post("/api/auth/confirm-code").then().statusCode(204);
+    }
+
+    /** A passkey row for the person — only that one exists counts here, not its key. */
+    private void addPasskey(final UUID userId) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session.createNativeQuery(
+                "INSERT INTO webauthn_credential (credential_id, user_id, public_key, public_key_algorithm, counter, date_created)"
+                        + " VALUES (?1, ?2, ?3, ?4, 0, now())")
+                .setParameter(1, "test-passkey-" + userId).setParameter(2, userId).setParameter(3, new byte[] {1})
+                .setParameter(4, ES256).executeUpdate())));
     }
 
     @Test

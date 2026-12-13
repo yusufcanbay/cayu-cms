@@ -158,8 +158,13 @@ sequenceDiagram
   Every cause of failure gives the same answer `auth.signInFailed`.
 - **Confirming:** Anyone with password + code confirms dangerous actions with the app code (`POST /api/auth/confirm-code`),
   otherwise as with the passkey.
-- **Phone gone or password forgotten:** The admin sends a new invitation link. With it the person sets up
-  both again, and all their sessions end. New recovery codes: "My sign-in" („Meine Anmeldung“) (with confirmation).
+- **Later, changed, removed (ticket #4):** In "My sign-in" („Meine Anmeldung“) the person sets up password + code
+  themselves or again (new password, new phone; `GET /api/admin/account/totp`, `POST /api/admin/account/password-login`)
+  and removes them (`DELETE …/password-login`), each with confirmation. Removing works only while a passkey is left
+  (`auth.passwordLast`). Setting up again or removing ends the sessions on other devices, this browser stays signed in.
+  New recovery codes are there too.
+- **Phone gone and no recovery code left:** The admin sends a new invitation link. With it the person sets up
+  both again, and all their sessions end.
 - **Last admin:** counts every person who can sign in, with a passkey or with password + code.
 - The app secret is stored in plain text in the database (the server must be able to read it). Whoever has the database
   has everything anyway.

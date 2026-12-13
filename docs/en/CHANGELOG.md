@@ -82,6 +82,8 @@ has been built so far, sorted by area.
 
 ### Sign-in and permissions
 
+- Password and app code can be set up, changed (new password, new phone) and removed at any time in "My sign-in",
+  as long as a passkey is left.
 - Sign-in with passkeys; without a passkey, with password and code from an authenticator app, with recovery codes.
 - Invitations, roles Admin and Editor (as a table of their own), owner of the website: other admins cannot remove the
   owner or change their account, only the owner or a command on the server hands it over; manage your own devices, sign out everywhere, re-confirmation before
