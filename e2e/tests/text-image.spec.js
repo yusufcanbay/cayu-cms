@@ -85,6 +85,7 @@ test('imageWidthIsDraggedWithTheMouseSetWithKeysAndInThePanel', async ({ page: b
     await expect(handle).toHaveAttribute('aria-valuenow', '50');
 
     // the image is on the right: dragging its inner edge to the left makes it wider, in steps of 5
+    const dragSaved = await markPreview(frame);
     const box = await handle.boundingBox();
     await browserPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await browserPage.mouse.down();
@@ -93,14 +94,17 @@ test('imageWidthIsDraggedWithTheMouseSetWithKeysAndInThePanel', async ({ page: b
     await expect.poll(width).toBeGreaterThan(50);
     const dragged = await width();
     expect(dragged % 5).toBe(0);
+    await dragSaved();
     await expect(frame.locator(`.cayu-text-image--w${dragged}`)).toHaveCount(1);
 
     // keyboard: arrow keys, saved once, the handle keeps the focus
+    const keysSaved = await markPreview(frame);
     await block.hover();
     await block.getByRole('slider', { name: 'Bildbreite' }).focus();
     await browserPage.keyboard.press('ArrowLeft');
     await browserPage.keyboard.press('ArrowLeft');
     await expect.poll(width).toBe(dragged - 10);
+    await keysSaved();
     await expect(frame.getByRole('slider', { name: 'Bildbreite' }).first()).toBeFocused();
 
     // the slider in the side panel
@@ -112,3 +116,12 @@ test('imageWidthIsDraggedWithTheMouseSetWithKeysAndInThePanel', async ({ page: b
     await expect.poll(width).toBe(25);
     await expect(frame.locator('.cayu-text-image--w25')).toHaveCount(1);
 });
+
+/**
+ * Marks the preview shown now; the returned function waits until a save has drawn it anew. A click before that lands in the
+ * old document, which is thrown away a moment later — the panel would never open.
+ */
+async function markPreview(frame) {
+    await frame.locator('body').evaluate(body => body.setAttribute('data-e2e-old-preview', ''));
+    return () => expect(frame.locator('body[data-e2e-old-preview]')).toHaveCount(0);
+}
