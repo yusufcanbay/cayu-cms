@@ -1,8 +1,9 @@
 package de.cayu.cms.core.ai;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +40,7 @@ import static org.hamcrest.Matchers.nullValue;
 class AiCheckTest {
 
     private static final String AI = "/api/admin/accessibility/ai";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     /** Wider than the small version sent to the AI (AiCheckService.PHOTO_WIDTH), so that version exists. */
     private static final int PHOTO_WIDTH = 1000;
     private static final int PHOTO_HEIGHT = 600;
@@ -134,12 +135,12 @@ class AiCheckTest {
 
         assertThat(this.path).isEqualTo("/v1/chat/completions");
         assertThat(this.headers.get("Authorization")).isEqualTo("Bearer geheim");
-        assertThat(this.sent.path("model").asText()).isEqualTo("mistral-test");
+        assertThat(this.sent.path("model").asString()).isEqualTo("mistral-test");
         // the service keeps to JSON when asked
-        assertThat(this.sent.at("/response_format/type").asText()).isEqualTo("json_object");
-        assertThat(this.sent.at("/messages/0/role").asText()).isEqualTo("system");
-        assertThat(this.sent.at("/messages/0/content").asText()).contains("in German");
-        final String page = this.sent.at("/messages/1/content/0/text").asText();
+        assertThat(this.sent.at("/response_format/type").asString()).isEqualTo("json_object");
+        assertThat(this.sent.at("/messages/0/role").asString()).isEqualTo("system");
+        assertThat(this.sent.at("/messages/0/content").asString()).contains("in German");
+        final String page = this.sent.at("/messages/1/content/0/text").asString();
         assertThat(page).contains("[block t1]", "Bitte bringen Sie das Formular A38 mit.", "[link: \"hier\" -> ");
         // photos only when the admin allows it
         assertThat(this.sent.at("/messages/1/content").size()).isEqualTo(1);
@@ -165,7 +166,7 @@ class AiCheckTest {
         // the page and its photo: the photo inline as data, never as a link the service would fetch
         final JsonNode content = this.sent.at("/messages/1/content");
         assertThat(content.size()).isEqualTo(2);
-        assertThat(content.findValuesAsText("url")).singleElement().asString().startsWith("data:image/");
+        assertThat(content.findValuesAsString("url")).singleElement().asString().startsWith("data:image/");
         this.delete(id);
         given().when().delete("/api/admin/media/" + mediaId).then().statusCode(204);
     }
@@ -186,8 +187,8 @@ class AiCheckTest {
         assertThat(this.headers.get("x-api-key")).isEqualTo("sk-test");
         assertThat(this.headers.get("anthropic-version")).isEqualTo("2026-10-21");
         assertThat(this.sent.path("max_tokens").asInt()).isPositive();
-        assertThat(this.sent.path("system").asText()).contains("in English");
-        assertThat(this.sent.at("/messages/0/content/0/type").asText()).isEqualTo("text");
+        assertThat(this.sent.path("system").asString()).contains("in English");
+        assertThat(this.sent.at("/messages/0/content/0/type").asString()).isEqualTo("text");
 
         this.answer = JSON.writeValueAsString(Map.of("stop_reason", "refusal", "content", List.of()));
         given().queryParam("view", "de").when().post(AI + "/pages/" + id).then().statusCode(400).body("code", is("ai.refused"));

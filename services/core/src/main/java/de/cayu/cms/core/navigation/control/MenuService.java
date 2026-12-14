@@ -1,6 +1,6 @@
 package de.cayu.cms.core.navigation.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.github.f4b6a3.uuid.UuidCreator;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -184,7 +184,7 @@ public class MenuService {
         final Set<String> views = new HashSet<>();
         for (final MenuItem item : items) {
             if (item.getLabels() != null) {
-                item.getLabels().fieldNames().forEachRemaining(views::add);
+                item.getLabels().propertyNames().iterator().forEachRemaining(views::add);
             }
         }
         return views;
@@ -267,7 +267,7 @@ public class MenuService {
 
     private MenuItemDto toDto(final MenuItem item, final int level) {
         final Map<String, String> labels = new LinkedHashMap<>();
-        item.getLabels().properties().forEach(entry -> labels.put(entry.getKey(), entry.getValue().asText()));
+        item.getLabels().properties().forEach(entry -> labels.put(entry.getKey(), entry.getValue().asString()));
         return new MenuItemDto(labels, item.getPage() != null ? item.getPage().getId() : null, item.getUrl(),
                 level, item.getIcon(), item.isButton());
     }

@@ -1,7 +1,7 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -37,7 +37,7 @@ public class CurrentTemplate {
     public Uni<Optional<String>> find() {
         final Uni<SiteSetting> setting = this.siteSettingRepository.findById(KEY);
         return setting.map(found -> Optional.ofNullable(found)
-                .map(value -> value.getValue().path(TemplateJson.KEY).asText(null))
+                .map(value -> value.getValue().path(TemplateJson.KEY).asString(null))
                 .filter(key -> this.siteTemplates.isOwn(key) && this.siteTemplates.find(key).isPresent()));
     }
 

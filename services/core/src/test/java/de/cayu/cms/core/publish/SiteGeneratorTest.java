@@ -1,6 +1,6 @@
 package de.cayu.cms.core.publish;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -94,7 +94,7 @@ class SiteGeneratorTest {
         // e.g. a component of a previous theme that the current one does not know
         VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
                 .flatMap(session -> session.find(Page.class, UUID.fromString(id)))
-                .invoke(page -> ((com.fasterxml.jackson.databind.node.ArrayNode) page.getContent().get("blocks"))
+                .invoke(page -> ((tools.jackson.databind.node.ArrayNode) page.getContent().get("blocks"))
                         .addObject().put("type", "theme-extra").put("id", "x1"))));
         this.publish(id);
 

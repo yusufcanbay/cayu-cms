@@ -1,7 +1,7 @@
 package de.cayu.cms.core.map.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -55,8 +55,8 @@ public class OsmClient {
             return Optional.empty();
         }
         final JsonNode best = results.get(0);
-        return Optional.of(new Coordinates(Double.parseDouble(best.path("lat").asText()),
-                Double.parseDouble(best.path("lon").asText())));
+        return Optional.of(new Coordinates(Double.parseDouble(best.path("lat").asString()),
+                Double.parseDouble(best.path("lon").asString())));
     }
 
     /** One tile of the standard map: PNG, 256 × 256 pixels. */

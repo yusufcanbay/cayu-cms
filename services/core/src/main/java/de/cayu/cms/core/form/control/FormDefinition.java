@@ -1,9 +1,9 @@
 package de.cayu.cms.core.form.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -118,7 +118,7 @@ public final class FormDefinition {
             if (!step.isObject() || JsonFields.hasOtherKeys(step, STEP_KEYS)) {
                 throw invalid("step");
             }
-            final String stepId = step.path(FormJson.ID).asText("s" + (normalizedSteps.size() + 1));
+            final String stepId = step.path(FormJson.ID).asString("s" + (normalizedSteps.size() + 1));
             if (!STEP_ID.matcher(stepId).matches() || !stepIds.add(stepId)) {
                 throw invalid("stepId");
             }
@@ -136,15 +136,15 @@ public final class FormDefinition {
             for (final JsonNode field : fields) {
                 final ObjectNode checked = field(field, views, earlier);
                 normalized.add(checked);
-                earlier.put(checked.get(FormJson.ID).asText(), checked);
+                earlier.put(checked.get(FormJson.ID).asString(), checked);
             }
         }
-        if (earlier.values().stream().allMatch(field -> FormJson.TYPE_NOTE.equals(field.get(FormJson.TYPE).asText()))) {
+        if (earlier.values().stream().allMatch(field -> FormJson.TYPE_NOTE.equals(field.get(FormJson.TYPE).asString()))) {
             throw invalid(FormJson.FIELDS);
         }
         if (definition.hasNonNull(FormJson.CONSENT_PAGE_ID)) {
             try {
-                result.put(FormJson.CONSENT_PAGE_ID, UUID.fromString(definition.get(FormJson.CONSENT_PAGE_ID).asText()).toString());
+                result.put(FormJson.CONSENT_PAGE_ID, UUID.fromString(definition.get(FormJson.CONSENT_PAGE_ID).asString()).toString());
             } catch (final IllegalArgumentException _) {
                 throw invalid(FormJson.CONSENT_PAGE_ID);
             }
@@ -172,11 +172,11 @@ public final class FormDefinition {
         if (!field.isObject() || JsonFields.hasOtherKeys(field, FIELD_KEYS)) {
             throw invalid("field");
         }
-        final String id = field.path(FormJson.ID).asText("");
+        final String id = field.path(FormJson.ID).asString("");
         if (!FIELD_ID.matcher(id).matches() || RESERVED.contains(id) || earlier.containsKey(id)) {
             throw invalid(INVALID_FIELD_ID);
         }
-        final String type = field.path(FormJson.TYPE).asText("");
+        final String type = field.path(FormJson.TYPE).asString("");
         if (!TYPES.contains(type)) {
             throw invalid("fieldType");
         }
@@ -215,7 +215,7 @@ public final class FormDefinition {
                 throw invalid(INVALID_LINK);
             }
             try {
-                result.put(FormJson.LINK_PAGE_ID, UUID.fromString(field.get(FormJson.LINK_PAGE_ID).asText()).toString());
+                result.put(FormJson.LINK_PAGE_ID, UUID.fromString(field.get(FormJson.LINK_PAGE_ID).asString()).toString());
             } catch (final IllegalArgumentException _) {
                 throw invalid(INVALID_LINK);
             }
@@ -230,7 +230,7 @@ public final class FormDefinition {
             result.put(FormJson.MAX_LENGTH, maxLength);
         }
         if (field.hasNonNull(FormJson.AUTOCOMPLETE)) {
-            final String autocomplete = field.get(FormJson.AUTOCOMPLETE).asText();
+            final String autocomplete = field.get(FormJson.AUTOCOMPLETE).asString();
             if (!AUTOCOMPLETE.contains(autocomplete)) {
                 throw invalid(FormJson.AUTOCOMPLETE);
             }
@@ -244,7 +244,7 @@ public final class FormDefinition {
             final ArrayNode normalized = result.putArray(FormJson.OPTIONS);
             final Set<String> values = new HashSet<>();
             for (final JsonNode option : options) {
-                final String value = option.path(FormJson.VALUE).asText("");
+                final String value = option.path(FormJson.VALUE).asString("");
                 if (!OPTION_VALUE.matcher(value).matches() || !values.add(value)) {
                     throw invalid("optionValue");
                 }
@@ -263,20 +263,20 @@ public final class FormDefinition {
         if (!condition.isObject() || JsonFields.hasOtherKeys(condition, CONDITION_KEYS)) {
             throw invalid(FormJson.CONDITION);
         }
-        final ObjectNode trigger = earlier.get(condition.path(FormJson.CONDITION_FIELD).asText(""));
-        final String type = condition.path(FormJson.TYPE).asText("");
-        final String triggerType = trigger == null ? FormJson.TYPE_NOTE : trigger.get(FormJson.TYPE).asText();
+        final ObjectNode trigger = earlier.get(condition.path(FormJson.CONDITION_FIELD).asString(""));
+        final String type = condition.path(FormJson.TYPE).asString("");
+        final String triggerType = trigger == null ? FormJson.TYPE_NOTE : trigger.get(FormJson.TYPE).asString();
         // a note has no answer, the consent always the same one
         if (FormJson.TYPE_NOTE.equals(triggerType) || FormJson.TYPE_CONSENT.equals(triggerType) || !CONDITIONS.contains(type)) {
             throw invalid(FormJson.CONDITION);
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode()
-                .put(FormJson.CONDITION_FIELD, trigger.get(FormJson.ID).asText())
+                .put(FormJson.CONDITION_FIELD, trigger.get(FormJson.ID).asString())
                 .put(FormJson.TYPE, type);
         final boolean choice = FormJson.TYPE_SELECT.equals(triggerType);
         switch (type) {
             case FormJson.CONDITION_EQUALS -> {
-                final String value = condition.path(FormJson.VALUE).asText("");
+                final String value = condition.path(FormJson.VALUE).asString("");
                 if (!choice || !isOption(trigger, value)) {
                     throw invalid(FormJson.CONDITION);
                 }
@@ -289,10 +289,10 @@ public final class FormDefinition {
                 }
                 final ArrayNode normalized = result.putArray(FormJson.VALUES);
                 for (final JsonNode value : values) {
-                    if (!isOption(trigger, value.asText())) {
+                    if (!isOption(trigger, value.asString())) {
                         throw invalid(FormJson.CONDITION);
                     }
-                    normalized.add(value.asText());
+                    normalized.add(value.asString());
                 }
             }
             // filled or empty: no value to compare with
@@ -307,7 +307,7 @@ public final class FormDefinition {
     /** Whether the value is one of the options of a choice field. */
     static boolean isOption(final JsonNode field, final String value) {
         for (final JsonNode option : field.path(FormJson.OPTIONS)) {
-            if (option.path(FormJson.VALUE).asText().equals(value)) {
+            if (option.path(FormJson.VALUE).asString().equals(value)) {
                 return true;
             }
         }
@@ -316,7 +316,7 @@ public final class FormDefinition {
 
     /** Whether a definition (checked or not, also of the older shape) has the consent to the privacy policy among its fields. */
     public static boolean hasConsent(final JsonNode definition) {
-        return fields(definition).stream().anyMatch(field -> FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText()));
+        return fields(definition).stream().anyMatch(field -> FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asString()));
     }
 
     /**
@@ -362,7 +362,7 @@ public final class FormDefinition {
 
     /** The field with this id, or null. */
     public static ObjectNode field(final JsonNode definition, final String id) {
-        return fields(definition).stream().filter(field -> id.equals(field.path(FormJson.ID).asText())).findFirst().orElse(null);
+        return fields(definition).stream().filter(field -> id.equals(field.path(FormJson.ID).asString())).findFirst().orElse(null);
     }
 
     private static void addObjects(final JsonNode list, final List<ObjectNode> into) {
@@ -382,7 +382,7 @@ public final class FormDefinition {
         for (final JsonNode field : fields(definition)) {
             final JsonNode condition = field.get(FormJson.CONDITION);
             if (condition == null || matches(condition, answerOf(condition, visible, answers))) {
-                visible.add(field.path(FormJson.ID).asText());
+                visible.add(field.path(FormJson.ID).asString());
             }
         }
         return visible;
@@ -390,7 +390,7 @@ public final class FormDefinition {
 
     /** The answer of the field a condition looks at — empty while that field is hidden itself. */
     private static String answerOf(final JsonNode condition, final Set<String> visible, final Function<String, String> answers) {
-        final String trigger = condition.path(FormJson.CONDITION_FIELD).asText();
+        final String trigger = condition.path(FormJson.CONDITION_FIELD).asString();
         if (!visible.contains(trigger)) {
             return "";
         }
@@ -399,11 +399,11 @@ public final class FormDefinition {
 
     private static boolean matches(final JsonNode condition, final String answer) {
         final String value = answer == null ? "" : answer;
-        return switch (condition.path(FormJson.TYPE).asText()) {
-            case FormJson.CONDITION_EQUALS -> value.equals(condition.path(FormJson.VALUE).asText());
+        return switch (condition.path(FormJson.TYPE).asString()) {
+            case FormJson.CONDITION_EQUALS -> value.equals(condition.path(FormJson.VALUE).asString());
             case FormJson.CONDITION_IN -> {
                 for (final JsonNode option : condition.path(FormJson.VALUES)) {
-                    if (option.asText().equals(value)) {
+                    if (option.asString().equals(value)) {
                         yield true;
                     }
                 }
@@ -438,10 +438,10 @@ public final class FormDefinition {
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         for (final Map.Entry<String, JsonNode> entry : texts.properties()) {
-            if (!views.contains(entry.getKey()) || !entry.getValue().isTextual()) {
+            if (!views.contains(entry.getKey()) || !entry.getValue().isString()) {
                 throw invalid(name);
             }
-            final String text = cleaned.apply(entry.getValue().asText());
+            final String text = cleaned.apply(entry.getValue().asString());
             if (!text.isEmpty()) {
                 result.put(entry.getKey(), text);
             }

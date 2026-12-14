@@ -50,7 +50,7 @@ public class PageAdminResource {
     /** The address of each language view of a saved version. */
     private static Map<String, String> slugsOf(final RevisionDto revision) {
         final Map<String, String> slugs = new HashMap<>();
-        revision.translations().properties().forEach(view -> slugs.put(view.getKey(), view.getValue().path(PageRevision.SLUG).textValue()));
+        revision.translations().properties().forEach(view -> slugs.put(view.getKey(), view.getValue().path(PageRevision.SLUG).stringValue(null)));
         return slugs;
     }
 

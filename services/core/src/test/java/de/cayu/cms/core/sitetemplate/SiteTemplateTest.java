@@ -93,7 +93,8 @@ class SiteTemplateTest {
     @Test
     void everyTemplateMakesAWebsiteWhoseStartPageIsOnlineAtOnce() throws IOException {
         TestSettings.siteWithLanguages();
-        final List<String> keys = given().when().get("/api/admin/site-templates").then().statusCode(200).extract().path("templates.key");
+        // the built-in ones: other tests leave own templates (backups of the website they replaced)
+        final List<String> keys = given().when().get("/api/admin/site-templates").then().statusCode(200).extract().path("templates.findAll { !it.own }.key");
         assertThat(keys).containsExactly("schule", "praxis", "tierarzt", "handwerk", "verein", "cafe");
         for (final String key : keys) {
             this.emptied();
@@ -364,10 +365,12 @@ class SiteTemplateTest {
         // the website now belongs to it: saving again can bring it up to date
         given().when().get("/api/admin/site-templates").then().body("templates.key", hasItem(key)).body("current", is(key));
         given().when().get("/api/admin/site-templates/" + key + "/photo").then().statusCode(200);
+        final int ownBefore = given().when().get("/api/admin/site-templates").then().extract().path("templates.findAll { it.own }.size()");
         given().contentType(ContentType.JSON).body(Map.of("name", "Praxis modern", "description", "Jetzt mit neuer Beschreibung"))
                 .when().put("/api/admin/site-templates/" + key).then().statusCode(200)
                 .body("key", is(key)).body("description", is("Jetzt mit neuer Beschreibung"));
-        given().when().get("/api/admin/site-templates").then().body("templates.findAll { it.own }.size()", is(1));
+        // updated in place, not saved a second time (other tests leave own templates — backups of the website — so the count before is the measure)
+        given().when().get("/api/admin/site-templates").then().body("templates.findAll { it.own }.size()", is(ownBefore));
         given().contentType(ContentType.JSON).body(Map.of("name", "Nicht da"))
                 .when().put("/api/admin/site-templates/praxis").then().statusCode(404);
 

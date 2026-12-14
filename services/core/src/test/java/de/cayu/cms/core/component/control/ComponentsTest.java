@@ -1,7 +1,8 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -30,12 +31,12 @@ class ComponentsTest {
 
     @Test
     void everyNameIsAComponentWithItsFields() throws IOException {
-        final ObjectMapper objectMapper = new ObjectMapper();
+        final ObjectMapper objectMapper = JsonMapper.builder().build();
         for (final Map.Entry<String, List<String>> used : USED.entrySet()) {
             final Path file = DIRECTORY.resolve(used.getKey() + ".json");
             assertThat(file).as("component %s", used.getKey()).exists();
             final JsonNode schema = objectMapper.readTree(file.toFile());
-            assertThat(schema.path("type").asText()).isEqualTo(used.getKey());
+            assertThat(schema.path("type").asString()).isEqualTo(used.getKey());
             for (final String field : used.getValue()) {
                 assertThat(schema.path("fields").has(field)).as("%s.json has the field %s", used.getKey(), field).isTrue();
             }

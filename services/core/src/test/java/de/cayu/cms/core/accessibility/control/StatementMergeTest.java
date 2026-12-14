@@ -1,8 +1,9 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StatementMergeTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     private static JsonNode block(final String id, final String text) {
         final ObjectNode block = MAPPER.createObjectNode().put("type", "text").put("id", id);
@@ -20,12 +21,12 @@ class StatementMergeTest {
     }
 
     private static List<String> ids(final StatementMerge.Result result) {
-        return result.blocks().stream().map(block -> block.path("id").asText()).toList();
+        return result.blocks().stream().map(block -> block.path("id").asString()).toList();
     }
 
     private static String text(final StatementMerge.Result result, final String id) {
-        return result.blocks().stream().filter(block -> block.path("id").asText().equals(id)).findFirst().orElseThrow()
-                .at("/data/text/de").asText();
+        return result.blocks().stream().filter(block -> block.path("id").asString().equals(id)).findFirst().orElseThrow()
+                .at("/data/text/de").asString();
     }
 
     @Test

@@ -114,3 +114,5 @@ has been built so far, sorted by area.
 - Server status in the admin area; warnings by email for a full disk, missing backup, expiring
   certificate or when the website cannot be reached from outside.
 - Switch "Search engines may find the website" ("Suchmaschinen dürfen die Website finden") for websites under construction.
+- Quarkus 4.0.2 (before 3.40.2): new major version with Jackson 3, Vert.x 5 and Hibernate 8. Nothing changes for the people,
+  older backups and templates are read as before.

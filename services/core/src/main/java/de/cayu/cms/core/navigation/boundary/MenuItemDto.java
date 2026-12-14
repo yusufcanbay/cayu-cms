@@ -25,10 +25,17 @@ public record MenuItemDto(
         Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotBlank @Size(max = MenuItemDto.MAX_LABEL) String> labels,
         UUID pageId,
         @Size(max = 1000) String url,
-        @Min(0) @Max(MenuItemDto.DEEPEST) int level,
+        @Min(0) @Max(MenuItemDto.DEEPEST) Integer level,
         @Size(max = 40) String icon,
-        boolean button
+        Boolean button
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public MenuItemDto {
+        level = level != null ? level : 0;
+        button = Boolean.TRUE.equals(button);
+    }
+
 
     /** Three levels: main entry, sub entry, and below that one more (shown as a second row of tabs on the website). */
     public static final int DEEPEST = 2;

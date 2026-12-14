@@ -1,6 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,7 +32,7 @@ final class SiteViews {
         }
         final Map<String, String> values = new LinkedHashMap<>();
         for (final ContactField field : ContactField.values()) {
-            values.put(field.key(), address.path(field.key()).asText(""));
+            values.put(field.key(), address.path(field.key()).asString(""));
         }
         return values;
     }
@@ -46,12 +46,12 @@ final class SiteViews {
             return "";
         }
         final JsonNode own = texts.get(view);
-        if (own != null && own.isTextual() && !own.asText().isBlank()) {
-            return own.asText();
+        if (own != null && own.isString() && !own.asString().isBlank()) {
+            return own.asString();
         }
         final JsonNode base = texts.get(Languages.base(view));
-        if (base != null && base.isTextual()) {
-            return base.asText();
+        if (base != null && base.isString()) {
+            return base.asString();
         }
         return "";
     }

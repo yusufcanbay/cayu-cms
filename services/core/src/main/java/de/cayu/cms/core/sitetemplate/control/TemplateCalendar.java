@@ -1,9 +1,9 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -207,7 +207,7 @@ public class TemplateCalendar {
         final Map<String, UUID> keys = new LinkedHashMap<>();
         final List<EventCategory> categories = new ArrayList<>();
         for (final JsonNode given : calendar.path(TemplateJson.CATEGORIES)) {
-            final String key = given.path(TemplateJson.KEY).asText("");
+            final String key = given.path(TemplateJson.KEY).asString("");
             final String name = TemplateContent.text(given.path(TemplateJson.NAME), from).strip();
             if (key.isEmpty() || name.isEmpty() || keys.containsKey(key)) {
                 continue;
@@ -266,7 +266,7 @@ public class TemplateCalendar {
     /** The keys of the template's categories as the preview names them ({@code $category:c1} → {@code c1}). */
     void previewIds(final JsonNode template, final Map<String, String> ids) {
         template.path(TemplateJson.CALENDAR).path(TemplateJson.CATEGORIES)
-                .forEach(category -> ids.put(TemplateJson.CATEGORY_REF + category.path(TemplateJson.KEY).asText(), category.path(TemplateJson.KEY).asText()));
+                .forEach(category -> ids.put(TemplateJson.CATEGORY_REF + category.path(TemplateJson.KEY).asString(), category.path(TemplateJson.KEY).asString()));
     }
 
     /**
@@ -294,7 +294,7 @@ public class TemplateCalendar {
             RepeatDto repeat = null;
             final JsonNode repeated = given.path(TemplateJson.REPEAT);
             if (repeated.isObject()) {
-                repeat = new RepeatDto(RepeatEvery.valueOf(repeated.path(TemplateJson.EVERY).asText()), this.day(repeated.path(TemplateJson.UNTIL), today));
+                repeat = new RepeatDto(RepeatEvery.valueOf(repeated.path(TemplateJson.EVERY).asString()), this.day(repeated.path(TemplateJson.UNTIL), today));
             }
             final RegistrationDto registration = this.registration(given.path(TemplateJson.REGISTRATION), today);
             final Map<String, String> titles = this.texts(given.path(TemplateJson.TITLE), from, language);
@@ -308,7 +308,7 @@ public class TemplateCalendar {
             }
             EventRules.check(dto);
             final List<String> categories = new ArrayList<>();
-            given.path(TemplateJson.CATEGORIES).forEach(key -> categories.add(key.asText()));
+            given.path(TemplateJson.CATEGORIES).forEach(key -> categories.add(key.asString()));
             return new TemplateEvent(dto, categories);
         } catch (final BadRequestException | IllegalArgumentException | DateTimeParseException exception) {
             Log.warnf("date of a template left out: %s", exception.getClass().getSimpleName());
@@ -318,10 +318,10 @@ public class TemplateCalendar {
 
     /** A day of the template ({@code "$date:+21"} or an ISO day); null without one. */
     private LocalDate day(final JsonNode value, final LocalDate today) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return null;
         }
-        return LocalDate.parse(TemplateContent.dayFrom(value.asText(), today));
+        return LocalDate.parse(TemplateContent.dayFrom(value.asString(), today));
     }
 
     /** Registration of a date of the template (from version 10) — null without; checked with the rest of the date. */
@@ -334,10 +334,10 @@ public class TemplateCalendar {
     }
 
     private LocalTime time(final JsonNode value) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return null;
         }
-        return LocalTime.parse(value.asText());
+        return LocalTime.parse(value.asString());
     }
 
     /** The text in the template's language, kept in the website's — none if it is empty. */

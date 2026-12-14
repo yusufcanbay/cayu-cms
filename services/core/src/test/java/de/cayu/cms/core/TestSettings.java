@@ -1,7 +1,8 @@
 package de.cayu.cms.core;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.vertx.VertxContextSupport;
@@ -15,7 +16,7 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
  */
 public final class TestSettings {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     /** German (default) + English, Leichte Sprache for German, site name "Praxis Muster". */
     public static final String SITE = """

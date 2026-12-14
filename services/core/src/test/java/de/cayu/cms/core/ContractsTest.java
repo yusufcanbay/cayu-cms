@@ -1,7 +1,8 @@
 package de.cayu.cms.core;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,7 +74,7 @@ class ContractsTest {
     private static final Path FORM_TEMPLATE = Path.of("../themes/basis/blocks/form.html");
     private static final Path FORM_SCRIPT = Path.of("src/main/resources/site-assets/forms.js");
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     void everyEnumHasTheValuesOfTheSharedFile() throws IOException {
@@ -98,12 +99,12 @@ class ContractsTest {
         enums.put("importWarning", Arrays.stream(ImportWarning.values()).map(ImportWarning::json).toList());
 
         final List<String> lists = new ArrayList<>();
-        file.fieldNames().forEachRemaining(lists::add);
+        file.propertyNames().iterator().forEachRemaining(lists::add);
         lists.remove("$comment");
         assertThat(lists).as("lists in enums.json").containsExactlyInAnyOrderElementsOf(enums.keySet());
         enums.forEach((name, values) -> {
             final List<String> shared = new ArrayList<>();
-            file.path(name).forEach(value -> shared.add(value.asText()));
+            file.path(name).forEach(value -> shared.add(value.asString()));
             assertThat(values).as("%s against enums.json", name).containsExactlyElementsOf(shared);
         });
     }
@@ -224,7 +225,7 @@ class ContractsTest {
 
     private List<String> texts(final JsonNode array) {
         final List<String> texts = new ArrayList<>();
-        array.forEach(node -> texts.add(node.asText()));
+        array.forEach(node -> texts.add(node.asString()));
         return texts;
     }
 

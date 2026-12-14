@@ -48,7 +48,12 @@ public class UserAdminResource {
     public record MailDto(String address) {
     }
 
-    public record ReviewerDto(boolean reviewer) {
+    public record ReviewerDto(Boolean reviewer) {
+
+        /** Left out: no reviewer — Jackson 3 refuses a missing primitive, so this is a wrapper, never null after this. */
+        public ReviewerDto {
+            reviewer = Boolean.TRUE.equals(reviewer);
+        }
     }
 
     @Inject

@@ -1,8 +1,8 @@
 package de.cayu.cms.core.mail.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -92,9 +92,9 @@ public class MailSettingsService {
     public Uni<Optional<Server>> stored() {
         return this.siteSettingRepository.findById(KEY).map(setting -> Optional.ofNullable(setting)
                 .map(SiteSetting::getValue)
-                .map(value -> new Server(value.path(HOST).asText(), value.path(PORT).asInt(DEFAULT_PORT),
-                        value.path(SECURITY).asText(STARTTLS), this.textOrNull(value, USERNAME),
-                        this.secretBox.open(this.textOrNull(value, PASSWORD)), value.path(FROM).asText())));
+                .map(value -> new Server(value.path(HOST).asString(), value.path(PORT).asInt(DEFAULT_PORT),
+                        value.path(SECURITY).asString(STARTTLS), this.textOrNull(value, USERNAME),
+                        this.secretBox.open(this.textOrNull(value, PASSWORD)), value.path(FROM).asString())));
     }
 
     /**
@@ -176,7 +176,7 @@ public class MailSettingsService {
         String stored = null;
         if (existing != null && existing.getValue() != null) {
             final JsonNode value = existing.getValue();
-            if (sameServer(value.path(HOST).asText(null), value.path(PORT).asInt(DEFAULT_PORT), given.host().strip(), given.port())) {
+            if (sameServer(value.path(HOST).asString(null), value.path(PORT).asInt(DEFAULT_PORT), given.host().strip(), given.port())) {
                 stored = this.textOrNull(value, PASSWORD);
             }
         }
@@ -194,15 +194,15 @@ public class MailSettingsService {
         // a password sealed with another key cannot be used: it counts as missing, so it is typed in again
         final String sealed = this.textOrNull(value, PASSWORD);
         final boolean hasPassword = sealed != null && this.secretBox.open(sealed) != null;
-        return new MailSettingsDto(value.path(HOST).asText(), value.path(PORT).asInt(DEFAULT_PORT), value.path(SECURITY).asText(STARTTLS),
-                this.textOrNull(value, USERNAME), null, value.path(FROM).asText(), hasPassword, ADMIN, this.testMode);
+        return new MailSettingsDto(value.path(HOST).asString(), value.path(PORT).asInt(DEFAULT_PORT), value.path(SECURITY).asString(STARTTLS),
+                this.textOrNull(value, USERNAME), null, value.path(FROM).asString(), hasPassword, ADMIN, this.testMode);
     }
 
     private String textOrNull(final JsonNode value, final String field) {
         final JsonNode node = value == null ? null : value.get(field);
-        if (node == null || !node.isTextual() || node.asText().isEmpty()) {
+        if (node == null || !node.isString() || node.asString().isEmpty()) {
             return null;
         }
-        return node.asText();
+        return node.asString();
     }
 }

@@ -1,9 +1,11 @@
 package de.cayu.cms.core.export;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -41,7 +43,7 @@ class ImportTest {
 
     private static final String IMPORT = "/api/admin/import/cayu";
     private static final String CONTENT = "content.json";
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
     private static final String EVENTS = "/api/admin/events/";
     private static final String CATEGORIES = "/api/admin/event-categories/";
     /** A day far ahead, so the date is never past; repeated every week for four weeks. */
@@ -270,7 +272,7 @@ class ImportTest {
         });
         // a version of a page that is not in the export, or with a language that is no language key
         this.refused(export, content -> content.withArray("revisions").addObject().put("pageId", unknown));
-        this.refused(export, content -> content.withArray("revisions").addObject().put("pageId", this.firstPage(content).path("id").asText())
+        this.refused(export, content -> content.withArray("revisions").addObject().put("pageId", this.firstPage(content).path("id").asString())
                 .putObject("translations").putObject("kein schlüssel"));
         // menu entries four levels deep, or linking a page that is not in the export
         this.refused(export, content -> {
@@ -314,7 +316,7 @@ class ImportTest {
             content.put("contentVersion", 1);
             ((ObjectNode) content.path("settings")).remove("addresses");
             for (final JsonNode page : content.path("pages")) {
-                if (pageId.equals(page.path("id").asText())) {
+                if (pageId.equals(page.path("id").asString())) {
                     ((ObjectNode) page.path("content")).putArray("blocks").addObject().put("type", "contact-box").put("id", "k1")
                             .putObject("data").put("name", "Praxis Import").put("city", "Importstadt").put("phone", "030 9");
                 }
@@ -417,7 +419,7 @@ class ImportTest {
     private int count(final byte[] zip, final String part) {
         try {
             return MAPPER.readTree(this.entries(zip).get(CONTENT)).path(part).size();
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             throw new IllegalStateException(exception);
         }
     }

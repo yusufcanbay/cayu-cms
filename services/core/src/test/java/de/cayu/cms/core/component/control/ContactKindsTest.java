@@ -1,8 +1,9 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ContactKindsTest {
 
     private static final List<String> VIEWS = List.of("de");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     /** The longest part before the "@" the pattern takes (TextRules.EMAIL). */
     private static final int LOCAL_PART = 64;
     private static final String DOMAIN_END = ".de";
@@ -73,6 +74,6 @@ class ContactKindsTest {
     private String checked(final String kind, final String value) {
         final ComponentSchema schema = this.schema(kind, false);
         final ObjectNode data = JsonNodeFactory.instance.objectNode().put("value", value);
-        return this.validator.validateData("b1", schema, data, VIEWS).path("value").asText();
+        return this.validator.validateData("b1", schema, data, VIEWS).path("value").asString();
     }
 }

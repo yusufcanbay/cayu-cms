@@ -1,10 +1,11 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.StringNode;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ContentStepsTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
     /** For steps that move no address out of the blocks. */
     private static final ContentContext NO_ADDRESSES = values -> {
         throw new IllegalStateException("no address expected: " + values);
@@ -34,7 +35,7 @@ class ContentStepsTest {
         final List<ContentStep> steps = List.of(ContentSteps.renameType("hero", "banner"),
                 ContentSteps.renameField("banner", "data.heading", "title"),
                 ContentSteps.removeField("banner", "data.old"),
-                ContentSteps.convertField("banner", "options.background", value -> TextNode.valueOf("dark".equals(value.asText()) ? "primary" : "surface")),
+                ContentSteps.convertField("banner", "options.background", value -> StringNode.valueOf("dark".equals(value.asString()) ? "primary" : "surface")),
                 ContentSteps.renameField("cards", "data.items.title", "heading"),
                 ContentSteps.removeType("gone"));
         final JsonNode content = MAPPER.readTree(CONTENT);
@@ -52,9 +53,9 @@ class ContentStepsTest {
     void onlyTheMissingStepsAreApplied() throws Exception {
         final List<ContentStep> steps = List.of(ContentSteps.renameType("hero", "banner"), ContentSteps.renameType("banner", "intro"));
         final ObjectNode fromTwo = ContentSteps.upgrade(MAPPER.readTree(CONTENT), 2, steps, NO_ADDRESSES);
-        assertThat(fromTwo.at("/blocks/0/type").asText()).isEqualTo("hero");
+        assertThat(fromTwo.at("/blocks/0/type").asString()).isEqualTo("hero");
         final ObjectNode fromOne = ContentSteps.upgrade(MAPPER.readTree(CONTENT), 1, steps, NO_ADDRESSES);
-        assertThat(fromOne.at("/blocks/0/type").asText()).isEqualTo("intro");
+        assertThat(fromOne.at("/blocks/0/type").asString()).isEqualTo("intro");
     }
 
     @Test

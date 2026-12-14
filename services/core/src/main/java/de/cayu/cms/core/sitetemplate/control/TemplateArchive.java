@@ -1,9 +1,10 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -133,7 +134,7 @@ public class TemplateArchive {
             for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
                 final ObjectNode entry = (ObjectNode) address;
                 for (final ContactField field : ContactField.values()) {
-                    entry.put(field.key(), example.path(field.placeholder()).asText());
+                    entry.put(field.key(), example.path(field.placeholder()).asString());
                 }
             }
             // the social media profiles are this website's own: they stay here
@@ -147,7 +148,7 @@ public class TemplateArchive {
                 zip.write(site);
                 zip.closeEntry();
                 for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
-                    final String file = photo.path(TemplateJson.FILE).asText();
+                    final String file = photo.path(TemplateJson.FILE).asString();
                     final byte[] bytes = this.siteTemplates.bytes(key, file);
                     zip.putNextEntry(new ZipEntry(file));
                     zip.write(bytes);
@@ -179,7 +180,7 @@ public class TemplateArchive {
             template = TemplateFormat.current(this.objectMapper.readTree(site));
         } catch (final TemplateFormat.UnknownFormatException exception) {
             throw ApiErrors.badRequest(exception.isNewer() ? "siteTemplate.newerFormat" : BAD_ZIP);
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             throw ApiErrors.badRequest(BAD_ZIP);
         }
         final Map<String, byte[]> photos = this.photos(template, files);
@@ -233,8 +234,8 @@ public class TemplateArchive {
         final Map<String, String> renamed = new HashMap<>();
         final ArrayNode media = this.objectMapper.createArrayNode();
         for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
-            final String key = photo.path(TemplateJson.KEY).asText();
-            final String file = photo.path(TemplateJson.FILE).asText();
+            final String key = photo.path(TemplateJson.KEY).asString();
+            final String file = photo.path(TemplateJson.FILE).asString();
             final byte[] bytes = files.get(file);
             if (!KEY.matcher(key).matches() || bytes == null) {
                 throw ApiErrors.badRequest(BAD_ZIP);
@@ -249,10 +250,10 @@ public class TemplateArchive {
             final ObjectNode entry = media.addObject();
             entry.put(TemplateJson.KEY, key);
             entry.put(TemplateJson.FILE, name);
-            entry.put(TemplateJson.ALT, photo.path(TemplateJson.ALT).asText(""));
+            entry.put(TemplateJson.ALT, photo.path(TemplateJson.ALT).asString(""));
         }
         template.set(TemplateJson.MEDIA, media);
-        final String tile = renamed.get(template.path(TemplateJson.PHOTO).asText(""));
+        final String tile = renamed.get(template.path(TemplateJson.PHOTO).asString(""));
         if (tile != null) {
             template.put(TemplateJson.PHOTO, tile);
         } else {
@@ -263,8 +264,8 @@ public class TemplateArchive {
 
     /** Everything else as when it is typed in: name, pages and their blocks, forms, menus, design. */
     private void checked(final ObjectNode template) {
-        final String name = template.path(TemplateJson.NAME).asText("").strip();
-        if (!NAME.matcher(name).matches() || template.path(TemplateJson.DESCRIPTION).asText("").length() > 300) {
+        final String name = template.path(TemplateJson.NAME).asString("").strip();
+        if (!NAME.matcher(name).matches() || template.path(TemplateJson.DESCRIPTION).asString("").length() > 300) {
             throw ApiErrors.badRequest(BAD_ZIP);
         }
         if (!template.path(TemplateJson.PAGES).isArray() || template.path(TemplateJson.PAGES).isEmpty()
@@ -282,17 +283,17 @@ public class TemplateArchive {
         // photos and forms stand in as ids, as when the template is applied
         final Map<String, String> ids = new HashMap<>();
         template.path(TemplateJson.MEDIA)
-                .forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), this.idOf(photo.path(TemplateJson.KEY).asText())));
+                .forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asString(), this.idOf(photo.path(TemplateJson.KEY).asString())));
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
-            if (!KEY.matcher(form.path(TemplateJson.KEY).asText()).matches() || !NAME.matcher(form.path(TemplateJson.NAME).asText()).matches()) {
+            if (!KEY.matcher(form.path(TemplateJson.KEY).asString()).matches() || !NAME.matcher(form.path(TemplateJson.NAME).asString()).matches()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
-            ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), this.idOf(form.path(TemplateJson.KEY).asText()));
+            ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asString(), this.idOf(form.path(TemplateJson.KEY).asString()));
             FormDefinition.validate(form.path(TemplateJson.DEFINITION), views);
         }
         // its addresses as well: with the example in their [[…]], each value like one of the example
         for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
-            final String key = address.path(TemplateJson.KEY).asText();
+            final String key = address.path(TemplateJson.KEY).asString();
             if (!address.isObject() || !KEY.matcher(key).matches()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
@@ -301,7 +302,7 @@ public class TemplateArchive {
         final JsonNode filled = this.templateContent.filledIn(template, this.templateContent.example(template));
         for (final JsonNode address : filled.path(TemplateJson.ADDRESSES)) {
             for (final ContactField field : ContactField.values()) {
-                final String value = address.path(field.key()).asText("");
+                final String value = address.path(field.key()).asString("");
                 if (!value.contains("[[") && !EXAMPLE.matcher(value).matches()) {
                     throw ApiErrors.badRequest(BAD_ZIP);
                 }
@@ -309,27 +310,27 @@ public class TemplateArchive {
         }
         final Set<String> keys = new HashSet<>();
         for (final JsonNode page : filled.path(TemplateJson.PAGES)) {
-            final String key = page.path(TemplateJson.KEY).asText();
-            if (!KEY.matcher(key).matches() || !keys.add(key) || !SLUG.matcher(page.path(TemplateJson.SLUG).asText()).matches()
-                    || page.path(TemplateJson.TITLE).asText("").isBlank()) {
+            final String key = page.path(TemplateJson.KEY).asString();
+            if (!KEY.matcher(key).matches() || !keys.add(key) || !SLUG.matcher(page.path(TemplateJson.SLUG).asString()).matches()
+                    || page.path(TemplateJson.TITLE).asString("").isBlank()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
-            if (page.hasNonNull(TemplateJson.TEMPLATE) && !BUILT_IN_PAGE_TEMPLATE.matcher(page.path(TemplateJson.TEMPLATE).asText()).matches()) {
+            if (page.hasNonNull(TemplateJson.TEMPLATE) && !BUILT_IN_PAGE_TEMPLATE.matcher(page.path(TemplateJson.TEMPLATE).asString()).matches()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
             for (final JsonNode block : page.path(BlockJson.BLOCKS)) {
                 this.checkedBlock(block, ids, views);
             }
         }
-        if (!keys.contains(template.path(TemplateJson.HOME).asText())) {
+        if (!keys.contains(template.path(TemplateJson.HOME).asString())) {
             throw ApiErrors.badRequest(BAD_ZIP);
         }
         // the page a checkbox links: a page of this template, on a checkbox of that form
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
             for (final JsonNode link : form.path(TemplateJson.LINKS)) {
-                final ObjectNode field = FormDefinition.field(form.path(TemplateJson.DEFINITION), link.path(TemplateJson.FIELD).asText());
-                final String label = link.path(TemplateJson.LABEL).asText("");
-                if (field == null || !FormJson.TYPE_CHECKBOX.equals(field.path(FormJson.TYPE).asText()) || !keys.contains(link.path(TemplateJson.PAGE).asText())
+                final ObjectNode field = FormDefinition.field(form.path(TemplateJson.DEFINITION), link.path(TemplateJson.FIELD).asString());
+                final String label = link.path(TemplateJson.LABEL).asString("");
+                if (field == null || !FormJson.TYPE_CHECKBOX.equals(field.path(FormJson.TYPE).asString()) || !keys.contains(link.path(TemplateJson.PAGE).asString())
                         || !label.isEmpty() && !NAME.matcher(label).matches()) {
                     throw ApiErrors.badRequest(BAD_ZIP);
                 }
@@ -337,9 +338,9 @@ public class TemplateArchive {
         }
         for (final Menu menu : Menu.values()) {
             for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
-                final boolean page = keys.contains(entry.path(TemplateJson.PAGE).asText(""));
-                final String url = entry.path(TemplateJson.URL).asText(null);
-                if (entry.path(TemplateJson.LABEL).asText("").isBlank() || !page && !Urls.isSafe(url)) {
+                final boolean page = keys.contains(entry.path(TemplateJson.PAGE).asString(""));
+                final String url = entry.path(TemplateJson.URL).asString(null);
+                if (entry.path(TemplateJson.LABEL).asString("").isBlank() || !page && !Urls.isSafe(url)) {
                     throw ApiErrors.badRequest(BAD_ZIP);
                 }
             }
@@ -348,12 +349,12 @@ public class TemplateArchive {
     }
 
     private void checkedBlock(final JsonNode given, final Map<String, String> ids, final List<String> views) {
-        final ComponentSchema schema = this.componentRegistry.find(given.path(BlockJson.TYPE).asText())
+        final ComponentSchema schema = this.componentRegistry.find(given.path(BlockJson.TYPE).asString())
                 .orElseThrow(() -> ApiErrors.badRequest(BAD_ZIP));
         final JsonNode block = this.templateContent.resolved(given.deepCopy(), ids);
         this.templateContent.withoutTypedPlaceholders(block);
         // how a mistake names the block; one without an id is just "block"
-        final String blockId = block.path(BlockJson.ID).asText("block");
+        final String blockId = block.path(BlockJson.ID).asString("block");
         this.componentValidator.validateData(blockId, schema, block.path(BlockJson.DATA), views);
         if (block.has(BlockJson.OPTIONS)) {
             this.componentValidator.validateOptions(blockId, schema, block.path(BlockJson.OPTIONS), views);
@@ -417,7 +418,7 @@ public class TemplateArchive {
 
     /** A file name from the template's name ({@code praxis-modern}), else its key. */
     private String fileNameOf(final String key, final JsonNode template) {
-        final String name = TextRules.slug(template.path(TemplateJson.NAME).asText(key), FILE_NAME_LENGTH);
+        final String name = TextRules.slug(template.path(TemplateJson.NAME).asString(key), FILE_NAME_LENGTH);
         return name.isEmpty() ? key : name;
     }
 }

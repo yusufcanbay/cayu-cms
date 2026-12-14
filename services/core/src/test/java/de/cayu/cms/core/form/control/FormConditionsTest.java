@@ -1,7 +1,8 @@
 package de.cayu.cms.core.form.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 
@@ -27,7 +28,7 @@ class FormConditionsTest {
             {"id": "consent", "type": "consent"},
             """;
 
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builder().build();
 
     @Test
     void conditionsOnAChoice() throws Exception {
@@ -50,9 +51,9 @@ class FormConditionsTest {
     @Test
     void filledOrEmptyOnAnyFieldWithAnAnswer() throws Exception {
         assertThat(this.checkedCondition("""
-                {"field": "name", "type": "filled"}""").path(FormJson.TYPE).asText()).isEqualTo(FormJson.CONDITION_FILLED);
+                {"field": "name", "type": "filled"}""").path(FormJson.TYPE).asString()).isEqualTo(FormJson.CONDITION_FILLED);
         assertThat(this.checkedCondition("""
-                {"field": "name", "type": "empty"}""").path(FormJson.TYPE).asText()).isEqualTo(FormJson.CONDITION_EMPTY);
+                {"field": "name", "type": "empty"}""").path(FormJson.TYPE).asString()).isEqualTo(FormJson.CONDITION_EMPTY);
         // a text has no options to compare with
         assertThat(this.refusal("""
                 {"field": "name", "type": "equals", "value": "Anna"}""")).isEqualTo(FormJson.CONDITION);

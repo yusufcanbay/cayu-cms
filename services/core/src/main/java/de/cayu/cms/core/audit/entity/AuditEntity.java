@@ -1,6 +1,7 @@
 package de.cayu.cms.core.audit.entity;
 
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import java.util.Arrays;
 
 import jakarta.persistence.AttributeConverter;
@@ -30,6 +31,7 @@ public enum AuditEntity {
 
     private final String key;
 
+    @JsonCreator
     AuditEntity(final String key) {
         this.key = key;
     }

@@ -1,7 +1,8 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** A template in further languages: its texts kept where the website has its main language, only the main ones where it has another. */
 class TemplateLanguagesTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private final TemplateContent content = new TemplateContent();
 
     @Test
@@ -44,12 +45,12 @@ class TemplateLanguagesTest {
         final JsonNode applied = this.content.inLanguage(blocks, "de", "fr", Set.of("en"));
         // the German text becomes the French one (to be translated); English is no language of this website, French has no easy language
         assertThat(applied.at("/0/data/heading").toString()).isEqualTo("{\"fr\":\"Willkommen\"}");
-        assertThat(applied.at("/0/data/image").asText()).isEqualTo("m1");
+        assertThat(applied.at("/0/data/image").asString()).isEqualTo("m1");
     }
 
     @Test
     void theSameMainLanguageKeepsThemAll() throws Exception {
         final JsonNode blocks = this.objectMapper.readTree("[{\"data\": {\"heading\": {\"de\": \"Willkommen\", \"en\": \"Welcome\"}}}]");
-        assertThat(this.content.inLanguage(blocks, "de", "de", Set.of("en")).at("/0/data/heading/en").asText()).isEqualTo("Welcome");
+        assertThat(this.content.inLanguage(blocks, "de", "de", Set.of("en")).at("/0/data/heading/en").asString()).isEqualTo("Welcome");
     }
 }

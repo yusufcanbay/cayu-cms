@@ -1,6 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import org.jsoup.Jsoup;
 
@@ -40,11 +40,11 @@ public final class TextSummary {
         if (value.isMissingNode() && Languages.isEasy(view)) {
             value = field.path(Languages.base(view));
         }
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return null;
         }
         // the text as a browser shows it: without tags, entities read, spaces between paragraphs, no double spaces
-        final String plain = Jsoup.parseBodyFragment(value.asText()).text().replace('\u00a0', ' ').strip();
+        final String plain = Jsoup.parseBodyFragment(value.asString()).text().replace('\u00a0', ' ').strip();
         return plain.isEmpty() ? null : plain;
     }
 

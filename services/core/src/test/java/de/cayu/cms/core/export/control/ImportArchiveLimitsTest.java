@@ -1,6 +1,7 @@
 package de.cayu.cms.core.export.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,7 +44,7 @@ class ImportArchiveLimitsTest {
     private final ImportArchive archive = new ImportArchive();
 
     ImportArchiveLimitsTest() {
-        this.archive.objectMapper = new ObjectMapper();
+        this.archive.objectMapper = JsonMapper.builder().build();
     }
 
     @Test
@@ -57,7 +58,7 @@ class ImportArchiveLimitsTest {
     void contentUpToTheLimit() throws IOException {
         final int length = CONTENT.length() + MEDIUM;
         final ImportArchive.Limits limits = new ImportArchive.Limits(ENTRIES, length, PLENTY, PLENTY);
-        assertThat(this.read(this.zip(length), limits).content().path("format").asText()).isEqualTo("cayu-export");
+        assertThat(this.read(this.zip(length), limits).content().path("format").asString()).isEqualTo("cayu-export");
         assertThat(this.refusal(this.zip(length + 1), limits)).isEqualTo(ImportArchive.TOO_LARGE);
     }
 

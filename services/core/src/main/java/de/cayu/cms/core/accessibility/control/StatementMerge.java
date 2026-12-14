@@ -1,6 +1,6 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,6 +110,6 @@ final class StatementMerge {
     }
 
     private static String id(final JsonNode block) {
-        return block.path(BlockJson.ID).asText();
+        return block.path(BlockJson.ID).asString();
     }
 }

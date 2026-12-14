@@ -22,9 +22,15 @@ public record AddressDto(
         @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String city,
         @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
         @Size(max = 254) @Pattern(regexp = TextRules.EMAIL_OR_EMPTY) String email,
-        boolean main,
+        Boolean main,
         List<UUID> pages
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public AddressDto {
+        main = Boolean.TRUE.equals(main);
+    }
+
 
     /** What was typed for this field. */
     public String value(final ContactField field) {

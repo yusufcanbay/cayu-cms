@@ -1,7 +1,7 @@
 package de.cayu.cms.core.export;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -63,24 +63,24 @@ class ExportTest {
 
         final Map<String, byte[]> entries = this.exported("");
         assertThat(entries).containsKeys("content.json", "LIESMICH.txt", "media/" + mediaId + "/export-bild.jpg");
-        final JsonNode content = new ObjectMapper().readTree(entries.get("content.json"));
-        assertThat(content.path("format").asText()).isEqualTo("cayu-export");
+        final JsonNode content = JsonMapper.builder().build().readTree(entries.get("content.json"));
+        assertThat(content.path("format").asString()).isEqualTo("cayu-export");
         assertThat(content.path("contentVersion").asInt()).isEqualTo(ContentSteps.VERSION);
-        assertThat(content.path("settings").path("site").path("defaultLanguage").asText()).isEqualTo("de");
-        assertThat(content.path("pages").findValuesAsText("title")).contains("Export-Seite");
+        assertThat(content.path("settings").path("site").path("defaultLanguage").asString()).isEqualTo("de");
+        assertThat(content.path("pages").findValues("title").toString()).contains("Export-Seite");
         assertThat(content.toString()).contains("\"altTexts\":{\"de\":\"Rot und Blau\"}");
-        assertThat(content.path("menuItems").findValuesAsText("url")).contains("https://example.org");
-        assertThat(content.path("menuItems").findValuesAsText("pageId")).contains(pageId);
-        assertThat(content.path("pageTemplates").findValuesAsText("name")).contains("Export-Vorlage");
+        assertThat(content.path("menuItems").findValuesAsString("url")).contains("https://example.org");
+        assertThat(content.path("menuItems").findValuesAsString("pageId")).contains(pageId);
+        assertThat(content.path("pageTemplates").findValuesAsString("name")).contains("Export-Vorlage");
         // the edition of content.json written now (ExportService.FORMAT_VERSION)
         final int formatVersion = 7;
         assertThat(content.path("version").asInt()).isEqualTo(formatVersion);
-        assertThat(content.path("menuItems").findValuesAsText("button")).contains("true");
+        assertThat(content.path("menuItems").findValuesAsString("button")).contains("true");
         assertThat(content.path("forms").findValues("targets").toString()).contains("Praxis Süd").contains("sued@example.org");
         // earlier versions only when asked for: they can hold what was deleted on purpose
         assertThat(content.has("revisions")).isFalse();
-        final JsonNode withRevisions = new ObjectMapper().readTree(this.exported("?revisions=true").get("content.json"));
-        assertThat(withRevisions.path("revisions").findValuesAsText("pageId")).contains(pageId);
+        final JsonNode withRevisions = JsonMapper.builder().build().readTree(this.exported("?revisions=true").get("content.json"));
+        assertThat(withRevisions.path("revisions").findValuesAsString("pageId")).contains(pageId);
         assertThat(withRevisions.path("revisions").toString()).doesNotContain("userId");
         // no access data
         assertThat(content.has("users")).isFalse();

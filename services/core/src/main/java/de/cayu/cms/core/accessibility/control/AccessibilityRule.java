@@ -1,6 +1,7 @@
 package de.cayu.cms.core.accessibility.control;
 
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.annotation.JsonCreator;
 
 /**
  * The rules of the check. {@code key} is the name the admin knows a rule by (its explanation
@@ -41,6 +42,7 @@ public enum AccessibilityRule {
     private final String key;
     private final boolean inStatement;
 
+    @JsonCreator
     AccessibilityRule(final String key, final boolean inStatement) {
         this.key = key;
         this.inStatement = inStatement;

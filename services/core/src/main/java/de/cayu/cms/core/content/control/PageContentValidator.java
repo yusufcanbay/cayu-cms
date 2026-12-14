@@ -1,9 +1,9 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -76,7 +76,7 @@ public class PageContentValidator {
         final ArrayNode normalized = JsonNodeFactory.instance.arrayNode();
         for (final JsonNode block : blocks) {
             this.checkStructure(block);
-            final String id = block.get(BlockJson.ID).asText();
+            final String id = block.get(BlockJson.ID).asString();
             if (!ids.add(id)) {
                 throw ApiErrors.badRequest("page.content.duplicateBlockId", Map.of(BlockJson.BLOCK_ID, id));
             }
@@ -97,8 +97,8 @@ public class PageContentValidator {
                 if (!this.isVisible(block, view)) {
                     continue;
                 }
-                this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).ifPresent(schema -> missing.addAll(
-                        this.componentValidator.missing(block.path(BlockJson.ID).asText(), schema, block.get(BlockJson.DATA), view,
+                this.componentRegistry.find(block.path(BlockJson.TYPE).asString()).ifPresent(schema -> missing.addAll(
+                        this.componentValidator.missing(block.path(BlockJson.ID).asString(), schema, block.get(BlockJson.DATA), view,
                                 mediaAltTexts)));
             }
             result.put(view, missing);
@@ -112,8 +112,8 @@ public class PageContentValidator {
 
     private JsonNode normalizeBlock(final JsonNode block, final JsonNode stored, final Collection<String> views,
                                     final Map<String, ComponentSchema> extensions) {
-        final String id = block.get(BlockJson.ID).asText();
-        final String type = block.get(BlockJson.TYPE).asText();
+        final String id = block.get(BlockJson.ID).asString();
+        final String type = block.get(BlockJson.TYPE).asString();
         Optional<ComponentSchema> schema = this.componentRegistry.find(type);
         if (schema.isEmpty()) {
             schema = Optional.ofNullable(extensions.get(type));
@@ -130,8 +130,8 @@ public class PageContentValidator {
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
         result.put(BlockJson.TYPE, type);
         result.put(BlockJson.ID, id);
-        if (block.has(BlockJson.SHOW) && !block.get(BlockJson.SHOW).asText().equals(BlockJson.SHOW_ALL)) {
-            result.put(BlockJson.SHOW, block.get(BlockJson.SHOW).asText());
+        if (block.has(BlockJson.SHOW) && !block.get(BlockJson.SHOW).asString().equals(BlockJson.SHOW_ALL)) {
+            result.put(BlockJson.SHOW, block.get(BlockJson.SHOW).asString());
         }
         result.set(BlockJson.DATA, this.componentValidator.validateData(id, schema.get(), block.get(BlockJson.DATA), views));
         final ObjectNode options = this.componentValidator.validateOptions(id, schema.get(), block.get(BlockJson.OPTIONS), views);
@@ -157,10 +157,10 @@ public class PageContentValidator {
     private void checkStructure(final JsonNode block) {
         if (!block.isObject() || JsonFields.hasOtherKeys(block, BLOCK_KEYS)
                 || !this.isNonBlankText(block.get(BlockJson.TYPE)) || !this.isNonBlankText(block.get(BlockJson.ID))
-                || block.get(BlockJson.ID).asText().length() > MAX_BLOCK_ID) {
+                || block.get(BlockJson.ID).asString().length() > MAX_BLOCK_ID) {
             throw ApiErrors.badRequest(INVALID);
         }
-        if (block.has(BlockJson.SHOW) && !SHOW_VALUES.contains(block.get(BlockJson.SHOW).asText(null))) {
+        if (block.has(BlockJson.SHOW) && !SHOW_VALUES.contains(block.get(BlockJson.SHOW).asString(null))) {
             throw ApiErrors.badRequest(INVALID);
         }
     }
@@ -169,7 +169,7 @@ public class PageContentValidator {
         final Map<String, JsonNode> result = new HashMap<>();
         if (content != null) {
             for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-                result.put(block.path(BlockJson.ID).asText(), block);
+                result.put(block.path(BlockJson.ID).asString(), block);
             }
         }
         return result;
@@ -177,6 +177,6 @@ public class PageContentValidator {
 
 
     private boolean isNonBlankText(final JsonNode node) {
-        return node != null && node.isTextual() && !node.asText().isBlank();
+        return node != null && node.isString() && !node.asString().isBlank();
     }
 }

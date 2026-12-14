@@ -1,7 +1,8 @@
 package de.cayu.cms.core.form.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -13,14 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class FormDefinitionFieldsTest {
 
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builder().build();
 
     @Test
     void fieldsOfAllStepsInOrder() throws Exception {
         final JsonNode definition = this.json.readTree("""
                 {"steps": [{"id": "s1", "fields": [{"id": "name"}, {"id": "email"}]}, {"id": "s2", "fields": [{"id": "message"}]}]}""");
         assertThat(this.ids(definition)).containsExactly("name", "email", "message");
-        assertThat(FormDefinition.field(definition, "email").path("id").asText()).isEqualTo("email");
+        assertThat(FormDefinition.field(definition, "email").path("id").asString()).isEqualTo("email");
         assertThat(FormDefinition.field(definition, "phone")).isNull();
     }
 
@@ -41,6 +42,6 @@ class FormDefinitionFieldsTest {
     }
 
     private List<String> ids(final JsonNode definition) {
-        return FormDefinition.fields(definition).stream().map(field -> field.path("id").asText()).toList();
+        return FormDefinition.fields(definition).stream().map(field -> field.path("id").asString()).toList();
     }
 }

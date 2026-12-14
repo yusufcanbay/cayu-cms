@@ -1,7 +1,7 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -26,7 +26,7 @@ class AccessibilityRuleTest {
 
     @Test
     void everyRuleIsExplainedInTheAdmin() throws IOException {
-        for (final String language : AdminLanguages.listed(new ObjectMapper())) {
+        for (final String language : AdminLanguages.listed(JsonMapper.builder().build())) {
             final String texts = Files.readString(ADMIN_TEXTS.resolve(language + ".js"));
             // the lines of "rules: { … }": "altMeaningless:       { title: '…', why: '…', better: '…' },"
             final List<String> explained = texts.substring(texts.indexOf("rules: {")).lines().skip(1)
@@ -41,16 +41,16 @@ class AccessibilityRuleTest {
     void theStatementNamesExactlyItsBarriers() throws IOException {
         final JsonNode auto;
         try (InputStream in = AccessibilityRuleTest.class.getResourceAsStream("/accessibility-statement/de.json")) {
-            auto = new ObjectMapper().readTree(in).path("auto");
+            auto = JsonMapper.builder().build().readTree(in).path("auto");
         }
         final List<String> written = new ArrayList<>();
-        auto.fieldNames().forEachRemaining(written::add);
+        auto.propertyNames().iterator().forEachRemaining(written::add);
         final List<String> barriers = Arrays.stream(AccessibilityRule.values()).filter(AccessibilityRule::inStatement)
                 .map(AccessibilityRule::key).toList();
         assertThat(written).containsExactlyInAnyOrderElementsOf(barriers);
         for (final String rule : barriers) {
-            assertThat(auto.path(rule).path("title").asText()).as(rule).isNotBlank();
-            assertThat(auto.path(rule).path("description").asText()).as(rule).isNotBlank();
+            assertThat(auto.path(rule).path("title").asString()).as(rule).isNotBlank();
+            assertThat(auto.path(rule).path("description").asString()).as(rule).isNotBlank();
         }
     }
 }

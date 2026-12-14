@@ -1,9 +1,9 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -112,8 +112,8 @@ public class SiteTemplatePreview {
     public Optional<Photo> photo(final String key, final String mediaKey) {
         return this.siteTemplates.find(key).flatMap(template -> {
             for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
-                if (photo.path(TemplateJson.KEY).asText().equals(mediaKey)) {
-                    final String file = photo.path(TemplateJson.FILE).asText();
+                if (photo.path(TemplateJson.KEY).asString().equals(mediaKey)) {
+                    final String file = photo.path(TemplateJson.FILE).asString();
                     return Optional.of(new Photo(this.siteTemplates.bytes(key, file), TemplatePhotos.typeOf(file)));
                 }
             }
@@ -133,18 +133,18 @@ public class SiteTemplatePreview {
         final SitePaths paths = SitePaths.of(language);
         // photos and forms keep their key in the template as their id
         final Map<String, String> ids = new HashMap<>();
-        template.path(TemplateJson.MEDIA).forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asText(), photo.path(TemplateJson.KEY).asText()));
-        template.path(TemplateJson.FORMS).forEach(form -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asText(), form.path(TemplateJson.KEY).asText()));
+        template.path(TemplateJson.MEDIA).forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asString(), photo.path(TemplateJson.KEY).asString()));
+        template.path(TemplateJson.FORMS).forEach(form -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asString(), form.path(TemplateJson.KEY).asString()));
         this.templateCalendar.previewIds(template, ids);
         // addresses too: numbered in the order they come, the main one (from the example) first
         final AtomicInteger number = new AtomicInteger();
         final ArrayNode addresses = this.templateContent.addresses(template, example, () -> "address-" + number.incrementAndGet(), ids);
-        final String home = template.path(TemplateJson.HOME).asText();
+        final String home = template.path(TemplateJson.HOME).asString();
         final List<JsonNode> pageList = new ArrayList<>();
         template.path(TemplateJson.PAGES).forEach(pageList::add);
         final Uni<List<PageView>> views = Multi.createFrom().iterable(pageList)
                 .onItem().transformToUniAndConcatenate(page -> this.blocks(page, ids, language, example)
-                        .map(blocks -> this.view(page, blocks, page.path(TemplateJson.KEY).asText().equals(home), language, paths)))
+                        .map(blocks -> this.view(page, blocks, page.path(TemplateJson.KEY).asString().equals(home), language, paths)))
                 .collect().asList();
         return views.map(pages -> this.siteOf(key, template, example, paths, pages, addresses));
     }
@@ -156,7 +156,7 @@ public class SiteTemplatePreview {
         final Map<String, String> pagePaths = new LinkedHashMap<>();
         pages.forEach(page -> pagePaths.put(page.pageId(), page.path()));
         final DesignDto design = this.templateContent.design(template.path(TemplateJson.DESIGN));
-        final String templateName = template.path(TemplateJson.NAME).asText(key);
+        final String templateName = template.path(TemplateJson.NAME).asString(key);
         final String name = example.getOrDefault(ContactField.NAME.placeholder(), templateName);
         final Map<String, String> home = Map.of(language, paths.home(language));
         final List<MenuLink> mainMenu = this.menu(template, Menu.MAIN, pagePaths, language);
@@ -177,7 +177,7 @@ public class SiteTemplatePreview {
     private Uni<JsonNode> blocks(final JsonNode page, final Map<String, String> ids, final String language,
                                  final Map<String, String> example) {
         final Uni<JsonNode> blocks = page.hasNonNull(TemplateJson.TEMPLATE)
-                ? this.pageTemplateService.contentFor(page.path(TemplateJson.TEMPLATE).asText(), List.of(language))
+                ? this.pageTemplateService.contentFor(page.path(TemplateJson.TEMPLATE).asString(), List.of(language))
                         .map(content -> this.templateContent.filledIn(content, example).path(BlockJson.BLOCKS))
                 : Uni.createFrom().item(page.path(BlockJson.BLOCKS));
         return blocks.map(found -> {
@@ -191,14 +191,14 @@ public class SiteTemplatePreview {
     private PageView view(final JsonNode page, final JsonNode blocks, final boolean isHome, final String language,
                           final SitePaths paths) {
         final PageType type = TemplateContent.pageType(page);
-        final String path = isHome ? paths.home(language) : paths.of(type, page.path(TemplateJson.SLUG).asText(), language);
+        final String path = isHome ? paths.home(language) : paths.of(type, page.path(TemplateJson.SLUG).asString(), language);
         // only a post has a lead (its teaser in the list of posts)
         final String lead = switch (type) {
-            case POST -> page.path(TemplateJson.DESCRIPTION).asText(null);
+            case POST -> page.path(TemplateJson.DESCRIPTION).asString(null);
             case PAGE -> null;
         };
         final String description = lead != null ? lead : TextSummary.of(blocks, language);
-        return new PageView(page.path(TemplateJson.KEY).asText(), type, language, language, path, page.path(TemplateJson.TITLE).asText(), lead,
+        return new PageView(page.path(TemplateJson.KEY).asString(), type, language, language, path, page.path(TemplateJson.TITLE).asString(), lead,
                 description, blocks, null, null, List.of(), List.of(), null, null);
     }
 
@@ -210,13 +210,13 @@ public class SiteTemplatePreview {
         int position = -1;
         for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
             position++;
-            final String pageKey = entry.path(TemplateJson.PAGE).asText(null);
-            final String href = pageKey != null ? pagePaths.get(pageKey) : entry.path(TemplateJson.URL).asText(null);
+            final String pageKey = entry.path(TemplateJson.PAGE).asString(null);
+            final String href = pageKey != null ? pagePaths.get(pageKey) : entry.path(TemplateJson.URL).asString(null);
             // never a javascript: or data: address, as on the website
             if (href == null || pageKey == null && !Urls.isSafe(href)) {
                 continue;
             }
-            final String svg = SiteIcons.svg(entry.path(TemplateJson.ICON).asText(null));
+            final String svg = SiteIcons.svg(entry.path(TemplateJson.ICON).asString(null));
             final MenuLink link = new MenuLink(TemplateContent.text(entry.path(TemplateJson.LABEL), language), href, pageKey, svg.isEmpty() ? null : svg, new ArrayList<>(),
                     entry.path(TemplateJson.BUTTON).asBoolean(false), position);
             final int level = Math.clamp(entry.path(TemplateJson.LEVEL).asInt(0), 0, MenuItemDto.DEEPEST);
@@ -233,8 +233,8 @@ public class SiteTemplatePreview {
     private Map<String, MediaFile> media(final String key, final JsonNode template, final String language) {
         final Map<String, MediaFile> media = new LinkedHashMap<>();
         for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
-            final String mediaKey = photo.path(TemplateJson.KEY).asText();
-            final String file = photo.path(TemplateJson.FILE).asText();
+            final String mediaKey = photo.path(TemplateJson.KEY).asString();
+            final String file = photo.path(TemplateJson.FILE).asString();
             // a video or subtitles has no picture size
             final int[] size = TemplatePhotos.isVideoOrCaptions(file) ? new int[2] : this.sizes.computeIfAbsent(key + "/" + file, ignored -> this.size(key, file));
             final ObjectNode alt = JsonNodeFactory.instance.objectNode().put(language, TemplateContent.text(photo.path(TemplateJson.ALT), language));
@@ -250,17 +250,17 @@ public class SiteTemplatePreview {
             final ObjectNode definition = (ObjectNode) this.templateContent.inLanguage(form.path(TemplateJson.DEFINITION).deepCopy(),
                     this.templateContent.language(template), language);
             if (form.hasNonNull(TemplateJson.CONSENT_PAGE)) {
-                definition.put(FormJson.CONSENT_PAGE_ID, form.path(TemplateJson.CONSENT_PAGE).asText());
+                definition.put(FormJson.CONSENT_PAGE_ID, form.path(TemplateJson.CONSENT_PAGE).asString());
             }
             // in the preview the pages go by their keys
             for (final JsonNode link : form.path(TemplateJson.LINKS)) {
-                final ObjectNode field = FormDefinition.field(definition, link.path(TemplateJson.FIELD).asText());
+                final ObjectNode field = FormDefinition.field(definition, link.path(TemplateJson.FIELD).asString());
                 if (field != null) {
-                    field.put(FormJson.LINK_PAGE_ID, link.path(TemplateJson.PAGE).asText());
-                    field.putObject(FormJson.LINK_LABEL).put(language, link.path(TemplateJson.LABEL).asText(""));
+                    field.put(FormJson.LINK_PAGE_ID, link.path(TemplateJson.PAGE).asString());
+                    field.putObject(FormJson.LINK_LABEL).put(language, link.path(TemplateJson.LABEL).asString(""));
                 }
             }
-            forms.put(form.path(TemplateJson.KEY).asText(), new FormData(form.path(TemplateJson.KEY).asText(), definition));
+            forms.put(form.path(TemplateJson.KEY).asString(), new FormData(form.path(TemplateJson.KEY).asString(), definition));
         }
         return forms;
     }

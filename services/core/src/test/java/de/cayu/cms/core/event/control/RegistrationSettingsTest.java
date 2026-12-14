@@ -2,6 +2,7 @@ package de.cayu.cms.core.event.control;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -65,6 +66,9 @@ class RegistrationSettingsTest {
     private static final String NOTIFY_KEY = "notifyEmail";
     private static final String ADMINS_ONLY_KEY = "adminsOnly";
     private static final String PRIVACY_KEY = "privacyPage";
+    /** The deleting at the start is not waited for: given this long, looked at this often. */
+    private static final Duration DELETED_WITHIN = Duration.ofSeconds(10);
+    private static final Duration POLL = Duration.ofMillis(100);
 
     @Inject
     MockMailbox mailbox;
@@ -168,6 +172,26 @@ class RegistrationSettingsTest {
             VertxContextSupport.subscribeAndAwait(() -> this.registrationRetention.deleteOld());
         } finally {
             given().when().delete(EVENTS + kept).then().statusCode(204);
+            given().when().delete(EVENTS + gone).then().statusCode(204);
+        }
+    }
+
+    /**
+     * At the start the time zone is told on the main thread, without a Vert.x context (SiteClock.use from SiteStartup): planning must not throw —
+     * that stopped the website being built at the start under Quarkus 4 — and the registrations of past dates are deleted all the same.
+     */
+    @Test
+    void atTheStartOnTheMainThreadThePastOnesAreDeletedAndNothingIsThrown() throws Throwable {
+        final String gone = this.event(this.siteClock.today().minusDays(RegistrationSettings.DEFAULT_KEEP_DAYS + 1));
+        try {
+            this.registered(gone);
+            this.registrationRetention.plan(new SiteClock.ZoneChanged(this.siteClock.zone(), true));
+            final long until = System.nanoTime() + DELETED_WITHIN.toNanos();
+            while (this.count(gone) > 0 && System.nanoTime() < until) {
+                Thread.sleep(POLL.toMillis());
+            }
+            assertThat(this.count(gone)).isZero();
+        } finally {
             given().when().delete(EVENTS + gone).then().statusCode(204);
         }
     }

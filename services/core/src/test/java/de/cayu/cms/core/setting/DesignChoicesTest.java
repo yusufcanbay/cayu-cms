@@ -1,7 +1,8 @@
 package de.cayu.cms.core.setting;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,13 +50,13 @@ class DesignChoicesTest {
             SiteJson.FOOTER, Footer.class,
             SiteJson.WIDTH, Width.class);
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     void everyEnumHasTheValuesOfTheSharedFile() throws IOException {
         final JsonNode choices = this.choices();
         final List<String> fields = new ArrayList<>();
-        choices.fieldNames().forEachRemaining(fields::add);
+        choices.propertyNames().iterator().forEachRemaining(fields::add);
         fields.remove("$comment");
         assertThat(fields).as("choices in design-choices.json").containsExactlyInAnyOrderElementsOf(ENUMS.keySet());
         ENUMS.forEach((field, type) -> {
@@ -78,12 +79,12 @@ class DesignChoicesTest {
     @Test
     void theClassesOfBodyAreTheSame() throws IOException {
         final JsonNode choices = this.choices();
-        assertThat(choices.path(SiteJson.NAV).path(CLASS).asText()).isEqualTo(Nav.CLASS_PREFIX);
-        assertThat(choices.path(SiteJson.BACKGROUND).path(CLASS).asText()).isEqualTo(Background.CLASS_PREFIX);
-        assertThat(choices.path(SiteJson.PORTRAITS).path(CLASS).asText()).isEqualTo(Portraits.CLASS_PREFIX);
-        assertThat(choices.path(SiteJson.WIDTH).path(CLASS).asText()).isEqualTo(Width.CLASS_PREFIX);
-        assertThat(choices.path(SiteJson.CORNERS).path(CLASS).asText()).isEqualTo(Corners.CLASS_PREFIX);
-        assertThat(choices.path(SiteJson.FONT).path(CLASS).asText()).isEqualTo(Font.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.NAV).path(CLASS).asString()).isEqualTo(Nav.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.BACKGROUND).path(CLASS).asString()).isEqualTo(Background.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.PORTRAITS).path(CLASS).asString()).isEqualTo(Portraits.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.WIDTH).path(CLASS).asString()).isEqualTo(Width.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.CORNERS).path(CLASS).asString()).isEqualTo(Corners.CLASS_PREFIX);
+        assertThat(choices.path(SiteJson.FONT).path(CLASS).asString()).isEqualTo(Font.CLASS_PREFIX);
         // a class in the file that core does not set would be styled for nothing
         for (final String field : List.of(SiteJson.SCHEME, SiteJson.FOOTER)) {
             assertThat(choices.path(field).has(CLASS)).as("%s has no class on the website", field).isFalse();
@@ -101,7 +102,7 @@ class DesignChoicesTest {
         for (final JsonNode color : this.objectMapper.readTree(colors.resolve("index.json").toFile())) {
             for (final Scheme scheme : Scheme.values()) {
                 // the same file name SiteRenderer.designCss reads
-                final String file = color.asText() + (scheme == Scheme.CALM ? "" : "-" + scheme.key()) + ".css";
+                final String file = color.asString() + (scheme == Scheme.CALM ? "" : "-" + scheme.key()) + ".css";
                 assertThat(colors.resolve(file)).as(file).exists();
                 final String css = Files.readString(colors.resolve(file));
                 for (final String background : others) {
@@ -116,12 +117,12 @@ class DesignChoicesTest {
     void everyThemeStylesEveryChoice() throws IOException {
         final JsonNode choices = this.choices();
         for (final JsonNode theme : this.objectMapper.readTree(THEMES.resolve("index.json").toFile())) {
-            final String css = this.themeCss(theme.asText());
+            final String css = this.themeCss(theme.asString());
             final Map<String, String> styled = Map.of(SiteJson.NAV, Nav.CLASS_PREFIX, SiteJson.PORTRAITS, Portraits.CLASS_PREFIX, SiteJson.WIDTH, Width.CLASS_PREFIX);
             for (final Map.Entry<String, String> choice : styled.entrySet()) {
                 final List<String> values = this.values(choices, choice.getKey());
                 for (final String value : values.subList(1, values.size())) {
-                    assertThat(this.hasRule(css, choice.getValue() + value)).as("theme %s styles %s%s", theme.asText(), choice.getValue(), value).isTrue();
+                    assertThat(this.hasRule(css, choice.getValue() + value)).as("theme %s styles %s%s", theme.asString(), choice.getValue(), value).isTrue();
                 }
             }
         }
@@ -144,7 +145,7 @@ class DesignChoicesTest {
     private String themeCss(final String theme) throws IOException {
         final String own = Files.readString(THEMES.resolve(theme).resolve("theme.css"));
         final JsonNode base = this.objectMapper.readTree(THEMES.resolve(theme).resolve("theme.json").toFile()).path("base");
-        return base.isTextual() ? this.themeCss(base.asText()) + own : own;
+        return base.isString() ? this.themeCss(base.asString()) + own : own;
     }
 
     /** A selector with exactly this class: ".cayu-nav-side" ✓ in ".cayu-nav-side .cayu-header", ✗ in ".cayu-nav-sidebar". */
@@ -162,7 +163,7 @@ class DesignChoicesTest {
 
     private List<String> texts(final JsonNode array) {
         final List<String> texts = new ArrayList<>();
-        array.forEach(node -> texts.add(node.asText()));
+        array.forEach(node -> texts.add(node.asString()));
         return texts;
     }
 }

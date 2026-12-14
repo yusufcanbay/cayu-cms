@@ -1,9 +1,9 @@
 package de.cayu.cms.core.version.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashSet;
@@ -79,12 +79,12 @@ public class ParkedSite {
     private Parked toParked(final JsonNode value) {
         final Set<UUID> forms = new HashSet<>();
         for (final JsonNode id : value.path(FORMS)) {
-            final UUID form = TextRules.uuidOrNull(id.asText());
+            final UUID form = TextRules.uuidOrNull(id.asString());
             if (form != null) {
                 forms.add(form);
             }
         }
-        final String since = value.path(SINCE).asText(null);
+        final String since = value.path(SINCE).asString(null);
         final Instant started;
         if (since == null) {
             started = null;

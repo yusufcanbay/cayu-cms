@@ -1,9 +1,9 @@
 package de.cayu.cms.core.setting.control;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -95,7 +95,7 @@ public final class CustomPalette {
             final ObjectNode normalized = JsonNodeFactory.instance.objectNode();
             final ObjectNode merged = palette.deepCopy();
             for (final String role : CHECK.surfaceRoles()) {
-                final String value = surfaces.path(role).asText(null);
+                final String value = surfaces.path(role).asString(null);
                 if (!isColor(value)) {
                     throw ApiErrors.badRequest(INVALID_COLOR);
                 }
@@ -111,7 +111,7 @@ public final class CustomPalette {
     private static ObjectNode checked(final JsonNode colors, final boolean high) {
         final ObjectNode normalized = JsonNodeFactory.instance.objectNode();
         for (final String role : CHECK.roles()) {
-            final String value = colors == null ? null : colors.path(role).asText(null);
+            final String value = colors == null ? null : colors.path(role).asString(null);
             if (!isColor(value)) {
                 throw ApiErrors.badRequest(INVALID_COLOR);
             }
@@ -124,7 +124,7 @@ public final class CustomPalette {
     private static void checkPairs(final ObjectNode colors, final boolean high) {
         for (final Pair pair : CHECK.pairs()) {
             final double minimum = high ? CHECK.highMinimum() : pair.minimum();
-            if (contrast(colors.get(pair.foreground()).asText(), colors.get(pair.background()).asText()) < minimum) {
+            if (contrast(colors.get(pair.foreground()).asString(), colors.get(pair.background()).asString()) < minimum) {
                 throw ApiErrors.badRequest("design.lowContrast");
             }
         }
@@ -177,7 +177,7 @@ public final class CustomPalette {
         for (final String role : roles) {
             // "onPrimaryContainer" → "on-primary-container": "-" before each capital
             css.append(indent).append("    --md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
-                    .append(colors.get(role).asText()).append(";\n");
+                    .append(colors.get(role).asString()).append(";\n");
         }
         css.append(indent).append("}\n");
     }

@@ -5,12 +5,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import jakarta.persistence.OptimisticLockException;
+import jakarta.inject.Inject;
 
 import org.hibernate.StaleStateException;
 import org.junit.jupiter.api.Test;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.vertx.VertxContextSupport;
+import org.hibernate.reactive.mutiny.Mutiny;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,6 +23,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @QuarkusTest
 class InviteOnceTest {
+
+    @Inject
+    Mutiny.SessionFactory sessions;
 
     @Test
     void theSecondOfTwoRedemptionsAtOnceFails() throws Throwable {
@@ -48,10 +53,12 @@ class InviteOnceTest {
     }
 
     private Invite read(final String hash) throws Throwable {
-        return VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(() -> Panache.getSession().flatMap(session -> session.find(Invite.class, hash))));
+        return VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(() -> Panache.getSession()
+                .flatMap(session -> session.find(Invite.class, hash).call(invite -> session.fetch(invite.getUser())))));
     }
 
     private void save(final Invite invite) throws Throwable {
-        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session.merge(invite))));
+        // stateless update: checks the version like the redeeming transaction does (merge of a detached row trips Hibernate Reactive 4's validation listener)
+        VertxContextSupport.subscribeAndAwait(() -> this.sessions.withStatelessTransaction(session -> session.update(invite)));
     }
 }

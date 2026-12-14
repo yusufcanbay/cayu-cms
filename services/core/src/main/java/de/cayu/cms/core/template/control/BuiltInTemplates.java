@@ -1,8 +1,8 @@
 package de.cayu.cms.core.template.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +45,7 @@ public class BuiltInTemplates {
             final JsonNode content = Resources.readJson(this.objectMapper, DIRECTORY + id + ".json", new TypeReference<>() {
             });
             for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-                if (this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).isEmpty()) {
+                if (this.componentRegistry.find(block.path(BlockJson.TYPE).asString()).isEmpty()) {
                     throw new IllegalStateException("page template " + id + ": unknown component " + block.path(BlockJson.TYPE));
                 }
             }

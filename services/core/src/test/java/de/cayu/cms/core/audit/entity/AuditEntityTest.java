@@ -1,6 +1,6 @@
 package de.cayu.cms.core.audit.entity;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -59,7 +59,7 @@ class AuditEntityTest {
     @Test
     void everyKindIsNamedInTheAdmin() throws IOException {
         final List<String> kinds = Arrays.stream(AuditEntity.values()).map(AuditEntity::key).toList();
-        for (final String language : AdminLanguages.listed(new ObjectMapper())) {
+        for (final String language : AdminLanguages.listed(JsonMapper.builder().build())) {
             assertThat(this.keysOf(language, "types:")).as("audit.types in %s.js", language).containsExactlyInAnyOrderElementsOf(kinds);
         }
     }
@@ -69,7 +69,7 @@ class AuditEntityTest {
         final List<String> named = new ArrayList<>();
         LOGGED_SETTINGS.values().forEach(named::addAll);
         Arrays.stream(Menu.values()).map(Menu::name).forEach(named::add);
-        for (final String language : AdminLanguages.listed(new ObjectMapper())) {
+        for (final String language : AdminLanguages.listed(JsonMapper.builder().build())) {
             assertThat(this.keysOf(language, "names:")).as("audit.names in %s.js", language).containsAll(named);
         }
     }

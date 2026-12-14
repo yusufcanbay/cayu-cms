@@ -1,9 +1,9 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -148,7 +148,7 @@ public class AccessibilityWords {
     /** Changes the setting (made if there is none yet) and gives it back. */
     private Uni<ObjectNode> update(final Consumer<ObjectNode> change) {
         return this.siteSettingRepository.findById(KEY).flatMap(found -> {
-            final ObjectNode own = found == null ? this.objectMapper.createObjectNode() : found.getValue().deepCopy();
+            final ObjectNode own = found == null ? this.objectMapper.createObjectNode() : (ObjectNode) found.getValue().deepCopy();
             change.accept(own);
             return this.siteSettingRepository.upsert(KEY, own).replaceWith(own);
         });
@@ -197,7 +197,7 @@ public class AccessibilityWords {
 
     private Set<String> words(final JsonNode array) {
         final Set<String> words = new LinkedHashSet<>();
-        array.forEach(word -> words.add(word.asText()));
+        array.forEach(word -> words.add(word.asString()));
         return words;
     }
 

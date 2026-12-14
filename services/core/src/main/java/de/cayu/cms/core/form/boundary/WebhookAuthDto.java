@@ -13,8 +13,14 @@ public record WebhookAuthDto(
         @Size(max = 60) String headerName,
         @Size(max = 200) String username,
         @Size(max = 2000) String secret,
-        boolean secretSet
+        Boolean secretSet
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public WebhookAuthDto {
+        secretSet = Boolean.TRUE.equals(secretSet);
+    }
+
 
     public static final WebhookAuthDto NONE = new WebhookAuthDto("none", null, null, null, false);
 }

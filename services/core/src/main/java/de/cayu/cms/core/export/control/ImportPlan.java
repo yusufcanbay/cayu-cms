@@ -1,10 +1,10 @@
 package de.cayu.cms.core.export.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -199,17 +199,17 @@ public class ImportPlan {
         final Set<String> addresses = new HashSet<>();
         for (final JsonNode node : list) {
             final UUID id = this.id(node);
-            final PageType type = this.enumOf(PageType.class, node.path(ExportJson.TYPE).asText());
-            final PageStatus status = this.enumOf(PageStatus.class, node.path(ExportJson.STATUS).asText());
+            final PageType type = this.enumOf(PageType.class, node.path(ExportJson.TYPE).asString());
+            final PageStatus status = this.enumOf(PageStatus.class, node.path(ExportJson.STATUS).asString());
             final Map<String, TranslationDto> translations = new LinkedHashMap<>();
             final Map<String, TranslationDto> published = new LinkedHashMap<>();
             node.path(ExportJson.TRANSLATIONS).properties().forEach(view -> {
                 final JsonNode texts = view.getValue();
-                translations.put(view.getKey(), this.valid(new TranslationDto(texts.path(ExportJson.SLUG).asText(null), texts.path(ExportJson.TITLE).asText(null),
-                        texts.path(ExportJson.DESCRIPTION).asText(null))));
+                translations.put(view.getKey(), this.valid(new TranslationDto(texts.path(ExportJson.SLUG).asString(null), texts.path(ExportJson.TITLE).asString(null),
+                        texts.path(ExportJson.DESCRIPTION).asString(null))));
                 if (texts.hasNonNull(ExportJson.PUBLISHED_TITLE)) {
-                    published.put(view.getKey(), this.valid(new TranslationDto(null, texts.path(ExportJson.PUBLISHED_TITLE).asText(),
-                            texts.path(ExportJson.PUBLISHED_DESCRIPTION).asText(null))));
+                    published.put(view.getKey(), this.valid(new TranslationDto(null, texts.path(ExportJson.PUBLISHED_TITLE).asString(),
+                            texts.path(ExportJson.PUBLISHED_DESCRIPTION).asString(null))));
                 }
             });
             // the view of each translation like a saved one: a language key ("de", "en-GB", "de-x-easy"), nothing else
@@ -256,7 +256,7 @@ public class ImportPlan {
     private List<Revision> revisions(final JsonNode list, final Map<UUID, Page> pages, final SiteLanguages languages, final ContentVersion contentVersion) {
         final List<Revision> revisions = new ArrayList<>();
         for (final JsonNode node : list) {
-            final Page page = pages.get(TextRules.uuidOrNull(node.path(ExportJson.PAGE_ID).asText()));
+            final Page page = pages.get(TextRules.uuidOrNull(node.path(ExportJson.PAGE_ID).asString()));
             if (page == null) {
                 throw this.bad();
             }
@@ -266,8 +266,8 @@ public class ImportPlan {
                 if (!view.getKey().matches(Languages.KEY_PATTERN)) {
                     throw this.bad();
                 }
-                final TranslationDto valid = this.valid(new TranslationDto(texts.path(PageRevision.SLUG).asText(null), texts.path(PageRevision.TITLE).asText(null),
-                        texts.path(PageRevision.DESCRIPTION).asText(null)));
+                final TranslationDto valid = this.valid(new TranslationDto(texts.path(PageRevision.SLUG).asString(null), texts.path(PageRevision.TITLE).asString(null),
+                        texts.path(PageRevision.DESCRIPTION).asString(null)));
                 translations.putObject(view.getKey()).put(PageRevision.SLUG, valid.slug()).put(PageRevision.TITLE, valid.title())
                         .put(PageRevision.DESCRIPTION, valid.description());
             });
@@ -286,7 +286,7 @@ public class ImportPlan {
             if (created == null || modified == null) {
                 throw this.bad();
             }
-            revisions.add(new Revision(this.id(node), page, this.enumOf(RevisionReason.class, node.path(ExportJson.REASON).asText()), translations, content,
+            revisions.add(new Revision(this.id(node), page, this.enumOf(RevisionReason.class, node.path(ExportJson.REASON).asString()), translations, content,
                     created, modified));
         }
         return revisions;
@@ -302,7 +302,7 @@ public class ImportPlan {
                 // older export: the consent was no field yet, the website always asked for it below the fields
                 FormDefinition.withConsentAtEnd(exported);
             }
-            final FormSaveDto dto = this.valid(new FormSaveDto(node.path(ExportJson.NAME).asText(null), node.path(ExportJson.RECIPIENT_EMAIL).asText(null),
+            final FormSaveDto dto = this.valid(new FormSaveDto(node.path(ExportJson.NAME).asString(null), node.path(ExportJson.RECIPIENT_EMAIL).asString(null),
                     exported));
             final Form form = new Form();
             form.setId(this.id(node));
@@ -317,8 +317,8 @@ public class ImportPlan {
             }
             forms.add(form);
             for (final JsonNode given : node.path(ExportJson.TARGETS)) {
-                final FormTargetDto valid = this.valid(new FormTargetDto(null, given.path(ExportJson.NAME).asText(null),
-                        given.path(ExportJson.RECIPIENT_EMAIL).asText(null), null, null, null, false));
+                final FormTargetDto valid = this.valid(new FormTargetDto(null, given.path(ExportJson.NAME).asString(null),
+                        given.path(ExportJson.RECIPIENT_EMAIL).asString(null), null, null, null, false));
                 final FormTarget target = new FormTarget();
                 target.setId(this.id(given));
                 target.setFormId(form.getId());
@@ -345,8 +345,8 @@ public class ImportPlan {
             byId.put(this.id(node), node);
         }
         for (final JsonNode node : list) {
-            final Menu menu = this.enumOf(Menu.class, node.path(ExportJson.MENU).asText());
-            final UUID parent = TextRules.uuidOrNull(node.path(ExportJson.PARENT_ID).asText(null));
+            final Menu menu = this.enumOf(Menu.class, node.path(ExportJson.MENU).asString());
+            final UUID parent = TextRules.uuidOrNull(node.path(ExportJson.PARENT_ID).asString(null));
             if (parent != null && byId.containsKey(parent)) {
                 children.computeIfAbsent(parent, _ -> new ArrayList<>()).add(node);
             } else {
@@ -371,19 +371,19 @@ public class ImportPlan {
         final List<JsonNode> sorted = new ArrayList<>(nodes);
         sorted.sort(Comparator.comparingInt(node -> node.path(ExportJson.POSITION).asInt()));
         for (final JsonNode node : sorted) {
-            final UUID pageId = TextRules.uuidOrNull(node.path(ExportJson.PAGE_ID).asText(null));
+            final UUID pageId = TextRules.uuidOrNull(node.path(ExportJson.PAGE_ID).asString(null));
             if (pageId != null && !pages.contains(pageId)) {
                 throw this.bad();
             }
-            final String url = node.path(ExportJson.URL).asText(null);
+            final String url = node.path(ExportJson.URL).asString(null);
             if (url != null && !Urls.isSafe(url)) {
                 // a link the website leaves out as well (javascript: …) — with what is below it, the menu keeps its levels
                 Log.warnf("import: a menu entry with a link the website does not show left out");
                 continue;
             }
             final Map<String, String> labels = new LinkedHashMap<>();
-            node.path(ExportJson.LABELS).properties().forEach(label -> labels.put(label.getKey(), label.getValue().asText()));
-            items.add(this.valid(new MenuItemDto(labels, pageId, url, level, node.path(ExportJson.ICON).asText(null),
+            node.path(ExportJson.LABELS).properties().forEach(label -> labels.put(label.getKey(), label.getValue().asString()));
+            items.add(this.valid(new MenuItemDto(labels, pageId, url, level, node.path(ExportJson.ICON).asString(null),
                     node.path(ExportJson.BUTTON).asBoolean(false))));
             this.addInOrder(children.getOrDefault(this.id(node), List.of()), level + 1, children, pages, items);
         }
@@ -403,7 +403,7 @@ public class ImportPlan {
 
     /** The name of a page template, trimmed: not empty, at most {@link #MAX_TEMPLATE_NAME} characters. */
     String templateName(final JsonNode node) {
-        final String name = node.path(ExportJson.NAME).asText("").strip();
+        final String name = node.path(ExportJson.NAME).asString("").strip();
         if (name.isEmpty() || name.length() > MAX_TEMPLATE_NAME) {
             throw this.bad();
         }
@@ -420,7 +420,7 @@ public class ImportPlan {
             }
             final Map<String, String> texts = new LinkedHashMap<>();
             node.path(ExportJson.ALT_TEXTS).properties().forEach(text -> {
-                final String value = text.getValue().asText("");
+                final String value = text.getValue().asString("");
                 if (!text.getKey().matches(Languages.KEY_PATTERN) || value.length() > MediaUpdateDto.MAX_ALT_TEXT) {
                     throw this.bad();
                 }
@@ -453,15 +453,15 @@ public class ImportPlan {
             final ObjectNode reminder = this.objectMapper.createObjectNode();
             final ArrayNode legal = reminder.putArray(LEGAL);
             for (final JsonNode id : launch.path(LEGAL)) {
-                if (pages.contains(TextRules.uuidOrNull(id.asText()))) {
-                    legal.add(id.asText());
+                if (pages.contains(TextRules.uuidOrNull(id.asString()))) {
+                    legal.add(id.asString());
                 }
             }
             kept.put(SiteLaunch.KEY, reminder);
         }
         final JsonNode template = settings.path(CurrentTemplate.KEY);
         if (!template.isMissingNode()) {
-            if (!TEMPLATE_KEY.matcher(template.path(KEY).asText("")).matches()) {
+            if (!TEMPLATE_KEY.matcher(template.path(KEY).asString("")).matches()) {
                 throw this.bad();
             }
             // a key of another server names no template here — CurrentTemplate then finds none
@@ -495,7 +495,7 @@ public class ImportPlan {
                     given.created(), given.reviewed(), null);
         }
         final ObjectNode checked = this.objectMapper.valueToTree(statement);
-        final UUID formId = TextRules.uuidOrNull(value.path(StatementService.FORM_ID).asText(null));
+        final UUID formId = TextRules.uuidOrNull(value.path(StatementService.FORM_ID).asString(null));
         // its form is gone: the next save makes a new one
         if (formId != null && forms.contains(formId)) {
             checked.put(StatementService.FORM_ID, formId.toString());
@@ -590,7 +590,7 @@ public class ImportPlan {
     }
 
     private UUID id(final JsonNode node) {
-        final UUID id = TextRules.uuidOrNull(node.path(ExportJson.ID).asText(null));
+        final UUID id = TextRules.uuidOrNull(node.path(ExportJson.ID).asString(null));
         if (id == null) {
             throw this.bad();
         }
@@ -607,11 +607,11 @@ public class ImportPlan {
     }
 
     private Instant instant(final JsonNode value) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return null;
         }
         try {
-            return Instant.parse(value.asText());
+            return Instant.parse(value.asString());
         } catch (final DateTimeParseException exception) {
             // no time: the file is no export of CaYu
             throw this.bad();
@@ -619,11 +619,11 @@ public class ImportPlan {
     }
 
     private LocalDate date(final JsonNode value) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return null;
         }
         try {
-            return LocalDate.parse(value.asText());
+            return LocalDate.parse(value.asString());
         } catch (final DateTimeParseException exception) {
             // no date: the file is no export of CaYu
             throw this.bad();
@@ -633,7 +633,7 @@ public class ImportPlan {
     private <T> T read(final JsonNode value, final Class<T> type) {
         try {
             return this.objectMapper.treeToValue(value, type);
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             // not of the form written by the export (the message would quote the file)
             throw this.bad();
         }

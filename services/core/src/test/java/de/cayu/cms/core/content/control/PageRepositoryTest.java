@@ -1,6 +1,6 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import jakarta.inject.Inject;
 
@@ -41,7 +41,7 @@ class PageRepositoryTest {
             assertThat(found.getId()).isEqualTo(page.getId());
             assertThat(found.getDateCreated()).isNotNull();
             assertThat(found.getTranslations()).containsOnlyKeys("de", "en");
-            assertThat(found.getContent().at("/blocks/0/data/text/en").asText()).isEqualTo("Hello");
+            assertThat(found.getContent().at("/blocks/0/data/text/en").asString()).isEqualTo("Hello");
         });
         asserter.assertThat(() -> this.pageRepository.findBySlug(PageType.PAGE, "de", "repo-contact"),
                 found -> assertThat(found).isNull());

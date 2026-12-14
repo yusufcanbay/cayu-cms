@@ -1,10 +1,10 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.StringNode;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -167,9 +167,9 @@ public class ComponentValidator {
                 if (text == null) {
                     yield null;
                 }
-                final String plain = RichTextSanitizer.fromPlain(text.asText());
+                final String plain = RichTextSanitizer.fromPlain(text.asString());
                 final String clean = RichTextSanitizer.sanitize(plain, field.headings()).strip();
-                yield clean.isEmpty() ? null : TextNode.valueOf(clean);
+                yield clean.isEmpty() ? null : StringNode.valueOf(clean);
             }
             case NUMBER -> {
                 final boolean offStep = field.step() != null
@@ -215,39 +215,39 @@ public class ComponentValidator {
         final ArrayNode ids = JsonNodeFactory.instance.arrayNode();
         final Set<String> seen = new HashSet<>();
         for (final JsonNode id : value) {
-            if (!id.isTextual() || !TextRules.isUuid(id.asText()) || !seen.add(id.asText())) {
+            if (!id.isString() || !TextRules.isUuid(id.asString()) || !seen.add(id.asString())) {
                 throw this.invalid(blockId, path);
             }
-            ids.add(id.asText());
+            ids.add(id.asString());
         }
         return ids.isEmpty() ? null : ids;
     }
 
     private JsonNode text(final String blockId, final String path, final JsonNode value, final int maxLength,
                           final boolean lineBreaks) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             throw this.invalid(blockId, path);
         }
-        final String text = value.asText().replace("\r\n", "\n");
+        final String text = value.asString().replace("\r\n", "\n");
         if (text.length() > maxLength || TextRules.CONTROL_CHARACTERS.matcher(text).find() || (!lineBreaks && text.indexOf('\n') >= 0)) {
             throw this.invalid(blockId, path);
         }
-        return text.isBlank() ? null : TextNode.valueOf(text);
+        return text.isBlank() ? null : StringNode.valueOf(text);
     }
 
     private JsonNode matching(final String blockId, final String path, final JsonNode value, final int maxLength,
                               final java.util.function.Predicate<String> rule) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             throw this.invalid(blockId, path);
         }
-        final String text = value.asText().strip();
+        final String text = value.asString().strip();
         if (text.isEmpty()) {
             return null;
         }
         if (text.length() > maxLength || !rule.test(text)) {
             throw this.invalid(blockId, path);
         }
-        return TextNode.valueOf(text);
+        return StringNode.valueOf(text);
     }
 
     private JsonNode list(final String blockId, final String path, final FieldSchema field, final JsonNode value,
@@ -316,11 +316,11 @@ public class ComponentValidator {
                                      final JsonNode value, final String view, final Map<String, JsonNode> mediaAltTexts) {
         final FieldSchema alt = fields.get(ALT);
         if (field.kind() != FieldKind.MEDIA || field.mediaKind() != MediaKind.IMAGE || alt == null
-                || value == null || !value.isTextual() || !mediaAltTexts.containsKey(value.asText())
+                || value == null || !value.isString() || !mediaAltTexts.containsKey(value.asString())
                 || values.path(DECORATIVE).asBoolean(false)) {
             return false;
         }
-        return this.isMissing(alt, values.get(ALT), view) && this.isMissing(alt, mediaAltTexts.get(value.asText()), view);
+        return this.isMissing(alt, values.get(ALT), view) && this.isMissing(alt, mediaAltTexts.get(value.asString()), view);
     }
 
     /** A text shown in this view that still contains a {@code [[…]]} placeholder counts as not filled in. */
@@ -331,11 +331,11 @@ public class ComponentValidator {
         JsonNode text = value;
         if (field.translatable()) {
             text = value.get(view);
-            if ((text == null || text.asText().isBlank()) && Languages.isEasy(view)) {
+            if ((text == null || text.asString().isBlank()) && Languages.isEasy(view)) {
                 text = value.get(Languages.base(view));
             }
         }
-        return text != null && text.isTextual() && PLACEHOLDER.matcher(text.asText()).find();
+        return text != null && text.isString() && PLACEHOLDER.matcher(text.asString()).find();
     }
 
     /** Empty in this view (the easy-language view may use the text of its language). */
@@ -344,14 +344,14 @@ public class ComponentValidator {
             return true;
         }
         if (!field.translatable()) {
-            return value.isTextual() && value.asText().isBlank();
+            return value.isString() && value.asString().isBlank();
         }
         final JsonNode own = value.get(view);
-        if (own != null && own.isTextual() && !own.asText().isBlank()) {
+        if (own != null && own.isString() && !own.asString().isBlank()) {
             return false;
         }
         final JsonNode base = Languages.isEasy(view) ? value.get(Languages.base(view)) : null;
-        return base == null || !base.isTextual() || base.asText().isBlank();
+        return base == null || !base.isString() || base.asString().isBlank();
     }
 
     private ObjectNode prepare(final Map<String, FieldSchema> fields, final JsonNode values) {
@@ -380,10 +380,10 @@ public class ComponentValidator {
     }
 
     private JsonNode sanitizeAll(final JsonNode value, final boolean headings) {
-        if (value.isTextual()) {
+        if (value.isString()) {
             // values saved as plain text (the field was multi-line text before) keep their paragraphs
-            final String plain = RichTextSanitizer.fromPlain(value.asText());
-            return TextNode.valueOf(RichTextSanitizer.sanitize(plain, headings));
+            final String plain = RichTextSanitizer.fromPlain(value.asString());
+            return StringNode.valueOf(RichTextSanitizer.sanitize(plain, headings));
         }
         if (value.isObject()) {
             final ObjectNode result = JsonNodeFactory.instance.objectNode();

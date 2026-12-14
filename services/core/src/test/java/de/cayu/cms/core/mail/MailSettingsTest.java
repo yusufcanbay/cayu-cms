@@ -1,7 +1,7 @@
 package de.cayu.cms.core.mail;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -69,12 +69,12 @@ class MailSettingsTest {
                 .body("source", is("admin")).body("host", is("smtp.example.org")).body("hasPassword", is(true))
                 .body("password", nullValue());
         final JsonNode stored = this.stored();
-        assertThat(stored.path("password").asText()).startsWith("v1:").doesNotContain("Geheim");
+        assertThat(stored.path("password").asString()).startsWith("v1:").doesNotContain("Geheim");
         assertThat(stored.toString()).doesNotContain("Geheim-123!");
 
         // without a password: the stored one stays; "" removes it
         this.save(this.settings(null)).then().statusCode(200).body("hasPassword", is(true));
-        assertThat(this.stored().path("password").asText()).isEqualTo(stored.path("password").asText());
+        assertThat(this.stored().path("password").asString()).isEqualTo(stored.path("password").asString());
         this.save(this.settings("")).then().statusCode(200).body("hasPassword", is(false));
 
         given().when().delete(MAIL).then().statusCode(200).body("source", is("installation"));
@@ -136,7 +136,7 @@ class MailSettingsTest {
         this.save(this.settings("Geheim-123!")).then().statusCode(200);
         final byte[] zip = given().when().get("/api/admin/export").then().statusCode(200).extract().asByteArray();
         final String content = this.entry(zip, "content.json");
-        assertThat(new ObjectMapper().readTree(content).path("settings").has("mail")).isFalse();
+        assertThat(JsonMapper.builder().build().readTree(content).path("settings").has("mail")).isFalse();
         assertThat(content).doesNotContain("smtp.example.org");
     }
 

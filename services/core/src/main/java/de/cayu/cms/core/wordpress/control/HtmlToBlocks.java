@@ -1,11 +1,12 @@
 package de.cayu.cms.core.wordpress.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,7 +85,7 @@ public final class HtmlToBlocks {
     private static final int QUERY_POSTS_SHOWN = 3;
     /** CaYu shows 3, 6 or 9 latest posts. */
     private static final List<Integer> COUNTS = List.of(3, 6, 9);
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final Set<String> DROPPED = Set.of("iframe", "video", "audio", "embed", "object", "script", "style",
             "form", "noscript", "canvas", "svg");
 
@@ -190,7 +191,7 @@ public final class HtmlToBlocks {
         }
         try {
             return JSON.readTree(json.strip());
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             // broken settings: the defaults of WordPress
             return JSON.createObjectNode();
         }

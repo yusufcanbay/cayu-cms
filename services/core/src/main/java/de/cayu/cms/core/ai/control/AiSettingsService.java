@@ -1,8 +1,8 @@
 package de.cayu.cms.core.ai.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -85,8 +85,8 @@ public class AiSettingsService {
             if (value == null || !value.path(ENABLED).asBoolean(false)) {
                 return Optional.empty();
             }
-            return Optional.of(new Active(value.path(PROVIDER).asText(), value.path(URL).asText(), value.path(MODEL).asText(),
-                    this.secretBox.open(value.path(API_KEY).asText(null)), value.path(IMAGES).asBoolean(false)));
+            return Optional.of(new Active(value.path(PROVIDER).asString(), value.path(URL).asString(), value.path(MODEL).asString(),
+                    this.secretBox.open(value.path(API_KEY).asString(null)), value.path(IMAGES).asBoolean(false)));
         });
     }
 
@@ -140,8 +140,8 @@ public class AiSettingsService {
      */
     private String sealedKey(final String given, final String url, final SiteSetting existing) {
         String stored = null;
-        if (existing != null && existing.getValue() != null && WebhookSender.sameServer(existing.getValue().path(URL).asText(null), url)) {
-            stored = existing.getValue().path(API_KEY).asText(null);
+        if (existing != null && existing.getValue() != null && WebhookSender.sameServer(existing.getValue().path(URL).asString(null), url)) {
+            stored = existing.getValue().path(API_KEY).asString(null);
         }
         final String typed = given == null ? null : given.strip();
         return this.secretBox.resealed(typed, stored);
@@ -152,8 +152,8 @@ public class AiSettingsService {
         if (value == null) {
             return new AiSettingsDto(false, DEFAULT_PROVIDER, null, null, null, false, false);
         }
-        return new AiSettingsDto(value.path(ENABLED).asBoolean(false), value.path(PROVIDER).asText(DEFAULT_PROVIDER),
-                value.path(URL).asText(null), value.path(MODEL).asText(null), null, value.hasNonNull(API_KEY),
+        return new AiSettingsDto(value.path(ENABLED).asBoolean(false), value.path(PROVIDER).asString(DEFAULT_PROVIDER),
+                value.path(URL).asString(null), value.path(MODEL).asString(null), null, value.hasNonNull(API_KEY),
                 value.path(IMAGES).asBoolean(false));
     }
 }

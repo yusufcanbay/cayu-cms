@@ -1,8 +1,8 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -101,6 +101,6 @@ public class ComponentRegistry {
         if (value == null || !value.isValueNode() || value.isNull() || label == null || !label.isObject() || label.isEmpty()) {
             return false;
         }
-        return label.valueStream().allMatch(JsonNode::isTextual);
+        return label.valueStream().allMatch(JsonNode::isString);
     }
 }

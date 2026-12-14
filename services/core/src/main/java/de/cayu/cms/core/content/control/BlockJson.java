@@ -1,6 +1,6 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import de.cayu.cms.core.common.Languages;
 
@@ -37,7 +37,7 @@ public final class BlockJson {
 
     /** Whether the block is shown in this view: "all" (or no "show") everywhere, "easy" / "normal" in those views. */
     public static boolean isShownIn(final JsonNode block, final String view) {
-        final String show = block.path(SHOW).asText(SHOW_ALL);
+        final String show = block.path(SHOW).asString(SHOW_ALL);
         if (show.equals(SHOW_ALL)) {
             return true;
         }

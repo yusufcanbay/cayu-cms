@@ -105,7 +105,7 @@ class PreviewAdminResourceTest {
         final String id = this.createPage("vorschau-unbekannt", List.of());
         VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
                 .flatMap(session -> session.find(Page.class, UUID.fromString(id)))
-                .invoke(page -> ((com.fasterxml.jackson.databind.node.ArrayNode) page.getContent().get("blocks"))
+                .invoke(page -> ((tools.jackson.databind.node.ArrayNode) page.getContent().get("blocks"))
                         .addObject().put("type", "alt-theme-extra").put("id", "x9"))));
 
         given().queryParam("view", "de").when().get("/api/admin/pages/" + id + "/preview")

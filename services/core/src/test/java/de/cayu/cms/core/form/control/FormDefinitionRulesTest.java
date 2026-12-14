@@ -1,8 +1,9 @@
 package de.cayu.cms.core.form.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,16 +22,16 @@ class FormDefinitionRulesTest {
     private static final List<String> VIEWS = List.of("de");
     private static final String PAGE = UUID.randomUUID().toString();
 
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builder().build();
 
     @Test
     void aLabelUpToTheLimitOnOneLine() {
         final String longest = "x".repeat(FormDefinition.LABEL_LENGTH);
-        assertThat(this.onlyField(this.text(longest)).path(FormJson.LABEL).path("de").asText()).isEqualTo(longest);
+        assertThat(this.onlyField(this.text(longest)).path(FormJson.LABEL).path("de").asString()).isEqualTo(longest);
         assertThat(this.refusal(this.text(longest + "x"))).isEqualTo(FormJson.LABEL);
         assertThat(this.refusal(this.text("Zwei\\nZeilen"))).isEqualTo(FormJson.LABEL);
         // spaces around do not count, a label only of spaces is none
-        assertThat(this.onlyField(this.text("  Name  ")).path(FormJson.LABEL).path("de").asText()).isEqualTo("Name");
+        assertThat(this.onlyField(this.text("  Name  ")).path(FormJson.LABEL).path("de").asString()).isEqualTo("Name");
         assertThat(this.refusal(this.text("   "))).isEqualTo("fieldLabel");
     }
 
@@ -58,12 +59,12 @@ class FormDefinitionRulesTest {
     @Test
     void aNoteIsFormattedTextUpToItsLimitWithNothingToFillIn() {
         final ObjectNode note = this.note("<p>Bitte <strong>vorher</strong> anrufen.</p><script>x</script>");
-        assertThat(note.path(FormJson.LABEL).path("de").asText()).isEqualTo("<p>Bitte <strong>vorher</strong> anrufen.</p>");
+        assertThat(note.path(FormJson.LABEL).path("de").asString()).isEqualTo("<p>Bitte <strong>vorher</strong> anrufen.</p>");
         assertThat(note.has(FormJson.REQUIRED)).isFalse();
         // only tags, nothing written: no label
         assertThat(this.refusal(this.noteField("<p><br></p>"))).isEqualTo("fieldLabel");
         final String longest = "<p>" + "x".repeat(FormDefinition.NOTE_LENGTH - "<p></p>".length()) + "</p>";
-        assertThat(this.note(longest).path(FormJson.LABEL).path("de").asText()).isEqualTo(longest);
+        assertThat(this.note(longest).path(FormJson.LABEL).path("de").asString()).isEqualTo(longest);
         assertThat(this.refusal(this.noteField(longest.replace("<p>x", "<p>xx")))).isEqualTo(FormJson.LABEL);
     }
 
@@ -76,7 +77,7 @@ class FormDefinitionRulesTest {
     void aHintIsFormattedText() {
         final ObjectNode field = this.onlyField("""
                 {"id": "name", "type": "text", "label": {"de": "Name"}, "hint": {"de": "<p>Vor- und <em>Nachname</em></p>"}}""");
-        assertThat(field.path(FormJson.HINT).path("de").asText()).isEqualTo("<p>Vor- und <em>Nachname</em></p>");
+        assertThat(field.path(FormJson.HINT).path("de").asString()).isEqualTo("<p>Vor- und <em>Nachname</em></p>");
     }
 
     @Test
@@ -84,8 +85,8 @@ class FormDefinitionRulesTest {
         final ObjectNode linked = this.onlyField("""
                 {"id": "terms", "type": "checkbox", "label": {"de": "Ich stimme zu"}, "linkPageId": "%s", "linkLabel": {"de": "Bedingungen"}}"""
                 .formatted(PAGE));
-        assertThat(linked.path(FormJson.LINK_PAGE_ID).asText()).isEqualTo(PAGE);
-        assertThat(linked.path(FormJson.LINK_LABEL).path("de").asText()).isEqualTo("Bedingungen");
+        assertThat(linked.path(FormJson.LINK_PAGE_ID).asString()).isEqualTo(PAGE);
+        assertThat(linked.path(FormJson.LINK_LABEL).path("de").asString()).isEqualTo("Bedingungen");
         assertThat(this.refusal("""
                 {"id": "name", "type": "text", "label": {"de": "Name"}, "linkPageId": "%s"}""".formatted(PAGE))).isEqualTo("link");
         assertThat(this.refusal("""
@@ -114,7 +115,7 @@ class FormDefinitionRulesTest {
     @Test
     void autocompleteOnlyWithAKnownName() {
         assertThat(this.onlyField("""
-                {"id": "name", "type": "text", "label": {"de": "Name"}, "autocomplete": "name"}""").path(FormJson.AUTOCOMPLETE).asText()).isEqualTo("name");
+                {"id": "name", "type": "text", "label": {"de": "Name"}, "autocomplete": "name"}""").path(FormJson.AUTOCOMPLETE).asString()).isEqualTo("name");
         assertThat(this.refusal("""
                 {"id": "name", "type": "text", "label": {"de": "Name"}, "autocomplete": "anything"}""")).isEqualTo(FormJson.AUTOCOMPLETE);
     }
@@ -124,8 +125,8 @@ class FormDefinitionRulesTest {
         final JsonNode checked = FormDefinition.validate(this.json.readTree("""
                 {"steps": [{"title": {"de": "Wer?"}, "fields": [%s]}, {"fields": [{"id": "email", "type": "email", "label": {"de": "E-Mail"}}]}]}"""
                 .formatted(this.text("Name"))), VIEWS);
-        assertThat(checked.path(FormJson.STEPS).findValuesAsText(FormJson.ID)).containsSequence("s1", "name", "s2", "email");
-        assertThat(checked.path(FormJson.STEPS).get(0).path(FormJson.TITLE).path("de").asText()).isEqualTo("Wer?");
+        assertThat(checked.path(FormJson.STEPS).findValuesAsString(FormJson.ID)).containsSequence("s1", "name", "s2", "email");
+        assertThat(checked.path(FormJson.STEPS).get(0).path(FormJson.TITLE).path("de").asString()).isEqualTo("Wer?");
     }
 
     @Test
@@ -133,9 +134,9 @@ class FormDefinitionRulesTest {
         final JsonNode checked = FormDefinition.validate(this.json.readTree("""
                 {"fields": [%s], "consentPageId": "%s", "submitLabel": {"de": "Absenden"}, "successMessage": {"de": "Danke!"}}"""
                 .formatted(this.text("Name"), PAGE)), VIEWS);
-        assertThat(checked.path(FormJson.CONSENT_PAGE_ID).asText()).isEqualTo(PAGE);
-        assertThat(checked.path(FormJson.SUBMIT_LABEL).path("de").asText()).isEqualTo("Absenden");
-        assertThat(checked.path(FormJson.SUCCESS_MESSAGE).path("de").asText()).isEqualTo("Danke!");
+        assertThat(checked.path(FormJson.CONSENT_PAGE_ID).asString()).isEqualTo(PAGE);
+        assertThat(checked.path(FormJson.SUBMIT_LABEL).path("de").asString()).isEqualTo("Absenden");
+        assertThat(checked.path(FormJson.SUCCESS_MESSAGE).path("de").asString()).isEqualTo("Danke!");
         assertThat(this.refusalOf("{\"fields\": [" + this.text("Name") + "], \"consentPageId\": \"keine-seite\"}")).isEqualTo(FormJson.CONSENT_PAGE_ID);
     }
 
@@ -146,7 +147,7 @@ class FormDefinitionRulesTest {
         assertThat(FormDefinition.hasConsent(older)).isFalse();
         FormDefinition.withConsentAtEnd(older);
         assertThat(FormDefinition.hasConsent(older)).isTrue();
-        assertThat(FormDefinition.stepsOf(older).getLast().path(FormJson.FIELDS).get(1).path(FormJson.ID).asText()).isEqualTo(FormJson.CONSENT_ID);
+        assertThat(FormDefinition.stepsOf(older).getLast().path(FormJson.FIELDS).get(1).path(FormJson.ID).asString()).isEqualTo(FormJson.CONSENT_ID);
         // once is enough
         assertThat(FormDefinition.withConsentAtEnd(older)).isSameAs(older);
         assertThat(FormDefinition.fields(older)).hasSize(3);

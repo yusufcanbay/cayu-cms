@@ -3,7 +3,7 @@ package de.cayu.cms.core.component.control;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 
@@ -33,8 +33,8 @@ import java.util.Map;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record FieldSchema(
         FieldKind kind,
-        boolean translatable,
-        boolean required,
+        Boolean translatable,
+        Boolean required,
         Integer maxLength,
         Integer min,
         Integer max,
@@ -44,12 +44,21 @@ public record FieldSchema(
         @JsonProperty("default") JsonNode defaultValue,
         JsonNode initial,
         MediaKind accept,
-        boolean internal,
-        boolean headings,
+        Boolean internal,
+        Boolean headings,
         When when,
-        boolean searchable,
+        Boolean searchable,
         Map<String, String> label
 ) {
+
+    /** A flag left out of a schema is off — Jackson 3 refuses a missing {@code boolean}, so the flags are {@code Boolean} and never null after this. */
+    public FieldSchema {
+        translatable = Boolean.TRUE.equals(translatable);
+        required = Boolean.TRUE.equals(required);
+        internal = Boolean.TRUE.equals(internal);
+        headings = Boolean.TRUE.equals(headings);
+        searchable = Boolean.TRUE.equals(searchable);
+    }
 
     /** The field and value another field depends on: {@code {"field": "mode", "is": "category"}}. */
     public record When(String field, JsonNode is) {

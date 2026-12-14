@@ -1,8 +1,8 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,10 +30,10 @@ final class StatementTexts {
     /** The text at a path like {@code status/partial}. */
     String text(final String path) {
         final JsonNode text = this.texts.at("/" + path);
-        if (!text.isTextual()) {
+        if (!text.isString()) {
             throw new IllegalStateException("statement text missing: " + path);
         }
-        return text.asText();
+        return text.asString();
     }
 
     /** The text with its values; plain values are escaped, those in {@code html} go in as they are. */
@@ -52,6 +52,6 @@ final class StatementTexts {
     }
 
     boolean has(final String path) {
-        return this.texts.at("/" + path).isTextual();
+        return this.texts.at("/" + path).isString();
     }
 }

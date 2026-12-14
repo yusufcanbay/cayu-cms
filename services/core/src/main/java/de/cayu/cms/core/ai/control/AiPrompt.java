@@ -1,8 +1,8 @@
 package de.cayu.cms.core.ai.control;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -54,7 +54,7 @@ public final class AiPrompt {
         final JsonNode found;
         try {
             found = objectMapper.readTree(answer.substring(start, end + 1));
-        } catch (final JsonProcessingException exception) {
+        } catch (final JacksonException exception) {
             throw new Unreadable("answer is no valid JSON");
         }
         if (!found.path(HINTS).isArray()) {
@@ -63,11 +63,11 @@ public final class AiPrompt {
         // the same words twice (models do that now and then): one hint saying both
         final Map<String, AiHint> hints = new LinkedHashMap<>();
         for (final JsonNode hint : found.path(HINTS)) {
-            final String problem = hint.path("problem").asText("").strip();
+            final String problem = hint.path("problem").asString("").strip();
             if (problem.isEmpty()) {
                 continue;
             }
-            final String block = hint.path("block").asText(null);
+            final String block = hint.path("block").asString(null);
             // a block the AI made up: the hint stays, without its place
             final String known;
             if (block != null && blockIds.contains(block)) {
@@ -75,8 +75,8 @@ public final class AiPrompt {
             } else {
                 known = null;
             }
-            final String text = hint.path("text").asText("").strip();
-            final String suggestion = hint.path("suggestion").asText("").strip();
+            final String text = hint.path("text").asString("").strip();
+            final String suggestion = hint.path("suggestion").asString("").strip();
             final String key = known + "\n" + text;
             final AiHint before = hints.get(key);
             if (before != null) {

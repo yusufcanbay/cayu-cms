@@ -1,7 +1,7 @@
 package de.cayu.cms.core.setting.boundary;
 
 import com.fasterxml.jackson.annotation.JsonValue;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.Locale;
 
 /**
@@ -22,7 +22,7 @@ public interface DesignChoice {
      * anything there.
      */
     static <E extends Enum<E> & DesignChoice> E read(final JsonNode json, final String field, final E fallback) {
-        final String key = json.path(field).asText(null);
+        final String key = json.path(field).asString(null);
         for (final E choice : fallback.getDeclaringClass().getEnumConstants()) {
             if (choice.key().equals(key)) {
                 return choice;

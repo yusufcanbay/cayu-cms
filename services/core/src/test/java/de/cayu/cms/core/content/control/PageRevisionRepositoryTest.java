@@ -1,7 +1,7 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import jakarta.inject.Inject;
 
@@ -48,7 +48,7 @@ class PageRevisionRepositoryTest {
             return this.pageRevisionRepository.persist(PageRevision.of(page, RevisionReason.PUBLISHED, null));
         });
         asserter.assertThat(() -> this.pageRevisionRepository.findByPage(page.getId()), revisions -> {
-            assertThat(revisions).extracting(revision -> revision.getTranslations().at("/de/title").asText())
+            assertThat(revisions).extracting(revision -> revision.getTranslations().at("/de/title").asString())
                     .containsExactly("Zweite Fassung", "Erste Fassung");
             assertThat(revisions.get(1).getContent().has("changed")).isFalse();
             assertThat(revisions.get(0).getReason()).isEqualTo(RevisionReason.PUBLISHED);

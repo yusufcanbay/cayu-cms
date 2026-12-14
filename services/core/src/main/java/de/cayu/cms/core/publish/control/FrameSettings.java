@@ -1,5 +1,8 @@
 package de.cayu.cms.core.publish.control;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -8,10 +11,6 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
@@ -67,7 +66,7 @@ public class FrameSettings {
             return pages;
         }
         for (final String kind : new String[] {TERMS, WITHDRAWAL, PRIVACY}) {
-            final String page = setting.getValue().path(kind).asText("");
+            final String page = setting.getValue().path(kind).asString("");
             if (!page.isEmpty()) {
                 pages.put(kind, page);
             }
@@ -142,7 +141,7 @@ public class FrameSettings {
 
     /** A chosen page, null without one (or one that is no id). */
     private static UUID page(final JsonNode value, final String kind) {
-        final String text = value.path(kind).asText("");
+        final String text = value.path(kind).asString("");
         if (text.isEmpty()) {
             return null;
         }

@@ -1,8 +1,8 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
@@ -24,7 +24,7 @@ public sealed interface ContentStep {
         @Override
         public void apply(final ArrayNode blocks, final ContentContext context) {
             for (final JsonNode block : blocks) {
-                if (this.from.equals(block.path(BlockJson.TYPE).asText())) {
+                if (this.from.equals(block.path(BlockJson.TYPE).asString())) {
                     ((ObjectNode) block).put(BlockJson.TYPE, this.to);
                 }
             }
@@ -37,7 +37,7 @@ public sealed interface ContentStep {
         @Override
         public void apply(final ArrayNode blocks, final ContentContext context) {
             for (int i = blocks.size() - 1; i >= 0; i--) {
-                if (this.type.equals(blocks.get(i).path(BlockJson.TYPE).asText())) {
+                if (this.type.equals(blocks.get(i).path(BlockJson.TYPE).asString())) {
                     blocks.remove(i);
                 }
             }
@@ -118,7 +118,7 @@ public sealed interface ContentStep {
         @Override
         public void apply(final ArrayNode blocks, final ContentContext context) {
             for (final JsonNode block : blocks) {
-                if (this.type.equals(block.path(BlockJson.TYPE).asText()) && block.path(BlockJson.DATA) instanceof ObjectNode data) {
+                if (this.type.equals(block.path(BlockJson.TYPE).asString()) && block.path(BlockJson.DATA) instanceof ObjectNode data) {
                     this.move(data, context);
                 }
             }
@@ -128,8 +128,8 @@ public sealed interface ContentStep {
             final ObjectNode values = data.objectNode();
             for (final String field : this.fields) {
                 final JsonNode value = data.remove(field);
-                if (value != null && value.isTextual() && !value.asText().isBlank()) {
-                    values.put(field, value.asText().strip());
+                if (value != null && value.isString() && !value.asString().isBlank()) {
+                    values.put(field, value.asString().strip());
                 }
             }
             if (values.isEmpty()) {
@@ -160,7 +160,7 @@ public sealed interface ContentStep {
     private static void forEachHolder(final ArrayNode blocks, final String type, final String path, final BiConsumer<ObjectNode, String> action) {
         final List<String> names = names(path);
         for (final JsonNode block : blocks) {
-            if (type.equals(block.path(BlockJson.TYPE).asText())) {
+            if (type.equals(block.path(BlockJson.TYPE).asString())) {
                 visit(block, names, action);
             }
         }

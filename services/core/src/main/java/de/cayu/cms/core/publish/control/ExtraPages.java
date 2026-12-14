@@ -1,7 +1,7 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
 import java.nio.charset.StandardCharsets;
 import java.text.Collator;
 import java.time.ZoneOffset;
@@ -197,7 +197,7 @@ public class ExtraPages {
             final Map<String, Object> frame = SiteFrame.of(html, view, model.siteName());
             try {
                 files.put(SiteRenderer.ASSETS + SiteFrame.FILE_PREFIX + view + SiteFrame.FILE_SUFFIX, this.objectMapper.writeValueAsBytes(frame));
-            } catch (final JsonProcessingException exception) {
+            } catch (final JacksonException exception) {
                 throw new IllegalStateException(exception);
             }
         }
@@ -209,7 +209,7 @@ public class ExtraPages {
             final Map<String, Object> legal = SiteLegal.of(model, view, files);
             try {
                 files.put(SiteRenderer.ASSETS + SiteLegal.FILE_PREFIX + view + SiteFrame.FILE_SUFFIX, this.objectMapper.writeValueAsBytes(legal));
-            } catch (final JsonProcessingException exception) {
+            } catch (final JacksonException exception) {
                 throw new IllegalStateException(exception);
             }
         }
@@ -249,7 +249,7 @@ public class ExtraPages {
             entries.sort(Comparator.comparing(entry -> entry.get(TemplateData.TITLE), collator));
             try {
                 files.put(path.substring(1) + INDEX_JSON, this.objectMapper.writeValueAsBytes(entries));
-            } catch (final JsonProcessingException exception) {
+            } catch (final JacksonException exception) {
                 throw new IllegalStateException(exception);
             }
             final TemplateInstance body = search.instance()

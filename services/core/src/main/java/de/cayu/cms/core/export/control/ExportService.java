@@ -1,9 +1,9 @@
 package de.cayu.cms.core.export.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
@@ -162,7 +162,7 @@ public class ExportService {
             final Path file = Files.createTempFile("cayu-export-", ".zip");
             try (OutputStream out = Files.newOutputStream(file); ZipOutputStream zip = new ZipOutputStream(out)) {
                 zip.putNextEntry(new ZipEntry("content.json"));
-                zip.write(this.objectMapper.copy().enable(SerializationFeature.INDENT_OUTPUT).writeValueAsBytes(this.content(data)));
+                zip.write(this.objectMapper.rebuild().enable(SerializationFeature.INDENT_OUTPUT).build().writeValueAsBytes(this.content(data)));
                 zip.closeEntry();
                 zip.putNextEntry(new ZipEntry("LIESMICH.txt"));
                 zip.write(README.getBytes(StandardCharsets.UTF_8));

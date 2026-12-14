@@ -1,6 +1,6 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -89,16 +89,16 @@ public class PageRevisions {
     Map<String, TranslationDto> translationsOf(final JsonNode json) {
         final Map<String, TranslationDto> translations = new LinkedHashMap<>();
         json.properties().forEach(entry -> translations.put(entry.getKey(), new TranslationDto(
-                entry.getValue().path(PageRevision.SLUG).textValue(),
-                entry.getValue().path(PageRevision.TITLE).asText(),
-                entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
+                entry.getValue().path(PageRevision.SLUG).stringValue(null),
+                entry.getValue().path(PageRevision.TITLE).asString(),
+                entry.getValue().path(PageRevision.DESCRIPTION).stringValue(null))));
         return translations;
     }
 
     private RevisionSummaryDto toRevisionSummaryDto(final PageRevision revision, final Map<UUID, String> userNames) {
         final Map<String, String> titles = new TreeMap<>();
         revision.getTranslations().properties()
-                .forEach(entry -> titles.put(entry.getKey(), entry.getValue().path(PageRevision.TITLE).asText()));
+                .forEach(entry -> titles.put(entry.getKey(), entry.getValue().path(PageRevision.TITLE).asString()));
         return new RevisionSummaryDto(revision.getId(), revision.getReason(), titles, revision.getUserId(),
                 revision.getUserId() == null ? null : userNames.get(revision.getUserId()),
                 revision.getDateCreated(), revision.getDateModified());

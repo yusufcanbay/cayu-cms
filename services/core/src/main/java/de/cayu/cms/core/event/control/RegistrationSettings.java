@@ -1,14 +1,13 @@
 package de.cayu.cms.core.event.control;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
@@ -125,8 +124,8 @@ public class RegistrationSettings {
             return DEFAULTS;
         }
         final JsonNode value = setting.getValue();
-        final String email = value.path(NOTIFY_EMAIL).asText("");
-        final String page = value.path(PRIVACY_PAGE).asText("");
+        final String email = value.path(NOTIFY_EMAIL).asString("");
+        final String page = value.path(PRIVACY_PAGE).asString("");
         return new RegistrationSettingsDto(value.path(KEEP_DAYS).asInt(DEFAULT_KEEP_DAYS), email.isEmpty() ? null : email,
                 value.path(ADMINS_ONLY).asBoolean(false), page.isEmpty() ? null : TextRules.uuidOrNull(page));
     }

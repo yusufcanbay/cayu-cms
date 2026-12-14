@@ -1,8 +1,8 @@
 package de.cayu.cms.core.extension.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
 import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -65,7 +65,7 @@ public class ExtensionLinks {
         try {
             links = this.objectMapper.readValue(text, new TypeReference<>() {
             });
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             throw new ExtensionClient.NoAnswer("links are no list");
         }
         return links.stream()

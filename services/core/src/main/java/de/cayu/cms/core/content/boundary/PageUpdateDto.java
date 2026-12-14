@@ -1,6 +1,6 @@
 package de.cayu.cms.core.content.boundary;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.Map;
 

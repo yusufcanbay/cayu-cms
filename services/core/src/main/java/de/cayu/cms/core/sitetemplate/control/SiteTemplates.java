@@ -1,10 +1,11 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.github.f4b6a3.uuid.UuidCreator;
+import tools.jackson.core.JacksonException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -71,7 +72,7 @@ public class SiteTemplates {
             final JsonNode template = TemplateFormat.current(read);
             this.check(key, template);
             for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
-                this.bytes(key, photo.path(TemplateJson.FILE).asText());
+                this.bytes(key, photo.path(TemplateJson.FILE).asString());
             }
             this.builtIn.put(key, template);
         }
@@ -210,7 +211,7 @@ public class SiteTemplates {
             final JsonNode template = TemplateFormat.current(this.objectMapper.readTree(site.toFile()));
             this.check(key, template);
             return Optional.of(template);
-        } catch (final IOException | IllegalStateException exception) {
+        } catch (final JacksonException | IllegalStateException exception) {
             Log.warnf("own site template %s left out: %s", key, exception.getMessage());
             return Optional.empty();
         }
@@ -236,7 +237,7 @@ public class SiteTemplates {
     private void check(final String key, final JsonNode template) {
         for (final JsonNode page : template.path(TemplateJson.PAGES)) {
             for (final JsonNode block : page.path(BlockJson.BLOCKS)) {
-                if (this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).isEmpty()) {
+                if (this.componentRegistry.find(block.path(BlockJson.TYPE).asString()).isEmpty()) {
                     throw new IllegalStateException("site template " + key + ": unknown component " + block.path(BlockJson.TYPE));
                 }
             }

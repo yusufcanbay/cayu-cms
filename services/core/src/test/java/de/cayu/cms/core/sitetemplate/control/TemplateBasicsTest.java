@@ -1,8 +1,9 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class TemplateBasicsTest {
     private final SiteTemplateExport export = new SiteTemplateExport();
 
     TemplateBasicsTest() {
-        this.export.objectMapper = new ObjectMapper();
+        this.export.objectMapper = JsonMapper.builder().build();
     }
 
     @Test
@@ -31,6 +32,6 @@ class TemplateBasicsTest {
 
     private String replaced(final String value) {
         final ObjectNode template = JsonNodeFactory.instance.objectNode().put(TEXT, "in " + value);
-        return this.export.withPlaceholders(template, Map.of(KEY, value)).path(TEXT).asText();
+        return this.export.withPlaceholders(template, Map.of(KEY, value)).path(TEXT).asString();
     }
 }

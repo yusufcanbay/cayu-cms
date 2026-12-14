@@ -1,8 +1,9 @@
 package de.cayu.cms.core.map.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +40,7 @@ class OsmClientTest {
         this.server.start();
         final String base = "http://127.0.0.1:" + this.server.getAddress().getPort();
         this.client = new OsmClient();
-        this.client.objectMapper = new ObjectMapper();
+        this.client.objectMapper = JsonMapper.builder().build();
         this.client.siteConfig = new SiteConfig() {
             @Override
             public Path dir() {

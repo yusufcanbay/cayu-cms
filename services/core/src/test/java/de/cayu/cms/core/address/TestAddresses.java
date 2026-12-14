@@ -1,8 +1,9 @@
 package de.cayu.cms.core.address;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +23,7 @@ import static io.restassured.RestAssured.given;
 public final class TestAddresses {
 
     public static final String ADDRESSES = "/api/admin/addresses";
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     private final String id;
     private final ObjectNode before;

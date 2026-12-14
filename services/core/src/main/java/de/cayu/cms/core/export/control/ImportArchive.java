@@ -1,8 +1,9 @@
 package de.cayu.cms.core.export.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -203,11 +204,11 @@ public class ImportArchive {
         final JsonNode root;
         try {
             root = this.objectMapper.readTree(content);
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             // not JSON: no export (the message would quote the file)
             throw ApiErrors.badRequest(BAD_FILE);
         }
-        if (!(root instanceof final ObjectNode object) || !ExportJson.FORMAT_NAME.equals(root.path(ExportJson.FORMAT).asText())) {
+        if (!(root instanceof final ObjectNode object) || !ExportJson.FORMAT_NAME.equals(root.path(ExportJson.FORMAT).asString())) {
             throw ApiErrors.badRequest(BAD_FILE);
         }
         final int version = root.path(ExportJson.VERSION).asInt(0);

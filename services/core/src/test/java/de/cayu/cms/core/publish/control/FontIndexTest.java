@@ -1,7 +1,7 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,7 +49,7 @@ class FontIndexTest {
     }
 
     private List<String> index() throws IOException {
-        return new ObjectMapper().readValue(FONTS.resolve("index.json").toFile(), new TypeReference<>() {
+        return JsonMapper.builder().build().readValue(FONTS.resolve("index.json").toFile(), new TypeReference<>() {
         });
     }
 }

@@ -1,7 +1,7 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -211,7 +211,7 @@ public class PageService {
     /** The blocks of programs next to CaYu, asked only when the content has one of theirs (else nobody is asked anything). */
     private Uni<Map<String, ComponentSchema>> extensionSchemasFor(final JsonNode content) {
         for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-            if (block.path(BlockJson.TYPE).asText().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
+            if (block.path(BlockJson.TYPE).asString().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
                 return this.extensionBlocks.schemas();
             }
         }
@@ -244,10 +244,10 @@ public class PageService {
             return targets;
         }
         for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-            if (Components.FORM.equals(block.path(BlockJson.TYPE).asText())) {
+            if (Components.FORM.equals(block.path(BlockJson.TYPE).asString())) {
                 // no target or null: asText(null) gives null for both
-                final String target = block.path(BlockJson.DATA).path(Components.FIELD_TARGET).asText(null);
-                targets.put(block.path(BlockJson.ID).asText(), target);
+                final String target = block.path(BlockJson.DATA).path(Components.FIELD_TARGET).asString(null);
+                targets.put(block.path(BlockJson.ID).asString(), target);
             }
         }
         return targets;
@@ -276,9 +276,9 @@ public class PageService {
         for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
             final JsonNode data = block.path(BlockJson.DATA);
             // the content was checked when it was saved: a form named in a block is a valid id
-            if (Components.FORM.equals(block.path(BlockJson.TYPE).asText()) && data.hasNonNull(Components.FIELD_FORM)
+            if (Components.FORM.equals(block.path(BlockJson.TYPE).asString()) && data.hasNonNull(Components.FIELD_FORM)
                     && !data.hasNonNull(Components.FIELD_TARGET)) {
-                forms.add(UUID.fromString(data.get(Components.FIELD_FORM).asText()));
+                forms.add(UUID.fromString(data.get(Components.FIELD_FORM).asString()));
             }
         }
         final Uni<List<Form>> without = this.formRepository.listWithoutTargetAmong(forms);

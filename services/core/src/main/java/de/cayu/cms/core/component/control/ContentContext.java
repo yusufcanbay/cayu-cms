@@ -1,6 +1,6 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * What a step may move out of the blocks to the website itself: its addresses (one list, the main address first). The blocks of a website, of an

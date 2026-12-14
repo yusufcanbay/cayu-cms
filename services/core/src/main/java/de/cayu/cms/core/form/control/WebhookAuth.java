@@ -2,8 +2,9 @@ package de.cayu.cms.core.form.control;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
@@ -47,7 +48,7 @@ public record WebhookAuth(Kind kind, String headerName, String username, String 
     }
 
     // its own mapper on purpose: a record, no bean — nothing can be injected; it only writes and reads this record, sealed
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     /** The way to sign in at the target is not complete or not known. */
     private static final String INVALID = "form.authInvalid";
     /** The header for "Bearer …" and "Basic …". */
@@ -71,7 +72,7 @@ public record WebhookAuth(Kind kind, String headerName, String username, String 
         }
         try {
             return JSON.readValue(json, WebhookAuth.class);
-        } catch (final JsonProcessingException exception) {
+        } catch (final JacksonException exception) {
             // opened, but not readable: the stored value is damaged — the webhook then goes without signing in, the target will refuse it
             // only the kind of error: its message may quote the value, and that holds the secret
             Log.warnf("the sign-in of a webhook could not be read (%s)", exception.getClass().getSimpleName());
@@ -139,7 +140,7 @@ public record WebhookAuth(Kind kind, String headerName, String username, String 
         try {
             final String json = JSON.writeValueAsString(this);
             return secretBox.seal(json);
-        } catch (final JsonProcessingException exception) {
+        } catch (final JacksonException exception) {
             throw new IllegalStateException(exception);
         }
     }

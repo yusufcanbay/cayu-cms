@@ -1,9 +1,9 @@
 package de.cayu.cms.core.address.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.function.Supplier;
 
 import de.cayu.cms.core.component.control.ContactField;
@@ -44,9 +44,9 @@ public final class AddressBook implements ContentContext {
             return list;
         }
         for (final JsonNode address : stored.path(LIST)) {
-            if (address.isObject() && address.path(ID).isTextual()) {
+            if (address.isObject() && address.path(ID).isString()) {
                 final ObjectNode copy = values(address);
-                copy.put(ID, address.path(ID).asText());
+                copy.put(ID, address.path(ID).asString());
                 list.add(copy);
             }
         }
@@ -58,8 +58,8 @@ public final class AddressBook implements ContentContext {
         final ObjectNode values = JsonNodeFactory.instance.objectNode();
         for (final String key : ContactField.keys()) {
             final JsonNode value = address.path(key);
-            if (value.isTextual() && !value.asText().isBlank()) {
-                values.put(key, value.asText().strip());
+            if (value.isString() && !value.asString().isBlank()) {
+                values.put(key, value.asString().strip());
             }
         }
         return values;
@@ -80,7 +80,7 @@ public final class AddressBook implements ContentContext {
             return null;
         }
         for (final JsonNode address : this.list) {
-            if (id.equals(address.path(ID).asText())) {
+            if (id.equals(address.path(ID).asString())) {
                 return (ObjectNode) address;
             }
         }
@@ -108,7 +108,7 @@ public final class AddressBook implements ContentContext {
         final ObjectNode wanted = values(values);
         for (final JsonNode address : this.list) {
             if (values(address).equals(wanted)) {
-                return address.path(ID).asText();
+                return address.path(ID).asString();
             }
         }
         final String id = this.newId.get();

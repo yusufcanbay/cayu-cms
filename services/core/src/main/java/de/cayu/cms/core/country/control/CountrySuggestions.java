@@ -1,9 +1,9 @@
 package de.cayu.cms.core.country.control;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +58,7 @@ public class CountrySuggestions {
                 // "_comment": what the file is, for those who add a country
                 return;
             }
-            final ObjectNode values = line.deepCopy();
+            final ObjectNode values = (ObjectNode) line.deepCopy();
             values.put(CODE, code);
             // the main zone of the country, as the time zone database names it first
             final List<String> zones = this.timeZones(code);
@@ -88,7 +88,7 @@ public class CountrySuggestions {
                 return;
             }
             final List<String> names = new ArrayList<>();
-            zones.forEach(zone -> names.add(zone.asText()));
+            zones.forEach(zone -> names.add(zone.asString()));
             final List<String> unknown = names.stream().filter(name -> !known.contains(name)).toList();
             if (!unknown.isEmpty()) {
                 throw new IllegalStateException(TIME_ZONES + ": time zones of " + code + " the JDK does not know: " + unknown);

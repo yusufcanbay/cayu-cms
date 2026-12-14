@@ -1,7 +1,7 @@
 package de.cayu.cms.core.template.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -119,7 +119,7 @@ public class PageTemplateService {
             }
             final JsonNode copy = found.deepCopy();
             for (final JsonNode block : copy.path(BlockJson.BLOCKS)) {
-                this.componentRegistry.find(block.path(BlockJson.TYPE).asText())
+                this.componentRegistry.find(block.path(BlockJson.TYPE).asString())
                         .ifPresent(schema -> this.onlyViews(schema.fields(), block.get(BlockJson.DATA), views));
             }
             return copy;
@@ -156,7 +156,7 @@ public class PageTemplateService {
 
     private List<String> types(final JsonNode content) {
         return StreamSupport.stream(content.path(BlockJson.BLOCKS).spliterator(), false)
-                .map(block -> block.path(BlockJson.TYPE).asText())
+                .map(block -> block.path(BlockJson.TYPE).asString())
                 .toList();
     }
 }

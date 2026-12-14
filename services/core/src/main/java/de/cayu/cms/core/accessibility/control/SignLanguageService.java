@@ -1,7 +1,7 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.Map;
 import java.util.UUID;
 
@@ -58,7 +58,7 @@ public class SignLanguageService {
             if (found == null) {
                 return Uni.createFrom().nullItem();
             }
-            final UUID id = TextRules.uuidOrNull(found.getValue().path(SiteJson.PAGE_ID).asText(null));
+            final UUID id = TextRules.uuidOrNull(found.getValue().path(SiteJson.PAGE_ID).asString(null));
             if (id == null) {
                 return Uni.createFrom().nullItem();
             }

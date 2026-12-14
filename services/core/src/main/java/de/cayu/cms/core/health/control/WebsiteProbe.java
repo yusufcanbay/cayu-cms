@@ -49,7 +49,7 @@ public class WebsiteProbe {
 
     @PreDestroy
     void stop() {
-        this.client.closeAndAwait();
+        this.client.close().await().indefinitely();
     }
 
     public Uni<Answer> ask(final URI address) {

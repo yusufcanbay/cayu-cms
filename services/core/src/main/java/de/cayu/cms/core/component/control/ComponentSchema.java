@@ -11,12 +11,14 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record ComponentSchema(
         String type,
-        boolean core,
+        Boolean core,
         Map<String, FieldSchema> fields,
         Map<String, FieldSchema> options
 ) {
 
+    /** {@code core} left out is false — Jackson 3 refuses a missing {@code boolean}. */
     public ComponentSchema {
+        core = Boolean.TRUE.equals(core);
         fields = fields != null ? fields : new LinkedHashMap<>();
         options = options != null ? options : new LinkedHashMap<>();
     }

@@ -1,8 +1,8 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +55,7 @@ public class ArchivePages {
 
     /** Whether a block has a page of past dates: an events block showing the calendar, switched on. */
     static boolean wanted(final String type, final JsonNode data) {
-        return Components.EVENTS.equals(type) && data != null && CalendarEvents.CALENDAR.equals(data.path(CalendarEvents.SOURCE).asText())
+        return Components.EVENTS.equals(type) && data != null && CalendarEvents.CALENDAR.equals(data.path(CalendarEvents.SOURCE).asString())
                 && data.path(BlockTemplates.ARCHIVE).asBoolean();
     }
 
@@ -69,7 +69,7 @@ public class ArchivePages {
         for (final SiteModel.PageView page : model.pages()) {
             int number = 0;
             for (final JsonNode block : page.blocks()) {
-                final String type = block.path(BlockJson.TYPE).asText();
+                final String type = block.path(BlockJson.TYPE).asString();
                 if (!wanted(type, block.get(BlockJson.DATA))) {
                     continue;
                 }
@@ -80,7 +80,7 @@ public class ArchivePages {
                     files.put(path.substring(1) + SiteRenderer.INDEX_HTML, html.getBytes(StandardCharsets.UTF_8));
                 } catch (final RuntimeException exception) {
                     // as with a block: one broken page of past dates never takes the whole website down
-                    Log.warnf("past dates of block '%s' could not be rendered, skipped (page %s): %s", block.path(BlockJson.ID).asText(), page.path(),
+                    Log.warnf("past dates of block '%s' could not be rendered, skipped (page %s): %s", block.path(BlockJson.ID).asString(), page.path(),
                             exception.getMessage());
                 }
             }
@@ -109,9 +109,9 @@ public class ArchivePages {
         final String past = SiteTexts.messages(Languages.base(page.view())).eventsArchive();
         final JsonNode heading = data.path(HEADING);
         // as the template takes it (tr): the view, the easy one falls back to its language
-        String text = heading.path(page.view()).asText("");
+        String text = heading.path(page.view()).asString("");
         if (text.isBlank() && Languages.isEasy(page.view())) {
-            text = heading.path(Languages.base(page.view())).asText("");
+            text = heading.path(Languages.base(page.view())).asString("");
         }
         if (text.isBlank()) {
             return past;

@@ -1,8 +1,9 @@
 package de.cayu.cms.core.wordpress.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,7 +32,7 @@ final class WxrColors {
     private static final double MIN_LIGHTNESS = 0.15;
     private static final double MAX_LIGHTNESS = 0.85;
     private static final String COLOR = "color";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private WxrColors() {
     }
@@ -53,7 +54,7 @@ final class WxrColors {
         final JsonNode styles;
         try {
             styles = JSON.readTree(content == null ? "" : content);
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             // not JSON: no colours to take
             return null;
         }
@@ -64,15 +65,15 @@ final class WxrColors {
         final List<String> colors = new ArrayList<>();
         for (final String origin : List.of("custom", "theme")) {
             for (final JsonNode entry : styles.path("settings").path(COLOR).path("palette").path(origin)) {
-                final String hex = hex(entry.path(COLOR).asText(""));
+                final String hex = hex(entry.path(COLOR).asString(""));
                 if (hex != null) {
-                    palette.putIfAbsent(entry.path("slug").asText(""), hex);
+                    palette.putIfAbsent(entry.path("slug").asString(""), hex);
                     colors.add(hex);
                 }
             }
         }
         // the colour of links is the one the website stands out with
-        final String link = resolved(styles.path("styles").path("elements").path("link").path(COLOR).path("text").asText(""), palette);
+        final String link = resolved(styles.path("styles").path("elements").path("link").path(COLOR).path("text").asString(""), palette);
         if (link != null && isColourful(link)) {
             return link;
         }

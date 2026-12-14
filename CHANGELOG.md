@@ -111,4 +111,5 @@ entstanden ist, nach Bereichen geordnet.
 - Zustand des Servers in der Verwaltung; Warnungen per Mail bei voller Platte, fehlender Sicherung, ablaufendem
   Zertifikat oder wenn die Website von außen nicht erreichbar ist.
 - Schalter „Suchmaschinen dürfen die Website finden“ für Websites im Aufbau.
-- Quarkus 3.40.2 (vorher 3.38.1): aktuelle Sicherheits- und Fehlerkorrekturen.
+- Quarkus 4.0.2 (vorher 3.40.2): neue Hauptversion mit Jackson 3, Vert.x 5 und Hibernate 8. Für die Leute ändert sich nichts,
+  alte Sicherungen und Vorlagen werden gelesen wie bisher.

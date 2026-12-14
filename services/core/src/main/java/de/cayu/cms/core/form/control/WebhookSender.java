@@ -30,10 +30,10 @@ import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.core.net.SocketAddress;
 import io.vertx.mutiny.core.Vertx;
-import io.vertx.mutiny.core.buffer.Buffer;
 import io.vertx.mutiny.core.http.HttpClient;
 import io.vertx.mutiny.core.http.HttpClientRequest;
 import io.vertx.mutiny.core.http.HttpClientResponse;
+import io.vertx.core.buffer.Buffer;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.ErrorDto;
@@ -99,7 +99,7 @@ public class WebhookSender {
 
     @PreDestroy
     void stop() {
-        this.client.closeAndAwait();
+        this.client.close().await().indefinitely();
     }
 
     public boolean allowsPrivate() {
@@ -115,14 +115,12 @@ public class WebhookSender {
 
     /** null if the address may be used, else the code of the problem — checked off the event loop (it resolves names). */
     public Uni<String> problem(final String url) {
-        final Uni<String> check = Uni.createFrom().item(() -> WebhookTarget.problem(url, this.allowPrivate));
-        return this.vertx.executeBlocking(check);
+        return this.vertx.executeBlocking(() -> WebhookTarget.problem(url, this.allowPrivate));
     }
 
     /** The receiver's status code; fails ({@link Refused}) unless it is 2xx. */
     public Uni<Integer> send(final String url, final String secret, final WebhookAuth auth, final UUID delivery, final String body) {
-        final Uni<WebhookTarget.Checked> check = Uni.createFrom().item(() -> WebhookTarget.check(url, this.allowPrivate));
-        final Uni<WebhookTarget.Checked> checked = this.vertx.executeBlocking(check);
+        final Uni<WebhookTarget.Checked> checked = this.vertx.executeBlocking(() -> WebhookTarget.check(url, this.allowPrivate));
         return checked.flatMap(target -> {
             if (target.problem() != null) {
                 return Uni.createFrom().failure(new Refused(target.problem(), "address not allowed"));

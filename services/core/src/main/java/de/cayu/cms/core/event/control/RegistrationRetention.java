@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.quarkus.scheduler.Scheduler;
+import io.quarkus.vertx.VertxContextSupport;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
@@ -47,13 +48,15 @@ public class RegistrationRetention {
         this.scheduler.newJob(JOB).setCron(MIDNIGHT).setTimeZone(changed.zone().getId()).setAsyncTask(_ -> this.deleteOld()).schedule();
         Log.infof("registrations of past dates: deleted daily at midnight %s", changed.zone());
         if (changed.first()) {
-            // not waited for: the start goes on, a failure is logged by deleteOld
-            this.deleteOld().subscribe().with(_ -> { }, failure -> Log.warnf("registrations of past dates not deleted at the start: %s", failure.getMessage()));
+            // not waited for: the start goes on, a failure is logged by deleteOld; on a Vert.x context — the start runs on main, and the session needs one
+            VertxContextSupport.subscribe(() -> this.deleteOld().toMulti(),
+                    subscription -> subscription.with(_ -> { }, failure -> Log.warnf("registrations of past dates not deleted at the start: %s", failure.getMessage())));
         }
     }
 
     Uni<Void> deleteOld() {
-        final Uni<RegistrationSettingsDto> settings = this.registrationSettings.get();
+        // deferred: a session that cannot be opened fails the Uni (logged below) instead of throwing at the caller — at the start that is SiteClock.use
+        final Uni<RegistrationSettingsDto> settings = Uni.createFrom().deferred(this.registrationSettings::get);
         return settings.flatMap(this::deleteAfter).replaceWithVoid()
                 .onFailure().recoverWithUni(failure -> {
                     Log.warnf("registrations of past dates not deleted: %s", failure.getMessage());

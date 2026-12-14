@@ -1,10 +1,10 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.StringNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -90,16 +90,16 @@ public class BlockFields {
                     }
                 }
             }
-            case FORM -> this.resolveForm(data, name, value.asText(), view, model);
-            case ICON -> this.resolveIcon(data, name, value.asText());
-            case URL -> this.resolveLink(data, name, value.asText(), view, model, mode);
+            case FORM -> this.resolveForm(data, name, value.asString(), view, model);
+            case ICON -> this.resolveIcon(data, name, value.asString());
+            case URL -> this.resolveLink(data, name, value.asString(), view, model, mode);
             case RICHTEXT -> {
                 if (!mode.keepsPageLinks()) {
                     data.set(name, this.withPageAddresses(value, view, model));
                 }
             }
             case MEDIA -> this.media.resolveMediaFile(fields, data, name, field, value, view, model.media(), usedMedia, mode);
-            case ADDRESS -> this.resolveAddress(data, name, value.asText(), model);
+            case ADDRESS -> this.resolveAddress(data, name, value.asString(), model);
             // stay as they are: plain values; a form's further target only the server reads when the form is sent; posts are
             // added by postsFor
             case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
@@ -119,7 +119,7 @@ public class BlockFields {
         } else {
             field = ContactField.EMAIL;
         }
-        final String value = main == null ? "" : main.path(field.key()).asText("");
+        final String value = main == null ? "" : main.path(field.key()).asString("");
         if (value.isEmpty()) {
             Log.debugf("the website has no %s for %s, link left out", field.key(), link);
             data.putNull(name);
@@ -178,8 +178,8 @@ public class BlockFields {
     }
     /** Formatted text (one text, or one per view) with the addresses of its page links in this view. */
     private JsonNode withPageAddresses(final JsonNode value, final String view, final SiteModel model) {
-        if (value.isTextual()) {
-            return TextNode.valueOf(this.withPageAddresses(value.asText(), view, model));
+        if (value.isString()) {
+            return StringNode.valueOf(this.withPageAddresses(value.asString(), view, model));
         }
         if (!value.isObject()) {
             return value;
@@ -232,7 +232,7 @@ public class BlockFields {
         resolved.put(TemplateData.UID, "f" + form.id().substring(Math.max(0, form.id().length() - 8)));
         final String submit = SiteViews.textIn(form.definition().get(FormJson.SUBMIT_LABEL), view);
         resolved.put(TemplateData.SUBMIT_LABEL, submit.isEmpty() ? texts.formSubmit() : submit);
-        final String consentPage = form.definition().path(FormJson.CONSENT_PAGE_ID).asText(null);
+        final String consentPage = form.definition().path(FormJson.CONSENT_PAGE_ID).asString(null);
         final PageView consent = consentPage == null ? null : SiteViews.pageIn(model, consentPage, view);
         resolved.put(TemplateData.CONSENT_HREF, consent == null ? null : consent.path());
         final List<JsonNode> definitionSteps = FormDefinition.stepsOf(form.definition());
@@ -243,7 +243,7 @@ public class BlockFields {
         final ArrayNode steps = resolved.putArray(TemplateData.STEPS);
         for (final JsonNode definitionStep : definitionSteps) {
             final ObjectNode step = steps.addObject();
-            step.put(TemplateData.ID, definitionStep.path(FormJson.ID).asText());
+            step.put(TemplateData.ID, definitionStep.path(FormJson.ID).asString());
             final String title = SiteViews.textIn(definitionStep.get(FormJson.TITLE), view);
             step.put(TemplateData.TITLE, title.isEmpty() ? null : title);
             final ArrayNode fields = step.putArray(TemplateData.FIELDS);
@@ -253,7 +253,7 @@ public class BlockFields {
                 if (field.has(FormJson.CONDITION)) {
                     conditions = true;
                 }
-                if (item.path(TemplateData.REQUIRED).asBoolean(false) || FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText())) {
+                if (item.path(TemplateData.REQUIRED).asBoolean(false) || FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asString())) {
                     hasRequired = true;
                 }
             }
@@ -265,8 +265,8 @@ public class BlockFields {
     }
     /** One field of a form as the template draws it: texts in this view, its hint, link, options and the condition it is shown on. */
     private void formField(final ObjectNode item, final JsonNode field, final String view, final SiteModel model) {
-        final String type = field.path(FormJson.TYPE).asText();
-        item.put(TemplateData.ID, field.path(FormJson.ID).asText());
+        final String type = field.path(FormJson.TYPE).asString();
+        item.put(TemplateData.ID, field.path(FormJson.ID).asString());
         item.put(TemplateData.TYPE, type);
         final String label = SiteViews.textIn(field.get(FormJson.LABEL), view);
         if (FormJson.TYPE_NOTE.equals(type)) {
@@ -288,13 +288,13 @@ public class BlockFields {
         final ArrayNode options = item.putArray(TemplateData.OPTIONS);
         for (final JsonNode option : field.path(FormJson.OPTIONS)) {
             final String optionLabel = SiteViews.textIn(option.get(FormJson.LABEL), view);
-            options.addObject().put(TemplateData.VALUE, option.path(FormJson.VALUE).asText()).put(TemplateData.LABEL, optionLabel);
+            options.addObject().put(TemplateData.VALUE, option.path(FormJson.VALUE).asString()).put(TemplateData.LABEL, optionLabel);
         }
         fieldCondition(item, field.get(FormJson.CONDITION));
     }
     /** The link below a field (e.g. to the privacy page), if its page is online in this view; its label, else the title of the page. */
     private void fieldLink(final ObjectNode item, final JsonNode field, final String view, final SiteModel model) {
-        final String linkPage = field.path(FormJson.LINK_PAGE_ID).asText(null);
+        final String linkPage = field.path(FormJson.LINK_PAGE_ID).asString(null);
         final PageView linked = linkPage == null ? null : SiteViews.pageIn(model, linkPage, view);
         if (linked == null) {
             item.putNull(TemplateData.LINK);
@@ -310,13 +310,13 @@ public class BlockFields {
             return;
         }
         final List<String> values = new ArrayList<>();
-        condition.path(FormJson.VALUES).forEach(value -> values.add(value.asText()));
+        condition.path(FormJson.VALUES).forEach(value -> values.add(value.asString()));
         if (condition.hasNonNull(FormJson.VALUE)) {
-            values.add(condition.get(FormJson.VALUE).asText());
+            values.add(condition.get(FormJson.VALUE).asString());
         }
         item.putObject(TemplateData.CONDITION)
-                .put(TemplateData.CONDITION_FIELD, condition.path(FormJson.CONDITION_FIELD).asText())
-                .put(TemplateData.TYPE, condition.path(FormJson.TYPE).asText())
+                .put(TemplateData.CONDITION_FIELD, condition.path(FormJson.CONDITION_FIELD).asString())
+                .put(TemplateData.TYPE, condition.path(FormJson.TYPE).asString())
                 .put(TemplateData.MATCH, String.join(" ", values));
     }
 }

@@ -1,6 +1,6 @@
 package de.cayu.cms.core.navigation.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import jakarta.inject.Inject;
 
@@ -49,7 +49,7 @@ class MenuItemRepositoryTest {
         asserter.execute(() -> this.menuItemRepository.persist(external));
         asserter.execute(() -> this.menuItemRepository.persist(internal));
         asserter.assertThat(() -> this.menuItemRepository.findByMenu(Menu.MAIN), items -> {
-            assertThat(items).extracting(item -> item.getLabels().get("de").asText()).containsExactly("Über uns", "Shop");
+            assertThat(items).extracting(item -> item.getLabels().get("de").asString()).containsExactly("Über uns", "Shop");
             assertThat(items.get(0).getPage().getId()).isEqualTo(page.getId());
         });
     }

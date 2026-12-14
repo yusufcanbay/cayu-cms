@@ -132,6 +132,10 @@ CaYuCms/
 - Keine Exception still schlucken: der `catch` loggt, wirft weiter oder sagt in einem Kommentar, warum keins von
   beiden nötig ist („kein Datum: die Antwort ist ungültig“). Nie Geheimnisse loggen — auch nicht über die Meldung
   einer Exception, die den gelesenen Wert zitieren kann. Prüft `ArchitectureTest`
+- Jackson 3 (seit Quarkus 4), ohne Kompatibilitätsmodus (kein `builderWithJackson2Defaults`, kein
+  `fail-on-null-for-primitives=false`): ein Record, der aus JSON gelesen wird (Request, Datei, Vorlage), hat `Boolean`/`Integer`
+  statt `boolean`/`int`, im kompakten Konstruktor auf `false`/`0` gesetzt, wenn es fehlt. Anleitung mit allen Fehlerbildern:
+  `../BiteflowPoct/project_md/QUARKUS_4_MIGRATION.md`
 - Abfragen (HQL, Bedingungen wie `"id in ?1"`, Sortierungen) nur im Repository als benannte Methode — Dienste rufen
   `findWithUser(id)`, `listByName()` …, nie `find("from …")`; gelöscht wird per `deleteRow(id)` (`common/RowDelete`)
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad

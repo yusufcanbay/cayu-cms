@@ -1,6 +1,6 @@
 package de.cayu.cms.core.extension.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -79,7 +79,7 @@ public class ExtensionChanges {
 
     private static boolean hasBlock(final Page page, final String prefix) {
         for (final JsonNode block : page.getPublishedContent().path(BlockJson.BLOCKS)) {
-            if (block.path(BlockJson.TYPE).asText().startsWith(prefix)) {
+            if (block.path(BlockJson.TYPE).asString().startsWith(prefix)) {
                 return true;
             }
         }

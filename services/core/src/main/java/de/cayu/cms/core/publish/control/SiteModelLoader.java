@@ -1,8 +1,8 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -184,9 +184,9 @@ public class SiteModelLoader {
         }
         final Map<String, PageTranslation> translations = new LinkedHashMap<>();
         revision.getTranslations().properties().forEach(entry -> translations.put(entry.getKey(),
-                new PageTranslation(entry.getValue().path(PageRevision.SLUG).textValue(),
-                        entry.getValue().path(PageRevision.TITLE).asText(),
-                        entry.getValue().path(PageRevision.DESCRIPTION).textValue())));
+                new PageTranslation(entry.getValue().path(PageRevision.SLUG).stringValue(null),
+                        entry.getValue().path(PageRevision.TITLE).asString(),
+                        entry.getValue().path(PageRevision.DESCRIPTION).stringValue(null))));
         return new Preview(model, this.draftView(revision.getPage(), translations, revision.getContent(), view, site, home));
     }
 
@@ -288,7 +288,7 @@ public class SiteModelLoader {
         if (setting == null || setting.getValue() == null) {
             return null;
         }
-        return setting.getValue().path(SiteJson.PAGE_ID).asText(null);
+        return setting.getValue().path(SiteJson.PAGE_ID).asString(null);
     }
 
     /** The footer text of each view — the easy-language view falls back to its language. */
@@ -481,9 +481,9 @@ public class SiteModelLoader {
 
     private String text(final JsonNode json, final String field) {
         final JsonNode value = json != null ? json.get(field) : null;
-        if (value == null || !value.isTextual() || value.asText().isBlank()) {
+        if (value == null || !value.isString() || value.asString().isBlank()) {
             return null;
         }
-        return value.asText();
+        return value.asString();
     }
 }

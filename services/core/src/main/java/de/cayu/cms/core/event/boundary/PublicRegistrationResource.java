@@ -1,6 +1,6 @@
 package de.cayu.cms.core.event.boundary;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -176,7 +176,7 @@ public class PublicRegistrationResource {
 
     private static String siteName(final JsonNode site) {
         if (site != null && site.hasNonNull(SiteJson.NAME)) {
-            return site.get(SiteJson.NAME).asText();
+            return site.get(SiteJson.NAME).asString();
         }
         return "";
     }

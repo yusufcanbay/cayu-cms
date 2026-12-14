@@ -1,8 +1,8 @@
 package de.cayu.cms.core.form;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -120,17 +120,17 @@ class FormWebhookTest {
         assertThat(sent.headers().get("type")).startsWith("application/json");
         // the receiver checks: HMAC-SHA256 over "timestamp.body" with the shared key
         assertThat(sent.headers().get("signature")).isEqualTo("sha256=" + hmac(secret, sent.headers().get("timestamp") + "." + sent.body()));
-        final JsonNode json = new ObjectMapper().readTree(sent.body());
+        final JsonNode json = JsonMapper.builder().build().readTree(sent.body());
         assertThat(json.path("version").asInt()).isEqualTo(1);
-        assertThat(json.path("id").asText()).isEqualTo(sent.headers().get("delivery"));
-        assertThat(json.path("form").path("name").asText()).isEqualTo("Kontakt");
-        assertThat(json.path("language").asText()).isEqualTo("de");
-        assertThat(json.path("sentAt").asText()).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z");
-        assertThat(json.path("fields").get(0).path("label").asText()).isEqualTo("Ihr Name");
-        assertThat(json.path("fields").get(0).path("value").asText()).isEqualTo("Anna Beispiel");
-        assertThat(json.path("fields").get(1).path("text").asText()).isEqualTo("Termin");
+        assertThat(json.path("id").asString()).isEqualTo(sent.headers().get("delivery"));
+        assertThat(json.path("form").path("name").asString()).isEqualTo("Kontakt");
+        assertThat(json.path("language").asString()).isEqualTo("de");
+        assertThat(json.path("sentAt").asString()).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z");
+        assertThat(json.path("fields").get(0).path("label").asString()).isEqualTo("Ihr Name");
+        assertThat(json.path("fields").get(0).path("value").asString()).isEqualTo("Anna Beispiel");
+        assertThat(json.path("fields").get(1).path("text").asString()).isEqualTo("Termin");
         // the consent is always given (else nothing is sent): not one of the answers
-        assertThat(json.path("fields").findValuesAsText("id")).containsExactly("name", "subject", "email");
+        assertThat(json.path("fields").findValuesAsString("id")).containsExactly("name", "subject", "email");
     }
 
     @Test
@@ -190,10 +190,10 @@ class FormWebhookTest {
 
         // the test sends an example answer for every field, each as that kind of field is answered
         given().when().post(target + "/test").then().statusCode(200).body("status", is(200));
-        final JsonNode example = new ObjectMapper().readTree(this.received.getFirst().body()).path("fields");
-        assertThat(example.findValuesAsText("value")).contains("+49 30 1234567", "42", "on");
-        assertThat(example.findValuesAsText("id")).doesNotContain("consent");
-        assertThat(example.findValuesAsText("value")).anyMatch(value -> value.matches("\\d{4}-\\d{2}-\\d{2}"));
+        final JsonNode example = JsonMapper.builder().build().readTree(this.received.getFirst().body()).path("fields");
+        assertThat(example.findValuesAsString("value")).contains("+49 30 1234567", "42", "on");
+        assertThat(example.findValuesAsString("id")).doesNotContain("consent");
+        assertThat(example.findValuesAsString("value")).anyMatch(value -> value.matches("\\d{4}-\\d{2}-\\d{2}"));
         assertThat(this.received.getFirst().headers().get("signature")).startsWith("sha256=");
 
         this.answer = 500;
@@ -242,7 +242,7 @@ class FormWebhookTest {
         this.setWebhook(formId);
         this.post(formId, "<b>erfunden</b>").then().statusCode(303);
         assertThat(this.received).hasSize(1);
-        assertThat(new ObjectMapper().readTree(this.received.getFirst().body()).path("language").asText()).isEqualTo("de");
+        assertThat(JsonMapper.builder().build().readTree(this.received.getFirst().body()).path("language").asString()).isEqualTo("de");
     }
 
     @Test

@@ -1,8 +1,8 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -76,7 +76,7 @@ public final class ContentSteps {
         if (!content.isObject()) {
             throw new IllegalArgumentException("content is not an object");
         }
-        final ObjectNode upgraded = content.deepCopy();
+        final ObjectNode upgraded = (ObjectNode) content.deepCopy();
         if (upgraded.path(BlockJson.BLOCKS) instanceof ArrayNode blocks) {
             applyTo(blocks, version, steps, context);
         } else {

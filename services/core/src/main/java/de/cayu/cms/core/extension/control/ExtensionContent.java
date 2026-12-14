@@ -1,8 +1,8 @@
 package de.cayu.cms.core.extension.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -96,9 +96,9 @@ public class ExtensionContent {
         final List<Wanted> wanted = new ArrayList<>();
         for (final PageView page : pages) {
             for (final JsonNode block : page.blocks()) {
-                final String type = block.path(BlockJson.TYPE).asText();
+                final String type = block.path(BlockJson.TYPE).asString();
                 if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
-                    wanted.add(new Wanted(key(block.path(BlockJson.ID).asText(), page.view()), type, page.htmlLang(), block.path(BlockJson.DATA)));
+                    wanted.add(new Wanted(key(block.path(BlockJson.ID).asString(), page.view()), type, page.htmlLang(), block.path(BlockJson.DATA)));
                 }
             }
         }

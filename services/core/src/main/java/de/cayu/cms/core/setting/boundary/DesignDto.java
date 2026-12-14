@@ -1,6 +1,6 @@
 package de.cayu.cms.core.setting.boundary;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -27,7 +27,7 @@ public record DesignDto(
         @NotNull Font font,
         @NotNull Nav nav,
         UUID logoId,
-        boolean showName,
+        Boolean showName,
         // name of a style (a folder of that name): small letters, digits, "-" — "klar" ✓, "../klar" ✗
         @Pattern(regexp = "^[a-z0-9-]{1,50}$") String theme,
         @Pattern(regexp = TextRules.HEX_COLOR) String customColor,
@@ -35,11 +35,19 @@ public record DesignDto(
         Background background,
         @Pattern(regexp = TextRules.HEX_COLOR) String accentColor,
         Portraits portraits,
-        boolean stickyHeader,
-        boolean contactBar,
+        Boolean stickyHeader,
+        Boolean contactBar,
         Footer footer,
         Width width
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public DesignDto {
+        showName = Boolean.TRUE.equals(showName);
+        stickyHeader = Boolean.TRUE.equals(stickyHeader);
+        contactBar = Boolean.TRUE.equals(contactBar);
+    }
+
 
     /** Name of a colour palette (a file of that name): 2 to 20 small letters — "ocean" ✓, "Ocean" ✗, "../x" ✗. */
     public static final String COLOR_KEY = "^[a-z]{2,20}$";

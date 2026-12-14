@@ -1,10 +1,10 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -68,7 +68,7 @@ public class TemplateContent {
 
     /** The language the template's texts are written in ({@code {"de": …}}). */
     public String language(final JsonNode template) {
-        return template.path(TemplateJson.LANGUAGE).asText(DEFAULT_LANGUAGE);
+        return template.path(TemplateJson.LANGUAGE).asString(DEFAULT_LANGUAGE);
     }
 
     /** The further languages of the template ({@code "languages": ["en"]}) — valid language keys only, never its main one. */
@@ -76,7 +76,7 @@ public class TemplateContent {
         final String main = this.language(template);
         final Set<String> others = new LinkedHashSet<>();
         for (final JsonNode language : template.path(TemplateJson.LANGUAGES)) {
-            final String key = language.asText("");
+            final String key = language.asString("");
             if (key.matches(Languages.KEY_PATTERN) && !Languages.isEasy(key) && !key.equals(main)) {
                 others.add(key);
             }
@@ -89,14 +89,14 @@ public class TemplateContent {
         if (value == null || value.isNull() || value.isMissingNode()) {
             return "";
         }
-        return value.isObject() ? value.path(language).asText("") : value.asText("");
+        return value.isObject() ? value.path(language).asString("") : value.asString("");
     }
 
     /** A text of the template in each of the given languages it has; one text counts for the first of them. */
     public static Map<String, String> texts(final JsonNode value, final List<String> languages) {
         final Map<String, String> texts = new LinkedHashMap<>();
-        if (value != null && value.isTextual()) {
-            texts.put(languages.getFirst(), value.asText());
+        if (value != null && value.isString()) {
+            texts.put(languages.getFirst(), value.asString());
             return texts;
         }
         for (final String language : languages) {
@@ -119,7 +119,7 @@ public class TemplateContent {
                 }
             }
             return this.objectMapper.readTree(json);
-        } catch (final JsonProcessingException exception) {
+        } catch (final JacksonException exception) {
             throw new IllegalStateException(exception);
         }
     }
@@ -129,12 +129,12 @@ public class TemplateContent {
      * a day from today (the dates of a template are never past when it is opened).
      */
     public JsonNode resolved(final JsonNode node, final Map<String, String> ids) {
-        if (node.isTextual() && ids.containsKey(node.asText())) {
-            return this.objectMapper.getNodeFactory().textNode(ids.get(node.asText()));
+        if (node.isString() && ids.containsKey(node.asString())) {
+            return this.objectMapper.getNodeFactory().textNode(ids.get(node.asString()));
         }
-        if (node.isTextual() && node.asText().startsWith("$date:")) {
+        if (node.isString() && node.asString().startsWith("$date:")) {
             final LocalDate today = this.siteClock.today();
-            return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asText(), today));
+            return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asString(), today));
         }
         if (node.isObject()) {
             final ObjectNode object = (ObjectNode) node;
@@ -172,7 +172,7 @@ public class TemplateContent {
                 textKeys.add(other);
                 textKeys.add(Languages.easy(other));
             });
-            final boolean text = object.has(from) && textKeys.containsAll(iterableToSet(object.fieldNames()));
+            final boolean text = object.has(from) && textKeys.containsAll(iterableToSet(object.propertyNames().iterator()));
             if (text) {
                 others.forEach(other -> {
                     object.remove(other);
@@ -201,7 +201,7 @@ public class TemplateContent {
     /** {@code $date:+21} → the day 21 days after {@code today}, {@code $date:+21:fri} → the first Friday from then; else unchanged. */
     /** The kind of a page in a template — a page if it says none. */
     static PageType pageType(final JsonNode page) {
-        return PageType.valueOf(page.path(TemplateJson.TYPE).asText(PageType.PAGE.name()));
+        return PageType.valueOf(page.path(TemplateJson.TYPE).asString(PageType.PAGE.name()));
     }
 
     static String dayFrom(final String token, final LocalDate today) {
@@ -253,9 +253,9 @@ public class TemplateContent {
         }
         for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
             final ObjectNode values = AddressBook.values(address);
-            values.properties().removeIf(value -> value.getValue().asText().contains("[["));
+            values.properties().removeIf(value -> value.getValue().asString().contains("[["));
             if (!values.isEmpty()) {
-                ids.put(TemplateJson.ADDRESS_REF + address.path(TemplateJson.KEY).asText(), book.address(values));
+                ids.put(TemplateJson.ADDRESS_REF + address.path(TemplateJson.KEY).asString(), book.address(values));
             }
         }
         return book.list();
@@ -267,7 +267,7 @@ public class TemplateContent {
      * ({@code $category:…}).
      */
     public void withoutTypedPlaceholders(final JsonNode block) {
-        this.componentRegistry.find(block.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
+        this.componentRegistry.find(block.path(BlockJson.TYPE).asString()).ifPresent(schema -> {
             if (block.path(BlockJson.DATA).isObject()) {
                 this.withoutTypedPlaceholders(schema.fields(), (ObjectNode) block.path(BlockJson.DATA));
             }
@@ -278,11 +278,11 @@ public class TemplateContent {
     public DesignDto design(final JsonNode given) {
         final DesignDto base = DesignDto.DEFAULT;
         final JsonNode palettes = given.path(SiteJson.CUSTOM_PALETTES);
-        return new DesignDto(given.path(SiteJson.COLOR).asText(base.color()), DesignChoice.read(given, SiteJson.SCHEME, base.scheme()),
+        return new DesignDto(given.path(SiteJson.COLOR).asString(base.color()), DesignChoice.read(given, SiteJson.SCHEME, base.scheme()),
                 DesignChoice.read(given, SiteJson.CORNERS, base.corners()), DesignChoice.read(given, SiteJson.FONT, base.font()), DesignChoice.read(given, SiteJson.NAV, base.nav()),
-                null, true, given.path(SiteJson.THEME).asText(base.theme()), given.path(SiteJson.CUSTOM_COLOR).asText(null),
+                null, true, given.path(SiteJson.THEME).asString(base.theme()), given.path(SiteJson.CUSTOM_COLOR).asString(null),
                 palettes.isObject() ? palettes : null, DesignChoice.read(given, SiteJson.BACKGROUND, base.background()),
-                given.path(SiteJson.ACCENT_COLOR).asText(null), DesignChoice.read(given, SiteJson.PORTRAITS, base.portraits()),
+                given.path(SiteJson.ACCENT_COLOR).asString(null), DesignChoice.read(given, SiteJson.PORTRAITS, base.portraits()),
                 given.path(SiteJson.STICKY_HEADER).asBoolean(base.stickyHeader()),
                 given.path(SiteJson.CONTACT_BAR).asBoolean(base.contactBar()), DesignChoice.read(given, SiteJson.FOOTER, base.footer()),
                 DesignChoice.read(given, SiteJson.WIDTH, base.width()));
@@ -292,7 +292,7 @@ public class TemplateContent {
     public Map<String, String> example(final JsonNode template) {
         final Map<String, String> example = new LinkedHashMap<>();
         for (final String name : ContactField.placeholders()) {
-            final String value = template.path(TemplateJson.EXAMPLE).path(name).asText(null);
+            final String value = template.path(TemplateJson.EXAMPLE).path(name).asString(null);
             if (value != null) {
                 example.put(name, value);
             }
@@ -316,11 +316,11 @@ public class TemplateContent {
                 });
             } else if (TYPED.contains(field.kind()) && entry.getValue().toString().contains("[[")) {
                 entries.remove();
-            } else if (field.kind() == FieldKind.ADDRESS && entry.getValue().asText().startsWith(TemplateJson.ADDRESS_REF)) {
+            } else if (field.kind() == FieldKind.ADDRESS && entry.getValue().asString().startsWith(TemplateJson.ADDRESS_REF)) {
                 entries.remove();
             } else if (field.kind() == FieldKind.CATEGORIES && entry.getValue() instanceof final ArrayNode categories) {
                 // a category the calendar did not take (it had dates already): the block shows the dates of the others, or all
-                categories.removeIf(category -> category.asText().startsWith(TemplateJson.CATEGORY_REF));
+                categories.removeIf(category -> category.asString().startsWith(TemplateJson.CATEGORY_REF));
             }
         }
     }

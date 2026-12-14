@@ -1,10 +1,10 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -157,7 +157,7 @@ public class SiteTemplateExport {
 
     /** Brings the own template up to date with the website as it is now. */
     public Uni<String> update(final String key, final String name, final String description) {
-        final String created = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.CREATED).asText(null)).orElse(null);
+        final String created = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.CREATED).asString(null)).orElse(null);
         return this.kept(name, description, created, made -> {
             this.siteTemplates.replace(key, made.template(), this.photos(made));
             return key;
@@ -348,16 +348,16 @@ public class SiteTemplateExport {
         final ArrayNode blocks = result.putArray(BlockJson.BLOCKS);
         for (final JsonNode block : page.getContent().path(BlockJson.BLOCKS)) {
             // the easy-language blocks belong to a language view a template does not have
-            if (BlockJson.SHOW_EASY.equals(block.path(BlockJson.SHOW).asText())) {
+            if (BlockJson.SHOW_EASY.equals(block.path(BlockJson.SHOW).asString())) {
                 continue;
             }
             // a block of a program next to CaYu (a shop) means nothing on another website, which may not have that program
-            if (block.path(BlockJson.TYPE).asText().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
+            if (block.path(BlockJson.TYPE).asString().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
                 continue;
             }
-            final ObjectNode copy = block.deepCopy();
+            final ObjectNode copy = (ObjectNode) block.deepCopy();
             copy.remove(BlockJson.SHOW);
-            this.componentRegistry.find(copy.path(BlockJson.TYPE).asText()).ifPresent(schema -> {
+            this.componentRegistry.find(copy.path(BlockJson.TYPE).asString()).ifPresent(schema -> {
                 if (copy.path(BlockJson.DATA).isObject()) {
                     this.templateFields.fields(schema.fields(), (ObjectNode) copy.path(BlockJson.DATA), refs);
                 }
@@ -387,8 +387,8 @@ public class SiteTemplateExport {
             final ObjectNode entry = forms.addObject();
             entry.put(TemplateJson.KEY, this.templateFields.formKey(id, refs));
             entry.put(TemplateJson.NAME, form.name());
-            final ObjectNode definition = form.definition().deepCopy();
-            final UUID consent = TextRules.uuidOrNull(definition.path(FormJson.CONSENT_PAGE_ID).asText(null));
+            final ObjectNode definition = (ObjectNode) form.definition().deepCopy();
+            final UUID consent = TextRules.uuidOrNull(definition.path(FormJson.CONSENT_PAGE_ID).asString(null));
             definition.remove(FormJson.CONSENT_PAGE_ID);
             if (consent != null && pageKeys.containsKey(consent)) {
                 entry.put(TemplateJson.CONSENT_PAGE, pageKeys.get(consent));
@@ -410,14 +410,14 @@ public class SiteTemplateExport {
     private ArrayNode pageLinksOf(final ObjectNode definition, final Map<UUID, String> pageKeys, final String language) {
         final ArrayNode links = this.objectMapper.createArrayNode();
         for (final ObjectNode field : FormDefinition.fields(definition)) {
-            final UUID page = TextRules.uuidOrNull(field.path(FormJson.LINK_PAGE_ID).asText(null));
+            final UUID page = TextRules.uuidOrNull(field.path(FormJson.LINK_PAGE_ID).asString(null));
             final JsonNode label = field.path(FormJson.LINK_LABEL);
             field.remove(FormJson.LINK_PAGE_ID);
             field.remove(FormJson.LINK_LABEL);
             if (page != null && pageKeys.containsKey(page)) {
-                final ObjectNode link = links.addObject().put(TemplateJson.FIELD, field.path(FormJson.ID).asText()).put(TemplateJson.PAGE, pageKeys.get(page));
+                final ObjectNode link = links.addObject().put(TemplateJson.FIELD, field.path(FormJson.ID).asString()).put(TemplateJson.PAGE, pageKeys.get(page));
                 if (label.hasNonNull(language)) {
-                    link.put(TemplateJson.LABEL, label.get(language).asText());
+                    link.put(TemplateJson.LABEL, label.get(language).asString());
                 }
             }
         }
@@ -429,7 +429,7 @@ public class SiteTemplateExport {
         if (node.isObject()) {
             final ObjectNode object = (ObjectNode) node;
             final List<String> keys = new ArrayList<>();
-            object.fieldNames().forEachRemaining(keys::add);
+            object.propertyNames().iterator().forEachRemaining(keys::add);
             final boolean texts = object.has(language) && keys.stream().allMatch(key -> LANGUAGE_KEY.matcher(key).matches());
             if (texts) {
                 final JsonNode text = object.get(language);
@@ -490,7 +490,7 @@ public class SiteTemplateExport {
             return basics;
         }
         for (final ContactField field : ContactField.values()) {
-            final String value = main.path(field.key()).asText(null);
+            final String value = main.path(field.key()).asString(null);
             if (field != ContactField.NAME && value != null && !value.isBlank()) {
                 basics.put(field.placeholder(), value.strip());
             }
@@ -517,7 +517,7 @@ public class SiteTemplateExport {
                 json = whole.matcher(json).replaceAll(Matcher.quoteReplacement("[[" + basic.getKey() + "]]"));
             }
             return this.objectMapper.readTree(json);
-        } catch (final JsonProcessingException exception) {
+        } catch (final JacksonException exception) {
             throw new IllegalStateException(exception);
         }
     }

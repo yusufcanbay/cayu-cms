@@ -1,9 +1,9 @@
 package de.cayu.cms.core.media.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.github.f4b6a3.uuid.UuidCreator;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -172,7 +172,7 @@ public class MediaService {
         return found.call(media -> this.siteSettingsService.languages().invoke(languages -> {
                     final Set<String> allowed = new HashSet<>(languages.views());
                     if (media.getAltTexts() != null) {
-                        media.getAltTexts().fieldNames().forEachRemaining(allowed::add);
+                        media.getAltTexts().propertyNames().iterator().forEachRemaining(allowed::add);
                     }
                     if (!allowed.containsAll(dto.altTexts().keySet())) {
                         throw ApiErrors.badRequest("media.languageNotEnabled");
@@ -235,7 +235,7 @@ public class MediaService {
         final List<Integer> variants = media.variantWidths();
         final Map<String, String> altTexts = new LinkedHashMap<>();
         if (media.getAltTexts() != null) {
-            media.getAltTexts().properties().forEach(entry -> altTexts.put(entry.getKey(), entry.getValue().asText()));
+            media.getAltTexts().properties().forEach(entry -> altTexts.put(entry.getKey(), entry.getValue().asString()));
         }
         return new MediaDto(media.getId(), media.getFileName(), media.getMimeType(), media.getSizeBytes(),
                 media.getWidth(), media.getHeight(), variants, altTexts, media.getDateCreated());

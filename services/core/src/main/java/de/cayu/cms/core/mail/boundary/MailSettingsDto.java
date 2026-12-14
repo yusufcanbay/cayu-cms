@@ -18,13 +18,21 @@ public record MailSettingsDto(
         // a host name: letters, digits, "." and "-", not starting or ending with "." or "-", at most 253 characters —
         // "smtp.example.de" ✓, "localhost" ✓, "-smtp.de" ✗, "smtp.de;rm" ✗
         @NotNull @Pattern(regexp = "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$") String host,
-        @Min(1) @Max(65535) int port,
+        @Min(1) @Max(65535) Integer port,
         @NotNull @Pattern(regexp = "^(starttls|tls)$") String security,
         @Size(max = 254) String username,
         @Size(max = 500) String password,
         @NotNull @Pattern(regexp = TextRules.EMAIL) String from,
-        boolean hasPassword,
+        Boolean hasPassword,
         String source,
-        boolean testMode
+        Boolean testMode
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public MailSettingsDto {
+        port = port != null ? port : 0;
+        hasPassword = Boolean.TRUE.equals(hasPassword);
+        testMode = Boolean.TRUE.equals(testMode);
+    }
+
 }

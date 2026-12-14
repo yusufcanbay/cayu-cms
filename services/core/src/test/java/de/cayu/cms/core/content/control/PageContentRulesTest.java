@@ -1,7 +1,8 @@
 package de.cayu.cms.core.content.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 
@@ -27,7 +28,7 @@ class PageContentRulesTest {
     /** A block of an extension that is not running: no schema to check it against, so only its shape counts here. */
     private static final String SLEEPING = ExtensionBlocks.TYPE_PREFIX + "sleeping";
 
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builder().build();
     private final PageContentValidator validator = new PageContentValidator();
 
     PageContentRulesTest() {
@@ -45,14 +46,14 @@ class PageContentRulesTest {
                 + " {\"type\": \"" + SLEEPING + "\", \"id\": \"b2\", \"show\": \"normal\", \"data\": {\"t\": {\"de\": \"y\"}}}", running);
         assertThat(checked.path(BlockJson.BLOCKS).get(0).has(BlockJson.SHOW)).isFalse();
         assertThat(checked.path(BlockJson.BLOCKS).get(0).has(BlockJson.OPTIONS)).as("no options: none stored").isFalse();
-        assertThat(checked.path(BlockJson.BLOCKS).get(0).path(BlockJson.DATA).path("t").path("de").asText()).isEqualTo("x");
-        assertThat(checked.path(BlockJson.BLOCKS).get(1).path(BlockJson.SHOW).asText()).isEqualTo(BlockJson.SHOW_NORMAL);
+        assertThat(checked.path(BlockJson.BLOCKS).get(0).path(BlockJson.DATA).path("t").path("de").asString()).isEqualTo("x");
+        assertThat(checked.path(BlockJson.BLOCKS).get(1).path(BlockJson.SHOW).asString()).isEqualTo(BlockJson.SHOW_NORMAL);
     }
 
     @Test
     void blockIdsUpToTheLimitAndEachOnce() {
         final String longest = "b".repeat(PageContentValidator.MAX_BLOCK_ID);
-        assertThat(this.validated(this.blocks(this.block(longest))).path(BlockJson.BLOCKS).get(0).path(BlockJson.ID).asText()).isEqualTo(longest);
+        assertThat(this.validated(this.blocks(this.block(longest))).path(BlockJson.BLOCKS).get(0).path(BlockJson.ID).asString()).isEqualTo(longest);
         assertThat(this.refusal(this.blocks(this.block(longest + "b")))).isEqualTo(INVALID);
         assertThat(this.refusal(this.blocks(this.block("b1") + ", " + this.block("b1")))).isEqualTo("page.content.duplicateBlockId");
     }
@@ -69,7 +70,7 @@ class PageContentRulesTest {
     @Test
     void shownInAllNormalOrEasyLanguageOnly() {
         assertThat(this.validated(this.blocks("{\"type\": \"" + SLEEPING + "\", \"id\": \"b1\", \"show\": \"easy\"}"))
-                .path(BlockJson.BLOCKS).get(0).path(BlockJson.SHOW).asText()).isEqualTo(BlockJson.SHOW_EASY);
+                .path(BlockJson.BLOCKS).get(0).path(BlockJson.SHOW).asString()).isEqualTo(BlockJson.SHOW_EASY);
         assertThat(this.refusal(this.blocks("{\"type\": \"" + SLEEPING + "\", \"id\": \"b1\", \"show\": \"sometimes\"}"))).isEqualTo(INVALID);
     }
 
@@ -87,7 +88,7 @@ class PageContentRulesTest {
     @Test
     void aSleepingExtensionBlockIsTakenAsItIsWithValuesOfAnObjectAndNoOptions() {
         final String block = "{\"type\": \"" + SLEEPING + "\", \"id\": \"b1\", \"data\": {\"t\": \"x\"}}";
-        assertThat(this.validated(this.blocks(block)).path(BlockJson.BLOCKS).get(0).path(BlockJson.DATA).path("t").asText()).isEqualTo("x");
+        assertThat(this.validated(this.blocks(block)).path(BlockJson.BLOCKS).get(0).path(BlockJson.DATA).path("t").asString()).isEqualTo("x");
         assertThat(this.refusal(this.blocks("{\"type\": \"" + SLEEPING + "\", \"id\": \"b1\", \"data\": \"x\"}"))).isEqualTo("block.invalidValue");
         assertThat(this.refusal(this.blocks("{\"type\": \"" + SLEEPING + "\", \"id\": \"b1\", \"options\": {}}"))).isEqualTo("block.invalidValue");
     }

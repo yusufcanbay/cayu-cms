@@ -1,7 +1,8 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,14 +13,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TemplateFormatTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     void templateWithoutVersionIsReadAsTheFirstAndMarked() throws Exception {
         final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree("{\"name\": \"Alt\", \"pages\": []}"));
-        assertThat(read.path("format").asText()).isEqualTo(TemplateFormat.FORMAT);
+        assertThat(read.path("format").asString()).isEqualTo(TemplateFormat.FORMAT);
         assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
-        assertThat(read.path("name").asText()).isEqualTo("Alt");
+        assertThat(read.path("name").asString()).isEqualTo("Alt");
         assertThat(read.path("contentVersion").asInt()).isEqualTo(ContentSteps.VERSION);
     }
 
@@ -39,7 +40,7 @@ class TemplateFormatTest {
         final String template = """
                 {"format": "cayu-site-template", "version": 3, "pages": [{"key": "start", "blocks": [{"type": "text", "id": "b1"}]}, {"key": "leer"}]}""";
         final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(template));
-        assertThat(read.at("/pages/0/blocks/0/type").asText()).isEqualTo("text");
+        assertThat(read.at("/pages/0/blocks/0/type").asString()).isEqualTo("text");
         assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
     }
 
@@ -54,7 +55,7 @@ class TemplateFormatTest {
         final ObjectNode field = (ObjectNode) read.at("/forms/0/definition/steps/0/fields/0");
         assertThat(field.has("linkPageId")).isFalse();
         assertThat(field.has("linkLabel")).isFalse();
-        assertThat(field.path("label").path("de").asText()).isEqualTo("Ich akzeptiere die");
+        assertThat(field.path("label").path("de").asString()).isEqualTo("Ich akzeptiere die");
     }
 
     @Test
@@ -79,8 +80,8 @@ class TemplateFormatTest {
         final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(five));
         // only the basics in their [[…]]: the main address, which the block then names not
         assertThat(read.at("/pages/0/blocks/0/data").isEmpty()).isTrue();
-        assertThat(read.at("/pages/0/blocks/1/data/address").asText()).isEqualTo("$address:a1");
-        assertThat(read.at("/pages/0/blocks/2/data/address").asText()).isEqualTo("$address:a1");
+        assertThat(read.at("/pages/0/blocks/1/data/address").asString()).isEqualTo("$address:a1");
+        assertThat(read.at("/pages/0/blocks/2/data/address").asString()).isEqualTo("$address:a1");
         assertThat(read.path("addresses")).isEqualTo(this.objectMapper.readTree("[{\"name\": \"Zweigstelle\", \"city\": \"[[Ort]]\", \"key\": \"a1\"}]"));
         assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
         assertThat(read.path("contentVersion").asInt()).isEqualTo(ContentSteps.VERSION);
@@ -96,9 +97,9 @@ class TemplateFormatTest {
                   {"key": "asked", "definition": {"fields": [{"id": "consent", "type": "consent"}, {"id": "a", "type": "text"}]}}]}""";
         final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(six));
         assertThat(read.at("/forms/0/definition/steps/0/fields").size()).isEqualTo(1);
-        assertThat(read.at("/forms/0/definition/steps/1/fields/1/type").asText()).isEqualTo("consent");
+        assertThat(read.at("/forms/0/definition/steps/1/fields/1/type").asString()).isEqualTo("consent");
         assertThat(read.at("/forms/0/definition/steps/1/fields/1/required").asBoolean()).isTrue();
-        assertThat(read.at("/forms/1/definition/fields/1/id").asText()).isEqualTo("consent");
+        assertThat(read.at("/forms/1/definition/fields/1/id").asString()).isEqualTo("consent");
         // asked for already: not twice
         assertThat(read.at("/forms/2/definition/fields").size()).isEqualTo(2);
     }
@@ -112,8 +113,8 @@ class TemplateFormatTest {
         final ObjectNode read = TemplateFormat.current(this.objectMapper.readTree(seven));
         assertThat(read.path("version").asInt()).isEqualTo(TemplateFormat.VERSION);
         // one text each, as before: still valid
-        assertThat(read.at("/media/0/alt").asText()).isEqualTo("Ein Foto");
-        assertThat(read.at("/menus/MAIN/0/label").asText()).isEqualTo("Start");
+        assertThat(read.at("/media/0/alt").asString()).isEqualTo("Ein Foto");
+        assertThat(read.at("/menus/MAIN/0/label").asString()).isEqualTo("Start");
     }
 
     @Test

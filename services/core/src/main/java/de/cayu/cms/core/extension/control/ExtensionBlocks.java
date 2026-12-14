@@ -1,5 +1,8 @@
 package de.cayu.cms.core.extension.control;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,9 +18,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
-
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -182,7 +182,7 @@ public class ExtensionBlocks {
         try {
             list = this.objectMapper.readValue(text, new TypeReference<>() {
             });
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             throw new ExtensionClient.NoAnswer("description is no list of blocks");
         }
         final List<Block> blocks = new ArrayList<>();

@@ -1,9 +1,9 @@
 package de.cayu.cms.core.social.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -64,7 +64,7 @@ public final class SocialLinks {
     public static List<SocialLinkDto> read(final JsonNode list) {
         final List<SocialLinkDto> links = new ArrayList<>();
         for (final JsonNode link : list) {
-            final SocialLinkDto found = new SocialLinkDto(link.path(PLATFORM).asText(""), link.path(URL).asText("").strip());
+            final SocialLinkDto found = new SocialLinkDto(link.path(PLATFORM).asString(""), link.path(URL).asString("").strip());
             if (isValid(found) && links.size() < MAX_LINKS) {
                 links.add(found);
             }

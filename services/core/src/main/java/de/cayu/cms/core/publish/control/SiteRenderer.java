@@ -1,8 +1,8 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -229,8 +229,8 @@ public class SiteRenderer {
     /** A form on the page has several steps or conditions. */
     private boolean needsFormScript(final SiteModel model, final PageView page) {
         for (final JsonNode block : page.blocks()) {
-            final SiteModel.FormData form = Components.FORM.equals(block.path(BlockJson.TYPE).asText())
-                    ? model.forms().get(block.path(BlockJson.DATA).path(Components.FIELD_FORM).asText()) : null;
+            final SiteModel.FormData form = Components.FORM.equals(block.path(BlockJson.TYPE).asString())
+                    ? model.forms().get(block.path(BlockJson.DATA).path(Components.FIELD_FORM).asString()) : null;
             if (form != null && (FormDefinition.stepsOf(form.definition()).size() > 1
                     || FormDefinition.fields(form.definition()).stream().anyMatch(field -> field.has(FormJson.CONDITION)))) {
                 return true;
@@ -241,7 +241,7 @@ public class SiteRenderer {
 
     /** A hero at the top carries the page's h1 — the layout then leaves out its own title (only one h1). */
     private boolean startsWithHero(final PageView page) {
-        return !page.blocks().isEmpty() && Components.HERO.equals(page.blocks().get(0).path(BlockJson.TYPE).asText());
+        return !page.blocks().isEmpty() && Components.HERO.equals(page.blocks().get(0).path(BlockJson.TYPE).asString());
     }
 
     /**
@@ -256,7 +256,7 @@ public class SiteRenderer {
         // counted as ArchivePages counts them: the same block leads to the same page of past dates
         int archives = 0;
         for (final JsonNode block : page.blocks()) {
-            final String type = block.path(BlockJson.TYPE).asText();
+            final String type = block.path(BlockJson.TYPE).asString();
             if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
                 final RawString html = this.extensionBlock(model, theme, page, block, mode, first, number);
                 if (html != null) {
@@ -296,7 +296,7 @@ public class SiteRenderer {
                 number++;
             } catch (final RuntimeException exception) {
                 Log.warnf("block '%s' of type '%s' could not be rendered, skipped (page %s): %s",
-                        block.path(BlockJson.ID).asText(), type, page.path(), exception.getMessage());
+                        block.path(BlockJson.ID).asString(), type, page.path(), exception.getMessage());
             }
         }
         return rendered;
@@ -308,17 +308,17 @@ public class SiteRenderer {
      */
     private RawString extensionBlock(final SiteModel model, final String theme, final PageView page, final JsonNode block, final Mode mode,
                                      final boolean first, final int number) {
-        final String html = model.extensions().get(ExtensionContent.key(block.path(BlockJson.ID).asText(), page.view()));
+        final String html = model.extensions().get(ExtensionContent.key(block.path(BlockJson.ID).asString(), page.view()));
         final Template template = this.themes.template(theme, BLOCK_TEMPLATES + EXTENSION_TEMPLATE);
         if (html == null || template == null) {
-            Log.debugf("block %s of type %s has no HTML, left out (page %s)", block.path(BlockJson.ID).asText(), block.path(BlockJson.TYPE).asText(),
+            Log.debugf("block %s of type %s has no HTML, left out (page %s)", block.path(BlockJson.ID).asString(), block.path(BlockJson.TYPE).asString(),
                     page.path());
             if (mode.edit().isActive()) {
                 return this.editWrapper(block, "", false);
             }
             return null;
         }
-        final Map<String, Object> values = Map.of(EXTENSION_HTML, new RawString(html), EXTENSION_KEY, ExtensionBlocks.keyOf(block.path(BlockJson.TYPE).asText()));
+        final Map<String, Object> values = Map.of(EXTENSION_HTML, new RawString(html), EXTENSION_KEY, ExtensionBlocks.keyOf(block.path(BlockJson.TYPE).asString()));
         final String rendered = this.blockTemplates.blockInstance(template, model, page.view(), page.htmlLang(), mode, values, Map.of(), first, false, number)
                 .render();
         if (mode.edit().isActive()) {
@@ -329,8 +329,8 @@ public class SiteRenderer {
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
     private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
-        return new RawString("<div class=\"" + CoreClasses.EDIT_BLOCK + "\" " + EditMarks.BLOCK + "=\"" + SiteViews.attr(block.path(BlockJson.ID).asText())
-                + "\" data-cayu-type=\"" + SiteViews.attr(block.path(BlockJson.TYPE).asText()) + "\""
+        return new RawString("<div class=\"" + CoreClasses.EDIT_BLOCK + "\" " + EditMarks.BLOCK + "=\"" + SiteViews.attr(block.path(BlockJson.ID).asString())
+                + "\" data-cayu-type=\"" + SiteViews.attr(block.path(BlockJson.TYPE).asString()) + "\""
                 + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
     }
 

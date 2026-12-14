@@ -1,10 +1,10 @@
 package de.cayu.cms.core.accessibility.control;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -234,9 +234,9 @@ public class StatementService {
         if (stored == null) {
             return new Saved(today, null, null);
         }
-        final LocalDate created = LocalDate.parse(stored.path(SAVED_CREATED).asText(today.toString()));
-        final UUID pageId = TextRules.uuidOrNull(stored.path(SiteJson.PAGE_ID).asText(null));
-        final UUID formId = TextRules.uuidOrNull(stored.path(FORM_ID).asText(null));
+        final LocalDate created = LocalDate.parse(stored.path(SAVED_CREATED).asString(today.toString()));
+        final UUID pageId = TextRules.uuidOrNull(stored.path(SiteJson.PAGE_ID).asString(null));
+        final UUID formId = TextRules.uuidOrNull(stored.path(FORM_ID).asString(null));
         return new Saved(created, pageId, formId);
     }
 
@@ -478,16 +478,16 @@ public class StatementService {
      */
     private Uni<ArrayNode> madeAsSaved(final UUID pageId, final ObjectNode made, final StatementMerge.Result merged, final JsonNode madeBefore) {
         final Set<String> ours = new LinkedHashSet<>();
-        made.path(BlockJson.BLOCKS).forEach(block -> ours.add(block.path(BlockJson.ID).asText()));
+        made.path(BlockJson.BLOCKS).forEach(block -> ours.add(block.path(BlockJson.ID).asString()));
         ours.removeAll(merged.keptChanged());
         final Map<String, JsonNode> before = new LinkedHashMap<>();
         if (madeBefore != null) {
-            madeBefore.forEach(block -> before.put(block.path(BlockJson.ID).asText(), block));
+            madeBefore.forEach(block -> before.put(block.path(BlockJson.ID).asString(), block));
         }
         return this.pageService.findById(pageId).map(page -> {
             final ArrayNode kept = this.objectMapper.createArrayNode();
             for (final JsonNode block : page.content().path(BlockJson.BLOCKS)) {
-                final String id = block.path(BlockJson.ID).asText();
+                final String id = block.path(BlockJson.ID).asString();
                 if (ours.contains(id)) {
                     kept.add(block);
                 } else if (merged.keptChanged().contains(id) && before.containsKey(id)) {
@@ -524,11 +524,11 @@ public class StatementService {
 
     private StatementDto toDto(final JsonNode stored) {
         try {
-            final ObjectNode copy = stored.deepCopy();
+            final ObjectNode copy = (ObjectNode) stored.deepCopy();
             copy.remove(FORM_ID);
             copy.remove(MADE);
             return this.objectMapper.treeToValue(copy, StatementDto.class);
-        } catch (final JsonProcessingException exception) {
+        } catch (final JacksonException exception) {
             Log.warnf("saved accessibility statement not readable: %s", exception.getMessage());
             return null;
         }

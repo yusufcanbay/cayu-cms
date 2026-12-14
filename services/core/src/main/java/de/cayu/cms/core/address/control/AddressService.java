@@ -1,9 +1,9 @@
 package de.cayu.cms.core.address.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -166,7 +166,7 @@ public class AddressService {
         }
         final List<AddressDto> addresses = new ArrayList<>();
         for (final JsonNode address : book.list()) {
-            final Set<UUID> on = shownOn.getOrDefault(address.path(AddressBook.ID).asText(), Set.of());
+            final Set<UUID> on = shownOn.getOrDefault(address.path(AddressBook.ID).asString(), Set.of());
             addresses.add(toDto(book, address, List.copyOf(on)));
         }
         return addresses;
@@ -177,23 +177,23 @@ public class AddressService {
             return;
         }
         for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-            if (!ContactField.BLOCK.equals(block.path(BlockJson.TYPE).asText())) {
+            if (!ContactField.BLOCK.equals(block.path(BlockJson.TYPE).asString())) {
                 continue;
             }
-            final ObjectNode shown = book.shown(block.path(BlockJson.DATA).path(ContactField.ADDRESS).asText(null));
+            final ObjectNode shown = book.shown(block.path(BlockJson.DATA).path(ContactField.ADDRESS).asString(null));
             if (shown != null) {
-                shownOn.computeIfAbsent(shown.path(AddressBook.ID).asText(), _ -> new LinkedHashSet<>()).add(page);
+                shownOn.computeIfAbsent(shown.path(AddressBook.ID).asString(), _ -> new LinkedHashSet<>()).add(page);
             }
         }
     }
 
     private static AddressDto toDto(final AddressBook book, final JsonNode address, final List<UUID> pages) {
-        return new AddressDto(UUID.fromString(address.path(AddressBook.ID).asText()), text(address, ContactField.NAME), text(address, ContactField.STREET),
+        return new AddressDto(UUID.fromString(address.path(AddressBook.ID).asString()), text(address, ContactField.NAME), text(address, ContactField.STREET),
                 text(address, ContactField.POSTAL_CODE), text(address, ContactField.CITY), text(address, ContactField.PHONE),
                 text(address, ContactField.EMAIL), address == book.main(), pages);
     }
 
     private static String text(final JsonNode address, final ContactField field) {
-        return address.path(field.key()).asText(null);
+        return address.path(field.key()).asString(null);
     }
 }

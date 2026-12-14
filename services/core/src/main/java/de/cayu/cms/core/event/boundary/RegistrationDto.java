@@ -10,11 +10,19 @@ import jakarta.validation.constraints.Min;
  * of a repeated date may be chosen, {@code lastDay}: the last day one can sign up (null: up to the first day of the date).
  */
 public record RegistrationDto(
-        @Min(1) @Max(RegistrationDto.MAX_PLACES) int places,
-        @Min(1) @Max(RegistrationDto.MAX_PERSONS) int personsMax,
-        boolean daysSelectable,
+        @Min(1) @Max(RegistrationDto.MAX_PLACES) Integer places,
+        @Min(1) @Max(RegistrationDto.MAX_PERSONS) Integer personsMax,
+        Boolean daysSelectable,
         LocalDate lastDay
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public RegistrationDto {
+        places = places != null ? places : 0;
+        personsMax = personsMax != null ? personsMax : 0;
+        daysSelectable = Boolean.TRUE.equals(daysSelectable);
+    }
+
 
     /** More places than a hall of a school or club holds — a limit against typing errors (10000 instead of 100). */
     public static final int MAX_PLACES = 5000;

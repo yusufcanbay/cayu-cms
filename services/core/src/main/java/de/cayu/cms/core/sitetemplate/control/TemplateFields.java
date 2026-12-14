@@ -1,9 +1,9 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +66,7 @@ public class TemplateFields {
     /** Texts in the main language only; photos, forms and links to pages as the template writes them. */
     void fields(final Map<String, FieldSchema> fields, final ObjectNode data, final Refs refs) {
         final List<String> names = new ArrayList<>();
-        data.fieldNames().forEachRemaining(names::add);
+        data.propertyNames().iterator().forEachRemaining(names::add);
         for (final String name : names) {
             final FieldSchema field = fields.get(name);
             JsonNode value = data.get(name);
@@ -118,7 +118,7 @@ public class TemplateFields {
     private JsonNode categories(final JsonNode value, final Refs refs) {
         final ArrayNode keys = this.objectMapper.createArrayNode();
         for (final JsonNode id : value) {
-            final UUID category = TextRules.uuidOrNull(id.asText());
+            final UUID category = TextRules.uuidOrNull(id.asString());
             if (category != null && refs.categoryKeys.containsKey(category)) {
                 keys.add(TemplateJson.CATEGORY_REF + refs.categoryKeys.get(category));
             }
@@ -146,7 +146,7 @@ public class TemplateFields {
      * One the template does not bring (deleted, not shared) is left out; each comes along once.
      */
     private JsonNode reference(final JsonNode value, final Set<UUID> known, final List<UUID> used, final String prefix, final Function<UUID, String> key) {
-        final UUID id = TextRules.uuidOrNull(value.asText());
+        final UUID id = TextRules.uuidOrNull(value.asString());
         if (id == null || !known.contains(id)) {
             return null;
         }
@@ -161,11 +161,11 @@ public class TemplateFields {
      * {@code $address:a2} for the others — they come along in the template.
      */
     private JsonNode address(final JsonNode value, final Refs refs) {
-        final ObjectNode shown = refs.addresses.shown(value.asText());
+        final ObjectNode shown = refs.addresses.shown(value.asString());
         if (shown == null || shown == refs.addresses.main()) {
             return null;
         }
-        final String id = shown.path(AddressBook.ID).asText();
+        final String id = shown.path(AddressBook.ID).asString();
         if (!refs.usedAddresses.contains(id)) {
             refs.usedAddresses.add(id);
         }
@@ -189,10 +189,10 @@ public class TemplateFields {
 
     /** A link to a page of this website ({@code page:<id>}) as the page's address in the template; other addresses as they are. */
     private JsonNode pageAddress(final JsonNode value, final Refs refs) {
-        if (!Urls.isPageLink(value.asText())) {
+        if (!Urls.isPageLink(value.asString())) {
             return value;
         }
-        final String address = refs.pageAddresses.get(value.asText());
+        final String address = refs.pageAddresses.get(value.asString());
         return address == null ? null : this.objectMapper.getNodeFactory().textNode(address);
     }
 
@@ -212,10 +212,10 @@ public class TemplateFields {
 
     /** A text with every {@code page:<id>} replaced by the page's address; one without a link as it is. */
     private JsonNode textWithAddresses(final JsonNode text, final Refs refs) {
-        if (!text.asText().contains(Urls.PAGE_PREFIX)) {
+        if (!text.asString().contains(Urls.PAGE_PREFIX)) {
             return text;
         }
-        String html = text.asText();
+        String html = text.asString();
         for (final Map.Entry<String, String> page : refs.pageAddresses.entrySet()) {
             html = html.replace(page.getKey(), page.getValue());
         }

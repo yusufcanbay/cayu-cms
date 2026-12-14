@@ -12,9 +12,9 @@ import io.vertx.core.http.HttpClientOptions;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.mutiny.core.Vertx;
-import io.vertx.mutiny.core.buffer.Buffer;
 import io.vertx.mutiny.core.http.HttpClient;
 import io.vertx.mutiny.core.http.HttpClientResponse;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * Asks a program next to CaYu (inside the Docker network, never over the internet): the description of its blocks, the HTML of one. Every call carries
@@ -50,7 +50,7 @@ public class ExtensionClient {
 
     @PreDestroy
     void stop() {
-        this.client.closeAndAwait();
+        this.client.close().await().indefinitely();
     }
 
     public Uni<String> get(final String url, final String secret) {

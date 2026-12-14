@@ -12,6 +12,12 @@ public record FormDeliveryDto(
         @Size(max = 1000) String webhookUrl,
         @Valid WebhookAuthDto auth,
         String secret,
-        boolean allowsPrivate
+        Boolean allowsPrivate
 ) {
+
+    /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
+    public FormDeliveryDto {
+        allowsPrivate = Boolean.TRUE.equals(allowsPrivate);
+    }
+
 }

@@ -1,9 +1,9 @@
 package de.cayu.cms.core.form.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.text.Normalizer;
 import java.time.Instant;
@@ -260,14 +260,14 @@ public class FormSubmissionService {
     public List<Answer> sampleAnswers(final Form form, final String language) {
         final MailMessages texts = SiteTexts.mail(language);
         return this.answered(form).stream().map(field -> {
-            final String type = field.path(FormJson.TYPE).asText();
+            final String type = field.path(FormJson.TYPE).asString();
             final String value = switch (type) {
                 case FormJson.TYPE_EMAIL -> "name@example.org";
                 case FormJson.TYPE_PHONE -> "+49 30 1234567";
                 case FormJson.TYPE_NUMBER -> "42";
                 case FormJson.TYPE_DATE -> this.siteClock.today().toString();
                 case FormJson.TYPE_CHECKBOX -> CHECKBOX_ON;
-                case FormJson.TYPE_SELECT -> field.path(FormJson.OPTIONS).path(0).path(FormJson.VALUE).asText("");
+                case FormJson.TYPE_SELECT -> field.path(FormJson.OPTIONS).path(0).path(FormJson.VALUE).asString("");
                 default -> "Beispiel";
             };
             return this.answer(field, value, language, texts);
@@ -281,7 +281,7 @@ public class FormSubmissionService {
     Outcome check(final Form form, final MultivaluedMap<String, String> params) {
         final List<JsonNode> fields = this.inputs(form);
         final Set<String> allowed = new HashSet<>(FormDefinition.RESERVED);
-        fields.forEach(field -> allowed.add(field.path(FormJson.ID).asText()));
+        fields.forEach(field -> allowed.add(field.path(FormJson.ID).asString()));
         for (final Map.Entry<String, List<String>> param : params.entrySet()) {
             if (!allowed.contains(param.getKey()) || param.getValue().size() != 1) {
                 return Outcome.INVALID;
@@ -292,7 +292,7 @@ public class FormSubmissionService {
         }
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> value(params, id));
         for (final JsonNode field : fields) {
-            final String id = field.path(FormJson.ID).asText();
+            final String id = field.path(FormJson.ID).asString();
             if (visible.contains(id) && !this.fieldOk(field, value(params, id))) {
                 return Outcome.INVALID;
             }
@@ -304,7 +304,7 @@ public class FormSubmissionService {
     private int links(final List<JsonNode> fields, final MultivaluedMap<String, String> params) {
         int count = 0;
         for (final JsonNode field : fields) {
-            final Matcher address = WEB_ADDRESS.matcher(value(params, field.path(FormJson.ID).asText()));
+            final Matcher address = WEB_ADDRESS.matcher(value(params, field.path(FormJson.ID).asString()));
             while (address.find()) {
                 count++;
             }
@@ -316,7 +316,7 @@ public class FormSubmissionService {
         if (value.isEmpty()) {
             return !field.path(FormJson.REQUIRED).asBoolean(false);
         }
-        final String type = field.path(FormJson.TYPE).asText();
+        final String type = field.path(FormJson.TYPE).asString();
         // line feed only in text areas
         if (TextRules.CONTROL_CHARACTERS.matcher(value).find() || (!type.equals(FormJson.TYPE_TEXTAREA) && value.indexOf('\n') >= 0)) {
             return false;
@@ -371,19 +371,19 @@ public class FormSubmissionService {
         final MailMessages texts = SiteTexts.mail(language);
         final Set<String> visible = FormDefinition.visible(form.getDefinition(), id -> value(params, id));
         return this.answered(form).stream()
-                .filter(field -> visible.contains(field.path(FormJson.ID).asText()))
-                .map(field -> this.answer(field, value(params, field.path(FormJson.ID).asText()), language, texts))
+                .filter(field -> visible.contains(field.path(FormJson.ID).asString()))
+                .map(field -> this.answer(field, value(params, field.path(FormJson.ID).asString()), language, texts))
                 .toList();
     }
 
     private Answer answer(final JsonNode field, final String value, final String language, final MailMessages texts) {
-        final String type = field.path(FormJson.TYPE).asText();
+        final String type = field.path(FormJson.TYPE).asString();
         final String text = switch (type) {
             case FormJson.TYPE_CHECKBOX -> value.isEmpty() ? texts.mailNo() : texts.mailYes();
             case FormJson.TYPE_SELECT -> value.isEmpty() ? "–" : this.optionLabel(field, value, language);
             default -> value.isEmpty() ? "–" : value;
         };
-        return new Answer(field.path(FormJson.ID).asText(), this.text(field.path(FormJson.LABEL), language), type, value, text);
+        return new Answer(field.path(FormJson.ID).asString(), this.text(field.path(FormJson.LABEL), language), type, value, text);
     }
 
     /** The mail of the answers — with a note above them when they were meant for the webhook. */
@@ -413,14 +413,14 @@ public class FormSubmissionService {
     private List<JsonNode> inputs(final Form form) {
         final List<ObjectNode> fields = FormDefinition.fields(form.getDefinition());
         return fields.stream()
-                .filter(field -> !FormJson.TYPE_NOTE.equals(field.path(FormJson.TYPE).asText()))
+                .filter(field -> !FormJson.TYPE_NOTE.equals(field.path(FormJson.TYPE).asString()))
                 .map(JsonNode.class::cast)
                 .toList();
     }
 
     /** The fields whose answers go out — without the consent: it is always given, else nothing is sent. */
     private List<JsonNode> answered(final Form form) {
-        return this.inputs(form).stream().filter(field -> !FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asText())).toList();
+        return this.inputs(form).stream().filter(field -> !FormJson.TYPE_CONSENT.equals(field.path(FormJson.TYPE).asString())).toList();
     }
 
     /** A sent value as text: one kind of line break, composed characters, without spaces around — empty if missing. */
@@ -431,7 +431,7 @@ public class FormSubmissionService {
 
     private String optionLabel(final JsonNode field, final String value, final String language) {
         for (final JsonNode option : field.path(FormJson.OPTIONS)) {
-            if (option.path(FormJson.VALUE).asText().equals(value)) {
+            if (option.path(FormJson.VALUE).asString().equals(value)) {
                 return this.text(option.path(FormJson.LABEL), language);
             }
         }
@@ -440,9 +440,9 @@ public class FormSubmissionService {
 
     private String text(final JsonNode texts, final String language) {
         if (texts.hasNonNull(language)) {
-            return texts.get(language).asText();
+            return texts.get(language).asString();
         }
-        return texts.properties().stream().findFirst().map(entry -> entry.getValue().asText()).orElse("");
+        return texts.properties().stream().findFirst().map(entry -> entry.getValue().asString()).orElse("");
     }
 
     private Uni<Outcome> done(final UUID formId, final Outcome outcome) {

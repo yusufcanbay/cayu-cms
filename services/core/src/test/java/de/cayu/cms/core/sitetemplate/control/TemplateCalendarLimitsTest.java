@@ -1,7 +1,8 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.util.Map;
 
@@ -28,7 +29,7 @@ class TemplateCalendarLimitsTest {
     private final ValidatorFactory validation = Validation.buildDefaultValidatorFactory();
 
     TemplateCalendarLimitsTest() {
-        this.calendar.objectMapper = new ObjectMapper();
+        this.calendar.objectMapper = JsonMapper.builder().build();
         this.calendar.validator = this.validation.getValidator();
     }
 
@@ -41,7 +42,7 @@ class TemplateCalendarLimitsTest {
     void aDateOfSeveralDaysKeepsItsLastDayCountedFromToday() {
         final Event days = on(TODAY.plusDays(2));
         days.setEndDate(TODAY.plusDays(4));
-        assertThat(this.calendar.event(days, LANGUAGE, Map.of(), TODAY).path(TemplateJson.UNTIL).asText()).isEqualTo("$date:+4");
+        assertThat(this.calendar.event(days, LANGUAGE, Map.of(), TODAY).path(TemplateJson.UNTIL).asString()).isEqualTo("$date:+4");
     }
 
     @Test
@@ -61,7 +62,7 @@ class TemplateCalendarLimitsTest {
 
     /** A date of a template: its first day, its last (or none), its title in German (or none). */
     private ObjectNode given(final String date, final String until, final String title) {
-        final ObjectNode given = new ObjectMapper().createObjectNode().put(TemplateJson.DATE, date);
+        final ObjectNode given = JsonMapper.builder().build().createObjectNode().put(TemplateJson.DATE, date);
         if (until != null) {
             given.put(TemplateJson.UNTIL, until);
         }

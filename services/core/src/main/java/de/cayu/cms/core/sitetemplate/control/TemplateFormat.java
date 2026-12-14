@@ -1,8 +1,8 @@
 package de.cayu.cms.core.sitetemplate.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -70,8 +70,8 @@ public final class TemplateFormat {
         if (!template.isObject()) {
             throw new UnknownFormatException("not a site template", false);
         }
-        if (template.has(TemplateJson.FORMAT) && !FORMAT.equals(template.path(TemplateJson.FORMAT).asText())) {
-            throw new UnknownFormatException("not a site template: " + template.path(TemplateJson.FORMAT).asText(), false);
+        if (template.has(TemplateJson.FORMAT) && !FORMAT.equals(template.path(TemplateJson.FORMAT).asString())) {
+            throw new UnknownFormatException("not a site template: " + template.path(TemplateJson.FORMAT).asString(), false);
         }
         final int version = template.path(TemplateJson.VERSION).asInt(1);
         if (version > VERSION) {
@@ -88,7 +88,7 @@ public final class TemplateFormat {
         if (contentVersion < 1) {
             throw new UnknownFormatException("site template with content of version " + contentVersion, false);
         }
-        ObjectNode migrated = template.deepCopy();
+        ObjectNode migrated = (ObjectNode) template.deepCopy();
         for (int step = version; step < VERSION; step++) {
             migrated = STEPS.get(step - 1).apply(migrated);
         }
@@ -118,7 +118,7 @@ public final class TemplateFormat {
             boolean main = true;
             for (final ContactField field : ContactField.values()) {
                 final JsonNode value = values.get(field.key());
-                main = main && (value == null || value.asText().equals("[[" + field.placeholder() + "]]"));
+                main = main && (value == null || value.asString().equals("[[" + field.placeholder() + "]]"));
             }
             if (main) {
                 return null;
@@ -129,7 +129,7 @@ public final class TemplateFormat {
             final ArrayNode list = (ArrayNode) this.template.get(TemplateJson.ADDRESSES);
             for (final JsonNode address : list) {
                 if (AddressBook.values(address).equals(AddressBook.values(values))) {
-                    return TemplateJson.ADDRESS_REF + address.path(TemplateJson.KEY).asText();
+                    return TemplateJson.ADDRESS_REF + address.path(TemplateJson.KEY).asString();
                 }
             }
             final String key = "a" + (list.size() + 1);

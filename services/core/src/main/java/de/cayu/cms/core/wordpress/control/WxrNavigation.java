@@ -1,9 +1,10 @@
 package de.cayu.cms.core.wordpress.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -36,7 +37,7 @@ final class WxrNavigation {
     /** A category: so called by a block ("kind") and by a classic menu entry ("type") alike. */
     private static final String TAXONOMY = "taxonomy";
     private static final String LABEL = "label";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     /** Ids for the entries made here — below 0, so they never meet those of WordPress. */
     private long next = -1;
@@ -99,8 +100,8 @@ final class WxrNavigation {
 
     /** A link: to a page or post by its id ("kind": "post-type"), to a category ("taxonomy"), else to its address. */
     private WxrExport.Item link(final String menu, final long parent, final JsonNode attributes) {
-        final String label = attributes.path(LABEL).asText("");
-        final String kind = attributes.path("kind").asText(CUSTOM);
+        final String label = attributes.path(LABEL).asString("");
+        final String kind = attributes.path("kind").asString(CUSTOM);
         final long id = attributes.path("id").asLong(0);
         if ("post-type".equals(kind) && id != 0) {
             return this.entry(menu, parent, POST_TYPE, id, null, label);
@@ -108,7 +109,7 @@ final class WxrNavigation {
         if (TAXONOMY.equals(kind)) {
             return this.entry(menu, parent, TAXONOMY, id, null, label);
         }
-        return this.entry(menu, parent, CUSTOM, 0, attributes.path("url").asText(""), label);
+        return this.entry(menu, parent, CUSTOM, 0, attributes.path("url").asString(""), label);
     }
 
     private WxrExport.Item entry(final String menu, final long parent, final String type, final long objectId, final String url, final String label) {
@@ -124,7 +125,7 @@ final class WxrNavigation {
         }
         try {
             return JSON.readTree(json);
-        } catch (final IOException exception) {
+        } catch (final JacksonException exception) {
             // not JSON: the block is taken as one without settings
             return JsonNodeFactory.instance.objectNode();
         }

@@ -1,7 +1,7 @@
 package de.cayu.cms.core.health.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -76,7 +76,7 @@ public class WarningSettings {
 
     private Uni<WarningsDto> current() {
         final Uni<SiteSetting> own = this.siteSettingRepository.findById(KEY);
-        return own.flatMap(setting -> this.withDefault(setting == null ? "" : setting.getValue().path(TO).asText("")));
+        return own.flatMap(setting -> this.withDefault(setting == null ? "" : setting.getValue().path(TO).asString("")));
     }
 
     private Uni<WarningsDto> withDefault(final String to) {
@@ -87,7 +87,7 @@ public class WarningSettings {
     /** The mail address of the main address, null without one. */
     private static String mainMail(final SiteSetting addresses) {
         final ObjectNode main = AddressService.book(addresses).main();
-        final String mail = main == null ? "" : main.path(ContactField.EMAIL.key()).asText("");
+        final String mail = main == null ? "" : main.path(ContactField.EMAIL.key()).asString("");
         return mail.isEmpty() ? null : mail;
     }
 }

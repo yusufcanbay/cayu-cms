@@ -1,6 +1,6 @@
 package de.cayu.cms.core.form.boundary;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -59,7 +59,7 @@ public class PublicFormResource {
                     final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
                     final String name;
                     if (site != null && site.hasNonNull(SiteJson.NAME)) {
-                        name = site.get(SiteJson.NAME).asText();
+                        name = site.get(SiteJson.NAME).asString();
                     } else {
                         name = "";
                     }

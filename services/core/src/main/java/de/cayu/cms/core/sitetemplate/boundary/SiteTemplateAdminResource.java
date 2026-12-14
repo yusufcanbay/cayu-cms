@@ -1,6 +1,6 @@
 package de.cayu.cms.core.sitetemplate.boundary;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -184,7 +184,7 @@ public class SiteTemplateAdminResource {
         final Uni<String> read = Workers.blocking(() -> this.templateArchive.read(file.uploadedFile()));
         return read
                 .call(key -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_TEMPLATE, key,
-                        this.siteTemplates.find(key).map(found -> found.path(TemplateJson.NAME).asText()).orElse(key)))
+                        this.siteTemplates.find(key).map(found -> found.path(TemplateJson.NAME).asString()).orElse(key)))
                 .map(this::savedDto);
     }
 
@@ -193,7 +193,7 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY)
     public Uni<Void> delete(@PathParam("key") final String key) {
         final String name = this.siteTemplates.find(key).filter(_ -> this.siteTemplates.isOwn(key))
-                .map(found -> found.path(TemplateJson.NAME).asText()).orElseThrow(NotFoundException::new);
+                .map(found -> found.path(TemplateJson.NAME).asString()).orElseThrow(NotFoundException::new);
         final Uni<Boolean> deleted = Workers.blocking(() -> this.siteTemplates.delete(key));
         return deleted
                 .invoke(ignored -> this.siteTemplatePreview.forget(key))
@@ -207,7 +207,7 @@ public class SiteTemplateAdminResource {
     @Path("/" + KEY + "/photo")
     @Produces({"image/jpeg", "image/png", "image/webp"})
     public Response photo(@PathParam("key") final String key) {
-        final String file = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.PHOTO).asText(""))
+        final String file = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.PHOTO).asString(""))
                 .filter(name -> !name.isEmpty()).orElseThrow(NotFoundException::new);
         final String type = TemplatePhotos.mimeType(file);
         final byte[] bytes = this.siteTemplates.bytes(key, file);
@@ -305,7 +305,7 @@ public class SiteTemplateAdminResource {
 
     private TemplateDto toDto(final String key, final JsonNode template) {
         final boolean own = this.siteTemplates.isOwn(key);
-        return new TemplateDto(key, own, own ? template.path(TemplateJson.NAME).asText() : null,
-                own ? template.path(TemplateJson.DESCRIPTION).asText("") : null, !template.path(TemplateJson.PHOTO).asText("").isEmpty());
+        return new TemplateDto(key, own, own ? template.path(TemplateJson.NAME).asString() : null,
+                own ? template.path(TemplateJson.DESCRIPTION).asString("") : null, !template.path(TemplateJson.PHOTO).asString("").isEmpty());
     }
 }

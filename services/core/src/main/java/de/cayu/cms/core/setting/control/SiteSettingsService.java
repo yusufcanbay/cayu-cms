@@ -1,8 +1,8 @@
 package de.cayu.cms.core.setting.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -198,12 +198,12 @@ public class SiteSettingsService {
         }
         final String color = this.choice(value, SiteJson.COLOR, fallback.color());
         final String theme = this.choice(value, SiteJson.THEME, fallback.theme());
-        final String customColor = CustomPalette.isColor(value.path(SiteJson.CUSTOM_COLOR).asText(null)) ? value.get(SiteJson.CUSTOM_COLOR).asText() : null;
+        final String customColor = CustomPalette.isColor(value.path(SiteJson.CUSTOM_COLOR).asString(null)) ? value.get(SiteJson.CUSTOM_COLOR).asString() : null;
         final JsonNode customPalettes = CustomPalette.isValid(value.get(SiteJson.CUSTOM_PALETTES)) ? value.get(SiteJson.CUSTOM_PALETTES) : null;
         final boolean customUsable = CustomPalette.KEY.equals(color) && customColor != null && customPalettes != null;
         String accentColor = null;
-        if (customPalettes != null && CustomPalette.isColor(value.path(SiteJson.ACCENT_COLOR).asText(null))) {
-            accentColor = value.get(SiteJson.ACCENT_COLOR).asText();
+        if (customPalettes != null && CustomPalette.isColor(value.path(SiteJson.ACCENT_COLOR).asString(null))) {
+            accentColor = value.get(SiteJson.ACCENT_COLOR).asString();
         }
         // a palette that is gone (or an own colour without its palettes): the default one
         final String shownColor;
@@ -213,7 +213,7 @@ public class SiteSettingsService {
             shownColor = fallback.color();
         }
         // no logo or a broken id: the name is shown instead
-        final UUID logoId = TextRules.uuidOrNull(value.path(SiteJson.LOGO_ID).asText(null));
+        final UUID logoId = TextRules.uuidOrNull(value.path(SiteJson.LOGO_ID).asString(null));
         return new DesignDto(
                 shownColor,
                 DesignChoice.read(value, SiteJson.SCHEME, fallback.scheme()),
@@ -234,10 +234,10 @@ public class SiteSettingsService {
 
     private String choice(final JsonNode value, final String field, final String fallback) {
         final JsonNode node = value.get(field);
-        if (node == null || !node.isTextual()) {
+        if (node == null || !node.isString()) {
             return fallback;
         }
-        return node.asText();
+        return node.asString();
     }
 
     /** Keys of all palettes ({@code design-system/css/colors/index.json}, written by the palette script). */
@@ -307,13 +307,13 @@ public class SiteSettingsService {
         final JsonNode value = setting != null ? setting.getValue() : null;
         final String name;
         if (value != null && value.hasNonNull(SiteJson.NAME)) {
-            name = value.get(SiteJson.NAME).asText();
+            name = value.get(SiteJson.NAME).asString();
         } else {
             name = FALLBACK_NAME;
         }
         final Map<String, String> footerText = new LinkedHashMap<>();
         if (value != null) {
-            value.path(SiteJson.FOOTER_TEXT).properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asText()));
+            value.path(SiteJson.FOOTER_TEXT).properties().forEach(entry -> footerText.put(entry.getKey(), entry.getValue().asString()));
         }
         return new SiteSettingsDto(name, languages.defaultLanguage(), languages.languages(),
                 languages.languages().stream().filter(languages.easyLanguages()::contains).toList(), footerText, searchEngines(setting));
@@ -345,7 +345,7 @@ public class SiteSettingsService {
 
     private UUID homePageId(final SiteSetting setting) {
         // none chosen or a broken id: the first page is the home page
-        return setting == null ? null : TextRules.uuidOrNull(setting.getValue().path(SiteJson.PAGE_ID).asText(null));
+        return setting == null ? null : TextRules.uuidOrNull(setting.getValue().path(SiteJson.PAGE_ID).asString(null));
     }
 
     private List<String> languageList(final JsonNode node) {
@@ -362,9 +362,9 @@ public class SiteSettingsService {
     }
 
     private String language(final JsonNode node, final String fallback) {
-        if (node == null || !node.isTextual() || !node.asText().matches(Languages.LANGUAGE_PATTERN)) {
+        if (node == null || !node.isString() || !node.asString().matches(Languages.LANGUAGE_PATTERN)) {
             return fallback;
         }
-        return node.asText();
+        return node.asString();
     }
 }

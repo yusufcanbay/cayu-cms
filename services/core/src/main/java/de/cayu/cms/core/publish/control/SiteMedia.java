@@ -1,7 +1,7 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,7 +15,6 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -59,7 +58,7 @@ public class SiteMedia {
                                   final JsonNode value, final String view, final Map<String, MediaFile> media, final Set<String> usedMedia,
                                   final Mode mode) {
         // translatable media (subtitles per language): the medium of this view
-        final String mediaId = field.translatable() ? SiteViews.textIn(value, view) : value.asText();
+        final String mediaId = field.translatable() ? SiteViews.textIn(value, view) : value.asString();
         final MediaKind kind = field.mediaKind();
         final MediaFile file = media.get(mediaId);
         if (file == null || !kind.matches(file.mimeType())) {

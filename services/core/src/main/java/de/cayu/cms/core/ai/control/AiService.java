@@ -1,10 +1,10 @@
 package de.cayu.cms.core.ai.control;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
@@ -19,9 +19,9 @@ import io.vertx.core.http.HttpClientOptions;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.mutiny.core.Vertx;
-import io.vertx.mutiny.core.buffer.Buffer;
 import io.vertx.mutiny.core.http.HttpClient;
 import io.vertx.mutiny.core.http.HttpClientResponse;
+import io.vertx.core.buffer.Buffer;
 
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.form.control.WebhookSender;
@@ -78,7 +78,7 @@ public class AiService {
 
     @PreDestroy
     void stop() {
-        this.client.closeAndAwait();
+        this.client.close().await().indefinitely();
     }
 
     /** The text the AI answered; fails with {@link AiFailure} if it cannot be reached or gives no answer. */
@@ -165,23 +165,23 @@ public class AiService {
         }
         try {
             return this.objectMapper.readTree(content);
-        } catch (final JsonProcessingException _) {
+        } catch (final JacksonException _) {
             throw new AiFailure("ai.answerInvalid", null);
         }
     }
 
     /** The text blocks of a Messages API answer; a refusal says so instead of giving an empty answer. */
     String anthropicText(final JsonNode answer) {
-        if ("refusal".equals(answer.path(STOP_REASON).asText())) {
+        if ("refusal".equals(answer.path(STOP_REASON).asString())) {
             throw new AiFailure("ai.refused", null);
         }
-        if (STOPPED_AT_MAX.equals(answer.path(STOP_REASON).asText())) {
+        if (STOPPED_AT_MAX.equals(answer.path(STOP_REASON).asString())) {
             throw new AiFailure(TRUNCATED, null);
         }
         final StringBuilder text = new StringBuilder();
         for (final JsonNode block : answer.path(CONTENT)) {
-            if (TEXT.equals(block.path(TYPE).asText())) {
-                text.append(block.path(TEXT).asText());
+            if (TEXT.equals(block.path(TYPE).asString())) {
+                text.append(block.path(TEXT).asString());
             }
         }
         return text.toString();
@@ -190,9 +190,9 @@ public class AiService {
     /** The answer's text; cut off (the model's memory was too small, e.g. Ollama's default 4096) is said as such. */
     String chatText(final JsonNode answer) {
         final JsonNode choice = answer.path("choices").path(0);
-        if ("length".equals(choice.path("finish_reason").asText())) {
+        if ("length".equals(choice.path("finish_reason").asString())) {
             throw new AiFailure(TRUNCATED, null);
         }
-        return choice.path("message").path(CONTENT).asText("");
+        return choice.path("message").path(CONTENT).asString("");
     }
 }

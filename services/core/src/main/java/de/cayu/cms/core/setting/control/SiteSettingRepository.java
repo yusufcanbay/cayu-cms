@@ -1,6 +1,6 @@
 package de.cayu.cms.core.setting.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import jakarta.enterprise.context.ApplicationScoped;
 

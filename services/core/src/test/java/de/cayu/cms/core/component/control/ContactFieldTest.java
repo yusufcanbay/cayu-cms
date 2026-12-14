@@ -1,7 +1,7 @@
 package de.cayu.cms.core.component.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
@@ -28,9 +28,9 @@ class ContactFieldTest {
 
     @Test
     void theBlockShowsEveryFieldOfItsAddress() throws IOException {
-        final JsonNode schema = new ObjectMapper().readTree(SCHEMA.toFile());
-        assertThat(schema.path("type").asText()).isEqualTo(ContactField.BLOCK);
-        assertThat(schema.path("fields").path(ContactField.ADDRESS).path("kind").asText()).isEqualTo(FieldKind.ADDRESS.json());
+        final JsonNode schema = JsonMapper.builder().build().readTree(SCHEMA.toFile());
+        assertThat(schema.path("type").asString()).isEqualTo(ContactField.BLOCK);
+        assertThat(schema.path("fields").path(ContactField.ADDRESS).path("kind").asString()).isEqualTo(FieldKind.ADDRESS.json());
         final String template = Files.readString(BLOCK);
         for (final ContactField field : ContactField.values()) {
             assertThat(template).as("contact-box.html shows %s", field.key()).contains("address." + field.key());

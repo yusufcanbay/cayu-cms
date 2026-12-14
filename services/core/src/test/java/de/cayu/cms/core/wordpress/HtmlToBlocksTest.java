@@ -1,6 +1,6 @@
 package de.cayu.cms.core.wordpress;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +48,7 @@ class HtmlToBlocksTest {
     }
 
     private List<String> types(final HtmlToBlocks.Result result) {
-        return StreamSupport.stream(result.blocks().spliterator(), false).map(block -> block.path("type").asText()).toList();
+        return StreamSupport.stream(result.blocks().spliterator(), false).map(block -> block.path("type").asString()).toList();
     }
 
     /** Lists of posts WordPress fills in (block themes: a gallery of posts in columns) become CaYu's latest posts — once per page. Found in a real export. */
@@ -63,7 +63,7 @@ class HtmlToBlocksTest {
         assertThat(this.types(result)).containsExactly("text", "latest-posts", "text");
         // three lists of two and one of two: 8 → 9
         assertThat(result.blocks().get(1).at("/options/count").asInt()).isEqualTo(9);
-        assertThat(result.blocks().get(1).at("/data/selection").asText()).isEqualTo("latest");
+        assertThat(result.blocks().get(1).at("/data/selection").asString()).isEqualTo("latest");
     }
 
     /** Text in brackets written by people stays — WordPress shows it as it is; only shortcodes (small letters) go. Found in a real export. */
@@ -71,7 +71,7 @@ class HtmlToBlocksTest {
     void textInBracketsStaysOnlyShortcodesGo() {
         final HtmlToBlocks.Result result = this.convert("<p>Route A: [Example Area 1] - [Name] [gallery ids=\"1,2\"]</p>");
 
-        assertThat(result.blocks().get(0).at("/data/text/de").asText()).contains("Route A: [Example Area 1] - [Name]").doesNotContain("gallery");
+        assertThat(result.blocks().get(0).at("/data/text/de").asString()).contains("Route A: [Example Area 1] - [Name]").doesNotContain("gallery");
         assertThat(result.warnings()).containsExactly(ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, "gallery")));
     }
 
@@ -83,7 +83,7 @@ class HtmlToBlocksTest {
                 <a href="https://alte-praxis.de/category/news/">alle Neuigkeiten</a> und <a href="https://example.org/">anderswo</a>.</p>
                 """);
 
-        final String text = result.blocks().get(0).at("/data/text/de").asText();
+        final String text = result.blocks().get(0).at("/data/text/de").asString();
         assertThat(text).contains("<a href=\"/blog/sommerfest/\">Sommerfest</a>").contains("<a href=\"/kontakt/\">Kontakt</a>")
                 .contains("<a href=\"https://example.org/\"").contains("alle Neuigkeiten").doesNotContain("category");
         assertThat(result.warnings()).contains(ImportWarning.OLD_SITE_LINK.with(Map.of(ImportWarning.TEXT, "alle Neuigkeiten")));
@@ -101,14 +101,14 @@ class HtmlToBlocksTest {
 
         assertThat(this.types(result)).containsExactly("heading", "text", "image", "text", "heading");
         final JsonNode blocks = result.blocks();
-        assertThat(blocks.get(0).at("/data/text/de").asText()).isEqualTo("Unser Team");
+        assertThat(blocks.get(0).at("/data/text/de").asString()).isEqualTo("Unser Team");
         assertThat(blocks.get(0).at("/data/level").asInt()).isEqualTo(2);
         // links to the old site become addresses of this site
-        assertThat(blocks.get(1).at("/data/text/de").asText()).contains("<strong>für Sie</strong>").contains("href=\"/kontakt/\"");
-        assertThat(blocks.get(2).at("/data/image").asText()).isEqualTo("m1");
-        assertThat(blocks.get(2).at("/data/alt/de").asText()).isEqualTo("Wartezimmer");
-        assertThat(blocks.get(2).at("/data/caption/de").asText()).isEqualTo("Unser Wartezimmer");
-        assertThat(blocks.get(3).at("/data/text/de").asText()).contains("<li>Vorsorge</li>");
+        assertThat(blocks.get(1).at("/data/text/de").asString()).contains("<strong>für Sie</strong>").contains("href=\"/kontakt/\"");
+        assertThat(blocks.get(2).at("/data/image").asString()).isEqualTo("m1");
+        assertThat(blocks.get(2).at("/data/alt/de").asString()).isEqualTo("Wartezimmer");
+        assertThat(blocks.get(2).at("/data/caption/de").asString()).isEqualTo("Unser Wartezimmer");
+        assertThat(blocks.get(3).at("/data/text/de").asString()).contains("<li>Vorsorge</li>");
         // h5 → the deepest level CaYu offers
         assertThat(blocks.get(4).at("/data/level").asInt()).isEqualTo(4);
         assertThat(result.warnings()).isEmpty();
@@ -119,7 +119,7 @@ class HtmlToBlocksTest {
         final HtmlToBlocks.Result result = this.convert("Ab März gelten neue Sprechzeiten.\nMontag bis Freitag.\n\nZweiter Absatz.");
 
         assertThat(this.types(result)).containsExactly("text");
-        assertThat(result.blocks().get(0).at("/data/text/de").asText())
+        assertThat(result.blocks().get(0).at("/data/text/de").asString())
                 .isEqualTo("<p>Ab März gelten neue Sprechzeiten.<br>Montag bis Freitag.</p><p>Zweiter Absatz.</p>");
     }
 
@@ -135,8 +135,8 @@ class HtmlToBlocksTest {
                 """);
 
         assertThat(this.types(result)).containsExactly("text", "text", "divider");
-        assertThat(result.blocks().get(0).at("/data/text/de").asText()).isEqualTo("<p>Vorher  nachher Text</p>");
-        assertThat(result.blocks().get(1).at("/data/text/de").asText()).isEqualTo("<p>Tag – Zeit</p><p>Montag – 8–12 Uhr</p>");
+        assertThat(result.blocks().get(0).at("/data/text/de").asString()).isEqualTo("<p>Vorher  nachher Text</p>");
+        assertThat(result.blocks().get(1).at("/data/text/de").asString()).isEqualTo("<p>Tag – Zeit</p><p>Montag – 8–12 Uhr</p>");
         assertThat(result.warnings()).containsExactly(
                 ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, "gallery")),
                 ImportWarning.SHORTCODE_REMOVED.with(Map.of(ImportWarning.NAME, "caption")),
@@ -161,15 +161,15 @@ class HtmlToBlocksTest {
                 """);
 
         assertThat(this.types(result)).containsExactly("text", "image", "text", "image");
-        assertThat(result.blocks().get(0).at("/data/text/de").asText()).isEqualTo("<p>Lose Zeile im Kasten</p>");
-        assertThat(result.blocks().get(1).at("/data/alt/de").asText()).isEqualTo("Wartezimmer");
+        assertThat(result.blocks().get(0).at("/data/text/de").asString()).isEqualTo("<p>Lose Zeile im Kasten</p>");
+        assertThat(result.blocks().get(1).at("/data/alt/de").asString()).isEqualTo("Wartezimmer");
         // a quote keeps its paragraphs, an address becomes one; the image in the text is a block of its own, its empty
         // link to the large version goes, a link within the old site becomes an address here
-        assertThat(result.blocks().get(2).at("/data/text/de").asText())
+        assertThat(result.blocks().get(2).at("/data/text/de").asString())
                 .startsWith("<p>Sehr freundlich.</p><p>Gern wieder.</p><p>Hauptstraße 1, Musterstadt</p>")
                 .contains("Vorher").contains("nachher").contains("<a href=\"/kontakt/#weg\">Kontakt</a>")
                 .doesNotContain("<img").doesNotContain("iframe").doesNotContain("uploads");
-        assertThat(result.blocks().get(3).at("/data/alt/de").asText()).isEqualTo("groß");
+        assertThat(result.blocks().get(3).at("/data/alt/de").asString()).isEqualTo("groß");
         assertThat(result.warnings()).containsExactly(ImportWarning.EMBED_REMOVED_FROM.with(Map.of(ImportWarning.ELEMENT, "iframe", ImportWarning.HOST, "maps.example")));
     }
 }

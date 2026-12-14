@@ -1,7 +1,7 @@
 package de.cayu.cms.core.publish;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -59,35 +59,35 @@ class FrameTest {
                 .when().put(SWITCH).then().statusCode(200).body("enabled", is(true)).body("terms", is(id));
         given().when().get(SWITCH).then().statusCode(200).body("privacy", is(id));
 
-        final JsonNode legal = new ObjectMapper().readTree(this.read("assets/legal-en.json"));
-        assertThat(legal.path("lang").asText()).isEqualTo("en");
-        assertThat(legal.path("terms").path("href").asText()).isEqualTo(ENGLISH_PATH);
-        assertThat(legal.path("withdrawal").path("title").asText()).isEqualTo("Frame");
+        final JsonNode legal = JsonMapper.builder().build().readTree(this.read("assets/legal-en.json"));
+        assertThat(legal.path("lang").asString()).isEqualTo("en");
+        assertThat(legal.path("terms").path("href").asString()).isEqualTo(ENGLISH_PATH);
+        assertThat(legal.path("withdrawal").path("title").asString()).isEqualTo("Frame");
         assertThat(legal.path("terms").has("text")).isTrue();
         // privacy: only linked, the customer reads it on the website
         assertThat(legal.path("privacy").has("text")).isFalse();
 
-        final JsonNode frame = new ObjectMapper().readTree(this.read("assets/frame-de.json"));
+        final JsonNode frame = JsonMapper.builder().build().readTree(this.read("assets/frame-de.json"));
         final Document page = Jsoup.parse(this.read("rahmen-test/index.html"));
         assertThat(frame.path("format").asInt()).isEqualTo(1);
-        assertThat(frame.path("lang").asText()).isEqualTo("de");
-        assertThat(frame.path("siteName").asText()).isEqualTo("Praxis Muster");
-        assertThat(frame.path("bodyClasses").asText()).isEqualTo(page.body().attr("class"));
-        assertThat(frame.path("htmlClasses").asText()).isEqualTo(page.child(0).attr("class"));
+        assertThat(frame.path("lang").asString()).isEqualTo("de");
+        assertThat(frame.path("siteName").asString()).isEqualTo("Praxis Muster");
+        assertThat(frame.path("bodyClasses").asString()).isEqualTo(page.body().attr("class"));
+        assertThat(frame.path("htmlClasses").asString()).isEqualTo(page.child(0).attr("class"));
         final List<String> stylesheets = page.select("head > link[rel=stylesheet]").eachAttr("href");
-        assertThat(frame.path("stylesheets").valueStream().map(JsonNode::asText).toList()).isEqualTo(stylesheets).isNotEmpty();
+        assertThat(frame.path("stylesheets").valueStream().map(JsonNode::asString).toList()).isEqualTo(stylesheets).isNotEmpty();
         assertThat(frame.path("scripts").isEmpty()).isTrue();
 
         // the same header as the page, the addresses of the languages as placeholders
-        final String header = frame.path(HEADER).asText();
+        final String header = frame.path(HEADER).asString();
         assertThat(header).contains("href=\"{{lang-href:en}}\"").contains("href=\"{{lang-href:de}}\"").contains("cayu-skip-link");
         final String filled = header.replace("{{lang-href:de}}", GERMAN_PATH).replace("{{lang-href:en}}", ENGLISH_PATH);
         final String pageHeader = page.selectFirst("body > .cayu-skip-link").outerHtml() + page.selectFirst("body > header").outerHtml();
         assertThat(filled).isEqualTo(pageHeader);
-        assertThat(frame.path("footer").asText()).isEqualTo(page.selectFirst("body > footer").outerHtml());
+        assertThat(frame.path("footer").asString()).isEqualTo(page.selectFirst("body > footer").outerHtml());
 
         // the English frame marks English as its language; the easy-language variant has none
-        assertThat(new ObjectMapper().readTree(this.read("assets/frame-en.json")).path(HEADER).asText())
+        assertThat(JsonMapper.builder().build().readTree(this.read("assets/frame-en.json")).path(HEADER).asString())
                 .contains("href=\"{{lang-href:en}}\" lang=\"en\" hreflang=\"en\" aria-current=\"true\"");
         assertThat(this.siteConfig.dir().resolve("current/assets/frame-de-x-easy.json")).doesNotExist();
 

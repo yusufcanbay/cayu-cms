@@ -1,6 +1,7 @@
 package de.cayu.cms.core.extension.control;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class ExtensionLinksTest {
     private final ExtensionLinks links = new ExtensionLinks();
 
     ExtensionLinksTest() {
-        this.links.objectMapper = new ObjectMapper();
+        this.links.objectMapper = JsonMapper.builder().build();
     }
 
     @Test

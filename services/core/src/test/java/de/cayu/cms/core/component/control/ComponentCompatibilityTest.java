@@ -1,10 +1,12 @@
 package de.cayu.cms.core.component.control;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.IntNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.node.IntNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -43,12 +45,19 @@ class ComponentCompatibilityTest {
     private static final String TEXT = "text";
     private static final String LIST = "list";
     private static final String CHOICE = "choice";
-    private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
-            .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+    private static final ObjectMapper MAPPER = JsonMapper.builder()
+            .enable(SerializationFeature.INDENT_OUTPUT)
+            .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+            .build();
 
     /** What of a field stored content depends on — not limits like maxLength, which only apply when saving again. */
     @JsonInclude(JsonInclude.Include.NON_DEFAULT)
-    record FieldShape(String kind, boolean translatable, List<JsonNode> choices, String accept) {
+    record FieldShape(String kind, Boolean translatable, List<JsonNode> choices, String accept) {
+
+        /** Older snapshots leave a false {@code translatable} out — Jackson 3 refuses a missing primitive. */
+        FieldShape {
+            translatable = Boolean.TRUE.equals(translatable);
+        }
 
         /** A field whose change a {@link ContentStep.ConvertField} took care of — whatever it is now is fine. */
         static final FieldShape CONVERTED = new FieldShape(null, false, null, null);
@@ -119,14 +128,14 @@ class ComponentCompatibilityTest {
         final Map<String, Map<String, FieldShape>> current = shapes(registry);
         final List<String> problems = new ArrayList<>();
         for (final JsonNode id : MAPPER.readTree(RESOURCES.resolve("page-templates").resolve(INDEX).toFile())) {
-            final String file = "page-templates/" + id.asText() + ".json";
+            final String file = "page-templates/" + id.asString() + ".json";
             final JsonNode template = MAPPER.readTree(RESOURCES.resolve(file).toFile());
             checkBlocks(file, template.path(BlockJson.BLOCKS), current, ContentSteps.STEPS, problems);
         }
         for (final JsonNode key : MAPPER.readTree(RESOURCES.resolve("site-templates").resolve(INDEX).toFile())) {
-            final String file = "site-templates/" + key.asText() + "/site.json";
+            final String file = "site-templates/" + key.asString() + "/site.json";
             for (final JsonNode page : MAPPER.readTree(RESOURCES.resolve(file).toFile()).path("pages")) {
-                checkBlocks(file + ", page " + page.path("key").asText(), page.path(BlockJson.BLOCKS), current, ContentSteps.STEPS, problems);
+                checkBlocks(file + ", page " + page.path("key").asString(), page.path(BlockJson.BLOCKS), current, ContentSteps.STEPS, problems);
             }
         }
         assertThat(problems).as(String.join("\n", "", "The built-in templates do not fit the components of now — change them (CaYu reads them as they are):", ""))
@@ -371,8 +380,8 @@ class ComponentCompatibilityTest {
     static void checkBlocks(final String where, final JsonNode blocks, final Map<String, Map<String, FieldShape>> current,
                             final List<ContentStep> steps, final List<String> problems) {
         for (final JsonNode block : blocks) {
-            final String type = block.path(BlockJson.TYPE).asText();
-            final String name = where + ": block " + block.path(BlockJson.ID).asText();
+            final String type = block.path(BlockJson.TYPE).asString();
+            final String name = where + ": block " + block.path(BlockJson.ID).asString();
             final Map<String, FieldShape> fields = current.get(type);
             if (fields == null) {
                 problems.add(name + " of the unknown component \"" + type + "\" — " + typeHint(steps, type));
@@ -433,8 +442,8 @@ class ComponentCompatibilityTest {
     private static void write(final Snapshot snapshot) {
         try {
             MAPPER.writeValue(SNAPSHOT.toFile(), snapshot);
-        } catch (final IOException exception) {
-            throw new UncheckedIOException(exception);
+        } catch (final JacksonException exception) {
+            throw new UncheckedIOException(new IOException(exception));
         }
     }
 

@@ -1,6 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -157,7 +157,7 @@ public class SiteLayout {
         for (final JsonNode entry : data.path(Components.FIELD_DAYS)) {
             final Map<String, String> day = new LinkedHashMap<>();
             for (final String field : List.of(DAY, FROM, TO, "from2", "to2")) {
-                day.put(field, entry.path(field).asText(""));
+                day.put(field, entry.path(field).asString(""));
             }
             if (!day.get(DAY).isEmpty() && !day.get(FROM).isEmpty() && !day.get(TO).isEmpty()) {
                 days.add(day);
@@ -186,7 +186,7 @@ public class SiteLayout {
     }
 
     private static Stream<JsonNode> blocksOf(final PageView page, final String type) {
-        return StreamSupport.stream(page.blocks().spliterator(), false).filter(block -> type.equals(block.path(BlockJson.TYPE).asText()));
+        return StreamSupport.stream(page.blocks().spliterator(), false).filter(block -> type.equals(block.path(BlockJson.TYPE).asString()));
     }
 
     /**

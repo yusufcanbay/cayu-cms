@@ -1,7 +1,7 @@
 package de.cayu.cms.core.publish;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -48,15 +48,15 @@ class SearchTest {
                 .when().post(PAGES).then().statusCode(201).extract().path("id");
         given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
 
-        final JsonNode german = new ObjectMapper().readTree(this.read("search/index.json"));
+        final JsonNode german = JsonMapper.builder().build().readTree(this.read("search/index.json"));
         final JsonNode entry = this.entry(german, "/suche-impfung/");
-        assertThat(entry.path("title").asText()).isEqualTo("Impfungen");
+        assertThat(entry.path("title").asString()).isEqualTo("Impfungen");
         // the text as shown on the page, from every component
-        assertThat(entry.path("text").asText()).contains("Grippeschutz jeden Herbst");
+        assertThat(entry.path("text").asString()).contains("Grippeschutz jeden Herbst");
         // only pages of this language
         assertThat(this.entry(german, "/en/search-vaccination/")).isNull();
-        assertThat(this.entry(new ObjectMapper().readTree(this.read("en/search/index.json")), "/en/search-vaccination/")
-                .path("text").asText()).contains("Flu shots");
+        assertThat(this.entry(JsonMapper.builder().build().readTree(this.read("en/search/index.json")), "/en/search-vaccination/")
+                .path("text").asString()).contains("Flu shots");
 
         final String page = this.read("search/index.html");
         assertThat(page).contains("<title>Suche – Praxis Muster</title>")
@@ -84,7 +84,7 @@ class SearchTest {
 
     private JsonNode entry(final JsonNode index, final String url) {
         for (final JsonNode entry : index) {
-            if (url.equals(entry.path("url").asText())) {
+            if (url.equals(entry.path("url").asString())) {
                 return entry;
             }
         }

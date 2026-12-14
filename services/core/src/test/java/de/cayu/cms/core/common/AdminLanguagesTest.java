@@ -1,6 +1,7 @@
 package de.cayu.cms.core.common;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class AdminLanguagesTest {
 
     private AdminLanguages languages() {
         final AdminLanguages languages = new AdminLanguages();
-        languages.objectMapper = new ObjectMapper();
+        languages.objectMapper = JsonMapper.builder().build();
         languages.load();
         return languages;
     }

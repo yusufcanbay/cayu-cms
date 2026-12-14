@@ -48,7 +48,12 @@ public class ReviewAdminResource {
     }
 
     /** The switch. */
-    public record SwitchDto(boolean enabled) {
+    public record SwitchDto(Boolean enabled) {
+
+        /** Left out: off — Jackson 3 refuses a missing primitive, so this is a wrapper, never null after this. */
+        public SwitchDto {
+            enabled = Boolean.TRUE.equals(enabled);
+        }
     }
 
     @GET

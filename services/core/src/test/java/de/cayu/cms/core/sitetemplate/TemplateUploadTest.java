@@ -1,8 +1,9 @@
 package de.cayu.cms.core.sitetemplate;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -34,7 +35,7 @@ import static org.hamcrest.Matchers.is;
 @TestSecurity(user = "test-admin", roles = "ADMIN")
 class TemplateUploadTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final String BAD = "siteTemplate.badZip";
     private static final String TOO_LARGE = "siteTemplate.tooLarge";
 
@@ -94,7 +95,7 @@ class TemplateUploadTest {
         final ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(logo, "png", png);
         final ObjectNode site = (ObjectNode) JSON.readTree(this.practice.get("site.json"));
-        final String mediaKey = this.first(site, "media").path("key").asText();
+        final String mediaKey = this.first(site, "media").path("key").asString();
         this.first(site, "media").put("file", "logo.png");
         final Map<String, byte[]> entries = new LinkedHashMap<>(this.practice);
         entries.put("site.json", JSON.writeValueAsBytes(site));
@@ -110,7 +111,7 @@ class TemplateUploadTest {
     @Test
     void aCheckboxLinksOnlyAPageOfTheTemplate() throws IOException {
         this.refused(this.withSite(site -> this.link(site, "agb", "gibt-es-nicht")), BAD);
-        final String page = new ObjectMapper().readTree(this.practice.get("site.json")).at("/pages/0/key").asText();
+        final String page = JsonMapper.builder().build().readTree(this.practice.get("site.json")).at("/pages/0/key").asString();
         // only a checkbox links a page — and only one that is there
         this.refused(this.withSite(site -> this.link(site, "name", page)), BAD);
         this.refused(this.withSite(site -> this.link(site, "kein-feld", page)), BAD);

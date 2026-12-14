@@ -1,7 +1,7 @@
 package de.cayu.cms.core.auth.control;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,9 +18,9 @@ class PasskeyKindsTest {
 
     @Test
     void everyKindIsInTheSharedFile() throws IOException {
-        final JsonNode file = new ObjectMapper().readTree(Path.of("../contracts/lists.json").toFile());
+        final JsonNode file = JsonMapper.builder().build().readTree(Path.of("../contracts/lists.json").toFile());
         final List<String> shared = new ArrayList<>();
-        file.path("passkeyKinds").forEach(kind -> shared.add(kind.asText()));
+        file.path("passkeyKinds").forEach(kind -> shared.add(kind.asString()));
         final Set<String> kinds = new HashSet<>(PasskeyKinds.KINDS.values());
         kinds.add(PasskeyKinds.OTHER);
         assertThat(shared).containsExactlyInAnyOrderElementsOf(kinds);
