@@ -94,6 +94,10 @@ export const createUser = (name, role) => call('POST', '/api/admin/users', { nam
 
 export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);
 
+/** Whether the website has an admin who can sign in — only then can a test remove the admins it signed up itself. */
+export const hasAdminWhoCanSignIn = async () =>
+    (await call('GET', '/api/admin/users')).some(user => user.role === 'ADMIN' && (user.passkeys > 0 || user.password));
+
 /** The four-eyes principle (ticket #8) on or off. */
 export const setReview = (enabled) => call('PUT', '/api/admin/review/settings', { enabled });
 

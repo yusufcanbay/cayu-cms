@@ -4,7 +4,7 @@
  * with password + code, each in their own browser context — in one browser (the switch is shared).
  */
 import { test, expect } from '@playwright/test';
-import { createPage, createUser, deletePage, deleteUser, loadPage, setReview, uniqueSlug } from '../support/api.js';
+import { createPage, createUser, deletePage, deleteUser, hasAdminWhoCanSignIn, loadPage, setReview, uniqueSlug } from '../support/api.js';
 import { violations } from '../support/axe.js';
 import { signUpWithPassword } from '../support/signup.js';
 
@@ -14,6 +14,8 @@ test.use({ extraHTTPHeaders: {} });
 test.skip(({ browserName }) => browserName !== 'chromium', 'the switch of the four-eyes principle is shared — one browser is enough');
 
 test('editorHandsInAdminRefusesThenPublishes', async ({ browser }) => {
+    // the admin signed up here could not be removed afterwards as the only one (users.lastAdmin) — a fresh website first needs its own admin
+    test.skip(!(await hasAdminWhoCanSignIn()), 'the website has no admin of its own yet (scripts/docker.sh setup-code)');
     const suffix = Math.random().toString(36).slice(2, 7);
     const title = `E2E Freigabe ${suffix}`;
     const editorName = `E2E Redaktion ${suffix}`;

@@ -1530,9 +1530,9 @@ test('drawingUploadedAsLogoIsShownItselfAndBecomesTheIcon', async ({ page, reque
         expect(medium.mimeType).toBe('image/svg+xml');
         expect(medium.variants).toEqual([480]);
 
-        // on the website: the cleaned drawing itself in the header, and as the icon
+        // on the website: the cleaned drawing itself in the header, and as the icon — once the website is built anew after the save
+        await expect.poll(async () => (await request.get(SITE.contact)).text()).toContain(`src="/media/${logoId}/${name}.svg"`);
         const html = await (await request.get(SITE.contact)).text();
-        expect(html).toContain(`src="/media/${logoId}/${name}.svg"`);
         expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
         const shown = await (await request.get(`/media/${logoId}/${name}.svg`)).text();
         expect(shown).toContain('fill="#1e5aa0"');
