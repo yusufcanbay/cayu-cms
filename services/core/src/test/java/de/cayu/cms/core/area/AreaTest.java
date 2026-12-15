@@ -29,9 +29,12 @@ import de.cayu.cms.core.navigation.entity.Menu;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 
 /** Rights per area (ticket #34): a person of the editorial team with an area changes only its pages and only their own files. */
 @QuarkusTest
@@ -43,6 +46,7 @@ class AreaTest {
     private static final String OTHER = "00000034-0000-4000-8000-000000000002";
     private static final String PAGES = "/api/admin/pages/";
     private static final String MEDIA = "/api/admin/media/";
+    private static final String EDITOR_DATA = "/api/admin/editor/";
     private static final String CODE = "code";
     /** Size of the uploaded test image (pixels) — small, the content does not matter here. */
     private static final int IMAGE_SIZE = 20;
@@ -75,6 +79,10 @@ class AreaTest {
             assertThat(listed).containsExactly(top.toString());
             given().when().get(PAGES + top).then().statusCode(200);
             given().when().get(PAGES + outside).then().statusCode(403).body(CODE, is("area.outside"));
+            // the editor opens a page with one request (ticket #47): the same area rules, the footer only for an admin
+            given().when().get(EDITOR_DATA + top).then().statusCode(200)
+                    .body("page.id", is(top.toString())).body("pages.id", contains(top.toString())).body("footer", nullValue()).body("footerComponents", empty());
+            given().when().get(EDITOR_DATA + outside).then().statusCode(403).body(CODE, is("area.outside"));
 
             // a new page goes below the area in the menu; a post, or a page below another one, is refused
             final String created = given().contentType(ContentType.JSON).body(this.newPage("bereich-neu", "PAGE", top))

@@ -325,6 +325,11 @@ Qute-Template `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eige
 - **Rendern**: Felder/Optionen bekommen ihre `default`-Werte, `richtext` wird noch einmal bereinigt und per
   `.raw` ausgegeben — alles andere wird escaped. Übersetzbare Werte im Template: `{data.text.or('').tr(view)}`.
 - `GET /api/admin/components` liefert alle Schemas für den Editor.
+- `GET /api/admin/editor/{id}` liefert alles, was der Editor zu einer Seite braucht, in einer Antwort (#47): Seite,
+  Website, Seiten, Bausteine, Symbole, Formulare, Medien, Adressen, Termine, Freigabe, KI — die Fußzeile nur für
+  Admins. Jeder Teil wie sein eigener Endpunkt (gleiche Rechte, Bereiche über `@InArea`), immer frisch gelesen, kein
+  Cache. Grund: auf einem entfernten Server kostet jede Anfrage den Weg hin und zurück (vorher 26 je Seitenwechsel,
+  jetzt 7).
 - Welle 1 vorhanden: `heading`, `text`, `image`, `text-image`, `cards`, `button`, `hero`, `opening-hours`,
   `contact-box`, `call-to-action`, `form`.
 - **Adressen der Website** (`address`, Einstellung `addresses = {"list": [{id, name, street, postalCode, city, phone,

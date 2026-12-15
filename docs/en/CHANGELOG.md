@@ -61,6 +61,7 @@ has been built so far, sorted by area.
   full rows, 1–4 columns or automatic; a draft until "Fußzeile veröffentlichen"; imprint and privacy always linked.
   The "simple/multi-column" design choice and the footer menu are gone, existing websites look the same. Export
   (format 8) and website templates (format 12) take the footer along. (fixes #45)
+- Faster page switching in the editor: everything for a page comes in one request instead of more than twenty. (fixes #47)
 - Social media links in the footer: paste the address of the profile in the social media block, the platform is already chosen.
   Only links with icons of their own, nothing is loaded from the platforms. Own templates and the WordPress import
   (menu "Social") take them along, a template passed on does not.

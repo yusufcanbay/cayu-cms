@@ -1,4 +1,4 @@
-import { loadAi, loadHints } from '../control/EditorRequests.js';
+import { loadHints } from '../control/EditorRequests.js';
 import { footerPublished, footerSaved } from '../control/FooterRequests.js';
 import { discardChanges, loadVersions, moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveAsTemplate, saveMenuItems, unpublishOne }
     from '../control/EditorPageRequests.js';
@@ -20,12 +20,9 @@ function menuShown(state, menu, items) {
     state.menuEdit = { menu, items, entryIndex };
 }
 
-/** The requests of the editor about the page as a whole (EditorPageRequests.js), the hints and the AI check. */
+/** The requests of the editor about the page as a whole (EditorPageRequests.js), the hints. */
 export function editorExtraReducers(builder) {
     builder
-        .addCase(loadAi.fulfilled, (state, { payload: ai }) => {
-            state.ai = ai;
-        })
         .addCase(loadHints.fulfilled, (state, { payload: { view, hints } }) => {
             if (view === state.view) {
                 state.hints = hints;

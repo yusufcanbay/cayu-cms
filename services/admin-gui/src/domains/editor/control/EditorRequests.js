@@ -1,16 +1,17 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
-import { errorInfo } from '../../../shared/services/Action.js';
-import { loadComponents, loadExtensionBlocks, loadForms, loadIcons, loadPage, loadPages, savePage } from '../../pages/control/PageControl.js';
-import { loadDesign, loadHomePage, loadSite, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
+import { errorInfo, get } from '../../../shared/services/Action.js';
+import { savePage } from '../../pages/control/PageControl.js';
+import { loadDesign, saveDesign, saveSite } from '../../settings/control/SettingsControl.js';
+import { homePageLoaded, siteLoaded } from '../../settings/entity/SiteSlice.js';
+import { pagesLoaded } from '../../pages/entity/PagesSlice.js';
+import { loadEvents } from '../../events/control/EventsRequests.js';
+import { loadPageReview } from '../../review/control/ReviewRequests.js';
 import { createMap, loadMedia } from '../../media/control/MediaControl.js';
 import { loadPageHints } from '../../accessibility/control/AccessibilityControl.js';
-import { loadAiStatus } from '../../accessibility/control/AiControl.js';
 import { createAddress, deleteAddress, loadAddresses, saveAddress } from './AddressControl.js';
 import { openingView } from '../entity/EditorDraft.js';
 import { extensionSchemas } from '../entity/ComponentName.js';
 import { ADDRESS_FIELDS } from '../../../shared/contracts.js';
-import { isAdmin } from '../../../shared/session.js';
-import { loadFooter, loadFooterComponents } from './FooterRequests.js';
 import { footerOf } from '../entity/FooterEdit.js';
 
 // own file next to the other controls: the slice needs these for its extraReducers (one file would be a cycle, like audit)
@@ -25,18 +26,25 @@ const request = (type, run) => createAsyncThunk(type, async (arg, api) => {
 });
 
 /**
- * The page with everything the editor offers: the components, forms, media, icons and addresses; the website, its
- * pages and start page go into their slices on the way. askedView: from a hint of the overview (?view=de).
+ * The page with everything the editor offers: the components, forms, media, icons, addresses and the footer — all in one
+ * request (ticket #47: on a server further away each request costs its way there and back). The website, its pages and
+ * start page, the dates and the review state of the page go into their slices on the way. askedView: from a hint of the
+ * overview (?view=de).
  */
-export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { rejectWithValue }) => {
+export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { dispatch, requestId, rejectWithValue }) => {
     try {
-        // the footer of every page: only an admin edits it (ticket #45) — asked together with the rest, not after it: one round trip less per page
-        const admin = isAdmin();
-        const [page, site, components, forms, media, icons, , , addresses, extensions, footer, footerComponents] = await Promise.all([loadPage(pageId),
-            loadSite(), loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses(), loadExtensionBlocks(),
-            admin ? loadFooter() : null, admin ? loadFooterComponents() : []]);
-        const schemas = Object.fromEntries([...components, ...extensionSchemas(extensions), ...footerComponents].map(schema => [schema.type, schema]));
-        return { page, schemas, forms, media, icons, addresses, view: openingView(page, site, askedView), footer: footer ? footerOf(footer) : null };
+        const data = (await get(`/api/admin/editor/${pageId}`)).data;
+        // the store freezes what it holds: each slice gets its own copy
+        dispatch(siteLoaded(structuredClone(data.site)));
+        dispatch(homePageLoaded(data.homePage?.pageId ?? null));
+        dispatch(pagesLoaded(structuredClone(data.pages)));
+        dispatch(loadEvents.fulfilled({ events: data.events, categories: data.eventCategories, scope: data.eventScope }, requestId));
+        dispatch(loadPageReview.fulfilled(data.review, requestId, pageId));
+        // the footer components only come for an admin: only an admin edits the footer (ticket #45)
+        const schemas = Object.fromEntries([...data.components, ...extensionSchemas(data.extensionBlocks), ...data.footerComponents]
+            .map(schema => [schema.type, schema]));
+        return { page: data.page, schemas, forms: data.forms, media: data.media, icons: data.icons, addresses: data.addresses, ai: data.ai,
+            view: openingView(data.page, data.site, askedView), footer: data.footer ? footerOf(data.footer) : null };
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));
     }
@@ -71,9 +79,6 @@ export const refreshAddresses = request('editor/addresses', () => loadAddresses(
 
 /** The accessibility hints of a view; without them the editor works as before. */
 export const loadHints = createAsyncThunk('editor/hints', async ({ pageId, view }) => ({ view, hints: await loadPageHints(pageId, view) }));
-
-/** Whether an admin switched on the AI check — without it the editor is as before. */
-export const loadAi = createAsyncThunk('editor/ai', () => loadAiStatus());
 
 /** The name of the website typed in the header (it applies to every page). */
 export const saveSiteName = request('editor/siteName', (name, { getState }) => saveSite({ ...getState().site.site, name }));

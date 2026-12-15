@@ -39,9 +39,10 @@ const draft = () => editor().page;
 /** The editor opened on the page, as the server has it. */
 async function openThePage() {
     apiGet.mockImplementation((url) => {
-        const answers = { '/api/admin/pages/p1': page(), '/api/admin/settings/site': SITE, '/api/admin/components': [CARDS, MAP],
-            '/api/admin/settings/home-page': { pageId: 'p1' } };
-        return answer(answers[url] ?? []);
+        // everything the editor needs in one answer (ticket #47); no admin here: no footer
+        const opened = { page: page(), site: SITE, homePage: { pageId: 'p1' }, pages: [], components: [CARDS, MAP], footerComponents: [], icons: {},
+            forms: [], media: [], addresses: [], extensionBlocks: [], footer: null, events: [], eventCategories: [], eventScope: {}, ai: { enabled: false }, review: null };
+        return answer(url === '/api/admin/editor/p1' ? opened : []);
     });
     await store.dispatch(openEditor({ pageId: 'p1', askedView: null }));
 }
@@ -192,6 +193,17 @@ describe('EditorSlice', () => {
 });
 
 describe('EditorRequests', () => {
+    it('opensThePageWithOneRequestAndFillsTheOtherSlicesOnTheWay', async () => {
+        vi.clearAllMocks();
+        await openThePage();
+        // ticket #47: one request instead of some twenty
+        expect(apiGet.mock.calls.map(([url]) => url)).toEqual(['/api/admin/editor/p1']);
+        const state = store.getState();
+        expect(state.site).toEqual({ site: SITE, homePageId: 'p1' });
+        expect(state.events.scope).toEqual({});
+        expect(state.editor.ai).toEqual({ enabled: false });
+    });
+
     beforeEach(async () => {
         vi.clearAllMocks();
         await openThePage();

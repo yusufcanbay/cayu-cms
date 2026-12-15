@@ -9,14 +9,13 @@ import { formatDateTime } from '../../../shared/utils/dates.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../events/boundary/EventDialog.js';
-import { loadEvents } from '../../events/control/EventsRequests.js';
 import { loadPreview, loadRevisionPreview } from '../../pages/control/PageControl.js';
 import { PAGE_STATUS } from '../../../shared/contracts.js';
-import { loadAi, loadHints, openEditor, refreshAddresses, saveSiteName } from '../control/EditorRequests.js';
+import { loadHints, openEditor, refreshAddresses, saveSiteName } from '../control/EditorRequests.js';
 import { loadVersions } from '../control/EditorPageRequests.js';
 import { edited, saveNow } from '../control/EditorSaving.js';
 import { blockOf, draftPages, missingViews, publishState, revisionView } from '../entity/EditorDraft.js';
-import { blockValueChanged, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
+import { blockValueChanged, initialState, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
 import { elementAt, focusPath } from './frame/FocusPath.js';
 import { hasPanel } from './BlockPanel.js';
 import { FrameEditor } from './frame/FrameEditor.js';
@@ -25,7 +24,6 @@ import { blockContext, notices, viewLabel } from './EditorItems.js';
 import { menuLabelTyped } from './EditorMenu.js';
 import { addView, backToCurrent, checkWithAi, closePanel, discard, handIn, openPanel, publish, restore, showBlock, switchView, toggleVersions,
     publishFooter, unpublish } from './EditorPublishing.js';
-import { loadPageReview } from '../../review/control/ReviewRequests.js';
 import { handsIn, mayReject, mayTakeOffline, rejectOpened } from '../../review/entity/ReviewSlice.js';
 import '../../review/boundary/PageReview.js';
 import { registerEditor, saveAndRefresh, unregisterEditor } from './EditorHost.js';
@@ -63,8 +61,6 @@ class EditorPage extends BaseElement {
     connectedCallback() {
         registerEditor(this);
         super.connectedCallback();
-        // the categories of dates for an events block showing the calendar (ticket #32) — without them it shows all, so a failure is no error here
-        store.dispatch(loadEvents());
         this._onBeforeUnload = (event) => {
             if (store.getState().editor.dirty) {
                 event.preventDefault();
@@ -78,9 +74,8 @@ class EditorPage extends BaseElement {
             }
         };
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
+        // the dates, the AI check and the review state come with the page (openEditor): one request instead of many (ticket #47)
         this._open();
-        store.dispatch(loadAi());
-        store.dispatch(loadPageReview(this.pageId));
     }
 
     disconnectedCallback() {
@@ -96,13 +91,16 @@ class EditorPage extends BaseElement {
     async _open() {
         // opened from a hint of the overview: its view and block (?view=de&block=b1)
         const params = new URLSearchParams(location.search);
+        // no save yet: the preview drawn below marks the page and loads its hints — not afterViewUpdate a second time
+        this._markedAt = initialState.savedAt;
         const opened = await store.dispatch(openEditor({ pageId: this.pageId, askedView: params.get('view') }));
         if (opened.error) {
             return;
         }
         // the frame is drawn with the store's next change: it must be there to show the page
         this.triggerViewUpdate();
-        await this.refreshPreview();
+        // the addresses just came with the page
+        await this.refreshPreview({ addresses: false });
         if (params.get('block')) {
             await showBlock(this.state.view, params.get('block'));
         }
@@ -111,7 +109,8 @@ class EditorPage extends BaseElement {
     /** After a save: the marks of missing texts and notes anew, the hints of the view, the versions if they are shown. */
     afterViewUpdate() {
         const { savedAt, page, view, panel } = this.state;
-        if (!page || savedAt === this._markedAt) {
+        // switched from another page: until openEditor answers, the store still holds that one — its hints are not wanted here
+        if (page?.id !== this.pageId || savedAt === this._markedAt) {
             return;
         }
         this._markedAt = savedAt;
@@ -133,7 +132,7 @@ class EditorPage extends BaseElement {
     }
 
     /** The preview drawn anew: the draft in the view shown — or an earlier version, only to look at. */
-    async refreshPreview() {
+    async refreshPreview({ addresses: reloadAddresses = true } = {}) {
         const frame = this.querySelector('.cayu-editor__frame');
         if (!frame) {
             return;
@@ -142,7 +141,7 @@ class EditorPage extends BaseElement {
         const { viewing, page, view } = store.getState().editor;
         const { site } = store.getState().site;
         // the addresses too: which pages show them changes with every save
-        const addresses = store.dispatch(refreshAddresses());
+        const addresses = reloadAddresses ? store.dispatch(refreshAddresses()) : null;
         const htmlText = viewing
             ? await loadRevisionPreview(page.id, viewing.id, revisionView(viewing, view, site.defaultLanguage))
             : await loadPreview(page.id, view);

@@ -327,6 +327,10 @@ Qute template `services/themes/basis/blocks/<type>.html` (the style can have its
 - **Rendering**: fields/options get their `default` values, `richtext` is cleaned once more and output via
   `.raw` — everything else is escaped. Translatable values in the template: `{data.text.or('').tr(view)}`.
 - `GET /api/admin/components` returns all schemas for the editor.
+- `GET /api/admin/editor/{id}` returns everything the editor needs for a page in one answer (#47): page, website,
+  pages, components, icons, forms, media, addresses, events, review, AI — the footer only for admins. Each part as its
+  own endpoint (same rights, areas via `@InArea`), always read fresh, no cache. Reason: on a server further away each
+  request costs the way there and back (before 26 per page switch, now 7).
 - Wave 1 available: `heading`, `text`, `image`, `text-image`, `cards`, `button`, `hero`, `opening-hours`,
   `contact-box`, `call-to-action`, `form`.
 - **Website addresses** (`address`, setting `addresses = {"list": [{id, name, street, postalCode, city, phone,

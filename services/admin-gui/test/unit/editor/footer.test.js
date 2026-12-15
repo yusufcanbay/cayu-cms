@@ -30,9 +30,12 @@ const editor = () => store.getState().editor;
 async function openAs(role) {
     store.dispatch(signedIn({ name: 'Test', role }));
     apiGet.mockImplementation((url) => {
-        const answers = { '/api/admin/pages/p1': page(), '/api/admin/settings/site': { defaultLanguage: 'de', languages: ['de'], easyLanguages: [] },
-            '/api/admin/components': [TEXT], '/api/admin/components/footer': [FOOTER_TEXT, FOOTER_BUTTON, FOOTER_SOCIAL], '/api/admin/footer': savedFooter() };
-        return answer(answers[url] ?? []);
+        // as the server answers (EditorAdminResource): the footer and its components only for an admin
+        const admin = role === 'ADMIN';
+        const opened = { page: page(), site: { defaultLanguage: 'de', languages: ['de'], easyLanguages: [] }, homePage: { pageId: null }, pages: [],
+            components: [TEXT], footerComponents: admin ? [FOOTER_TEXT, FOOTER_BUTTON, FOOTER_SOCIAL] : [], icons: {}, forms: [], media: [], addresses: [],
+            extensionBlocks: [], footer: admin ? savedFooter() : null, events: [], eventCategories: [], eventScope: {}, ai: { enabled: false }, review: null };
+        return answer(url === '/api/admin/editor/p1' ? opened : []);
     });
     await store.dispatch(openEditor({ pageId: 'p1', askedView: null }));
 }

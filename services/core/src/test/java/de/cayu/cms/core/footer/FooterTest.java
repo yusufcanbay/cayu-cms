@@ -21,6 +21,9 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
 
 /**
  * The footer as blocks (ticket #45): a website without one shows the footer made from its footer menu, text and design exactly as before; a stored
@@ -32,6 +35,7 @@ class FooterTest {
 
     private static final String PAGES = "/api/admin/pages";
     private static final String FOOTER_MENU = "/api/admin/menus/FOOTER";
+    private static final String EDITOR_DATA = "/api/admin/editor/";
 
     @Inject
     SiteConfig siteConfig;
@@ -223,6 +227,20 @@ class FooterTest {
     private void footerMenu(final String page) {
         given().contentType(ContentType.JSON).body(List.of(Map.of("labels", Map.of("de", "Impressum"), "pageId", page)))
                 .when().put(FOOTER_MENU).then().statusCode(200);
+    }
+
+    @Test
+    void anAdminOpensAPageInTheEditorWithTheFooterInTheSameAnswer() {
+        final String page = this.publishedPage("footer-editor");
+        try {
+            // ticket #47: one request — the footer and its components come along for an admin
+            given().when().get(EDITOR_DATA + page).then().statusCode(200)
+                    .body("page.id", is(page)).body("footer.changed", is(false)).body("footerComponents.place", everyItem(is("footer")))
+                    .body("components.type", hasItem("text")).body("pages.id", hasItem(page));
+            given().when().get(EDITOR_DATA + UUID.randomUUID()).then().statusCode(404);
+        } finally {
+            this.deletePage(page);
+        }
     }
 
     private String publishedPage(final String slug) {
