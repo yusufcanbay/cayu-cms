@@ -85,6 +85,16 @@ public class WordPressImportService {
      */
     private static final Pattern SIZE_SUFFIX = Pattern.compile("-\\d+x\\d+(\\.[A-Za-z0-9]+)$");
     private static final int MAX_WARNINGS = 200;
+    /**
+     * Images loaded at most in one import: a small website has some hundred; each may take a while (ImageDownloader), so a prepared export with
+     * endless addresses must not hold the import for days. The rest is reported as not taken.
+     */
+    static final int MAX_IMAGES = 1000;
+
+    /** Whether one more image may be loaded after {@code tried} of them. */
+    static boolean mayLoadAnother(final int tried) {
+        return tried < MAX_IMAGES;
+    }
 
     @Inject
     PageService pageService;
@@ -168,6 +178,8 @@ public class WordPressImportService {
         private final Map<String, WxrExport.Item> attachmentsByUrl = new HashMap<>();
         /** original image address → medium id (null: could not be taken over) */
         private final Map<String, String> media = new HashMap<>();
+        /** How many images were asked for so far (MAX_IMAGES). */
+        private int imagesTried;
         private final List<ImportWarningDto> warnings = new ArrayList<>();
         /** The address each page and post gets here — given before any is made, so links between them can point to it. */
         private final Map<WxrExport.Item, String> slugs = new HashMap<>();
@@ -310,6 +322,11 @@ public class WordPressImportService {
         }
 
         private Uni<Void> takeOverImage(final String url) {
+            if (!mayLoadAnother(this.imagesTried)) {
+                this.media.put(url, null);
+                return Uni.createFrom().voidItem();
+            }
+            this.imagesTried++;
             return Workers.blocking(this.context, () -> WordPressImportService.this.imageDownloader.download(url, this.oldHost))
                     .flatMap(bytes -> {
                         if (bytes == null) {

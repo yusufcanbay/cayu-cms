@@ -1,7 +1,6 @@
 package de.cayu.cms.core.wordpress.control;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -10,6 +9,10 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -28,13 +31,24 @@ import de.cayu.cms.core.media.control.MediaProcessor;
 public class ImageDownloader {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    /** Until the answer's headers are there. */
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    /** The whole image, headers and bytes: a server sending a byte now and then must not hold the import for ever (the timeout above ends with the headers). */
+    private static final Duration WHOLE_TIMEOUT = Duration.ofSeconds(60);
+    /** The answer with the image (RFC 9110, 15.3.1) — anything else is no image. */
+    private static final int HTTP_OK = 200;
     /** Ports a website's images are served on: http, https (RFC 9110) — written out or left away. */
     private static final Set<Integer> WEB_PORTS = Set.of(80, 443);
 
     /** Tests serve the old site from localhost — never on a real server. */
     @ConfigProperty(name = "cayu.import.allow-private-hosts", defaultValue = "false")
     boolean allowPrivateHosts;
+
+    /** WHOLE_TIMEOUT — a field: a test waits seconds, not a minute. */
+    Duration wholeTimeout = WHOLE_TIMEOUT;
+
+    /** At most the size of an upload — a field: a test checks the limit with a few bytes, not twice 50 MB. */
+    long maxBytes = MediaProcessor.MAX_BYTES;
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
@@ -61,14 +75,21 @@ public class ImageDownloader {
                     return null;
                 }
             }
-            final HttpResponse<InputStream> response = this.client.send(
-                    HttpRequest.newBuilder(uri).timeout(TIMEOUT).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
-                if (response.statusCode() != 200) {
-                    return null;
-                }
-                final byte[] bytes = body.readNBytes((int) MediaProcessor.MAX_BYTES + 1);
-                return bytes.length > MediaProcessor.MAX_BYTES ? null : bytes;
+            // more than an upload may be: the body handler stops reading and fails (ExecutionException below)
+            final HttpResponse.BodyHandler<byte[]> limited = HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), this.maxBytes);
+            final CompletableFuture<HttpResponse<byte[]>> sent = this.client.sendAsync(HttpRequest.newBuilder(uri).timeout(TIMEOUT).GET().build(), limited);
+            try {
+                final HttpResponse<byte[]> response = sent.get(this.wholeTimeout.toMillis(), TimeUnit.MILLISECONDS);
+                return response.statusCode() == HTTP_OK ? response.body() : null;
+            } catch (final TimeoutException exception) {
+                // cancelling closes the connection: the slow server sends nothing more
+                sent.cancel(true);
+                Log.debugf("import: %s took longer than %s, not loaded", url, this.wholeTimeout);
+                return null;
+            } catch (final ExecutionException exception) {
+                final Throwable reason = exception.getCause();
+                Log.debugf("import: %s not loaded: %s", url, reason);
+                return null;
             }
         } catch (final IOException | IllegalArgumentException exception) {
             Log.debugf("import: %s not loaded: %s", url, exception.getMessage());
