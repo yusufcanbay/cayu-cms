@@ -155,7 +155,7 @@ sequenceDiagram
 - **Code:** TOTP according to RFC 6238 (`Totp`); the code before and after also counts; each code only once
   (`last_totp_step`). Instead of the code, a recovery code works, which is deleted afterwards.
 - **Slowing down guessing:** `SignInLimiter`, 10 attempts per username and 30 per sender in 15 minutes, otherwise 429.
-- **Slowing down load:** `AuthRequestLimiter`, 60 requests per sender in 10 minutes to `/api/auth/*` (except status, me, check) and
+- **Slowing down load:** `AuthRequestLimiter`, 300 requests per sender in 10 minutes (private networks such as LAN and VPN excepted) to `/api/auth/*` (except status, me, check) and
   `/q/webauthn/*`, otherwise 429 — before any work is done (#29).
   Every cause of failure gives the same answer `auth.signInFailed`.
 - **Confirming:** Anyone with password + code confirms dangerous actions with the app code (`POST /api/auth/confirm-code`),

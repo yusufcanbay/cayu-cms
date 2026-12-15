@@ -1,5 +1,7 @@
 package de.cayu.cms.core.auth.control;
 
+import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,9 +27,15 @@ import de.cayu.cms.core.form.control.RateLimiter;
 @ApplicationScoped
 public class AuthRequestLimiter {
 
-    /** Requests of one sender in {@link #WINDOW} — ten times what an invitation needs, so retrying people never meet it. */
-    static final int PER_SENDER = 60;
+    /**
+     * Requests of one sender in {@link #WINDOW}. A whole school or practice comes through one public address: 30 people signing in on a Monday
+     * morning, each a few requests, stay well below it — a flood of several requests per second does not.
+     */
+    static final int PER_SENDER = 300;
     static final Duration WINDOW = Duration.ofMinutes(10);
+    /** IPv6 unique local addresses fc00::/7 (RFC 4193): the first 7 bits of the first byte are 1111 110. */
+    private static final int UNIQUE_LOCAL_MASK = 0xFE;
+    private static final int UNIQUE_LOCAL_PREFIX = 0xFC;
     /** Senders in the table — bounds the memory. */
     static final int MAX_SENDERS = 10_000;
 
@@ -40,8 +48,11 @@ public class AuthRequestLimiter {
     /** The time of the requests; tests set their own. */
     Clock clock = Clock.systemUTC();
 
-    /** Counts the request if the sender is below the limit. */
+    /** Counts the request if the sender is below the limit; this machine, the LAN and the VPN are not limited (as with admin-access off). */
     public synchronized boolean allow(final String client) {
+        if (privateNetwork(client)) {
+            return true;
+        }
         final String sender = RateLimiter.sender(client);
         if (this.senders.size() >= MAX_SENDERS && !this.senders.containsKey(sender)) {
             this.senders.clear();
@@ -57,6 +68,23 @@ public class AuthRequestLimiter {
         }
         requests.addLast(now);
         return true;
+    }
+
+    /** This machine, a LAN (10/8, 172.16/12, 192.168/16, link-local) or an IPv6 network of its own (fc00::/7); no address (a test): not private. */
+    static boolean privateNetwork(final String client) {
+        if (client == null) {
+            return false;
+        }
+        final InetAddress address;
+        try {
+            // a literal only, never a name lookup
+            address = InetAddress.ofLiteral(client);
+        } catch (final IllegalArgumentException notAnAddress) {
+            // no address: counted like any sender
+            return false;
+        }
+        final boolean uniqueLocal = address instanceof Inet6Address && (address.getAddress()[0] & UNIQUE_LOCAL_MASK) == UNIQUE_LOCAL_PREFIX;
+        return address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress() || uniqueLocal;
     }
 
     /** For tests. */

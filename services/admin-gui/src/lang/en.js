@@ -1664,7 +1664,7 @@ export default {
         inviteExpired: 'Invitation expired — "New link" sends a new one',
         newLinkOpen:   'New link open until {{until}}',
         withdraw:      'Withdraw invitation',
-        withdrawFor:   'Withdraw the invitation of {{name}}',
+        withdrawFor:   'Withdraw invitation: {{name}}',
         withdrawTitle: 'Withdraw invitation?',
         withdrawText:  'The link for {{name}} will no longer work. The person and their sign-ins stay.',
         inviteWithdrawn: 'The invitation of {{name}} is withdrawn.',

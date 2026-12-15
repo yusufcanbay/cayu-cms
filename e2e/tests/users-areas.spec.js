@@ -44,10 +44,10 @@ test('openInvitationShowsItsEndAndCanBeWithdrawn', async ({ page }) => {
         await expect(row.getByText(/^Einladung offen bis /)).toBeVisible();
         expect(await violations(page)).toEqual([]);
 
-        await row.getByRole('button', { name: `Einladung von ${name} zurückziehen` }).click();
+        await row.getByRole('button', { name: `Einladung zurückziehen: ${name}` }).click();
         await page.getByRole('alertdialog').getByRole('button', { name: 'Einladung zurückziehen' }).click();
         await expect(row.getByText(/^Einladung offen bis /)).toHaveCount(0);
-        await expect(row.getByRole('button', { name: `Einladung von ${name} zurückziehen` })).toHaveCount(0);
+        await expect(row.getByRole('button', { name: `Einladung zurückziehen: ${name}` })).toHaveCount(0);
         await expect(row).toBeVisible();
     } finally {
         await deleteUser(user.id);

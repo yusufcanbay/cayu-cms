@@ -174,16 +174,13 @@ class UsersPage extends BaseElement {
         store.dispatch(linkCopied());
     }
 
-    /** How the person signs in: invitation still open, the devices (a button to them), password + code. */
+    /** The devices of the person, a button to them (the rest of how they sign in is in the header). */
     _logins(user) {
-        const kinds = loginKinds(user);
-        return html`
-            ${kinds.pending ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending', { until: formatDateTime(user.inviteUntil) })}</span>` : ''}
-            ${kinds.expired ? html`<span class="pf-badge pf-badge--error">${get('users.inviteExpired')}</span>` : ''}
-            ${kinds.newLink ? html`<span class="pf-badge">${get('users.newLinkOpen', { until: formatDateTime(user.inviteUntil) })}</span>` : ''}
-            ${kinds.devices ? html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
-                aria-label="${get('users.devicesLabel', { count: user.passkeys, name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>` : ''}
-            ${kinds.password ? html`<span class="pf-badge">${get('users.passwordLogin')}</span>` : ''}`;
+        if (!loginKinds(user).devices) {
+            return get('users.noDevices');
+        }
+        return html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._devices(user)}"
+            aria-label="${get('users.devicesLabel', { count: user.passkeys, name: user.name })}">${get('users.passkeyCount', { count: user.passkeys })}</button>`;
     }
 
     view() {
