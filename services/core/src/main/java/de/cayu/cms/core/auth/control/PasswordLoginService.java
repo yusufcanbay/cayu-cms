@@ -77,6 +77,9 @@ public class PasswordLoginService {
     @Inject
     SignInLimiter limiter;
 
+    @Inject
+    PasskeyOnlySettings passkeyOnly;
+
     /** What the person chose, checked and hashed — stored in the transaction. */
     record Wanted(String loginName, String passwordHash, String totpSecret) {
     }
@@ -87,8 +90,9 @@ public class PasswordLoginService {
 
     /** A new secret for the authenticator app of the invited person (nothing stored yet — the setup sends it back with a code). */
     public Uni<TotpSetupDto> totpFor(final String token) {
-        final Uni<Invite> invite = this.inviteService.findUsable(token);
-        return invite
+        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        return allowed
+                .chain(() -> this.inviteService.findUsable(token))
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .map(found -> this.totpSetup(found.getUser().getName()));
     }
@@ -104,6 +108,11 @@ public class PasswordLoginService {
      * login the person had before is replaced, and their sessions end.
      */
     public Uni<Registered> register(final String token, final PasswordSetupDto dto) {
+        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        return allowed.chain(() -> this.registerAllowed(token, dto));
+    }
+
+    private Uni<Registered> registerAllowed(final String token, final PasswordSetupDto dto) {
         final long step = this.matchingStep(dto.secret(), dto.code(), 0);
         if (step < 0) {
             return Uni.createFrom().failure(ApiErrors.badRequest(CODE_WRONG));
@@ -159,8 +168,9 @@ public class PasswordLoginService {
     /** A new secret for the authenticator app of the signed-in person (nothing stored yet — setUp sends it back with a code). */
     @WithSession
     public Uni<TotpSetupDto> totpForUser(final UUID userId) {
-        final Uni<AppUser> user = this.appUserRepository.findById(userId);
-        return user
+        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        return allowed
+                .chain(() -> this.appUserRepository.findById(userId))
                 .onItem().ifNull().failWith(NotFoundException::new)
                 .map(found -> this.totpSetup(found.getName()));
     }
@@ -170,6 +180,11 @@ public class PasswordLoginService {
      * Returns the new recovery codes and the session generation — a login replaced ends the person's other sessions.
      */
     public Uni<SetUp> setUp(final UUID userId, final PasswordSetupDto dto) {
+        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        return allowed.chain(() -> this.setUpAllowed(userId, dto));
+    }
+
+    private Uni<SetUp> setUpAllowed(final UUID userId, final PasswordSetupDto dto) {
         final long step = this.matchingStep(dto.secret(), dto.code(), 0);
         if (step < 0) {
             return Uni.createFrom().failure(ApiErrors.badRequest(CODE_WRONG));
@@ -227,8 +242,16 @@ public class PasswordLoginService {
                 .replaceWith(codes);
     }
 
-    /** Login name, password and code (or recovery code) right: the person, to start a session. */
+    /**
+     * Login name, password and code (or recovery code) right: the person, to start a session. While only passkeys are allowed, refused before the name is
+     * looked at — the same answer for every name.
+     */
     public Uni<AppUser> signIn(final PasswordSignInDto dto, final String client) {
+        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        return allowed.chain(() -> this.signInAllowed(dto, client));
+    }
+
+    private Uni<AppUser> signInAllowed(final PasswordSignInDto dto, final String client) {
         final String loginName = normalized(dto.loginName());
         if (!this.limiter.allow(loginName, client)) {
             return Uni.createFrom().failure(ApiErrors.tooManyRequests(TOO_MANY_ATTEMPTS));
@@ -262,6 +285,11 @@ public class PasswordLoginService {
 
     /** Confirming a protected action with the app code (or a recovery code) of the signed-in person. */
     public Uni<Void> confirm(final UUID userId, final String code, final String client) {
+        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        return allowed.chain(() -> this.confirmAllowed(userId, code, client));
+    }
+
+    private Uni<Void> confirmAllowed(final UUID userId, final String code, final String client) {
         if (!this.limiter.allow(userId.toString(), client)) {
             return Uni.createFrom().failure(ApiErrors.tooManyRequests(TOO_MANY_ATTEMPTS));
         }

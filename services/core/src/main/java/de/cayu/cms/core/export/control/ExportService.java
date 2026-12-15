@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -25,6 +26,7 @@ import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 import de.cayu.cms.core.ai.control.AiSettingsService;
+import de.cayu.cms.core.auth.control.PasskeyOnlySettings;
 import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
@@ -67,6 +69,9 @@ public class ExportService {
      * made from its footer menu, short text and social media links, as on the website it came from. Nothing else to change.
      */
     static final int WITHOUT_FOOTER = 7;
+
+    /** Settings that belong to this installation, not to the content: never exported. */
+    private static final Set<String> INSTALLATION_ONLY = Set.of(MailSettingsService.KEY, AiSettingsService.KEY, PasskeyOnlySettings.KEY);
 
     private static final String README = """
             Export aus CaYu CMS
@@ -199,9 +204,9 @@ public class ExportService {
         root.put(ExportJson.CONTENT_VERSION, ContentSteps.VERSION);
         root.put(ExportJson.EXPORTED_AT, Instant.now().toString());
         final ObjectNode settings = root.putObject(ExportJson.SETTINGS);
-        // the mail server and the AI check stay out: their access belongs to this installation, not to the content
+        // the mail server, the AI check and "only passkeys" stay out: they belong to this installation, not to the content
         data.settings().stream()
-                .filter(setting -> !MailSettingsService.KEY.equals(setting.getKey()) && !AiSettingsService.KEY.equals(setting.getKey()))
+                .filter(setting -> !INSTALLATION_ONLY.contains(setting.getKey()))
                 .forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
         final ArrayNode pages = root.putArray(ExportJson.PAGES);
         for (final Page page : data.pages()) {

@@ -3,6 +3,7 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { recoveryCodesView } from './RecoveryCodes.js';
 import { passwordSetupForm } from './PasswordSetupForm.js';
+import { passwordOffered } from '../../../shared/session.js';
 
 /** Fewer recovery codes than this left: a warning to make new ones before they run out. */
 const FEW_CODES = 3;
@@ -13,6 +14,11 @@ const FEW_CODES = 3;
  */
 export function accountPasswordSection({ ways, codes, busy, setup, totp, onOpen, onClose, onSubmit, onRemove, onNewCodes }) {
     const form = setup ? passwordSetupForm({ totp, busy, onSubmit, onBack: onClose }) : '';
+    const offered = passwordOffered();
+    if (!ways.password && !offered) {
+        // only passkeys: nothing to set up
+        return '';
+    }
     if (!ways.password) {
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-account-password">
@@ -35,15 +41,17 @@ export function accountPasswordSection({ ways, codes, busy, setup, totp, onOpen,
             <p class="pf-hint">${get('password.sectionText', { loginName: ways.loginName, count: ways.recoveryCodes })}</p>
             ${ways.recoveryCodes < FEW_CODES ? html`<p class="pf-banner pf-banner--warning">${get('password.fewCodes')}</p>` : ''}
             ${codes ? recoveryCodesView(codes) : ''}
+            ${offered ? '' : html`<p class="pf-banner pf-banner--info">${get('password.passkeyOnlyNow')}</p>`}
             ${setup ? html`<p class="pf-hint">${get('password.changeText')}</p>${form}` : html`
-                <p class="pf-hint">${get('password.changeHint')}</p>
+                ${offered ? html`<p class="pf-hint">${get('password.changeHint')}</p>` : ''}
                 <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${onOpen}">
-                        ${icon('pencil')} ${get('password.change')}
-                    </button>
-                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${onNewCodes}">
-                        ${icon('refresh')} ${get('password.newCodes')}
-                    </button>
+                    ${offered ? html`
+                        <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${onOpen}">
+                            ${icon('pencil')} ${get('password.change')}
+                        </button>
+                        <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${onNewCodes}">
+                            ${icon('refresh')} ${get('password.newCodes')}
+                        </button>` : ''}
                     ${removable ? html`
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}" @click="${onRemove}">
                             ${icon('trash')} ${get('password.remove')}

@@ -32,6 +32,7 @@ import io.vertx.ext.web.RoutingContext;
 import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.auth.control.PasskeyOnlySettings;
 import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.PasswordLoginService;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
@@ -87,19 +88,23 @@ public class AuthResource {
     @Inject
     PasswordLoginService passwordLoginService;
 
+    @Inject
+    PasskeyOnlySettings passkeyOnly;
+
     @ConfigProperty(name = "cayu.product-name", defaultValue = "CaYu CMS")
     String productName;
 
     /**
      * Before anyone is signed in: whether the first admin is still to be set up, the name the admin shows ({@code cayu.product-name} — neutral for a
-     * demo, the final name in one place) and how many days an invitation holds.
+     * demo, the final name in one place), how many days an invitation holds and whether password + code is offered (off: only passkeys).
      */
     @GET
     @Path("/status")
     @PermitAll
     public Uni<Map<String, Object>> status() {
-        return this.userService.setupRequired().map(required -> Map.of("setupRequired", required, "productName", this.productName,
-                "inviteDays", this.inviteService.validityDays()));
+        final Uni<Boolean> required = this.userService.setupRequired();
+        return required.flatMap(setupRequired -> this.passkeyOnly.enabled().map(only -> Map.of("setupRequired", setupRequired,
+                "productName", this.productName, "inviteDays", this.inviteService.validityDays(), "passwordSignIn", !only)));
     }
 
     /** First admin: setup code → person + invitation token for registering the passkey. */

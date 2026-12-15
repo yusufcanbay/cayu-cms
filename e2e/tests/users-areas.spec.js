@@ -1,12 +1,13 @@
 /*
- * The list of people has a column of the areas (ticket #34): "Ganze Website" for admins and for the editorial team without areas, otherwise the
+ * Every person in the list shows their areas (ticket #34): "Ganze Website" for admins and for the editorial team without areas, otherwise the
  * names of the chosen menu entries — for the editorial team a button to the dialog.
  */
 import { test, expect } from '@playwright/test';
 import { createPage, createUser, deletePage, deleteUser, loadMenu, saveMenu, setAreas, uniqueSlug } from '../support/api.js';
 import { violations } from '../support/axe.js';
+import { openPerson } from '../support/people.js';
 
-test('areasHaveTheirOwnColumnWithTheirNames', async ({ page }) => {
+test('areasShowTheirNamesPerPerson', async ({ page }) => {
     const suffix = Math.random().toString(36).slice(2, 7);
     const name = `E2E Spalte ${suffix}`;
     const label = `E2E Bereich ${suffix}`;
@@ -16,13 +17,13 @@ test('areasHaveTheirOwnColumnWithTheirNames', async ({ page }) => {
     const { user } = await createUser(name, 'EDITOR');
     try {
         await page.goto('/admin/users');
-        const table = page.getByRole('table', { name: 'Benutzer' });
-        await expect(table.getByRole('columnheader', { name: 'Bereiche' })).toBeVisible();
-        const row = table.getByRole('row').filter({ hasText: name });
+        const row = await openPerson(page, name);
+        await expect(row.getByRole('term').filter({ hasText: 'Bereiche' })).toBeVisible();
         await expect(row.getByRole('button', { name: `Ganze Website, Bereiche von ${name}` })).toBeVisible();
 
         await setAreas(user.id, [area.id]);
         await page.reload();
+        await openPerson(page, name);
         await expect(row.getByRole('button', { name: `${label}, Bereiche von ${name}` })).toBeVisible();
         expect(await violations(page)).toEqual([]);
     } finally {
@@ -39,7 +40,7 @@ test('openInvitationShowsItsEndAndCanBeWithdrawn', async ({ page }) => {
     const { user } = await createUser(name, 'EDITOR');
     try {
         await page.goto('/admin/users');
-        const row = page.getByRole('table', { name: 'Benutzer' }).getByRole('row').filter({ hasText: name });
+        const row = await openPerson(page, name);
         await expect(row.getByText(/^Einladung offen bis /)).toBeVisible();
         expect(await violations(page)).toEqual([]);
 

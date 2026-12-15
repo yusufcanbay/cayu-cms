@@ -20,14 +20,14 @@ import './domains/pages/boundary/SiteVersion.js';
  */
 class AdminRoot extends HTMLElement {
     async connectedCallback() {
+        // the name of the admin (also in the tab) and what else the server says before sign-in (the invitation page too: password + code offered?)
+        const status = await loadStatus().catch(() => ({ setupRequired: false }));
+        setStatus(status);
+        document.title = productName();
         if (location.pathname.startsWith('/admin/invite')) {
             render(html`<cayu-invite-page></cayu-invite-page>`, this);
             return;
         }
-        // the name of the admin (also in the tab) and what else the server says before sign-in
-        const status = await loadStatus().catch(() => ({ setupRequired: false }));
-        setStatus(status);
-        document.title = productName();
         try {
             setMe(await loadMe());
             // without it the admin shows everything; the server still refuses what is outside the area

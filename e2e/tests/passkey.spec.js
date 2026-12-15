@@ -6,6 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { createUser, deleteUser } from '../support/api.js';
 import { violations } from '../support/axe.js';
+import { openPerson } from '../support/people.js';
 import { adminToken } from '../support/token.js';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'virtual authenticator only in Chrome');
@@ -129,6 +130,7 @@ test('ownDevicesAreAddedAfterConfirmationAndALostOneIsRemoved', async ({ page, c
         try {
             const adminPage = await admin.newPage();
             await adminPage.goto('/admin/users');
+            await openPerson(adminPage, name);
             await adminPage.getByRole('button', { name: `1 Gerät(e) von ${name} ansehen` }).click();
             const list = adminPage.getByRole('dialog', { name: `Geräte von ${name}` });
             await expect(list.getByRole('row')).toHaveCount(2);

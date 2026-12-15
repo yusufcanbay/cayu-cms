@@ -9,6 +9,7 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { passkeyHelp } from './PasskeyHelp.js';
 import { passwordSetupForm } from './PasswordSetupForm.js';
 import { recoveryCodesView } from './RecoveryCodes.js';
+import { passwordOffered } from '../../../shared/session.js';
 
 /** What the page shows: the choice, the password form, the recovery codes after setting up. */
 const MODE = { CHOOSE: 'choose', PASSWORD: 'password', CODES: 'codes' };
@@ -94,10 +95,11 @@ class InvitePage extends BaseElement {
                         ${icon('key')} ${get('auth.createPasskey')}
                     </button>
                     ${passkeyHelp()}
-                    <p class="pf-hint">${get('password.instead')}</p>
-                    <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._choosePassword()}">
-                        ${icon('lock')} ${get('password.choose')}
-                    </button>`;
+                    ${passwordOffered() ? html`
+                        <p class="pf-hint">${get('password.instead')}</p>
+                        <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._choosePassword()}">
+                            ${icon('lock')} ${get('password.choose')}
+                        </button>` : ''}`;
         }
         return '';
     }

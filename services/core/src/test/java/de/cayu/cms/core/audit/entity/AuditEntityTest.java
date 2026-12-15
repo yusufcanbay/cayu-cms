@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.ai.control.AiSettingsService;
+import de.cayu.cms.core.auth.control.PasskeyOnlySettings;
 import de.cayu.cms.core.common.AdminLanguages;
 import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.event.control.RegistrationSettings;
@@ -55,6 +56,7 @@ class AuditEntityTest {
             Map.entry(ImportService.class.getSimpleName(), List.of(ImportService.LOGGED)),
             Map.entry(SiteVersions.class.getSimpleName(), List.of(ParkedSite.KEY)),
             Map.entry(ReviewSettings.class.getSimpleName(), List.of(ReviewSettings.KEY)),
+            Map.entry(PasskeyOnlySettings.class.getSimpleName(), List.of(PasskeyOnlySettings.KEY)),
             Map.entry(FrameSettings.class.getSimpleName(), List.of(FrameSettings.KEY)),
             Map.entry(FooterService.class.getSimpleName(), List.of(FooterJson.DRAFT, FooterJson.PUBLISHED)),
             Map.entry(RegistrationSettings.class.getSimpleName(), List.of(RegistrationSettings.KEY)));

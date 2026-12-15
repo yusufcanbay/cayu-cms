@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { createUser, deleteEvent, deleteEventCategory, deleteUser, loadEventCategories, loadEvents, setEventCategories } from '../support/api.js';
 import { violations } from '../support/axe.js';
+import { openPerson } from '../support/people.js';
 
 /** A day far ahead, so the date is among the coming ones. */
 const DAY = '2030-05-04';
@@ -93,7 +94,7 @@ test('thePeopleListNamesTheCategoriesOfAPerson', async ({ page }) => {
         categoryId = (await loadEventCategories()).find(found => Object.values(found.names).includes(category)).id;
 
         await page.goto('/admin/users');
-        const row = page.getByRole('table', { name: 'Benutzer' }).getByRole('row').filter({ hasText: name });
+        const row = await openPerson(page, name);
         await row.getByRole('button', { name: `Alle Termine, Termine von ${name}` }).click();
         const dialog = page.getByRole('dialog', { name: `Termine von ${name}` });
         await dialog.getByRole('checkbox', { name: category }).check();

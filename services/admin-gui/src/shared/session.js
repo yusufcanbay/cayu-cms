@@ -20,3 +20,5 @@ export const setStatus = (found) => store.dispatch(statusLoaded(found));
 /** The name the admin shows (neutral on a demo, set on the server: CAYU_PRODUCT_NAME). */
 export const productName = () => session().status.productName;
 export const inviteDays = () => session().status.inviteDays;
+/** Password + code offered — false while signing in works only with a passkey (the server refuses it then anyway). */
+export const passwordOffered = () => session().status.passwordSignIn !== false;

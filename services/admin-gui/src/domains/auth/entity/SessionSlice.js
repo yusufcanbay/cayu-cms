@@ -1,12 +1,13 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
+import { savePasskeyOnly } from '../../users/control/PasskeyOnlyRequests.js';
 
 /**
  * The signed-in person (from /api/auth/me) and what the server says before sign-in (/api/auth/status): its name for
- * the admin, the days an invitation holds; the area of the person (whole website, or areaPages = the tops and pages = all pages in them). Read through shared/session.js.
+ * the admin, the days an invitation holds, whether password + code is offered (off: only passkeys); the area of the person (whole website, or areaPages = the tops and pages = all pages in them). Read through shared/session.js.
  */
 const sessionSlice = createSlice({
     name: 'session',
-    initialState: { me: null, area: { whole: true, areaPages: [], pages: [] }, status: { productName: 'CaYu CMS', inviteDays: 7 } },
+    initialState: { me: null, area: { whole: true, areaPages: [], pages: [] }, status: { productName: 'CaYu CMS', inviteDays: 7, passwordSignIn: true } },
     reducers: {
         signedIn: (state, { payload: me }) => {
             state.me = me;
@@ -20,6 +21,12 @@ const sessionSlice = createSlice({
         statusLoaded: (state, { payload: found }) => {
             Object.assign(state.status, found);
         },
+    },
+    extraReducers: (builder) => {
+        // the switch saved here: the admin hides or offers password + code right away, without reloading
+        builder.addCase(savePasskeyOnly.fulfilled, (state, { payload }) => {
+            state.status.passwordSignIn = !payload.enabled;
+        });
     },
 });
 

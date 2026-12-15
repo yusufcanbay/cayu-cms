@@ -9,18 +9,17 @@ import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../../shared/components/Field/CayuInput.js';
 import '../../../shared/components/Field/CayuSelect.js';
+import '../../../shared/components/Accordion/CayuAccordion.js';
 import { devicesDialog } from './DevicesDialog.js';
 import './AreasDialog.js';
 import './MailDialog.js';
 import './DateCategoriesDialog.js';
+import './PasskeyOnlySettings.js';
 import { mailCell, reviewerCell } from './UserColumns.js';
 import { ROLE } from '../../../shared/contracts.js';
 import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser, withdrawInvite } from '../control/UsersRequests.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import { CHOOSABLE_ROLES, areaNames, canHandOverTo, dateCategoriesOpened, dateCategoryNames, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
-
-/** Columns of the list: name, role, areas, dates, mail address, review, sign-in, actions. */
-const COLUMNS = 8;
 
 /**
  * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
@@ -137,6 +136,39 @@ class UsersPage extends BaseElement {
                     aria-label="${get('users.removeLabel', { name: user.name })}">${icon('trash')}</button>`}`;
     }
 
+    /** One person: name, role and how they sign in in the header; what may be changed when opened. */
+    _person(user, menu, categories, meIsOwner) {
+        return html`
+            <cayu-accordion>
+                <span data-accordion-header class="cayu-person__header">
+                    <span class="cayu-person__name">${user.name}</span>
+                    ${user.me ? html`<span class="pf-badge">${get('users.you')}</span>` : ''}
+                    <span class="pf-badge">${get(`users.roles.${user.role}`)}</span>
+                    ${user.owner ? html`<span class="pf-badge">${get('users.owner')}</span>` : ''}
+                    ${this._loginBadges(user)}
+                </span>
+                <dl class="cayu-person__facts">
+                    <dt>${get('users.role')}</dt><dd>${this._role(user)}</dd>
+                    <dt>${get('users.areas')}</dt><dd>${this._areas(user, menu)}</dd>
+                    <dt>${get('users.dateCategories')}</dt><dd>${this._dates(user, categories)}</dd>
+                    <dt>${get('users.mail')}</dt><dd>${mailCell(user)}</dd>
+                    <dt>${get('users.review')}</dt><dd>${reviewerCell(user)}</dd>
+                    <dt>${get('users.passkeys')}</dt><dd>${this._logins(user)}</dd>
+                </dl>
+                <div class="cayu-row-actions cayu-person__actions">${this._actions(user, meIsOwner)}</div>
+            </cayu-accordion>`;
+    }
+
+    /** How the person signs in, as text for the header (the header is a button: nothing in it to click). */
+    _loginBadges(user) {
+        const kinds = loginKinds(user);
+        return html`
+            ${kinds.pending ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending', { until: formatDateTime(user.inviteUntil) })}</span>` : ''}
+            ${kinds.expired ? html`<span class="pf-badge pf-badge--error">${get('users.inviteExpired')}</span>` : ''}
+            ${kinds.devices ? html`<span class="pf-badge">${get('users.passkeyCount', { count: user.passkeys })}</span>` : ''}
+            ${kinds.password ? html`<span class="pf-badge">${get('users.passwordLogin')}</span>` : ''}`;
+    }
+
     async _copy(url) {
         await navigator.clipboard?.writeText(url);
         store.dispatch(linkCopied());
@@ -190,41 +222,16 @@ class UsersPage extends BaseElement {
                     <p class="pf-hint">${get('users.rolesHint')}</p>
                 </section>
 
-                <section class="pf-card pf-table-card" aria-labelledby="cayu-users-list">
-                    <div class="pf-table-wrap">
-                        <table class="pf-table">
-                            <caption class="pf-visually-hidden" id="cayu-users-list">${get('users.title')}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">${get('users.name')}</th>
-                                    <th scope="col">${get('users.role')}</th>
-                                    <th scope="col">${get('users.areas')}</th>
-                                    <th scope="col">${get('users.dateCategories')}</th>
-                                    <th scope="col">${get('users.mail')}</th>
-                                    <th scope="col">${get('users.review')}</th>
-                                    <th scope="col">${get('users.passkeys')}</th>
-                                    <th scope="col" class="cayu-table-actions-col"><span class="pf-visually-hidden">${get('pages.col.actions')}</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${loading ? html`<tr><td class="pf-table-center" colspan="${COLUMNS}"><div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div></td></tr>` : ''}
-                                ${users.map(user => html`
-                                    <tr>
-                                        <td>${user.name}${user.me ? html` <span class="pf-badge">${get('users.you')}</span>` : ''}</td>
-                                        <td>${this._role(user)}</td>
-                                        <td>${this._areas(user, menu)}</td>
-                                        <td>${this._dates(user, categories)}</td>
-                                        <td>${mailCell(user)}</td>
-                                        <td>${reviewerCell(user)}</td>
-                                        <td>${this._logins(user)}</td>
-                                        <td>
-                                            <div class="cayu-row-actions">${this._actions(user, meIsOwner)}</div>
-                                        </td>
-                                    </tr>`)}
-                            </tbody>
-                        </table>
+                <section class="pf-card pf-section" aria-labelledby="cayu-users-list">
+                    <h2 class="pf-section__title" id="cayu-users-list">${get('users.people')}</h2>
+                    ${loading ? html`<div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div>` : ''}
+                    <div class="cayu-people">
+                        ${users.map(user => this._person(user, menu, categories, meIsOwner))}
                     </div>
                 </section>
+
+                <!-- its own form, saved on its own (after confirming again) -->
+                <cayu-passkey-only-settings></cayu-passkey-only-settings>
             </div>
             ${areas ? html`<cayu-areas-dialog></cayu-areas-dialog>` : ''}
             ${mail ? html`<cayu-mail-dialog></cayu-mail-dialog>` : ''}

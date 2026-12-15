@@ -26,7 +26,11 @@ public final class ApiErrors {
     }
 
     public static ClientErrorException conflict(final String code) {
-        return new ClientErrorException(response(Response.Status.CONFLICT, new ErrorDto(code)));
+        return conflict(code, null);
+    }
+
+    public static ClientErrorException conflict(final String code, final Map<String, String> details) {
+        return new ClientErrorException(response(Response.Status.CONFLICT, new ErrorDto(code, details)));
     }
 
     /** Signed in, but this is not theirs to change (e.g. a page outside one's area). */

@@ -6,6 +6,7 @@ import { setup, signIn, signInWithPassword } from '../control/AuthControl.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { passwordOffered } from '../../../shared/session.js';
 
 /**
  * Sign-in with a passkey, or with login name + password + app code (for those without a passkey). While nobody exists yet: setup of the
@@ -76,8 +77,11 @@ class LoginPage extends BaseElement {
             </form>`;
     }
 
-    /** Sign in with password and code instead: first a button, then the form. */
+    /** Sign in with password and code instead: first a button, then the form — nothing while signing in works only with a passkey. */
     _passwordChoice(busy, password) {
+        if (!passwordOffered()) {
+            return '';
+        }
         if (password) {
             return this._passwordForm(busy);
         }

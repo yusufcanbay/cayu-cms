@@ -6,6 +6,7 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { confirmWithCode, confirmWithPasskey, loadConfirmed, loadSignInWays } from '../control/AuthControl.js';
 import { passkeyError } from './PasskeyErrors.js';
+import { passwordOffered } from '../../../shared/session.js';
 
 /**
  * "Confirm with your passkey" before a protected action — or with the app code, for people who sign in with password + code. The passkey
@@ -13,7 +14,9 @@ import { passkeyError } from './PasskeyErrors.js';
  * cancelled.
  */
 export async function confirmPasskey() {
-    const ways = await loadSignInWays().catch(() => ({ passkeys: 1, password: false }));
+    const found = await loadSignInWays().catch(() => ({ passkeys: 1, password: false }));
+    // only passkeys: the app code is refused, so it is not offered
+    const ways = { ...found, password: found.password && passwordOffered() };
     return openDialog(({ close, draw }) => {
         let busy = false;
         let error = null;

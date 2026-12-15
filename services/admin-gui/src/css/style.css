@@ -3080,3 +3080,96 @@ details[open] > summary .pf-fold__arrow {
     margin: 0;
     padding-left: var(--pf-space-5);
 }
+
+/* A part of a page that opens and closes (cayu-accordion, taken over from CaYuShop) */
+.cayu-accordion {
+    display: block;
+    border: var(--pf-border);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container-lowest);
+    overflow: hidden;
+}
+.cayu-accordion + .cayu-accordion {
+    margin-top: var(--pf-space-2);
+}
+.cayu-accordion__header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pf-space-3);
+    padding: var(--pf-space-3) var(--pf-space-4);
+    background: var(--md-sys-color-surface-container-low);
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    color: var(--md-sys-color-on-surface);
+    text-align: start;
+}
+.cayu-accordion__header:hover {
+    background: var(--md-sys-color-surface-container);
+}
+.cayu-accordion__chevron {
+    flex-shrink: 0;
+    color: var(--md-sys-color-primary);
+    transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+.cayu-accordion--open > .cayu-accordion__header .cayu-accordion__chevron {
+    transform: rotate(180deg);
+}
+/* Grid rows animate from 0 to the content height without measuring it */
+.cayu-accordion__body {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: hidden;
+    transition: grid-template-rows var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+.cayu-accordion--open > .cayu-accordion__body {
+    grid-template-rows: 1fr;
+}
+.cayu-accordion__inner {
+    min-height: 0;
+    overflow: hidden;
+    padding: 0 var(--pf-space-4);
+}
+.cayu-accordion--open > .cayu-accordion__body > .cayu-accordion__inner {
+    padding: var(--pf-space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+    .cayu-accordion__chevron,
+    .cayu-accordion__body {
+        transition: none;
+    }
+}
+
+/* People (Benutzer): name and badges in the header, the facts as label + value when opened */
+.cayu-person__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pf-space-2);
+}
+.cayu-person__name {
+    font-weight: 600;
+}
+.cayu-person__facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: center;
+    gap: var(--pf-space-2) var(--pf-space-6);
+    margin: 0;
+}
+.cayu-person__facts dt {
+    color: var(--md-sys-color-on-surface-variant);
+}
+.cayu-person__facts dd {
+    margin: 0;
+}
+.cayu-person__actions {
+    justify-content: flex-start;
+    margin-top: var(--pf-space-4);
+}
+/* "darf freigeben" writes like the other facts, not in the larger size of a form */
+.cayu-person__facts .pf-checkbox__label {
+    font: inherit;
+}
