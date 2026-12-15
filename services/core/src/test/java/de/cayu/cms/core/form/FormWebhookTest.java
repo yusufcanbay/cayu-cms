@@ -145,7 +145,7 @@ class FormWebhookTest {
         final List<Mail> mails = this.mailbox.getMailsSentTo("praxis@example.org");
         assertThat(mails).hasSize(1);
         assertThat(mails.getFirst().getText()).startsWith("Hinweis: Der Endpunkt http://127.0.0.1:").doesNotContain("/hook")
-                .contains("hat nicht geantwortet").contains("Ihr Name:\nAnna Beispiel");
+                .contains("hat die Anfrage nicht angenommen").contains("Ihr Name:\nAnna Beispiel");
     }
 
     @Test
