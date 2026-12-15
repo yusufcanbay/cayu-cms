@@ -127,6 +127,28 @@ public interface SiteMessages {
     @Message
     String sun();
 
+    // short names of the days, for the opening hours in the QR code of a contact card (as short as a phone shows them)
+    @Message
+    String monShort();
+
+    @Message
+    String tueShort();
+
+    @Message
+    String wedShort();
+
+    @Message
+    String thuShort();
+
+    @Message
+    String friShort();
+
+    @Message
+    String satShort();
+
+    @Message
+    String sunShort();
+
     /** Alt text of a map picture, e.g. "Karte: Lage von Hauptstraße 1, 12345 Musterstadt". */
     @Message
     String mapAlt(String address);

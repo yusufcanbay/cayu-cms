@@ -352,7 +352,9 @@ Qute template `services/themes/basis/blocks/<type>.html` (the style can have its
   `opening-hours` block of the same page, without one those of the footer (only if it shows `footer-hours`), else
   none — in the page's language, day names and times like the block ("Opening hours: Monday 8:00 AM–12:00 PM; …"),
   without its note. The `.vcf` always has them; the QR code only while the card has at most 412 bytes (QR version 15,
-  error correction M — still easy to scan in the window), otherwise without `NOTE`. Every publishing (the footer's
+  error correction M — still easy to scan in the window), otherwise the short form if it fits (short day names
+  `monShort` … of the page language, days with the same times together in the order of the week: "Opening hours: Mon,
+  Tue, Thu 08:00–12:00, 15:00–18:00; Wed, Fri 08:00–12:00"), otherwise without `NOTE`. Every publishing (the footer's
   too) writes the whole website anew: changed hours change the card, old cards disappear. Missing lines are left
   out, texts escaped per RFC (`VCard`). Caddy serves `.vcf` as
   `text/vcard`. `vcard` is reserved as a section (no page may be called that). In the editor both are `data:`

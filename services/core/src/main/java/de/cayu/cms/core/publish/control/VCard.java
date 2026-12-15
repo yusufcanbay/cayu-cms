@@ -27,13 +27,13 @@ public final class VCard {
 
     /**
      * What a card needs — empty strings for what the address does not have; {@code phone} as dialled from abroad ({@code +4930…}); {@code note} the
-     * opening hours as one line (RFC 2426 has no field for them).
+     * opening hours as one line (RFC 2426 has no field for them), {@code shortNote} the same shorter (for the QR code, see {@link #forQr}).
      */
-    public record Values(String name, String street, String postalCode, String city, String phone, String email, String url, String note) {
+    public record Values(String name, String street, String postalCode, String city, String phone, String email, String url, String note, String shortNote) {
 
-        /** The same card without its note. */
-        Values withoutNote() {
-            return new Values(this.name, this.street, this.postalCode, this.city, this.phone, this.email, this.url, "");
+        /** The same card with this note (and no shorter one). */
+        Values withNote(final String text) {
+            return new Values(this.name, this.street, this.postalCode, this.city, this.phone, this.email, this.url, text, "");
         }
     }
 
@@ -68,13 +68,24 @@ public final class VCard {
         return card.toString();
     }
 
-    /** The card for a QR code: the whole card up to {@link #QR_MAX_OCTETS}, a longer one without its note — still large enough to scan. */
+    /**
+     * The card for a QR code, still large enough to scan: the whole card up to {@link #QR_MAX_OCTETS}, else with the short note if that fits, else
+     * without a note.
+     */
     public static String forQr(final Values values) {
         final String card = of(values);
-        if (card.getBytes(StandardCharsets.UTF_8).length <= QR_MAX_OCTETS) {
+        if (fits(card)) {
             return card;
         }
-        return of(values.withoutNote());
+        final String shorter = of(values.withNote(values.shortNote()));
+        if (fits(shorter)) {
+            return shorter;
+        }
+        return of(values.withNote(""));
+    }
+
+    private static boolean fits(final String card) {
+        return card.getBytes(StandardCharsets.UTF_8).length <= QR_MAX_OCTETS;
     }
 
     /** A text value as RFC 2426 section 4 asks: backslash, comma and semicolon with a backslash before, a line break as {@code \n}. */

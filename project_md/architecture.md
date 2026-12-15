@@ -351,7 +351,9 @@ Qute-Template `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eige
   `opening-hours` derselben Seite, ohne einen die der Fußzeile (nur wenn sie `footer-hours` zeigt), sonst keine — in der
   Sprache der Seite, Tagesnamen und Uhrzeit wie der Baustein („Öffnungszeiten: Montag 08:00–12:00, 15:00–18:00;
   Dienstag …“), ohne dessen Hinweis. Die `.vcf` hat sie immer; der QR-Code nur, solange die Karte höchstens 412 Byte
-  hat (QR-Version 15, Fehlerkorrektur M — im Fenster noch gut lesbar), sonst ohne `NOTE`. Jede Veröffentlichung (auch
+  hat (QR-Version 15, Fehlerkorrektur M — im Fenster noch gut lesbar), sonst die kurze Fassung, wenn sie passt
+  (Kurznamen `monShort` … der Seitensprache, Tage mit gleichen Zeiten zusammen in Wochenfolge: „Öffnungszeiten: Mo,
+  Di, Do 08:00–12:00, 15:00–18:00; Mi, Fr 08:00–12:00“), sonst ohne `NOTE`. Jede Veröffentlichung (auch
   der Fußzeile) schreibt die ganze Website neu: geänderte Zeiten ändern die Karte, alte Karten verschwinden.
   Fehlende Zeilen fallen weg, Texte nach RFC maskiert (`VCard`). Caddy liefert `.vcf`
   als `text/vcard`. `vcard` ist als Abschnitt reserviert (keine Seite darf so heißen). Im Editor stehen beide als

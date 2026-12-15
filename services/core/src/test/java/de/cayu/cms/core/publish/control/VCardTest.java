@@ -11,7 +11,7 @@ class VCardTest {
 
     /** All fields filled — the card a practice with everything typed in gets. */
     private static final VCard.Values FULL = new VCard.Values("Praxis Sonne", "Lindenweg 3", "12345", "Musterstadt", "+4930123456",
-            "praxis@example.org", "https://praxis.example.org", "");
+            "praxis@example.org", "https://praxis.example.org", "", "");
     /** Octets of "ü" in UTF-8. */
     private static final int UMLAUT_OCTETS = 2;
 
@@ -30,16 +30,16 @@ class VCardTest {
 
     @Test
     void whatTheAddressDoesNotHaveIsLeftOut() {
-        final String card = VCard.of(new VCard.Values("Verein", "", "", "", "", "", "", ""));
+        final String card = VCard.of(new VCard.Values("Verein", "", "", "", "", "", "", "", ""));
         assertThat(card).isEqualTo("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Verein\r\nN:Verein;;;;\r\nEND:VCARD\r\n");
     }
 
     @Test
     void onlyACityStillGivesAnAddressLine() {
         // each of the three parts alone is enough for the line: a broken || would leave it out
-        assertThat(VCard.of(new VCard.Values("A", "", "", "Ort", "", "", "", ""))).contains("ADR;TYPE=WORK:;;;Ort;;;\r\n");
-        assertThat(VCard.of(new VCard.Values("A", "", "12345", "", "", "", "", ""))).contains("ADR;TYPE=WORK:;;;;;12345;\r\n");
-        assertThat(VCard.of(new VCard.Values("A", "Weg 1", "", "", "", "", "", ""))).contains("ADR;TYPE=WORK:;;Weg 1;;;;\r\n");
+        assertThat(VCard.of(new VCard.Values("A", "", "", "Ort", "", "", "", "", ""))).contains("ADR;TYPE=WORK:;;;Ort;;;\r\n");
+        assertThat(VCard.of(new VCard.Values("A", "", "12345", "", "", "", "", "", ""))).contains("ADR;TYPE=WORK:;;;;;12345;\r\n");
+        assertThat(VCard.of(new VCard.Values("A", "Weg 1", "", "", "", "", "", "", ""))).contains("ADR;TYPE=WORK:;;Weg 1;;;;\r\n");
     }
 
     @Test
@@ -48,7 +48,7 @@ class VCardTest {
         assertThat(VCard.escape("a\\b")).isEqualTo("a\\\\b");
         assertThat(VCard.escape("eins\r\nzwei\ndrei\rvier")).isEqualTo("eins\\nzwei\\ndrei\\nvier");
         // a semicolon in the name must not start a new part of N
-        assertThat(VCard.of(new VCard.Values("Dr. A; B", "", "", "", "", "", "", ""))).contains("N:Dr. A\\; B;;;;\r\n");
+        assertThat(VCard.of(new VCard.Values("Dr. A; B", "", "", "", "", "", "", "", ""))).contains("N:Dr. A\\; B;;;;\r\n");
     }
 
     @Test
@@ -87,24 +87,49 @@ class VCardTest {
     }
 
     @Test
-    void theQrCodeKeepsTheNoteUpToTheLimitAndLeavesItOutBeyond() {
-        // the longest note that still fits (a folded line costs three octets more, so it is searched, not computed)
+    void theQrCodeKeepsTheNoteUpToTheLimit() {
+        final int length = longestFittingNote();
+        final VCard.Values atLimit = withNotes("x".repeat(length), "");
+        final String atLimitCard = VCard.of(atLimit);
+        assertThat(octets(atLimitCard)).isEqualTo(VCard.QR_MAX_OCTETS);
+        assertThat(VCard.forQr(atLimit)).isEqualTo(atLimitCard);
+    }
+
+    @Test
+    void oneOctetBeyondTheShortNoteIsTakenIfItFits() {
+        final int length = longestFittingNote();
+        final VCard.Values full = withNotes("x".repeat(length + 1), "y".repeat(length));
+        assertThat(octets(VCard.of(full))).isEqualTo(VCard.QR_MAX_OCTETS + 1);
+        final String qr = VCard.forQr(full);
+        assertThat(octets(qr)).isEqualTo(VCard.QR_MAX_OCTETS);
+        assertThat(qr.replace("\r\n ", "")).contains("NOTE:" + "y".repeat(length) + "\r\n").doesNotContain("xx");
+    }
+
+    @Test
+    void aShortNoteOneOctetBeyondTooLeavesTheNoteOut() {
+        final int length = longestFittingNote();
+        final VCard.Values full = withNotes("x".repeat(length + 2), "y".repeat(length + 1));
+        assertThat(octets(VCard.of(full.withNote(full.shortNote())))).isEqualTo(VCard.QR_MAX_OCTETS + 1);
+        assertThat(VCard.forQr(full)).isEqualTo(VCard.of(FULL)).doesNotContain("NOTE");
+        // no short note at all: no note either
+        assertThat(VCard.forQr(withNotes("x".repeat(length + 1), ""))).isEqualTo(VCard.of(FULL));
+    }
+
+    /** The longest note with which the card still fits a QR code — searched, not computed: a folded line costs three octets more. */
+    private static int longestFittingNote() {
         int length = 1;
         while (octets(VCard.of(withNote("x".repeat(length + 1)))) <= VCard.QR_MAX_OCTETS) {
             length++;
         }
-        final VCard.Values atLimit = withNote("x".repeat(length));
-        final String atLimitCard = VCard.of(atLimit);
-        assertThat(octets(atLimitCard)).isEqualTo(VCard.QR_MAX_OCTETS);
-        assertThat(VCard.forQr(atLimit)).isEqualTo(atLimitCard);
-
-        final VCard.Values beyond = withNote("x".repeat(length + 1));
-        assertThat(octets(VCard.of(beyond))).isEqualTo(VCard.QR_MAX_OCTETS + 1);
-        assertThat(VCard.forQr(beyond)).isEqualTo(VCard.of(FULL)).doesNotContain("NOTE");
+        return length;
     }
 
     private static VCard.Values withNote(final String note) {
-        return new VCard.Values(FULL.name(), FULL.street(), FULL.postalCode(), FULL.city(), FULL.phone(), FULL.email(), FULL.url(), note);
+        return withNotes(note, "");
+    }
+
+    private static VCard.Values withNotes(final String note, final String shortNote) {
+        return new VCard.Values(FULL.name(), FULL.street(), FULL.postalCode(), FULL.city(), FULL.phone(), FULL.email(), FULL.url(), note, shortNote);
     }
 
     private static int octets(final String card) {

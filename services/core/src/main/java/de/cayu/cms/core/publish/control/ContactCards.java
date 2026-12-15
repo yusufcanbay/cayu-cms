@@ -5,6 +5,7 @@ import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,19 @@ public class ContactCards {
     private static final String TEL = "tel:";
     /** Hex digits of the SHA-256 of a card in its file name: 64 bits — no two of the few cards of a website share them. */
     private static final int NAME_DIGITS = 16;
+
+    // the days of the block opening-hours (choices in components/opening-hours.json)
+    private static final String MON = "mon";
+    private static final String TUE = "tue";
+    private static final String WED = "wed";
+    private static final String THU = "thu";
+    private static final String FRI = "fri";
+    private static final String SAT = "sat";
+    private static final String SUN = "sun";
+    /** The order of the week; an unknown day comes first (index -1). */
+    private static final List<String> WEEK = List.of(MON, TUE, WED, THU, FRI, SAT, SUN);
+    /** Between the days (or groups of days) of the opening hours. */
+    private static final String PART_SEPARATOR = "; ";
 
     @Inject
     SiteConfig siteConfig;
@@ -105,9 +119,12 @@ public class ContactCards {
         if (!phone.isEmpty()) {
             dialled = SiteTemplateExtensions.telHref(phone, model.country()).substring(TEL.length());
         }
-        final String hours = hoursNote(this.hoursOf(model, page), page.view(), model.country().locale(page.htmlLang()).toLanguageTag());
+        final List<Map<String, String>> days = this.hoursOf(model, page);
+        final String locale = model.country().locale(page.htmlLang()).toLanguageTag();
+        final String hours = hoursNote(days, page.view(), locale);
+        final String shortHours = shortHoursNote(days, page.view(), locale);
         return new VCard.Values(cardName(address, model), text(address, ContactField.STREET), text(address, ContactField.POSTAL_CODE),
-                text(address, ContactField.CITY), dialled, text(address, ContactField.EMAIL), SiteViews.baseUrl(this.siteConfig), hours);
+                text(address, ContactField.CITY), dialled, text(address, ContactField.EMAIL), SiteViews.baseUrl(this.siteConfig), hours, shortHours);
     }
 
     /** The days of the first block opening-hours of the page — without one those the footer shows, else none. */
@@ -134,28 +151,69 @@ public class ContactCards {
         final SiteMessages texts = SiteTexts.messages(Languages.base(view));
         final List<String> parts = new ArrayList<>();
         for (final Map<String, String> day : days) {
-            final StringBuilder part = new StringBuilder(dayName(texts, day.get(SiteLayout.DAY))).append(' ')
-                    .append(SiteTemplateExtensions.clock(day.get(SiteLayout.FROM), locale)).append('–').append(SiteTemplateExtensions.clock(day.get(SiteLayout.TO), locale));
-            final String from2 = day.getOrDefault(SiteLayout.FROM2, "");
-            final String to2 = day.getOrDefault(SiteLayout.TO2, "");
-            if (!from2.isEmpty() && !to2.isEmpty()) {
-                part.append(", ").append(SiteTemplateExtensions.clock(from2, locale)).append('–').append(SiteTemplateExtensions.clock(to2, locale));
-            }
-            parts.add(part.toString());
+            parts.add(dayName(texts, day.get(SiteLayout.DAY)) + " " + times(day, locale));
         }
-        return texts.footerHours() + ": " + String.join("; ", parts);
+        return texts.footerHours() + ": " + String.join(PART_SEPARATOR, parts);
+    }
+
+    /**
+     * The opening hours shorter, for the QR code: short day names, days with the same times together, in the order of the week, each group where its
+     * first day is: "Öffnungszeiten: Mo, Di, Do 08:00–12:00, 15:00–18:00; Mi, Fr 08:00–12:00". Empty for none.
+     */
+    static String shortHoursNote(final List<Map<String, String>> days, final String view, final String locale) {
+        if (days.isEmpty()) {
+            return "";
+        }
+        final SiteMessages texts = SiteTexts.messages(Languages.base(view));
+        final List<Map<String, String>> inWeek = new ArrayList<>(days);
+        inWeek.sort(Comparator.comparingInt(day -> WEEK.indexOf(day.get(SiteLayout.DAY))));
+        // times → the short names of their days, in the order of the first day
+        final Map<String, List<String>> groups = new LinkedHashMap<>();
+        for (final Map<String, String> day : inWeek) {
+            groups.computeIfAbsent(times(day, locale), _ -> new ArrayList<>()).add(shortDayName(texts, day.get(SiteLayout.DAY)));
+        }
+        final List<String> parts = new ArrayList<>();
+        groups.forEach((times, names) -> parts.add(String.join(", ", names) + " " + times));
+        return texts.footerHours() + ": " + String.join(PART_SEPARATOR, parts);
+    }
+
+    /** The times of a day: "08:00–12:00", after a break ", 15:00–18:00". */
+    private static String times(final Map<String, String> day, final String locale) {
+        final StringBuilder times = new StringBuilder(SiteTemplateExtensions.clock(day.get(SiteLayout.FROM), locale)).append('–')
+                .append(SiteTemplateExtensions.clock(day.get(SiteLayout.TO), locale));
+        final String from2 = day.getOrDefault(SiteLayout.FROM2, "");
+        final String to2 = day.getOrDefault(SiteLayout.TO2, "");
+        if (!from2.isEmpty() && !to2.isEmpty()) {
+            times.append(", ").append(SiteTemplateExtensions.clock(from2, locale)).append('–').append(SiteTemplateExtensions.clock(to2, locale));
+        }
+        return times.toString();
+    }
+
+    /** The short name of a day ({@code mon} → "Mo"); an unknown one as it is. */
+    private static String shortDayName(final SiteMessages texts, final String day) {
+        return switch (day) {
+            case MON -> texts.monShort();
+            case TUE -> texts.tueShort();
+            case WED -> texts.wedShort();
+            case THU -> texts.thuShort();
+            case FRI -> texts.friShort();
+            case SAT -> texts.satShort();
+            case SUN -> texts.sunShort();
+            // the component allows no other day (choices in opening-hours.json); stored by hand, it is shown as it is
+            default -> day;
+        };
     }
 
     /** The name of a day as the block opening-hours writes it ({@code mon} → "Montag"); an unknown one as it is. */
     private static String dayName(final SiteMessages texts, final String day) {
         return switch (day) {
-            case "mon" -> texts.mon();
-            case "tue" -> texts.tue();
-            case "wed" -> texts.wed();
-            case "thu" -> texts.thu();
-            case "fri" -> texts.fri();
-            case "sat" -> texts.sat();
-            case "sun" -> texts.sun();
+            case MON -> texts.mon();
+            case TUE -> texts.tue();
+            case WED -> texts.wed();
+            case THU -> texts.thu();
+            case FRI -> texts.fri();
+            case SAT -> texts.sat();
+            case SUN -> texts.sun();
             // the component allows no other day (choices in opening-hours.json); stored by hand, it is shown as it is
             default -> day;
         };
