@@ -30,10 +30,11 @@ const request = (type, run) => createAsyncThunk(type, async (arg, api) => {
  */
 export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { rejectWithValue }) => {
     try {
-        const [page, site, components, forms, media, icons, , , addresses, extensions] = await Promise.all([loadPage(pageId), loadSite(), loadComponents(),
-            loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses(), loadExtensionBlocks()]);
-        // the footer of every page: only an admin edits it (ticket #45)
-        const [footer, footerComponents] = isAdmin() ? await Promise.all([loadFooter(), loadFooterComponents()]) : [null, []];
+        // the footer of every page: only an admin edits it (ticket #45) — asked together with the rest, not after it: one round trip less per page
+        const admin = isAdmin();
+        const [page, site, components, forms, media, icons, , , addresses, extensions, footer, footerComponents] = await Promise.all([loadPage(pageId),
+            loadSite(), loadComponents(), loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses(), loadExtensionBlocks(),
+            admin ? loadFooter() : null, admin ? loadFooterComponents() : []]);
         const schemas = Object.fromEntries([...components, ...extensionSchemas(extensions), ...footerComponents].map(schema => [schema.type, schema]));
         return { page, schemas, forms, media, icons, addresses, view: openingView(page, site, askedView), footer: footer ? footerOf(footer) : null };
     } catch (err) {
