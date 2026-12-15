@@ -41,6 +41,9 @@ import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuLevels;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.CalendarEvents;
+import de.cayu.cms.core.footer.control.FooterColumns;
+import de.cayu.cms.core.publish.control.FooterParts;
+import de.cayu.cms.core.publish.control.SiteModel.FooterPart;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
@@ -146,12 +149,12 @@ public class SiteTemplatePreview {
                 .onItem().transformToUniAndConcatenate(page -> this.blocks(page, ids, language, example)
                         .map(blocks -> this.view(page, blocks, page.path(TemplateJson.KEY).asString().equals(home), language, paths)))
                 .collect().asList();
-        return views.map(pages -> this.siteOf(key, template, example, paths, pages, addresses));
+        return views.map(pages -> this.siteOf(key, template, example, paths, pages, addresses, ids));
     }
 
     /** The website of the template around its pages: name, design, menus, photos, forms and posts as the template brings them. */
     private SiteModel siteOf(final String key, final JsonNode template, final Map<String, String> example, final SitePaths paths,
-                             final List<PageView> pages, final ArrayNode addresses) {
+                             final List<PageView> pages, final ArrayNode addresses, final Map<String, String> ids) {
         final String language = this.templateContent.language(template);
         final Map<String, String> pagePaths = new LinkedHashMap<>();
         pages.forEach(page -> pagePaths.put(page.pageId(), page.path()));
@@ -170,7 +173,32 @@ public class SiteTemplatePreview {
         return new SiteModel(0, design.theme(), name, true, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
                 forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
                     throw new IllegalStateException("the preview adds no address");
-                }), false, Map.of(), events, RegistrationSettings.DEFAULTS, Map.of(), List.of(), List.of());
+                }), false, Map.of(), events, RegistrationSettings.DEFAULTS, Map.of(), List.of(), List.of(),
+                this.footer(template, design, footerMenu, pages, ids), this.footerColumns(template));
+    }
+
+    /** The footer the template brings (ticket #45) — one without gets the footer made from its footer menu, as the website would. */
+    private List<FooterPart> footer(final JsonNode template, final DesignDto design, final List<MenuLink> footerMenu, final List<PageView> pages,
+                                    final Map<String, String> ids) {
+        final String language = this.templateContent.language(template);
+        if (!template.hasNonNull(TemplateJson.FOOTER)) {
+            return FooterParts.before(design.footer(), Map.of(language, footerMenu), Map.of(), List.of());
+        }
+        final Map<String, String> paths = new LinkedHashMap<>();
+        final Map<String, String> titles = new LinkedHashMap<>();
+        pages.forEach(page -> {
+            paths.put(page.pageId(), page.path());
+            titles.put(page.pageId(), page.title());
+        });
+        final JsonNode footer = this.templateContent.resolved(template.get(TemplateJson.FOOTER).deepCopy(), ids);
+        return TemplateFooter.preview(footer, language, paths, titles);
+    }
+
+    private int footerColumns(final JsonNode template) {
+        if (!template.hasNonNull(TemplateJson.FOOTER)) {
+            return FooterColumns.NONE;
+        }
+        return FooterColumns.of(template.get(TemplateJson.FOOTER));
     }
 
     /** The page's own blocks, or those of the page template it names (legal notice, privacy …) with the example basics. */

@@ -9,11 +9,11 @@ import { createAddress, deleteAddress, loadAddresses, saveAddress } from './Addr
 import { openingView } from '../entity/EditorDraft.js';
 import { extensionSchemas } from '../entity/ComponentName.js';
 import { ADDRESS_FIELDS } from '../../../shared/contracts.js';
+import { isAdmin } from '../../../shared/session.js';
+import { loadFooter, loadFooterComponents } from './FooterRequests.js';
+import { footerOf } from '../entity/FooterEdit.js';
 
 // own file next to the other controls: the slice needs these for its extraReducers (one file would be a cycle, like audit)
-
-/** The longest short text of the footer (as the server keeps it). */
-const FOOTER_TEXT_MAX = 500;
 
 /** A request that only says why it failed. */
 const request = (type, run) => createAsyncThunk(type, async (arg, api) => {
@@ -32,8 +32,10 @@ export const openEditor = createAsyncThunk('editor/open', async ({ pageId, asked
     try {
         const [page, site, components, forms, media, icons, , , addresses, extensions] = await Promise.all([loadPage(pageId), loadSite(), loadComponents(),
             loadForms(), loadMedia(), loadIcons(), loadPages(), loadHomePage(), loadAddresses(), loadExtensionBlocks()]);
-        const schemas = Object.fromEntries([...components, ...extensionSchemas(extensions)].map(schema => [schema.type, schema]));
-        return { page, schemas, forms, media, icons, addresses, view: openingView(page, site, askedView) };
+        // the footer of every page: only an admin edits it (ticket #45)
+        const [footer, footerComponents] = isAdmin() ? await Promise.all([loadFooter(), loadFooterComponents()]) : [null, []];
+        const schemas = Object.fromEntries([...components, ...extensionSchemas(extensions), ...footerComponents].map(schema => [schema.type, schema]));
+        return { page, schemas, forms, media, icons, addresses, view: openingView(page, site, askedView), footer: footer ? footerOf(footer) : null };
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));
     }
@@ -74,12 +76,6 @@ export const loadAi = createAsyncThunk('editor/ai', () => loadAiStatus());
 
 /** The name of the website typed in the header (it applies to every page). */
 export const saveSiteName = request('editor/siteName', (name, { getState }) => saveSite({ ...getState().site.site, name }));
-
-/** The short text of the footer typed in the footer, for one view. */
-export const saveFooterText = request('editor/footerText', ({ view, text }, { getState }) => {
-    const site = getState().site.site;
-    return saveSite({ ...site, footerText: { ...site.footerText, [view]: text.slice(0, FOOTER_TEXT_MAX) } });
-});
 
 /** Another logo for the whole website. */
 export const chooseLogo = request('editor/logo', async (mediaId) => {

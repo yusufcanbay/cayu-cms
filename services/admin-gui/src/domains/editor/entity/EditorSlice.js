@@ -1,10 +1,12 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { pageViews } from '../../../shared/utils/views.js';
 import { changeAddress, chooseLogo, createAddressFor, loadEditorMedia, makeMap, openEditor, refreshAddresses, removeAddress, draftSaved,
-    saveFooterText, saveSiteName } from '../control/EditorRequests.js';
+    saveSiteName } from '../control/EditorRequests.js';
 import { blockOf, changeList, cropPaths, newTranslation, optionsBlock, SERVER_FIELDS } from './EditorDraft.js';
 import { moveBlock, moveBlockTo, newBlock, writeValue } from './EditorModel.js';
 import { applyMenuChange } from './MenuEdit.js';
+import { footerBlockId, holderOf } from './FooterEdit.js';
+import { OTHER, addressTyped, movedRow } from '../../settings/entity/social.js';
 import { editorExtraReducers } from './EditorSliceMore.js';
 
 /**
@@ -12,16 +14,24 @@ import { editorExtraReducers } from './EditorSliceMore.js';
  * panel beside it and the block chosen, status (saved | unsaved | saving | error), dirty: changed since the last save,
  * savedAt: counts the saves (the preview marks its texts anew), message { key, values }, error: errorInfo. Besides the
  * schemas of the components, the forms, media, icons and addresses to choose from, the accessibility hints of the view,
- * the AI check, the versions (revisions, the one viewing) and the entry of this page in a menu (menuEdit).
+ * the AI check, the versions (revisions, the one viewing) and the entry of this page in a menu (menuEdit). For an admin
+ * also the footer of every page (FooterEdit.js), saved on its own: footerDirty — changed since its last save.
  */
 export const initialState = { pageId: null, loading: true, page: null, schemas: {}, forms: [], media: [], icons: {}, addresses: [], ai: { enabled: false },
     view: null, panel: null, selectedId: null, status: 'saved', dirty: false, savedAt: 0, message: null, error: null, hints: [], revisions: null,
-    viewing: null, menuEdit: null, insertedId: null };
+    viewing: null, menuEdit: null, insertedId: null, footer: null, footerDirty: false };
 
-/** Every change of the draft goes through here: unsaved until the next save. */
+/** Every change of the draft goes through here: unsaved until the next save — of the page, or of the footer when it is about it. */
 const edit = (change) => (state, action) => {
-    change(state, action.payload ?? {}, state.page);
-    Object.assign(state, { dirty: true, status: 'unsaved' });
+    const payload = action.payload ?? {};
+    const holder = holderOf(state.page, state.footer, payload);
+    change(state, payload, holder);
+    if (holder === state.footer) {
+        state.footerDirty = true;
+    } else {
+        state.dirty = true;
+    }
+    state.status = 'unsaved';
 };
 
 /** The block a change is about (payload.blockId). */
@@ -84,9 +94,12 @@ const editorSlice = createSlice({
             block.data = block.data ?? {};
             block.data[list] = [...(block.data[list] ?? []), entry];
         }),
-        /** A new component at a place (index) of the page; insertedId: to scroll to it. */
-        blockInserted: edit((state, { position, type }, page) => {
+        /** A new component at a place (index) of the page or the footer (footer: true); insertedId: to scroll to it. */
+        blockInserted: edit((state, { position, type, footer }, page) => {
             const block = newBlock(state.schemas[type], page.content.blocks);
+            if (footer) {
+                block.id = footerBlockId(page.content.blocks);
+            }
             page.content.blocks.splice(position, 0, block);
             state.insertedId = block.id;
         }),
@@ -105,6 +118,33 @@ const editorSlice = createSlice({
             if (state.selectedId === blockId) {
                 Object.assign(state, { panel: null, selectedId: null });
             }
+        }),
+        /** A page of the legal notice or the privacy policy chosen for the footer (kind: imprint | privacy). */
+        footerLegalChosen: edit((state, { kind, pageId }, footer) => {
+            footer.legal[kind] = pageId || null;
+        }),
+        /** How many columns the footer has side by side (one of FOOTER_COLUMNS). */
+        footerColumnsChosen: edit((state, { columns }, footer) => {
+            footer.columns = columns;
+        }),
+        /**
+         * The social media profiles of the footer (a draft, online with the footer): one more, its address typed (the platform follows until chosen),
+         * its platform chosen, removed, moved.
+         */
+        footerSocialAdded: edit((state, payload, footer) => {
+            footer.social.push({ platform: OTHER, url: '', chosen: false });
+        }),
+        footerSocialAddressTyped: edit((state, { index, url }, footer) => {
+            footer.social[index] = addressTyped(footer.social[index], url);
+        }),
+        footerSocialPlatformChosen: edit((state, { index, platform }, footer) => {
+            footer.social[index] = { ...footer.social[index], platform, chosen: true };
+        }),
+        footerSocialRemoved: edit((state, { index }, footer) => {
+            footer.social.splice(index, 1);
+        }),
+        footerSocialMoved: edit((state, { index, to }, footer) => {
+            footer.social = movedRow(footer.social, index, to);
         }),
         /** A text of the page itself typed in the page (its title, a post's short text); a page keeps its title. */
         pageFieldTyped: (state, { payload: { name, value } }) => {
@@ -203,7 +243,7 @@ const editorSlice = createSlice({
                 SERVER_FIELDS.forEach(field => {
                     state.page[field] = saved[field];
                 });
-                Object.assign(state, { status: state.dirty ? 'unsaved' : 'saved', savedAt: state.savedAt + 1 });
+                Object.assign(state, { status: state.dirty || state.footerDirty ? 'unsaved' : 'saved', savedAt: state.savedAt + 1 });
                 if (state.error?.fromSave) {
                     state.error = null;
                 }
@@ -223,8 +263,8 @@ const editorSlice = createSlice({
             .addCase(makeMap.fulfilled, (state) => {
                 state.message = { key: 'editor.mapCreated', values: {} };
             });
-        // the requests of the website itself (name, footer, logo, addresses) only say when they fail
-        [saveSiteName, saveFooterText, chooseLogo, changeAddress, createAddressFor, removeAddress, makeMap].forEach(thunk => builder
+        // the requests of the website itself (name, logo, addresses) only say when they fail
+        [saveSiteName, chooseLogo, changeAddress, createAddressFor, removeAddress, makeMap].forEach(thunk => builder
             .addCase(thunk.rejected, (state, { payload }) => {
                 Object.assign(state, { error: payload, message: null });
             }));
@@ -233,6 +273,7 @@ const editorSlice = createSlice({
 });
 
 export const { blockValueChanged, mediaChosen, mapCreated, blockOptionDragged, blockShowChosen, blockListChanged, entryAdded, entryRestored, blockInserted, blockMoved,
-    blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, viewChosen,
+    blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, footerLegalChosen, footerColumnsChosen,
+    footerSocialAdded, footerSocialAddressTyped, footerSocialPlatformChosen, footerSocialRemoved, footerSocialMoved, viewChosen,
     panelOpened, panelClosed, revisionShown, editorSaid, editorRefused, menuEntryChanged } = editorSlice.actions;
 export default editorSlice.reducer;

@@ -6,6 +6,7 @@ import { menuParts } from './FrameMenu.js';
 import { entryParts } from './FrameEntries.js';
 import { fieldParts } from './FrameFields.js';
 import { richToolbarParts } from './RichToolbar.js';
+import { footerParts } from './FrameFooter.js';
 
 /*
  * Makes the preview inside the iframe editable. The iframe shows the real theme output with markers
@@ -21,7 +22,8 @@ export class FrameEditor {
 
     /**
      * @param {HTMLIFrameElement} frame
-     * @param {object} options { schemas, blocks, view, missing, notices, label(key, values), onChange, onAction, onMove, onLink }
+     * @param {object} options { schemas, blocks, footerBlocks, menu (an admin: footer, menu and website editable), view, missing, notices,
+     *     label(key, values), onChange, onAction, onMove, onLink }
      */
     constructor(frame, options) {
         this.frame = frame;
@@ -41,7 +43,9 @@ export class FrameEditor {
 
         FrameEditor.stayInPreview(doc);
 
-        doc.querySelectorAll('[data-cayu-block]').forEach((element, index, all) => this._prepareBlock(element, index, all.length));
+        const groups = this._blockGroups(doc);
+        groups.page.forEach((element, index) => this._prepareBlock(element, index, groups.page.length));
+        this._prepareFooter(doc, groups.footer);
         this._preparePosts(doc);
         this._preparePageFields(doc);
         this._preparePageDate(doc);
@@ -97,22 +101,22 @@ export class FrameEditor {
         nameTag.className = 'cayu-edit-toolbar__name';
         nameTag.textContent = name;
         toolbar.appendChild(nameTag);
+        this._footerHint(element, toolbar);
         const actions = [
-            ['up', 'arrow-up', index > 0],
-            ['down', 'arrow-down', index < count - 1],
+            ...this._moves(element, index, count),
             ['settings', 'settings', Boolean(schema)],
             ['insert', 'plus', true],
             ['delete', 'trash', true],
         // no ⚙ when the panel would be empty: everything of some blocks (opening hours) is edited in the page
         ].filter(([action]) => action !== 'settings' || !schema || (this.options.hasPanel?.(blockId) ?? true));
-        for (const [action, iconName, enabled] of actions) {
+        for (const [action, iconName, enabled, says = action] of actions) {
             const button = this.doc.createElement('button');
             button.type = 'button';
             button.className = `cayu-edit-toolbar__button cayu-edit-toolbar__button--${action}`;
             button.appendChild(this._icon(iconName));
             button.disabled = !enabled;
-            button.setAttribute('aria-label', label(`editor.action.${action}`, { name }));
-            button.title = label(`editor.action.${action}`, { name });
+            button.setAttribute('aria-label', label(`editor.action.${says}`, { name }));
+            button.title = label(`editor.action.${says}`, { name });
             button.addEventListener('click', (event) => {
                 event.preventDefault();
                 event.stopPropagation();
@@ -125,7 +129,7 @@ export class FrameEditor {
         if (!schema) {
             return;
         }
-        const block = this.options.blocks().find(candidate => candidate.id === blockId);
+        const block = this._blocksOf(element).find(candidate => candidate.id === blockId);
         element.querySelectorAll('[data-cayu-field]').forEach(field => this._prepareField(field, block, schema));
         element.querySelectorAll('[data-cayu-resize]').forEach(target => this._prepareResize(element, target, block, schema));
         element.querySelectorAll('[data-cayu-crop]').forEach(image => this._prepareCrop(image, block, schema));
@@ -160,6 +164,7 @@ export class FrameEditor {
         grip.setAttribute('aria-hidden', 'true');
         grip.addEventListener('dragstart', (event) => {
             this.dragId = blockId;
+            this.dragFooter = element.hasAttribute('data-cayu-footer');
             event.dataTransfer.effectAllowed = 'move';
             event.dataTransfer.setData('text/plain', blockId);
             event.dataTransfer.setDragImage(element, 0, 0);
@@ -175,12 +180,12 @@ export class FrameEditor {
 
     /**
      * Dropping on the upper half of a component puts the dragged one before it, on the lower half after it.
-     * Captured on the document so editable texts never take the drop as text.
+     * Captured on the document so editable texts never take the drop as text. A block of the footer stays in the footer, one of the page in the page.
      */
     _prepareDrop() {
         const dropTarget = (event) => {
             const target = this.dragId ? event.target.closest?.('[data-cayu-block]') : null;
-            if (!target) {
+            if (!target || target.hasAttribute('data-cayu-footer') !== this.dragFooter) {
                 return null;
             }
             const rect = target.getBoundingClientRect();
@@ -204,7 +209,7 @@ export class FrameEditor {
             event.preventDefault();
             event.stopPropagation();
             const dragId = this.dragId;
-            const index = this.options.blocks().findIndex(block => block.id === drop.target.dataset.cayuBlock);
+            const index = this._blocksOf(drop.target).findIndex(block => block.id === drop.target.dataset.cayuBlock);
             this._clearDropMark();
             this.options.onMove(dragId, index + (drop.after ? 1 : 0));
         }, true);
@@ -285,12 +290,12 @@ export class FrameEditor {
     }
 
     /** "+ …" below a list in the page; act() adds the entry. */
-    _addButton(place, text, act) {
+    _addButton(place, text, act, iconName = 'plus') {
         const button = this.doc.createElement('button');
         button.type = 'button';
         button.className = 'cayu-edit-add';
-        const plus = icon('plus', 18);
-        button.appendChild(this.doc.importNode(plus, true));
+        const drawn = icon(iconName, 18);
+        button.appendChild(this.doc.importNode(drawn, true));
         button.append(text);
         place.appendChild(button);
         button.addEventListener('click', (event) => {
@@ -302,4 +307,4 @@ export class FrameEditor {
 }
 
 // the parts of the editor by topic, each in its own file: methods of this class
-Object.assign(FrameEditor.prototype, pageParts, menuParts, entryParts, fieldParts, richToolbarParts);
+Object.assign(FrameEditor.prototype, pageParts, menuParts, entryParts, fieldParts, richToolbarParts, footerParts);

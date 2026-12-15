@@ -48,6 +48,8 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.export.control.ExportCalendar;
+import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.footer.control.LegalSlugs;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
@@ -80,9 +82,6 @@ import de.cayu.cms.core.social.control.SocialService;
 @ApplicationScoped
 public class SiteTemplateExport {
 
-    /** Addresses of a legal notice or privacy policy — those pages must be checked before a new website goes online. */
-    private static final Set<String> LEGAL_SLUGS = Set.of("impressum", "imprint", "legal-notice", "datenschutz",
-            "datenschutzerklaerung", "privacy", "privacy-policy");
     /** A language key ("de", "de-x-easy"), see Languages.KEY_PATTERN. */
     private static final Pattern LANGUAGE_KEY = Pattern.compile(Languages.KEY_PATTERN);
     /** Shorter values (a house number …) would replace too much. */
@@ -132,6 +131,9 @@ public class SiteTemplateExport {
     @Inject
     TemplateFields templateFields;
 
+    @Inject
+    TemplateFooter templateFooter;
+
     /** The version of CaYu (from Gradle). */
     @ConfigProperty(name = "quarkus.application.version", defaultValue = "unknown")
     String cayuVersion;
@@ -142,7 +144,7 @@ public class SiteTemplateExport {
     /** Everything the template is made of, loaded in one session. */
     record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
                            List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, SiteSetting addresses,
-                           ExportCalendar.Calendar calendar, List<SocialLinkDto> social) {
+                           ExportCalendar.Calendar calendar, List<SocialLinkDto> social, JsonNode footerOnline) {
     }
 
     /** The template and its photos (file name → bytes), before they are written. */
@@ -180,12 +182,15 @@ public class SiteTemplateExport {
         final Uni<ExportCalendar.Calendar> calendar = this.exportCalendar.load();
         // the social media links before: a combination takes at most nine
         final Uni<SiteSetting> social = this.siteSettingsService.find(SocialService.KEY);
-        return social.flatMap(links -> calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(), this.siteSettingsService.getDesign(),
-                        this.siteSettingsService.getHomePage(), this.pageRepository.findAllOldestFirst(), this.menuService.find(Menu.MAIN),
-                        this.menuService.find(Menu.FOOTER), this.formService.findAll(), this.mediaService.findAll(), this.siteSettingsService.find(AddressService.KEY))
+        // the footer online (ticket #45): an own template carries it whole
+        final Uni<SiteSetting> online = this.siteSettingsService.find(FooterJson.PUBLISHED);
+        return online.flatMap(footerOnline -> social.flatMap(links -> calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(),
+                        this.siteSettingsService.getDesign(), this.siteSettingsService.getHomePage(), this.pageRepository.findAllOldestFirst(),
+                        this.menuService.find(Menu.MAIN), this.menuService.find(Menu.FOOTER), this.formService.findAll(), this.mediaService.findAll(),
+                        this.siteSettingsService.find(AddressService.KEY))
                 .usingConcurrencyOf(1)
                 .with((site, design, home, pages, main, footer, forms, media, addresses) -> new Website(site, design, home, pages, main, footer, forms, media,
-                        addresses, found, SocialService.links(links)))));
+                        addresses, found, SocialService.links(links), footerOnline == null ? null : footerOnline.getValue())))));
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -245,6 +250,10 @@ public class SiteTemplateExport {
         for (final Page page : pages) {
             final ObjectNode entry = this.page(page, pageKeys.get(page.getId()), language, refs);
             pageList.add(entry);
+        }
+        // the footer before the photos: it may show some too
+        if (website.footerOnline() != null) {
+            template.set(TemplateJson.FOOTER, this.templateFooter.written(website.footerOnline(), pageKeys, refs));
         }
         // after the pages: they say which photos and forms are used
         final JsonNode design = this.design(website.design());
@@ -342,7 +351,7 @@ public class SiteTemplateExport {
         if (translation.getDescription() != null && !translation.getDescription().isBlank()) {
             result.put(TemplateJson.DESCRIPTION, translation.getDescription());
         }
-        if (translation.getSlug() != null && LEGAL_SLUGS.contains(translation.getSlug())) {
+        if (translation.getSlug() != null && LegalSlugs.isLegal(translation.getSlug())) {
             result.put(TemplateJson.LEGAL, true);
         }
         final ArrayNode blocks = result.putArray(BlockJson.BLOCKS);

@@ -116,7 +116,7 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 **Ablauf für den Nutzer**
 
 1. **Website-Design zuerst** (einmal, jederzeit änderbar): Navigation in vier Varianten — oben (Logo links,
-   Menü rechts; Standard), oben zentriert, seitlich links, immer Hamburger —, Footer (einfach / mehrspaltig),
+   Menü rechts; Standard), oben zentriert, seitlich links, immer Hamburger —, Footer (Bausteine im Editor, seit #45),
    Logo, Farben, Schrift. Mobil immer automatisch Hamburger-Menü. Jede Variante wird auf Desktop und Handy
    getestet.
 2. **Seite anlegen**: Titel, Adresse, „im Menü anzeigen“; Auswahl **leere Seite oder Seitenvorlage**
@@ -144,7 +144,7 @@ Notfallzugang per Einmal-Link (Mail oder Kommandozeile). Entschieden 2026-10-23.
 - Der Editor sieht aus wie die echte Website (gleiches Theme, Header, Footer).
 - Text anklicken und tippen (nur fett/kursiv/Link), Bild anklicken → Medienauswahl,
   beim Darüberfahren Leiste für Verschieben/Variante/Löschen.
-- Header/Footer anklicken öffnet Menü- bzw. Design-Einstellungen (global, nicht pro Seite).
+- Header anklicken öffnet Menü- bzw. Design-Einstellungen; der Footer wird im Editor selbst bearbeitet (global, nicht pro Seite).
 - Unsichtbares (SEO-Titel/-Beschreibung) in kleinem Seiten-Einstellungsfenster; FAQ im Editor aufgeklappt;
   Platzhalter für leere Felder; strenger Filter beim Einfügen (z. B. aus Word).
 

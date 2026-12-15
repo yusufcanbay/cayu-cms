@@ -1,0 +1,11 @@
+{
+  "type": "footer-image",
+  "place": "footer",
+  "fields": {
+    "image": { "kind": "media", "required": true },
+    "alt": { "kind": "text", "translatable": true, "maxLength": 300 }
+  },
+  "options": {
+    "span": { "kind": "choice", "choices": [ "column", "row" ], "default": "column" }
+  }
+}

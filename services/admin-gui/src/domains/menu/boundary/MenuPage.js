@@ -13,13 +13,14 @@ import { errorBanner, pageHeader, spinner } from '../../../shared/components/Pag
 import { infoText } from '../../../shared/utils/errorText.js';
 import { MENU } from '../../../shared/contracts.js';
 
-const MENUS = Object.values(MENU);
+// only the main menu: the footer is edited in the editor, where it is seen (ticket #45)
+const MENUS = [MENU.MAIN];
 /** Directions of ↑ and ↓ (MenuModel.moveEntry): one place up, one place down. */
 const UP = -1;
 const DOWN = 1;
 
 /**
- * Main menu and footer: entries point to a page or a link, labels per language, order with ↑ ↓. Entries of the main
+ * The main menu: entries point to a page or a link, labels per language, order with ↑ ↓. Entries of the main
  * menu can be sub entries of the main entry above (one level; indent/outdent, a main entry moves with them).
  * Each menu is saved as a whole. The drafts live in the store (entity/MenuSlice.js), the website and the pages in their slices.
  */

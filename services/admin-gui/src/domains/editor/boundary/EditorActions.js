@@ -13,7 +13,7 @@ import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { LOGO_KIND } from '../../media/entity/MediaFiles.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
-import { MEDIA_KIND, PAGE_TYPE } from '../../../shared/contracts.js';
+import { COMPONENT_PLACE, MEDIA_KIND, PAGE_TYPE } from '../../../shared/contracts.js';
 import { chooseLogo, loadEditorMedia, makeMap } from '../control/EditorRequests.js';
 import { edited, saveNow } from '../control/EditorSaving.js';
 import { blockOf, entryIsEmpty, entryPath, refusal, requiredPicture } from '../entity/EditorDraft.js';
@@ -21,6 +21,8 @@ import { fieldSchema, readValue } from '../entity/EditorModel.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockValueChanged, editorRefused, entryAdded,
     mapCreated, mediaChosen, panelOpened, postCreatedFor } from '../entity/EditorSlice.js';
 import { addBlockDialog } from './AddBlockDialog.js';
+import { FOOTER_GROUPS } from '../control/ComponentGroups.js';
+import { holderOf, schemasOf } from '../entity/FooterEdit.js';
 import { componentName } from '../entity/ComponentName.js';
 import { editItem } from './EditorItems.js';
 import { moveMenuEntry, newMenuPage, openMenuEntry } from './EditorMenu.js';
@@ -69,7 +71,7 @@ async function chosen(action) {
 
 /** Opens the chooser for the field's kind of media (image, video, subtitles); a map is made from the address. */
 export async function chooseImage(blockId, path) {
-    const block = blockOf(editor().page, blockId);
+    const block = blockOf(editor().page, blockId, editor().footer);
     const kind = fieldSchema(editor().schemas[block.type], path)?.accept ?? MEDIA_KIND.IMAGE;
     if (kind === MEDIA_KIND.MAP) {
         await createMap(block, path);
@@ -141,7 +143,7 @@ async function changeEntry(block, action, path) {
         const entry = await newEntry(block, path);
         if (entry) {
             await chosen(entryAdded({ blockId: block.id, list: path, entry }));
-            const count = blockOf(editor().page, block.id).data[path].length;
+            const count = blockOf(editor().page, block.id, editor().footer).data[path].length;
             frameEditor()?.focusEntry(block.id, `${path}[${count - 1}]`);
         }
         return;
@@ -159,13 +161,20 @@ async function changeEntry(block, action, path) {
     await chosen(blockListChanged({ blockId: block.id, list, change, index }));
 }
 
-/** A component at a place of the page, chosen from the list of components; the cursor goes into it. */
-export async function insertBlock(position) {
-    const type = await addBlockDialog(Object.values(editor().schemas));
+/** The blocks a block stands among: those of the page, or those of the footer. */
+const blocksAround = (blockId) => holderOf(editor().page, editor().footer, { blockId }).content.blocks;
+
+/**
+ * A component at a place of the page — or of the footer (footer: true, only its own components) —, chosen from the list of components; the
+ * cursor goes into it.
+ */
+export async function insertBlock(position, footer = false) {
+    const all = Object.values(editor().schemas);
+    const type = footer ? await addBlockDialog(schemasOf(all, COMPONENT_PLACE.FOOTER), FOOTER_GROUPS) : await addBlockDialog(schemasOf(all, COMPONENT_PLACE.PAGE));
     if (!type) {
         return;
     }
-    await chosen(blockInserted({ position, type }));
+    await chosen(blockInserted({ position, type, footer }));
     const blockId = editor().insertedId;
     frameEditor()?.scrollTo(blockId);
     frameEditor()?.doc.querySelector(`[data-cayu-block="${blockId}"] .cayu-editable`)?.focus();
@@ -182,7 +191,7 @@ async function deleteBlock(block) {
 
 /** A component one place up or down — the preview keeps it in sight. */
 async function moveOneStep(blockId, delta) {
-    const blocks = editor().page.content.blocks;
+    const blocks = blocksAround(blockId);
     const target = blocks.findIndex(block => block.id === blockId) + delta;
     if (target >= 0 && target < blocks.length) {
         await chosen(blockMoved({ blockId, delta }));
@@ -190,9 +199,9 @@ async function moveOneStep(blockId, delta) {
     }
 }
 
-/** A component dragged to another place in the page (insertAt in the order before). */
+/** A component dragged to another place in the page or the footer (insertAt in the order before). */
 export async function dropBlock(blockId, insertAt) {
-    const index = editor().page.content.blocks.findIndex(block => block.id === blockId);
+    const index = blocksAround(blockId).findIndex(block => block.id === blockId);
     const target = insertAt > index ? insertAt - 1 : insertAt;
     if (target !== index) {
         await chosen(blockDropped({ blockId, insertAt }));
@@ -223,6 +232,12 @@ export async function newPost(blockId) {
     }
 }
 
+/** The footer as a whole beside the page: its columns and the pages it always links (legal notice, privacy policy). */
+function openFooterPanel() {
+    store.dispatch(panelOpened({ panel: 'footer' }));
+    requestAnimationFrame(() => focusInAdmin(inEditor('.cayu-editor__panel h2')));
+}
+
 /** The settings of a block beside the page. */
 function openSettings(blockId) {
     store.dispatch(panelOpened({ panel: 'block', selectedId: blockId }));
@@ -231,9 +246,9 @@ function openSettings(blockId) {
 
 /** What a click in the preview asks for (FrameEditor onAction): the action, the block, and a path or id it is about. */
 export async function onAction(action, blockId, path) {
-    const page = editor().page;
-    const block = blockOf(page, blockId);
-    const index = page.content.blocks.indexOf(block);
+    const { page, footer } = editor();
+    const block = blockOf(page, blockId, footer);
+    const index = blocksAround(blockId).indexOf(block);
     const actions = {
         logo: () => chooseLogoImage(),
         media: () => chooseImage(blockId, path),
@@ -245,7 +260,10 @@ export async function onAction(action, blockId, path) {
         down: () => moveOneStep(blockId, 1),
         delete: () => deleteBlock(block),
         settings: () => openSettings(blockId),
-        insert: () => insertBlock(index + 1),
+        insert: () => insertBlock(index + 1, blocksAround(blockId) === footer?.content.blocks),
+        // the footer of every page (ticket #45): a block added at its end, the pages of legal notice and privacy policy chosen beside it
+        'footer-insert': () => insertBlock(footer.content.blocks.length, true),
+        'footer-settings': () => openFooterPanel(),
         'open-page': () => leaveTo(`/admin/pages/${path}`),
         'menu-add': () => newMenuPage(),
         'menu-move': () => moveMenuEntry(path),
@@ -295,6 +313,6 @@ async function openCalendarEvent(block, id) {
 /** "+ entry" of a list whose entries open in a dialog: an empty one, opened at once. */
 async function addItem(blockId, list) {
     store.dispatch(entryAdded({ blockId, list, entry: {} }));
-    const count = blockOf(editor().page, blockId).data[list].length;
+    const count = blockOf(editor().page, blockId, editor().footer).data[list].length;
     await editItem(blockId, list, count - 1, true);
 }

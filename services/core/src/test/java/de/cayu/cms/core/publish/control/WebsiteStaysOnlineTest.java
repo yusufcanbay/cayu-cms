@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import de.cayu.cms.core.footer.control.FooterColumns;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -67,7 +69,7 @@ class WebsiteStaysOnlineTest {
                 throw new IllegalStateException("a template that cannot be rendered");
             }
         };
-        final SiteModel model = new SiteModel(1, null, null, true, null, null, null, null, null, null, null, null, null, null, null, null, null, false, Map.of(), List.of(), null, Map.of(), List.of(), List.of());
+        final SiteModel model = new SiteModel(1, null, null, true, null, null, null, null, null, null, null, null, null, null, null, null, null, false, Map.of(), List.of(), null, Map.of(), List.of(), List.of(), List.of(), FooterColumns.NONE);
 
         assertThatThrownBy(() -> generator.renderAndWrite(model)).isInstanceOf(IllegalStateException.class);
 

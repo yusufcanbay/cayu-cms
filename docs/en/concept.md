@@ -118,7 +118,7 @@ emergency access via a one-time link (email or command line). Decided 2026-10-23
 **Flow for the user**
 
 1. **Website design first** (once, changeable at any time): navigation in four variants — top (logo left,
-   menu right; default), top centered, side left, always hamburger —, footer (simple / multi-column),
+   menu right; default), top centered, side left, always hamburger —, footer (blocks in the editor, since #45),
    logo, colors, font. On mobile always an automatic hamburger menu. Every variant is tested on desktop and
    phone.
 2. **Create a page**: title, address, "show in menu"; choice of **blank page or page template**
@@ -146,7 +146,7 @@ emergency access via a one-time link (email or command line). Decided 2026-10-23
 - The editor looks like the real website (same theme, header, footer).
 - Click a text and type (only bold/italic/link), click an image → media picker,
   on hover a toolbar for move/variant/delete.
-- Clicking header/footer opens the menu or design settings (global, not per page).
+- Clicking the header opens the menu or design settings; the footer is edited in the editor itself (global, not per page).
 - Invisible things (SEO title/description) in a small page settings window; FAQ expanded in the editor;
   placeholders for empty fields; strict filter on paste (e.g. from Word).
 

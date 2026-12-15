@@ -1,0 +1,28 @@
+{! only links to the profiles: nothing of the platforms is loaded; rel="me" lets a profile (e.g. on Mastodon) confirm the website as its own !}
+{#if row}
+{#if footerSocial || edit.active}
+{! a full-width row below the columns, as the footer had it before !}
+  <div class="cayu-container">
+    <ul class="cayu-social" aria-label="{site:socialMedia}">
+{#for link in footerSocial}
+      <li><a class="cayu-social__link" href="{link.href}" rel="me noopener"><span class="cayu-social__icon">{link.icon.raw}</span><span class="cayu-visually-hidden">{link.label}</span></a></li>
+{/for}
+    </ul>
+{#if edit.active && !footerSocial}
+{! in the editor an empty block still shows where it is: the profiles are typed in its side panel !}
+    <p class="cayu-edit-image-placeholder">{site:socialMedia}</p>
+{/if}
+  </div>
+{/if}
+{#else if footerSocial || edit.active}
+    <div class="cayu-footer__column">
+      <ul class="cayu-social" aria-label="{site:socialMedia}">
+{#for link in footerSocial}
+        <li><a class="cayu-social__link" href="{link.href}" rel="me noopener"><span class="cayu-social__icon">{link.icon.raw}</span><span class="cayu-visually-hidden">{link.label}</span></a></li>
+{/for}
+      </ul>
+{#if edit.active && !footerSocial}
+      <p class="cayu-edit-image-placeholder">{site:socialMedia}</p>
+{/if}
+    </div>
+{/if}

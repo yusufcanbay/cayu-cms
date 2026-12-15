@@ -12,10 +12,10 @@ import '../../events/boundary/EventDialog.js';
 import { loadEvents } from '../../events/control/EventsRequests.js';
 import { loadPreview, loadRevisionPreview } from '../../pages/control/PageControl.js';
 import { PAGE_STATUS } from '../../../shared/contracts.js';
-import { loadAi, loadHints, openEditor, refreshAddresses, saveFooterText, saveSiteName } from '../control/EditorRequests.js';
+import { loadAi, loadHints, openEditor, refreshAddresses, saveSiteName } from '../control/EditorRequests.js';
 import { loadVersions } from '../control/EditorPageRequests.js';
 import { edited, saveNow } from '../control/EditorSaving.js';
-import { draftPages, missingViews, publishState, revisionView } from '../entity/EditorDraft.js';
+import { blockOf, draftPages, missingViews, publishState, revisionView } from '../entity/EditorDraft.js';
 import { blockValueChanged, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
 import { elementAt, focusPath } from './frame/FocusPath.js';
 import { hasPanel } from './BlockPanel.js';
@@ -24,14 +24,15 @@ import { dragOption, dropBlock, insertBlock, onAction, richTextLink } from './Ed
 import { blockContext, notices, viewLabel } from './EditorItems.js';
 import { menuLabelTyped } from './EditorMenu.js';
 import { addView, backToCurrent, checkWithAi, closePanel, discard, handIn, openPanel, publish, restore, showBlock, switchView, toggleVersions,
-    unpublish } from './EditorPublishing.js';
+    publishFooter, unpublish } from './EditorPublishing.js';
 import { loadPageReview } from '../../review/control/ReviewRequests.js';
 import { handsIn, mayReject, mayTakeOffline, rejectOpened } from '../../review/entity/ReviewSlice.js';
 import '../../review/boundary/PageReview.js';
 import { registerEditor, saveAndRefresh, unregisterEditor } from './EditorHost.js';
 import './EditorPanels.js';
+import './EditorFooter.js';
 
-/** How long after typing the name or footer text of the website stops it is saved (milliseconds). */
+/** How long after typing the name of the website stops it is saved (milliseconds). */
 const SITE_TEXT_DELAY = 600;
 
 /** The panel element for each kind of panel beside the page. */
@@ -40,6 +41,7 @@ const PANELS = {
     page: html`<cayu-editor-page-panel></cayu-editor-page-panel>`,
     menu: html`<cayu-editor-menu-panel></cayu-editor-menu-panel>`,
     versions: html`<cayu-editor-versions-panel></cayu-editor-versions-panel>`,
+    footer: html`<cayu-editor-footer-panel></cayu-editor-footer-panel>`,
 };
 
 /**
@@ -174,6 +176,7 @@ class EditorPage extends BaseElement {
         this.frameEditor = new FrameEditor(frame, {
             schemas, view, forms,
             blocks: () => store.getState().editor.page.content.blocks,
+            footerBlocks: () => store.getState().editor.footer?.content.blocks ?? [],
             missing: page.views[view]?.missing,
             notices: notices(),
             drafts: draftPages(store.getState().pages.list, page),
@@ -188,7 +191,6 @@ class EditorPage extends BaseElement {
                 saveAndRefresh();
             },
             onSiteName: (name) => this._later('_siteTimer', () => store.dispatch(saveSiteName(name))),
-            onSiteFooterText: (text) => this._later('_footerTimer', () => store.dispatch(saveFooterText({ view, text }))),
             onMenuLabel: (menu, text) => menuLabelTyped(menu, text),
             onLink: (current) => richTextLink(current),
             hasPanel: (blockId) => this._hasPanel(blockId),
@@ -207,8 +209,8 @@ class EditorPage extends BaseElement {
 
     /** Whether the side panel of a block would show anything (the ⚙ is left out otherwise). */
     _hasPanel(blockId) {
-        const { page, schemas } = store.getState().editor;
-        const block = page.content.blocks.find(candidate => candidate.id === blockId);
+        const { page, footer, schemas } = store.getState().editor;
+        const block = blockOf(page, blockId, footer);
         if (!block || !schemas[block.type]) {
             return false;
         }
@@ -293,6 +295,10 @@ class EditorPage extends BaseElement {
                 ${mayReject(this.state.review) ? html`
                     <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${viewing}"
                         @click="${() => store.dispatch(rejectOpened())}">${get('review.reject')}</button>` : ''}
+                ${this.state.footer?.changed ? html`
+                    <button type="button" class="pf-btn pf-btn--text cayu-editor__footer-publish" ?disabled="${viewing}"
+                        title="${get('editor.footer.changed')}" aria-label="${get('editor.footer.publishChanged')}"
+                        @click="${() => publishFooter()}">${get('editor.footer.publish')}<span class="cayu-editor__dot" aria-hidden="true"></span></button>` : ''}
                 ${this._publishButton(page, viewing)}
             </header>`;
     }

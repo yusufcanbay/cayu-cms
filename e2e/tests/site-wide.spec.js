@@ -1,5 +1,5 @@
 /*
- * Menu (main menu, footer) and website settings, every palette with every component. Every test puts the demo state
+ * Main menu and website settings, every palette with every component. Every test puts the demo state
  * back. One file on purpose: the site-wide project runs the tests of a file one after another — two files would
  * change the design at the same time.
  */
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, publishPage, resetMailServer, loadSocial, saveSocial, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, loadStoredFooter, publishPage, resetMailServer, restoreFooter, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -26,32 +26,6 @@ test.describe.configure({ mode: 'serial' });
 const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich', 'amtlich'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
 const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
-
-test('footerEntryIsAddedOrderedAndShownOnTheWebsite', async ({ page, request }) => {
-    const before = await loadMenu('FOOTER');
-    try {
-        await page.goto('/admin/menu');
-        const footer = page.getByRole('region', { name: 'Fußzeile' });
-        await footer.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
-        const entry = footer.getByRole('listitem').last();
-        await entry.getByLabel('Ziel').selectOption('url');
-        await entry.getByLabel('Link', { exact: true }).fill('https://example.org/verband');
-        await entry.getByLabel('Beschriftung DE', { exact: true }).fill('Ärzteverband');
-        // move it to the top, however many entries the footer already has
-        for (let number = before.length + 1; number > 1; number--) {
-            await footer.getByRole('button', { name: `Eintrag ${number} nach oben` }).click();
-        }
-        await footer.getByRole('button', { name: 'Fußzeile speichern' }).click();
-        await expect(page.getByText('Fußzeile ist gespeichert.')).toBeVisible();
-
-        const html = await (await request.get(SITE.contact)).text();
-        const footerHtml = html.slice(html.indexOf('<footer'));
-        expect(footerHtml.indexOf('>Ärzteverband</a>')).toBeGreaterThan(-1);
-        expect(footerHtml.indexOf('>Ärzteverband</a>')).toBeLessThan(footerHtml.indexOf('>Impressum</a>'));
-    } finally {
-        await saveMenu('FOOTER', before);
-    }
-});
 
 // Ticket #24: the contact bar above the header, switched on in the design — phone and mail of the main address, a link to the opening hours
 test('contactBarShowsWhatTheWebsiteAlreadyHas', async ({ page }) => {
@@ -71,37 +45,12 @@ test('contactBarShowsWhatTheWebsiteAlreadyHas', async ({ page }) => {
     await expect(page.locator('.cayu-contact-bar')).toHaveCount(0);
 });
 
-// Ticket #28: a profile address chooses its platform, the footer shows it as an icon with its name — only a link, nothing of the platform loaded
-test('socialMediaLinkIsTypedOnceAndShownInTheFooter', async ({ page }) => {
-    const before = await loadSocial();
-    const profile = 'https://www.instagram.com/e2e-praxis';
-    try {
-        await saveSocial([]);
-        await page.goto('/admin/settings');
-        const card = page.getByRole('region', { name: 'Social Media' });
-        await card.getByRole('button', { name: 'Link hinzufügen' }).click();
-        await card.getByLabel('Adresse des Profils 1').fill(profile);
-        await expect(card.getByLabel('Plattform 1')).toHaveValue('instagram');
-        await card.getByRole('button', { name: 'Links speichern' }).click();
-        await expect(card.getByText('Gespeichert — die Fußzeile zeigt die Links.')).toBeVisible();
-        expect(await violations(page)).toEqual([]);
-
-        await page.goto(SITE.contact);
-        const link = page.getByRole('list', { name: 'Social Media' }).getByRole('link', { name: 'Instagram' });
-        await expect(link).toHaveAttribute('href', profile);
-        await expect(link).toHaveAttribute('rel', 'me noopener');
-        expect(await violations(page)).toEqual([]);
-    } finally {
-        await saveSocial(before);
-    }
-});
-
 test('entryWithoutTargetIsRefused', async ({ page }) => {
     await page.goto('/admin/menu');
-    const footer = page.getByRole('region', { name: 'Fußzeile' });
-    await footer.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
-    await footer.getByRole('listitem').last().getByLabel('Beschriftung DE', { exact: true }).fill('Ohne Ziel');
-    await footer.getByRole('button', { name: 'Fußzeile speichern' }).click();
+    const main = page.getByRole('region', { name: 'Hauptmenü' });
+    await main.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
+    await main.getByRole('listitem').last().getByLabel('Beschriftung DE', { exact: true }).fill('Ohne Ziel');
+    await main.getByRole('button', { name: 'Hauptmenü speichern' }).click();
     await expect(page.getByRole('alert')).toHaveText('Jeder Eintrag braucht eine Seite oder einen Link.');
 });
 
@@ -958,8 +907,8 @@ test('everyThemeWithEveryPaletteIsAccessibleWithEveryComponent', async ({ page }
             // every colour mood: calm (M3 Tonal Spot), vivid (M3 Vibrant), brand (M3 Fidelity)
             for (const scheme of SCHEMES) {
                 for (const color of PALETTES) {
-                    // the footer with columns too: contact and opening hours of the demo, in every theme and palette
-                    await saveDesign({ ...before, theme, color, scheme, footer: 'columns', stickyHeader: true });
+                    // the footer of the test website has columns: contact and opening hours, in every theme and palette
+                    await saveDesign({ ...before, theme, color, scheme, stickyHeader: true });
                     await page.goto(setup.path);
                     await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
                     primaries.add(await page.evaluate(() => ['primary', 'secondary-container', 'tertiary-container']
@@ -1047,7 +996,7 @@ test('everyThemeReflowsAt320PixelsAndTheHeaderNeverHidesTheFocus', async ({ page
     try {
         const found = {};
         for (const theme of THEMES) {
-            await saveDesign({ ...before, theme, footer: 'columns', stickyHeader: true });
+            await saveDesign({ ...before, theme, stickyHeader: true });
 
             // 320 CSS pixels = 1280 px zoomed to 400 %: nothing may stick out sideways, also with the menu open
             await page.setViewportSize({ width: 320, height: 640 });
@@ -1065,7 +1014,7 @@ test('everyThemeReflowsAt320PixelsAndTheHeaderNeverHidesTheFocus', async ({ page
         }
         // counter-check: without the room kept free above (scroll-padding) the header does hide the focus — so the
         // check above really looks
-        await saveDesign({ ...before, theme: 'klar', footer: 'columns', stickyHeader: true });
+        await saveDesign({ ...before, theme: 'klar', stickyHeader: true });
         await page.goto(setup.path);
         // (the website's CSP allows no style sheet from outside — the CSSOM it does)
         await page.evaluate(() => document.documentElement.style.setProperty('scroll-padding-top', '0px', 'important'));
@@ -1086,7 +1035,7 @@ test('everyThemeReflowsAt320PixelsAndTheHeaderNeverHidesTheFocus', async ({ page
 });
 
 test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async ({ page, request }) => {
-    const footer = await loadMenu('FOOTER');
+    const footer = await loadStoredFooter();
     const before = (await loadStatement()).statement;
     let made = null;
     try {
@@ -1140,7 +1089,7 @@ test('accessibilityStatementIsMadeFromTheOverviewAndLinkedFromEveryPage', async 
                 await deleteForm(form.data.form);
             }
         }
-        await saveMenu('FOOTER', footer);
+        await restoreFooter(footer);
         if (before) {
             await saveStatement(before);
         } else {
@@ -1216,7 +1165,7 @@ test('everyThemePassesAlfaAndIbmToo', async ({ browser }) => {
     try {
         const found = {};
         for (const theme of THEMES) {
-            await saveDesign({ ...before, theme, footer: 'columns', stickyHeader: true });
+            await saveDesign({ ...before, theme, stickyHeader: true });
             await page.goto(setup.path);
             await expect(page.getByRole('heading', { level: 1, name: 'Willkommen in der Praxis' })).toBeVisible();
             found[theme] = { alfa: await alfaFailures(page), ibm: await ibmViolations(page) };

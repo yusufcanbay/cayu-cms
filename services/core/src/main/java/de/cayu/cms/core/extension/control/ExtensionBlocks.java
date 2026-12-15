@@ -193,7 +193,7 @@ public class ExtensionBlocks {
                 continue;
             }
             final String type = TYPE_PREFIX + source.id() + TYPE_SEPARATOR + described.key();
-            blocks.add(new Block(type, source.name(), described.key(), described.name(), new ComponentSchema(type, false, described.fields(), null)));
+            blocks.add(new Block(type, source.name(), described.key(), described.name(), new ComponentSchema(type, false, null, described.fields(), null)));
         }
         return blocks;
     }

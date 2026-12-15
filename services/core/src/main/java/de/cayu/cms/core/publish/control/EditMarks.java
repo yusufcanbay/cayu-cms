@@ -155,6 +155,11 @@ public final class EditMarks {
         return pageId == null ? NONE : this.mark("page", pageId);
     }
 
+    /** The place below the footer (ticket #45): in the editor admins add a block to the footer there and choose its legal notice and privacy policy. */
+    public RawString footerAdd() {
+        return this.mark("footer-add", "");
+    }
+
     /** Field of a list item, e.g. {@code items[2].title}. */
     public RawString field(final String list, final Integer index, final String name) {
         return this.field(list + "[" + index + "]." + name);

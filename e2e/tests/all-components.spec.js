@@ -53,7 +53,7 @@ test('everyComponentOnTheWebsiteIsAccessibleAndLoadsNothingFromOtherServers', as
 
 test('everyComponentInTheEditorIsAccessible', async ({ page }) => {
     await page.goto(`/admin/pages/${setup.page.id}`);
-    const frame = page.frameLocator('.cayu-editor__frame');
+    const frame = page.frameLocator('.cayu-editor__frame').locator('main');
     await expect(frame.locator('[data-cayu-block]')).toHaveCount(setup.page.content.blocks.length);
     await expect(frame.locator('[data-cayu-unknown]')).toHaveCount(0);
     expect(await checked(page)).toEqual([]);

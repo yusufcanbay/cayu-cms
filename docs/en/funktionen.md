@@ -68,8 +68,14 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 - **Appearance:** 8 styles, 16 ready-made colors or a custom color, logo, font and menu type. Every color – including your
   own – is checked for sufficient contrast. So you can't choose anything unreadable. The icon in the browser tab
   (favicon) is made automatically from the logo or the first letter. The logo may also be an SVG drawing; it is
-  cleaned on upload. Links to your own social media profiles appear in the footer as icons, without anything being
-  loaded from the platforms.
+  cleaned on upload.
+- **Footer:** built right in the editor beside any page, from blocks like the page: short text, contact, opening
+  hours, links (also to your own pages), image, button and social media. Each block is a column or a full row
+  ("Breite"), the number of columns side by side can be chosen (automatic or 1–4). The footer applies to all pages and
+  is a draft until an admin presses "Fußzeile veröffentlichen"; the editorial team sees it but cannot change it.
+  Imprint, privacy policy and accessibility statement are always linked — it is only published when the chosen pages
+  are online. Links to your own social media profiles exist only here, in the social media block, as icons, without
+  anything being loaded from the platforms. "Menüs" now holds only the main menu.
 
 ## Accessible out of the box
 

@@ -1,0 +1,10 @@
+{#if footerMenu || edit.active}
+    <div class="cayu-footer__column">
+{#for link in footerMenu}
+      <a class="cayu-button" href="{link.href}"{edit.link('link')}>{#if edit.active}<span class="cayu-button__label"{edit.field('label')}>{link.label}</span>{#else}{link.label}{/if}</a>
+{/for}
+{#if edit.active && !footerMenu}
+      <a class="cayu-button" href="#"{edit.link('link')}><span class="cayu-button__label"{edit.field('label')}></span></a>
+{/if}
+    </div>
+{/if}

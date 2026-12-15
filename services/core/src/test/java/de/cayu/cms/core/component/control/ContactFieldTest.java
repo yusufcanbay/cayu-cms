@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ContactFieldTest {
 
     private static final Path SCHEMA = Path.of("src/main/resources/components/" + ContactField.BLOCK + ".json");
-    private static final Path LAYOUT = Path.of("../themes/basis/layout.html");
+    private static final Path FOOTER = Path.of("../themes/basis/footer/footer-contact.html");
     private static final Path BLOCK = Path.of("../themes/basis/blocks/" + ContactField.BLOCK + ".html");
 
     @Test
@@ -59,9 +59,9 @@ class ContactFieldTest {
 
     @Test
     void theFooterShowsAddressPhoneAndMail() throws IOException {
-        final String layout = Files.readString(LAYOUT);
+        final String layout = Files.readString(FOOTER);
         // the name in the footer is the website's own, not the one of the box
         Arrays.stream(ContactField.values()).filter(field -> field != ContactField.NAME)
-                .forEach(field -> assertThat(layout).as("layout.html shows %s", field.key()).contains("footerContact." + field.key()));
+                .forEach(field -> assertThat(layout).as("footer-contact.html shows %s", field.key()).contains("footerContact." + field.key()));
     }
 }

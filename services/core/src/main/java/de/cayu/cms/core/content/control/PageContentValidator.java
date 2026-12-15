@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -72,6 +73,22 @@ public class PageContentValidator {
             throw ApiErrors.badRequest(INVALID);
         }
         final Map<String, JsonNode> stored = this.blocksById(previous);
+        return this.wrapped(this.normalized(blocks, block -> this.normalizeBlock(block, stored.get(block.get(BlockJson.ID).asString()), views, extensions)));
+    }
+
+    /**
+     * The blocks of the footer (ticket #45), checked like a page's against the components of the footer — no other, and no unknown type kept.
+     * {@code max}: most blocks.
+     */
+    public ArrayNode validateFooter(final JsonNode blocks, final Collection<String> views, final int max) {
+        if (blocks == null || !blocks.isArray() || blocks.size() > max) {
+            throw ApiErrors.badRequest(INVALID);
+        }
+        return this.normalized(blocks, block -> this.checked(block, this.componentRegistry.findInFooter(block.get(BlockJson.TYPE).asString()), views));
+    }
+
+    /** Every block checked for its shape and a unique id, then normalized by {@code normalize}. */
+    private ArrayNode normalized(final JsonNode blocks, final Function<JsonNode, JsonNode> normalize) {
         final Set<String> ids = new HashSet<>();
         final ArrayNode normalized = JsonNodeFactory.instance.arrayNode();
         for (final JsonNode block : blocks) {
@@ -80,10 +97,14 @@ public class PageContentValidator {
             if (!ids.add(id)) {
                 throw ApiErrors.badRequest("page.content.duplicateBlockId", Map.of(BlockJson.BLOCK_ID, id));
             }
-            normalized.add(this.normalizeBlock(block, stored.get(id), views, extensions));
+            normalized.add(normalize.apply(block));
         }
+        return normalized;
+    }
+
+    private JsonNode wrapped(final ArrayNode blocks) {
         final ObjectNode result = JsonNodeFactory.instance.objectNode();
-        result.set(BlockJson.BLOCKS, normalized);
+        result.set(BlockJson.BLOCKS, blocks);
         return result;
     }
 
@@ -125,6 +146,15 @@ public class PageContentValidator {
             if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
                 return this.unchecked(block, id);
             }
+        }
+        return this.checked(block, schema, views);
+    }
+
+    /** A block of a known component, its values checked against it; an unknown component is refused. */
+    private JsonNode checked(final JsonNode block, final Optional<ComponentSchema> schema, final Collection<String> views) {
+        final String id = block.get(BlockJson.ID).asString();
+        final String type = block.get(BlockJson.TYPE).asString();
+        if (schema.isEmpty()) {
             throw ApiErrors.badRequest("block.unknownType", Map.of(BlockJson.BLOCK_ID, id, BlockJson.TYPE, type));
         }
         final ObjectNode result = JsonNodeFactory.instance.objectNode();

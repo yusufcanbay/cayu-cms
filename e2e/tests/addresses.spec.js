@@ -24,7 +24,7 @@ test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page:
         await publishPage(second.id);
 
         await browserPage.goto(`/admin/pages/${first.id}`);
-        const frame = browserPage.frameLocator('.cayu-editor__frame');
+        const frame = browserPage.frameLocator('.cayu-editor__frame').locator('main');
         await expect(frame.getByText('Altweg 1')).toBeVisible();
         await frame.locator('[data-cayu-block="c1"]').hover();
         await frame.getByRole('button', { name: /Einstellungen/ }).click();
@@ -101,7 +101,7 @@ test('aButtonCallsThePhoneOfTheWebsiteAndFollowsItWhenItChanges', async ({ page:
         page = await createPageWith(uniqueSlug('e2e-anrufen'), { de: { title: 'E2E Anrufen' } },
             [{ type: 'button', id: 'b1', data: { label: { de: 'Anrufen' } } }]);
         await browserPage.goto(`/admin/pages/${page.id}`);
-        const frame = browserPage.frameLocator('.cayu-editor__frame');
+        const frame = browserPage.frameLocator('.cayu-editor__frame').locator('main');
         await frame.locator('[data-cayu-block="b1"]').hover();
         await frame.getByRole('button', { name: /Einstellungen/ }).click();
         const panel = browserPage.getByRole('complementary');

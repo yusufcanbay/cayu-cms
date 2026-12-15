@@ -43,6 +43,7 @@ import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.control.FormJson;
@@ -119,6 +120,9 @@ public class StatementService {
 
     @Inject
     MenuService menuService;
+
+    @Inject
+    FooterService footerService;
 
     @Inject
     SiteConfig siteConfig;
@@ -438,15 +442,24 @@ public class StatementService {
         return this.pageService.update(page.id(), update).map(PageDto::id);
     }
 
-    /** The statement is linked from every page — in the footer, like the legal notice. */
+    /**
+     * The statement is linked from every page — in the footer, like the legal notice: a footer saved in the editor (ticket #45) names it among its
+     * legal pages, one never saved still has its entries in the footer menu.
+     */
     private Uni<Void> inFooter(final UUID pageId) {
-        return this.menuService.find(Menu.FOOTER).flatMap(items -> {
-            if (items.stream().anyMatch(item -> pageId.equals(item.pageId()))) {
+        final Uni<Boolean> named = this.footerService.nameStatement(pageId);
+        return named.flatMap(saved -> {
+            if (saved) {
                 return Uni.createFrom().voidItem();
             }
-            final List<MenuItemDto> withStatement = new ArrayList<>(items);
-            withStatement.add(new MenuItemDto(Map.of(GERMAN, this.texts.text("menuLabel")), pageId, null, 0, null, false));
-            return this.menuService.replace(Menu.FOOTER, withStatement).replaceWithVoid();
+            return this.menuService.find(Menu.FOOTER).flatMap(items -> {
+                if (items.stream().anyMatch(item -> pageId.equals(item.pageId()))) {
+                    return Uni.createFrom().voidItem();
+                }
+                final List<MenuItemDto> withStatement = new ArrayList<>(items);
+                withStatement.add(new MenuItemDto(Map.of(GERMAN, this.texts.text("menuLabel")), pageId, null, 0, null, false));
+                return this.menuService.replace(Menu.FOOTER, withStatement).replaceWithVoid();
+            });
         });
     }
 

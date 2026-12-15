@@ -1,13 +1,13 @@
 /*
  * The website the tests look at — like the demo (site template "demo"): a start page in German, English and easy language,
- * "Leistungen" with two sub pages, team, about us, contact, legal pages and a post, a main menu, a footer and a main address
+ * "Leistungen" with two sub pages, team, about us, contact, legal pages and a post, a main menu, a footer with columns and a main address
  * (the one every contact box shows that names none). Made at the
  * start of a run and removed at its end, so no test depends on the pages the website happens to have. The pages have
  * addresses of their own (e2e-site-…) beside the website's pages; start page and menus are put aside and back by
  * design-state.js. Leftovers of a run that was cut off are removed before a new one is made.
  */
 import { createAddress, createForm, createPageWith, deleteAddress, deleteForm, deleteMedia, deletePage, loadAddresses, loadForms,
-    loadMediaList, loadPages, publishPage, saveAddress, saveHomePage, saveMenu, uploadMedia } from './api.js';
+    loadMediaList, loadPages, publishFooter, publishPage, saveAddress, saveFooter, saveHomePage, saveMenu, saveSocial, uploadMedia } from './api.js';
 import { png } from './images.js';
 import { phoneMp4, vtt } from './videos.js';
 
@@ -130,11 +130,22 @@ export async function createTestSite() {
         { labels: { de: 'Über uns', en: 'About us' }, pageId: about },
         { labels: { de: 'Kontakt', en: 'Contact' }, pageId: contact },
     ]);
-    await saveMenu('FOOTER', [
-        { labels: { de: 'Impressum', en: 'Legal notice' }, pageId: imprint },
-        { labels: { de: 'Datenschutz', en: 'Privacy' }, pageId: privacy },
-    ]);
+    await saveMenu('FOOTER', []);
+    // the footer with columns (ticket #45): name and short text, contact and opening hours of the website, the legal pages — in every theme
+    await saveSocial([]);
+    await saveFooter({ blocks: TEST_FOOTER(imprint, privacy), legal: { imprint, privacy }, social: [] });
+    await publishFooter();
 }
+
+/** The blocks of the test website's footer. */
+export const TEST_FOOTER = (imprint, privacy) => [
+    { id: 'text', type: 'footer-text', data: { text: t('Mit Zeit für Sie.', 'With time for you.') }, options: {} },
+    { id: 'contact', type: 'footer-contact', data: {}, options: {} },
+    { id: 'hours', type: 'footer-hours', data: {}, options: {} },
+    { id: 'links', type: 'footer-links', data: { links: [
+        { label: { de: 'Impressum', en: 'Legal notice' }, link: `page:${imprint}` },
+        { label: { de: 'Datenschutz', en: 'Privacy' }, link: `page:${privacy}` }] }, options: {} },
+];
 
 /** Creates and publishes a page (or post); returns its id. */
 async function made(translations, blocks, type = 'PAGE') {

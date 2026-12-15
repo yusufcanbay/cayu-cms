@@ -9,10 +9,15 @@ export const COMPONENT_GROUPS = [
     { key: 'contact', types: ['contact-box', 'opening-hours', 'events', 'map', 'form'] },
 ];
 
-/** The components that exist, by group; empty groups are left out. */
-export function groupedSchemas(schemas) {
-    const grouped = new Set(COMPONENT_GROUPS.flatMap(group => group.types));
-    const groups = COMPONENT_GROUPS.map(group => ({
+/** The one group of the insert dialog of the footer (ticket #45): the components of components/footer/index.json. */
+export const FOOTER_GROUPS = [
+    { key: 'footer', types: ['footer-text', 'footer-contact', 'footer-hours', 'footer-links', 'footer-social', 'footer-image', 'footer-button'] },
+];
+
+/** The components that exist, by group (COMPONENT_GROUPS, or FOOTER_GROUPS); empty groups are left out. */
+export function groupedSchemas(schemas, groupList = COMPONENT_GROUPS) {
+    const grouped = new Set(groupList.flatMap(group => group.types));
+    const groups = groupList.map(group => ({
         key: group.key,
         schemas: group.types.map(type => schemas.find(schema => schema.type === type)).filter(Boolean),
     }));

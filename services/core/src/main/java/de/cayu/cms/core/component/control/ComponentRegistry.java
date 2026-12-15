@@ -27,29 +27,50 @@ import de.cayu.cms.core.common.Resources;
 public class ComponentRegistry {
 
     private static final String DIRECTORY = "components/";
+    /** The components of the footer (ticket #45), in a folder of their own. */
+    private static final String FOOTER_DIRECTORY = DIRECTORY + "footer/";
     @Inject
     ObjectMapper objectMapper;
 
     private final Map<String, ComponentSchema> components = new LinkedHashMap<>();
+    private final Map<String, ComponentSchema> footerComponents = new LinkedHashMap<>();
 
     @PostConstruct
     void load() {
-        final List<String> types = Resources.readIndex(this.objectMapper, DIRECTORY);
-        for (final String type : types) {
-            final ComponentSchema schema = Resources.readStrict(this.objectMapper, DIRECTORY + type + ".json", new TypeReference<>() {
+        this.loadInto(DIRECTORY, ComponentSchema.PAGE, this.components);
+        this.loadInto(FOOTER_DIRECTORY, ComponentSchema.FOOTER, this.footerComponents);
+        Log.infof("%d components loaded: %s, %d for the footer", this.components.size(), this.components.keySet(), this.footerComponents.size());
+    }
+
+    private void loadInto(final String directory, final String place, final Map<String, ComponentSchema> into) {
+        for (final String type : Resources.readIndex(this.objectMapper, directory)) {
+            final ComponentSchema schema = Resources.readStrict(this.objectMapper, directory + type + ".json", new TypeReference<>() {
             });
             if (!type.equals(schema.type())) {
                 throw new IllegalStateException("component " + type + ": type in file is " + schema.type());
             }
+            if (!place.equals(schema.place())) {
+                throw new IllegalStateException("component " + type + ": place in file is " + schema.place() + ", its folder is for " + place);
+            }
             check(type, schema.fields());
             check(type, schema.options());
-            this.components.put(type, schema);
+            into.put(type, schema);
         }
-        Log.infof("%d components loaded: %s", this.components.size(), this.components.keySet());
     }
 
+    /** A component of a page — never one of the footer. */
     public Optional<ComponentSchema> find(final String type) {
         return Optional.ofNullable(this.components.get(type));
+    }
+
+    /** A component of the footer — never one of a page. */
+    public Optional<ComponentSchema> findInFooter(final String type) {
+        return Optional.ofNullable(this.footerComponents.get(type));
+    }
+
+    /** The components of the footer (ticket #45), in their order. */
+    public Collection<ComponentSchema> allOfFooter() {
+        return this.footerComponents.values();
     }
 
     public Collection<ComponentSchema> all() {

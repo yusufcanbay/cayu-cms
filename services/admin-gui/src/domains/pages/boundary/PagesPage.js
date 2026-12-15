@@ -6,7 +6,7 @@ import { isAdmin } from '../../../shared/session.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { siteViews, isEasy, baseLanguage, pageTitle, publicPath } from '../../../shared/utils/views.js';
 import store from '../../../store/Store.js';
-import { loadLinkedFrom } from '../control/PageControl.js';
+import { loadInFooter, loadLinkedFrom } from '../control/PageControl.js';
 import { openPageList, runPageAction } from '../control/PagesRequests.js';
 import { asksNotOnline, linkingPages, listAddress, listedPages, pageStatus, viewState } from '../entity/PageList.js';
 import { filterChosen, pageListSaid } from '../entity/PageListSlice.js';
@@ -56,8 +56,11 @@ class PagesPage extends BaseElement {
     async _delete(page) {
         // buttons and links on other pages that lead here fall away — say which pages, so they can be changed first
         // without the answer the question is asked all the same, only without the pages that link here
-        const linkedFrom = await loadLinkedFrom(page.id).catch(() => []);
+        const [linkedFrom, inFooter] = await Promise.all([loadLinkedFrom(page.id).catch(() => []), loadInFooter(page.id).catch(() => false)]);
         const linking = linkingPages(linkedFrom, this.state.pages).map(candidate => `„${this._title(candidate)}“`);
+        if (inFooter) {
+            linking.push(get('pages.delete.footer'));
+        }
         const text = get('pages.delete.text', { title: this._title(page) });
         const confirmed = await confirmDialog({
             title: get('pages.delete.title'),

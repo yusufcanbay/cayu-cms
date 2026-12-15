@@ -17,11 +17,13 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.footer.control.FooterJson;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
@@ -34,6 +36,7 @@ import static org.hamcrest.Matchers.nullValue;
 class StatementTest {
 
     private static final String STATEMENT = "/api/admin/accessibility/statement";
+    private static final String FOOTER = "/api/admin/footer";
 
     private String vaguePage;
     private List<Map<String, Object>> footerBefore;
@@ -178,6 +181,31 @@ class StatementTest {
         given().when().delete("/api/admin/pages/" + own).then().statusCode(204);
         given().when().delete("/api/admin/forms/" + formId).then().statusCode(204);
         given().when().delete(STATEMENT).then().statusCode(204);
+    }
+
+    @Test
+    void aSavedFooterLinksTheStatementAsItsLegalPageNotTheFooterMenu() {
+        this.pageWithBarrier();
+        given().contentType(ContentType.JSON).body(Map.of("blocks", List.of(), "legal", Map.of())).when().put(FOOTER).then().statusCode(200);
+        try {
+            final String pageId = given().contentType(ContentType.JSON).body(this.statement("PARTIAL")).when().put(STATEMENT).then().statusCode(200)
+                    .extract().path("statement.pageId");
+
+            assertThat(TestSettings.get(FooterJson.DRAFT)).contains("\"" + FooterJson.STATEMENT + "\":\"" + pageId + "\"");
+            given().when().get("/api/admin/menus/FOOTER").then().body("pageId", not(hasItem(pageId)));
+            given().when().get("/api/admin/pages/" + pageId + "/in-footer").then().statusCode(200).body(is("true"));
+            given().when().get("/api/admin/pages/" + this.vaguePage + "/in-footer").then().statusCode(200).body(is("false"));
+
+            final List<Map<String, Object>> blocks = given().when().get("/api/admin/pages/" + pageId).then().extract().path("content.blocks");
+            final Object formId = blocks.stream().filter(block -> "form".equals(block.get("type"))).findFirst()
+                    .map(block -> ((Map<?, ?>) block.get("data")).get("form")).orElseThrow();
+            given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+            given().when().delete("/api/admin/forms/" + formId).then().statusCode(204);
+            given().when().delete(STATEMENT).then().statusCode(204);
+        } finally {
+            TestSettings.remove(FooterJson.DRAFT);
+            TestSettings.remove(FooterJson.PUBLISHED);
+        }
     }
 
     @Test

@@ -49,7 +49,7 @@ public class MenuService {
     /** All entries of the main menu together, sub entries included: only against huge requests — no real menu gets here. */
     static final int MAX_MAIN_MENU_ITEMS = 300;
     /** The footer: links side by side, without sub entries. */
-    static final int MAX_FOOTER_ITEMS = 30;
+    public static final int MAX_FOOTER_ITEMS = 30;
     /** A sub entry without an entry above it, or a footer entry below another. */
     private static final String SUB_WITHOUT_MAIN = "menu.subWithoutMain";
     /** The highest number in the error ({@code {{max}}}). */

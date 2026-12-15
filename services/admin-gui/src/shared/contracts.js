@@ -48,12 +48,18 @@ export const ADMIN_LANGUAGES = Object.freeze([...LISTS.adminLanguages]);
 export const ADDRESS_FIELDS = Object.freeze([...LISTS.addressFields]);
 /** A link to the phone and the mail of the website's main address, by the kind of link they are (core: Urls.SITE_PHONE, SITE_EMAIL). */
 export const SITE_LINK = Object.freeze({ phone: LISTS.siteContactLinks[0], email: LISTS.siteContactLinks[1] });
+/** Where a component may stand: on a page or in the footer of every page (core: ComponentSchema.place, ticket #45). */
+export const COMPONENT_PLACE = named(LISTS.componentPlaces);
+/** The pages the footer always links: legal notice and privacy policy (core: FooterJson). */
+export const FOOTER_LEGAL = named(LISTS.footerLegal);
+/** The choices of the footer's columns: as many as fit (the first), then the numbers (core: FooterColumns). Stored as a number, "auto" by none. */
+export const FOOTER_COLUMNS = Object.freeze([...LISTS.footerColumns]);
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
 
 /** Endings of the fields beside an image whose section can be chosen: <image>CropX, …CropY, …CropZoom (core: ImageCrops.Crop). */
 export const CROP_FIELD = named(EDITOR.cropFields);
-/** What edit.site('…') marks in the theme: the logo, the name of the website, the text of the footer. */
+/** What edit.site('…') marks in the theme: the logo and the name of the website. */
 export const SITE_PART = named(EDITOR.siteParts);
 /** Texts of the page itself the theme marks with edit.pageField('…'). */
 export const PAGE_FIELD = named(EDITOR.pageFields);

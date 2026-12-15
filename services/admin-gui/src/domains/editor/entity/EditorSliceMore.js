@@ -1,4 +1,5 @@
 import { loadAi, loadHints } from '../control/EditorRequests.js';
+import { footerPublished, footerSaved } from '../control/FooterRequests.js';
 import { discardChanges, loadVersions, moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveAsTemplate, saveMenuItems, unpublishOne }
     from '../control/EditorPageRequests.js';
 
@@ -66,5 +67,20 @@ export function editorExtraReducers(builder) {
                 menuShown(state, menu, items);
             }
         })
-        .addCase(moveMainMenuEntry.rejected, failed);
+        .addCase(moveMainMenuEntry.rejected, failed)
+        // the footer as it is now goes to the server: changes meanwhile make it unsaved again
+        .addCase(footerSaved.pending, (state) => {
+            state.footerDirty = false;
+        })
+        .addCase(footerSaved.fulfilled, (state, { payload: saved }) => {
+            state.footer.changed = Boolean(saved.changed);
+            Object.assign(state, { status: state.dirty || state.footerDirty ? 'unsaved' : 'saved', savedAt: state.savedAt + 1 });
+        })
+        .addCase(footerSaved.rejected, (state, { payload }) => {
+            Object.assign(state, { footerDirty: true, status: 'error', error: { ...payload, fromSave: true } });
+        })
+        .addCase(footerPublished.fulfilled, (state, { payload: published }) => {
+            state.footer.changed = Boolean(published.changed);
+        })
+        .addCase(footerPublished.rejected, failed);
 }

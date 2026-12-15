@@ -60,6 +60,28 @@
     font: var(--md-sys-typescale-label-medium);
 }
 
+/* a block of the footer stands in a low column: its toolbar sits above it, so the text stays free to type in (ticket #45) — from the left edge,
+   so in the first column it never leaves the window; no gap, or the mouse on its way up would leave the block and the toolbar disappear */
+.cayu-edit-block[data-cayu-footer] > .cayu-edit-toolbar {
+    top: auto;
+    right: auto;
+    bottom: 100%;
+    left: 0;
+}
+
+/* a block of the footer: it applies to every page (ticket #45) */
+.cayu-edit-toolbar__hint {
+    padding-inline-end: var(--pf-space-2);
+    font: var(--md-sys-typescale-label-small);
+}
+
+/* below the footer: add a block, choose the legal pages */
+.cayu-edit-footer-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
+}
+
 .cayu-edit-toolbar__button,
 .cayu-rich-toolbar__button {
     display: inline-flex;

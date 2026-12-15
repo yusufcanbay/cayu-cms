@@ -1,4 +1,3 @@
-import { pastePlain } from '../../../../shared/utils/richText.js';
 import { SITE_PART } from '../../../../shared/contracts.js';
 
 /**
@@ -94,13 +93,9 @@ export const pageParts = {
         doc.querySelectorAll('[data-cayu-site]').forEach((element) => {
             const what = element.dataset.cayuSite;
             if (!this.options.menu) {
-                if (!element.matches('img, .cayu-header__name') && !(element.matches('.cayu-footer__text') && element.textContent.trim())) {
+                if (!element.matches('img, .cayu-header__name')) {
                     element.remove();
                 }
-                return;
-            }
-            if (what === SITE_PART.FOOTER_TEXT) {
-                this._prepareFooterText(element);
                 return;
             }
             if (what === SITE_PART.NAME) {
@@ -128,23 +123,6 @@ export const pageParts = {
                 element.textContent = `+ ${label('editor.site.logo')}`;
             }
             this._actAsButton(element, text, () => this.options.onAction('logo'));
-        });
-    },
-
-    /** The short text of the footer: a few lines of plain text, saved for this language view. */
-    _prepareFooterText(element) {
-        const { label } = this.options;
-        element.setAttribute('contenteditable', 'plaintext-only');
-        element.setAttribute('role', 'textbox');
-        element.setAttribute('aria-multiline', 'true');
-        element.setAttribute('aria-label', label('editor.site.footerText'));
-        element.title = label('editor.site.footerText');
-        element.dataset.placeholder = label('editor.site.footerTextPlaceholder');
-        element.classList.add('cayu-editable');
-        element.addEventListener('paste', (event) => pastePlain(this.doc, event, false));
-        element.addEventListener('input', () => {
-            const value = element.innerText.replace(/\n{3,}/g, '\n\n').trim();
-            this.options.onSiteFooterText(value);
         });
     },
 };

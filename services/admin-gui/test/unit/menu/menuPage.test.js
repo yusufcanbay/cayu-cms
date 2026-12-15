@@ -45,7 +45,7 @@ describe('MenuEntries', () => {
 
 describe('MenuSlice', () => {
     const entry = (name, level = 0) => ({ labels: { de: name }, pageId: null, url: null, level });
-    const opened = reducer(undefined, openMenus.fulfilled({ menus: { MAIN: [entry('A'), entry('B')], FOOTER: [] }, icons: [] }, 'o1'));
+    const opened = reducer(undefined, openMenus.fulfilled({ menus: { MAIN: [entry('A'), entry('B')] }, icons: [] }, 'o1'));
 
     it('changesTheMenuByItsEventsAndMarksItUnsaved', () => {
         let state = reducer(opened, entryMoved({ menu: 'MAIN', index: 0, direction: DOWN }));
@@ -78,7 +78,7 @@ describe('MenuRequests', () => {
     it('opensBothMenusAndSavesOneAsTheServerTakesIt', async () => {
         apiGet.mockImplementation(async (url) => {
             const answers = { '/api/admin/menus/MAIN': [{ labels: { de: 'A', en: ' ' }, pageId: 'p1', url: 'x', level: 0, button: true }],
-                '/api/admin/menus/FOOTER': [], '/api/admin/components/icons': [], '/api/admin/settings/site': { defaultLanguage: 'de' },
+                '/api/admin/components/icons': [], '/api/admin/settings/site': { defaultLanguage: 'de' },
                 '/api/admin/pages': PAGES };
             return { data: answers[url] };
         });

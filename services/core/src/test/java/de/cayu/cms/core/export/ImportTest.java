@@ -29,6 +29,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 
@@ -57,6 +58,9 @@ class ImportTest {
     private static final int PERSONS = 2;
     /** The last version of the export without the calendar (ExportService.WITHOUT_CALENDAR). */
     private static final int WITHOUT_CALENDAR = 5;
+    /** The last version of the export without the footer of blocks (ExportService.WITHOUT_FOOTER). */
+    private static final int WITHOUT_FOOTER = 7;
+    private static final String FOOTER = "/api/admin/footer";
 
     /** The website of the other tests — an import replaces it, so it is brought back afterwards. */
     private byte[] before;
@@ -374,6 +378,34 @@ class ImportTest {
         this.imported(this.changed(export, content -> content.put("version", WITHOUT_CALENDAR))).statusCode(200);
         given().when().get(EVENTS).then().statusCode(200).body("size()", is(0));
         given().when().get(CATEGORIES).then().statusCode(200).body("size()", is(0));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void theFooterComesBackAnOlderExportMakesItFromTheFooterMenu() throws IOException {
+        final String page = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "import-impressum", "title", "Impressum")), "content", Map.of("blocks", List.of())))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final Map<String, Object> text = Map.of("id", "t0", "type", FooterJson.TYPE_TEXT, "data", Map.of("text", Map.of("de", "Aus dem Export")));
+        given().contentType(ContentType.JSON).body(Map.of("blocks", List.of(text), "legal", Map.of(FooterJson.IMPRINT, page))).when().put(FOOTER)
+                .then().statusCode(200);
+        final byte[] export = this.exported("");
+        given().contentType(ContentType.JSON).body(Map.of("blocks", List.of(), "legal", Map.of())).when().put(FOOTER).then().statusCode(200);
+
+        this.imported(export).statusCode(200);
+
+        assertThat(TestSettings.get(FooterJson.DRAFT)).contains("Aus dem Export").contains(page);
+        // a legal page the export does not have is left out; a block the editor would not take refuses the export
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("settings").path(FooterJson.DRAFT).path(FooterJson.LEGAL))
+                .put(FooterJson.PRIVACY, UUID.randomUUID().toString()))).statusCode(200);
+        assertThat(TestSettings.get(FooterJson.DRAFT)).doesNotContain(FooterJson.PRIVACY);
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("settings").path(FooterJson.DRAFT).path("blocks").get(0))
+                .put("type", "unbekannt"))).statusCode(400).body("code", is("import.badExport"));
+
+        // written before the footer became blocks: made from the footer menu, as it was
+        this.imported(this.changed(export, content -> content.put("version", WITHOUT_FOOTER))).statusCode(200);
+        assertThat(TestSettings.get(FooterJson.DRAFT)).isNull();
+        assertThat(TestSettings.get(FooterJson.PUBLISHED)).isNull();
     }
 
     @Test

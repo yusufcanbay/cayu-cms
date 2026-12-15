@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -26,6 +27,8 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
@@ -68,6 +71,11 @@ class SiteTemplateTest {
     private static final String PRACTICE_FONT = "source";
     /** A profile of the website on a social media platform (ticket #28) — any address of a known platform. */
     private static final String SOCIAL_PROFILE = "https://www.instagram.com/praxis-sonne";
+    /** A small photo for the footer — any size a picture can have. */
+    private static final int FOOTER_PHOTO_WIDTH = 40;
+    private static final int FOOTER_PHOTO_HEIGHT = 20;
+    /** Columns of the footer of the own template: one of 1 to 4 (FooterColumns.MAX), not the "as many as fit" left out. */
+    private static final int FOOTER_COLUMNS = 3;
 
     @Inject
     SiteConfig siteConfig;
@@ -406,6 +414,73 @@ class SiteTemplateTest {
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem(key))).body("current", is((Object) null));
         this.emptied();
+    }
+
+    @Test
+    void anOwnTemplateCarriesTheWholeFooterWithItsPagesAndPhotosAsTheTemplatesOwn() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Praxis Fuß", "street", "Lindenweg 3", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        // the collection's templates have no footer of their own: the website gets the one made from the footer menu
+        assertThat(TestSettings.get(FooterJson.PUBLISHED)).isNull();
+        final List<String> legal = given().when().get("/api/admin/site-templates/launch").then().extract().path("legal.id");
+        final String team = this.pageIdBySlug("team");
+        final String photo = given().multiPart("file", "fuss-bild.png", TestImages.png(TestImages.redBlue(FOOTER_PHOTO_WIDTH, FOOTER_PHOTO_HEIGHT)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        given().contentType(ContentType.JSON).body(List.of(Map.of("platform", "instagram", "url", SOCIAL_PROFILE)))
+                .when().put("/api/admin/social").then().statusCode(200);
+        // the footer online: a text across, a link to a page, one to a page that is gone, one elsewhere, a photo — three columns
+        TestSettings.put(FooterJson.PUBLISHED, """
+                {"blocks":[{"id":"t","type":"footer-text","data":{"text":{"de":"Für alle da"}},"options":{"span":"row","showName":false}},
+                 {"id":"l","type":"footer-links","data":{"links":[{"label":{"de":"Unser Team"},"link":"page:%s"},
+                   {"label":{"de":"Weg"},"link":"page:%s"},{"label":{"de":"Verband"},"link":"https://verband.example/","icon":"phone"}]}},
+                 {"id":"i","type":"footer-image","data":{"image":"%s","alt":{"de":"Logo"}}}],
+                 "legal":{"imprint":"%s","privacy":"%s"},"columns":3}""".formatted(team, UUID.randomUUID(), photo, legal.get(0), legal.get(1)));
+
+        final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Praxis mit Fußzeile"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final String saved = Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json"));
+        assertThat(saved).contains("\"$page:team\"", "\"imprint\" : \"$page:", "\"image\" : \"$media:m").doesNotContain(team, photo, "Weg");
+        final String preview = given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200).extract().asString();
+        assertThat(preview).contains("Für alle da", "href=\"/team/\"", "https://verband.example/", "Impressum", "Datenschutz");
+
+        this.emptied();
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+
+        final JsonPath footer = new JsonPath(TestSettings.get(FooterJson.PUBLISHED));
+        assertThat(TestSettings.get(FooterJson.DRAFT)).isEqualTo(TestSettings.get(FooterJson.PUBLISHED));
+        assertThat(footer.getList("blocks.type")).containsExactly("footer-text", "footer-links", "footer-image");
+        assertThat(footer.getString("blocks[0].options.span")).isEqualTo("row");
+        assertThat(footer.getInt("columns")).isEqualTo(FOOTER_COLUMNS);
+        assertThat(footer.getList("blocks[1].data.links.label.de")).containsExactly("Unser Team", "Verband");
+        assertThat(footer.getString("blocks[1].data.links[0].link")).isEqualTo("page:" + this.pageIdBySlug("team"));
+        final List<String> legalNow = given().when().get("/api/admin/site-templates/launch").then().extract().path("legal.id");
+        assertThat(footer.getString("legal.imprint")).isEqualTo(legalNow.get(0));
+        assertThat(footer.getString("legal.privacy")).isEqualTo(legalNow.get(1));
+        final String image = footer.getString("blocks[2].data.image");
+        assertThat(image).isNotEqualTo(photo);
+        given().when().get("/api/admin/media").then().body("id", hasItem(image));
+        given().when().get("/api/admin/social").then().body("url", hasItem(SOCIAL_PROFILE));
+
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
+        TestSettings.remove(FooterJson.DRAFT);
+        TestSettings.remove(FooterJson.PUBLISHED);
+        this.emptied();
+    }
+
+    private String pageIdBySlug(final String slug) {
+        final List<Map<String, Object>> pages = given().when().get("/api/admin/pages").then().extract().path("$");
+        for (final Map<String, Object> page : pages) {
+            final String id = page.get("id").toString();
+            final String found = given().when().get("/api/admin/pages/" + id).then().extract().path("translations.de.slug");
+            if (slug.equals(found)) {
+                return id;
+            }
+        }
+        throw new IllegalStateException("no page " + slug);
     }
 
     @Test

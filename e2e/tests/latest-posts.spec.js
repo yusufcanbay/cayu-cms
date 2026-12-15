@@ -33,7 +33,7 @@ test.afterEach(async () => {
 
 test('postsAreChosenByHandMovedAndRemoved', async ({ page: browserPage }) => {
     await browserPage.goto(`/admin/pages/${page.id}`);
-    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    const frame = browserPage.frameLocator('.cayu-editor__frame').locator('main');
     await frame.locator('[data-cayu-block="posts"]').hover();
     await frame.getByRole('button', { name: /Einstellungen/ }).click();
     const panel = browserPage.getByRole('complementary');
@@ -67,7 +67,7 @@ test('postsAreChosenByHandMovedAndRemoved', async ({ page: browserPage }) => {
 
 test('newPostIsWrittenRightFromTheComponent', async ({ page: browserPage }) => {
     await browserPage.goto(`/admin/pages/${page.id}`);
-    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    const frame = browserPage.frameLocator('.cayu-editor__frame').locator('main');
     await frame.locator('[data-cayu-block="posts"]').hover();
     await frame.getByRole('button', { name: /Einstellungen/ }).click();
     const panel = browserPage.getByRole('complementary');
@@ -93,7 +93,7 @@ test('newPostIsWrittenRightFromTheComponent', async ({ page: browserPage }) => {
 test('shortTextIsTypedBelowThePostTitleAndShowsInTheList', async ({ page: browserPage, request }) => {
     // the first post of this test, opened in the editor
     await browserPage.goto(`/admin/pages/${posts[0].id}`);
-    const frame = browserPage.frameLocator('.cayu-editor__frame');
+    const frame = browserPage.frameLocator('.cayu-editor__frame').locator('main');
     const lead = frame.getByRole('textbox', { name: 'Kurztext — erscheint auch in der Beitragsliste' });
     await expect(lead).toBeVisible();
     await lead.click();

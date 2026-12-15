@@ -3,14 +3,17 @@ package de.cayu.cms.core.publish.control;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -40,6 +43,9 @@ import de.cayu.cms.core.event.control.RegistrationRepository;
 import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventRegistration;
+import de.cayu.cms.core.footer.control.FooterBlocks;
+import de.cayu.cms.core.footer.control.FooterColumns;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -48,6 +54,7 @@ import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
 import de.cayu.cms.core.publish.control.SiteModel.Alternate;
+import de.cayu.cms.core.publish.control.SiteModel.FooterPart;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
 import de.cayu.cms.core.publish.control.SiteModel.LanguageLink;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
@@ -59,6 +66,8 @@ import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
+import de.cayu.cms.core.social.boundary.SocialLinkDto;
+import de.cayu.cms.core.social.control.SocialLinks;
 import de.cayu.cms.core.social.control.SocialService;
 
 /**
@@ -70,6 +79,9 @@ import de.cayu.cms.core.social.control.SocialService;
 public class SiteModelLoader {
 
     private static final String FALLBACK_NAME = "CaYu CMS";
+
+    /** Position of a link of the footer that is no entry of its own (the legal notice or privacy policy added) — the editor offers nothing on it. */
+    static final int NO_ENTRY = -1;
 
     @Inject
     PageRepository pageRepository;
@@ -117,10 +129,10 @@ public class SiteModelLoader {
         return Uni.combine().all().unis(this.loadSettings(), this.pageRepository.findWithTranslations(drafts),
                         this.menuItemRepository.findByMenu(Menu.MAIN), this.menuItemRepository.findByMenu(Menu.FOOTER),
                         this.mediaRepository.listAll(), this.formRepository.listAll(), this.eventRepository.listByStart(),
-                        this.registrationRepository.listConfirmed())
+                        this.registrationRepository.listConfirmed(), this.siteSettingsService.find(drafts ? FooterJson.DRAFT : FooterJson.PUBLISHED))
                 .usingConcurrencyOf(1)
-                .with((settings, pages, main, footer, media, forms, events, confirmed) -> this.toModel(sequence, settings, pages, main, footer, media,
-                        forms, calendar(events, confirmed, drafts), drafts));
+                .with((settings, pages, main, footer, media, forms, events, confirmed, stored) -> this.toModel(sequence, settings, pages, main, footer, media,
+                        forms, calendar(events, confirmed, drafts), drafts, stored));
     }
 
     private Uni<Settings> loadSettings() {
@@ -214,7 +226,8 @@ public class SiteModelLoader {
 
     private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media,
-                              final List<Form> forms, final List<CalendarEvents.CalendarEvent> events, final boolean drafts) {
+                              final List<Form> forms, final List<CalendarEvents.CalendarEvent> events, final boolean drafts,
+                              final SiteSetting storedFooter) {
         final SiteSetting site = settings.site();
         final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
@@ -272,7 +285,169 @@ public class SiteModelLoader {
                 this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
                 FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events,
-                RegistrationSettings.toDto(settings.registration()), Map.of(), List.of(), SocialService.links(settings.social()));
+                RegistrationSettings.toDto(settings.registration()), Map.of(), List.of(), socialOf(settings, storedFooter, drafts),
+                this.footer(settings, storedFooter, design, footer, pages, languages, menuPaths), footerColumns(storedFooter));
+    }
+
+    /**
+     * The social media links the footer shows: in the editor preview those of the footer's draft (ticket #45) where it has its own, else — and always
+     * on the website — those of the setting "social", which publishing the footer writes.
+     */
+    private static List<SocialLinkDto> socialOf(final Settings settings, final SiteSetting storedFooter, final boolean drafts) {
+        if (drafts && storedFooter != null && storedFooter.getValue() != null && storedFooter.getValue().has(FooterJson.SOCIAL)) {
+            return SocialLinks.read(storedFooter.getValue().get(FooterJson.SOCIAL));
+        }
+        return SocialService.links(settings.social());
+    }
+
+    /** The number of columns of the stored footer — as many as fit for one made from before. */
+    private static int footerColumns(final SiteSetting stored) {
+        if (stored == null || stored.getValue() == null) {
+            return FooterColumns.NONE;
+        }
+        return FooterColumns.of(stored.getValue());
+    }
+
+    /**
+     * The footer a website shows while none is saved (ticket #45): made from its footer menu, short text and social media links, so it looks as
+     * before. {@code drafts}: with the pages not online yet (the editor) — else as the website has it.
+     */
+    @WithSession
+    public Uni<ObjectNode> footerBefore(final boolean drafts) {
+        // one after another (concurrency 1): all queries share one database session, which takes no two at once
+        return Uni.combine().all().unis(this.loadSettings(), this.pageRepository.findWithTranslations(drafts), this.menuItemRepository.findByMenu(Menu.FOOTER))
+                .usingConcurrencyOf(1)
+                .with((settings, pages, menu) -> this.footerBefore(settings, this.siteSettingsService.toDesign(settings.design()), menu, pages));
+    }
+
+    private ObjectNode footerBefore(final Settings settings, final DesignDto design, final List<MenuItem> menu, final List<Page> pages) {
+        final JsonNode text = settings.site() == null ? null : settings.site().getValue().get(SiteJson.FOOTER_TEXT);
+        final List<SocialLinkDto> social = SocialService.links(settings.social());
+        return FooterBlocks.fromBefore(design.footer(), menu, text, social, slugsOf(pages));
+    }
+
+    /**
+     * The blocks of the footer (ticket #45): the draft for the editor preview, else what is online — a website that has none yet gets the one
+     * made from its footer menu, short text and social media links (FooterBlocks), so it looks as before. Links lead where the menus lead
+     * ({@code paths}: in the editor preview also to pages not online yet).
+     */
+    private List<FooterPart> footer(final Settings settings, final SiteSetting stored, final DesignDto design, final List<MenuItem> menu,
+                                    final List<Page> pages, final SiteLanguages languages, final Map<UUID, Map<String, String>> paths) {
+        final Map<UUID, Page> byId = new HashMap<>();
+        pages.forEach(page -> byId.put(page.getId(), page));
+        final JsonNode footer;
+        if (stored != null && stored.getValue() != null) {
+            footer = stored.getValue();
+        } else {
+            footer = this.footerBefore(settings, design, menu, pages);
+        }
+        final List<FooterPart> parts = new ArrayList<>();
+        for (final JsonNode block : footer.path(BlockJson.BLOCKS)) {
+            final String type = block.path(BlockJson.TYPE).asString();
+            final JsonNode data = block.path(BlockJson.DATA);
+            final Map<String, String> texts = new LinkedHashMap<>();
+            final Map<String, List<MenuLink>> links = new LinkedHashMap<>();
+            final List<MenuItem> entries = new ArrayList<>();
+            if (FooterJson.TYPE_LINKS.equals(type)) {
+                data.path(FooterJson.LINKS).forEach(entry -> entries.add(this.footerEntry(entry, byId)));
+            } else if (FooterJson.TYPE_BUTTON.equals(type)) {
+                entries.add(this.footerEntry(data, byId));
+            }
+            for (final String view : languages.views()) {
+                links.put(view, this.toLinks(entries, view, paths));
+                final String text = this.text(data.path(FooterJson.TEXT), view);
+                final String fallback = this.text(data.path(FooterJson.TEXT), Languages.base(view));
+                if (text != null || fallback != null) {
+                    texts.put(view, text != null ? text : fallback);
+                }
+            }
+            parts.add(new FooterPart(block.path(BlockJson.ID).asString(), type, data, block.path(BlockJson.OPTIONS), texts, links));
+        }
+        this.withLegalPages(parts, footer.path(FooterJson.LEGAL), byId, languages, paths);
+        return parts;
+    }
+
+    /** The addresses of each page in any of its languages. */
+    private static Map<UUID, Collection<String>> slugsOf(final List<Page> pages) {
+        final Map<UUID, Collection<String>> slugs = new HashMap<>();
+        for (final Page page : pages) {
+            slugs.put(page.getId(), page.getTranslations().values().stream().map(PageTranslation::getSlug).filter(Objects::nonNull).toList());
+        }
+        return slugs;
+    }
+
+    /**
+     * A link of the footer as a menu entry, so it becomes a link as menu entries do ({@code page:<id>} or an address). A link to a page that is gone
+     * or not online here gets no label, so it is left out like a button's link to such a page — its place stays, so the entries keep their numbers
+     * (the editor finds an entry by it).
+     */
+    private MenuItem footerEntry(final JsonNode entry, final Map<UUID, Page> pages) {
+        final MenuItem item = new MenuItem();
+        item.setLabels(entry.path(FooterJson.LABEL));
+        item.setIcon(entry.path(FooterJson.ICON).asString(null));
+        final String link = entry.path(FooterJson.LINK).asString("");
+        if (!Urls.isPageLink(link)) {
+            item.setUrl(link);
+            return item;
+        }
+        final Page target = pages.get(TextRules.uuidOrNull(link.substring(Urls.PAGE_PREFIX.length())));
+        if (target == null) {
+            item.setLabels(JsonNodeFactory.instance.objectNode());
+        }
+        item.setPage(target);
+        return item;
+    }
+
+    /**
+     * The legal notice and privacy policy are linked from every page: where a view has them online and no link of the footer leads there, they
+     * are added to its last links (a column of links of their own without any).
+     */
+    private void withLegalPages(final List<FooterPart> parts, final JsonNode legal, final Map<UUID, Page> pages, final SiteLanguages languages,
+                                final Map<UUID, Map<String, String>> paths) {
+        for (final String kind : FooterJson.LEGAL_KINDS) {
+            final Page page = pages.get(TextRules.uuidOrNull(legal.path(kind).asString("")));
+            if (page == null) {
+                continue;
+            }
+            for (final String view : languages.views()) {
+                final Map<String, String> targets = paths.getOrDefault(page.getId(), Map.of());
+                final String href = targets.containsKey(view) ? targets.get(view) : targets.get(Languages.base(view));
+                final String id = page.getId().toString();
+                final boolean linked = parts.stream().filter(part -> FooterJson.TYPE_LINKS.equals(part.type()))
+                        .anyMatch(part -> part.links().getOrDefault(view, List.of()).stream().anyMatch(link -> id.equals(link.pageId())));
+                if (href == null || linked) {
+                    continue;
+                }
+                final List<MenuLink> into = this.lastLinks(parts, languages, view);
+                into.add(new MenuLink(this.title(page, view), href, id, null, new ArrayList<>(), false, NO_ENTRY));
+            }
+        }
+    }
+
+    /** The links of the last column of links in this view — a new one at the end without any. */
+    private List<MenuLink> lastLinks(final List<FooterPart> parts, final SiteLanguages languages, final String view) {
+        for (int index = parts.size() - 1; index >= 0; index--) {
+            if (FooterJson.TYPE_LINKS.equals(parts.get(index).type())) {
+                return parts.get(index).links().get(view);
+            }
+        }
+        final Map<String, List<MenuLink>> links = new LinkedHashMap<>();
+        languages.views().forEach(each -> links.put(each, new ArrayList<>()));
+        // made here, not stored: no id, so the editor leaves it alone
+        parts.add(new FooterPart("", FooterJson.TYPE_LINKS, JsonNodeFactory.instance.objectNode(), JsonNodeFactory.instance.objectNode(), Map.of(), links));
+        return links.get(view);
+    }
+
+    /** The page's title in the view — the easy variant falls back to its language. */
+    private String title(final Page page, final String view) {
+        PageTranslation translation = page.getTranslations().get(view);
+        if (translation == null) {
+            translation = page.getTranslations().get(Languages.base(view));
+        }
+        if (translation == null) {
+            return page.getTranslations().values().iterator().next().getTitle();
+        }
+        return translation.getPublishedTitle() != null ? translation.getPublishedTitle() : translation.getTitle();
     }
 
     /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */

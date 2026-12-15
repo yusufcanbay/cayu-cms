@@ -28,8 +28,8 @@ public final class SocialLinks {
     public static final int MAX_PLATFORM = 30;
 
     static final String LIST = "list";
-    static final String PLATFORM = "platform";
-    static final String URL = "url";
+    public static final String PLATFORM = "platform";
+    public static final String URL = "url";
     /** A profile is a web address: no mailto:, tel:, no path of the website. */
     private static final Set<String> SCHEMES = Set.of("http", "https");
 

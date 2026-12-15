@@ -54,7 +54,11 @@ entstanden ist, nach Bereichen geordnet.
 - Vier weitere Schriften (alle mit offener Lizenz, lokal ausgeliefert): Lexend, Open Sans, Fira Sans und Merriweather.
 - Kontaktleiste über dem Kopf (im Design einschaltbar, Standard aus): Telefon und E-Mail der Hauptadresse und ein Link
   zur Seite mit den Öffnungszeiten, aus den Angaben, die es schon gibt.
-- Social-Media-Links in der Fußzeile: In den Einstellungen die Adresse des Profils hineinkopieren, die Plattform ist
+- Fußzeile im Editor aus Bausteinen (Text, Kontakt, Öffnungszeiten, Links, Bild, Button, Social Media), als Spalten
+  oder ganze Zeilen, 1–4 Spalten oder automatisch; Entwurf, bis „Fußzeile veröffentlichen“; Impressum und Datenschutz
+  immer verlinkt. Die Wahl „Einfach/Mehrspaltig“ im Design und das Fußzeilen-Menü sind weg, bestehende Websites sehen
+  gleich aus. Export (Format 8) und Website-Vorlagen (Format 12) nehmen die Fußzeile mit. (fixes #45)
+- Social-Media-Links in der Fußzeile: Im Baustein Social Media die Adresse des Profils hineinkopieren, die Plattform ist
   schon vorausgewählt. Nur Links mit eigenen Symbolen, von den Plattformen wird nichts geladen. Eigene Vorlagen und der
   WordPress-Import (Menü „Social“) nehmen sie mit, eine weitergegebene Vorlage nicht.
 

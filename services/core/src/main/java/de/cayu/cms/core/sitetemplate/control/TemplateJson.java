@@ -45,6 +45,11 @@ public final class TemplateJson {
     public static final String ADDRESSES = "addresses";
     /** The website's social media links ({@code [{"platform", "url"}]}, ticket #28) — only in own templates, those of the collection have none. */
     public static final String SOCIAL = "social";
+    /**
+     * The footer of an own template (ticket #45, version 12): its blocks as a page's (photos {@code $media:m1}), its legal pages and the links to
+     * pages as {@code $page:<key>}, its columns. A template without one gets the footer made from its footer menu.
+     */
+    public static final String FOOTER = "footer";
     /** Name, address, phone and mail of the website it was made from — shown in its preview instead of {@code [[…]]}. */
     public static final String EXAMPLE = "example";
     /** Whether the template brings texts in easy language ({@code "de-x-easy"}) — then they are applied where the website has it. */

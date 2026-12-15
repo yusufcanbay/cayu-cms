@@ -21,7 +21,6 @@ const SCHEMES = DESIGN_CHOICES.scheme.values;
 const BACKGROUNDS = DESIGN_CHOICES.background.values;
 const CORNERS = DESIGN_CHOICES.corners.values;
 const PORTRAITS = DESIGN_CHOICES.portraits.values;
-const FOOTERS = DESIGN_CHOICES.footer.values;
 const WIDTHS = DESIGN_CHOICES.width.values;
 const FONTS = DESIGN_CHOICES.font.values;
 /** Width of the logo's thumbnail asked for: up to 160 px high (style.css), wide logos sharp also on screens with dense pixels. */
@@ -200,18 +199,6 @@ class DesignPage extends BaseElement {
                                 <span class="cayu-width-sketch cayu-width-sketch--${width}" aria-hidden="true"><span></span></span>
                                 <span class="cayu-choice__label">${get(`design.widths.${width}.name`)}</span>
                                 <span class="pf-hint pf-hint--small">${get(`design.widths.${width}.description`)}</span>`)}
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="cayu-design__group">
-                        <legend class="pf-section__title">${get('design.footer')}</legend>
-                        <div class="cayu-choices">
-                            ${this._radios('footer', FOOTERS, design.footer ?? FOOTERS[0], (footer) => html`
-                                <span class="cayu-footer-sketch cayu-footer-sketch--${footer}" aria-hidden="true">
-                                    <span></span><span></span><span></span>
-                                </span>
-                                <span class="cayu-choice__label">${get(`design.footers.${footer}.name`)}</span>
-                                <span class="pf-hint pf-hint--small">${get(`design.footers.${footer}.description`)}</span>`)}
                         </div>
                     </fieldset>
 

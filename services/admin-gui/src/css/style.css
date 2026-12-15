@@ -502,6 +502,22 @@ cayu-sidebar {
     color: var(--md-sys-color-error);
 }
 
+/* the footer of every page changed since it went online (ticket #45): only admins see it */
+/* the footer has changes not online yet (ticket #45): a small dot on its publish button instead of a sentence — the bar stays one line */
+.cayu-editor__footer-publish {
+    position: relative;
+}
+
+.cayu-editor__dot {
+    position: absolute;
+    inset-block-start: var(--pf-space-1);
+    inset-inline-end: var(--pf-space-1);
+    inline-size: var(--pf-space-2);
+    block-size: var(--pf-space-2);
+    border-radius: 50%;
+    background: var(--md-sys-color-primary);
+}
+
 .cayu-editor > [aria-live] > .pf-banner,
 .cayu-editor > .pf-banner {
     margin: var(--pf-space-2) var(--pf-space-4) 0;
@@ -558,6 +574,23 @@ cayu-sidebar {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-3);
+}
+
+/* the sections of a block's panel apart: what it shows, how it looks, in which language */
+.cayu-panel__section + .cayu-panel__section {
+    margin-top: var(--pf-space-6);
+}
+
+/* the social media profiles in the panel of the footer's block (ticket #45): the hint, the profiles and the button apart */
+cayu-footer-social {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-space-3);
+}
+
+/* the panel of the footer as a whole (ticket #45): its sections apart like those of a block's panel (above) */
+cayu-editor-footer-panel {
+    display: block;
 }
 
 .cayu-panel__list {
@@ -990,6 +1023,15 @@ cayu-sidebar {
     }
 }
 
+/* in the narrow side panel of the footer (ticket #45): the address over the whole row, below it the platform and the buttons to move and remove */
+.cayu-social-row--movable {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.cayu-social-row--movable > cayu-input {
+    grid-column: 1 / -1;
+}
+
 /* ── Design ───────────────────────────────────────────────────────────────── */
 
 .pf-layout:has(.cayu-design) .pf-topbar { display: none; }
@@ -1333,30 +1375,6 @@ cayu-sidebar {
     grid-template-columns: 1fr 20px;
 }
 .cayu-nav-sketch--panel .cayu-nav-sketch__bar { order: 2; }
-
-/* footer: one row of links, or columns */
-.cayu-footer-sketch {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--pf-space-1);
-    height: 40px;
-    padding: var(--pf-space-1);
-    border: var(--pf-border);
-    border-radius: var(--md-sys-shape-corner-small);
-    background: var(--md-sys-color-surface-container-lowest);
-}
-
-.cayu-footer-sketch span {
-    flex: 1;
-    height: 4px;
-    background: var(--md-sys-color-outline);
-}
-
-.cayu-footer-sketch--columns span {
-    height: 24px;
-    background: var(--md-sys-color-surface-container-high);
-    border-top: 3px solid var(--md-sys-color-outline);
-}
 
 /* the width of the website (DesignPage): a screen, the page in it as wide as chosen */
 .cayu-width-sketch {

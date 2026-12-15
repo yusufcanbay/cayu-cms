@@ -20,6 +20,8 @@ import java.util.stream.StreamSupport;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import io.quarkus.logging.Log;
+import io.quarkus.qute.RawString;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 
@@ -29,12 +31,13 @@ import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.publish.control.SiteModel.FooterPart;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteRenderer.Mode;
 import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.DesignDto;
-import de.cayu.cms.core.setting.boundary.Footer;
 import de.cayu.cms.core.setting.boundary.Nav;
 import de.cayu.cms.core.setting.boundary.Portraits;
 import de.cayu.cms.core.setting.boundary.Scheme;
@@ -54,6 +57,9 @@ public class SiteLayout {
     private static final String DAY = "day";
     private static final String FROM = "from";
     private static final String TO = "to";
+    /** Folder of a theme with the templates of the footer's blocks (footer/<type>.html). */
+    private static final String FOOTER_TEMPLATES = "footer/";
+    private static final String TEMPLATE_SUFFIX = ".html";
     /** Width of the logo version the header shows (pixels) — sharp on high-density screens at its shown size. */
     static final int LOGO_WIDTH = 480;
 
@@ -97,13 +103,11 @@ public class SiteLayout {
                 .data(TemplateData.MAIN_MENU, model.mainMenus().getOrDefault(view, List.of()))
                 .data(TemplateData.BREADCRUMBS, MenuWay.breadcrumbs(model.mainMenus().getOrDefault(view, List.of()), currentPath))
                 .data(TemplateData.SECTION, MenuWay.section(model.mainMenus().getOrDefault(view, List.of()), currentPath))
-                .data(TemplateData.FOOTER_MENU, model.footerMenus().getOrDefault(view, List.of()))
-                .data(TemplateData.FOOTER_COLUMNS, model.design().footer() == Footer.COLUMNS)
-                .data(TemplateData.FOOTER_TEXT, model.footerTexts().get(view))
-                .data(TemplateData.FOOTER_CONTACT, this.footerContact(model))
+                .data(TemplateData.FOOTER_COLUMNS, footerColumns(model))
+                .data(TemplateData.FOOTER_COLUMN_COUNT, model.footerColumns())
+                .data(TemplateData.FOOTER_SEGMENTS, this.footerSegments(model, view, currentPath, mode))
+                .data(TemplateData.FOOTER_EDIT, footerEdit(mode))
                 .data(TemplateData.COUNTRY, model.country())
-                .data(TemplateData.FOOTER_HOURS, this.footerHours(model, view))
-                .data(TemplateData.FOOTER_SOCIAL, footerSocial(model))
                 .data(TemplateData.CONTACT_BAR, this.contactBar(model, view))
                 .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view))
                 // what a page sets; the callers only override what they have (a later data() wins)
@@ -138,14 +142,158 @@ public class SiteLayout {
     private Map<String, String> footerContact(final SiteModel model) {
         return SiteViews.addressValues(model.addresses().main());
     }
-    /** The social media links of the footer: where, the platform's name for screen readers, its icon (an SVG hidden from them). */
-    private static List<Map<String, String>> footerSocial(final SiteModel model) {
+    /**
+     * The footer is laid out in columns as soon as it has more than links and social media links in a row of their own — a footer of only those keeps
+     * the simple form it had before (ticket #45).
+     */
+    private static boolean footerColumns(final SiteModel model) {
+        return model.footer().stream().anyMatch(part -> !FooterJson.TYPE_LINKS.equals(part.type())
+                && !(FooterJson.TYPE_SOCIAL.equals(part.type()) && isRow(part)));
+    }
+
+    /** The block stands in a full-width row of its own, not in a column of the grid. */
+    private static boolean isRow(final FooterPart part) {
+        return FooterJson.SPAN_ROW.equals(part.options().path(FooterJson.SPAN).asString(FooterJson.SPAN_COLUMN));
+    }
+
+    /**
+     * The footer in the order of its blocks: a grid of columns, a full-width row, again a grid of the columns after it … — always one grid first (as
+     * before, also empty), the social media links of a footer made before as the row below it. Each: {@code row} and its {@code parts}.
+     */
+    private List<Map<String, Object>> footerSegments(final SiteModel model, final String view, final String currentPath, final Mode mode) {
+        final List<Map<String, Object>> segments = new ArrayList<>();
+        List<RawString> grid = new ArrayList<>();
+        segments.add(segment(false, grid));
+        for (final Map.Entry<FooterPart, RawString> rendered : this.footerParts(model, view, currentPath, mode)) {
+            if (isRow(rendered.getKey())) {
+                segments.add(segment(true, List.of(rendered.getValue())));
+                grid = null;
+                continue;
+            }
+            if (grid == null) {
+                grid = new ArrayList<>();
+                segments.add(segment(false, grid));
+            }
+            grid.add(rendered.getValue());
+        }
+        return segments;
+    }
+
+    private static Map<String, Object> segment(final boolean row, final List<RawString> parts) {
+        return Map.of(TemplateData.ROW, row, TemplateData.PARTS, parts);
+    }
+
+    /**
+     * The blocks of the footer in the view and their order, each by its template {@code footer/<type>.html}. A block with nothing to show (no address,
+     * no opening hours, no link in this view) is left out. A row other than the social media links (whose template has the row of before) gets a
+     * full-width container of its own.
+     */
+    private List<Map.Entry<FooterPart, RawString>> footerParts(final SiteModel model, final String view, final String currentPath, final Mode mode) {
+        final String theme = this.themes.themeOf(model);
+        final EditMarks edit = footerEdit(mode);
+        final List<Map.Entry<FooterPart, RawString>> parts = new ArrayList<>();
+        int linkLists = 0;
+        for (final FooterPart part : model.footer()) {
+            // the first list of links keeps its name alone, as before; a further one is told apart by its number
+            Integer linksNumber = null;
+            if (FooterJson.TYPE_LINKS.equals(part.type())) {
+                linkLists++;
+                if (linkLists > 1) {
+                    linksNumber = linkLists;
+                }
+            }
+            final Template template = this.themes.template(theme, FOOTER_TEMPLATES + part.type() + TEMPLATE_SUFFIX);
+            if (template == null) {
+                Log.warnf("footer block type '%s' not supported by theme '%s', skipped", part.type(), theme);
+                continue;
+            }
+            final TemplateInstance instance = template.instance()
+                    .data(TemplateData.SITE_NAME, model.siteName())
+                    .data(TemplateData.LINKS_NUMBER, linksNumber)
+                    .data(TemplateData.EDIT, edit)
+                    .data(TemplateData.COUNTRY, model.country())
+                    .data(TemplateData.CURRENT_PATH, currentPath)
+                    .data(TemplateData.SHOW_NAME, part.options().path(FooterJson.SHOW_NAME).asBoolean(false))
+                    .data(TemplateData.FOOTER_TEXT, part.texts().get(view))
+                    .data(TemplateData.FOOTER_MENU, part.links().getOrDefault(view, List.of()))
+                    .data(TemplateData.FOOTER_CONTACT, this.footerContact(model, part))
+                    .data(TemplateData.FOOTER_HOURS, FooterJson.TYPE_HOURS.equals(part.type()) ? this.footerHours(model, view) : List.of())
+                    .data(TemplateData.FOOTER_SOCIAL, footerSocial(model, part))
+                    .data(TemplateData.ROW, isRow(part))
+                    .data(TemplateData.IMAGE, this.footerImage(model, part, view, mode));
+            instance.setLocale(Locale.forLanguageTag(Languages.base(view)));
+            final String rendered = instance.render();
+            // the layout puts each on a line of its own
+            final String trimmed = rendered.endsWith("\n") ? rendered.substring(0, rendered.length() - 1) : rendered;
+            String html = trimmed;
+            if (isRow(part) && !FooterJson.TYPE_SOCIAL.equals(part.type()) && !trimmed.isBlank()) {
+                html = "  <div class=\"cayu-container cayu-footer__row\">\n" + trimmed + "\n  </div>";
+            }
+            if (edit.isActive() && !part.id().isEmpty()) {
+                // in the editor also a block with nothing to show yet: it can still be chosen, moved or removed
+                parts.add(Map.entry(part, SiteRenderer.editWrapper(part.id(), part.type(), html, false, true)));
+            } else if (!html.isBlank()) {
+                parts.add(Map.entry(part, new RawString(html)));
+            }
+        }
+        return parts;
+    }
+
+    /**
+     * The marks of the editor in the footer: only in the editor preview — the footer is no part of the page, so the accessibility check (which marks
+     * the page's blocks) and every other rendering leave it unmarked.
+     */
+    private static EditMarks footerEdit(final Mode mode) {
+        if (mode == SiteRenderer.PREVIEW) {
+            return EditMarks.ON;
+        }
+        return EditMarks.OFF;
+    }
+
+    /** The media the footer shows (its images) — the website needs their files. */
+    List<String> footerMedia(final SiteModel model) {
+        return model.footer().stream().filter(part -> FooterJson.TYPE_IMAGE.equals(part.type()))
+                .map(part -> part.data().path(FooterJson.IMAGE).asString("")).filter(model.media()::containsKey).toList();
+    }
+
+    /** The image of a footer-image block: where, its description in the view and its size — null without one. */
+    private Map<String, String> footerImage(final SiteModel model, final FooterPart part, final String view, final Mode mode) {
+        if (!FooterJson.TYPE_IMAGE.equals(part.type())) {
+            return null;
+        }
+        final MediaFile file = model.media().get(part.data().path(FooterJson.IMAGE).asString(""));
+        if (file == null || !file.isImage()) {
+            return null;
+        }
+        final String alt = SiteViews.textIn(part.data().path(FooterJson.ALT), view);
+        return Map.of(TemplateData.SRC, this.media.mediaUrl(mode, file, this.logoWidth(file)), TemplateData.ALT, alt == null ? "" : alt,
+                TemplateData.WIDTH, String.valueOf(file.width()), TemplateData.HEIGHT, String.valueOf(file.height()));
+    }
+
+    /**
+     * The social media links of the website (one list, setting "social") for its block: where, the platform's name for screen readers, its icon (an
+     * SVG hidden from them).
+     */
+    private static List<Map<String, String>> footerSocial(final SiteModel model, final FooterPart part) {
         final List<Map<String, String>> links = new ArrayList<>();
+        if (!FooterJson.TYPE_SOCIAL.equals(part.type())) {
+            return links;
+        }
         for (final SocialLinkDto link : model.social()) {
             links.add(Map.of(TemplateData.HREF, link.url(), TemplateData.LABEL, SocialPlatforms.name(link.platform(), link.url()),
                     TemplateData.ICON, SiteIcons.socialSvg(link.platform())));
         }
         return links;
+    }
+
+    /** The address a footer-contact block shows: the one chosen, else the website's main address. */
+    private Map<String, String> footerContact(final SiteModel model, final FooterPart part) {
+        if (!FooterJson.TYPE_CONTACT.equals(part.type())) {
+            return null;
+        }
+        final String id = part.data().path(FooterJson.ADDRESS).asString("");
+        final JsonNode chosen = id.isEmpty() ? null : model.addresses().find(id);
+        return SiteViews.addressValues(chosen != null ? chosen : model.addresses().main());
     }
 
     private List<Map<String, String>> footerHours(final SiteModel model, final String view) {

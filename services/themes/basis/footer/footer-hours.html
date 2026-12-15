@@ -1,0 +1,15 @@
+{#if footerHours}
+    <div class="cayu-footer__column">
+      <h2 class="cayu-footer__heading">{site:footerHours}</h2>
+      <table class="cayu-hours cayu-footer__hours">
+        <tbody>
+{#for entry in footerHours}
+          <tr>
+            <th scope="row">{#when entry.day}{#is 'mon'}{site:mon}{#is 'tue'}{site:tue}{#is 'wed'}{site:wed}{#is 'thu'}{site:thu}{#is 'fri'}{site:fri}{#is 'sat'}{site:sat}{#is 'sun'}{site:sun}{/when}</th>
+            <td><time>{entry.from}</time>–<time>{entry.to}</time>{#if entry.from2 && entry.to2}, <time>{entry.from2}</time>–<time>{entry.to2}</time>{/if}</td>
+          </tr>
+{/for}
+        </tbody>
+      </table>
+    </div>
+{/if}

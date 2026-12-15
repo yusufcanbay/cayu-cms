@@ -84,7 +84,9 @@ class CalendarBlockTest {
 
             // the editor shows the draft too, each date marked by its id, and the place to add one
             final String preview = given().when().get(PAGES + "/" + id + "/preview?view=de").then().statusCode(200).extract().asString();
-            assertThat(preview).contains("Entwurf " + suffix, "data-cayu-event=\"" + fest + "\"", "data-cayu-event-add").doesNotContain("data-cayu-item=");
+            // (the footer marks its own lists: ticket #45)
+            final String page = preview.substring(0, preview.indexOf("<footer"));
+            assertThat(page).contains("Entwurf " + suffix, "data-cayu-event=\"" + fest + "\"", "data-cayu-event-add").doesNotContain("data-cayu-item=");
             // only the draft is marked, by frame and words: the dates online are not
             assertThat(preview.split(DRAFT_MARK, -1)).hasSize(SPLIT_AT_ONE);
             assertThat(preview.split(DRAFT_LABEL, -1)).hasSize(SPLIT_AT_ONE);

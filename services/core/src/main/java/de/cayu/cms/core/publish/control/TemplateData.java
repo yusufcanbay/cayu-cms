@@ -56,6 +56,10 @@ public final class TemplateData {
     public static final String SECTION = "section";
     public static final String FOOTER_MENU = "footerMenu";
     public static final String FOOTER_COLUMNS = "footerColumns";
+    /** The number of columns chosen for the footer (1 to FooterColumns.MAX), 0 for as many as fit. */
+    public static final String FOOTER_COLUMN_COUNT = "footerColumnCount";
+    /** footer-links: the number of this column of links among the footer's, from 2 on — so two lists of links are told apart by their names. */
+    public static final String LINKS_NUMBER = "linksNumber";
     /** The main menu as a panel from the right with sub entries to open ({@code Nav.PANEL}). */
     public static final String NAV_PANEL = "navPanel";
     public static final String FOOTER_TEXT = "footerText";
@@ -63,6 +67,15 @@ public final class TemplateData {
     public static final String FOOTER_HOURS = "footerHours";
     /** The links to the website's social media profiles (ticket #28): each with {@link #HREF}, {@link #LABEL} (the platform) and {@link #ICON}. */
     public static final String FOOTER_SOCIAL = "footerSocial";
+    /** The footer in its order: grids of columns and full-width rows, each {@link #ROW} and its {@link #PARTS} (ticket #45). */
+    public static final String FOOTER_SEGMENTS = "footerSegments";
+    /** A footer block or segment stands in a full-width row of its own. */
+    public static final String ROW = "row";
+    public static final String PARTS = "parts";
+    /** The marks of the editor in the footer (EditMarks): on only in the editor preview, where the footer gets a place to add a block. */
+    public static final String FOOTER_EDIT = "footerEdit";
+    /** The image of a footer-image block: src, alt, width, height. */
+    public static final String IMAGE = "image";
     /**
      * The bar above the header (ticket #24) when the design has it and there is something to show: the main address's {@code phone} and
      * {@code email} and {@link #HOURS_HREF} (each "" when there is none); null otherwise.

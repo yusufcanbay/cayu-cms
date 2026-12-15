@@ -1,3 +1,4 @@
+import { footerPublished } from '../control/FooterRequests.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
@@ -121,10 +122,20 @@ export async function publish() {
     if (!await savedFirst() || !await consentChecked() || !await checkedBeforePublishing()) {
         return;
     }
+    // an admin's footer goes online with the page (ticket #45), first and without building: the page's publishing builds the website once —
+    // refused (legal notice or privacy policy missing) it stays a draft and its error is shown, the page goes online all the same
+    const footerFirst = editor().footer?.changed ? await store.dispatch(footerPublished({ build: false })) : null;
     const published = await store.dispatch(publishDraft(editor().page.id));
     // published or refused: the review state may have changed either way (ticket #8)
     store.dispatch(loadPageReview(editor().page.id));
     if (published.error) {
+        if (footerFirst && !footerFirst.error) {
+            // the footer is online without the page: the website is built for it alone
+            store.dispatch(footerPublished());
+        }
+        return;
+    }
+    if (footerFirst?.error) {
         return;
     }
     const views = published.payload.views;
@@ -137,6 +148,17 @@ export async function publish() {
         store.dispatch(editorSaid({ key: 'editor.publishedPartly', values: { online, offline } }));
     } else {
         store.dispatch(editorSaid({ key: 'editor.published', values: { online } }));
+    }
+}
+
+/** Only the footer of every page online (ticket #45) — when the page itself has nothing new to publish. */
+export async function publishFooter() {
+    if (!await savedFirst()) {
+        return;
+    }
+    const published = await store.dispatch(footerPublished());
+    if (!published.error) {
+        store.dispatch(editorSaid({ key: 'editor.footer.published' }));
     }
 }
 

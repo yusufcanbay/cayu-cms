@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,6 +43,7 @@ import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.form.boundary.FormDto;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -68,6 +70,9 @@ import de.cayu.cms.core.template.control.PageTemplateService;
  */
 @ApplicationScoped
 public class SiteTemplateService {
+
+    @Inject
+    FooterService footerService;
 
     @Inject
     SiteTemplates siteTemplates;
@@ -171,6 +176,7 @@ public class SiteTemplateService {
                 .chain(() -> this.formPageLinks(template, ids, pages, language))
                 .chain(() -> this.menu(Menu.MAIN, template, pages, texts))
                 .chain(() -> this.menu(Menu.FOOTER, template, pages, texts))
+                .chain(() -> this.footer(template, ids, texts, pages))
                 .chain(() -> this.siteSettingsService.saveHomePage(new HomePageDto(pages.get(template.path(TemplateJson.HOME).asString()))))
                 .chain(() -> this.siteSettingsService.saveDesign(this.templateContent.design(template.path(TemplateJson.DESIGN))))
                 .chain(() -> this.siteLaunch.waitFor(legal))
@@ -319,6 +325,20 @@ public class SiteTemplateService {
             }
         }
         return this.menuService.replace(menu, items).replaceWithVoid();
+    }
+
+    /**
+     * The footer (ticket #45): an own template brings it whole; one without (the collection, older own templates, a WordPress website) gets the
+     * footer made from its footer menu — no saved footer left over.
+     */
+    private Uni<Void> footer(final JsonNode template, final Map<String, String> ids, final Texts texts, final Map<String, UUID> pages) {
+        if (!template.hasNonNull(TemplateJson.FOOTER)) {
+            return this.footerService.forget();
+        }
+        final JsonNode resolved = this.templateContent.resolved(template.get(TemplateJson.FOOTER).deepCopy(), ids);
+        final JsonNode inLanguage = this.templateContent.inLanguage(resolved, texts.from(), texts.language(), texts.others());
+        final ObjectNode footer = TemplateFooter.applied(inLanguage, new HashSet<>(pages.values()));
+        return this.footerService.fromTemplate(footer, new HashSet<>(pages.values()));
     }
 
     /** The typed basics, by the name of their placeholder. */

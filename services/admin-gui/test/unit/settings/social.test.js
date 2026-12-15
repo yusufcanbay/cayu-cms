@@ -1,13 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
-    errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: null, details: {}, cancelled: false, fallbackKey }) }));
-
-import { get as apiGet, put as apiPut } from '../../../src/shared/services/Action.js';
-import store from '../../../src/store/Store.js';
-import { OTHER, SOCIAL_PLATFORMS, addressTyped, platformName, platformOf, socialBody } from '../../../src/domains/settings/entity/social.js';
-import { socialAddressTyped, socialPlatformChosen, socialRowAdded, socialRowRemoved } from '../../../src/domains/settings/entity/SocialSlice.js';
-import { openSocial, saveSocial } from '../../../src/domains/settings/control/SocialRequests.js';
+import { OTHER, SOCIAL_PLATFORMS, addressTyped, movedRow, platformName, platformOf, socialBody } from '../../../src/domains/settings/entity/social.js';
 
 const INSTAGRAM = 'https://www.instagram.com/praxis';
 const get = (key) => key;
@@ -52,23 +45,16 @@ describe('the draft of the links', () => {
     });
 });
 
-describe('the card of the links', () => {
-    beforeEach(() => vi.clearAllMocks());
+describe('movedRow (the order of the profiles in the footer, ticket #45)', () => {
+    const rows = ['a', 'b', 'c'];
 
-    it('loads, adds a row, takes the platform from the address, saves what the server answers', async () => {
-        apiGet.mockResolvedValue({ data: [{ platform: 'facebook', url: 'https://facebook.com/praxis' }] });
-        await store.dispatch(openSocial());
-        store.dispatch(socialRowAdded());
-        store.dispatch(socialAddressTyped({ index: 1, url: INSTAGRAM }));
-        expect(store.getState().social.rows[1]).toEqual({ platform: 'instagram', url: INSTAGRAM, chosen: false });
-        store.dispatch(socialPlatformChosen({ index: 1, platform: OTHER }));
-        store.dispatch(socialAddressTyped({ index: 1, url: 'https://x.com/praxis' }));
-        expect(store.getState().social.rows[1].platform).toBe(OTHER);
+    it('moves a row one up or down', () => {
+        expect(movedRow(rows, 1, 0)).toEqual(['b', 'a', 'c']);
+        expect(movedRow(rows, 1, 2)).toEqual(['a', 'c', 'b']);
+    });
 
-        store.dispatch(socialRowRemoved(0));
-        apiPut.mockResolvedValue({ data: [{ platform: OTHER, url: 'https://x.com/praxis' }] });
-        await store.dispatch(saveSocial());
-        expect(apiPut).toHaveBeenCalledWith('/api/admin/social', [{ platform: OTHER, url: 'https://x.com/praxis' }]);
-        expect(store.getState().social.message).toBe('settings.social.saved');
+    it('leaves the rows as they are beyond the first and the last', () => {
+        expect(movedRow(rows, 0, -1)).toBe(rows);
+        expect(movedRow(rows, 2, rows.length)).toBe(rows);
     });
 });

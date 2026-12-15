@@ -96,7 +96,7 @@ test.describe('without sign-in', () => {
 test('editorHasNoAccessibilityViolations', async ({ page }) => {
     await page.goto('/admin/pages');
     await page.getByRole('link', { name: HOME_TITLE, exact: true }).click();
-    const frame = page.frameLocator('.cayu-editor__frame');
+    const frame = page.frameLocator('.cayu-editor__frame').locator('main');
     await expect(frame.locator('[data-cayu-block]').first()).toBeVisible();
     const found = { editor: await checked(page) };
 

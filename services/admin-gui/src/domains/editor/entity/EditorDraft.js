@@ -8,8 +8,9 @@ import { hasConsent } from '../../forms/entity/FormModel.js';
  * the editor reads from it. No DOM.
  */
 
-/** The block of a page by its id (undefined when it is gone). */
-export const blockOf = (page, blockId) => page.content.blocks.find(block => block.id === blockId);
+/** The block of a page — or of the footer of every page (FooterEdit.js) — by its id (undefined when it is gone). */
+export const blockOf = (page, blockId, footer = null) => page.content.blocks.find(block => block.id === blockId)
+    ?? footer?.content.blocks.find(block => block.id === blockId);
 
 /** The forms shown on the page that do not ask for the consent to data protection — publishing warns, it does not refuse. */
 export function formsWithoutConsent(page, forms) {

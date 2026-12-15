@@ -25,7 +25,7 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 11;
+    public static final int VERSION = 12;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
@@ -33,7 +33,7 @@ public final class TemplateFormat {
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
             TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar,
-            TemplateFormat::withRegistration, TemplateFormat::withSocial);
+            TemplateFormat::withRegistration, TemplateFormat::withSocial, TemplateFormat::withFooter);
 
     private TemplateFormat() {
     }
@@ -224,6 +224,15 @@ public final class TemplateFormat {
      * none — nothing to change; an older CaYu refuses the new ones instead of dropping the links.
      */
     private static ObjectNode withSocial(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 11 → 12: an own template may bring the footer whole ({@code "footer"}: blocks, legal pages, columns; ticket #45). Older templates have none —
+     * nothing to change: the website made from them gets the footer made from their footer menu; an older CaYu refuses the new ones instead of
+     * dropping the footer.
+     */
+    private static ObjectNode withFooter(final ObjectNode template) {
         return template;
     }
 

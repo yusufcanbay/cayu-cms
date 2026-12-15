@@ -276,69 +276,23 @@
 {/if}
 </main>
 <footer class="cayu-footer{#if footerColumns} cayu-footer--columns{/if}">
-  <div class="cayu-container{#if footerColumns} cayu-footer__columns{/if}">
-{#if footerColumns}
-{! name with a short text (typed right here in the editor), contact and opening hours as on the website's pages !}
-    <div class="cayu-footer__column">
-      <p class="cayu-footer__name">{siteName}</p>
-{#if footerText || edit.active}
-      <p class="cayu-footer__text"{edit.site('footerText')}>{footerText.or('')}</p>
-{/if}
-    </div>
-{#if footerContact}
-    <div class="cayu-footer__column">
-      <h2 class="cayu-footer__heading">{site:footerContact}</h2>
-      <address class="cayu-contact">
-{#if footerContact.street}
-        <span>{footerContact.street}</span>
-{/if}
-{#if footerContact.postalCode || footerContact.city}
-        <span>{#if country.cityFirst}{footerContact.city.or('')} {footerContact.postalCode.or('')}{#else}{footerContact.postalCode.or('')} {footerContact.city.or('')}{/if}</span>
-{/if}
-{#if footerContact.phone}
-        <span>{site:phone}: <a href="{footerContact.phone.telHref(country)}">{footerContact.phone}</a></span>
-{/if}
-{#if footerContact.email}
-        <span>{site:email}: <a href="mailto:{footerContact.email}">{footerContact.email}</a></span>
-{/if}
-      </address>
-    </div>
-{/if}
-{#if footerHours}
-    <div class="cayu-footer__column">
-      <h2 class="cayu-footer__heading">{site:footerHours}</h2>
-      <table class="cayu-hours cayu-footer__hours">
-        <tbody>
-{#for entry in footerHours}
-          <tr>
-            <th scope="row">{#when entry.day}{#is 'mon'}{site:mon}{#is 'tue'}{site:tue}{#is 'wed'}{site:wed}{#is 'thu'}{site:thu}{#is 'fri'}{site:fri}{#is 'sat'}{site:sat}{#is 'sun'}{site:sun}{/when}</th>
-            <td><time>{entry.from}</time>–<time>{entry.to}</time>{#if entry.from2 && entry.to2}, <time>{entry.from2}</time>–<time>{entry.to2}</time>{/if}</td>
-          </tr>
+{! the blocks of the footer, each in themes/<theme>/footer/<type>.html: grids of columns and full-width rows in their order !}
+{#for segment in footerSegments}
+{#if segment.row}
+{#for part in segment.parts}
+{part}
 {/for}
-        </tbody>
-      </table>
-    </div>
-{/if}
-{/if}
-{#if footerMenu}
-    <nav class="cayu-footer__column" aria-label="{site:footerMenu}"{edit.menu('FOOTER')}>
-      <ul class="cayu-footer__list">
-{#for link in footerMenu}
-        <li><a class="cayu-footer__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}{edit.menuLink(link.pageId)}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a></li>
+{#else}
+  <div class="cayu-container{#if footerColumns} cayu-footer__columns{#if footerColumnCount} cayu-footer__columns--{footerColumnCount}{/if}{/if}">
+{#for part in segment.parts}
+{part}
 {/for}
-      </ul>
-    </nav>
-{/if}
   </div>
-{#if footerSocial}
-{! only links to the profiles: nothing of the platforms is loaded; rel="me" lets a profile (e.g. on Mastodon) confirm the website as its own !}
-  <div class="cayu-container">
-    <ul class="cayu-social" aria-label="{site:socialMedia}">
-{#for link in footerSocial}
-      <li><a class="cayu-social__link" href="{link.href}" rel="me noopener"><span class="cayu-social__icon">{link.icon.raw}</span><span class="cayu-visually-hidden">{link.label}</span></a></li>
+{/if}
 {/for}
-    </ul>
-  </div>
+{#if footerEdit.active}
+{! only in the editor: where blocks are added to the footer and its legal notice and privacy policy chosen !}
+  <div class="cayu-container"{footerEdit.footerAdd}></div>
 {/if}
 </footer>
 </body>

@@ -259,7 +259,7 @@ erDiagram
         int position
     }
     site_setting {
-        string key PK "site, design, mail …"
+        string key PK "site, design, mail, social, footer (Entwurf), footerPublished …"
         json value
     }
     audit_event {

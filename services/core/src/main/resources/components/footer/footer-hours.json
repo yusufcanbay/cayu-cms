@@ -1,0 +1,7 @@
+{
+  "type": "footer-hours",
+  "place": "footer",
+  "options": {
+    "span": { "kind": "choice", "choices": [ "column", "row" ], "default": "column" }
+  }
+}

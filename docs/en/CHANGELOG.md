@@ -57,7 +57,11 @@ has been built so far, sorted by area.
 - Four more fonts (all with an open license, served locally): Lexend, Open Sans, Fira Sans and Merriweather.
 - Contact bar above the header (switched on in the design, off by default): phone and email of the main address and a
   link to the page with the opening hours, from what the website already has.
-- Social media links in the footer: paste the address of the profile in the settings, the platform is already chosen.
+- Footer in the editor from blocks (text, contact, opening hours, links, image, button, social media), as columns or
+  full rows, 1–4 columns or automatic; a draft until "Fußzeile veröffentlichen"; imprint and privacy always linked.
+  The "simple/multi-column" design choice and the footer menu are gone, existing websites look the same. Export
+  (format 8) and website templates (format 12) take the footer along. (fixes #45)
+- Social media links in the footer: paste the address of the profile in the social media block, the platform is already chosen.
   Only links with icons of their own, nothing is loaded from the platforms. Own templates and the WordPress import
   (menu "Social") take them along, a template passed on does not.
 

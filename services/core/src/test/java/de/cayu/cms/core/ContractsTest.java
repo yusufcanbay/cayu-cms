@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import jakarta.validation.constraints.Pattern;
@@ -26,6 +27,7 @@ import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.Urls;
+import de.cayu.cms.core.component.control.ComponentSchema;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.FieldKind;
 import de.cayu.cms.core.component.control.MediaKind;
@@ -37,6 +39,8 @@ import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.event.entity.EventStatus;
 import de.cayu.cms.core.event.entity.RegistrationStatus;
 import de.cayu.cms.core.event.entity.RepeatEvery;
+import de.cayu.cms.core.footer.control.FooterColumns;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
@@ -161,6 +165,11 @@ class ContractsTest {
         assertThat(this.texts(file.path("siteSections"))).as("siteSections against SitePaths.SECTIONS").containsExactlyInAnyOrderElementsOf(SitePaths.SECTIONS);
         assertThat(this.texts(file.path("addressFields"))).as("addressFields against ContactField").containsExactlyElementsOf(ContactField.keys());
         assertThat(this.texts(file.path("siteContactLinks"))).as("siteContactLinks against Urls").containsExactly(Urls.SITE_PHONE, Urls.SITE_EMAIL);
+        assertThat(this.texts(file.path("componentPlaces"))).as("componentPlaces against ComponentSchema").containsExactly(ComponentSchema.PAGE, ComponentSchema.FOOTER);
+        assertThat(this.texts(file.path("footerLegal"))).as("footerLegal against FooterJson").containsExactly(FooterJson.IMPRINT, FooterJson.PRIVACY);
+        final List<String> columns = new ArrayList<>(List.of(FooterColumns.AUTO));
+        IntStream.rangeClosed(1, FooterColumns.MAX).forEach(count -> columns.add(String.valueOf(count)));
+        assertThat(this.texts(file.path("footerColumns"))).as("footerColumns against FooterColumns").containsExactlyElementsOf(columns);
     }
 
     /**

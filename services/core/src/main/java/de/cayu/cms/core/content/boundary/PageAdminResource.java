@@ -34,6 +34,7 @@ import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.review.control.ReviewService;
@@ -56,6 +57,9 @@ public class PageAdminResource {
 
     @Inject
     PageService pageService;
+
+    @Inject
+    FooterService footerService;
 
     @Inject
     PageRevisions pageRevisions;
@@ -114,6 +118,13 @@ public class PageAdminResource {
     @Path("/{id}/linked-from")
     public Uni<List<UUID>> getLinkedFrom(@PathParam("id") final UUID id) {
         return this.pageService.findLinkingTo(id);
+    }
+
+    /** Whether the footer leads to this page (a link or a legal page of it) — shown before deleting it, like the pages above. */
+    @GET
+    @Path("/{id}/in-footer")
+    public Uni<Boolean> getInFooter(@PathParam("id") final UUID id) {
+        return this.footerService.linksTo(id);
     }
 
     @DELETE

@@ -28,6 +28,8 @@ export const discardPage   = (id)       => post(`/api/admin/pages/${id}/discard`
 export const deletePage    = (id)       => remove(`/api/admin/pages/${id}`).then(changed);
 
 export const loadLinkedFrom = (id)      => get(`/api/admin/pages/${id}/linked-from`).then(response => response.data);
+/** Whether the footer (draft or online) leads to the page — asked before deleting it. */
+export const loadInFooter = (id)        => get(`/api/admin/pages/${id}/in-footer`).then(response => response.data);
 export const loadMenu      = (menu)     => get(`/api/admin/menus/${menu}`).then(response => response.data);
 export const saveMenu      = (menu, items) => put(`/api/admin/menus/${menu}`, items).then(response => response.data);
 

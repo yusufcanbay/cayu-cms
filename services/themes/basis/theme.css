@@ -2885,8 +2885,35 @@ img.cayu-text-image__image {
 }
 
 @media (min-width: 64rem) {
+    /* as many as fit, at most four side by side (ticket #45): a column is at least 12rem and at least a quarter of the row */
     .cayu-footer__columns {
-        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(max(12rem, calc((100% - 3 * var(--pf-space-8)) / 4)), 1fr));
+    }
+}
+
+/* a footer block in a full-width row of its own, between the columns before and after it (ticket #45) */
+.cayu-footer__row {
+    margin-block: var(--pf-space-6);
+}
+
+/* the number of columns chosen for the footer (ticket #45): one below the other on phones, at most two on tablets, the number on wide screens */
+@media (min-width: 40rem) {
+    .cayu-footer__columns--1 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (min-width: 64rem) {
+    .cayu-footer__columns--2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .cayu-footer__columns--3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cayu-footer__columns--4 {
+        grid-template-columns: repeat(4, 1fr);
     }
 }
 
@@ -2898,6 +2925,12 @@ img.cayu-text-image__image {
 .cayu-footer__text {
     margin: 0;
     white-space: pre-line;
+}
+
+/* an image in the footer (ticket #45): never wider than its column */
+.cayu-footer__image {
+    max-width: 100%;
+    height: auto;
 }
 
 .cayu-footer__heading {

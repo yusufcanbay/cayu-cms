@@ -30,6 +30,7 @@ import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.PageRevision;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.control.FormTargetRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -58,7 +59,7 @@ public class ImportService {
     /** Settings of the website an export brings (the rest of what it has is left alone, see above). */
     private static final List<String> REPLACED = List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE, SiteSettingsService.DESIGN,
             AddressService.KEY, SocialService.KEY,
-            StatementService.KEY, AccessibilityWords.KEY, SiteLaunch.KEY, CurrentTemplate.KEY);
+            StatementService.KEY, AccessibilityWords.KEY, SiteLaunch.KEY, CurrentTemplate.KEY, FooterJson.DRAFT, FooterJson.PUBLISHED);
     /** How the log names an import (audit.names in the admin). */
     public static final String LOGGED = "import";
 

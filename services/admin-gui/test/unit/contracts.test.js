@@ -17,7 +17,7 @@ import en from '../../src/lang/en.js';
  * has its text in both languages.
  */
 const SRC = join(import.meta.dirname, '../../src');
-const CONSTANTS = Object.keys(contracts).filter(name => name !== 'named' && name !== 'SITE_SECTIONS' && name !== 'ADMIN_LANGUAGES');
+const CONSTANTS = Object.keys(contracts).filter(name => name !== 'named' && name !== 'SITE_SECTIONS' && name !== 'ADMIN_LANGUAGES' && name !== 'FOOTER_COLUMNS');
 // a constant with one of its names: "MENU.MAIN" ✓, "FIELD_KIND.RICHTEXT" ✓, "MENU.main" ✗, "menu.MAIN" ✗
 const USE = new RegExp(`\\b(${CONSTANTS.join('|')})\\.([A-Z][A-Z0-9_]*)\\b`, 'g');
 
@@ -50,6 +50,7 @@ const TEXTS = [
     ['forms.auth.secrets.*', LISTS.webhookAuth.filter(kind => kind !== contracts.WEBHOOK_AUTH.NONE)],
     ['settings.mail.security.*', LISTS.mailSecurity],
     ['editor.showIn.*', LISTS.blockShow],
+    ['editor.footer.columnOptions.*', LISTS.footerColumns],
     ['account.kinds.*', LISTS.passkeyKinds],
     ['editor.pageField.*', EDITOR.pageFields],
     ['settings.health.parts.*', LISTS.healthParts],
@@ -63,8 +64,6 @@ const TEXTS = [
     ['design.cornerOptions.*', DESIGN.corners.values],
     ['design.fontOptions.*', DESIGN.font.values],
     ['design.fontHints.*', DESIGN.font.values],
-    ['design.footers.*.name', DESIGN.footer.values],
-    ['design.footers.*.description', DESIGN.footer.values],
     ['design.portraitOptions.*.name', DESIGN.portraits.values],
     ['design.portraitOptions.*.description', DESIGN.portraits.values],
     ['design.widths.*.name', DESIGN.width.values],

@@ -57,11 +57,16 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 public class ExportService {
 
     /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
-    static final int FORMAT_VERSION = 7;
+    static final int FORMAT_VERSION = 8;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
     /** The last version without the calendar: such an export brings none. */
     static final int WITHOUT_CALENDAR = 5;
+    /**
+     * The last version without the footer of blocks (ticket #45, settings "footer" and "footerPublished"): such an export brings none — the footer is
+     * made from its footer menu, short text and social media links, as on the website it came from. Nothing else to change.
+     */
+    static final int WITHOUT_FOOTER = 7;
 
     private static final String README = """
             Export aus CaYu CMS
@@ -69,14 +74,16 @@ public class ExportService {
 
             content.json — alle Inhalte als JSON:
               contentVersion Version des Formats der Blöcke (content, publishedContent, pageTemplates)
-              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite, Social Media)
+              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite, Social Media); footer = Fußzeile
+                             als Entwurf, footerPublished = die Fußzeile online: blocks (wie die Blöcke einer Seite), legal
+                             (Seiten-Id von Impressum, Datenschutz, Barrierefreiheitserklärung), columns, social
               pages          Seiten und Beiträge; translations = je Sprachansicht (z. B. "de", "en",
                              "de-x-easy" = Leichte Sprache) Adresse und Titel; content = Entwurf,
                              publishedContent = was online ist. Texte stehen in den Blöcken je Sprache:
                              {"de": "…", "en": "…"}; Bilder als Id eines Mediums.
               revisions      nur wenn beim Herunterladen gewählt: frühere Versionen der Seiten (pageId, reason,
                              translations, content), älteste zuerst
-              menuItems      Hauptmenü (MAIN) und Fußzeile (FOOTER), mit Seiten-Id oder Adresse; parentId = der Eintrag,
+              menuItems      Hauptmenü (MAIN) und frühere Fußzeile (FOOTER, nur ohne footer), mit Seiten-Id oder Adresse; parentId = der Eintrag,
                              unter dem dieser steht (bis zu drei Ebenen); button = als Knopf gezeigt
               forms          Formulare mit Feldern, Empfänger-Adresse und ggf. Webhook-Adresse; targets = weitere
                              Empfänger (Name, Adresse, ggf. Webhook-Adresse)

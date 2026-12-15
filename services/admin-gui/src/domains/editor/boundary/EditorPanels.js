@@ -31,8 +31,8 @@ class EditorBlockPanel extends BaseElement {
     }
 
     view() {
-        const { page, schemas, selectedId } = this.state;
-        const block = page ? blockOf(page, selectedId) : null;
+        const { page, footer, schemas, selectedId } = this.state;
+        const block = page ? blockOf(page, selectedId, footer) : null;
         if (!block || !schemas[block.type]) {
             return '';
         }

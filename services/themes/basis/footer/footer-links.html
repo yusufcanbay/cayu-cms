@@ -1,0 +1,13 @@
+{#if footerMenu || edit.active}
+    <nav class="cayu-footer__column" aria-label="{site:footerMenu}{#if linksNumber} {linksNumber}{/if}">
+      <ul class="cayu-footer__list">
+{#for link in footerMenu}
+        <li{#if link.position >= 0}{edit.item('links', link.position)}{/if}><a class="cayu-footer__link" href="{link.href}"{#if link.href == currentPath} aria-current="page"{/if}>{#if link.icon}<span class="cayu-nav__icon">{link.icon.raw}</span>{/if}{link.label}</a></li>
+{/for}
+      </ul>
+{! in the editor: a click on a link edits it, below the list one is added !}
+{#if edit.active}
+      <p{edit.itemAdd('links')}></p>
+{/if}
+    </nav>
+{/if}

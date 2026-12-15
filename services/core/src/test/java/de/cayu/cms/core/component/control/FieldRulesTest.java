@@ -73,7 +73,7 @@ class FieldRulesTest {
         final Map<String, FieldSchema> parsed = JSON.readValue(fields, new TypeReference<>() {
         });
         ComponentRegistry.check("test", parsed);
-        return new ComponentSchema("test", false, parsed, null);
+        return new ComponentSchema("test", false, null, parsed, null);
     }
 
     private List<String> missing(final ComponentSchema schema, final String data) throws Exception {

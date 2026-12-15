@@ -4,6 +4,7 @@ import { BLOCK_SHOW, FIELD_KIND } from '../../../shared/contracts.js';
 import { control } from './BlockControls.js';
 import { appliesWith, fromCalendar } from '../entity/EditorModel.js';
 import { fieldLabel } from '../entity/ComponentName.js';
+import { FOOTER_SOCIAL } from './FooterSocialPanel.js';
 
 /*
  * Side panel of the selected component: everything that is not typed directly in the page — links, times,
@@ -161,6 +162,7 @@ export function blockPanel(ctx) {
     return html`
         ${(ctx.notices ?? []).map(text => html`<div class="pf-banner pf-banner--warning">${text}</div>`)}
         <div class="cayu-panel__section">
+            ${block.type === FOOTER_SOCIAL ? html`<cayu-footer-social></cayu-footer-social>` : ''}
             ${fields.map(([name, field]) => control(ctx, name, name, field))}
             ${lists.map(([name, field]) => list(ctx, name, field))}
             ${entryLists.map(([name, field]) => entryExtras(ctx, name, field))}

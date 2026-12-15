@@ -6,11 +6,11 @@ import { forSaving } from '../entity/MenuModel.js';
 
 // own file: the slice needs these for its extraReducers (one file with the slice's actions would be a cycle, like audit)
 
-/** Both menus and the icons to choose from; the website and the pages go into their own slices on the way. */
+/** The main menu and the icons to choose from; the website and the pages go into their own slices on the way. */
 export const openMenus = createAsyncThunk('menu/open', async (_, { rejectWithValue }) => {
     try {
-        const [main, footer, icons] = await Promise.all([loadMenu(MENU.MAIN), loadMenu(MENU.FOOTER), loadIcons(), loadSite(), loadPages()]);
-        return { menus: { [MENU.MAIN]: main, [MENU.FOOTER]: footer }, icons };
+        const [main, icons] = await Promise.all([loadMenu(MENU.MAIN), loadIcons(), loadSite(), loadPages()]);
+        return { menus: { [MENU.MAIN]: main }, icons };
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));
     }

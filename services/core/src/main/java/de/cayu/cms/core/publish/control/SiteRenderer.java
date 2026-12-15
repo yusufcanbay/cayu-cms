@@ -143,6 +143,7 @@ public class SiteRenderer {
         if (logo != null) {
             usedMedia.add(logo.id());
         }
+        usedMedia.addAll(this.layout.footerMedia(model));
         final Map<String, Path> media = new LinkedHashMap<>();
         for (final String used : usedMedia) {
             // "<id>" or "<id>-crop-…": a section of the medium (see resolveCrop)
@@ -329,9 +330,15 @@ public class SiteRenderer {
 
     /** Editor only: wraps a block so the admin finds it (id and type are validated, safe in attributes). */
     private RawString editWrapper(final JsonNode block, final String html, final boolean unknown) {
-        return new RawString("<div class=\"" + CoreClasses.EDIT_BLOCK + "\" " + EditMarks.BLOCK + "=\"" + SiteViews.attr(block.path(BlockJson.ID).asString())
-                + "\" data-cayu-type=\"" + SiteViews.attr(block.path(BlockJson.TYPE).asString()) + "\""
-                + (unknown ? " data-cayu-unknown" : "") + ">" + html + "</div>");
+        return editWrapper(block.path(BlockJson.ID).asString(), block.path(BlockJson.TYPE).asString(), html, unknown, false);
+    }
+
+    /** Editor only: a block wrapped so the admin finds it — {@code footer}: one of the footer (ticket #45), changed for every page. */
+    static RawString editWrapper(final String id, final String type, final String html, final boolean unknown, final boolean footer) {
+        final String unknownMark = unknown ? " data-cayu-unknown" : "";
+        final String footerMark = footer ? " data-cayu-footer" : "";
+        return new RawString("<div class=\"" + CoreClasses.EDIT_BLOCK + "\" " + EditMarks.BLOCK + "=\"" + SiteViews.attr(id)
+                + "\" data-cayu-type=\"" + SiteViews.attr(type) + "\"" + unknownMark + footerMark + ">" + html + "</div>");
     }
 
     private byte[] utf8(final String text) {

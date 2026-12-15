@@ -65,7 +65,7 @@ Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__init.
   `src/store/Store.js` + reine Funktionen mit Vitest-Test); höchstens 400 Zeilen je Datei (`fileSize.test.js`).
 - Seitenliste (`/admin/pages`) mit Sprachen-Status, Veröffentlichen/Zurückziehen/Löschen, Dialog „Neue Seite“
   (Adresse aus dem Titel, „im Hauptmenü anzeigen“).
-- **Menü** (`/admin/menu`): Hauptmenü und Fußzeile, Einträge mit Seite oder Link, Beschriftung pro Sprache
+- **Menü** (`/admin/menu`): nur das Hauptmenü (die Fußzeile wird im Editor gebaut), Einträge mit Seite oder Link, Beschriftung pro Sprache
   (Leichte Sprache fällt auf ihre Sprache zurück), Reihenfolge mit ↑ ↓, Speichern pro Menü.
 - **Unterpunkte** (nur Hauptmenü, bis drei Ebenen): → macht einen Eintrag zum Unterpunkt des Hauptpunkts darüber, ← wieder
   zum Hauptpunkt; ein Hauptpunkt wandert mit seinen Unterpunkten (`MenuModel.js`, Unit-Tests). Unterseiten entstehen
@@ -441,10 +441,16 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - **Knopf im Menü** (`menu_item.button`, im Menü „Als Knopf zeigen“): ein Hauptpunkt des Hauptmenüs als gefüllter
   M3-Knopf in der Hauptfarbe (`cayu-nav__link--button`), in jedem Stil und im Handy-Menü; auf seiner eigenen
   Seite ein Menüpunkt wie die anderen, markiert wie im Stil üblich. Fußzeile und Unterpunkte: `menu.buttonOnlyMain`. Kommt mit in Website-Vorlagen.
-- **Fußzeile** (`design.footer`): `simple` (die Links) oder `columns`: Name mit kurzem Text (`site.footerText` je
-  Sprachansicht, im Editor direkt in der Fußzeile getippt; die Einstellungsseite speichert ohne ihn, er bleibt),
-  Kontakt aus der Hauptadresse und die ersten Öffnungszeiten der Website (Startseite zuerst — nichts doppelt
-  eintippen), die Links des Fußzeilen-Menüs.
+- **Fußzeile** (#45): Bausteine wie eine Seite, im Editor unter jeder Seite bearbeitet (nur Admins, `/api/admin/footer`).
+  Gespeichert in `site_setting` als `footer` (Entwurf) und `footerPublished` (online), JSON
+  `{blocks:[{id,type,data,options}], legal:{imprint,privacy,statement}, columns?, social?}`. Komponenten mit
+  `"place":"footer"` (`components/footer/*.json`: `footer-text`, `-contact`, `-hours`, `-links`, `-social`, `-image`,
+  `-button`, alle mit Option `span` = Spalte/ganze Zeile), Vorlagen in `themes/basis/footer/`; `FooterRenderer` baut das
+  HTML, der Loader liest `footerPublished`. Veröffentlichen prüft, dass Impressum und Datenschutz online sind, und
+  übernimmt `social` aus dem Entwurf in die Einstellung `social`. Eine nie gespeicherte Fußzeile entsteht beim Lesen aus
+  dem Alten (`FooterBlocks.fromBefore`: frühere Design-Wahl, Fußzeilen-Menü, `footerText`, Social Media) — die Website
+  sieht nach dem Update gleich aus. Die Design-Wahl `design.footer` und das Fußzeilen-Menü sind weg. Für Tests:
+  `GET/PUT /api/admin/footer/stored` liest und setzt Entwurf und Online-Stand unverändert zurück.
 
 ### Medien (`media`)
 

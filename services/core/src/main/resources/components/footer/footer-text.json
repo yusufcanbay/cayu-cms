@@ -1,0 +1,11 @@
+{
+  "type": "footer-text",
+  "place": "footer",
+  "fields": {
+    "text": { "kind": "multiline", "translatable": true, "maxLength": 500 }
+  },
+  "options": {
+    "showName": { "kind": "boolean", "default": true },
+    "span": { "kind": "choice", "choices": [ "column", "row" ], "default": "column" }
+  }
+}

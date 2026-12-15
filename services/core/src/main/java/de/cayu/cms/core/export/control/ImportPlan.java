@@ -52,6 +52,8 @@ import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.content.entity.RevisionReason;
+import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.form.boundary.FormSaveDto;
 import de.cayu.cms.core.form.boundary.FormTargetDto;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -84,6 +86,8 @@ public class ImportPlan {
     private static final Pattern TEMPLATE_KEY = Pattern.compile("^[a-z0-9-]{1,40}$");
     private static final String LEGAL = "legal";
     private static final String KEY = "key";
+    /** A footer of the export is not one CaYu would save (the import is refused as a whole, see {@link #bad()}). */
+    private static final String INVALID_FOOTER = "footer.invalid";
     /** Longest name of a page template (characters), the same as when saving one in the admin. */
     static final int MAX_TEMPLATE_NAME = PageTemplateCreateDto.MAX_NAME;
 
@@ -169,7 +173,8 @@ public class ImportPlan {
         final Set<UUID> formIds = new HashSet<>();
         forms.forEach(form -> formIds.add(form.getId()));
         formIds.addAll(mode.keptForms());
-        final Map<String, JsonNode> kept = this.keptSettings(settings, pages.keySet(), formIds, languages, contentVersion);
+        final Map<String, JsonNode> kept = this.keptSettings(settings, pages.keySet(), formIds, languages, contentVersion,
+                content.path(ExportJson.VERSION).asInt());
         final List<LanguageWordsDto> words = this.words(settings.path(AccessibilityWords.KEY), languages);
         final DesignDto design = this.design(settings);
         final ExportCalendar.Calendar calendar = this.calendar(content, languages, mode);
@@ -436,7 +441,7 @@ public class ImportPlan {
      * chosen — the website lives with that) is left out, as the website would find none.
      */
     private Map<String, JsonNode> keptSettings(final JsonNode settings, final Set<UUID> pages, final Set<UUID> forms, final SiteLanguages languages,
-                                               final ContentVersion contentVersion) {
+                                               final ContentVersion contentVersion, final int formatVersion) {
         final Map<String, JsonNode> kept = new LinkedHashMap<>();
         for (final String key : List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE)) {
             final JsonNode value = settings.path(key);
@@ -476,11 +481,33 @@ public class ImportPlan {
         if (!social.isMissingNode()) {
             kept.put(SocialService.KEY, SocialLinks.stored(SocialLinks.listOf(social)));
         }
+        // the footer (ticket #45): an older export has none — the footer is then made from its footer menu, as there
+        for (final String key : List.of(FooterJson.DRAFT, FooterJson.PUBLISHED)) {
+            final JsonNode footer = settings.path(key);
+            if (!footer.isMissingNode() && formatVersion > ExportService.WITHOUT_FOOTER) {
+                kept.put(key, this.footer(footer, pages, languages));
+            }
+        }
         // after all blocks: older ones bring theirs along
         if (!contentVersion.addresses().list().isEmpty()) {
             kept.put(AddressService.KEY, AddressBook.stored(contentVersion.addresses().list()));
         }
         return kept;
+    }
+
+    /** A footer of the export, checked like one saved in the editor; its legal pages only where they came along. */
+    private ObjectNode footer(final JsonNode footer, final Set<UUID> pages, final SiteLanguages languages) {
+        try {
+            return FooterService.imported(footer, blocks -> this.contentValidator.validateFooter(blocks, languages.views(), FooterService.MAX_BLOCKS),
+                    id -> {
+                        final UUID page = TextRules.uuidOrNull(id);
+                        return pages.contains(page) ? page : null;
+                    }, INVALID_FOOTER);
+        } catch (final WebApplicationException exception) {
+            // the refusal says what was wrong; the whole file is refused as for any part not valid
+            Log.debugf("import refused: footer not valid (%s)", exception.getMessage());
+            throw this.bad();
+        }
     }
 
     /** The answers of the accessibility statement, its page and form, and the blocks made last time (checked like the blocks of a page). */

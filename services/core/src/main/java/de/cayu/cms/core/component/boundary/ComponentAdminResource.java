@@ -30,6 +30,14 @@ public class ComponentAdminResource {
         return List.copyOf(this.componentRegistry.all());
     }
 
+    /** The components of the footer (ticket #45) — only admins edit the footer. */
+    @GET
+    @Path("/footer")
+    @RolesAllowed(Role.ADMIN_NAME)
+    public List<ComponentSchema> getFooter() {
+        return List.copyOf(this.componentRegistry.allOfFooter());
+    }
+
     /** The icons components may show: {@code {"groups": {"general": [names], …}, "icons": {name: inner SVG}}}. */
     @GET
     @Path("/icons")

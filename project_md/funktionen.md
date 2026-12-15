@@ -68,8 +68,15 @@ kümmert sich CaYu.
 - **Aussehen:** 8 Stile, 16 fertige Farben oder eine eigene Farbe, Logo, Schrift und Menü-Art. Jede Farbe – auch die
   eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen. Das Symbol im
   Browser-Tab (Favicon) entsteht von selbst aus dem Logo oder dem Anfangsbuchstaben. Das Logo darf auch eine
-  SVG-Zeichnung sein; sie wird beim Hochladen gesäubert. Links zu den eigenen Social-Media-Profilen zeigt die
-  Fußzeile als Symbole, ohne dass etwas von den Plattformen geladen wird.
+  SVG-Zeichnung sein; sie wird beim Hochladen gesäubert.
+- **Fußzeile:** wird direkt im Editor neben jeder Seite gebaut, aus Bausteinen wie die Seite: kurzer Text, Kontakt,
+  Öffnungszeiten, Links (auch auf eigene Seiten), Bild, Button und Social Media. Jeder Baustein steht als Spalte oder
+  als ganze Zeile („Breite“), die Zahl der Spalten nebeneinander ist wählbar (Automatisch oder 1–4). Die Fußzeile gilt
+  für alle Seiten und ist ein Entwurf, bis eine Admin-Person „Fußzeile veröffentlichen“ drückt; die Redaktion sieht sie,
+  ändert sie aber nicht. Impressum, Datenschutz und die Erklärung zur Barrierefreiheit sind immer verlinkt — veröffentlicht
+  wird erst, wenn die gewählten Seiten online sind. Links zu den eigenen Social-Media-Profilen gibt es nur hier, im
+  Baustein Social Media, als Symbole, ohne dass etwas von den Plattformen geladen wird. Unter „Menüs“ steht nur noch
+  das Hauptmenü.
 
 ## Barrierefrei ab Werk
 

@@ -68,7 +68,7 @@ class ContactKindsTest {
 
     private ComponentSchema schema(final String kind, final boolean translatable) {
         final FieldSchema field = JSON.convertValue(Map.of("kind", kind, "translatable", translatable, "label", Map.of("de", "Feld")), FieldSchema.class);
-        return new ComponentSchema("extension:test:contact", false, Map.of("value", field), Map.of());
+        return new ComponentSchema("extension:test:contact", false, null, Map.of("value", field), Map.of());
     }
 
     private String checked(final String kind, final String value) {

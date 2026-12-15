@@ -20,10 +20,10 @@ public final class ThemeClasses {
     public static final String TEXT = "cayu-text";
     /** A button — one without a target is reported. */
     @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/form.html", "blocks/contact-box.html", "blocks/events.html",
-            "search.html", "registration.html"})
+            "search.html", "registration.html", "footer/footer-button.html"})
     public static final String BUTTON = "cayu-button";
     /** The text inside a button. */
-    @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/contact-box.html"})
+    @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/contact-box.html", "footer/footer-button.html"})
     public static final String BUTTON_LABEL = "cayu-button__label";
     /** A hero with its photo behind the text. */
     @Templates("blocks/hero.html")

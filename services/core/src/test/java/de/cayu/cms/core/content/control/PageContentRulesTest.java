@@ -27,6 +27,8 @@ class PageContentRulesTest {
     private static final String INVALID = "page.content.invalid";
     /** A block of an extension that is not running: no schema to check it against, so only its shape counts here. */
     private static final String SLEEPING = ExtensionBlocks.TYPE_PREFIX + "sleeping";
+    /** Most blocks of the footer in these tests: two at it get past the count to the check of their type, three are refused. */
+    private static final int FOOTER_MAX = 2;
 
     private final ObjectMapper json = JsonMapper.builder().build();
     private final PageContentValidator validator = new PageContentValidator();
@@ -41,7 +43,7 @@ class PageContentRulesTest {
     void aBlockOfARunningExtensionIsCheckedAgainstItsFields() {
         // "all" is where every block is shown anyway: not stored; "normal" is
         final FieldSchema text = this.json.convertValue(Map.of("kind", "text", "translatable", true, "label", Map.of("de", "Text")), FieldSchema.class);
-        final Map<String, ComponentSchema> running = Map.of(SLEEPING, new ComponentSchema(SLEEPING, false, Map.of("t", text), Map.of()));
+        final Map<String, ComponentSchema> running = Map.of(SLEEPING, new ComponentSchema(SLEEPING, false, null, Map.of("t", text), Map.of()));
         final JsonNode checked = this.validatedWith("{\"type\": \"" + SLEEPING + "\", \"id\": \"b1\", \"show\": \"all\", \"data\": {\"t\": {\"de\": \"x\"}}},"
                 + " {\"type\": \"" + SLEEPING + "\", \"id\": \"b2\", \"show\": \"normal\", \"data\": {\"t\": {\"de\": \"y\"}}}", running);
         assertThat(checked.path(BlockJson.BLOCKS).get(0).has(BlockJson.SHOW)).isFalse();
@@ -115,6 +117,23 @@ class PageContentRulesTest {
         } catch (final Exception exception) {
             throw new IllegalArgumentException(exception);
         }
+    }
+
+    @Test
+    void theFooterTakesBlocksUpToItsMostAndOnlyOfFooterComponents() {
+        // at the most: counted fine, then refused for their type (no component of the footer is known here)
+        assertThat(this.footerRefusal("[" + this.block("f1") + ", " + this.block("f2") + "]")).isEqualTo("block.unknownType");
+        assertThat(this.footerRefusal("[" + this.block("f1") + ", " + this.block("f2") + ", " + this.block("f3") + "]")).isEqualTo(INVALID);
+        assertThat(this.validator.validateFooter(this.json.readTree("[]"), VIEWS, FOOTER_MAX)).isEmpty();
+        assertThat(this.footerRefusal("{}")).as("not a list").isEqualTo(INVALID);
+        final BadRequestException none = catchThrowableOfType(BadRequestException.class, () -> this.validator.validateFooter(null, VIEWS, FOOTER_MAX));
+        assertThat(((ErrorDto) none.getResponse().getEntity()).code()).isEqualTo(INVALID);
+    }
+
+    private String footerRefusal(final String blocks) {
+        final BadRequestException refused = catchThrowableOfType(BadRequestException.class,
+                () -> this.validator.validateFooter(this.json.readTree(blocks), VIEWS, FOOTER_MAX));
+        return ((ErrorDto) refused.getResponse().getEntity()).code();
     }
 
     private String refusal(final String content) {

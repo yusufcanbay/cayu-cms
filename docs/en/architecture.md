@@ -67,7 +67,7 @@ Technology as in Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__
   `src/store/Store.js` + pure functions with a Vitest test); at most 400 lines per file (`fileSize.test.js`).
 - Page list (`/admin/pages`) with language status, publish/unpublish/delete, "New page" („Neue Seite“) dialog
   (address from the title, "show in main menu" („im Hauptmenü anzeigen“)).
-- **Menu** (`/admin/menu`): main menu and footer, entries with a page or link, label per language
+- **Menu** (`/admin/menu`): only the main menu (the footer is built in the editor), entries with a page or link, label per language
   (Easy Language falls back to its language), order with ↑ ↓, save per menu.
 - **Sub-items** (main menu only, up to three levels): → makes an entry a sub-item of the main item above it, ← turns it back
   into a main item; a main item moves together with its sub-items (`MenuModel.js`, unit tests). Sub-pages are also created
@@ -442,10 +442,16 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
 - **Button in the menu** (`menu_item.button`, in the menu "Show as button" („Als Knopf zeigen“)): a main item of the main menu as a filled
   M3 button in the main color (`cayu-nav__link--button`), in every style and in the mobile menu; on its own
   page a menu item like the others, marked as usual in the style. Footer and sub-items: `menu.buttonOnlyMain`. Included in website templates.
-- **Footer** (`design.footer`): `simple` (the links) or `columns`: name with a short text (`site.footerText` per
-  language view, typed directly into the footer in the editor; the settings page saves without it, it stays),
-  contact from the main address and the website's first opening hours (home page first — nothing typed
-  twice), the links of the footer menu.
+- **Footer** (#45): blocks like a page, edited in the editor below every page (admins only, `/api/admin/footer`).
+  Stored in `site_setting` as `footer` (draft) and `footerPublished` (online), JSON
+  `{blocks:[{id,type,data,options}], legal:{imprint,privacy,statement}, columns?, social?}`. Components with
+  `"place":"footer"` (`components/footer/*.json`: `footer-text`, `-contact`, `-hours`, `-links`, `-social`, `-image`,
+  `-button`, all with option `span` = column/full row), templates in `themes/basis/footer/`; `FooterRenderer` builds the
+  HTML, the loader reads `footerPublished`. Publishing checks that imprint and privacy pages are online and takes
+  `social` from the draft into the `social` setting. A footer never saved is built on reading from the old settings
+  (`FooterBlocks.fromBefore`: former design choice, footer menu, `footerText`, social media) — the website looks the same
+  after the update. The design choice `design.footer` and the footer menu are gone. For tests:
+  `GET/PUT /api/admin/footer/stored` reads and puts back draft and online state unchanged.
 
 ### Media (`media`)
 

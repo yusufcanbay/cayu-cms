@@ -1,0 +1,10 @@
+{
+  "type": "footer-contact",
+  "place": "footer",
+  "fields": {
+    "address": { "kind": "address" }
+  },
+  "options": {
+    "span": { "kind": "choice", "choices": [ "column", "row" ], "default": "column" }
+  }
+}

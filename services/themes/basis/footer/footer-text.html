@@ -1,0 +1,11 @@
+{! the website's name with a short text (typed right here in the editor) — nothing at all without either !}
+{#if showName || footerText || edit.active}
+    <div class="cayu-footer__column">
+{#if showName}
+      <p class="cayu-footer__name">{siteName}</p>
+{/if}
+{#if footerText || edit.active}
+      <p class="cayu-footer__text"{edit.field('text')}>{footerText.or('')}</p>
+{/if}
+    </div>
+{/if}

@@ -53,10 +53,10 @@ function marks(blockId) {
  * live: each change saved at once and shown in the preview (the side panel); else saved later (the dialog of an entry).
  */
 export function blockContext(blockId, onChange, live = true) {
-    const { page, schemas, view, forms, media, icons, addresses } = editor();
+    const { page, footer, schemas, view, forms, media, icons, addresses } = editor();
     const { site, homePageId } = store.getState().site;
     const pages = store.getState().pages.list;
-    const block = blockOf(page, blockId);
+    const block = blockOf(page, blockId, footer);
     const changed = (action) => {
         if (live) {
             store.dispatch(action);
@@ -92,12 +92,12 @@ export function blockContext(blockId, onChange, live = true) {
  */
 export async function editItem(blockId, list, index, added) {
     // as it was before the dialog: "Cancel" puts it back
-    const before = structuredClone(blockOf(editor().page, blockId).data[list][index]);
+    const before = structuredClone(blockOf(editor().page, blockId, editor().footer).data[list][index]);
     const result = await itemDialog({
         title: get(`editor.item.title.${list}`),
         renderFields: (draw) => itemFields(blockContext(blockId, draw, false), list, index),
     });
-    const entry = blockOf(editor().page, blockId).data[list][index];
+    const entry = blockOf(editor().page, blockId, editor().footer).data[list][index];
     if (result === 'removed' || (added && (result === 'cancelled' || entryIsEmpty(entry)))) {
         edited(blockListChanged({ blockId, list, change: 'remove', index }));
     } else if (result === 'cancelled') {
@@ -146,7 +146,7 @@ async function deleteAddress(blockId, address) {
         confirmLabel: get('editor.address.delete'), danger: true })) {
         return;
     }
-    const before = blockOf(page, blockId).data?.address ?? null;
+    const before = blockOf(page, blockId, editor().footer).data?.address ?? null;
     store.dispatch(addressShown({ blockId, addressId: null }));
     await saveAndRefresh();
     const removed = await store.dispatch(removeAddress(address.id));

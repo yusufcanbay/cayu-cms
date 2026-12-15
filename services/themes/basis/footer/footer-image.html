@@ -1,0 +1,9 @@
+{#if image}
+    <div class="cayu-footer__column">
+      <img class="cayu-footer__image" src="{image.src}" alt="{image.alt}" width="{image.width}" height="{image.height}" loading="lazy"{edit.field('image')}>
+    </div>
+{#else if edit.active}
+    <div class="cayu-footer__column">
+      <div class="cayu-edit-image-placeholder"{edit.field('image')}></div>
+    </div>
+{/if}

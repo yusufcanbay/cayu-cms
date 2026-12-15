@@ -55,8 +55,19 @@ public record SiteModel(
         // the links of programs next to CaYu in the header of the website (e.g. "Shop" beside "Suche") — empty while the frame is off
         List<ExtensionLink> extensionLinks,
         // the links to the website's social media profiles in the footer (ticket #28), in their order
-        List<SocialLinkDto> social
+        List<SocialLinkDto> social,
+        // the blocks of the footer (ticket #45) in their order, ready for every view — the editor preview shows the draft, the website what is online
+        List<FooterPart> footer,
+        // how many columns the footer has side by side on wide screens: 1 to FooterColumns.MAX, FooterColumns.NONE for as many as fit
+        int footerColumns
 ) {
+
+    /**
+     * A block of the footer: {@code id} as stored (the editor finds it by it), {@code texts} its text per view (footer-text), {@code links} its links per view (footer-links,
+     * footer-button: pages as far as they are online in the view, the legal notice and privacy policy added where missing), {@code data}/{@code options} as stored.
+     */
+    public record FooterPart(String id, String type, JsonNode data, JsonNode options, Map<String, String> texts, Map<String, List<MenuLink>> links) {
+    }
 
     /** A link of a program next to CaYu in the header: its name per language, a path on the same website, one of the website icons (or none). */
     public record ExtensionLink(Map<String, String> name, String href, String icon) {
@@ -66,7 +77,7 @@ public record SiteModel(
     public SiteModel withExtensions(final Map<String, String> html, final List<ExtensionLink> links) {
         return new SiteModel(this.sequence, this.theme, this.siteName, this.searchEngines, this.defaultLanguage, this.pages, this.homeHrefs, this.mainMenus,
                 this.footerMenus, this.media, this.design, this.forms, this.posts, this.footerTexts, this.signLanguagePageId, this.country, this.addresses,
-                this.frames, this.legalPages, this.events, this.registration, html, links, this.social);
+                this.frames, this.legalPages, this.events, this.registration, html, links, this.social, this.footer, this.footerColumns);
     }
 
     /**

@@ -53,3 +53,14 @@ export function addressTyped(row, url) {
 
 /** What the server takes: the rows with an address, without what only the draft knows. */
 export const socialBody = (rows) => rows.filter(row => row.url.trim() !== '').map(row => ({ platform: row.platform, url: row.url.trim() }));
+
+/** The rows with the one at {@code index} moved to {@code to} — unchanged when {@code to} is outside. */
+export function movedRow(rows, index, to) {
+    if (to < 0 || to >= rows.length) {
+        return rows;
+    }
+    const moved = [...rows];
+    const [row] = moved.splice(index, 1);
+    moved.splice(to, 0, row);
+    return moved;
+}

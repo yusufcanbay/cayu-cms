@@ -29,6 +29,28 @@ public final class TestSettings {
         put("site", SITE);
     }
 
+    /** The setting gone, as on a website that never had it. */
+    public static void remove(final String key) {
+        try {
+            VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                    .flatMap(session -> session.find(SiteSetting.class, key)
+                            .flatMap(existing -> existing == null ? Uni.createFrom().voidItem() : session.remove(existing)))));
+        } catch (final Throwable exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    /** The setting as JSON text, null when there is none. */
+    public static String get(final String key) {
+        try {
+            final SiteSetting found = VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(() -> Panache.getSession()
+                    .flatMap(session -> session.find(SiteSetting.class, key))));
+            return found == null ? null : MAPPER.writeValueAsString(found.getValue());
+        } catch (final Throwable exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
     public static void put(final String key, final String json) {
         try {
             final JsonNode value = MAPPER.readTree(json);

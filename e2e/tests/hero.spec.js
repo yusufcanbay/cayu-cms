@@ -147,7 +147,7 @@ test('headingTextAndButtonCanBeHidden', async ({ page: browser }) => {
 
     // in the editor all three show faded and can be switched on again
     await browser.goto(`/admin/pages/${page.id}`);
-    const frame = browser.frameLocator('.cayu-editor__frame');
+    const frame = browser.frameLocator('.cayu-editor__frame').locator('main');
     await expect(frame.locator('.cayu-hero__part--hidden')).toHaveCount(3);
     await frame.locator('[data-cayu-block="hero"]').hover();
     await frame.getByRole('button', { name: /^Einstellungen von / }).click();
@@ -159,7 +159,7 @@ test('headingTextAndButtonCanBeHidden', async ({ page: browser }) => {
 test('imageBecomesTheBackgroundInTheEditor', async ({ page: browser }) => {
     await heroPage({});
     await browser.goto(`/admin/pages/${page.id}`);
-    const frame = browser.frameLocator('.cayu-editor__frame');
+    const frame = browser.frameLocator('.cayu-editor__frame').locator('main');
     await expect(frame.locator('.cayu-hero__image')).toBeVisible();
     await frame.locator('[data-cayu-block="hero"]').hover();
     await frame.getByRole('button', { name: /^Einstellungen von / }).click();

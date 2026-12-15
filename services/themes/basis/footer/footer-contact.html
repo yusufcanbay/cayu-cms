@@ -1,0 +1,19 @@
+{#if footerContact}
+    <div class="cayu-footer__column">
+      <h2 class="cayu-footer__heading">{site:footerContact}</h2>
+      <address class="cayu-contact">
+{#if footerContact.street}
+        <span>{footerContact.street}</span>
+{/if}
+{#if footerContact.postalCode || footerContact.city}
+        <span>{#if country.cityFirst}{footerContact.city.or('')} {footerContact.postalCode.or('')}{#else}{footerContact.postalCode.or('')} {footerContact.city.or('')}{/if}</span>
+{/if}
+{#if footerContact.phone}
+        <span>{site:phone}: <a href="{footerContact.phone.telHref(country)}">{footerContact.phone}</a></span>
+{/if}
+{#if footerContact.email}
+        <span>{site:email}: <a href="mailto:{footerContact.email}">{footerContact.email}</a></span>
+{/if}
+      </address>
+    </div>
+{/if}

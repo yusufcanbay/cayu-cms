@@ -48,7 +48,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Menü + Footer (Oberfläche)
 - [x] Einstellungen: Name, Startseite, Sprachen (de, en, tr, fr, es, it, pl), Leichte Sprache
 - [x] Design-Einstellungen: 14 geprüfte Farbpaletten, 4 Navigations-Varianten, Ecken, Schrift, Logo
-- [x] Fußzeilen-Varianten (einfach / mehrspaltig mit Fußzeilen-Text pro Sprache, Kontakt und Öffnungszeiten von den Seiten)
+- [x] Fußzeile aus Bausteinen im Editor, Spalten wählbar, Entwurf + Veröffentlichen (#45; ersetzt die Varianten einfach / mehrspaltig)
 - [x] Mitlaufender Kopf (nur große Bildschirme)
 - [x] Knopf im Menü (ein Hauptpunkt als Knopf, z. B. „Termin anfragen“)
 - [ ] Kontaktleiste über dem Kopf (Telefon, Zeiten, Notdienst) — vorgeschlagen, noch nicht gewünscht — #24

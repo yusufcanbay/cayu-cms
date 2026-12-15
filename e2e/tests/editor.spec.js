@@ -167,8 +167,9 @@ test('dialogsOpenedInThePageTakeTheFocusSoTheKeyboardWorksInThem', async ({ page
 test('publishSaysWhetherThePageIsOnline', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Online?' } }, [HERO, HOURS]);
     // opening hours are edited in the page: a ⚙ only because the test website has easy language ("show in") — never an empty panel
-    await frame.locator('[data-cayu-block="hours"]').hover();
-    await frame.getByRole('button', { name: 'Einstellungen von Öffnungszeiten' }).click();
+    // only the page: the footer below has an hours block and toolbars of its own (#45)
+    await frame.locator('main [data-cayu-block="hours"]').hover();
+    await frame.locator('main').getByRole('button', { name: 'Einstellungen von Öffnungszeiten' }).click();
     await expect(browserPage.getByRole('complementary', { name: 'Einstellungen' }).getByLabel('Zeigen in')).toBeVisible();
     await browserPage.getByRole('button', { name: 'Einstellungen schließen' }).click();
 
@@ -274,12 +275,12 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     expect(blocks.map(block => block.type)).toEqual(['hero', 'heading', 'opening-hours']);
 
     const newId = blocks[1].id;
-    await frame.locator(`[data-cayu-block="${newId}"]`).hover();
+    await frame.locator(`main [data-cayu-block="${newId}"]`).hover();
     await frame.getByRole('button', { name: 'Überschrift nach unten' }).click();
     await saved(browserPage);
     expect((await loadPage(page.id)).content.blocks.map(block => block.type)).toEqual(['hero', 'opening-hours', 'heading']);
 
-    await frame.locator(`[data-cayu-block="${newId}"]`).hover();
+    await frame.locator(`main [data-cayu-block="${newId}"]`).hover();
     // a drawn bin, the same in every browser — not a symbol of a font
     const remove = frame.getByRole('button', { name: 'Überschrift löschen' });
     await expect(remove.locator('svg.ti-trash')).toBeVisible();
@@ -291,9 +292,9 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
 
 /** Drags a component by its grip with real mouse steps — Playwright's dragTo starts no drag inside an iframe in Chromium. */
 async function dragComponent(browserPage, frame, id, targetId, part) {
-    await frame.locator(`[data-cayu-block="${id}"]`).hover();
-    const grip = await frame.locator(`[data-cayu-block="${id}"] .cayu-edit-toolbar__grip`).boundingBox();
-    const target = await frame.locator(`[data-cayu-block="${targetId}"]`).boundingBox();
+    await frame.locator(`main [data-cayu-block="${id}"]`).hover();
+    const grip = await frame.locator(`main [data-cayu-block="${id}"] .cayu-edit-toolbar__grip`).boundingBox();
+    const target = await frame.locator(`main [data-cayu-block="${targetId}"]`).boundingBox();
     await browserPage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await browserPage.mouse.down();
     await browserPage.mouse.move(grip.x + 20, grip.y + 20, { steps: 5 });
@@ -513,7 +514,7 @@ test('questionsAreAddedMovedAndRemovedRightInTheFaq', async ({ page: browserPage
 
     // the questions are not repeated as a list in the side panel
     await frame.locator('[data-cayu-block="faq"]').hover();
-    await frame.getByRole('button', { name: /Einstellungen/ }).click();
+    await frame.locator('main').getByRole('button', { name: /Einstellungen/ }).click();
     await expect(browserPage.getByRole('complementary').getByRole('button', { name: /Eintrag hinzufügen/ })).toHaveCount(0);
 });
 
@@ -568,7 +569,7 @@ test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) =
 
     // the days are not repeated as a list in the side panel
     await frame.locator('[data-cayu-block="h"]').hover();
-    await frame.getByRole('button', { name: /Einstellungen/ }).click();
+    await frame.locator('main').getByRole('button', { name: /Einstellungen/ }).click();
     await expect(browserPage.getByRole('complementary').getByRole('button', { name: /Eintrag hinzufügen/ })).toHaveCount(0);
 });
 
@@ -746,7 +747,7 @@ test('starsOfAQuoteAreSetByClickingThem', async ({ page: browserPage }) => {
     await expect.poll(rating).toBeNull();
     // set here, not a second time in the side panel
     await frame.locator('[data-cayu-block="q"]').hover();
-    await frame.getByRole('button', { name: /Einstellungen/ }).click();
+    await frame.locator('main').getByRole('button', { name: /Einstellungen/ }).click();
     await expect(browserPage.getByRole('complementary').getByLabel('Sterne')).toHaveCount(0);
 });
 
@@ -758,7 +759,7 @@ test('editorNotesImagesWithoutAltTextAndHeadingJumps', async ({ page: browserPag
             { type: 'heading', id: 'h4', data: { text: { de: 'Impfungen' }, level: 4 } },
             { type: 'image', id: 'img', data: { image: picture.id } },
         ]);
-        const notice = (id) => frame.locator(`[data-cayu-block="${id}"] .cayu-edit-notice`);
+        const notice = (id) => frame.locator(`main [data-cayu-block="${id}"] .cayu-edit-notice`);
         await expect(notice('h4')).toContainText('springt von Ebene 2 auf 4');
         await expect(notice('h2')).toHaveCount(0);
         await expect(notice('img')).toContainText('keine Bildbeschreibung (Alt-Text)');
@@ -793,7 +794,7 @@ test('formattedTextIsEditedWithTheToolbarAndShortcuts', async ({ page: browserPa
         await publishPage(target.id);
         const frame = await openEditor(browserPage, { de: { title: 'Formatierung' } },
             [{ type: 'text', id: 'txt', data: { text: { de: '<p>Hallo Welt</p>' } } }]);
-        const text = frame.getByRole('textbox', { name: 'Text' });
+        const text = frame.locator('main').getByRole('textbox', { name: 'Text' });
         const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
         const dialog = browserPage.getByRole('dialog', { name: 'Wohin führt der Link?' });
         const saved = async () => (await loadPage(page.id)).content.blocks[0].data.text.de;
@@ -862,7 +863,7 @@ test('pastedCvKeepsItsStructureAndSubheadingsAreSetWithTheToolbar', async ({ pag
     try {
         const frame = await openEditor(browserPage, { de: { title: 'Lebenslauf' } }, [{ type: 'text-image', id: 'ti', data: {
             heading: { de: 'Dr. Ben Beispiel' }, text: { de: '<p>Alt</p>' }, image: medium.id } }]);
-        const text = frame.getByRole('textbox', { name: 'Text' });
+        const text = frame.locator('main').getByRole('textbox', { name: 'Text' });
         const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
         const saved = async () => (await loadPage(page.id)).content.blocks[0].data.text.de;
 
@@ -911,7 +912,7 @@ test('pastedCvKeepsItsStructureAndSubheadingsAreSetWithTheToolbar', async ({ pag
 test('subheadingButtonOnlyInLongTexts', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Kurz' } }, [{ type: 'cards', id: 'cards', data: {
         items: [{ title: { de: 'Karte' }, text: { de: '<p>Kurz</p>' } }] } }]);
-    await frame.getByRole('textbox', { name: 'Text' }).click();
+    await frame.locator('main').getByRole('textbox', { name: 'Text' }).click();
     const toolbar = frame.getByRole('toolbar', { name: 'Formatierung' });
     await expect(toolbar.getByRole('button', { name: /^Fett/ })).toBeVisible();
     await expect(toolbar.getByRole('button', { name: 'Zwischenüberschrift' })).toBeHidden();
@@ -925,7 +926,7 @@ test('rejectedSaveShowsWhatWentWrong', async ({ page: browserPage }) => {
         ? route.fulfill({ status: 400, contentType: 'application/json',
             body: JSON.stringify({ code: 'block.unknownField', details: { blockId: 'txt', field: 'imageSize' } }) })
         : route.continue()));
-    const text = frame.getByRole('textbox', { name: 'Text' });
+    const text = frame.locator('main').getByRole('textbox', { name: 'Text' });
     await text.click();
     await text.press('End');
     await text.pressSequentially(' Welt');

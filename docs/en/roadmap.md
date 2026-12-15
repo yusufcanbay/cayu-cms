@@ -50,7 +50,7 @@ As of: 2026-10-24, last checked off 2026-11-08
 - [x] Menu + footer (UI)
 - [x] Settings: name, home page, languages (de, en, tr, fr, es, it, pl), Easy Language
 - [x] Design settings: 14 checked color palettes, 4 navigation variants, corners, font, logo
-- [x] Footer variants (simple / multi-column with footer text per language, contact and opening hours from the pages)
+- [x] Footer from blocks in the editor, columns selectable, draft + publish (#45; replaces the simple / multi-column variants)
 - [x] Sticky header (large screens only)
 - [x] Button in the menu (one main item as a button, e.g. "Request appointment")
 - [ ] Contact bar above the header (phone, hours, emergency service) — proposed, not yet requested — #24
