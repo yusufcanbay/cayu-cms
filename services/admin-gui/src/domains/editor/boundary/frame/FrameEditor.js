@@ -101,7 +101,6 @@ export class FrameEditor {
         nameTag.className = 'cayu-edit-toolbar__name';
         nameTag.textContent = name;
         toolbar.appendChild(nameTag);
-        this._footerHint(element, toolbar);
         const actions = [
             ...this._moves(element, index, count),
             ['settings', 'settings', Boolean(schema)],

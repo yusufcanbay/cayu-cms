@@ -460,7 +460,7 @@ export default {
         },
         site: { name: 'Name der Website — gilt für alle Seiten', logo: 'Logo', addLogo: 'Logo hinzufügen — gilt für alle Seiten', changeLogo: 'Logo ändern — gilt für alle Seiten' },
         footer: {
-            everyPage: 'gilt für alle Seiten', socialHint: 'Kopieren Sie die Adresse Ihres Profils hinein, z. B. https://www.instagram.com/ihr-name. Die Plattform erkennt CaYu selbst. Die Fußzeile zeigt die Links als Symbole, von den Plattformen wird nichts geladen.', add: 'Baustein in der Fußzeile', legal: 'Impressum und Datenschutz',
+            socialHint: 'Kopieren Sie die Adresse Ihres Profils hinein, z. B. https://www.instagram.com/ihr-name. Die Plattform erkennt CaYu selbst. Die Fußzeile zeigt die Links als Symbole, von den Plattformen wird nichts geladen.', add: 'Baustein in der Fußzeile', legal: 'Impressum und Datenschutz',
             legalHint: 'Die Fußzeile jeder Seite verlinkt immer diese beiden Seiten. Sie müssen gewählt und veröffentlicht sein, bevor die Fußzeile online geht.',
             imprint: 'Seite mit dem Impressum', privacy: 'Seite mit der Datenschutzerklärung', noPage: '— noch keine Seite —',
             changed: 'Die Fußzeile wurde geändert.', publish: 'Fußzeile veröffentlichen', publishChanged: 'Fußzeile veröffentlichen — sie wurde geändert und ist so noch nicht online', published: 'Die Fußzeile ist jetzt auf allen Seiten online.',

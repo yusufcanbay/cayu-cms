@@ -33,6 +33,7 @@ export const footerParts = {
         this.footerBeside = new Set(footer.filter((element, index) => besideNeighbour(tops, index)));
         footer.forEach((element, index) => this._prepareBlock(element, index, footer.length));
         const { label } = this.options;
+        this._footerTitle(doc, label('editor.footer.panelTitle'));
         doc.querySelectorAll('[data-cayu-footer-add]').forEach((place) => {
             place.classList.add('cayu-edit-footer-add');
             this._addButton(place, label('editor.footer.add'), () => this.options.onAction('footer-insert'));
@@ -59,6 +60,22 @@ export const footerParts = {
         return [['up', 'arrow-up', first], ['down', 'arrow-down', last]];
     },
 
+    /** Once above the footer, not in every toolbar (there it broke after each word in a narrow column): it applies to every page. */
+    _footerTitle(doc, text) {
+        // its own row above the columns, in a container of the theme: as wide as the columns and aligned with them
+        const footer = doc.querySelector('footer');
+        if (!footer || footer.querySelector('.cayu-edit-footer-title')) {
+            return;
+        }
+        const row = doc.createElement('div');
+        row.className = 'cayu-container';
+        const title = doc.createElement('p');
+        title.className = 'cayu-edit-footer-title';
+        title.textContent = text;
+        row.appendChild(title);
+        footer.prepend(row);
+    },
+
     /** The footer for anyone else: nothing to edit, and the empty places only the editor needs are gone. */
     _footerAsOnWebsite(doc, footer) {
         doc.querySelectorAll('[data-cayu-footer-add]').forEach(place => place.remove());
@@ -69,16 +86,5 @@ export const footerParts = {
                 element.remove();
             }
         });
-    },
-
-    /** "Applies to every page" in the toolbar of a block of the footer. */
-    _footerHint(element, toolbar) {
-        if (!element.hasAttribute('data-cayu-footer')) {
-            return;
-        }
-        const hint = this.doc.createElement('span');
-        hint.className = 'cayu-edit-toolbar__hint';
-        hint.textContent = this.options.label('editor.footer.everyPage');
-        toolbar.appendChild(hint);
     },
 };

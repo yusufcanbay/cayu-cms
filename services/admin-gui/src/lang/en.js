@@ -460,7 +460,7 @@ export default {
         },
         site: { name: 'Name of the website — applies to every page', logo: 'Logo', addLogo: 'Add a logo — applies to every page', changeLogo: 'Change the logo — applies to every page' },
         footer: {
-            everyPage: 'applies to every page', socialHint: 'Paste the address of your profile, e.g. https://www.instagram.com/your-name. CaYu recognises the platform itself. The footer shows the links as icons; nothing is loaded from the platforms.', add: 'Block in the footer', legal: 'Legal notice and privacy',
+            socialHint: 'Paste the address of your profile, e.g. https://www.instagram.com/your-name. CaYu recognises the platform itself. The footer shows the links as icons; nothing is loaded from the platforms.', add: 'Block in the footer', legal: 'Legal notice and privacy',
             legalHint: 'The footer of every page always links these two pages. They must be chosen and published before the footer goes online.',
             imprint: 'Page with the legal notice', privacy: 'Page with the privacy policy', noPage: '— no page yet —',
             changed: 'The footer was changed.', publish: 'Publish the footer', publishChanged: 'Publish the footer — it was changed and is not online like this yet', published: 'The footer is now online on every page.',
