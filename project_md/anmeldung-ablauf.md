@@ -153,6 +153,8 @@ sequenceDiagram
 - **Code:** TOTP nach RFC 6238 (`Totp`), der Code davor und danach zählt mit; jeder Code nur einmal
   (`last_totp_step`). Statt des Codes geht ein Notfall-Code, der danach gelöscht ist.
 - **Raten bremsen:** `SignInLimiter`, je Anmeldename 10 und je Absender 30 Versuche in 15 Minuten, sonst 429.
+- **Last bremsen:** `AuthRequestLimiter`, je Absender 60 Anfragen in 10 Minuten an `/api/auth/*` (außer status, me, check) und
+  `/q/webauthn/*`, sonst 429 — bevor irgendetwas gerechnet wird (#29).
   Jede Fehlerursache gibt dieselbe Antwort `auth.signInFailed`.
 - **Bestätigen:** Wer Passwort + Code hat, bestätigt gefährliche Aktionen mit dem App-Code (`POST /api/auth/confirm-code`),
   sonst wie beim Passkey.
