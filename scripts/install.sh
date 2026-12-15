@@ -217,11 +217,9 @@ if [ "$CAYU_SMTP_HOST" != "localhost" ] && command -v timeout > /dev/null; then
 fi
 
 # 4) Admin access
-say ""
-say "Die Verwaltung (/admin) ist mit Passkeys geschützt. Zusätzlich lässt sie sich auf private Netze"
-say "(dieser Server, LAN, VPN) beschränken — dann ist sie aus dem Internet gar nicht erreichbar."
-say "Auf einem gemieteten Server (VPS) braucht man sie meist von außen."
-ask CAYU_ADMIN_OUTSIDE "Verwaltung aus dem Internet erreichbar? (j/n)" "j"
+# Not asked: a rented server has no private network, so the admin must be reachable from outside. Only private networks makes sense
+# with a VPN or an own intranet — said at the end, set with CAYU_ADMIN_OUTSIDE=n or later with scripts/docker.sh admin-access off
+CAYU_ADMIN_OUTSIDE="${CAYU_ADMIN_OUTSIDE:-j}"
 case "$CAYU_ADMIN_OUTSIDE" in
     j|J|ja|Ja|y|Y|yes) adminFrom="0.0.0.0/0 ::/0" ;;
     n|N|nein|Nein|no)  adminFrom="private_ranges" ;;
@@ -330,4 +328,7 @@ say "$backupNote Zurückholen: scripts/docker.sh restore backups/cayu-….tar.gz
 say "Tipp: Kopieren Sie die Sicherungen regelmäßig auch auf einen anderen Rechner."
 if [ "$adminFrom" = "private_ranges" ]; then
     say "Die Verwaltung ist nur aus privaten Netzen erreichbar. Ändern: scripts/docker.sh admin-access on"
+else
+    say "Arbeiten Sie mit VPN oder im eigenen Netz (Intranet)? Dann kann die Verwaltung nur von dort erreichbar sein:"
+    say "  scripts/docker.sh admin-access off"
 fi

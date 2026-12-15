@@ -160,13 +160,15 @@ Das Skript fragt nacheinander:
    und Datum aussehen.
 4. Den **Mailserver** (SMTP-Server, Port, Benutzer, Passwort, Absender). Leer lassen geht, dann später unter
    Einstellungen → E-Mail-Versand. Sperrt der Anbieter die Mail-Ports, schlägt das Skript Port 2525 vor.
-5. Ob die **Verwaltung aus dem Internet** erreichbar sein soll. Auf einem gemieteten Server meistens ja (`j`).
-6. Ob der **Server abgesichert** werden soll: automatische Sicherheits-Updates, SSH nur mit Schlüssel, fail2ban.
+5. Ob der **Server abgesichert** werden soll: automatische Sicherheits-Updates, SSH nur mit Schlüssel, fail2ban.
    Empfohlen: ja. SSH wird nur umgestellt, wenn du gerade selbst mit einem SSH-Schlüssel angemeldet bist, damit du dich
    nicht aussperrst.
 
 Danach baut und startet es alles. Caddy holt das HTTPS-Zertifikat von Let's Encrypt selbst. Außerdem trägt das Skript
 eine nächtliche Sicherung ein (3:30 Uhr, die neuesten 14 bleiben).
+
+Die Verwaltung ist danach aus dem Internet erreichbar, geschützt mit Passkey. Wer mit VPN oder im eigenen Netz (Intranet)
+arbeitet, kann sie auf private Netze beschränken: `scripts/docker.sh admin-access off`.
 
 Anmelden wie bei A: `scripts/docker.sh setup-code`, dann `https://<deine-domain>/admin/` öffnen.
 

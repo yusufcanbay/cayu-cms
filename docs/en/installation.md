@@ -162,13 +162,15 @@ The script asks, one after another:
    and dates look.
 4. The **mail server** (SMTP server, port, user, password, sender). Leaving it empty is fine; set it later under
    Settings → Email sending („Einstellungen → E-Mail-Versand“). If the provider blocks the mail ports, the script suggests port 2525.
-5. Whether the **admin should be reachable from the internet**. On a rented server usually yes (`j`).
-6. Whether the **server should be secured**: automatic security updates, SSH only with a key, fail2ban.
+5. Whether the **server should be secured**: automatic security updates, SSH only with a key, fail2ban.
    Recommended: yes. SSH is only switched over if you yourself are currently logged in with an SSH key, so that you do
    not lock yourself out.
 
 Then it builds and starts everything. Caddy fetches the HTTPS certificate from Let's Encrypt by itself. The script also
 sets up a nightly backup (3:30 a.m., the latest 14 are kept).
+
+The admin is then reachable from the internet, protected by passkeys. If you work with a VPN or in your own network
+(intranet), you can limit it to private networks: `scripts/docker.sh admin-access off`.
 
 Sign in as in A: `scripts/docker.sh setup-code`, then open `https://<your-domain>/admin/`.
 
