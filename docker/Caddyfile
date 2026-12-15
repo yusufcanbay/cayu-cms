@@ -48,6 +48,9 @@
 	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header /assets/* Cache-Control "public, max-age=604800"
 	header /media/* Cache-Control "public, max-age=604800"
+	# Contact cards of contact boxes with a QR code: Caddy's own list of file types has no .vcf (it would guess text/plain, and a phone shows
+	# the text instead of offering to save the contact) — text/vcard (RFC 6350 section 10.1)
+	header /vcard/*.vcf Content-Type "text/vcard; charset=utf-8"
 	# Pages: always ask (a 304 if unchanged) — without it browsers guess how long to keep a page, and visitors see the
 	# old page after a change (new opening hours, new design) for minutes or hours
 	@pages {

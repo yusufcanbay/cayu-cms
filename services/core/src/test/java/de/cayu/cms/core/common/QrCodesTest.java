@@ -1,4 +1,4 @@
-package de.cayu.cms.core.auth.control;
+package de.cayu.cms.core.common;
 
 import org.junit.jupiter.api.Test;
 

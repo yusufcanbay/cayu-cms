@@ -22,8 +22,10 @@ public final class SitePaths {
     private static final String FORM = "form";
     private static final String REGISTRATION = "registration";
     private static final String ARCHIVE = "archive";
-    /** Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates, past dates. */
-    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE);
+    /** The contact cards of contact boxes with a QR code: {@code /vcard/<address id>.vcf} and {@code .svg} (ContactCards). */
+    public static final String CONTACT_CARDS = "vcard";
+    /** Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates, past dates, contact cards. */
+    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE, CONTACT_CARDS);
     /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */

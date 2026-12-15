@@ -104,6 +104,9 @@ public class SiteRenderer {
     ExtraPages extraPages;
 
     @Inject
+    ContactCards contactCards;
+
+    @Inject
     ObjectMapper objectMapper;
 
     @Inject
@@ -130,6 +133,7 @@ public class SiteRenderer {
         }
         // after all pages: the search index is made from their HTML
         this.extraPages.render(model, theme, layout, files);
+        files.putAll(this.contactCards.files(model));
         for (final String asset : this.themes.designSystemAssets()) {
             files.put(ASSETS + asset, this.themes.readAsset(asset));
         }

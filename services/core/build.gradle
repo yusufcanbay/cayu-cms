@@ -122,6 +122,7 @@ pitest {
             'de.cayu.cms.core.health.control.ServerWatch',
             'de.cayu.cms.core.extension.control.Extensions',
             'de.cayu.cms.core.content.control.PageContentValidator',
+            'de.cayu.cms.core.publish.control.VCard',
     ]
     targetTests = [
             'de.cayu.cms.core.event.control.EventRulesTest',
@@ -134,6 +135,7 @@ pitest {
             'de.cayu.cms.core.health.control.*Test',
             'de.cayu.cms.core.extension.control.ExtensionsParseTest',
             'de.cayu.cms.core.content.control.PageContent*Test',
+            'de.cayu.cms.core.publish.control.VCardTest',
     ]
     // what a log line says is not a rule: a removed log call is no mutation worth a test
     avoidCallsTo = ['io.quarkus.logging']

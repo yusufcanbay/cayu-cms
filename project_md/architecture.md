@@ -341,6 +341,15 @@ Qute-Template `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eige
   ausblendet (`hideName` …) und den Hintergrund. Gelöscht wird eine Adresse nur, wenn keine Seite sie zeigt
   (Entwurf oder online). Inhalte der Version 1 hatten die Adresse in jeder Box: `ContentSteps` (1 → 2,
   `MoveToAddress`) legt sie als Adressen an — gleiche nur einmal, was online war zuerst (das zeigte die Fußzeile).
+- **QR-Code der Kontakt-Box** (#48, Option `showQr` unter „Design“, aus = wie vorher): die gezeigte Adresse als QR-Code
+  (SVG, dunkel auf eigenem Weiß mit Ruhezone, 10rem) und daneben immer der Link „Kontakt speichern“ — wer die Website
+  am Handy liest, kann den eigenen Bildschirm nicht scannen. Beim Veröffentlichen schreibt `ContactCards` je gezeigter
+  Adresse `/vcard/<Adress-Id>.vcf` (vCard 3.0 nach RFC 2426 — Android liest kein 4.0) und `/vcard/<Adress-Id>.svg`;
+  ohne eine solche Box gibt es keine. Inhalt: Name (sonst Name der Website), Anschrift, Telefon international,
+  E-Mail, Adresse der Website; fehlende Zeilen fallen weg, Texte nach RFC maskiert (`VCard`). Caddy liefert `.vcf`
+  als `text/vcard`. `vcard` ist als Abschnitt reserviert (keine Seite darf so heißen). Im Editor stehen beide als
+  `data:`-Adressen in der Seite. Eine neue Option mit Standard „aus“ braucht keinen Schritt in `ContentSteps` und
+  keine neue Format-Version: alte Inhalte und Vorlagen haben sie nicht und bleiben, wie sie sind.
 - Welle 2 vorhanden: `team`, `faq` (`<details>`, im Editor immer offen, Klicks auf `<summary>` fängt der Editor ab),
   `quote` (Sterne 1–5 mit Text für Screenreader, Anführungszeichen per `open-quote` in der Seitensprache),
   `gallery` (jedes Bild verlinkt seine große Version — kein Skript; ohne Alt-Text bekommt der Link einen festen

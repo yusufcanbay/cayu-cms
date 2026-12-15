@@ -43,6 +43,20 @@
 {/if}
     </address>
 {/if}
+{! the address as a QR code to scan, and as a card to save — for whoever reads the website on the phone itself !}
+{! the code in a window that a button opens (popover, no script) — closed with its button, Esc or a click beside it; the link saves without scanning !}
+{#if options.showQr}
+    <div class="cayu-contact__card">
+      <button class="cayu-button cayu-button--secondary" type="button" commandfor="cayu-qr-{blockNumber}" command="show-modal" popovertarget="cayu-qr-{blockNumber}">{site:showQr}</button>
+      <a class="cayu-button cayu-button--secondary" href="{address.vcardHref}">{site:saveContact}</a>
+    </div>
+    <dialog class="cayu-zoom cayu-qr" id="cayu-qr-{blockNumber}" popover closedby="any" aria-labelledby="cayu-qr-{blockNumber}-title">
+      <button class="cayu-zoom__close" type="button" commandfor="cayu-qr-{blockNumber}" command="close" popovertarget="cayu-qr-{blockNumber}" popovertargetaction="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg><span class="cayu-visually-hidden">{site:closeQr}</span></button>
+      <p class="cayu-qr__title" id="cayu-qr-{blockNumber}-title">{address.cardName}</p>
+      <img class="cayu-qr__code" src="{address.qrSrc}" alt="{site:contactQrAlt(address.cardName)}">
+      <p class="cayu-qr__hint">{site:scanQr}</p>
+    </dialog>
+{/if}
 {/if}
 {#if look != 'buttons' && (note || edit.active)}
     <div class="cayu-contact__note cayu-text"{edit.field('note')}>{note.raw}</div>

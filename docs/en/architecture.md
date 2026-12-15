@@ -342,6 +342,15 @@ Qute template `services/themes/basis/blocks/<type>.html` (the style can have its
   hides (`hideName` …) and the background. An address is only deleted if no page shows it
   (draft or online). Content of version 1 had the address in every box: `ContentSteps` (1 → 2,
   `MoveToAddress`) creates them as addresses — identical ones only once, what was online first (that is what the footer showed).
+- **QR code of the contact box** (#48, option `showQr` under "Design", off = as before): the shown address as a QR code
+  (SVG, dark on its own white with a quiet zone, 10rem) and next to it always the link "Save contact" — whoever reads
+  the website on the phone cannot scan their own screen. On publishing, `ContactCards` writes per shown address
+  `/vcard/<address id>.vcf` (vCard 3.0 per RFC 2426 — Android reads no 4.0) and `/vcard/<address id>.svg`; without
+  such a box there are none. Content: name (else the website's name), postal address, phone in international form,
+  email, the website's address; missing lines are left out, texts escaped per RFC (`VCard`). Caddy serves `.vcf` as
+  `text/vcard`. `vcard` is reserved as a section (no page may be called that). In the editor both are `data:`
+  addresses in the page. A new option defaulting to "off" needs no step in `ContentSteps` and no new format version:
+  old content and templates do not have it and stay as they are.
 - Wave 2 available: `team`, `faq` (`<details>`, always open in the editor, the editor intercepts clicks on `<summary>`),
   `quote` (stars 1–5 with text for screen readers, quotation marks via `open-quote` in the page language),
   `gallery` (every image links to its large version — no script; without alt text the link gets a fixed

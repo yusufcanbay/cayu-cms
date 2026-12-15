@@ -2006,6 +2006,39 @@ img.cayu-text-image__image {
     margin: 0;
 }
 
+/* QR code of the address: a button opens it large in a window (the one of the gallery's large image), dark on its own white with a quiet zone
+   (in the picture), so every background and theme scans; next to the button the link for whoever reads on the phone itself */
+.cayu-contact__card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+    margin: var(--pf-space-4) 0 0;
+}
+
+.cayu-qr {
+    /* large enough to scan from across a desk, never wider than the screen */
+    --cayu-qr-size: min(80vw, 60vh, 24rem);
+    padding: var(--pf-space-12) var(--pf-space-6) var(--pf-space-6);
+    text-align: center;
+}
+
+.cayu-qr__title {
+    margin: 0 0 var(--pf-space-4);
+    font: var(--md-sys-typescale-title-large);
+}
+
+.cayu-qr__code {
+    display: block;
+    inline-size: var(--cayu-qr-size);
+    block-size: var(--cayu-qr-size);
+    margin-inline: auto;
+}
+
+.cayu-qr__hint {
+    margin: var(--pf-space-4) 0 0;
+    font: var(--md-sys-typescale-body-medium);
+}
+
 /* Call to action */
 .cayu-cta {
     padding-block: var(--pf-space-10);

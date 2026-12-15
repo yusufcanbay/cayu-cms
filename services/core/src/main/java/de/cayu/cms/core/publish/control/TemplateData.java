@@ -146,6 +146,14 @@ public final class TemplateData {
     public static final String VALUE = "value";
     public static final String CONDITION = "condition";
 
+    // the address of a contact box with "show QR code" (ContactCards)
+    /** The picture of the QR code: its file on the website, a data address in the editor. */
+    public static final String QR_SRC = "qrSrc";
+    /** The contact card to save: its file on the website, a data address in the editor. */
+    public static final String VCARD_HREF = "vcardHref";
+    /** Whose contact it is, for the alt text of the QR code: the name of the address, else of the website. */
+    public static final String CARD_NAME = "cardName";
+
     private TemplateData() {
     }
 }

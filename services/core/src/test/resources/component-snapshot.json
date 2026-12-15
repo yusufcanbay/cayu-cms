@@ -122,6 +122,9 @@
       "options.look" : {
         "kind" : "choice",
         "choices" : [ "standard", "plain", "buttons" ]
+      },
+      "options.showQr" : {
+        "kind" : "boolean"
       }
     },
     "divider" : {

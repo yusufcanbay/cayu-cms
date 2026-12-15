@@ -27,6 +27,7 @@ import de.cayu.cms.core.auth.entity.Invite;
 import de.cayu.cms.core.auth.entity.PasswordLogin;
 import de.cayu.cms.core.auth.entity.RecoveryCode;
 import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.common.QrCodes;
 import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.mail.control.SecretBox;
 

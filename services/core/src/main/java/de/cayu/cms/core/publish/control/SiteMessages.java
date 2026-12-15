@@ -134,6 +134,25 @@ public interface SiteMessages {
     @Message
     String planRoute();
 
+    /** Alt text of the QR code of a contact box, e.g. "QR-Code: Kontakt von Praxis Dr. Muster speichern". */
+    @Message
+    String contactQrAlt(String name);
+
+    /** The link next to it to the contact card — for whoever reads the website on the phone and cannot scan its own screen. */
+    @Message
+    String saveContact();
+
+    /** The button that opens the QR code of an address large in a window. */
+    @Message
+    String showQr();
+
+    @Message
+    String closeQr();
+
+    /** Under the QR code: how to take it onto the phone. */
+    @Message
+    String scanQr();
+
     /** Said after a link that opens a new tab (only for screen readers), e.g. "(öffnet in neuem Tab)". */
     String opensNewTab();
 

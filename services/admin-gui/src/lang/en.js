@@ -989,7 +989,7 @@ export default {
     },
     fields: {
         hideHeading: 'Hide heading', hideText: 'Hide text', hideButton: 'Hide button',
-        look: 'Appearance', hideName: 'Hide name', hideAddress: 'Hide postal address', hidePhone: 'Hide phone', hideEmail: 'Hide email',
+        look: 'Appearance', hideName: 'Hide name', hideAddress: 'Hide postal address', hidePhone: 'Hide phone', hideEmail: 'Hide email', showQr: 'Show QR code (contact to save)',
         routeInNewTab: 'Open the route in a new tab',
         slides: 'More images (changing, background only)',
         coverSize: 'Size (background image)', edge: 'Bottom edge (background image)', imageFocus: 'Important part of the image (background image)',

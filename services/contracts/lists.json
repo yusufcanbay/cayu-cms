@@ -7,7 +7,7 @@
   "webhookAuth": ["none", "token", "header", "basic"],
   "mailSecurity": ["starttls", "tls"],
   "blockShow": ["all", "normal", "easy"],
-  "siteSections": ["blog", "search", "form", "registration", "archive"],
+  "siteSections": ["blog", "search", "form", "registration", "archive", "vcard"],
   "addressFields": ["name", "street", "postalCode", "city", "phone", "email"],
   "siteContactLinks": ["site:phone", "site:email"],
   "componentPlaces": ["page", "footer"],

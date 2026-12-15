@@ -12,6 +12,7 @@
     "hideName": { "kind": "boolean" },
     "hideAddress": { "kind": "boolean" },
     "hidePhone": { "kind": "boolean" },
-    "hideEmail": { "kind": "boolean" }
+    "hideEmail": { "kind": "boolean" },
+    "showQr": { "kind": "boolean" }
   }
 }

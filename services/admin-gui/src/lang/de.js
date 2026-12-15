@@ -989,7 +989,7 @@ export default {
     },
     fields: {
         hideHeading: 'Überschrift ausblenden', hideText: 'Text ausblenden', hideButton: 'Button ausblenden',
-        look: 'Darstellung', hideName: 'Name ausblenden', hideAddress: 'Anschrift ausblenden', hidePhone: 'Telefon ausblenden', hideEmail: 'E-Mail ausblenden',
+        look: 'Darstellung', hideName: 'Name ausblenden', hideAddress: 'Anschrift ausblenden', hidePhone: 'Telefon ausblenden', hideEmail: 'E-Mail ausblenden', showQr: 'QR-Code zeigen (Kontakt zum Speichern)',
         routeInNewTab: 'Route in neuem Tab öffnen',
         slides: 'Weitere Bilder (wechseln, nur Hintergrund)',
         coverSize: 'Größe (Hintergrundbild)', edge: 'Unterer Rand (Hintergrundbild)', imageFocus: 'Wichtige Stelle im Bild (Hintergrundbild)',

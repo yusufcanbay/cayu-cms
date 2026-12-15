@@ -1,8 +1,8 @@
-package de.cayu.cms.core.auth.control;
+package de.cayu.cms.core.common;
 
 import io.nayuki.qrcodegen.QrCode;
 
-/** A QR code as SVG — made here, so the admin loads nothing from outside (the link to the authenticator app). */
+/** A QR code as SVG — made here, so nothing is loaded from outside: the link to the authenticator app in the admin, the contact card on the website. */
 public final class QrCodes {
 
     /** White space around the code, in modules (the standard asks for 4). */

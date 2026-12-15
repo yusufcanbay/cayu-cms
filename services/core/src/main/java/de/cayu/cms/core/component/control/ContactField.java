@@ -21,6 +21,8 @@ public enum ContactField {
     public static final String BLOCK = "contact-box";
     /** Its field that names the address it shows (none: the main address). */
     public static final String ADDRESS = "address";
+    /** Its option to show the address as a QR code with a link to save it as a contact (off: nothing of it on the website). */
+    public static final String SHOW_QR = "showQr";
 
     private final String key;
     private final String placeholder;
