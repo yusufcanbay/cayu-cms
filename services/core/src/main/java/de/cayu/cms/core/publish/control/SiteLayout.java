@@ -54,9 +54,12 @@ import de.cayu.cms.core.social.control.SocialPlatforms;
 public class SiteLayout {
 
     /** An entry of the opening hours: weekday, from, to — handed on to the footer with the same names. */
-    private static final String DAY = "day";
-    private static final String FROM = "from";
-    private static final String TO = "to";
+    // the fields of a day of the block opening-hours (components/opening-hours.json): the day, its times and second times (after a break)
+    static final String DAY = "day";
+    static final String FROM = "from";
+    static final String TO = "to";
+    static final String FROM2 = "from2";
+    static final String TO2 = "to2";
     /** Folder of a theme with the templates of the footer's blocks (footer/<type>.html). */
     private static final String FOOTER_TEMPLATES = "footer/";
     private static final String TEMPLATE_SUFFIX = ".html";
@@ -296,15 +299,25 @@ public class SiteLayout {
         return SiteViews.addressValues(chosen != null ? chosen : model.addresses().main());
     }
 
-    private List<Map<String, String>> footerHours(final SiteModel model, final String view) {
-        final JsonNode data = this.firstBlock(model, view, Components.OPENING_HOURS);
+    /** Whether the footer shows opening hours (a block footer-hours) — then {@link #footerHours} are the website's hours, also for a contact card. */
+    static boolean showsHours(final SiteModel model) {
+        return model.footer().stream().anyMatch(part -> FooterJson.TYPE_HOURS.equals(part.type()));
+    }
+
+    /** The opening hours the footer shows in this view: the days of the first block opening-hours, home page first — days without times left out. */
+    List<Map<String, String>> footerHours(final SiteModel model, final String view) {
+        return daysOf(this.firstBlock(model, view, Components.OPENING_HOURS));
+    }
+
+    /** The days of a block opening-hours with their times — those without a day or times left out; none for no block. */
+    static List<Map<String, String>> daysOf(final JsonNode data) {
         final List<Map<String, String>> days = new ArrayList<>();
         if (data == null) {
             return days;
         }
         for (final JsonNode entry : data.path(Components.FIELD_DAYS)) {
             final Map<String, String> day = new LinkedHashMap<>();
-            for (final String field : List.of(DAY, FROM, TO, "from2", "to2")) {
+            for (final String field : List.of(DAY, FROM, TO, FROM2, TO2)) {
                 day.put(field, entry.path(field).asString(""));
             }
             if (!day.get(DAY).isEmpty() && !day.get(FROM).isEmpty() && !day.get(TO).isEmpty()) {

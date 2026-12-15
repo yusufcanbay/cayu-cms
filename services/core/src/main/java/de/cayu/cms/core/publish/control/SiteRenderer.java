@@ -288,6 +288,7 @@ public class SiteRenderer {
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
                 this.blockFields.resolve(schema.get().fields(), data, page.view(), model, usedMedia, mode);
+                this.contactCards.addTo(data, block, model, page, mode);
                 final Map<String, Object> values = this.blockTemplates.blockValues(type, data, model, page.view(), model.country().locale(page.htmlLang()), mode);
                 if (ArchivePages.wanted(type, block.get(BlockJson.DATA))) {
                     archives++;

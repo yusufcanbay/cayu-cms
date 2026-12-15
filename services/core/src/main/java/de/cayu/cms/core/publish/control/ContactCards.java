@@ -1,29 +1,32 @@
 package de.cayu.cms.core.publish.control;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import io.quarkus.logging.Log;
-
-import de.cayu.cms.core.address.control.AddressBook;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.QrCodes;
-import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.common.SecretTokens;
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteRenderer.Mode;
 
 /**
- * The contact cards of contact boxes with the option "show QR code": for each address one of them shows, a vCard ({@code /vcard/<id>.vcf}) and its
- * QR code ({@code /vcard/<id>.svg}) — written with the website, static like everything else. Without such a box there are none. In the editor the
- * box gets both as data addresses, as nothing is written there.
+ * The contact cards of contact boxes with the option "show QR code": the address the box shows as a vCard ({@code /vcard/<name>.vcf}) and its QR code
+ * ({@code /vcard/<name>.svg}) — written with the website, static like everything else. With the opening hours of the page (its first block
+ * opening-hours), else those of the footer, in the language of the page. The name is taken from the card itself: two pages that show the same address
+ * with other hours get two cards, the same card is written once. Every publishing writes the whole website anew, so a card nobody shows any more is
+ * gone. Without such a box there are none. In the editor the box gets both as data addresses, as nothing is written there.
  */
 @ApplicationScoped
 public class ContactCards {
@@ -34,64 +37,133 @@ public class ContactCards {
     private static final String VCARD_DATA = "data:text/vcard;charset=utf-8;base64,";
     /** The start of a phone link (SiteTemplateExtensions.telHref) — the card takes the number after it. */
     private static final String TEL = "tel:";
+    /** Hex digits of the SHA-256 of a card in its file name: 64 bits — no two of the few cards of a website share them. */
+    private static final int NAME_DIGITS = 16;
 
     @Inject
     SiteConfig siteConfig;
 
-    /** The files of every address a contact box with a QR code shows, by their path below the website ({@code vcard/<id>.vcf}). */
+    @Inject
+    SiteLayout layout;
+
+    /** The files of every card a contact box with a QR code shows, by their path below the website ({@code vcard/<name>.vcf}). */
     Map<String, byte[]> files(final SiteModel model) {
-        final Set<String> shown = new LinkedHashSet<>();
-        for (final SiteModel.PageView page : model.pages()) {
+        final Map<String, byte[]> files = new LinkedHashMap<>();
+        for (final PageView page : model.pages()) {
             for (final JsonNode block : page.blocks()) {
-                if (ContactField.BLOCK.equals(block.path(BlockJson.TYPE).asString()) && block.path(BlockJson.OPTIONS).path(ContactField.SHOW_QR).asBoolean(false)) {
-                    final String named = block.path(BlockJson.DATA).path(ContactField.ADDRESS).asString(null);
-                    final JsonNode address = model.addresses().shown(named);
-                    if (address != null) {
-                        shown.add(address.path(AddressBook.ID).asString(""));
-                    }
+                final JsonNode address = shownBy(block, model);
+                if (address != null) {
+                    final VCard.Values values = this.values(address, model, page);
+                    final String card = VCard.of(values);
+                    final String name = fileName(card);
+                    files.put(SitePaths.CONTACT_CARDS + "/" + name + VCF, card.getBytes(StandardCharsets.UTF_8));
+                    files.put(SitePaths.CONTACT_CARDS + "/" + name + SVG, QrCodes.svg(VCard.forQr(values)).getBytes(StandardCharsets.UTF_8));
                 }
             }
-        }
-        final Map<String, byte[]> files = new LinkedHashMap<>();
-        for (final String id : shown) {
-            if (!TextRules.isUuid(id)) {
-                Log.warnf("address id %s is no id, its contact card left out", id);
-                continue;
-            }
-            final String card = this.card(model.addresses().find(id), model);
-            files.put(SitePaths.CONTACT_CARDS + "/" + id + VCF, card.getBytes(StandardCharsets.UTF_8));
-            files.put(SitePaths.CONTACT_CARDS + "/" + id + SVG, QrCodes.svg(card).getBytes(StandardCharsets.UTF_8));
         }
         return files;
     }
 
-    /** What the template of a contact box needs for its QR code and link: on the website the files, else data addresses. */
-    Map<String, String> templateValues(final JsonNode address, final SiteModel model, final Mode mode) {
-        final Map<String, String> values = new LinkedHashMap<>();
-        values.put(TemplateData.CARD_NAME, cardName(address, model));
-        final String id = address.path(AddressBook.ID).asString("");
-        if (SiteRenderer.PUBLIC.equals(mode) && TextRules.isUuid(id)) {
-            values.put(TemplateData.QR_SRC, "/" + SitePaths.CONTACT_CARDS + "/" + id + SVG);
-            values.put(TemplateData.VCARD_HREF, "/" + SitePaths.CONTACT_CARDS + "/" + id + VCF);
-            return values;
+    /**
+     * Into the resolved address of a contact box with a QR code ({@code data.address}): its name for the alt text, and the QR code and card — on the
+     * website their files, else data addresses. Any other block stays as it is.
+     */
+    void addTo(final ObjectNode data, final JsonNode block, final SiteModel model, final PageView page, final Mode mode) {
+        final JsonNode address = shownBy(block, model);
+        if (address == null || !data.path(ContactField.ADDRESS).isObject()) {
+            return;
         }
-        final String card = this.card(address, model);
+        final ObjectNode resolved = (ObjectNode) data.get(ContactField.ADDRESS);
+        final VCard.Values values = this.values(address, model, page);
+        final String card = VCard.of(values);
+        resolved.put(TemplateData.CARD_NAME, values.name());
+        if (SiteRenderer.PUBLIC.equals(mode)) {
+            final String name = fileName(card);
+            resolved.put(TemplateData.QR_SRC, "/" + SitePaths.CONTACT_CARDS + "/" + name + SVG);
+            resolved.put(TemplateData.VCARD_HREF, "/" + SitePaths.CONTACT_CARDS + "/" + name + VCF);
+            return;
+        }
         final Base64.Encoder base64 = Base64.getEncoder();
-        values.put(TemplateData.QR_SRC, SVG_DATA + base64.encodeToString(QrCodes.svg(card).getBytes(StandardCharsets.UTF_8)));
-        values.put(TemplateData.VCARD_HREF, VCARD_DATA + base64.encodeToString(card.getBytes(StandardCharsets.UTF_8)));
-        return values;
+        final String qr = QrCodes.svg(VCard.forQr(values));
+        resolved.put(TemplateData.QR_SRC, SVG_DATA + base64.encodeToString(qr.getBytes(StandardCharsets.UTF_8)));
+        resolved.put(TemplateData.VCARD_HREF, VCARD_DATA + base64.encodeToString(card.getBytes(StandardCharsets.UTF_8)));
     }
 
-    /** The vCard of an address: its fields, the phone as dialled from abroad, the address of the website. */
-    String card(final JsonNode address, final SiteModel model) {
-        final String phone = address.path(ContactField.PHONE.key()).asString("").strip();
+    /** The address a contact box with a QR code shows; null for any other block (or while the website has no address). */
+    private static JsonNode shownBy(final JsonNode block, final SiteModel model) {
+        if (!ContactField.BLOCK.equals(block.path(BlockJson.TYPE).asString()) || !block.path(BlockJson.OPTIONS).path(ContactField.SHOW_QR).asBoolean(false)) {
+            return null;
+        }
+        final String named = block.path(BlockJson.DATA).path(ContactField.ADDRESS).asString(null);
+        return model.addresses().shown(named);
+    }
+
+    /** The card of an address on this page: its fields, the phone as dialled from abroad, the address of the website, the opening hours. */
+    VCard.Values values(final JsonNode address, final SiteModel model, final PageView page) {
+        final String phone = text(address, ContactField.PHONE);
         String dialled = "";
         if (!phone.isEmpty()) {
             dialled = SiteTemplateExtensions.telHref(phone, model.country()).substring(TEL.length());
         }
-        final VCard.Values values = new VCard.Values(cardName(address, model), text(address, ContactField.STREET), text(address, ContactField.POSTAL_CODE),
-                text(address, ContactField.CITY), dialled, text(address, ContactField.EMAIL), SiteViews.baseUrl(this.siteConfig));
-        return VCard.of(values);
+        final String hours = hoursNote(this.hoursOf(model, page), page.view(), model.country().locale(page.htmlLang()).toLanguageTag());
+        return new VCard.Values(cardName(address, model), text(address, ContactField.STREET), text(address, ContactField.POSTAL_CODE),
+                text(address, ContactField.CITY), dialled, text(address, ContactField.EMAIL), SiteViews.baseUrl(this.siteConfig), hours);
+    }
+
+    /** The days of the first block opening-hours of the page — without one those the footer shows, else none. */
+    private List<Map<String, String>> hoursOf(final SiteModel model, final PageView page) {
+        for (final JsonNode block : page.blocks()) {
+            if (Components.OPENING_HOURS.equals(block.path(BlockJson.TYPE).asString())) {
+                return SiteLayout.daysOf(block.path(BlockJson.DATA));
+            }
+        }
+        if (SiteLayout.showsHours(model)) {
+            return this.layout.footerHours(model, page.view());
+        }
+        return List.of();
+    }
+
+    /**
+     * The opening hours as one line, as the block opening-hours shows them — its day names and times in the language and country of the page, one day
+     * after the other: "Öffnungszeiten: Montag 08:00–12:00, 15:00–18:00; Dienstag 08:00–12:00". Empty for none.
+     */
+    static String hoursNote(final List<Map<String, String>> days, final String view, final String locale) {
+        if (days.isEmpty()) {
+            return "";
+        }
+        final SiteMessages texts = SiteTexts.messages(Languages.base(view));
+        final List<String> parts = new ArrayList<>();
+        for (final Map<String, String> day : days) {
+            final StringBuilder part = new StringBuilder(dayName(texts, day.get(SiteLayout.DAY))).append(' ')
+                    .append(SiteTemplateExtensions.clock(day.get(SiteLayout.FROM), locale)).append('–').append(SiteTemplateExtensions.clock(day.get(SiteLayout.TO), locale));
+            final String from2 = day.getOrDefault(SiteLayout.FROM2, "");
+            final String to2 = day.getOrDefault(SiteLayout.TO2, "");
+            if (!from2.isEmpty() && !to2.isEmpty()) {
+                part.append(", ").append(SiteTemplateExtensions.clock(from2, locale)).append('–').append(SiteTemplateExtensions.clock(to2, locale));
+            }
+            parts.add(part.toString());
+        }
+        return texts.footerHours() + ": " + String.join("; ", parts);
+    }
+
+    /** The name of a day as the block opening-hours writes it ({@code mon} → "Montag"); an unknown one as it is. */
+    private static String dayName(final SiteMessages texts, final String day) {
+        return switch (day) {
+            case "mon" -> texts.mon();
+            case "tue" -> texts.tue();
+            case "wed" -> texts.wed();
+            case "thu" -> texts.thu();
+            case "fri" -> texts.fri();
+            case "sat" -> texts.sat();
+            case "sun" -> texts.sun();
+            // the component allows no other day (choices in opening-hours.json); stored by hand, it is shown as it is
+            default -> day;
+        };
+    }
+
+    /** The name of the files of a card: the start of its SHA-256 — another card, another name. */
+    static String fileName(final String card) {
+        return SecretTokens.hash(card).substring(0, NAME_DIGITS);
     }
 
     /** The name of the address — else of the website: a card needs one. */

@@ -343,11 +343,18 @@ Qute template `services/themes/basis/blocks/<type>.html` (the style can have its
   (draft or online). Content of version 1 had the address in every box: `ContentSteps` (1 → 2,
   `MoveToAddress`) creates them as addresses — identical ones only once, what was online first (that is what the footer showed).
 - **QR code of the contact box** (#48, option `showQr` under "Design", off = as before): the shown address as a QR code
-  (SVG, dark on its own white with a quiet zone, 10rem) and next to it always the link "Save contact" — whoever reads
-  the website on the phone cannot scan their own screen. On publishing, `ContactCards` writes per shown address
-  `/vcard/<address id>.vcf` (vCard 3.0 per RFC 2426 — Android reads no 4.0) and `/vcard/<address id>.svg`; without
+  (SVG, dark on its own white with a quiet zone; a button opens it large in a window without script) and next to it always the link "Save contact" — whoever reads
+  the website on the phone cannot scan their own screen. On publishing, `ContactCards` writes per shown card
+  `/vcard/<name>.vcf` (vCard 3.0 per RFC 2426 — Android reads no 4.0) and `/vcard/<name>.svg`; the name is 16 hex
+  digits of the card's SHA-256, so two pages showing the same address with different hours get two cards; without
   such a box there are none. Content: name (else the website's name), postal address, phone in international form,
-  email, the website's address; missing lines are left out, texts escaped per RFC (`VCard`). Caddy serves `.vcf` as
+  email, the website's address and, as `NOTE`, the opening hours (RFC 2426 has no field for them): from the first
+  `opening-hours` block of the same page, without one those of the footer (only if it shows `footer-hours`), else
+  none — in the page's language, day names and times like the block ("Opening hours: Monday 8:00 AM–12:00 PM; …"),
+  without its note. The `.vcf` always has them; the QR code only while the card has at most 412 bytes (QR version 15,
+  error correction M — still easy to scan in the window), otherwise without `NOTE`. Every publishing (the footer's
+  too) writes the whole website anew: changed hours change the card, old cards disappear. Missing lines are left
+  out, texts escaped per RFC (`VCard`). Caddy serves `.vcf` as
   `text/vcard`. `vcard` is reserved as a section (no page may be called that). In the editor both are `data:`
   addresses in the page. A new option defaulting to "off" needs no step in `ContentSteps` and no new format version:
   old content and templates do not have it and stay as they are.

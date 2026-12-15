@@ -18,8 +18,23 @@ public final class VCard {
     /** A folded line goes on with one white space, which takes an octet of the next line. */
     private static final String FOLD = CRLF + " ";
 
-    /** What a card needs — empty strings for what the address does not have; {@code phone} as dialled from abroad ({@code +4930…}). */
-    public record Values(String name, String street, String postalCode, String city, String phone, String email, String url) {
+    /**
+     * Longest card in a QR code, in octets: 412 is what a QR code of version 15 holds in byte mode at error correction M (ISO/IEC 18004, table 7) —
+     * 77 modules and the quiet zone, so in the window of the contact box (at least 80 % of a phone's width, about 300 CSS pixels) a module stays at 3.5
+     * pixels, which a phone camera reads at arm's length. A longer card goes into the QR code without its note (the opening hours); the file keeps it.
+     */
+    static final int QR_MAX_OCTETS = 412;
+
+    /**
+     * What a card needs — empty strings for what the address does not have; {@code phone} as dialled from abroad ({@code +4930…}); {@code note} the
+     * opening hours as one line (RFC 2426 has no field for them).
+     */
+    public record Values(String name, String street, String postalCode, String city, String phone, String email, String url, String note) {
+
+        /** The same card without its note. */
+        Values withoutNote() {
+            return new Values(this.name, this.street, this.postalCode, this.city, this.phone, this.email, this.url, "");
+        }
     }
 
     private VCard() {
@@ -46,8 +61,20 @@ public final class VCard {
         if (!values.url().isEmpty()) {
             line(card, "URL:" + escape(values.url()));
         }
+        if (!values.note().isEmpty()) {
+            line(card, "NOTE:" + escape(values.note()));
+        }
         line(card, "END:VCARD");
         return card.toString();
+    }
+
+    /** The card for a QR code: the whole card up to {@link #QR_MAX_OCTETS}, a longer one without its note — still large enough to scan. */
+    public static String forQr(final Values values) {
+        final String card = of(values);
+        if (card.getBytes(StandardCharsets.UTF_8).length <= QR_MAX_OCTETS) {
+            return card;
+        }
+        return of(values.withoutNote());
     }
 
     /** A text value as RFC 2426 section 4 asks: backslash, comma and semicolon with a backslash before, a line break as {@code \n}. */

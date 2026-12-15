@@ -56,9 +56,6 @@ public class BlockFields {
     @Inject
     SiteMedia media;
 
-    @Inject
-    ContactCards contactCards;
-
     /**
      * Replaces media ids: images by {@code {src, srcset, webp, width, height, alt, full}} ({@code webp} = srcset of the WebP
      * versions for a {@code <picture>} source, null if there are none; {@code alt} empty for a decorative image), videos
@@ -75,7 +72,7 @@ public class BlockFields {
                 this.resolveField(fields, data, name, field, value, view, model, usedMedia, mode);
             } else if (field.kind() == FieldKind.ADDRESS) {
                 // naming none: the main address
-                this.resolveAddress(data, name, null, model, mode);
+                this.resolveAddress(data, name, null, model);
             }
         });
     }
@@ -102,7 +99,7 @@ public class BlockFields {
                 }
             }
             case MEDIA -> this.media.resolveMediaFile(fields, data, name, field, value, view, model.media(), usedMedia, mode);
-            case ADDRESS -> this.resolveAddress(data, name, value.asString(), model, mode);
+            case ADDRESS -> this.resolveAddress(data, name, value.asString(), model);
             // stay as they are: plain values; a form's further target only the server reads when the form is sent; posts are
             // added by postsFor
             case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
@@ -132,17 +129,12 @@ public class BlockFields {
             data.put(name, "mailto:" + value);
         }
     }
-    /**
-     * One of the website's addresses: its fields — the main address for one that is gone; null while the website has none. With what a QR code of it
-     * needs (ContactCards), used only by a contact box that shows one.
-     */
-    private void resolveAddress(final ObjectNode data, final String name, final String id, final SiteModel model, final Mode mode) {
-        final JsonNode shown = model.addresses().shown(id);
-        final Map<String, String> values = SiteViews.addressValues(shown);
+    /** One of the website's addresses: its fields — the main address for one that is gone; null while the website has none. */
+    private void resolveAddress(final ObjectNode data, final String name, final String id, final SiteModel model) {
+        final Map<String, String> values = SiteViews.addressValues(model.addresses().shown(id));
         if (values == null) {
             data.putNull(name);
         } else {
-            values.putAll(this.contactCards.templateValues(shown, model, mode));
             data.set(name, this.objectMapper.valueToTree(values));
         }
     }

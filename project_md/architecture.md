@@ -342,11 +342,18 @@ Qute-Template `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eige
   (Entwurf oder online). Inhalte der Version 1 hatten die Adresse in jeder Box: `ContentSteps` (1 → 2,
   `MoveToAddress`) legt sie als Adressen an — gleiche nur einmal, was online war zuerst (das zeigte die Fußzeile).
 - **QR-Code der Kontakt-Box** (#48, Option `showQr` unter „Design“, aus = wie vorher): die gezeigte Adresse als QR-Code
-  (SVG, dunkel auf eigenem Weiß mit Ruhezone, 10rem) und daneben immer der Link „Kontakt speichern“ — wer die Website
+  (SVG, dunkel auf eigenem Weiß mit Ruhezone; ein Knopf öffnet ihn groß in einem Fenster ohne Script) und daneben immer der Link „Kontakt speichern“ — wer die Website
   am Handy liest, kann den eigenen Bildschirm nicht scannen. Beim Veröffentlichen schreibt `ContactCards` je gezeigter
-  Adresse `/vcard/<Adress-Id>.vcf` (vCard 3.0 nach RFC 2426 — Android liest kein 4.0) und `/vcard/<Adress-Id>.svg`;
+  Karte `/vcard/<Name>.vcf` (vCard 3.0 nach RFC 2426 — Android liest kein 4.0) und `/vcard/<Name>.svg`; der Name sind
+  16 Hex-Ziffern des SHA-256 der Karte, so bekommen zwei Seiten mit derselben Adresse, aber anderen Zeiten zwei Karten;
   ohne eine solche Box gibt es keine. Inhalt: Name (sonst Name der Website), Anschrift, Telefon international,
-  E-Mail, Adresse der Website; fehlende Zeilen fallen weg, Texte nach RFC maskiert (`VCard`). Caddy liefert `.vcf`
+  E-Mail, Adresse der Website und als `NOTE` die Öffnungszeiten (RFC 2426 kennt kein Feld dafür): vom ersten Baustein
+  `opening-hours` derselben Seite, ohne einen die der Fußzeile (nur wenn sie `footer-hours` zeigt), sonst keine — in der
+  Sprache der Seite, Tagesnamen und Uhrzeit wie der Baustein („Öffnungszeiten: Montag 08:00–12:00, 15:00–18:00;
+  Dienstag …“), ohne dessen Hinweis. Die `.vcf` hat sie immer; der QR-Code nur, solange die Karte höchstens 412 Byte
+  hat (QR-Version 15, Fehlerkorrektur M — im Fenster noch gut lesbar), sonst ohne `NOTE`. Jede Veröffentlichung (auch
+  der Fußzeile) schreibt die ganze Website neu: geänderte Zeiten ändern die Karte, alte Karten verschwinden.
+  Fehlende Zeilen fallen weg, Texte nach RFC maskiert (`VCard`). Caddy liefert `.vcf`
   als `text/vcard`. `vcard` ist als Abschnitt reserviert (keine Seite darf so heißen). Im Editor stehen beide als
   `data:`-Adressen in der Seite. Eine neue Option mit Standard „aus“ braucht keinen Schritt in `ContentSteps` und
   keine neue Format-Version: alte Inhalte und Vorlagen haben sie nicht und bleiben, wie sie sind.
