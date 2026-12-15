@@ -4,8 +4,10 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -48,6 +50,9 @@ public class FormBlockedService {
     FormBlockedRepository formBlockedRepository;
 
     @Inject
+    FormRepository formRepository;
+
+    @Inject
     SiteClock siteClock;
 
     /** One more for this form today — in memory, written with the next minute (write()). */
@@ -76,8 +81,24 @@ public class FormBlockedService {
         if (taken.isEmpty()) {
             return Uni.createFrom().voidItem();
         }
+        final Set<UUID> ids = taken.keySet().stream().map(FormDay::formId).collect(Collectors.toSet());
+        final Uni<Set<UUID>> existing = this.existingForms(ids);
+        return existing.chain(forms -> this.writeExisting(taken, forms));
+    }
+
+    /** Which of the counted ids are forms — one query; made-up ids are dropped before writing, so they never reach the database (or its log). */
+    @WithSession
+    Uni<Set<UUID>> existingForms(final Set<UUID> ids) {
+        return this.formRepository.existingAmong(ids);
+    }
+
+    private Uni<Void> writeExisting(final Map<FormDay, Integer> taken, final Set<UUID> forms) {
         final LocalDate first = this.siteClock.today().minusDays(DAYS - 1L);
-        return Multi.createFrom().iterable(taken.entrySet())
+        final List<Map.Entry<FormDay, Integer>> kept = taken.entrySet().stream().filter(entry -> forms.contains(entry.getKey().formId())).toList();
+        if (kept.size() < taken.size()) {
+            Log.debugf("spam counts of %d made-up form id(s) dropped", taken.size() - kept.size());
+        }
+        return Multi.createFrom().iterable(kept)
                 .onItem().transformToUniAndConcatenate(entry -> this.saved(entry.getKey(), entry.getValue()))
                 .collect().last()
                 .call(() -> this.deleteBefore(first))

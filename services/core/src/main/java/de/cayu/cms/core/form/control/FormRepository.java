@@ -3,6 +3,7 @@ package de.cayu.cms.core.form.control;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -32,6 +33,15 @@ public class FormRepository implements RowDelete<Form> {
             return Uni.createFrom().item(List.of());
         }
         return this.find("id in ?1 and recipientEmail is null and webhookUrl is null order by name", ids).list();
+    }
+
+    /** Which of these ids are forms — made-up ids (spam from a foreign page) are left out. */
+    public Uni<Set<UUID>> existingAmong(final Set<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Uni.createFrom().item(Set.of());
+        }
+        final Uni<List<Form>> forms = this.list("id in ?1", ids);
+        return forms.map(found -> found.stream().map(Form::getId).collect(Collectors.toSet()));
     }
 
     /** All forms but these — the admin does not show the forms of the website online while a new version is worked on. */
