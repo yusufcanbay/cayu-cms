@@ -71,7 +71,8 @@ export const footerParts = {
         row.className = 'cayu-container';
         const title = doc.createElement('p');
         title.className = 'cayu-edit-footer-title';
-        title.textContent = text;
+        title.appendChild(this._icon('info-circle'));
+        title.append(text);
         row.appendChild(title);
         footer.prepend(row);
     },
