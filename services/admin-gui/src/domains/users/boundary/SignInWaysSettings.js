@@ -43,6 +43,8 @@ class SignInWaysSettings extends BaseElement {
                 ${errorBanner(infoText(error))}
                 ${loading || !draft ? '' : html`
                     <form @submit="${(event) => this._save(event)}">
+                        <cayu-checkbox .label="${get('users.signInWays.passkey')}" .hint="${get('users.signInWays.passkeyHint')}" .checked="${true}"
+                            .disabled="${true}"></cayu-checkbox>
                         ${this._switch('password')}
                         ${oidcShown ? this._switch('oidc') : ''}
                         <div class="pf-section__actions">

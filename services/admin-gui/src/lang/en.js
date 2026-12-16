@@ -1632,6 +1632,8 @@ export default {
         signInWays: {
             title:        'Ways to sign in',
             intro:        'Signing in with a passkey always works. The other ways can be allowed or switched off here, both as well.',
+            passkey:      'Passkey allowed (always)',
+            passkeyHint:  'Everyone gets in safely with it. The owner always needs a passkey, so this cannot be switched off.',
             password:     'Password and app code allowed',
             passwordHint: 'Switched off, CaYu no longer accepts a password. That way nobody outside can guess one. Stored passwords are kept and work again once you allow it.',
             oidc:         'Login of the school or company allowed',

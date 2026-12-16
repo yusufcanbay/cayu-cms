@@ -1632,6 +1632,8 @@ export default {
         signInWays: {
             title:        'Wege zur Anmeldung',
             intro:        'Mit Passkey kann man sich immer anmelden. Die anderen Wege können Sie hier erlauben oder ausschalten, auch beide.',
+            passkey:      'Passkey erlaubt (immer)',
+            passkeyHint:  'Damit kommt jede Person sicher hinein. Die Inhaberin oder der Inhaber braucht immer einen Passkey, darum lässt sich das nicht ausschalten.',
             password:     'Passwort und App-Code erlaubt',
             passwordHint: 'Ausgeschaltet nimmt CaYu kein Passwort mehr an. So kann von außen niemand eines erraten. Gespeicherte Passwörter bleiben erhalten und gelten wieder, wenn Sie es erlauben.',
             oidc:         'Login der Schule oder Firma erlaubt',

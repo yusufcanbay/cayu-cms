@@ -402,6 +402,24 @@ img, svg { display: block; max-width: 100%; }
 
 .pf-field--error .pf-checkbox__box { border-color: var(--md-sys-color-error); }
 
+/* Disabled (Material 3): greyed box and label, no pointer — it looks as unchangeable as it is (e.g. "passkey always allowed") */
+.pf-checkbox:has(.pf-checkbox__input:disabled) { cursor: default; }
+
+.pf-checkbox__input:disabled + .pf-checkbox__box {
+    border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent);
+}
+
+.pf-checkbox__input:disabled:checked + .pf-checkbox__box {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent);
+    border-color: transparent;
+}
+
+.pf-checkbox__input:disabled:checked + .pf-checkbox__box::after { border-color: var(--md-sys-color-surface); }
+
+.pf-checkbox__input:disabled ~ .pf-checkbox__label {
+    color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent);
+}
+
 .pf-checkbox__label {
     flex: 1;
     font: var(--md-sys-typescale-body-large);
