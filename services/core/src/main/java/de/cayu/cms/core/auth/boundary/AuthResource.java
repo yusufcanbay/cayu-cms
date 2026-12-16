@@ -34,12 +34,12 @@ import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.OidcSettingsService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
-import de.cayu.cms.core.auth.control.PasskeyOnlySettings;
 import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.PasswordLoginService;
 import de.cayu.cms.core.auth.control.RoleAugmentor;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.SetupCode;
+import de.cayu.cms.core.auth.control.SignInWays;
 import de.cayu.cms.core.auth.control.UserIds;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.AppUser;
@@ -97,7 +97,7 @@ public class AuthResource {
     PasswordLoginService passwordLoginService;
 
     @Inject
-    PasskeyOnlySettings passkeyOnly;
+    SignInWays signInWays;
 
     @ConfigProperty(name = "cayu.product-name", defaultValue = "CaYu CMS")
     String productName;
@@ -112,8 +112,8 @@ public class AuthResource {
     @PermitAll
     public Uni<Map<String, Object>> status() {
         final Uni<Boolean> required = this.userService.setupRequired();
-        return required.flatMap(setupRequired -> this.passkeyOnly.enabled().flatMap(only -> this.oidcName().map(oidc -> Map.of("setupRequired",
-                setupRequired, "productName", this.productName, "inviteDays", this.inviteService.validityDays(), "passwordSignIn", !only, OIDC, oidc))));
+        return required.flatMap(setupRequired -> this.signInWays.passwordAllowed().flatMap(password -> this.oidcName().map(oidc -> Map.of("setupRequired",
+                setupRequired, "productName", this.productName, "inviteDays", this.inviteService.validityDays(), "passwordSignIn", password, OIDC, oidc))));
     }
 
     /** The name of the login set up, or "" without one. */

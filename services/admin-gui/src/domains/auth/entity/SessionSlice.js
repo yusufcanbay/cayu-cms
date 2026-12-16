@@ -1,5 +1,5 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
-import { savePasskeyOnly } from '../../users/control/PasskeyOnlyRequests.js';
+import { saveSignInWays } from '../../users/control/SignInWaysRequests.js';
 
 /**
  * The signed-in person (from /api/auth/me) and what the server says before sign-in (/api/auth/status): its name for
@@ -23,9 +23,9 @@ const sessionSlice = createSlice({
         },
     },
     extraReducers: (builder) => {
-        // the switch saved here: the admin hides or offers password + code right away, without reloading
-        builder.addCase(savePasskeyOnly.fulfilled, (state, { payload }) => {
-            state.status.passwordSignIn = !payload.enabled;
+        // the ways saved here: the admin hides or offers password + code right away, without reloading (the login's buttons follow on the next load)
+        builder.addCase(saveSignInWays.fulfilled, (state, { payload }) => {
+            state.status.passwordSignIn = payload.password;
         });
     },
 });

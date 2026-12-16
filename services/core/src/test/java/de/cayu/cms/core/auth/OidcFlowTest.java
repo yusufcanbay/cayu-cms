@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ClientErrorException;
 
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jsoup.Jsoup;
@@ -31,10 +32,12 @@ import de.cayu.cms.core.auth.boundary.UserDto;
 import de.cayu.cms.core.auth.control.ConfirmedForTests;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.auth.control.SignInWays;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.OidcLogin;
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.common.ErrorDto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -66,6 +69,8 @@ class OidcFlowTest {
     private static final String CONNECT = "/api/auth/oidc/connect?token=";
     private static final String CONNECT_COOKIE = "cayu-oidc-connect";
     private static final String ACCOUNT = "/api/admin/account/oidc";
+    /** Password + code on, the login off. */
+    private static final SignInWays.Ways LOGIN_OFF = new SignInWays.Ways(true, false);
     private static final String FAILED = "/admin/?signIn=failed";
     /** The test server (quarkus.http.test-port, the origin of the tests). */
     private static final String BASE = "http://localhost:8091";
@@ -79,6 +84,9 @@ class OidcFlowTest {
     @Inject
     UserService userService;
 
+    @Inject
+    SignInWays signInWays;
+
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
     public static class WithKeycloak implements QuarkusTestProfile {
@@ -87,6 +95,37 @@ class OidcFlowTest {
             // the default tenant on only here: without it Dev Services start no Keycloak
             return Map.of("quarkus.keycloak.devservices.enabled", "true", "quarkus.oidc.tenant-enabled", "true",
                     "cayu.oidc.issuer", "${keycloak.url}" + REALM, "cayu.oidc.client-id", CLIENT, "cayu.oidc.secret", CLIENT_SECRET);
+        }
+    }
+
+    @Test
+    void switchedOffTheLoginIsGoneEverywhereAndBackWhenOn() throws Throwable {
+        final AppUser lena = this.connected(this.subjectOfAlice());
+        try {
+            // Lena's only way in is the login: switching it off would lock her out
+            assertThat(this.saveWays(LOGIN_OFF)).isEqualTo("auth.signInWaysBlocked");
+        } finally {
+            this.remove(lena);
+        }
+        assertThat(this.saveWays(LOGIN_OFF)).isNull();
+        try {
+            // off: no button, and starting a sign-in does not lead to the provider
+            RestAssured.given().when().get("/api/auth/status").then().statusCode(OK).body("oidc", is(""));
+            final HttpResponse<String> start = this.get(BASE + "/api/auth/oidc/login", new HashMap<>());
+            assertThat(start.headers().firstValue("Location").orElse("")).doesNotContain(REALM);
+        } finally {
+            assertThat(this.saveWays(SignInWays.Ways.ALL)).isNull();
+        }
+        RestAssured.given().when().get("/api/auth/status").then().statusCode(OK).body("oidc", is("localhost"));
+    }
+
+    /** Saves the ways to sign in; the code of the refusal, or null when saved. */
+    private String saveWays(final SignInWays.Ways ways) throws Throwable {
+        try {
+            VertxContextSupport.subscribeAndAwait(() -> this.signInWays.save(ways));
+            return null;
+        } catch (final ClientErrorException refused) {
+            return ((ErrorDto) refused.getResponse().getEntity()).code();
         }
     }
 

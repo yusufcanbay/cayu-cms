@@ -171,19 +171,24 @@ sequenceDiagram
 - The app secret is stored in plain text in the database (the server must be able to read it). Whoever has the database
   has everything anyway.
 
-## 7. Switch "Sign in only with a passkey"
+## 7. Ways to sign in
 
-- **Where:** Admin → Users, card "Sign in only with a passkey". Admins only, with re-confirmation
-  (`GET`/`PUT /api/admin/sign-in/passkey-only`). Default: off.
-- **What:** While on, core refuses password + code everywhere with `403 auth.passkeyOnly`: signing in
+- **Where:** Admin → Users, card "Ways to sign in". Admins only, with re-confirmation
+  (`GET`/`PUT /api/admin/sign-in/ways`, `{ "password": …, "oidc": … }`). A passkey always works (the owner needs one),
+  the two switches password + code and login (OIDC) combine freely. Default: both on. The switch for the login only
+  shows while a login is set up.
+- **Password + code off:** core refuses it everywhere with `403 auth.passwordOff`: signing in
   (`/api/auth/password-login`), confirming with an app or recovery code (`/api/auth/confirm-code`), setting it up with an
   invitation (`/api/auth/invite/{token}/totp`, `/api/auth/register-password`) and in "Meine Anmeldung"
   (`/api/admin/account/totp`, `POST /api/admin/account/password-login`). It is checked first, before name, password or
   invitation: the answer says nothing about whether a name exists.
-- **Switching on** only works when every person with password + code has a passkey too. Otherwise `409
-  auth.passkeyOnlyBlocked`, the names in `details.names` (one query). So nobody locks themselves out.
-- **Stored logins stay:** password + code are not deleted. Switched off, they work again.
-- **Sign-in page:** `GET /api/auth/status` says `passwordSignIn`; when `false`, the sign-in page, the invitation page,
-  the confirmation dialog and "Meine Anmeldung" offer no password + code.
-- **Storage:** setting `passkeyOnly` in `site_setting` (only present while on). Belongs to the installation: not in an
-  export, not in website templates. Changes are logged (`Log.infof`) and audited (`SiteSetting`).
+- **Login off:** counts as "not set up" (`OidcSettingsService.active()` empty): no button, no connecting, no confirming
+  with it, the way to the provider does not start.
+- **Switching off** only works when every person without a passkey keeps a way in (password + code or the login, staying
+  on). Otherwise `409 auth.signInWaysBlocked`, the names in `details.names` (two queries). So nobody locks themselves out.
+- **Stored logins stay:** password + code and connections with the login are not deleted. Switched on, they work again.
+- **Sign-in page:** `GET /api/auth/status` says `passwordSignIn` and `oidc` (name of the login, empty while off); the
+  sign-in page, the invitation page, the confirmation dialog and "Meine Anmeldung" follow it.
+- **Storage:** setting `signInWays` in `site_setting` (only present while something is off). V12 took over the former
+  switch `passkeyOnly`: on meant password off, login on. Belongs to the installation: not in an export, not in website
+  templates. Changes are logged (`Log.infof`) and audited (`SiteSetting`).

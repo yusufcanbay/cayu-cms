@@ -41,7 +41,7 @@ export function accountPasswordSection({ ways, codes, busy, setup, totp, onOpen,
             <p class="pf-hint">${get('password.sectionText', { loginName: ways.loginName, count: ways.recoveryCodes })}</p>
             ${ways.recoveryCodes < FEW_CODES ? html`<p class="pf-banner pf-banner--warning">${get('password.fewCodes')}</p>` : ''}
             ${codes ? recoveryCodesView(codes) : ''}
-            ${offered ? '' : html`<p class="pf-banner pf-banner--info">${get('password.passkeyOnlyNow')}</p>`}
+            ${offered ? '' : html`<p class="pf-banner pf-banner--info">${get('password.passwordOffNow')}</p>`}
             ${setup ? html`<p class="pf-hint">${get('password.changeText')}</p>${form}` : html`
                 ${offered ? html`<p class="pf-hint">${get('password.changeHint')}</p>` : ''}
                 <div class="pf-section__actions">

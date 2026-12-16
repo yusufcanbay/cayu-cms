@@ -79,7 +79,7 @@ public class PasswordLoginService {
     SignInLimiter limiter;
 
     @Inject
-    PasskeyOnlySettings passkeyOnly;
+    SignInWays signInWays;
 
     /** What the person chose, checked and hashed — stored in the transaction. */
     record Wanted(String loginName, String passwordHash, String totpSecret) {
@@ -91,7 +91,7 @@ public class PasswordLoginService {
 
     /** A new secret for the authenticator app of the invited person (nothing stored yet — the setup sends it back with a code). */
     public Uni<TotpSetupDto> totpFor(final String token) {
-        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        final Uni<Void> allowed = this.signInWays.requirePasswordAllowed();
         return allowed
                 .chain(() -> this.inviteService.findUsable(token))
                 .onItem().ifNull().failWith(NotFoundException::new)
@@ -109,7 +109,7 @@ public class PasswordLoginService {
      * login the person had before is replaced, and their sessions end.
      */
     public Uni<Registered> register(final String token, final PasswordSetupDto dto) {
-        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        final Uni<Void> allowed = this.signInWays.requirePasswordAllowed();
         return allowed.chain(() -> this.registerAllowed(token, dto));
     }
 
@@ -169,7 +169,7 @@ public class PasswordLoginService {
     /** A new secret for the authenticator app of the signed-in person (nothing stored yet — setUp sends it back with a code). */
     @WithSession
     public Uni<TotpSetupDto> totpForUser(final UUID userId) {
-        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        final Uni<Void> allowed = this.signInWays.requirePasswordAllowed();
         return allowed
                 .chain(() -> this.appUserRepository.findById(userId))
                 .onItem().ifNull().failWith(NotFoundException::new)
@@ -181,7 +181,7 @@ public class PasswordLoginService {
      * Returns the new recovery codes and the session generation — a login replaced ends the person's other sessions.
      */
     public Uni<SetUp> setUp(final UUID userId, final PasswordSetupDto dto) {
-        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        final Uni<Void> allowed = this.signInWays.requirePasswordAllowed();
         return allowed.chain(() -> this.setUpAllowed(userId, dto));
     }
 
@@ -248,7 +248,7 @@ public class PasswordLoginService {
      * looked at — the same answer for every name.
      */
     public Uni<AppUser> signIn(final PasswordSignInDto dto, final String client) {
-        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        final Uni<Void> allowed = this.signInWays.requirePasswordAllowed();
         return allowed.chain(() -> this.signInAllowed(dto, client));
     }
 
@@ -286,7 +286,7 @@ public class PasswordLoginService {
 
     /** Confirming a protected action with the app code (or a recovery code) of the signed-in person. */
     public Uni<Void> confirm(final UUID userId, final String code, final String client) {
-        final Uni<Void> allowed = this.passkeyOnly.requirePasswordAllowed();
+        final Uni<Void> allowed = this.signInWays.requirePasswordAllowed();
         return allowed.chain(() -> this.confirmAllowed(userId, code, client));
     }
 

@@ -34,7 +34,7 @@ import reviewSettings from '../domains/review/entity/ReviewSettingsSlice.js';
 import frameSettings from '../domains/settings/entity/FrameSettingsSlice.js';
 import extensions from '../domains/extensions/entity/ExtensionsSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
-import passkeyOnly from '../domains/users/entity/PasskeyOnlySlice.js';
+import signInWays from '../domains/users/entity/SignInWaysSlice.js';
 import oidcSettings from '../domains/users/entity/OidcSettingsSlice.js';
 
 /**
@@ -67,7 +67,7 @@ const store = configureStore({
         pageCheck,
         pageList,
         pages,
-        passkeyOnly,
+        signInWays,
         oidcSettings,
         review,
         reviewSettings,

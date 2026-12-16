@@ -60,6 +60,9 @@ public class OidcSettingsService {
     @Inject
     OidcCheck oidcCheck;
 
+    @Inject
+    SignInWays signInWays;
+
     @ConfigProperty(name = "cayu.oidc.issuer")
     Optional<String> installedIssuer;
 
@@ -86,9 +89,21 @@ public class OidcSettingsService {
         return this.siteSettingRepository.findById(KEY).map(this::toDto);
     }
 
-    /** The provider people sign in with, if one is set up (complete, with a secret that can be opened). */
+    /** The provider people sign in with: set up and not switched off in the ways to sign in (SignInWays). */
     @WithSession
     public Uni<Optional<Provider>> active() {
+        final Uni<SignInWays.Ways> ways = this.signInWays.current();
+        return ways.flatMap(allowed -> {
+            if (!allowed.oidc()) {
+                return Uni.createFrom().item(Optional.<Provider>empty());
+            }
+            return this.provider();
+        });
+    }
+
+    /** The provider set up (complete, with a secret that can be opened) — switched off or not. */
+    @WithSession
+    public Uni<Optional<Provider>> provider() {
         final Optional<Provider> installed = this.installed();
         if (installed.isPresent()) {
             return Uni.createFrom().item(installed);

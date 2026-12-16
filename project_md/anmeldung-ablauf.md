@@ -169,19 +169,24 @@ sequenceDiagram
 - Das App-Geheimnis liegt im Klartext in der Datenbank (der Server muss es lesen können). Wer die Datenbank hat, hat
   ohnehin alles.
 
-## 7. Schalter „Anmeldung nur mit Passkey“
+## 7. Wege zur Anmeldung
 
-- **Wo:** Verwaltung → Benutzer, Karte „Anmeldung nur mit Passkey“. Nur Admins, mit erneuter Bestätigung
-  (`GET`/`PUT /api/admin/sign-in/passkey-only`). Standard: aus.
-- **Was:** Ist er an, lehnt core Passwort + Code überall mit `403 auth.passkeyOnly` ab: Anmelden
+- **Wo:** Verwaltung → Benutzer, Karte „Wege zur Anmeldung“. Nur Admins, mit erneuter Bestätigung
+  (`GET`/`PUT /api/admin/sign-in/ways`, `{ "password": …, "oidc": … }`). Passkey geht immer (der Inhaber braucht ihn),
+  die zwei Schalter Passwort + Code und Login (OIDC) sind frei kombinierbar. Standard: beide an. Der Schalter für den
+  Login erscheint nur, wenn ein Login eingerichtet ist.
+- **Passwort + Code aus:** core lehnt es überall mit `403 auth.passwordOff` ab: Anmelden
   (`/api/auth/password-login`), Bestätigen mit App- oder Notfall-Code (`/api/auth/confirm-code`), Einrichten über eine
   Einladung (`/api/auth/invite/{token}/totp`, `/api/auth/register-password`) und in „Meine Anmeldung“
   (`/api/admin/account/totp`, `POST /api/admin/account/password-login`). Geprüft wird zuerst, vor Name, Passwort oder
   Einladung: die Antwort sagt nichts darüber, ob es einen Namen gibt.
-- **Einschalten** geht nur, wenn jede Person mit Passwort + Code auch einen Passkey hat. Sonst `409
-  auth.passkeyOnlyBlocked`, in `details.names` die Namen (eine Abfrage). So sperrt sich niemand aus.
-- **Gespeichertes bleibt:** Passwort + Code werden nicht gelöscht. Wieder aus, gelten sie wieder.
-- **Anmeldeseite:** `GET /api/auth/status` sagt `passwordSignIn`; ist es `false`, zeigen Anmeldeseite, Einladungsseite,
-  Bestätigungs-Dialog und „Meine Anmeldung“ kein Passwort + Code an.
-- **Speicher:** Einstellung `passkeyOnly` in `site_setting` (nur da, wenn an). Gehört zur Installation: nicht im Export,
-  nicht in Website-Vorlagen. Änderung im Log (`Log.infof`) und im Protokoll (Audit `SiteSetting`).
+- **Login aus:** gilt wie „nicht eingerichtet“ (`OidcSettingsService.active()` leer): kein Knopf, kein Verbinden, kein
+  Bestätigen darüber, der Weg zum Anbieter startet nicht.
+- **Ausschalten** geht nur, wenn jede Person ohne Passkey danach noch einen Weg hat (Passwort + Code oder Login, der an
+  bleibt). Sonst `409 auth.signInWaysBlocked`, in `details.names` die Namen (zwei Abfragen). So sperrt sich niemand aus.
+- **Gespeichertes bleibt:** Passwort + Code und Verbindungen mit dem Login werden nicht gelöscht. Wieder an, gelten sie wieder.
+- **Anmeldeseite:** `GET /api/auth/status` sagt `passwordSignIn` und `oidc` (Name des Logins, leer wenn aus); danach
+  richten sich Anmeldeseite, Einladungsseite, Bestätigungs-Dialog und „Meine Anmeldung“.
+- **Speicher:** Einstellung `signInWays` in `site_setting` (nur da, wenn etwas aus ist). V12 hat den früheren Schalter
+  `passkeyOnly` übernommen: an hieß Passwort aus, Login an. Gehört zur Installation: nicht im Export, nicht in
+  Website-Vorlagen. Änderung im Log (`Log.infof`) und im Protokoll (Audit `SiteSetting`).

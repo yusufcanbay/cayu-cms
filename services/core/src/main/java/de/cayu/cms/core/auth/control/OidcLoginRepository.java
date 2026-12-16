@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -22,6 +23,11 @@ public class OidcLoginRepository implements RowDelete<OidcLogin> {
     /** The connection of this person, or null. */
     public Uni<OidcLogin> findByUser(final UUID userId) {
         return this.find("from OidcLogin o where o.userId = ?1", userId).firstResult();
+    }
+
+    /** The people whose way in is the login and no passkey, with the person — in one query. */
+    public Uni<List<OidcLogin>> listWithoutPasskey() {
+        return this.find("from OidcLogin o join fetch o.user u where not exists (from WebAuthnCredential c where c.user = u)").list();
     }
 
     /** Everyone connected with the login — one query for the whole list of people. */

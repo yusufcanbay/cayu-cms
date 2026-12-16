@@ -345,7 +345,7 @@ export default {
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
         col:      { time: 'Zeit', person: 'Person', what: 'Was' },
         types:    { Page: 'Seite', Event: 'Termin', EventCategory: 'Termin-Kategorie', Media: 'Medium', Form: 'Formular', FormTarget: 'Formular-Ziel', User: 'Benutzer', PageTemplate: 'Vorlage', SiteTemplate: 'Website-Vorlage', Passkey: 'Passkey von', PasswordLogin: 'Passwort + Code von', OidcLogin: 'Login-Verbindung (OIDC) von', Recovery: 'Notfall-Zugang für', AccessibilityWords: 'Wörter der Barrierefreiheits-Prüfung', Menu: 'Menü', SiteSetting: 'Einstellung' },
-        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', social: 'Social Media', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme', registration: 'Anmeldung zu Terminen', footer: 'Fußzeile (Entwurf)', footerPublished: 'Fußzeile (online)', passkeyOnly: 'Anmeldung nur mit Passkey', oidc: 'Anmeldung über einen Login (OIDC)' },
+        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', social: 'Social Media', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme', registration: 'Anmeldung zu Terminen', footer: 'Fußzeile (Entwurf)', footerPublished: 'Fußzeile (online)', signInWays: 'Wege zur Anmeldung', passkeyOnly: 'Anmeldung nur mit Passkey', oidc: 'Anmeldung über einen Login (OIDC)' },
         actions:  { CREATED: 'angelegt', UPDATED: 'geändert', PUBLISHED: 'veröffentlicht', UNPUBLISHED: 'offline genommen', RESTORED: 'frühere Version wiederhergestellt', DELETED: 'gelöscht', SUBMITTED: 'zur Freigabe gegeben', REJECTED: 'nicht freigegeben' },
         system:   'Skript (Admin-Token)',
         removedPerson: 'Entfernte Person',
@@ -1465,7 +1465,7 @@ export default {
         lastHint:      'Ihr letztes Gerät bleibt: Sonst könnten Sie sich nicht mehr anmelden.',
     },
     password: {
-        passkeyOnlyNow: 'Die Anmeldung geht gerade nur mit Passkey. Passwort und Code bleiben gespeichert und gelten wieder, wenn eine Admin-Person das ausschaltet.',
+        passwordOffNow: 'Die Anmeldung mit Passwort und Code ist gerade ausgeschaltet. Passwort und Code bleiben gespeichert und gelten wieder, wenn eine Admin-Person sie erlaubt.',
         signInInstead:  'Mit Passwort und Code anmelden',
         signIn:         'Anmelden',
         loginName:      'Anmeldename',
@@ -1629,13 +1629,15 @@ export default {
         removeCategoryText: 'Die Kategorie „{{name}}“ wird gelöscht. Das geht nur, wenn keine Termine mehr darin sind.',
     },
     users: {
-        passkeyOnly: {
-            title:    'Anmeldung nur mit Passkey',
-            switch:   'Anmeldung nur mit Passkey',
-            hint:     'Ist der Schalter an, kann man sich nur noch mit Passkey anmelden. Passwort und App-Code werden nicht mehr angenommen. So kann von außen niemand ein Passwort erraten. Vorher braucht jede Person einen Passkey. Gespeicherte Passwörter bleiben erhalten: Schalten Sie wieder aus, gelten sie wieder.',
-            save:     'Speichern',
-            savedOn:  'Gespeichert. Man kann sich jetzt nur noch mit Passkey anmelden.',
-            savedOff: 'Gespeichert. Passwort und App-Code gelten wieder.',
+        signInWays: {
+            title:        'Wege zur Anmeldung',
+            intro:        'Mit Passkey kann man sich immer anmelden. Die anderen Wege können Sie hier erlauben oder ausschalten, auch beide.',
+            password:     'Passwort und App-Code erlaubt',
+            passwordHint: 'Ausgeschaltet nimmt CaYu kein Passwort mehr an. So kann von außen niemand eines erraten. Gespeicherte Passwörter bleiben erhalten und gelten wieder, wenn Sie es erlauben.',
+            oidc:         'Login der Schule oder Firma erlaubt',
+            oidcHint:     'Ausgeschaltet verschwindet der Knopf für den Login. Die Verbindungen der Personen bleiben erhalten und gelten wieder, wenn Sie es erlauben.',
+            save:         'Speichern',
+            saved:        'Gespeichert.',
         },
         oidc: {
             title:            'Anmeldung mit einem Login',
@@ -1989,8 +1991,8 @@ export default {
             wordsLanguage: 'Diese Sprache gibt es auf der Website nicht.',
         },
         auth: {
-            passkeyOnly:        'Die Anmeldung geht hier nur mit Passkey. Passwort und App-Code sind ausgeschaltet. Ihre Admin-Person hilft weiter.',
-            passkeyOnlyBlocked: 'Noch nicht möglich: Diese Personen haben noch keinen Passkey und kämen sonst nicht mehr herein: {{names}}. Bitte richten Sie für sie zuerst einen Passkey ein.',
+            passwordOff:        'Die Anmeldung mit Passwort und App-Code ist hier ausgeschaltet. Ihre Admin-Person hilft weiter.',
+            signInWaysBlocked:  'Noch nicht möglich: Diese Personen hätten sonst keinen Weg mehr hinein: {{names}}. Bitte richten Sie für sie zuerst einen Passkey ein.',
             setupInvalid:  'Der Einrichtungs-Code stimmt nicht.',
             inviteInvalid: 'Die Einladung ist abgelaufen oder wurde schon benutzt.',
             invalidPasskey:'Der Passkey konnte nicht eingerichtet werden.',

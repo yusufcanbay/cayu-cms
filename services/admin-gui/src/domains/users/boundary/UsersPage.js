@@ -14,7 +14,7 @@ import { devicesDialog } from './DevicesDialog.js';
 import './AreasDialog.js';
 import './MailDialog.js';
 import './DateCategoriesDialog.js';
-import './PasskeyOnlySettings.js';
+import './SignInWaysSettings.js';
 import './OidcSettings.js';
 import { mailCell, reviewerCell } from './UserColumns.js';
 import { ROLE } from '../../../shared/contracts.js';
@@ -230,7 +230,7 @@ class UsersPage extends BaseElement {
                 </section>
 
                 <!-- its own form, saved on its own (after confirming again) -->
-                <cayu-passkey-only-settings></cayu-passkey-only-settings>
+                <cayu-sign-in-ways-settings></cayu-sign-in-ways-settings>
                 <cayu-oidc-settings></cayu-oidc-settings>
             </div>
             ${areas ? html`<cayu-areas-dialog></cayu-areas-dialog>` : ''}

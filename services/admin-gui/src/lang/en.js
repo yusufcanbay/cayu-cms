@@ -345,7 +345,7 @@ export default {
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
         col:      { time: 'Time', person: 'Person', what: 'What' },
         types:    { Page: 'Page', Event: 'Date', EventCategory: 'Date category', Media: 'Medium', Form: 'Form', FormTarget: 'Form target', User: 'User', PageTemplate: 'Template', SiteTemplate: 'Website template', Passkey: 'Passkey of', PasswordLogin: 'Password + code of', OidcLogin: 'Login connection (OIDC) of', Recovery: 'Emergency access for', AccessibilityWords: 'Words of the accessibility check', Menu: 'Menu', SiteSetting: 'Setting' },
-        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', social: 'Social media', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)', frame: 'Frame for other programs', registration: 'Registration for dates', footer: 'Footer (draft)', footerPublished: 'Footer (online)', passkeyOnly: 'Sign in only with a passkey', oidc: 'Signing in with a login (OIDC)' },
+        names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', social: 'Social media', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)', frame: 'Frame for other programs', registration: 'Registration for dates', footer: 'Footer (draft)', footerPublished: 'Footer (online)', signInWays: 'Ways to sign in', passkeyOnly: 'Sign in only with a passkey', oidc: 'Signing in with a login (OIDC)' },
         actions:  { CREATED: 'created', UPDATED: 'changed', PUBLISHED: 'published', UNPUBLISHED: 'taken offline', RESTORED: 'earlier version restored', DELETED: 'deleted', SUBMITTED: 'handed in for review', REJECTED: 'not approved' },
         system:   'Script (admin token)',
         removedPerson: 'Removed person',
@@ -1465,7 +1465,7 @@ export default {
         lastHint:      'Your last device stays: otherwise you could not sign in any more.',
     },
     password: {
-        passkeyOnlyNow: 'Signing in only works with a passkey right now. Password and code stay stored and work again when an admin switches this off.',
+        passwordOffNow: 'Signing in with password and code is switched off right now. Password and code stay stored and work again when an admin allows them.',
         signInInstead:  'Sign in with password and code',
         signIn:         'Sign in',
         loginName:      'Login name',
@@ -1629,13 +1629,15 @@ export default {
         removeCategoryText: 'The category “{{name}}” is deleted. That only works when it has no dates left.',
     },
     users: {
-        passkeyOnly: {
-            title:    'Sign in only with a passkey',
-            switch:   'Sign in only with a passkey',
-            hint:     'When the switch is on, people can only sign in with a passkey. Password and app code are no longer accepted. That way nobody outside can guess a password. Before that, every person needs a passkey. Stored passwords are kept: switch it off again and they work again.',
-            save:     'Save',
-            savedOn:  'Saved. People can now only sign in with a passkey.',
-            savedOff: 'Saved. Password and app code work again.',
+        signInWays: {
+            title:        'Ways to sign in',
+            intro:        'Signing in with a passkey always works. The other ways can be allowed or switched off here, both as well.',
+            password:     'Password and app code allowed',
+            passwordHint: 'Switched off, CaYu no longer accepts a password. That way nobody outside can guess one. Stored passwords are kept and work again once you allow it.',
+            oidc:         'Login of the school or company allowed',
+            oidcHint:     'Switched off, the button for the login disappears. The connections of the people are kept and work again once you allow it.',
+            save:         'Save',
+            saved:        'Saved.',
         },
         oidc: {
             title:            'Signing in with a login',
@@ -1989,8 +1991,8 @@ export default {
             wordsLanguage: 'The website does not have this language.',
         },
         auth: {
-            passkeyOnly:        'Signing in here only works with a passkey. Password and app code are switched off. Your admin can help.',
-            passkeyOnlyBlocked: 'Not possible yet: these people have no passkey and could not get in any more: {{names}}. Please set up a passkey for them first.',
+            passwordOff:        'Signing in with password and app code is switched off here. Your admin can help.',
+            signInWaysBlocked:  'Not possible yet: these people would have no way in left: {{names}}. Please set up a passkey for them first.',
             setupInvalid:  'The setup code is not right.',
             inviteInvalid: 'The invitation has expired or was already used.',
             invalidPasskey:'The passkey could not be set up.',
