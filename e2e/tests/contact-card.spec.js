@@ -1,6 +1,6 @@
 /*
  * Ticket #48: a contact box with "QR-Code zeigen" has two buttons under its address — the QR code opens large in a window (no script, closed
- * with its button, Esc or a click beside it), "Kontakt speichern" downloads the card as text/vcard. The test brings its own address and page.
+ * with its button, Esc or a click beside it), "Als Datei" downloads the card as text/vcard. The test brings its own address and page.
  */
 import { test, expect } from '@playwright/test';
 import { createAddress, createPageWith, deleteAddress, deletePage, publishPage, uniqueSlug } from '../support/api.js';
@@ -19,20 +19,21 @@ test('theQrCodeOpensLargeInAWindowAndTheCardIsSaved', async ({ page: browserPage
 
         const window = browserPage.getByRole('dialog', { name });
         await expect(window).toBeHidden();
-        await browserPage.getByRole('button', { name: 'QR-Code zum Scannen' }).click();
+        await browserPage.getByRole('button', { name: 'Mit dem Handy (QR-Code)' }).click();
         await expect(window).toBeVisible();
         await expect(window.getByRole('img', { name: `QR-Code: Kontakt von ${name} speichern` })).toBeVisible();
         expect(await violations(browserPage)).toEqual([]);
         await window.getByRole('button', { name: 'QR-Code schließen' }).click();
         await expect(window).toBeHidden();
-        await browserPage.getByRole('button', { name: 'QR-Code zum Scannen' }).click();
+        await browserPage.getByRole('button', { name: 'Mit dem Handy (QR-Code)' }).click();
         await browserPage.keyboard.press('Escape');
         await expect(window).toBeHidden();
         await expect(browserPage.locator('script')).toHaveCount(0);
 
-        // the card, as a phone gets it: text/vcard (Caddy), with the address's data
-        const href = await browserPage.getByRole('link', { name: 'Kontakt speichern' }).getAttribute('href');
-        const card = await request.get(href);
+        // the card, as a phone gets it when the button is pressed: text/vcard (Caddy), with the address's data
+        const save = browserPage.getByRole('group', { name: 'Kontakt in Ihr Adressbuch übernehmen:' }).getByRole('button', { name: 'Als Datei' });
+        const [fetched] = await Promise.all([browserPage.waitForResponse((response) => response.url().includes('/vcard/')), save.click()]);
+        const card = await request.get(fetched.url());
         expect(card.headers()['content-type']).toContain('text/vcard');
         const text = await card.text();
         expect(text).toContain(`FN:${name}`);

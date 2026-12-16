@@ -160,6 +160,10 @@ public interface SiteMessages {
     @Message
     String contactQrAlt(String name);
 
+    /** Above the two buttons of a contact box: what they are for, e.g. "Kontakt in Ihr Adressbuch übernehmen:". */
+    @Message
+    String cardIntro();
+
     /** The link next to it to the contact card — for whoever reads the website on the phone and cannot scan its own screen. */
     @Message
     String saveContact();

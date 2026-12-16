@@ -343,7 +343,7 @@ Qute template `services/themes/basis/blocks/<type>.html` (the style can have its
   (draft or online). Content of version 1 had the address in every box: `ContentSteps` (1 → 2,
   `MoveToAddress`) creates them as addresses — identical ones only once, what was online first (that is what the footer showed).
 - **QR code of the contact box** (#48, option `showQr` under "Design", off = as before): the shown address as a QR code
-  (SVG, dark on its own white with a quiet zone; a button opens it large in a window without script) and next to it always the link "Save contact" — whoever reads
+  (SVG, dark on its own white with a quiet zone; a button opens it large in a window without script) and next to it always the button "As a file" (a small form, so both are the same kind of button; above them "Add the contact to your address book:") — whoever reads
   the website on the phone cannot scan their own screen. On publishing, `ContactCards` writes per shown card
   `/vcard/<name>.vcf` (vCard 3.0 per RFC 2426 — Android reads no 4.0) and `/vcard/<name>.svg`; the name is 16 hex
   digits of the card's SHA-256, so two pages showing the same address with different hours get two cards; without

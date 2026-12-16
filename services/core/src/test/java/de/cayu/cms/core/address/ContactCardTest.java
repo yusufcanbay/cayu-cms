@@ -41,7 +41,7 @@ class ContactCardTest {
     private static final String FULL_NAME = "FN:";
     /** How the note of a card with opening hours starts, on a German page. */
     private static final String HOURS = "NOTE:Öffnungszeiten: ";
-    private static final String VCF_LINK = "href=\"/vcard/";
+    private static final String VCF_LINK = "action=\"/vcard/";
     private static final String SVG_LINK = "src=\"/vcard/";
 
     @Inject
@@ -69,7 +69,8 @@ class ContactCardTest {
             final String html = Files.readString(this.site("karte-an/index.html"));
             vcf = this.linked(html, VCF_LINK);
             final String svg = this.linked(html, SVG_LINK);
-            assertThat(html).contains("alt=\"QR-Code: Kontakt von Müller, Schmidt; Partner speichern\"").contains("\">Kontakt speichern</a>");
+            assertThat(html).contains("alt=\"QR-Code: Kontakt von Müller, Schmidt; Partner speichern\"").contains("\">Als Datei</button></form>")
+                    .contains(">Kontakt in Ihr Adressbuch übernehmen:</p>");
             assertThat(Files.readString(this.site(vcf))).startsWith("BEGIN:VCARD\r\nVERSION:3.0\r\n")
                     .contains("FN:Müller\\, Schmidt\\; Partner\r\n")
                     .contains("ADR;TYPE=WORK:;;Lindenweg 3;Musterstadt;;12345;\r\n")
@@ -162,7 +163,7 @@ class ContactCardTest {
         final String page = this.page("karte-vorschau", Map.of(ContactField.ADDRESS, id), Map.of(ContactField.SHOW_QR, true));
         try {
             final String html = given().queryParam("view", "de").when().get(PAGES + "/" + page + "/preview").then().statusCode(200).extract().asString();
-            assertThat(html).contains("src=\"data:image/svg+xml;base64,").contains("href=\"" + VCARD_DATA);
+            assertThat(html).contains("src=\"data:image/svg+xml;base64,").contains("action=\"" + VCARD_DATA);
             final String encoded = html.substring(html.indexOf(VCARD_DATA) + VCARD_DATA.length());
             final String card = new String(Base64.getDecoder().decode(encoded.substring(0, encoded.indexOf('"'))), StandardCharsets.UTF_8);
             assertThat(card).contains("EMAIL;TYPE=INTERNET:info@example.org\r\n").doesNotContain("TEL");

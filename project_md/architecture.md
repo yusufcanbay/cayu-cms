@@ -342,7 +342,7 @@ Qute-Template `services/themes/basis/blocks/<typ>.html` (der Stil kann eine eige
   (Entwurf oder online). Inhalte der Version 1 hatten die Adresse in jeder Box: `ContentSteps` (1 → 2,
   `MoveToAddress`) legt sie als Adressen an — gleiche nur einmal, was online war zuerst (das zeigte die Fußzeile).
 - **QR-Code der Kontakt-Box** (#48, Option `showQr` unter „Design“, aus = wie vorher): die gezeigte Adresse als QR-Code
-  (SVG, dunkel auf eigenem Weiß mit Ruhezone; ein Knopf öffnet ihn groß in einem Fenster ohne Script) und daneben immer der Link „Kontakt speichern“ — wer die Website
+  (SVG, dunkel auf eigenem Weiß mit Ruhezone; ein Knopf öffnet ihn groß in einem Fenster ohne Script) und daneben immer der Knopf „Als Datei“ (ein kleines Formular, damit beide gleiche Knöpfe sind; darüber „Kontakt in Ihr Adressbuch übernehmen:“) — wer die Website
   am Handy liest, kann den eigenen Bildschirm nicht scannen. Beim Veröffentlichen schreibt `ContactCards` je gezeigter
   Karte `/vcard/<Name>.vcf` (vCard 3.0 nach RFC 2426 — Android liest kein 4.0) und `/vcard/<Name>.svg`; der Name sind
   16 Hex-Ziffern des SHA-256 der Karte, so bekommen zwei Seiten mit derselben Adresse, aber anderen Zeiten zwei Karten;

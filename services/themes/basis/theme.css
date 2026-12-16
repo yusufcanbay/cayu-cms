@@ -2008,11 +2008,16 @@ img.cayu-text-image__image {
 
 /* QR code of the address: a button opens it large in a window (the one of the gallery's large image), dark on its own white with a quiet zone
    (in the picture), so every background and theme scans; next to the button the link for whoever reads on the phone itself */
+/* one line saying what the two buttons are for, then the buttons right under it */
+.cayu-contact__card-intro {
+    margin: var(--pf-space-4) 0 0;
+}
+
 .cayu-contact__card {
     display: flex;
     flex-wrap: wrap;
     gap: var(--pf-space-3);
-    margin: var(--pf-space-4) 0 0;
+    margin: var(--pf-space-2) 0 0;
 }
 
 .cayu-qr {
