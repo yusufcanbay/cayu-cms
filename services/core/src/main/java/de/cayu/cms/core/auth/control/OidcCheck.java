@@ -71,7 +71,7 @@ public class OidcCheck {
     }
 
     /** The issuer the discovery document names, or the failure as the admin is told it. */
-    private String named(final String issuer) {
+    String named(final String issuer) {
         final URI address = URI.create(TextRules.stripTrailing(issuer, '/') + DISCOVERY);
         final HttpRequest request = HttpRequest.newBuilder(address).timeout(TIMEOUT).header("Accept", "application/json").GET().build();
         try {
