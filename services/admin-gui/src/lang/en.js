@@ -1700,6 +1700,7 @@ export default {
         copied:        'Link copied.',
         passkeys:      'Sign-in',
         passwordLogin: 'Password + code',
+        oidcLogin: 'Login of the school or company',
         passkeyCount:  '{{count}} device(s)',
         devicesOf:     'Devices of {{name}}',
         devicesLabel:  'Show {{count}} device(s) of {{name}}',

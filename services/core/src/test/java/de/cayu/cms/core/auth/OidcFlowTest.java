@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -26,9 +27,11 @@ import io.quarkus.test.junit.TestProfile;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.RestAssured;
 
+import de.cayu.cms.core.auth.boundary.UserDto;
 import de.cayu.cms.core.auth.control.ConfirmedForTests;
 import de.cayu.cms.core.auth.control.InviteService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.OidcLogin;
 import de.cayu.cms.core.auth.entity.Role;
@@ -72,6 +75,9 @@ class OidcFlowTest {
 
     @Inject
     PasskeyConfirmation confirmation;
+
+    @Inject
+    UserService userService;
 
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
@@ -121,6 +127,9 @@ class OidcFlowTest {
             assertThat(signedIn.get("page")).contains("url=/admin/\"");
             RestAssured.given().cookie(CAYU_SESSION, signedIn.get(CAYU_SESSION)).when().get("/api/auth/me")
                     .then().statusCode(OK).body("name", is(invited.getName()));
+            // the list of people shows the connection: signs in with the login, not "invitation expired" (bug of 16.12.)
+            assertThat(this.oidcInList(invited)).isTrue();
+            assertThat(this.oidcInList(other)).isFalse();
             // the invitation is used: a second time it opens nothing
             assertThat(this.get(BASE + CONNECT + token, new HashMap<>()).body()).contains(FAILED);
 
@@ -236,6 +245,12 @@ class OidcFlowTest {
     private String invite(final AppUser user) throws Throwable {
         return VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
                 .flatMap(session -> session.find(AppUser.class, user.getId())).flatMap(found -> this.inviteService.create(found))));
+    }
+
+    /** Whether the admin list of people marks the person as connected with the login. */
+    private boolean oidcInList(final AppUser user) throws Throwable {
+        final List<UserDto> all = VertxContextSupport.subscribeAndAwait(() -> this.userService.findAll(user.getId()));
+        return all.stream().filter(found -> found.id().equals(user.getId())).findFirst().orElseThrow().oidc();
     }
 
     private void remove(final AppUser user) throws Throwable {

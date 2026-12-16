@@ -25,6 +25,7 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.boundary.UserCreateDto;
 import de.cayu.cms.core.auth.boundary.UserDto;
 import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.auth.entity.OidcLogin;
 import de.cayu.cms.core.auth.entity.PasswordLogin;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.auth.entity.UserMail;
@@ -58,6 +59,9 @@ public class UserService {
 
     @Inject
     PasswordLoginRepository passwordLoginRepository;
+
+    @Inject
+    OidcLoginRepository oidcLoginRepository;
 
     @Inject
     InviteService inviteService;
@@ -136,7 +140,8 @@ public class UserService {
         final Uni<Map<UUID, String>> mails = this.userMailRepository.listAll()
                 .map(found -> found.stream().collect(Collectors.toMap(UserMail::getUserId, UserMail::getAddress)));
         final Uni<Map<UUID, Instant>> invites = this.inviteService.openUntil();
-        return invites.flatMap(openUntil -> mails.flatMap(addresses -> users.flatMap(all -> this.passwordLoginRepository.listAll()
+        final Uni<Set<UUID>> connected = this.oidcLoginRepository.listUserIds();
+        return connected.flatMap(withOidc -> invites.flatMap(openUntil -> mails.flatMap(addresses -> users.flatMap(all -> this.passwordLoginRepository.listAll()
                 .map(logins -> logins.stream().map(PasswordLogin::getUserId).collect(Collectors.toSet()))
                 .flatMap(withPassword -> this.credentialRepository.listWithUsers()
                         .map(credentials -> {
@@ -144,10 +149,10 @@ public class UserService {
                                     .collect(Collectors.groupingBy(credential -> credential.getUser().getId()));
                             return all.stream()
                                     .sorted(Comparator.comparing(AppUser::getName, String.CASE_INSENSITIVE_ORDER))
-                                    .map(user -> this.toDto(user, byUser.getOrDefault(user.getId(), List.of()), withPassword.contains(user.getId()), me,
-                                            addresses.get(user.getId()), openUntil.get(user.getId())))
+                                    .map(user -> this.toDto(user, byUser.getOrDefault(user.getId(), List.of()), withPassword.contains(user.getId()),
+                                            withOidc.contains(user.getId()), me, addresses.get(user.getId()), openUntil.get(user.getId())))
                                     .toList();
-                        })))));
+                        }))))));
     }
 
     @WithTransaction
@@ -425,7 +430,7 @@ public class UserService {
         return this.appUserRepository.persist(user)
                 .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.USER, saved.getId(), saved.getName()))
                 .flatMap(saved -> this.inviteService.create(saved)
-                        .map(token -> new Invited(this.toDto(saved, List.of(), false, me, null, this.inviteService.untilFromNow()), token)));
+                        .map(token -> new Invited(this.toDto(saved, List.of(), false, false, me, null, this.inviteService.untilFromNow()), token)));
     }
 
     /** An admin who becomes an editor: only while another admin is left. */
@@ -460,16 +465,18 @@ public class UserService {
     private Uni<UserDto> toDto(final AppUser user, final UUID me) {
         final Uni<List<WebAuthnCredential>> credentials = this.credentialRepository.findByUser(user.getId());
         final Uni<Map<UUID, Instant>> invites = this.inviteService.openUntil();
-        return invites.flatMap(openUntil -> credentials.flatMap(found -> this.passwordLoginRepository.findById(user.getId())
+        final Uni<OidcLogin> connection = this.oidcLoginRepository.findByUser(user.getId());
+        return connection.flatMap(oidc -> invites.flatMap(openUntil -> credentials.flatMap(found -> this.passwordLoginRepository.findById(user.getId())
                 .flatMap(login -> this.userMailRepository.findById(user.getId())
-                        .map(mail -> this.toDto(user, found, login != null, me, mail == null ? null : mail.getAddress(), openUntil.get(user.getId()))))));
+                        .map(mail -> this.toDto(user, found, login != null, oidc != null, me, mail == null ? null : mail.getAddress(),
+                                openUntil.get(user.getId())))))));
     }
 
-    private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final UUID me, final String mail,
-                          final Instant inviteUntil) {
+    private UserDto toDto(final AppUser user, final List<WebAuthnCredential> credentials, final boolean password, final boolean oidc, final UUID me,
+                          final String mail, final Instant inviteUntil) {
         final Instant lastUsed = credentials.stream().map(WebAuthnCredential::getLastUsedAt).filter(Objects::nonNull)
                 .max(Comparator.naturalOrder()).orElse(null);
-        return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, lastUsed, user.getId().equals(me),
+        return new UserDto(user.getId(), user.getName(), user.getMainRole(), user.isOwner(), credentials.size(), password, oidc, lastUsed, user.getId().equals(me),
                 Set.copyOf(user.getAreaPages()), mail, user.isReviewer(), Set.copyOf(user.getEventCategories()), inviteUntil);
     }
 }

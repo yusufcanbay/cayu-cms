@@ -46,12 +46,14 @@ describe('UsersSlice', () => {
     it('buildsTheLinkWithTheTokenAfterTheHashAndNamesHowOneSignsIn', () => {
         expect(inviteUrl('https://example.org', 'tok')).toBe('https://example.org/admin/invite#tok');
         // invited, not come yet: open while the link works, else expired (ticket #3)
-        expect(loginKinds({ ...BEN, inviteUntil: UNTIL })).toEqual({ pending: true, expired: false, newLink: false, devices: false, password: false });
-        expect(loginKinds(BEN)).toEqual({ pending: false, expired: true, newLink: false, devices: false, password: false });
-        expect(loginKinds(ADA)).toEqual({ pending: false, expired: false, newLink: false, devices: true, password: false });
+        expect(loginKinds({ ...BEN, inviteUntil: UNTIL })).toEqual({ pending: true, expired: false, newLink: false, devices: false, password: false, oidc: false });
+        expect(loginKinds(BEN)).toEqual({ pending: false, expired: true, newLink: false, devices: false, password: false, oidc: false });
+        expect(loginKinds(ADA)).toEqual({ pending: false, expired: false, newLink: false, devices: true, password: false, oidc: false });
         // signs in already: an open link is one for another device, no link is nothing to say
-        expect(loginKinds({ ...ADA, inviteUntil: UNTIL })).toEqual({ pending: false, expired: false, newLink: true, devices: true, password: false });
-        expect(loginKinds({ ...BEN, password: true })).toEqual({ pending: false, expired: false, newLink: false, devices: false, password: true });
+        expect(loginKinds({ ...ADA, inviteUntil: UNTIL })).toEqual({ pending: false, expired: false, newLink: true, devices: true, password: false, oidc: false });
+        expect(loginKinds({ ...BEN, password: true })).toEqual({ pending: false, expired: false, newLink: false, devices: false, password: true, oidc: false });
+        // connected only with the login of the school: signs in, the invitation is used — not "expired" (bug of 16.12.)
+        expect(loginKinds({ ...BEN, oidc: true })).toEqual({ pending: false, expired: false, newLink: false, devices: false, password: false, oidc: true });
     });
 });
 

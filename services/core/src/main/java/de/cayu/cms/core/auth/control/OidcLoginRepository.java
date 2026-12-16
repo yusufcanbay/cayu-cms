@@ -1,6 +1,8 @@
 package de.cayu.cms.core.auth.control;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -20,6 +22,11 @@ public class OidcLoginRepository implements RowDelete<OidcLogin> {
     /** The connection of this person, or null. */
     public Uni<OidcLogin> findByUser(final UUID userId) {
         return this.find("from OidcLogin o where o.userId = ?1", userId).firstResult();
+    }
+
+    /** Everyone connected with the login — one query for the whole list of people. */
+    public Uni<Set<UUID>> listUserIds() {
+        return this.listAll().map(found -> found.stream().map(OidcLogin::getUserId).collect(Collectors.toSet()));
     }
 
     /** The key of this table is the person, not an id of its own. */

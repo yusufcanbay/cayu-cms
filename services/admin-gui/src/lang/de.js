@@ -1700,6 +1700,7 @@ export default {
         copied:        'Link kopiert.',
         passkeys:      'Anmeldung',
         passwordLogin: 'Passwort + Code',
+        oidcLogin: 'Login der Schule oder Firma',
         passkeyCount:  '{{count}} Gerät(e)',
         devicesOf:     'Geräte von {{name}}',
         devicesLabel:  '{{count}} Gerät(e) von {{name}} ansehen',

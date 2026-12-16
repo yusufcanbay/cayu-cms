@@ -177,9 +177,9 @@ export const { selectAll: selectUsers } = usersAdapter.getSelectors();
 /** The address of an invitation: the token after #, so it never reaches a server log. */
 export const inviteUrl = (origin, token) => `${origin}/admin/invite#${token}`;
 
-/** How a person signs in, as the badges of the list: invitation still open, devices with a passkey, password + code. */
+/** How a person signs in, as the badges of the list: invitation still open, devices with a passkey, password + code, the login (OIDC). */
 export function loginKinds(user) {
-    const signsIn = user.passkeys > 0 || Boolean(user.password);
+    const signsIn = user.passkeys > 0 || Boolean(user.password) || Boolean(user.oidc);
     const open = Boolean(user.inviteUntil);
     return {
         // invited, not come yet: the link still works — or it ran out (or was withdrawn) and a new one is needed
@@ -189,6 +189,7 @@ export function loginKinds(user) {
         newLink: signsIn && open,
         devices: user.passkeys > 0,
         password: Boolean(user.password),
+        oidc: Boolean(user.oidc),
     };
 }
 

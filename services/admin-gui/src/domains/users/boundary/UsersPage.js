@@ -167,7 +167,8 @@ class UsersPage extends BaseElement {
             ${kinds.pending ? html`<span class="pf-badge pf-badge--warning">${get('users.invitePending', { until: formatDateTime(user.inviteUntil) })}</span>` : ''}
             ${kinds.expired ? html`<span class="pf-badge pf-badge--error">${get('users.inviteExpired')}</span>` : ''}
             ${kinds.devices ? html`<span class="pf-badge">${get('users.passkeyCount', { count: user.passkeys })}</span>` : ''}
-            ${kinds.password ? html`<span class="pf-badge">${get('users.passwordLogin')}</span>` : ''}`;
+            ${kinds.password ? html`<span class="pf-badge">${get('users.passwordLogin')}</span>` : ''}
+            ${kinds.oidc ? html`<span class="pf-badge">${get('users.oidcLogin')}</span>` : ''}`;
     }
 
     async _copy(url) {
