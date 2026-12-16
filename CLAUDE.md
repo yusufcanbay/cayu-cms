@@ -50,6 +50,7 @@ scripts/docker.sh db-password         # neues zufälliges Datenbank-Passwort (do
 scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen
 scripts/docker.sh edge join|leave|list # mehrere Websites auf einem Server: diese hinter den gemeinsamen Eingang (../cayu-edge) / wieder allein
 scripts/docker.sh admin-token on|off  # Token für Skripte (demo, E2E) an / aus — liegt mit den anderen Geheimnissen in docker/secrets/
+scripts/docker.sh oidc-test on|off    # Test-Keycloak (Port 8180) für e2e/tests/oidc.spec.js dazu / weg
 scripts/docker.sh logs                # Log von core mitlesen
 scripts/docker.sh debug on|off        # mehr Details im Log (DEBUG, z. B. Grund abgelehnter Anfragen) / wieder normal
 scripts/check-aborts.sh [10 150]      # vom Browser abgebrochene Anfragen dürfen keine Fehler im Log hinterlassen (common/Uninterrupted)

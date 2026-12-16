@@ -74,6 +74,20 @@ device and send you a new invitation link.
 If the only admin is locked out, the person who looks after the server can help. They can create a
 recovery link on the server (`scripts/docker.sh recovery "Name"`).
 
+## Signing in with the login of your school or company
+
+If your school, municipality or company already has a shared login (e.g. Keycloak, Microsoft Entra, Nextcloud, anything
+with OpenID Connect), people can use it for CaYu too. An admin enters it under "Users" in the card "Set up login"
+(„Login einrichten“): address of the login, client ID, secret and the name the button shows. "Check connection" tells
+beforehand whether CaYu reaches the login. In the login itself allow `https://<your domain>/api/auth/oidc/*` as redirect
+address.
+
+The sign-in page then shows a button "Sign in with …". CaYu still decides who may enter: a person connects their login
+once, through the invitation link ("Connect with …") or later in "My sign-in". Someone who is in the login but not
+invited does not get in. The owner always needs a passkey, so the website does not depend on someone else's login.
+Disconnecting only works while another way to sign in remains. Confirming important changes then also works through the
+login (it asks for the password again).
+
 ## The owner of the website
 
 Whoever set CaYu up is the **owner** (marked "Owner" under "Users"). Other admins cannot remove the owner, take the

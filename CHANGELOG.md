@@ -90,6 +90,9 @@ entstanden ist, nach Bereichen geordnet.
 
 ### Anmeldung und Rechte
 
+- Anmeldung mit dem Login der Schule oder Firma (OpenID Connect): einrichten unter „Benutzer“ oder fest in der
+  Installation, verbinden über die Einladung oder „Meine Anmeldung“, nur eingeladene Personen, der Inhaber behält
+  einen Passkey, erneute Bestätigung auch über den Login.
 - Offene Einladungen zeigen in der Personenliste, bis wann der Link gilt, abgelaufene sind markiert; eine offene
   Einladung lässt sich zurückziehen, die Person bleibt.
 - Passwort und App-Code lassen sich jederzeit in „Meine Anmeldung“ einrichten, ändern (neues Passwort, neues

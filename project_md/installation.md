@@ -182,6 +182,10 @@ scripts/docker.sh db-password            # neues Passwort für die Datenbank
 scripts/docker.sh recovery "Name"        # Notfall-Link, wenn die einzige Admin-Person ihren Passkey verloren hat
 ```
 
+Den Login der Schule oder Firma (OpenID Connect) trägt eine Admin-Person im Admin ein (siehe
+`anleitung-anmeldung.md`). Soll er für die Installation fest sein, in `docker/.env` `CAYU_OIDC_ISSUER`,
+`CAYU_OIDC_CLIENT_ID`, `CAYU_OIDC_SECRET` und `CAYU_OIDC_NAME` setzen; dann gilt er und ist im Admin nur zu lesen.
+
 ### Mehrere Websites auf einem Server
 
 Auf einem Server können mehrere CaYu-Websites laufen, z. B. für zwei Vereine. Jede ist eine eigene Installation in einem

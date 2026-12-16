@@ -72,6 +72,20 @@ entfernen und Ihnen einen neuen Einladungslink schicken.
 Ist die einzige Admin-Person ausgesperrt, hilft die Person, die den Server betreut. Sie kann auf dem Server einen
 Notfall-Link erzeugen (`scripts/docker.sh recovery "Name"`).
 
+## Mit dem Login der Schule oder Firma anmelden
+
+Hat Ihre Schule, Gemeinde oder Firma schon einen gemeinsamen Login (z. B. Keycloak, Microsoft Entra, Nextcloud, alles
+mit OpenID Connect), können sich die Leute damit auch bei CaYu anmelden. Eine Admin-Person trägt ihn unter „Benutzer“
+in der Karte „Login einrichten“ ein: Adresse des Logins, Client-ID, Geheimnis und den Namen, den der Knopf zeigt. „Verbindung
+prüfen“ sagt vorher, ob CaYu den Login erreicht. Beim Login selbst als Rücksprung-Adresse
+`https://<Ihre Domain>/api/auth/oidc/*` erlauben.
+
+Danach zeigt die Anmeldung einen Knopf „Mit … anmelden“. Wer darf, bestimmt weiter CaYu: Eine Person verbindet ihren
+Login einmal, über den Einladungs-Link („Mit … verbinden“) oder später in „Meine Anmeldung“. Wer im Login steht, aber
+nicht eingeladen ist, kommt nicht hinein. Der Inhaber braucht immer einen Passkey, damit die Website nicht am fremden
+Login hängt. Trennen geht nur, solange ein anderer Anmeldeweg bleibt. Die erneute Bestätigung bei wichtigen Änderungen
+geht dann auch über den Login (er fragt noch einmal nach dem Passwort).
+
 ## Der Inhaber der Website
 
 Wer CaYu eingerichtet hat, ist **Inhaber** (unter „Benutzer“ mit dem Zeichen „Inhaber“). Andere Admin-Personen können
