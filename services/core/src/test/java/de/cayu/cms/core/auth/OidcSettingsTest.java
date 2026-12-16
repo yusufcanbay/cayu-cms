@@ -1,0 +1,135 @@
+package de.cayu.cms.core.auth;
+
+import tools.jackson.databind.JsonNode;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+
+import de.cayu.cms.core.setting.entity.SiteSetting;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+
+@QuarkusTest
+@TestSecurity(user = "test-admin", roles = "ADMIN")
+class OidcSettingsTest {
+
+    private static final String OIDC = "/api/admin/settings/oidc";
+    private static final String SECRET = "Geheim-123!";
+    /** Longest issuer the column (VARCHAR 255) takes: "https://" + host + path filled up to it. */
+    private static final int ISSUER_MAX = 255;
+    /** Longest name on the sign-in button. */
+    private static final int NAME_MAX = 60;
+
+    @BeforeEach
+    void clean() {
+        given().when().delete(OIDC).then().statusCode(200);
+    }
+
+    @AfterEach
+    void back() {
+        given().when().delete(OIDC).then().statusCode(200);
+    }
+
+    @Test
+    void withoutSettingsNoProviderAndTheCallbackToEnter() {
+        given().when().get(OIDC).then().statusCode(200)
+                .body("source", is("none"))
+                .body("hasSecret", is(false))
+                .body("redirectUri", is("http://localhost:8091/api/auth/oidc/callback"));
+    }
+
+    @Test
+    void secretIsSealedNeverReturnedKeptAndRemoved() throws Throwable {
+        this.save(this.settings(SECRET)).then().statusCode(200)
+                .body("source", is("admin")).body("issuer", is("https://login.example.org/realms/schule"))
+                .body("hasSecret", is(true)).body("secret", nullValue());
+        final JsonNode stored = this.stored();
+        assertThat(stored.path("secret").asString()).startsWith("v1:");
+        assertThat(stored.toString()).doesNotContain(SECRET);
+
+        // without a secret the stored one stays; "" removes it
+        this.save(this.settings(null)).then().statusCode(200).body("hasSecret", is(true));
+        assertThat(this.stored().path("secret").asString()).isEqualTo(stored.path("secret").asString());
+        this.save(this.settings("")).then().statusCode(200).body("hasSecret", is(false));
+    }
+
+    @Test
+    void anotherProviderOrClientNeedsTheSecretTypedAgain() {
+        this.save(this.settings(SECRET)).then().statusCode(200).body("hasSecret", is(true));
+        final Map<String, Object> otherIssuer = this.settings(null);
+        otherIssuer.put("issuer", "https://login.example.net");
+        this.save(otherIssuer).then().statusCode(200).body("hasSecret", is(false));
+
+        this.save(this.settings(SECRET)).then().statusCode(200).body("hasSecret", is(true));
+        final Map<String, Object> otherClient = this.settings(null);
+        otherClient.put("clientId", "andere-schule");
+        this.save(otherClient).then().statusCode(200).body("hasSecret", is(false));
+    }
+
+    @Test
+    void onlyHttpsIssuersAndPlainNamesAreAccepted() {
+        final Map<String, Object> plainHttp = this.settings(SECRET);
+        plainHttp.put("issuer", "http://login.example.org");
+        this.save(plainHttp).then().statusCode(400);
+        final Map<String, Object> withQuery = this.settings(SECRET);
+        withQuery.put("issuer", "https://login.example.org/?x=1");
+        this.save(withQuery).then().statusCode(400);
+        final Map<String, Object> markup = this.settings(SECRET);
+        markup.put("name", "<b>Login</b>");
+        this.save(markup).then().statusCode(400);
+        final Map<String, Object> spacedClient = this.settings(SECRET);
+        spacedClient.put("clientId", "eine schule");
+        this.save(spacedClient).then().statusCode(400);
+    }
+
+    @Test
+    void issuerAndNameAtTheirLimitsAndOneBeyond() {
+        final String start = "https://login.example.org/";
+        final Map<String, Object> longest = this.settings(SECRET);
+        longest.put("issuer", start + "a".repeat(ISSUER_MAX - start.length()));
+        longest.put("name", "n".repeat(NAME_MAX));
+        this.save(longest).then().statusCode(200);
+        final Map<String, Object> issuerTooLong = this.settings(SECRET);
+        issuerTooLong.put("issuer", start + "a".repeat(ISSUER_MAX - start.length() + 1));
+        this.save(issuerTooLong).then().statusCode(400);
+        final Map<String, Object> nameTooLong = this.settings(SECRET);
+        nameTooLong.put("name", "n".repeat(NAME_MAX + 1));
+        this.save(nameTooLong).then().statusCode(400);
+    }
+
+    @Test
+    void exportLeavesTheProviderOut() {
+        this.save(this.settings(SECRET)).then().statusCode(200);
+        final byte[] zip = given().when().get("/api/admin/export").then().statusCode(200).extract().asByteArray();
+        assertThat(new String(zip, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("login.example.org");
+    }
+
+    private Map<String, Object> settings(final String secret) {
+        final Map<String, Object> settings = new HashMap<>(Map.of("issuer", "https://login.example.org/realms/schule", "clientId", "cayu-schule",
+                "name", "Schul-Login"));
+        settings.put("secret", secret);
+        return settings;
+    }
+
+    private Response save(final Map<String, Object> settings) {
+        return given().contentType(ContentType.JSON).body(settings).when().put(OIDC);
+    }
+
+    private JsonNode stored() throws Throwable {
+        final SiteSetting setting = VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(
+                () -> Panache.getSession().flatMap(session -> session.find(SiteSetting.class, "oidc"))));
+        return setting.getValue();
+    }
+}

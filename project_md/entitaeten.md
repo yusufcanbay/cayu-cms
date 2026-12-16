@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 09.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V10__event_registration.sql`.
+Stand 16.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V11__oidc_login.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -37,6 +37,7 @@ erDiagram
     app_user ||--o{ media_uploader : "hat hochgeladen"
     app_user ||--o{ invite : "hat Einladungen"
     app_user ||--o| password_login : "ohne Passkey: Passwort + Code"
+    app_user ||--o| oidc_login : "verbunden mit dem Login (OIDC)"
     app_user ||--o{ recovery_code : "Notfall-Codes"
     app_user |o--o{ page_revision : "hat gespeichert"
     app_user |o--o{ audit_event : "hat getan"
@@ -184,6 +185,11 @@ erDiagram
         time expires_at
         time used_at
     }
+    oidc_login {
+        UUID user_id PK, FK
+        string issuer "Anbieter, eindeutig mit subject"
+        string subject "feste Id beim Anbieter (sub)"
+    }
     password_login {
         UUID user_id PK, FK
         string login_name "eindeutig, klein"
@@ -283,7 +289,7 @@ Beim Start (gleich nach Flyway) bringt `ContentMigration` die Inhalte auf die Ve
 
 | Wird gelöscht | Folge |
 |---|---|
-| Person (`app_user`) | Passkeys, Passwort + Code, Notfall-Codes, Einladungen, Bereiche, Kategorien, Mail und offene Freigaben weg; Versionen und Protokoll bleiben, `user_id` wird leer |
+| Person (`app_user`) | Passkeys, Passwort + Code, OIDC-Verbindung, Notfall-Codes, Einladungen, Bereiche, Kategorien, Mail und offene Freigaben weg; Versionen und Protokoll bleiben, `user_id` wird leer |
 | Termin (`event`) | Titel, Ende, Uhrzeiten, Ort, Hinweis, Wiederholung und Kategorie-Zuordnung weg |
 | Kategorie (`event_category`) | nur ohne Termine (sonst 409); Namen und Zuordnung zur Redaktion weg |
 | Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte |
@@ -293,6 +299,8 @@ Beim Start (gleich nach Flyway) bringt `ContentMigration` die Inhalte auf die Ve
 ## Ohne Tabelle
 
 - Formular-Antworten werden nie gespeichert (Mail oder Webhook).
+- Der OIDC-Anbieter ist eine Einstellung (`site_setting` „oidc“, Geheimnis versiegelt) oder kommt von der Installation
+  (`CAYU_OIDC_*`); nie im Export.
 - Bestätigungen mit dem Passkey (15 Minuten) liegen nur im Speicher.
 - Website-Vorlagen sind Dateien: eingebaute in der Anwendung, eigene in einem Ordner auf dem Server. Seitenvorlagen:
   eingebaute als Dateien, eigene in `page_template`.

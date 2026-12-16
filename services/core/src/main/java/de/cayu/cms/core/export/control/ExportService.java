@@ -26,6 +26,7 @@ import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 import de.cayu.cms.core.ai.control.AiSettingsService;
+import de.cayu.cms.core.auth.control.OidcSettingsService;
 import de.cayu.cms.core.auth.control.PasskeyOnlySettings;
 import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.content.control.PageRepository;
@@ -71,7 +72,7 @@ public class ExportService {
     static final int WITHOUT_FOOTER = 7;
 
     /** Settings that belong to this installation, not to the content: never exported. */
-    private static final Set<String> INSTALLATION_ONLY = Set.of(MailSettingsService.KEY, AiSettingsService.KEY, PasskeyOnlySettings.KEY);
+    private static final Set<String> INSTALLATION_ONLY = Set.of(MailSettingsService.KEY, AiSettingsService.KEY, PasskeyOnlySettings.KEY, OidcSettingsService.KEY);
 
     private static final String README = """
             Export aus CaYu CMS

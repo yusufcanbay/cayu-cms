@@ -2,7 +2,7 @@
 
 # Entities — Overview
 
-As of 2026-12-09, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V10__event_registration.sql`.
+As of 2026-12-16, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V11__oidc_login.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -39,6 +39,7 @@ erDiagram
     app_user ||--o{ media_uploader : "has uploaded"
     app_user ||--o{ invite : "has invitations"
     app_user ||--o| password_login : "without passkey: password + code"
+    app_user ||--o| oidc_login : "connected with the login (OIDC)"
     app_user ||--o{ recovery_code : "recovery codes"
     app_user |o--o{ page_revision : "saved"
     app_user |o--o{ audit_event : "did"
@@ -186,6 +187,11 @@ erDiagram
         time expires_at
         time used_at
     }
+    oidc_login {
+        UUID user_id PK, FK
+        string issuer "provider, unique with subject"
+        string subject "fixed id at the provider (sub)"
+    }
     password_login {
         UUID user_id PK, FK
         string login_name "unique, lowercase"
@@ -285,7 +291,7 @@ On startup (right after Flyway) `ContentMigration` brings the content up to the 
 
 | Deleted | Consequence |
 |---|---|
-| Person (`app_user`) | Passkeys, password + code, recovery codes, invitations, areas, categories, mail and open reviews gone; versions and log stay, `user_id` becomes empty |
+| Person (`app_user`) | Passkeys, password + code, OIDC connection, recovery codes, invitations, areas, categories, mail and open reviews gone; versions and log stay, `user_id` becomes empty |
 | Date (`event`) | title, end, times, place, note, repetition and categories gone |
 | Category (`event_category`) | only without dates (else 409); names and assignment to the editorial team gone |
 | Page (`page`) | Translations, versions and menu items for the page gone; sub-items become main items |
@@ -295,6 +301,8 @@ On startup (right after Flyway) `ContentMigration` brings the content up to the 
 ## Without a table
 
 - Form responses are never stored (mail or webhook).
+- The OIDC provider is a setting (`site_setting` "oidc", secret sealed) or comes from the installation
+  (`CAYU_OIDC_*`); never exported.
 - Passkey confirmations (15 minutes) are held only in memory.
 - Website templates are files: built-in ones in the application, custom ones in a folder on the server. Page templates:
   built-in ones as files, custom ones in `page_template`.
