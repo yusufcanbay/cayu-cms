@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
+import io.quarkus.oidc.IdTokenCredential;
 import io.quarkus.security.identity.AuthenticationRequestContext;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.SecurityIdentityAugmentor;
@@ -39,6 +40,10 @@ public class RoleAugmentor implements SecurityIdentityAugmentor {
     @Override
     public Uni<SecurityIdentity> augment(final SecurityIdentity identity, final AuthenticationRequestContext context) {
         if (identity.isAnonymous() || !identity.getRoles().isEmpty()) {
+            return Uni.createFrom().item(identity);
+        }
+        // signed in at the provider (OIDC, only on /api/auth/oidc/*): named by the provider, not CaYu — OidcResource turns it into CaYu's session
+        if (identity.getCredential(IdTokenCredential.class) != null) {
             return Uni.createFrom().item(identity);
         }
         final String principal = identity.getPrincipal().getName();

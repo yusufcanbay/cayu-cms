@@ -1,0 +1,56 @@
+{
+  "realm": "cayu-e2e",
+  "enabled": true,
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "cayu-e2e",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "e2e-secret-only-for-tests",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8480/api/auth/oidc/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8480"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "lena",
+      "enabled": true,
+      "email": "lena@example.org",
+      "emailVerified": true,
+      "firstName": "Lena",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lena-e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "max",
+      "enabled": true,
+      "email": "max@example.org",
+      "emailVerified": true,
+      "firstName": "Max",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "max-e2e",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

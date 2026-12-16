@@ -69,6 +69,10 @@ compose_files() {
     if [ "$(env_value CAYU_EDGE)" = yes ]; then
         COMPOSE+=(-f docker/docker-compose.edge.yml)
     fi
+    # only for the E2E tests of signing in over a login (scripts/docker.sh oidc-test on|off): a Keycloak next to core
+    if [ "$(env_value CAYU_OIDC_TEST)" = yes ]; then
+        COMPOSE+=(-f docker/docker-compose.oidc-test.yml)
+    fi
     # other programs next to CaYu: their own Compose files, put into docker/extensions/ by their install script (not in git)
     local extension
     for extension in docker/extensions/docker-compose.*.yml; do
@@ -521,6 +525,32 @@ case "${1:-up}" in
         else
             echo "Admin-Token aus."
         fi
+        ;;
+    oidc-test)
+        # Only locally, for the E2E tests of signing in over a login (OIDC): a Keycloak next to core, given to core by the installation —
+        # "off" removes it and core runs as before. Never on a server: the test user's password is in git.
+        case "${2:-}" in
+            on)
+                set_env CAYU_OIDC_TEST yes
+                compose_files
+                "${COMPOSE[@]}" up -d --no-build keycloak >/dev/null
+                "${COMPOSE[@]}" up -d --no-build --force-recreate core >/dev/null
+                wait_core_ready || exit 1
+                echo "Test-Login an: Keycloak unter http://localhost:8180 (Realm cayu-e2e). Danach wieder aus: scripts/docker.sh oidc-test off"
+                ;;
+            off)
+                docker compose -f docker/docker-compose.yml -f docker/docker-compose.oidc-test.yml rm -sf keycloak >/dev/null 2>&1 || true
+                set_env CAYU_OIDC_TEST no
+                compose_files
+                "${COMPOSE[@]}" up -d --no-build --force-recreate core >/dev/null
+                wait_core_ready || exit 1
+                echo "Test-Login aus."
+                ;;
+            *)
+                echo "usage: scripts/docker.sh oidc-test on|off" >&2
+                exit 1
+                ;;
+        esac
         ;;
     debug)
         # more detail in "scripts/docker.sh logs" for finding errors (DEBUG), or back to normal (INFO)
