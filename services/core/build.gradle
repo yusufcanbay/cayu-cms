@@ -15,6 +15,7 @@ dependencies {
     implementation libs.io.quarkus.hibernate.validator
     implementation libs.io.quarkus.flyway
     implementation libs.io.quarkus.security.webauthn
+    implementation libs.io.quarkus.oidc
     implementation libs.io.quarkus.mailer
     implementation libs.io.quarkus.scheduler
     implementation libs.io.quarkus.smallrye.health
@@ -104,6 +105,9 @@ tasks.named('test') {
     // the report belongs to the test run: a result from the build cache brings its own report along
     outputs.dir(layout.buildDirectory.dir('jacoco-report'))
     finalizedBy 'checkCoverage'
+    // Gradle's default of 512 MB ran out once the Keycloak profile (OidcFlowTest) added another Quarkus start: every test profile is a
+    // new application in the same test JVM, and the classes of the earlier ones are only freed late
+    maxHeapSize = '2g'
 }
 
 // Mutation tests (PIT) of the core rules — limits, dates, parsing: PIT changes the code (">" to ">=", a condition to true …) and checks

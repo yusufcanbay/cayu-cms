@@ -345,7 +345,7 @@ export default {
         subtitle: 'Wer wann was geändert hat. Mehrere Speicherungen einer Seite innerhalb weniger Minuten stehen als ein Eintrag. Einträge werden nach einem Jahr gelöscht.',
         col:      { time: 'Zeit', person: 'Person', what: 'Was' },
         types:    { Page: 'Seite', Event: 'Termin', EventCategory: 'Termin-Kategorie', Media: 'Medium', Form: 'Formular', FormTarget: 'Formular-Ziel', User: 'Benutzer', PageTemplate: 'Vorlage', SiteTemplate: 'Website-Vorlage', Passkey: 'Passkey von', PasswordLogin: 'Passwort + Code von', Recovery: 'Notfall-Zugang für', AccessibilityWords: 'Wörter der Barrierefreiheits-Prüfung', Menu: 'Menü', SiteSetting: 'Einstellung' },
-        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', social: 'Social Media', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme', registration: 'Anmeldung zu Terminen', footer: 'Fußzeile (Entwurf)', footerPublished: 'Fußzeile (online)', passkeyOnly: 'Anmeldung nur mit Passkey' },
+        names:    { MAIN: 'Hauptmenü', FOOTER: 'Fußzeile', site: 'Einstellungen der Website', design: 'Design', homePage: 'Startseite', mail: 'E-Mail-Versand', warnings: 'Adresse für Warnungen', ai: 'KI-Prüfung', country: 'Land', social: 'Social Media', addresses: 'Adressen', launch: 'Website online gestellt, Verantwortung für Impressum und Datenschutz bestätigt', import: 'Website aus einem Export eingespielt', parkedSite: 'Neue Fassung der Website', review: 'Vier-Augen-Prinzip (Freigabe)', frame: 'Rahmen für andere Programme', registration: 'Anmeldung zu Terminen', footer: 'Fußzeile (Entwurf)', footerPublished: 'Fußzeile (online)', passkeyOnly: 'Anmeldung nur mit Passkey', oidc: 'Anmeldung über einen Login (OIDC)' },
         actions:  { CREATED: 'angelegt', UPDATED: 'geändert', PUBLISHED: 'veröffentlicht', UNPUBLISHED: 'offline genommen', RESTORED: 'frühere Version wiederhergestellt', DELETED: 'gelöscht', SUBMITTED: 'zur Freigabe gegeben', REJECTED: 'nicht freigegeben' },
         system:   'Skript (Admin-Token)',
         removedPerson: 'Entfernte Person',
@@ -1871,6 +1871,7 @@ export default {
             legalNotOnline:   'Die Seite für Impressum oder Datenschutz ist noch nicht veröffentlicht. Bitte veröffentlichen Sie sie zuerst.',
         },
         audit: { unknownType: 'Diese Art von Eintrag kennt das Protokoll nicht.' },
+        oidc: { installation: 'Der Login ist von der Installation vorgegeben und kann hier nicht geändert werden.' },
         ai: {
             disabled:          'Die KI-Prüfung ist ausgeschaltet.',
             incomplete:        'Zum Einschalten braucht es eine Adresse und ein Modell.',
