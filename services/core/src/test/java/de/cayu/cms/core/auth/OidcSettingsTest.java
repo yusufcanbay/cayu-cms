@@ -63,7 +63,7 @@ class OidcSettingsTest {
     @Test
     void secretIsSealedNeverReturnedKeptAndRemoved() throws Throwable {
         this.save(this.settings(SECRET)).then().statusCode(200)
-                .body("source", is("admin")).body("issuer", is("https://login.example.org/realms/schule"))
+                .body("source", is("admin")).body("issuer", is("https://93.184.215.14/realms/schule"))
                 .body("hasSecret", is(true)).body("secret", nullValue());
         final JsonNode stored = this.stored();
         assertThat(stored.path("secret").asString()).startsWith("v1:");
@@ -79,7 +79,7 @@ class OidcSettingsTest {
     void anotherProviderOrClientNeedsTheSecretTypedAgain() {
         this.save(this.settings(SECRET)).then().statusCode(200).body("hasSecret", is(true));
         final Map<String, Object> otherIssuer = this.settings(null);
-        otherIssuer.put("issuer", "https://login.example.net");
+        otherIssuer.put("issuer", "https://93.184.215.15");
         this.save(otherIssuer).then().statusCode(200).body("hasSecret", is(false));
 
         this.save(this.settings(SECRET)).then().statusCode(200).body("hasSecret", is(true));
@@ -91,10 +91,10 @@ class OidcSettingsTest {
     @Test
     void onlyHttpsIssuersAndPlainNamesAreAccepted() {
         final Map<String, Object> plainHttp = this.settings(SECRET);
-        plainHttp.put("issuer", "http://login.example.org");
+        plainHttp.put("issuer", "http://93.184.215.14");
         this.save(plainHttp).then().statusCode(400);
         final Map<String, Object> withQuery = this.settings(SECRET);
-        withQuery.put("issuer", "https://login.example.org/?x=1");
+        withQuery.put("issuer", "https://93.184.215.14/?x=1");
         this.save(withQuery).then().statusCode(400);
         final Map<String, Object> markup = this.settings(SECRET);
         markup.put("name", "<b>Login</b>");
@@ -105,8 +105,20 @@ class OidcSettingsTest {
     }
 
     @Test
+    void anAddressInTheOwnNetworkIsRefusedForSavingAndChecking() {
+        // quarkus-oidc fetches from the address on every sign-in: like a webhook, never into the server's own network
+        for (final String inside : new String[] {"https://10.0.0.5/realms/schule", "https://169.254.169.254/latest", "https://[::1]/"}) {
+            final Map<String, Object> settings = this.settings(SECRET);
+            settings.put("issuer", inside);
+            this.save(settings).then().statusCode(400).body("code", is("oidc.private"));
+            given().contentType(ContentType.JSON).body(settings).when().post(OIDC + "/test").then().statusCode(400).body("code", is("oidc.private"));
+        }
+        given().when().get(OIDC).then().body("source", is("none"));
+    }
+
+    @Test
     void issuerAndNameAtTheirLimitsAndOneBeyond() {
-        final String start = "https://login.example.org/";
+        final String start = "https://93.184.215.14/";
         final Map<String, Object> longest = this.settings(SECRET);
         longest.put("issuer", start + "a".repeat(ISSUER_MAX - start.length()));
         longest.put("name", "n".repeat(NAME_MAX));
@@ -123,11 +135,11 @@ class OidcSettingsTest {
     void exportLeavesTheProviderOut() {
         this.save(this.settings(SECRET)).then().statusCode(200);
         final byte[] zip = given().when().get("/api/admin/export").then().statusCode(200).extract().asByteArray();
-        assertThat(new String(zip, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("login.example.org");
+        assertThat(new String(zip, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("93.184.215.14");
     }
 
     private Map<String, Object> settings(final String secret) {
-        final Map<String, Object> settings = new HashMap<>(Map.of("issuer", "https://login.example.org/realms/schule", "clientId", "cayu-schule",
+        final Map<String, Object> settings = new HashMap<>(Map.of("issuer", "https://93.184.215.14/realms/schule", "clientId", "cayu-schule",
                 "name", "Schul-Login"));
         settings.put("secret", secret);
         return settings;

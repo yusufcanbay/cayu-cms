@@ -1,5 +1,5 @@
 import { createAsyncThunk } from '../../../libs/redux-toolkit.esm.js';
-import { errorInfo, get, put, remove } from '../../../shared/services/Action.js';
+import { errorInfo, get, post, put, remove } from '../../../shared/services/Action.js';
 import { typedOidc } from '../entity/OidcDraft.js';
 
 const OIDC = '/api/admin/settings/oidc';
@@ -26,3 +26,9 @@ export const saveOidc = request('oidc/save', async (_, { getState }) => {
 
 /** No login set up here any more. */
 export const resetOidc = request('oidc/reset', async () => (await remove(OIDC)).data, 'users.oidc.invalid');
+
+/** Whether the login answers at the address as typed and names itself by it — before saving. */
+export const checkOidc = request('oidc/check', async (_, { getState }) => {
+    const { draft, secret } = getState().oidcSettings;
+    return (await post(`${OIDC}/test`, typedOidc(draft, secret))).data;
+}, 'users.oidc.invalid');

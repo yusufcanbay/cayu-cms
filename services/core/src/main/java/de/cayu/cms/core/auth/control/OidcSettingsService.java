@@ -57,6 +57,9 @@ public class OidcSettingsService {
     @Inject
     ObjectMapper objectMapper;
 
+    @Inject
+    OidcCheck oidcCheck;
+
     @ConfigProperty(name = "cayu.oidc.issuer")
     Optional<String> installedIssuer;
 
@@ -94,12 +97,26 @@ public class OidcSettingsService {
                 .filter(provider -> provider.secret() != null));
     }
 
-    /** Saves the provider; refused while the installation gives one. The stored secret is only kept for the same issuer and client. */
-    @WithTransaction
+    /**
+     * Saves the provider; refused while the installation gives one, and for an address CaYu must not fetch from (OidcCheck: https, not the own
+     * network). The stored secret is only kept for the same issuer and client.
+     */
     public Uni<OidcSettingsDto> save(final OidcSettingsDto given) {
         if (this.installed().isPresent()) {
             return Uni.createFrom().failure(ApiErrors.conflict("oidc.installation"));
         }
+        final Uni<String> problem = this.oidcCheck.problem(given.issuer().strip());
+        return problem.flatMap(found -> {
+            if (found != null) {
+                return Uni.createFrom().failure(ApiErrors.badRequest(found));
+            }
+            return this.store(given);
+        });
+    }
+
+    /** The address checked: stored. */
+    @WithTransaction
+    Uni<OidcSettingsDto> store(final OidcSettingsDto given) {
         return this.siteSettingRepository.findById(KEY)
                 .flatMap(existing -> this.siteSettingRepository.upsert(KEY, this.value(given, existing)))
                 .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY))

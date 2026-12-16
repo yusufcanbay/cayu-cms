@@ -1,5 +1,5 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
-import { openOidc, resetOidc, saveOidc } from '../control/OidcSettingsRequests.js';
+import { checkOidc, openOidc, resetOidc, saveOidc } from '../control/OidcSettingsRequests.js';
 
 /**
  * The card "sign in with a login" on the people page (OIDC, #33): as saved, the draft, the secret typed (never the saved one: the server does not
@@ -55,7 +55,13 @@ const oidcSettingsSlice = createSlice({
             .addCase(saveOidc.rejected, failed)
             .addCase(resetOidc.pending, started)
             .addCase(resetOidc.fulfilled, (state, { payload }) => savedAs(state, payload, 'users.oidc.resetDone'))
-            .addCase(resetOidc.rejected, failed);
+            .addCase(resetOidc.rejected, failed)
+            .addCase(checkOidc.pending, started)
+            .addCase(checkOidc.fulfilled, (state) => {
+                state.busy = false;
+                state.message = 'users.oidc.reachable';
+            })
+            .addCase(checkOidc.rejected, failed);
     },
 });
 

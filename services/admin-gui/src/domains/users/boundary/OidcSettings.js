@@ -5,7 +5,7 @@ import store from '../../../store/Store.js';
 import '../../../shared/components/Field/CayuInput.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
-import { openOidc, resetOidc, saveOidc } from '../control/OidcSettingsRequests.js';
+import { checkOidc, openOidc, resetOidc, saveOidc } from '../control/OidcSettingsRequests.js';
 import { oidcSourceKey } from '../entity/OidcDraft.js';
 import { oidcDraftChanged, oidcSecretTyped } from '../entity/OidcSettingsSlice.js';
 
@@ -27,6 +27,14 @@ class OidcSettings extends BaseElement {
     _save(event) {
         event.preventDefault();
         store.dispatch(saveOidc());
+    }
+
+    /** Only with the fields filled in as the browser checks them. */
+    _check() {
+        if (!this.querySelector('form').reportValidity()) {
+            return;
+        }
+        store.dispatch(checkOidc());
     }
 
     /** A field of the provider: its text keys by its name, typed into the draft. */
@@ -67,6 +75,9 @@ class OidcSettings extends BaseElement {
                             @field-change="${(event) => store.dispatch(oidcSecretTyped(event.detail.value))}"></cayu-input>
                         <div class="pf-section__actions">
                             <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>
+                            <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._check()}">
+                                ${get('users.oidc.check')}
+                            </button>
                             ${saved.source === 'admin' ? html`<button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}"
                                 @click="${() => store.dispatch(resetOidc())}">${get('users.oidc.reset')}</button>` : nothing}
                         </div>`}
