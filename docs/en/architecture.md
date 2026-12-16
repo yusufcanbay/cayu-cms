@@ -100,16 +100,19 @@ Technology as in Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__
 
 ### services/themes
 
-- A theme = folder `services/themes/<id>/` with `layout.html`, `search.html`, `blocks/<component>.html`,
-  `theme.css` (tokens only), `theme.json`; all themes are listed in `services/themes/index.json` (`ThemeRegistry`).
-- **Building on another theme**: `"base": "klar"` in `theme.json` — the theme then only brings what is different.
+- A theme = folder `services/themes/<id>/` with `theme.json` and `theme.css` (tokens only), plus own templates where
+  needed (`layout.html`, `search.html`, `registration.html`, `blocks/<component>.html`, `footer/*.html`); all themes
+  are listed in `services/themes/index.json` (`ThemeRegistry`).
+- **`basis`**: brings every template and the shared CSS (layout, menu, forms, focus, contrast, widths), cannot be
+  chosen (`"selectable": false`). The nine styles (Klar, Sanft, Solide, Elegant, Frisch, Klassisch, Minimal, Freundlich,
+  Amtlich) build on it and today only bring their own `theme.css`.
+- **Building on another theme**: `"base": "basis"` in `theme.json` — the theme then only brings what is different.
   Missing templates come from the base theme, `assets/theme.css` = CSS of the base + own CSS. One level only.
-- Today only `klar` brings templates, all other styles only `theme.css` (moving the base out: roadmap "Later").
   Independent of the style there is only `core/src/main/resources/templates/site/sitemap.xml` (looks the same in every style).
 - The build copies templates to `templates/themes/<id>/`, CSS to `site-assets/themes/<id>/` and
   `index.json`/`theme.json` to `themes/` in core.
-- Selection under **Design** (`design.theme`, default `klar`; an unknown theme is rejected or → `klar`).
-- **Widths**: only `klar` sets `--cayu-page-width` (page, 72rem) and `--cayu-text-width` (body text, forms, FAQ, 48rem);
+- Selection under **Design** (`design.theme`, default `klar`; an unknown or non-selectable theme is rejected or → `klar`).
+- **Widths**: only `basis` sets `--cayu-page-width` (page, 72rem) and `--cayu-text-width` (body text, forms, FAQ, 48rem);
   all themes build on it. Under Design, "Website width" („Breite der Website“, `design.width`): `normal`, `wide` (90rem / 54rem),
   `wider` (120rem / 60rem) as class `cayu-width-…` on `<body>` — always "at most", small screens stay the same;
   body text grows less than the page (long lines are hard to read).

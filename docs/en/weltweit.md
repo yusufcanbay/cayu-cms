@@ -30,7 +30,7 @@ statement per language.
 | 6 | Address fixed as "Street ⏎ Postcode City" (`contact-box`): US "City, State ZIP", UK postcode at the end, Japan reversed | order per country, or address as a single multi-line field |
 | 7 | Admin area only in German and English (`admin-gui/src/lang`), website texts already in 7 languages | more admin languages as soon as someone translates (format is set) |
 | 8 | Easy Language only `de` and `en` (`Languages.EASY_SUPPORTED`) | enable for more: "Lectura Fácil" (es), "Facile à lire" (fr), "Lettura facile" (it) … |
-| 9 | No right-to-left languages (Arabic, Hebrew, Persian): no `dir="rtl"`, styles with `left`/`right` (7 places in klar) | `dir` per language, switch CSS to `inline-start`/`inline-end`, add languages |
+| 9 | No right-to-left languages (Arabic, Hebrew, Persian): no `dir="rtl"`, styles with `left`/`right` (in the shared CSS of `basis`) | `dir` per language, switch CSS to `inline-start`/`inline-end`, add languages |
 
 ## C. Large — law per country
 

@@ -98,16 +98,19 @@ Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__init.
 
 ### services/themes
 
-- Ein Theme = Ordner `services/themes/<id>/` mit `layout.html`, `search.html`, `blocks/<komponente>.html`,
-  `theme.css` (nur Tokens), `theme.json`; alle Themes stehen in `services/themes/index.json` (`ThemeRegistry`).
-- **Aufbauen auf einem anderen Theme**: `"base": "klar"` in `theme.json` — das Theme bringt dann nur, was anders ist.
+- Ein Theme = Ordner `services/themes/<id>/` mit `theme.json` und `theme.css` (nur Tokens), dazu bei Bedarf eigene
+  Vorlagen (`layout.html`, `search.html`, `registration.html`, `blocks/<komponente>.html`, `footer/*.html`); alle Themes
+  stehen in `services/themes/index.json` (`ThemeRegistry`).
+- **`basis`**: bringt alle Vorlagen und das gemeinsame CSS (Aufbau, Menü, Formulare, Fokus, Kontrast, Breiten), ist nicht
+  wählbar (`"selectable": false`). Die neun Stile (Klar, Sanft, Solide, Elegant, Frisch, Klassisch, Minimal, Freundlich,
+  Amtlich) bauen darauf auf und bringen heute nur ihr eigenes `theme.css`.
+- **Aufbauen auf einem anderen Theme**: `"base": "basis"` in `theme.json` — das Theme bringt dann nur, was anders ist.
   Fehlende Vorlagen kommen vom Basis-Theme, `assets/theme.css` = CSS der Basis + eigenes CSS. Nur eine Ebene.
-- Heute bringt nur `klar` Vorlagen mit, alle anderen Stile nur `theme.css` (Basis auslagern: Roadmap „Später“).
   Unabhängig vom Stil liegt nur `core/src/main/resources/templates/site/sitemap.xml` (sieht in jedem Stil gleich aus).
 - Der Build kopiert Templates nach `templates/themes/<id>/`, CSS nach `site-assets/themes/<id>/` und
   `index.json`/`theme.json` nach `themes/` in core.
-- Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes Theme wird abgelehnt bzw. → `klar`).
-- **Breiten**: nur `klar` setzt `--cayu-page-width` (Seite, 72rem) und `--cayu-text-width` (Fließtext, Formulare, FAQ, 48rem);
+- Auswahl unter **Design** (`design.theme`, Standard `klar`; unbekanntes oder nicht wählbares Theme wird abgelehnt bzw. → `klar`).
+- **Breiten**: nur `basis` setzt `--cayu-page-width` (Seite, 72rem) und `--cayu-text-width` (Fließtext, Formulare, FAQ, 48rem);
   alle Themes bauen darauf auf. Unter Design „Breite der Website“ (`design.width`): `normal`, `wide` (90rem / 54rem),
   `wider` (120rem / 60rem) als Klasse `cayu-width-…` auf `<body>` — immer „höchstens“, kleine Bildschirme bleiben gleich;
   der Fließtext wächst weniger als die Seite (lange Zeilen lesen sich schwer).

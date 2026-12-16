@@ -27,7 +27,7 @@ Telefon-Link ohne „(0)“, Punkt in Nummern erlaubt, Datum der Erklärung je S
 | 6 | Adresse fest „Straße ⏎ PLZ Ort“ (`contact-box`): USA „City, State ZIP“, UK Postleitzahl am Ende, Japan umgekehrt | Reihenfolge je Land, oder Adresse als ein mehrzeiliges Feld |
 | 7 | Verwaltung nur Deutsch und Englisch (`admin-gui/src/lang`), die Website-Texte schon in 7 Sprachen | weitere Sprachen der Verwaltung, sobald jemand übersetzt (Format steht) |
 | 8 | Leichte Sprache nur `de` und `en` (`Languages.EASY_SUPPORTED`) | freigeben für weitere: „Lectura Fácil“ (es), „Facile à lire“ (fr), „Lettura facile“ (it) … |
-| 9 | Keine Sprachen von rechts nach links (Arabisch, Hebräisch, Persisch): kein `dir="rtl"`, Stile mit `left`/`right` (7 Stellen in klar) | `dir` je Sprache, CSS auf `inline-start`/`inline-end` umstellen, Sprachen dazu |
+| 9 | Keine Sprachen von rechts nach links (Arabisch, Hebräisch, Persisch): kein `dir="rtl"`, Stile mit `left`/`right` (im gemeinsamen CSS von `basis`) | `dir` je Sprache, CSS auf `inline-start`/`inline-end` umstellen, Sprachen dazu |
 
 ## C. Groß — Recht je Land
 
