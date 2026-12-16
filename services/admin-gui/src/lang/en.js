@@ -344,7 +344,7 @@ export default {
         title:    'Log',
         subtitle: 'Who changed what and when. Several saves of a page within a few minutes appear as one entry. Entries are deleted after one year.',
         col:      { time: 'Time', person: 'Person', what: 'What' },
-        types:    { Page: 'Page', Event: 'Date', EventCategory: 'Date category', Media: 'Medium', Form: 'Form', FormTarget: 'Form target', User: 'User', PageTemplate: 'Template', SiteTemplate: 'Website template', Passkey: 'Passkey of', PasswordLogin: 'Password + code of', Recovery: 'Emergency access for', AccessibilityWords: 'Words of the accessibility check', Menu: 'Menu', SiteSetting: 'Setting' },
+        types:    { Page: 'Page', Event: 'Date', EventCategory: 'Date category', Media: 'Medium', Form: 'Form', FormTarget: 'Form target', User: 'User', PageTemplate: 'Template', SiteTemplate: 'Website template', Passkey: 'Passkey of', PasswordLogin: 'Password + code of', OidcLogin: 'Login connection (OIDC) of', Recovery: 'Emergency access for', AccessibilityWords: 'Words of the accessibility check', Menu: 'Menu', SiteSetting: 'Setting' },
         names:    { MAIN: 'Main menu', FOOTER: 'Footer', site: 'Website settings', design: 'Design', homePage: 'Home page', mail: 'Sending e-mail', warnings: 'Address for warnings', ai: 'AI check', country: 'Country', social: 'Social media', addresses: 'Addresses', launch: 'Website put online, responsibility for legal notice and privacy policy confirmed', import: 'Website brought in from an export', parkedSite: 'New version of the website', review: 'Four-eyes principle (review)', frame: 'Frame for other programs', registration: 'Registration for dates', footer: 'Footer (draft)', footerPublished: 'Footer (online)', passkeyOnly: 'Sign in only with a passkey', oidc: 'Signing in with a login (OIDC)' },
         actions:  { CREATED: 'created', UPDATED: 'changed', PUBLISHED: 'published', UNPUBLISHED: 'taken offline', RESTORED: 'earlier version restored', DELETED: 'deleted', SUBMITTED: 'handed in for review', REJECTED: 'not approved' },
         system:   'Script (admin token)',
@@ -1871,7 +1871,13 @@ export default {
             legalNotOnline:   'The page of the legal notice or the privacy policy is not published yet. Please publish it first.',
         },
         audit: { unknownType: 'The log does not know this kind of entry.' },
-        oidc: { installation: 'The login is set by the installation and cannot be changed here.' },
+        oidc: {
+            installation:     'The login is set by the installation and cannot be changed here.',
+            ownerNeedsPasskey: 'The owner first sets up a passkey and then connects the login under “My sign-in”.',
+            lastWay:          'Cannot separate: you could not get in any more. Set up a passkey or password + code first.',
+            taken:            'This login is already connected with another person.',
+            notSetUp:         'No login is set up here.',
+        },
         ai: {
             disabled:          'The AI check is switched off.',
             incomplete:        'To switch it on, an address and a model are needed.',

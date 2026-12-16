@@ -7,7 +7,7 @@
   "registrationStatus": ["PENDING", "CONFIRMED"],
   "repeatEvery": ["WEEKLY", "MONTHLY"],
   "role": ["ADMIN", "EDITOR", "OWNER", "REVIEWER"],
-  "auditEntity": ["Page", "PageTemplate", "Event", "EventCategory", "Media", "Menu", "Form", "FormTarget", "SiteSetting", "SiteTemplate", "AccessibilityWords", "User", "Passkey", "PasswordLogin", "Recovery"],
+  "auditEntity": ["Page", "PageTemplate", "Event", "EventCategory", "Media", "Menu", "Form", "FormTarget", "SiteSetting", "SiteTemplate", "AccessibilityWords", "User", "Passkey", "PasswordLogin", "OidcLogin", "Recovery"],
   "auditAction": ["CREATED", "UPDATED", "PUBLISHED", "UNPUBLISHED", "RESTORED", "DELETED", "SUBMITTED", "REJECTED"],
   "revisionReason": ["CREATED", "SAVED", "PUBLISHED", "RESTORED"],
   "statementStatus": ["FULL", "PARTIAL", "NONE"],

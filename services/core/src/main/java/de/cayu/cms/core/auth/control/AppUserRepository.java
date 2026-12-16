@@ -17,8 +17,9 @@ import de.cayu.cms.core.common.RowDelete;
 @ApplicationScoped
 public class AppUserRepository implements RowDelete<AppUser> {
 
-    /** Someone who can actually sign in: with a passkey or with password + code. */
-    private static final String CAN_SIGN_IN = "(exists (from WebAuthnCredential c where c.user = u) or exists (from PasswordLogin p where p.user = u))";
+    /** Someone who can actually sign in: with a passkey, with password + code or connected with the login of the provider (OIDC). */
+    private static final String CAN_SIGN_IN = "(exists (from WebAuthnCredential c where c.user = u) or exists (from PasswordLogin p where p.user = u)"
+            + " or exists (from OidcLogin o where o.user = u))";
 
     /** Admins who can actually sign in, apart from the given person. */
     public Uni<Long> countOtherAdminsWhoCanSignIn(final UUID except) {

@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import jakarta.inject.Inject;
+
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
@@ -24,11 +26,15 @@ import io.quarkus.test.junit.TestProfile;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.RestAssured;
 
+import de.cayu.cms.core.auth.control.ConfirmedForTests;
+import de.cayu.cms.core.auth.control.InviteService;
+import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.OidcLogin;
 import de.cayu.cms.core.auth.entity.Role;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.is;
 
 /**
  * The whole way over a real provider (Keycloak of Quarkus Dev Services, realm "quarkus", user alice): to the provider, sign in there, back — a
@@ -48,8 +54,22 @@ class OidcFlowTest {
     private static final String OIDC_SESSION = "q_session";
     private static final int FOUND = 302;
     private static final int OK = 200;
+    private static final int FORBIDDEN = 403;
+    private static final int CONFLICT = 409;
+    /** Characters of a random id in the names of test people. */
+    private static final int NAME_SUFFIX = 6;
+    private static final String CONNECT = "/api/auth/oidc/connect?token=";
+    private static final String CONNECT_COOKIE = "cayu-oidc-connect";
+    private static final String ACCOUNT = "/api/admin/account/oidc";
+    private static final String FAILED = "/admin/?signIn=failed";
     /** The test server (quarkus.http.test-port, the origin of the tests). */
     private static final String BASE = "http://localhost:8091";
+
+    @Inject
+    InviteService inviteService;
+
+    @Inject
+    PasskeyConfirmation confirmation;
 
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
@@ -58,7 +78,6 @@ class OidcFlowTest {
         public Map<String, String> getConfigOverrides() {
             // the default tenant on only here: without it Dev Services start no Keycloak
             return Map.of("quarkus.keycloak.devservices.enabled", "true", "quarkus.oidc.tenant-enabled", "true",
-                    "quarkus.log.category.\"io.quarkus.oidc\".level", "DEBUG",
                     "cayu.oidc.issuer", "${keycloak.url}" + REALM, "cayu.oidc.client-id", CLIENT, "cayu.oidc.secret", CLIENT_SECRET);
         }
     }
@@ -67,7 +86,7 @@ class OidcFlowTest {
     void connectedPersonGetsCayusSessionOthersAreRefused() throws Throwable {
         // not connected yet: the answer of every failed sign-in, no session at all
         final Map<String, String> refused = this.signInAtProvider();
-        assertThat(refused.get("page")).contains("/admin/?signIn=failed");
+        assertThat(refused.get("page")).contains(FAILED);
         assertThat(refused).doesNotContainKey(CAYU_SESSION);
 
         final AppUser person = this.connected(this.subjectOfAlice());
@@ -77,11 +96,99 @@ class OidcFlowTest {
             assertThat(signedIn.get(CAYU_SESSION)).isNotEmpty();
             assertThat(signedIn.get(OIDC_SESSION)).isNullOrEmpty();
             RestAssured.given().cookie(CAYU_SESSION, signedIn.get(CAYU_SESSION)).when().get("/api/auth/me")
-                    .then().statusCode(OK).body("name", org.hamcrest.Matchers.is(person.getName()));
+                    .then().statusCode(OK).body("name", is(person.getName()));
         } finally {
-            VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
-                    .flatMap(session -> session.find(AppUser.class, person.getId()).call(session::remove))));
+            this.remove(person);
         }
+    }
+
+    @Test
+    void invitedPersonConnectsOnceAndTheOwnerNeverByInvitation() throws Throwable {
+        final AppUser invited = this.person(Role.EDITOR);
+        final AppUser other = this.person(Role.EDITOR);
+        try {
+            final String token = this.invite(invited);
+            final Map<String, String> cayu = new HashMap<>();
+            final HttpResponse<String> connect = this.get(BASE + CONNECT + token, cayu);
+            assertThat(connect.body()).contains("url=/api/auth/oidc/login\"");
+            assertThat(cayu.get(CONNECT_COOKIE)).isNotEmpty();
+
+            final Map<String, String> signedIn = this.signInAtProvider(cayu);
+            assertThat(signedIn.get("page")).contains("url=/admin/\"");
+            RestAssured.given().cookie(CAYU_SESSION, signedIn.get(CAYU_SESSION)).when().get("/api/auth/me")
+                    .then().statusCode(OK).body("name", is(invited.getName()));
+            // the invitation is used: a second time it opens nothing
+            assertThat(this.get(BASE + CONNECT + token, new HashMap<>()).body()).contains(FAILED);
+
+            // the same login cannot also be someone else's
+            final Map<String, String> otherStart = new HashMap<>();
+            this.get(BASE + CONNECT + this.invite(other), otherStart);
+            assertThat(this.signInAtProvider(otherStart).get("page")).contains(FAILED);
+
+            // the only way in of the invited person: separating is refused
+            final String confirmed = ConfirmedForTests.token(this.confirmation, invited.getId());
+            RestAssured.given().cookie(CAYU_SESSION, signedIn.get(CAYU_SESSION)).cookie(PasskeyConfirmation.COOKIE, confirmed)
+                    .when().delete(ACCOUNT).then().statusCode(CONFLICT).body("code", is("oidc.lastWay"));
+            RestAssured.given().cookie(CAYU_SESSION, signedIn.get(CAYU_SESSION)).when().get(ACCOUNT)
+                    .then().statusCode(OK).body("available", is(true)).body("connected", is(true));
+
+            final AppUser owner = this.person(Role.ADMIN, true);
+            try {
+                assertThat(this.get(BASE + CONNECT + this.invite(owner), new HashMap<>()).body()).contains(FAILED);
+            } finally {
+                this.remove(owner);
+            }
+        } finally {
+            this.remove(invited);
+            this.remove(other);
+        }
+    }
+
+    @Test
+    void signedInPersonConnectsFromTheirAccountAfterConfirming() throws Throwable {
+        final AppUser person = this.connected(this.subjectOfAlice());
+        try {
+            final Map<String, String> first = this.signInAtProvider();
+            final String session = first.get(CAYU_SESSION);
+            // without a fresh confirmation nothing starts
+            RestAssured.given().cookie(CAYU_SESSION, session).when().post(ACCOUNT).then().statusCode(FORBIDDEN);
+
+            final String confirmed = ConfirmedForTests.token(this.confirmation, person.getId());
+            final Map<String, String> cayu = new HashMap<>(RestAssured.given().cookie(CAYU_SESSION, session).cookie(PasskeyConfirmation.COOKIE, confirmed)
+                    .when().post(ACCOUNT).then().statusCode(OK).body("go", is("/api/auth/oidc/login")).extract().cookies());
+            assertThat(cayu.get(CONNECT_COOKIE)).isNotEmpty();
+            final Map<String, String> again = this.signInAtProvider(cayu);
+            assertThat(again.get("page")).contains("url=/admin/\"");
+            RestAssured.given().cookie(CAYU_SESSION, again.get(CAYU_SESSION)).when().get("/api/auth/me")
+                    .then().statusCode(OK).body("name", is(person.getName()));
+        } finally {
+            this.remove(person);
+        }
+    }
+
+    private AppUser person(final Role mainRole) throws Throwable {
+        return this.person(mainRole, false);
+    }
+
+    private AppUser person(final Role mainRole, final boolean owner) throws Throwable {
+        final AppUser user = new AppUser();
+        user.setName("OIDC " + UUID.randomUUID().toString().substring(0, NAME_SUFFIX));
+        user.setMainRole(mainRole);
+        if (owner) {
+            user.becomeOwner();
+        }
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session.persist(user))));
+        return user;
+    }
+
+    private String invite(final AppUser user) throws Throwable {
+        return VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                .flatMap(session -> session.find(AppUser.class, user.getId())).flatMap(found -> this.inviteService.create(found))));
+    }
+
+    private void remove(final AppUser user) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                .flatMap(session -> session.find(AppUser.class, user.getId()).call(session::remove))));
     }
 
     /**
@@ -89,7 +196,11 @@ class OidcFlowTest {
      * under "page", the page shown.
      */
     private Map<String, String> signInAtProvider() throws Exception {
-        final Map<String, String> cayu = new HashMap<>();
+        return this.signInAtProvider(new HashMap<>());
+    }
+
+    /** The same, with the cookies CaYu set before (e.g. by starting to connect). */
+    private Map<String, String> signInAtProvider(final Map<String, String> cayu) throws Exception {
         final HttpResponse<String> start = this.get(BASE + "/api/auth/oidc/login", cayu);
         assertThat(start.statusCode()).isEqualTo(FOUND);
 
@@ -145,11 +256,9 @@ class OidcFlowTest {
 
     private AppUser connected(final String subject) throws Throwable {
         final String issuer = ConfigProvider.getConfig().getValue("keycloak.url", String.class) + REALM;
-        final AppUser user = new AppUser();
-        user.setName("OIDC " + UUID.randomUUID().toString().substring(0, 6));
-        user.setMainRole(Role.EDITOR);
+        final AppUser user = this.person(Role.EDITOR);
         VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
-                .flatMap(session -> session.persist(user).chain(() -> session.persist(OidcLogin.of(user, issuer, subject))))));
+                .flatMap(session -> session.find(AppUser.class, user.getId()).flatMap(found -> session.persist(OidcLogin.of(found, issuer, subject))))));
         return user;
     }
 }

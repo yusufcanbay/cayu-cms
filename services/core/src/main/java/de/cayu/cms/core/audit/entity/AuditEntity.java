@@ -27,6 +27,7 @@ public enum AuditEntity {
     USER("User"),
     PASSKEY("Passkey"),
     PASSWORD_LOGIN("PasswordLogin"),
+    OIDC_LOGIN("OidcLogin"),
     RECOVERY("Recovery");
 
     private final String key;

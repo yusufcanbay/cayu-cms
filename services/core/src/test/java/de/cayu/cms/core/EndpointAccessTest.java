@@ -58,6 +58,8 @@ class EndpointAccessTest {
             "POST /api/auth/setup",
             "GET /api/auth/invite/{token}",
             "POST /api/auth/register",
+            // the person of an invitation starts connecting with the login of the provider (#33) — the token is checked there
+            "GET /api/auth/oidc/connect",
             // without a passkey (21.11.2026): the app secret for an invitation, setting up password + code with it, signing in with them
             "GET /api/auth/invite/{token}/totp",
             "POST /api/auth/register-password",
