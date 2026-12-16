@@ -2,6 +2,7 @@ package de.cayu.cms.core.auth.boundary;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.annotation.security.PermitAll;
@@ -31,6 +32,7 @@ import io.vertx.ext.web.RoutingContext;
 
 import de.cayu.cms.core.auth.control.CayuWebAuthnUserProvider;
 import de.cayu.cms.core.auth.control.InviteService;
+import de.cayu.cms.core.auth.control.OidcSettingsService;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.control.PasskeyOnlySettings;
 import de.cayu.cms.core.auth.control.PasskeyService;
@@ -55,6 +57,9 @@ import de.cayu.cms.core.common.ApiErrors;
 @Produces(MediaType.APPLICATION_JSON)
 public class AuthResource {
 
+    /** Name in the answers: the login people may sign in with (#33). */
+    private static final String OIDC = "oidc";
+
     /** The passkey could not be confirmed again. */
     private static final String CONFIRM_FAILED = "auth.confirmFailed";
 
@@ -63,6 +68,9 @@ public class AuthResource {
 
     @Inject
     InviteService inviteService;
+
+    @Inject
+    OidcSettingsService oidcSettingsService;
 
     @Inject
     SetupCode setupCode;
@@ -96,15 +104,22 @@ public class AuthResource {
 
     /**
      * Before anyone is signed in: whether the first admin is still to be set up, the name the admin shows ({@code cayu.product-name} — neutral for a
-     * demo, the final name in one place), how many days an invitation holds and whether password + code is offered (off: only passkeys).
+     * demo, the final name in one place), how many days an invitation holds, whether password + code is offered (off: only passkeys) and the name of
+     * the login people may sign in with ({@code oidc}, #33; empty without one).
      */
     @GET
     @Path("/status")
     @PermitAll
     public Uni<Map<String, Object>> status() {
         final Uni<Boolean> required = this.userService.setupRequired();
-        return required.flatMap(setupRequired -> this.passkeyOnly.enabled().map(only -> Map.of("setupRequired", setupRequired,
-                "productName", this.productName, "inviteDays", this.inviteService.validityDays(), "passwordSignIn", !only)));
+        return required.flatMap(setupRequired -> this.passkeyOnly.enabled().flatMap(only -> this.oidcName().map(oidc -> Map.of("setupRequired",
+                setupRequired, "productName", this.productName, "inviteDays", this.inviteService.validityDays(), "passwordSignIn", !only, OIDC, oidc))));
+    }
+
+    /** The name of the login set up, or "" without one. */
+    private Uni<String> oidcName() {
+        final Uni<Optional<OidcSettingsService.Provider>> provider = this.oidcSettingsService.active();
+        return provider.map(found -> found.map(OidcSettingsService.Provider::name).orElse(""));
     }
 
     /** First admin: setup code → person + invitation token for registering the passkey. */
@@ -124,9 +139,11 @@ public class AuthResource {
     @PermitAll
     public Uni<Map<String, String>> invite(@PathParam("token") final String token) {
         final Uni<Invite> invite = this.inviteService.findUsable(token);
+        // the owner connects the login only after a passkey (from "Meine Anmeldung"): not offered here
         return invite
                 .onItem().ifNull().failWith(NotFoundException::new)
-                .map(found -> Map.of("username", found.getUser().getId().toString(), "name", found.getUser().getName()));
+                .flatMap(found -> this.oidcName().map(oidc -> Map.of("username", found.getUser().getId().toString(), "name", found.getUser().getName(),
+                        OIDC, found.getUser().isOwner() ? "" : oidc)));
     }
 
     /**

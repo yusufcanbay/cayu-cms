@@ -35,6 +35,7 @@ import frameSettings from '../domains/settings/entity/FrameSettingsSlice.js';
 import extensions from '../domains/extensions/entity/ExtensionsSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
 import passkeyOnly from '../domains/users/entity/PasskeyOnlySlice.js';
+import oidcSettings from '../domains/users/entity/OidcSettingsSlice.js';
 
 /**
  * The shared state of the admin: one slice per domain (domains/<name>/entity/). Only what several elements need or
@@ -67,6 +68,7 @@ const store = configureStore({
         pageList,
         pages,
         passkeyOnly,
+        oidcSettings,
         review,
         reviewSettings,
         frameSettings,

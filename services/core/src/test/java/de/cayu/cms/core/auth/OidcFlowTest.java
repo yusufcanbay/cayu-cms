@@ -110,6 +110,8 @@ class OidcFlowTest {
         final AppUser other = this.person(Role.EDITOR);
         try {
             final String token = this.invite(invited);
+            // the invitation page offers the login (named by the host of the provider, no name is set)
+            RestAssured.given().when().get("/api/auth/invite/" + token).then().statusCode(OK).body("oidc", is("localhost"));
             final Map<String, String> cayu = new HashMap<>();
             final HttpResponse<String> connect = this.get(BASE + CONNECT + token, cayu);
             assertThat(connect.body()).contains("url=/api/auth/oidc/login\"");
@@ -136,7 +138,9 @@ class OidcFlowTest {
 
             final AppUser owner = this.person(Role.ADMIN, true);
             try {
-                assertThat(this.get(BASE + CONNECT + this.invite(owner), new HashMap<>()).body()).contains(FAILED);
+                final String ownersToken = this.invite(owner);
+                RestAssured.given().when().get("/api/auth/invite/" + ownersToken).then().statusCode(OK).body("oidc", is(""));
+                assertThat(this.get(BASE + CONNECT + ownersToken, new HashMap<>()).body()).contains(FAILED);
             } finally {
                 this.remove(owner);
             }

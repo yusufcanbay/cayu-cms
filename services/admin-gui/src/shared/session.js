@@ -22,3 +22,5 @@ export const productName = () => session().status.productName;
 export const inviteDays = () => session().status.inviteDays;
 /** Password + code offered — false while signing in works only with a passkey (the server refuses it then anyway). */
 export const passwordOffered = () => session().status.passwordSignIn !== false;
+/** The name of the login people may sign in with (OIDC, #33) — "" while none is set up. */
+export const oidcName = () => session().status.oidc ?? '';

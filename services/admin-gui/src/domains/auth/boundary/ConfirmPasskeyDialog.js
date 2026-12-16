@@ -4,7 +4,8 @@ import { icon } from '../../../shared/icons.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { errorText } from '../../../shared/utils/errorText.js';
-import { confirmWithCode, confirmWithPasskey, loadConfirmed, loadSignInWays } from '../control/AuthControl.js';
+import { confirmWithCode, confirmWithPasskey, loadConfirmed, loadMyOidc, loadSignInWays, startOidcConfirm } from '../control/AuthControl.js';
+import { RETURN_KEY } from '../entity/OidcReturn.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { passwordOffered } from '../../../shared/session.js';
 
@@ -14,9 +15,13 @@ import { passwordOffered } from '../../../shared/session.js';
  * cancelled.
  */
 export async function confirmPasskey() {
-    const found = await loadSignInWays().catch(() => ({ passkeys: 1, password: false }));
-    // only passkeys: the app code is refused, so it is not offered
-    const ways = { ...found, password: found.password && passwordOffered() };
+    const [found, oidc] = await Promise.all([loadSignInWays().catch(() => ({ passkeys: 1, password: false })),
+        loadMyOidc().catch(() => ({ available: false }))]);
+    // only passkeys: the app code is refused, so it is not offered; the login only when the person is connected with it
+    const ways = { ...found, password: found.password && passwordOffered(), oidc: null };
+    if (oidc.available && oidc.connected) {
+        ways.oidc = oidc.name;
+    }
     return openDialog(({ close, draw }) => {
         let busy = false;
         let error = null;
@@ -34,6 +39,21 @@ export async function confirmPasskey() {
             }
         };
         const withPasskey = () => run(confirmWithPasskey, passkeyError);
+        // at the provider: the browser leaves the admin and comes back here (OidcReturn) — what waited for the confirmation is done again by hand
+        const withLogin = async () => {
+            busy = true;
+            error = null;
+            draw();
+            try {
+                const go = await startOidcConfirm();
+                sessionStorage.setItem(RETURN_KEY, location.pathname + location.hash);
+                location.assign(go);
+            } catch (err) {
+                busy = false;
+                error = errorText(err);
+                draw();
+            }
+        };
         const withCode = (event) => {
             event.preventDefault();
             const code = event.target.elements.code.value.trim();
@@ -63,6 +83,10 @@ export async function confirmPasskey() {
                             ${ways.passkeys > 0 ? html`
                                 <button class="pf-btn ${ways.password ? 'pf-btn--outlined' : 'pf-btn--filled'}" data-confirm ?disabled="${busy}"
                                     @click="${withPasskey}">${icon('key')} ${get('auth.confirmButton')}</button>` : ''}
+                            ${ways.oidc ? html`
+                                <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${withLogin}">
+                                    ${icon('world')} ${get('auth.oidcConfirm', { name: ways.oidc })}
+                                </button>` : ''}
                             ${ways.password ? html`
                                 <button type="submit" form="cayu-confirm-code-form" class="pf-btn pf-btn--filled" ?disabled="${busy}">
                                     ${icon('lock')} ${get('password.confirmButton')}

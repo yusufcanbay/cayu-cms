@@ -12,6 +12,8 @@ import { loadArea, loadMe, loadStatus } from './domains/auth/control/AuthControl
 import { productName, setArea, setMe, setStatus } from './shared/session.js';
 import { setConfirmHandler } from './shared/services/Action.js';
 import { confirmPasskey } from './domains/auth/boundary/ConfirmPasskeyDialog.js';
+import { RETURN_KEY, returnAfterConfirm } from './domains/auth/entity/OidcReturn.js';
+import { get } from './App.js';
 import './domains/pages/boundary/SiteVersion.js';
 
 /**
@@ -38,6 +40,12 @@ class AdminRoot extends HTMLElement {
         }
         // protected actions (people, devices, export …) ask for the passkey once more, then go on
         setConfirmHandler(confirmPasskey);
+        // back from confirming at the provider: to the place it left, saying whether it worked
+        const back = returnAfterConfirm(location.search, sessionStorage.getItem(RETURN_KEY));
+        sessionStorage.removeItem(RETURN_KEY);
+        if (back) {
+            history.replaceState(null, '', back.path);
+        }
         // A session that ends while working (expired, person removed) leads back to the login
         window.addEventListener('cayu-unauthorized', () => location.reload(), { once: true });
         render(html`
@@ -51,6 +59,7 @@ class AdminRoot extends HTMLElement {
                         </div>
                     </header>
                     <cayu-site-version-banner></cayu-site-version-banner>
+                    <cayu-notice .message="${back ? get(back.message) : null}"></cayu-notice>
                     <main id="outlet"></main>
                 </div>
                 <cayu-update-notice></cayu-update-notice>

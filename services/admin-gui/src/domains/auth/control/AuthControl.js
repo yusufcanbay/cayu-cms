@@ -67,3 +67,18 @@ export const loadAccountTotp   = () => get('/api/admin/account/totp').then(respo
 export const setUpMyPassword   = (data) => post('/api/admin/account/password-login', data).then(response => response.data.recoveryCodes);
 /** Password + code removed (only while a passkey is left). Needs a confirmation first. */
 export const removeMyPassword  = () => remove('/api/admin/account/password-login');
+
+/* Signing in over the login of the provider (OIDC, #33): the browser goes there itself — these are addresses, no requests. */
+
+/** Sign in at the provider. */
+export const OIDC_SIGN_IN = '/api/auth/oidc/login';
+/** The person of the invitation connects with the login. */
+export const oidcConnectAddress = (token) => `/api/auth/oidc/connect?token=${encodeURIComponent(token)}`;
+/** { available, name, connected } — the login of the provider and the signed-in person. */
+export const loadMyOidc        = () => get('/api/admin/account/oidc').then(response => response.data);
+/** Connecting starts (needs a confirmation first); the answer says where the browser goes: to the provider. */
+export const startOidcConnect  = () => post('/api/admin/account/oidc').then(response => response.data.go);
+/** Confirming by signing in at the provider again; the answer says where the browser goes. */
+export const startOidcConfirm  = () => post('/api/admin/account/oidc/confirm').then(response => response.data.go);
+/** Separated from the login (only while another way in is left). Needs a confirmation first. */
+export const disconnectMyOidc  = () => remove('/api/admin/account/oidc');

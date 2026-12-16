@@ -48,6 +48,16 @@ class OidcSettingsTest {
                 .body("source", is("none"))
                 .body("hasSecret", is(false))
                 .body("redirectUri", is("http://localhost:8091/api/auth/oidc/callback"));
+        given().when().get("/api/auth/status").then().statusCode(200).body("oidc", is(""));
+    }
+
+    @Test
+    void savedProviderNamesTheSignInButtonButOnlyWithItsSecret() {
+        this.save(this.settings(SECRET)).then().statusCode(200);
+        given().when().get("/api/auth/status").then().body("oidc", is("Schul-Login"));
+        // without a secret it cannot sign anyone in: not offered
+        this.save(this.settings("")).then().statusCode(200);
+        given().when().get("/api/auth/status").then().body("oidc", is(""));
     }
 
     @Test

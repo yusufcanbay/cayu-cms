@@ -20,6 +20,7 @@ import static org.hamcrest.Matchers.nullValue;
 class OidcInstallationTest {
 
     private static final String OIDC = "/api/admin/settings/oidc";
+    private static final int OK = 200;
 
     public static class Installed implements QuarkusTestProfile {
         @Override
@@ -38,6 +39,11 @@ class OidcInstallationTest {
                 .body("name", is("login.stadt.example"))
                 .body("hasSecret", is(true))
                 .body("secret", nullValue());
+    }
+
+    @Test
+    void signInPageLearnsTheNameOfTheLogin() {
+        given().when().get("/api/auth/status").then().statusCode(OK).body("oidc", is("login.stadt.example"));
     }
 
     @Test

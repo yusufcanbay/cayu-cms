@@ -2,11 +2,11 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
-import { setup, signIn, signInWithPassword } from '../control/AuthControl.js';
+import { OIDC_SIGN_IN, setup, signIn, signInWithPassword } from '../control/AuthControl.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { passwordOffered } from '../../../shared/session.js';
+import { oidcName, passwordOffered } from '../../../shared/session.js';
 
 /**
  * Sign-in with a passkey, or with login name + password + app code (for those without a passkey). While nobody exists yet: setup of the
@@ -16,7 +16,29 @@ class LoginPage extends BaseElement {
     constructor() {
         super();
         this.setupRequired = false;
-        this.state = { busy: false, error: null, password: false };
+        this.state = { busy: false, error: this._cameBackRefused(), password: false };
+    }
+
+    /** Back from the login of the provider without getting in (not connected, refused): said once, then gone from the address. */
+    _cameBackRefused() {
+        const params = new URLSearchParams(location.search);
+        if (params.get('signIn') !== 'failed') {
+            return null;
+        }
+        history.replaceState(null, '', location.pathname);
+        return get('auth.oidcFailed', { name: oidcName() });
+    }
+
+    /** "Sign in with <login>" — only where one is set up; a link: the browser goes to the provider and comes back signed in. */
+    _oidcChoice() {
+        const name = oidcName();
+        if (!name) {
+            return '';
+        }
+        return html`
+            <a class="pf-btn pf-btn--outlined" href="${OIDC_SIGN_IN}">
+                ${icon('world')} ${get('auth.oidcSignIn', { name })}
+            </a>`;
     }
 
     async _signIn() {
@@ -127,6 +149,7 @@ class LoginPage extends BaseElement {
                         <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" @click="${() => this._signIn()}">
                             ${icon('key')} ${get('auth.signIn')}
                         </button>
+                        ${this._oidcChoice()}
                         ${this._passwordChoice(busy, password)}
                         <p class="pf-hint">${get('auth.noPasskey')}</p>
                     `}

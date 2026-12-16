@@ -15,6 +15,7 @@ import './AreasDialog.js';
 import './MailDialog.js';
 import './DateCategoriesDialog.js';
 import './PasskeyOnlySettings.js';
+import './OidcSettings.js';
 import { mailCell, reviewerCell } from './UserColumns.js';
 import { ROLE } from '../../../shared/contracts.js';
 import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser, withdrawInvite } from '../control/UsersRequests.js';
@@ -229,6 +230,7 @@ class UsersPage extends BaseElement {
 
                 <!-- its own form, saved on its own (after confirming again) -->
                 <cayu-passkey-only-settings></cayu-passkey-only-settings>
+                <cayu-oidc-settings></cayu-oidc-settings>
             </div>
             ${areas ? html`<cayu-areas-dialog></cayu-areas-dialog>` : ''}
             ${mail ? html`<cayu-mail-dialog></cayu-mail-dialog>` : ''}

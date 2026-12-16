@@ -8,6 +8,7 @@ import { errorText } from '../../../shared/utils/errorText.js';
 import { addPasskey, loadAccountTotp, loadMyPasskeys, loadSignInWays, newRecoveryCodes, removeMyPassword, removeMyPasskey, setUpMyPassword, signOutOthers }
     from '../control/AuthControl.js';
 import { accountPasswordSection } from './AccountPassword.js';
+import './AccountOidc.js';
 import { ensureConfirmed } from './ConfirmPasskeyDialog.js';
 import { deviceTable } from './DeviceTable.js';
 import { passkeyError } from './PasskeyErrors.js';
@@ -15,7 +16,7 @@ import { passkeyHelp } from './PasskeyHelp.js';
 
 /**
  * "Meine Anmeldung" for everybody: the own devices, add another one, remove a lost one (never the last way in), password + code with new
- * recovery codes, sign out on all other devices.
+ * recovery codes, the login of the provider (OIDC, where one is set up), sign out on all other devices.
  */
 class AccountPage extends BaseElement {
     constructor() {
@@ -172,6 +173,7 @@ class AccountPage extends BaseElement {
                 </section>
                 ${onlyOne ? html`<p class="pf-hint">${get('account.lastHint')}</p>` : ''}
                 ${ways ? this._passwordSection() : ''}
+                <cayu-account-oidc></cayu-account-oidc>
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-account-add">
                     <h2 class="pf-section__title" id="cayu-account-add">${get('account.add')}</h2>

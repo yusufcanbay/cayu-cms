@@ -3,7 +3,7 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorText } from '../../../shared/utils/errorText.js';
-import { loadInvite, loadTotp, registerPasskey, registerPassword } from '../control/AuthControl.js';
+import { loadInvite, loadTotp, oidcConnectAddress, registerPasskey, registerPassword } from '../control/AuthControl.js';
 import { passkeyError } from './PasskeyErrors.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { passkeyHelp } from './PasskeyHelp.js';
@@ -16,7 +16,8 @@ const MODE = { CHOOSE: 'choose', PASSWORD: 'password', CODES: 'codes' };
 
 /**
  * Invitation link /admin/invite#<token> (the token is in the fragment, so it never reaches server logs): set up a passkey on this device —
- * or, where that does not work (Linux, no phone), password + a code from an authenticator app.
+ * or, where that does not work (Linux, no phone), password + a code from an authenticator app — or, where one is set up, connect with the login of
+ * the provider (OIDC, #33; not for the owner, who keeps a passkey).
  */
 class InvitePage extends BaseElement {
     constructor() {
@@ -95,6 +96,11 @@ class InvitePage extends BaseElement {
                         ${icon('key')} ${get('auth.createPasskey')}
                     </button>
                     ${passkeyHelp()}
+                    ${invite.oidc ? html`
+                        <p class="pf-hint">${get('auth.oidcInstead', { name: invite.oidc })}</p>
+                        <a class="pf-btn pf-btn--outlined" href="${oidcConnectAddress(this.token)}">
+                            ${icon('world')} ${get('auth.oidcConnect', { name: invite.oidc })}
+                        </a>` : ''}
                     ${passwordOffered() ? html`
                         <p class="pf-hint">${get('password.instead')}</p>
                         <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${busy}" @click="${() => this._choosePassword()}">
