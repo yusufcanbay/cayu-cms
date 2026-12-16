@@ -49,6 +49,8 @@ class OidcFlowTest {
     private static final String CLIENT = "quarkus-app";
     private static final String CLIENT_SECRET = "secret";
     private static final String USER = "alice";
+    /** The second user of the Dev Services Keycloak (password = name, like alice). */
+    private static final String BOB = "bob";
     /** CaYu's session cookie (quarkus.webauthn.cookie-name default) and the one of quarkus-oidc, which must not stay. */
     private static final String CAYU_SESSION = "quarkus-credential";
     private static final String OIDC_SESSION = "q_session";
@@ -166,6 +168,52 @@ class OidcFlowTest {
         }
     }
 
+    @Test
+    void signingInAgainAtTheProviderConfirmsLikeAPasskey() throws Throwable {
+        final AppUser person = this.connected(this.subjectOfAlice());
+        try {
+            final String session = this.signInAtProvider().get(CAYU_SESSION);
+            // a confirmed action is refused first …
+            RestAssured.given().cookie(CAYU_SESSION, session).when().delete(ACCOUNT).then().statusCode(FORBIDDEN);
+
+            final Map<String, String> cayu = new HashMap<>(RestAssured.given().cookie(CAYU_SESSION, session).when().post(ACCOUNT + "/confirm")
+                    .then().statusCode(OK).body("go", is("/api/auth/oidc/confirm")).extract().cookies());
+            final Map<String, String> back = this.signInAtProvider(cayu, "/api/auth/oidc/confirm");
+            assertThat(back.get("page")).contains("url=/admin/?confirmed=oidc\"");
+            assertThat(back.get(PasskeyConfirmation.COOKIE)).isNotEmpty();
+            assertThat(back.get(OIDC_SESSION)).isNullOrEmpty();
+
+            // … and passes the confirmation now (refused only because it is the person's only way in)
+            RestAssured.given().cookie(CAYU_SESSION, session).cookie(PasskeyConfirmation.COOKIE, back.get(PasskeyConfirmation.COOKIE))
+                    .when().delete(ACCOUNT).then().statusCode(CONFLICT).body("code", is("oidc.lastWay"));
+        } finally {
+            this.remove(person);
+        }
+    }
+
+    @Test
+    void confirmingWithoutWaitingOrAsSomeoneElseIsRefused() throws Throwable {
+        final AppUser person = this.connected(this.subjectOfAlice());
+        final AppUser other = this.connected(this.subjectOf(BOB));
+        try {
+            // nobody waiting: the provider's sign-in alone confirms nothing
+            final Map<String, String> unasked = this.signInAtProvider(new HashMap<>(), "/api/auth/oidc/confirm");
+            assertThat(unasked.get("page")).contains("url=/admin/?confirmed=failed\"");
+            assertThat(unasked.get(PasskeyConfirmation.COOKIE)).isNullOrEmpty();
+
+            // bob asks to confirm, alice signs in at the provider: not hers to confirm
+            final String bobsSession = this.signInAtProvider(new HashMap<>(), "/api/auth/oidc/login", BOB).get(CAYU_SESSION);
+            final Map<String, String> cayu = new HashMap<>(RestAssured.given().cookie(CAYU_SESSION, bobsSession).when().post(ACCOUNT + "/confirm")
+                    .then().statusCode(OK).extract().cookies());
+            final Map<String, String> wrong = this.signInAtProvider(cayu, "/api/auth/oidc/confirm");
+            assertThat(wrong.get("page")).contains("url=/admin/?confirmed=failed\"");
+            assertThat(wrong.get(PasskeyConfirmation.COOKIE)).isNullOrEmpty();
+        } finally {
+            this.remove(person);
+            this.remove(other);
+        }
+    }
+
     private AppUser person(final Role mainRole) throws Throwable {
         return this.person(mainRole, false);
     }
@@ -201,13 +249,23 @@ class OidcFlowTest {
 
     /** The same, with the cookies CaYu set before (e.g. by starting to connect). */
     private Map<String, String> signInAtProvider(final Map<String, String> cayu) throws Exception {
-        final HttpResponse<String> start = this.get(BASE + "/api/auth/oidc/login", cayu);
+        return this.signInAtProvider(cayu, "/api/auth/oidc/login");
+    }
+
+    /** The same, starting at another path of CaYu (confirming). */
+    private Map<String, String> signInAtProvider(final Map<String, String> cayu, final String path) throws Exception {
+        return this.signInAtProvider(cayu, path, USER);
+    }
+
+    /** The same, as another user of the provider. */
+    private Map<String, String> signInAtProvider(final Map<String, String> cayu, final String path, final String user) throws Exception {
+        final HttpResponse<String> start = this.get(BASE + path, cayu);
         assertThat(start.statusCode()).isEqualTo(FOUND);
 
         final Map<String, String> provider = new HashMap<>();
         final HttpResponse<String> form = this.get(start.headers().firstValue("Location").orElseThrow(), provider);
         final String action = Jsoup.parse(form.body()).selectFirst("form#kc-form-login").attr("action");
-        final String typed = "username=" + USER + "&password=" + USER;
+        final String typed = "username=" + user + "&password=" + user;
         final HttpRequest login = HttpRequest.newBuilder(URI.create(action)).header("Content-Type", "application/x-www-form-urlencoded")
                 .header("Cookie", cookieHeader(provider)).POST(HttpRequest.BodyPublishers.ofString(typed)).build();
         final HttpResponse<String> back = this.client.send(login, HttpResponse.BodyHandlers.ofString());
@@ -243,11 +301,15 @@ class OidcFlowTest {
         return cookies.entrySet().stream().map(cookie -> cookie.getKey() + "=" + cookie.getValue()).collect(Collectors.joining("; "));
     }
 
-    /** alice's fixed id at the provider, from an ID token of her own. */
     private String subjectOfAlice() {
+        return this.subjectOf(USER);
+    }
+
+    /** The fixed id of a user at the provider, from an ID token of their own. */
+    private String subjectOf(final String user) {
         final String url = ConfigProvider.getConfig().getValue("keycloak.url", String.class) + REALM + "/protocol/openid-connect/token";
         final String idToken = RestAssured.given().formParam("grant_type", "password").formParam("client_id", CLIENT)
-                .formParam("client_secret", CLIENT_SECRET).formParam("username", USER).formParam("password", USER).formParam("scope", "openid")
+                .formParam("client_secret", CLIENT_SECRET).formParam("username", user).formParam("password", user).formParam("scope", "openid")
                 .when().post(url).then().statusCode(OK).extract().path("id_token");
         final String payload = idToken.split("\\.")[1];
         final JsonNode claims = JsonMapper.builder().build().readTree(new String(Base64.getUrlDecoder().decode(payload), StandardCharsets.UTF_8));

@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -30,6 +31,14 @@ public class OidcTenantResolver implements TenantConfigResolver {
     /** Characters of the digest kept in the tenant id — enough to tell providers apart, not a secret. */
     private static final int TENANT_HASH_LENGTH = 16;
     private static final String HTTPS = "https:";
+    /** Confirming an action by signing in again: its own path and tenant (application.properties guards the path too). */
+    private static final String CONFIRM_PATH = "/api/auth/oidc/confirm";
+    private static final String CONFIRM_TENANT = "-confirm";
+    private static final String PROMPT = "prompt";
+    private static final String LOGIN = "login";
+    private static final String MAX_AGE = "max_age";
+    /** max_age 0: an earlier sign-in at the provider never counts. */
+    private static final String NOW = "0";
 
     @Inject
     OidcSettingsService oidcSettingsService;
@@ -40,18 +49,32 @@ public class OidcTenantResolver implements TenantConfigResolver {
 
     @Override
     public Uni<OidcTenantConfig> resolve(final RoutingContext context, final OidcRequestContext<OidcTenantConfig> requestContext) {
+        final boolean confirming = CONFIRM_PATH.equals(context.normalizedPath());
         final Uni<Optional<OidcSettingsService.Provider>> active = this.oidcSettingsService.active();
-        return active.map(provider -> provider.map(this::config).orElse(null));
+        return active.map(provider -> provider.map(found -> this.config(found, confirming)).orElse(null));
     }
 
-    private OidcTenantConfig config(final OidcSettingsService.Provider provider) {
+    /**
+     * Signing in, or — on its own path, as its own tenant — confirming: then the provider must ask for the password again ({@code prompt=login},
+     * {@code max_age=0}, OpenID Connect Core 1.0 §3.1.2.1) and comes back to the confirming path.
+     */
+    private OidcTenantConfig config(final OidcSettingsService.Provider provider, final boolean confirming) {
+        String tenant = TENANT + tenantHash(provider);
+        String redirectPath = OidcSettingsService.CALLBACK_PATH;
+        Map<String, String> extra = Map.of();
+        if (confirming) {
+            tenant = tenant + CONFIRM_TENANT;
+            redirectPath = CONFIRM_PATH;
+            extra = Map.of(PROMPT, LOGIN, MAX_AGE, NOW);
+        }
         return OidcTenantConfig.authServerUrl(provider.issuer())
-                .tenantId(TENANT + tenantHash(provider))
+                .tenantId(tenant)
                 .applicationType(ApplicationType.WEB_APP)
                 .clientId(provider.clientId())
                 .credentials(provider.secret())
                 .authentication()
-                    .redirectPath(OidcSettingsService.CALLBACK_PATH)
+                    .redirectPath(redirectPath)
+                    .extraParams(extra)
                     .restorePathAfterRedirect(false)
                     .pkceRequired()
                     .nonceRequired()

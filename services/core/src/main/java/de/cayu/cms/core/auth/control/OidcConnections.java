@@ -34,8 +34,18 @@ public class OidcConnections {
     private static final int NAME_BYTES = 32;
     private static final String HTTPS = "https";
 
-    /** Either an invitation (its token) or a signed-in person (their id) — the other one is null. */
-    public record Waiting(String inviteToken, UUID userId, Instant until) {
+    /** What the browser comes back for. */
+    public enum Kind {
+        /** The person of an invitation connects ({@code inviteToken}). */
+        INVITE,
+        /** A signed-in person connects ({@code userId}). */
+        CONNECT,
+        /** A signed-in person confirms by signing in at the provider again ({@code userId}). */
+        CONFIRM
+    }
+
+    /** One of the two is null: the token for {@link Kind#INVITE}, the person otherwise. */
+    public record Waiting(Kind kind, String inviteToken, UUID userId, Instant until) {
     }
 
     private final Map<String, Waiting> waiting = new ConcurrentHashMap<>();
@@ -45,12 +55,17 @@ public class OidcConnections {
 
     /** The person of this invitation connects on the way back. */
     public void forInvite(final String token, final RoutingContext context) {
-        this.remember(new Waiting(token, null, this.clock.instant().plus(VALIDITY)), context);
+        this.remember(new Waiting(Kind.INVITE, token, null, this.clock.instant().plus(VALIDITY)), context);
     }
 
     /** This signed-in person connects on the way back. */
     public void forUser(final UUID userId, final RoutingContext context) {
-        this.remember(new Waiting(null, userId, this.clock.instant().plus(VALIDITY)), context);
+        this.remember(new Waiting(Kind.CONNECT, null, userId, this.clock.instant().plus(VALIDITY)), context);
+    }
+
+    /** This signed-in person confirms on the way back. */
+    public void forConfirmation(final UUID userId, final RoutingContext context) {
+        this.remember(new Waiting(Kind.CONFIRM, null, userId, this.clock.instant().plus(VALIDITY)), context);
     }
 
     /** The connection this browser waits for, if any and not expired — taken: it counts once, and the cookie goes. */

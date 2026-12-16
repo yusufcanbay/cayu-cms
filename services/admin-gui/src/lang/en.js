@@ -1877,6 +1877,7 @@ export default {
             lastWay:          'Cannot separate: you could not get in any more. Set up a passkey or password + code first.',
             taken:            'This login is already connected with another person.',
             notSetUp:         'No login is set up here.',
+            notConnected:     'You are not connected with the login. Please confirm with your passkey.',
         },
         ai: {
             disabled:          'The AI check is switched off.',

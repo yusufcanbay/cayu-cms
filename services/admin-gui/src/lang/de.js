@@ -1877,6 +1877,7 @@ export default {
             lastWay:          'Trennen geht nicht: Sonst kämen Sie nicht mehr herein. Richten Sie zuerst einen Passkey oder Passwort + Code ein.',
             taken:            'Dieser Login ist schon mit einer anderen Person verbunden.',
             notSetUp:         'Hier ist kein Login eingerichtet.',
+            notConnected:     'Sie sind nicht mit dem Login verbunden. Bitte bestätigen Sie mit Ihrem Passkey.',
         },
         ai: {
             disabled:          'Die KI-Prüfung ist ausgeschaltet.',

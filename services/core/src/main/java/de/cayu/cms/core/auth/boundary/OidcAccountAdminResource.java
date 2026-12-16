@@ -36,6 +36,9 @@ import de.cayu.cms.core.common.ApiErrors;
 @RolesAllowed({Role.ADMIN_NAME, Role.EDITOR_NAME})
 public class OidcAccountAdminResource {
 
+    /** Name in the answer: where the browser goes next. */
+    private static final String GO = "go";
+
     @Inject
     OidcLoginService oidcLoginService;
 
@@ -68,7 +71,23 @@ public class OidcAccountAdminResource {
                 throw ApiErrors.conflict("oidc.notSetUp");
             }
             this.oidcConnections.forUser(me, context);
-            return Map.of("go", OidcResource.LOGIN);
+            return Map.of(GO, OidcResource.LOGIN);
+        });
+    }
+
+    /** Confirming by signing in at the provider again, instead of a passkey: remembered for the way back; the answer says where the browser goes. */
+    @POST
+    @Path("/confirm")
+    @Consumes(MediaType.WILDCARD)
+    public Uni<Map<String, String>> confirm(final RoutingContext context) {
+        final UUID me = this.me();
+        final Uni<Boolean> connected = this.oidcLoginService.isConnected(me);
+        return connected.map(found -> {
+            if (!found) {
+                throw ApiErrors.conflict("oidc.notConnected");
+            }
+            this.oidcConnections.forConfirmation(me, context);
+            return Map.of(GO, OidcResource.CONFIRM);
         });
     }
 

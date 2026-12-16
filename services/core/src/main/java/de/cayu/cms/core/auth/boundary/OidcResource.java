@@ -1,9 +1,11 @@
 package de.cayu.cms.core.auth.boundary;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
+import jakarta.json.JsonNumber;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -19,8 +21,10 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 
 import de.cayu.cms.core.auth.control.OidcConnections;
+import de.cayu.cms.core.auth.control.OidcFreshness;
 import de.cayu.cms.core.auth.control.OidcLoginService;
 import de.cayu.cms.core.auth.control.OidcSettingsService;
+import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.SetupCode;
 import de.cayu.cms.core.auth.entity.AppUser;
@@ -40,6 +44,13 @@ public class OidcResource {
     static final String FAILED = "/admin/?signIn=failed";
     /** Where the browser goes to the provider. */
     static final String LOGIN = "/api/auth/oidc/login";
+    /** Where the browser goes to the provider to confirm. */
+    static final String CONFIRM = "/api/auth/oidc/confirm";
+    /** After confirming: the admin, which repeats what waited for it. */
+    static final String CONFIRMED = "/admin/?confirmed=oidc";
+    static final String NOT_CONFIRMED = "/admin/?confirmed=failed";
+    /** When the person signed in at the provider (OpenID Connect Core 1.0 §2). */
+    private static final String AUTH_TIME = "auth_time";
 
     @Inject
     @IdToken
@@ -62,6 +73,9 @@ public class OidcResource {
 
     @Inject
     SetupCode setupCode;
+
+    @Inject
+    PasskeyConfirmation passkeyConfirmation;
 
     /** Only reached with a session of quarkus-oidc already there (e.g. a second tab): handled like coming back. */
     @GET
@@ -99,6 +113,43 @@ public class OidcResource {
                 });
     }
 
+    /**
+     * Back from signing in at the provider again (its own tenant asks with {@code prompt=login}, OidcTenantResolver): if the login is the waiting
+     * person's and fresh ({@link OidcFreshness}), the browser counts as confirmed — as after a passkey.
+     */
+    @GET
+    @Path("/confirm")
+    @Authenticated
+    @Produces(MediaType.TEXT_HTML)
+    public Uni<String> confirm(final RoutingContext context) {
+        final Optional<OidcConnections.Waiting> waiting = this.oidcConnections.take(context)
+                .filter(found -> found.kind() == OidcConnections.Kind.CONFIRM);
+        final Instant authTime = authTime(this.idToken.getClaim(AUTH_TIME));
+        final boolean fresh = OidcFreshness.isFresh(authTime, Instant.now());
+        final Uni<AppUser> person = this.oidcLoginService.person(this.idToken.getIssuer(), this.idToken.getSubject());
+        return person
+                .call(_ -> this.oidcSession.logout())
+                .map(found -> {
+                    if (found == null || waiting.isEmpty() || !found.getId().equals(waiting.get().userId()) || !fresh) {
+                        Log.infof("oidc confirmation refused (waiting: %s, fresh: %s)", waiting.isPresent(), fresh);
+                        return onwards(NOT_CONFIRMED);
+                    }
+                    this.passkeyConfirmation.confirm(found.getId(), context);
+                    return onwards(CONFIRMED);
+                });
+    }
+
+    /** {@code auth_time} in seconds since 1970 — as a number or a JSON number, depending on how the token was read; null without. */
+    static Instant authTime(final Object claim) {
+        if (claim instanceof final Number seconds) {
+            return Instant.ofEpochSecond(seconds.longValue());
+        }
+        if (claim instanceof final JsonNumber seconds) {
+            return Instant.ofEpochSecond(seconds.longValue());
+        }
+        return null;
+    }
+
     /** The person of an invitation connects: checked, remembered for the way back, then off to the provider. */
     @GET
     @Path("/connect")
@@ -126,10 +177,19 @@ public class OidcResource {
             return this.oidcLoginService.person(issuer, subject);
         }
         final OidcConnections.Waiting found = waiting.get();
-        if (found.inviteToken() != null) {
-            return this.oidcLoginService.connectWithInvite(found.inviteToken(), issuer, subject);
+        switch (found.kind()) {
+            case INVITE -> {
+                return this.oidcLoginService.connectWithInvite(found.inviteToken(), issuer, subject);
+            }
+            case CONNECT -> {
+                return this.oidcLoginService.connectUser(found.userId(), issuer, subject);
+            }
+            case CONFIRM -> {
+                // a confirmation comes back to its own path, never here: nobody signs in by it
+                return Uni.createFrom().nullItem();
+            }
         }
-        return this.oidcLoginService.connectUser(found.userId(), issuer, subject);
+        throw new IllegalStateException("unknown kind " + found.kind());
     }
 
     /**
