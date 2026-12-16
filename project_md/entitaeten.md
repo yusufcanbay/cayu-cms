@@ -1,6 +1,6 @@
 # Entitäten — Übersicht
 
-Stand 16.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V11__oidc_login.sql`.
+Stand 16.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` bis `V13__registration_waitlist.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -130,6 +130,7 @@ erDiagram
         int places "je Tag"
         int persons_max "je Anmeldung"
         boolean days_selectable "Tage einzeln wählbar"
+        boolean waitlist "Warteliste, wenn voll (V13)"
     }
     event_registration_deadline {
         UUID event_id PK, FK
@@ -142,7 +143,7 @@ erDiagram
         string email
         int persons
         string language "für die Mails"
-        string status "PENDING | CONFIRMED"
+        string status "PENDING | CONFIRMED | WAITING"
         string token_hash "SHA-256, eindeutig"
         timestamptz date_created
     }

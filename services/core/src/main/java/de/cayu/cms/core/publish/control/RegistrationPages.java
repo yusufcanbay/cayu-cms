@@ -49,6 +49,8 @@ public class RegistrationPages {
     /** Places still free: of the whole date, or (on a day) of that day; booked out = no place left. */
     private static final String FREE = "free";
     private static final String FULL = "full";
+    /** Full, the form stays: whoever signs up waits for a place (ticket #42). */
+    private static final String WAITLIST = "waitlist";
     private static final String KEEP_DAYS = "keepDays";
     /** The privacy page in the view of the form (RegistrationSettings) — missing when none is chosen or it is not online in this view. */
     private static final String PRIVACY_HREF = "privacyHref";
@@ -87,6 +89,7 @@ public class RegistrationPages {
                     case FULL -> this.notice(model, layout, view, texts.fullTitle(), texts.fullText());
                     case CLOSED -> this.notice(model, layout, view, texts.closedTitle(), texts.closedText());
                     case CONFIRMED -> this.notice(model, layout, view, texts.confirmedTitle(), texts.confirmedText());
+                    case WAITING -> this.notice(model, layout, view, texts.waitingTitle(), texts.waitingText());
                     case CANCELLED -> this.notice(model, layout, view, texts.cancelledTitle(), texts.cancelledText());
                     case INVALID -> this.notice(model, layout, view, texts.invalidTitle(), texts.invalidText());
                     case CONFIRM -> this.button(model, layout, body, view, paths.registration(page, view), texts.confirmTitle(),
@@ -149,6 +152,7 @@ public class RegistrationPages {
         data.put(PERSONS_MAX, registration.personsMax());
         data.put(CHOOSING, choosing);
         data.put(FULL, full);
+        data.put(WAITLIST, registration.waitlist());
         data.put(FREE, fewest);
         data.put(DAYS, days);
         data.put(KEEP_DAYS, model.registration().keepDays());

@@ -59,8 +59,11 @@ import de.cayu.cms.core.template.entity.PageTemplate;
 @ApplicationScoped
 public class ExportService {
 
-    /** The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. */
-    static final int FORMAT_VERSION = 8;
+    /**
+     * The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. 9: the registration of a date
+     * may have {@code "waitlist"} (ticket #42); older versions read as without one (RegistrationDto) — nothing to change.
+     */
+    static final int FORMAT_VERSION = 9;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
     /** The last version without the calendar: such an export brings none. */

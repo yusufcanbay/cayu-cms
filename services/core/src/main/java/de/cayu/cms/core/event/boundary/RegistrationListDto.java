@@ -23,10 +23,10 @@ public final class RegistrationListDto {
 
     /**
      * A date with registration: its titles, first and last day, places per day, the confirmed registrations and persons, those waiting for the click
-     * in the mail, the coming days. {@code lastDay}: the last day to sign up, null without.
+     * in the mail, those on the waiting list (ticket #42), the coming days. {@code lastDay}: the last day to sign up, null without.
      */
     public record Overview(UUID eventId, Map<String, String> titles, LocalDate startDate, LocalDate endDate, int places, int confirmed, int persons,
-                           int pending, LocalDate lastDay, List<Day> days) {
+                           int pending, int waiting, LocalDate lastDay, List<Day> days) {
     }
 
     /** Somebody who signed up — {@code days} empty: every day of the date. */

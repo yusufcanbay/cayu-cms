@@ -44,6 +44,8 @@ public final class CalendarEvents {
     private static final String REGISTER_HREF = "registerHref";
     /** Places still free on the day of the entry — null without registration; 0: booked out, the page to sign up is not offered. */
     private static final String PLACES_FREE = "placesFree";
+    /** Full, but the waiting list is open: the link to sign up stays (ticket #42). */
+    private static final String WAITLIST = "waitlist";
 
     private CalendarEvents() {
     }
@@ -79,16 +81,17 @@ public final class CalendarEvents {
 
     /**
      * Registration for a date (ticket #31) as the generator needs it — null on a date one cannot sign up for. {@code free}: the places still free on
-     * each day of the date (all free in a template, which has no registrations).
+     * each day of the date (all free in a template, which has no registrations); {@code waitlist}: full, one still signs up — onto the waiting list (#42).
      */
-    public record Registration(int places, int personsMax, boolean daysSelectable, LocalDate lastDay, Map<LocalDate, Integer> free) {
+    public record Registration(int places, int personsMax, boolean daysSelectable, boolean waitlist, LocalDate lastDay, Map<LocalDate, Integer> free) {
 
         static Registration of(final EventRegistrationSetup setup, final List<LocalDate> days, final List<EventRegistration> confirmed) {
             if (setup == null) {
                 return null;
             }
             final Map<LocalDate, Integer> free = RegistrationPlaces.free(setup, days, confirmed);
-            return new Registration(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.getLastDay(), Map.copyOf(free));
+            return new Registration(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.isWaitlist(), setup.getLastDay(),
+                    Map.copyOf(free));
         }
 
         /** Places free on {@code day} — all of them on a day not counted. */
@@ -155,14 +158,17 @@ public final class CalendarEvents {
         // a draft has no page to sign up yet: it is made with the website once the date is online
         String register = null;
         Integer free = null;
+        boolean waitlist = false;
         if (event.registration() != null && !event.draft()) {
             free = event.registration().freeOn(day);
-            if (free > 0) {
+            waitlist = event.registration().waitlist();
+            if (free > 0 || waitlist) {
                 register = paths.registration(UUID.fromString(event.id()), view);
             }
         }
         entry.put(REGISTER_HREF, register);
         entry.put(PLACES_FREE, free);
+        entry.put(WAITLIST, waitlist);
         return entry;
     }
 

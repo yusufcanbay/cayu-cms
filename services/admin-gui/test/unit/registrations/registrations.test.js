@@ -6,7 +6,7 @@ vi.mock('../../../src/domains/settings/control/SettingsControl.js', () => ({ loa
 
 import { get as apiGet, remove } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
-import { csvName, isFull, mostTaken, titleIn, toCsv } from '../../../src/domains/registrations/entity/RegistrationModel.js';
+import { csvName, isFull, mostTaken, titleIn, toCsv, waitingPlaces } from '../../../src/domains/registrations/entity/RegistrationModel.js';
 import reducer, { registrationsOpened } from '../../../src/domains/registrations/entity/RegistrationsSlice.js';
 import { loadRegistrationDetails, loadRegistrations, removeRegistration } from '../../../src/domains/registrations/control/RegistrationsRequests.js';
 
@@ -37,6 +37,17 @@ describe('RegistrationModel', () => {
         // quotes doubled; every day of the series; a formula made plain text
         expect(lines[1]).toBe('"Anna ""die Erste""";"anna@example.org";"1";"alle Tage";"bestätigt";"2030-05-01"');
         expect(lines[2]).toBe('"\'=HYPERLINK(""x"")";"b@example.org";"1";"Tag 2030-05-11";"wartet";"2030-05-02"');
+    });
+
+    it('countsThePlacesOnTheWaitingListInTheOrderTheyCame', () => {
+        const entries = [
+            { id: 'c', status: 'WAITING', dateCreated: '2030-05-03T10:00:00Z' },
+            { id: 'a', status: 'CONFIRMED', dateCreated: '2030-05-01T10:00:00Z' },
+            { id: 'b', status: 'WAITING', dateCreated: '2030-05-02T10:00:00Z' },
+            // the same moment: the id decides, as on the server
+            { id: 'd', status: 'WAITING', dateCreated: '2030-05-03T10:00:00Z' },
+        ];
+        expect(waitingPlaces(entries, 'WAITING')).toEqual({ b: 1, c: 2, d: 3 });
     });
 });
 

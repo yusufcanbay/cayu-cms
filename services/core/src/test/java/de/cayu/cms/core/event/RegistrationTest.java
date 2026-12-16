@@ -254,6 +254,92 @@ class RegistrationTest {
         }
     }
 
+    @Test
+    void fullWithAWaitingListTheNextMoveUpWhenPlacesBecomeFree() throws IOException {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        final String event = this.eventWithWaitlist(first);
+        try {
+            this.signUp(event, FAMILY, PERSONS, List.of(), false).header(LOCATION, endsWith("/registration/sent/"));
+            this.confirm(this.token(FAMILY, RegistrationMail.CONFIRM_PATH)).header(LOCATION, endsWith("/registration/confirmed/"));
+            final String familyCancel = this.token(FAMILY, RegistrationMail.CANCEL_PATH);
+
+            // full, but the waiting list is open: the website says so and keeps the form and the link
+            assertThat(this.registrationPage(event)).contains("Warteliste").contains("name=\"consent\"");
+            assertThat(this.eventsBlock()).contains("ausgebucht, Warteliste offen").contains("href=\"/registration/" + event + "/\"");
+
+            // two more confirm: both on the waiting list, in the order they came — the place in the mail
+            this.signUp(event, SINGLE, ONE, List.of(), false).header(LOCATION, endsWith("/registration/sent/"));
+            this.signUp(event, LATE, ONE, List.of(), false).header(LOCATION, endsWith("/registration/sent/"));
+            final String single = this.token(SINGLE, RegistrationMail.CONFIRM_PATH);
+            final String late = this.token(LATE, RegistrationMail.CONFIRM_PATH);
+            this.confirm(single).header(LOCATION, endsWith("/registration/waiting/"));
+            this.confirm(late).header(LOCATION, endsWith("/registration/waiting/"));
+            assertThat(this.mailbox.getMailsSentTo(SINGLE).getLast().getText()).contains("Platz 1");
+            assertThat(this.mailbox.getMailsSentTo(LATE).getLast().getText()).contains("Platz 2");
+            // clicked again: still waiting, no new mail
+            this.mailbox.clear();
+            this.confirm(single).header(LOCATION, endsWith("/registration/waiting/"));
+            assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+            given().when().get(ADMIN + event).then().statusCode(200).body("event.waiting", is(PERSONS)).body("event.days[0].taken", is(PERSONS))
+                    .body("registrations.find { it.email == '" + SINGLE + "' }.status", is("WAITING"));
+
+            // the family signs off: two places free, both move up — each a mail with a new link to sign off
+            this.post("cancel", familyCancel).header(LOCATION, endsWith("/registration/cancelled/"));
+            final Mail movedUp = this.mailbox.getMailsSentTo(SINGLE).getLast();
+            assertThat(movedUp.getText()).contains("Platz frei geworden");
+            final String singleCancel = this.token(SINGLE, RegistrationMail.CANCEL_PATH);
+            assertThat(singleCancel).isNotEqualTo(single);
+            assertThat(this.mailbox.getMailsSentTo(LATE).getLast().getText()).contains("Platz frei geworden");
+            given().when().get(ADMIN + event).then().statusCode(200).body("event.waiting", is(0)).body("event.confirmed", is(PERSONS));
+            // the old link of the waiting list mail is gone, the new one signs off
+            this.post("cancel", single).header(LOCATION, endsWith("/registration/invalid/"));
+            this.post("cancel", singleCancel).header(LOCATION, endsWith("/registration/cancelled/"));
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void signedOffByHandOrMorePlacesTheWaitingMoveUp() {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        final String event = this.eventWithWaitlist(first);
+        try {
+            this.signUp(event, FAMILY, PERSONS, List.of(), false);
+            this.confirm(this.token(FAMILY, RegistrationMail.CONFIRM_PATH));
+            this.signUp(event, SINGLE, ONE, List.of(), false);
+            this.confirm(this.token(SINGLE, RegistrationMail.CONFIRM_PATH)).header(LOCATION, endsWith("/registration/waiting/"));
+            this.signUp(event, LATE, ONE, List.of(), false);
+            this.confirm(this.token(LATE, RegistrationMail.CONFIRM_PATH)).header(LOCATION, endsWith("/registration/waiting/"));
+
+            // one more place on the date: the first waiting moves up, the next waits on
+            final Map<String, Object> dto = given().when().get(EVENTS + event).then().statusCode(200).extract().as(Map.class);
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> registration = (Map<String, Object>) dto.get("registration");
+            registration.put("places", PLACES + ONE);
+            given().contentType(ContentType.JSON).body(dto).when().put(EVENTS + event).then().statusCode(200);
+            given().when().get(ADMIN + event).then().statusCode(200)
+                    .body("registrations.find { it.email == '" + SINGLE + "' }.status", is("CONFIRMED"))
+                    .body("registrations.find { it.email == '" + LATE + "' }.status", is("WAITING"));
+
+            // the family signed off by hand: the last one moves up
+            final String family = given().when().get(ADMIN + event).then().extract().path("registrations.find { it.email == '" + FAMILY + "' }.id");
+            given().when().delete(ADMIN + event + "/" + family).then().statusCode(204);
+            given().when().get(ADMIN + event).then().statusCode(200).body("event.waiting", is(0))
+                    .body("registrations.find { it.email == '" + LATE + "' }.status", is("CONFIRMED"));
+            assertThat(this.mailbox.getMailsSentTo(LATE).getLast().getText()).contains("Platz frei geworden");
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
+    /** A date on one day online with registration and a waiting list: two places, at most two persons. */
+    private String eventWithWaitlist(final LocalDate day) {
+        final Map<String, Object> registration = Map.of("places", PLACES, "personsMax", PERSONS, "daysSelectable", false, "waitlist", true);
+        return given().contentType(ContentType.JSON).body(Map.of("startDate", day.toString(), "registration", registration, "titles", Map.of("de", "Infoabend"),
+                        "categories", List.of(), "status", "PUBLISHED"))
+                .when().post(EVENTS).then().statusCode(201).extract().path("id");
+    }
+
     /** A weekly date online with registration — {@code lastDay} null: up to the date. */
     private String event(final LocalDate first, final LocalDate last, final LocalDate lastDay) {
         final Map<String, Object> registration = new HashMap<>(Map.of("places", PLACES, "personsMax", PERSONS, "daysSelectable", true));
@@ -264,7 +350,16 @@ class RegistrationTest {
     }
 
     private ValidatableResponse signUp(final String event, final String email, final int persons, final List<LocalDate> days) {
-        final RequestSpecification request = this.request().formParams(this.form(email, persons));
+        return this.signUp(event, email, persons, days, true);
+    }
+
+    /** {@code choosing}: the form offers days (a repeated date that lets people choose) — a date on one day sends none. */
+    private ValidatableResponse signUp(final String event, final String email, final int persons, final List<LocalDate> days, final boolean choosing) {
+        final Map<String, Object> form = this.form(email, persons);
+        if (!choosing) {
+            form.remove("days");
+        }
+        final RequestSpecification request = this.request().formParams(form);
         days.forEach(day -> request.formParam("day", day.toString()));
         return request.when().post(REGISTRATION + event).then().statusCode(303);
     }

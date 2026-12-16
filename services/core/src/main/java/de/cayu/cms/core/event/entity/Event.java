@@ -156,12 +156,12 @@ public class Event extends UuidEntity {
     /** Registration for the date (ticket #31) — null if one cannot sign up. */
     public EventRegistrationSetup getRegistration() { return this.registration; }
 
-    /** One can sign up with these places, persons per registration, choice of days and last day (null: up to the first day). */
-    public void setRegistration(final int places, final int personsMax, final boolean daysSelectable, final LocalDate lastDay) {
+    /** One can sign up with these places, persons per registration, choice of days, waiting list and last day (null: up to the first day). */
+    public void setRegistration(final int places, final int personsMax, final boolean daysSelectable, final boolean waitlist, final LocalDate lastDay) {
         if (this.registration == null) {
             this.registration = new EventRegistrationSetup(this);
         }
-        this.registration.change(places, personsMax, daysSelectable, lastDay);
+        this.registration.change(places, personsMax, daysSelectable, waitlist, lastDay);
     }
 
     /** One cannot sign up (any more). */

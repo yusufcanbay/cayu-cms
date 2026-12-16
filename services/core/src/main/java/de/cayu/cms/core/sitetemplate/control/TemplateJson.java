@@ -115,6 +115,7 @@ public final class TemplateJson {
     public static final String PLACES = "places";
     public static final String PERSONS_MAX = "personsMax";
     public static final String DAYS_SELECTABLE = "daysSelectable";
+    public static final String WAITLIST = "waitlist";
     public static final String LAST_DAY = "lastDay";
 
     // values that stand for something of the new website

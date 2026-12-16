@@ -22,6 +22,8 @@ public enum RegistrationPage {
     CANCEL,
     /** Confirmed: the places are taken. */
     CONFIRMED,
+    /** Confirmed while all places are taken: on the waiting list (ticket #42) — its place is in the mail (this page is a file, the same for all). */
+    WAITING,
     /** Signed off: the places are free again. */
     CANCELLED,
     /** The link is not valid (any more): confirmed too late, signed off already. */

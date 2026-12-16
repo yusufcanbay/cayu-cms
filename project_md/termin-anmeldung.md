@@ -111,6 +111,28 @@ Felder immer gefüllt, Freiwilliges in eigene Tabellen (globale Regel):
 
 Alles davon baut auf den Tabellen oben auf, ohne sie umzubauen.
 
+## Warteliste (#42, gebaut 16./17.12.)
+
+Ist ein Termin voll, steht heute „ausgebucht“, und wer zu spät bestätigt, liest „leider ausgebucht“. Mit Warteliste kommt man stattdessen auf die Liste und
+rückt nach, wenn jemand absagt.
+
+- **Je Termin einschaltbar:** im Abschnitt „Anmeldung“ des Termin-Dialogs ein Kästchen „Warteliste, wenn alle Plätze vergeben sind“ (Standard aus)
+- **Website:** statt „ausgebucht“ steht „ausgebucht, Warteliste offen“, das Formular bleibt offen und sagt oben, dass man auf die Warteliste kommt
+- **Ablauf:** wie bisher mit Mail 1 und Bestätigung (Double-Opt-in). Ist beim Klick kein Platz frei, kommt die Anmeldung auf die Warteliste: Seite und Mail
+  „Sie stehen auf der Warteliste (Platz 3)“ mit Link zum Abmelden
+- **Nachrücken:** Wird ein Platz frei (Abmelden, Abmelden von Hand, Plätze erhöht), rückt automatisch nach, wer am längsten wartet und hineinpasst, und
+  bekommt Mail 2 „Sie sind angemeldet“. Wer nicht mehr will, meldet sich mit dem Link ab, dann rückt die nächste Person nach
+- **Verwaltung:** in der Liste der Anmeldungen ein eigener Teil „Warteliste“ mit Reihenfolge; Abmelden von Hand wie bei den anderen
+- **Wiederholte Termine:** eine wartende Anmeldung rückt nach, wenn an allen ihren Tagen genug frei ist
+- **Löschen:** wie alle Anmeldungen nach der Frist; nach dem Termin bekommt niemand mehr eine Mail
+
+Datenmodell (V13): `event_registration_setup.waitlist` (BOOLEAN, in jeder Zeile gefüllt); wartende Anmeldungen haben den Status `WAITING` (keine eigene
+Tabelle, entschieden 16.12.), die Reihenfolge ist `date_created`. Export und Vorlagen nehmen den Schalter mit (Export-Version 8, Vorlagen-Format 11),
+nie die Anmeldungen.
+
+Entschieden (16.12.): Nachrücken automatisch; passt die erste wartende Anmeldung nicht, rückt die nächste nach, die passt; der Platz auf der Warteliste
+steht in Mail und Seite.
+
 ## Offene Fragen
 
 Keine (Stand 09.12.).

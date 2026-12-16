@@ -150,7 +150,10 @@ class EventDialog extends BaseElement {
                         ${draft.repeat ? html`
                             <cayu-checkbox control-id="cayu-event-days" .label="${get('events.registration.daysSelectable')}"
                                 .hint="${get('events.registration.daysSelectableHint')}" .checked="${draft.daysSelectable}"
-                                @field-change="${this._changed('daysSelectable')}"></cayu-checkbox>` : ''}` : ''}
+                                @field-change="${this._changed('daysSelectable')}"></cayu-checkbox>` : ''}
+                        <cayu-checkbox control-id="cayu-event-waitlist" .label="${get('events.registration.waitlist')}"
+                            .hint="${get('events.registration.waitlistHint')}" .checked="${draft.waitlist}"
+                            @field-change="${this._changed('waitlist')}"></cayu-checkbox>` : ''}
                 </div>
             </details>`;
     }

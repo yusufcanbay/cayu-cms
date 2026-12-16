@@ -30,6 +30,8 @@ entstanden ist, nach Bereichen geordnet.
   Team, Fragen und Antworten, Zitat, Galerie, Video mit Untertiteln, Karte zur Anfahrt (OpenStreetMap), Kontakt,
   Öffnungszeiten, Termine, Neueste Beiträge, Formular, Trennlinie.
 - Termine sortieren sich nach Zeit, auch über mehrere Tage; Vergangenes verschwindet nachts von selbst.
+- Warteliste bei der Anmeldung zu Terminen: je Termin einschaltbar; ist alles voll, kommt man auf die Warteliste (Platz in
+  der Mail) und rückt automatisch nach, wenn ein Platz frei wird.
 - Galerie mit vielen Bildern: zwei Reihen mit „Alle Bilder zeigen“ oder eine Reihe zum Durchblättern; ein Bild öffnet
   sich groß über der Seite — alles ohne Skript.
 - 225 Symbole in Gruppen, mit Suche.

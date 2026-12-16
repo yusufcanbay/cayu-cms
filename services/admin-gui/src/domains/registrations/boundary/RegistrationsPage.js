@@ -10,7 +10,7 @@ import { formatDateTime } from '../../../shared/utils/dates.js';
 import { siteViews } from '../../../shared/utils/views.js';
 import { REGISTRATION_STATUS } from '../../../shared/contracts.js';
 import { loadRegistrationDetails, loadRegistrations, removeRegistration } from '../control/RegistrationsRequests.js';
-import { csvName, isFull, mostTaken, titleIn, toCsv } from '../entity/RegistrationModel.js';
+import { csvName, isFull, mostTaken, titleIn, toCsv, waitingPlaces } from '../entity/RegistrationModel.js';
 import { registrationsOpened } from '../entity/RegistrationsSlice.js';
 
 /** Days as the admin's language writes them: "Di., 4. Mai 2030". */
@@ -93,7 +93,8 @@ class RegistrationsPage extends BaseElement {
                                 <td>${titleIn(event, view)}</td>
                                 <td>${this._taken(event)}</td>
                                 <td>${get('registrations.count', { count: event.confirmed })}${event.pending
-                                    ? html` <span class="pf-hint pf-hint--small">${get('registrations.pending', { count: event.pending })}</span>` : ''}</td>
+                                    ? html` <span class="pf-hint pf-hint--small">${get('registrations.pending', { count: event.pending })}</span>` : ''}${event.waiting
+                                    ? html` <span class="pf-hint pf-hint--small">${get('registrations.waiting', { count: event.waiting })}</span>` : ''}</td>
                                 <td>
                                     <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._open(event)}"
                                         aria-label="${get('registrations.showOf', { title: titleIn(event, view) })}">${icon('users')} ${get('registrations.show')}</button>
@@ -129,7 +130,16 @@ class RegistrationsPage extends BaseElement {
             ${registrations.length ? this._people(registrations) : html`<p class="pf-hint">${get('registrations.nobody')}</p>`}`;
     }
 
+    /** The state of one who signed up — on the waiting list with their place. */
+    _status(entry, places) {
+        if (entry.status === REGISTRATION_STATUS.WAITING) {
+            return get('registrations.waitingPlace', { place: places[entry.id] });
+        }
+        return get(`registrations.status.${entry.status}`);
+    }
+
     _people(registrations) {
+        const places = waitingPlaces(registrations, REGISTRATION_STATUS.WAITING);
         return html`
             <section class="pf-card pf-table-card" aria-labelledby="cayu-registrations-people">
                 <div class="pf-table-wrap">
@@ -147,7 +157,7 @@ class RegistrationsPage extends BaseElement {
                                 <td><a href="mailto:${entry.email}">${entry.email}</a></td>
                                 <td>${entry.persons}</td>
                                 <td>${entry.days.length ? entry.days.map(dayLabel).join(', ') : get('registrations.allDays')}</td>
-                                <td><span class="pf-badge${entry.status === REGISTRATION_STATUS.CONFIRMED ? ' pf-badge--success' : ''}">${get(`registrations.status.${entry.status}`)}</span></td>
+                                <td><span class="pf-badge${entry.status === REGISTRATION_STATUS.CONFIRMED ? ' pf-badge--success' : ''}">${this._status(entry, places)}</span></td>
                                 <td><time datetime="${entry.dateCreated}">${formatDateTime(entry.dateCreated)}</time></td>
                                 <td>
                                     <button type="button" class="pf-icon-btn pf-icon-btn--danger" @click="${() => this._remove(entry)}"

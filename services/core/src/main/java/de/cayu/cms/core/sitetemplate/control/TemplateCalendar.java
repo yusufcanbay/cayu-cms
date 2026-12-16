@@ -150,7 +150,8 @@ public class TemplateCalendar {
             final ObjectNode written = node.putObject(TemplateJson.REGISTRATION)
                     .put(TemplateJson.PLACES, registration.getPlaces())
                     .put(TemplateJson.PERSONS_MAX, registration.getPersonsMax())
-                    .put(TemplateJson.DAYS_SELECTABLE, registration.isDaysSelectable());
+                    .put(TemplateJson.DAYS_SELECTABLE, registration.isDaysSelectable())
+                    .put(TemplateJson.WAITLIST, registration.isWaitlist());
             if (registration.getLastDay() != null) {
                 written.put(TemplateJson.LAST_DAY, relative(registration.getLastDay(), today));
             }
@@ -330,7 +331,7 @@ public class TemplateCalendar {
             return null;
         }
         return new RegistrationDto(value.path(TemplateJson.PLACES).asInt(), value.path(TemplateJson.PERSONS_MAX).asInt(),
-                value.path(TemplateJson.DAYS_SELECTABLE).asBoolean(), this.day(value.path(TemplateJson.LAST_DAY), today));
+                value.path(TemplateJson.DAYS_SELECTABLE).asBoolean(), value.path(TemplateJson.WAITLIST).asBoolean(false), this.day(value.path(TemplateJson.LAST_DAY), today));
     }
 
     private LocalTime time(final JsonNode value) {

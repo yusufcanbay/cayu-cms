@@ -7,12 +7,13 @@ import jakarta.validation.constraints.Min;
 
 /**
  * Registration for a date (ticket #31): {@code places} per day, at most {@code personsMax} persons per registration, {@code daysSelectable}: single days
- * of a repeated date may be chosen, {@code lastDay}: the last day one can sign up (null: up to the first day of the date).
+ * of a repeated date may be chosen, {@code waitlist}: all places taken, further registrations wait for one (ticket #42), {@code lastDay}: the last day one can sign up (null: up to the first day of the date).
  */
 public record RegistrationDto(
         @Min(1) @Max(RegistrationDto.MAX_PLACES) Integer places,
         @Min(1) @Max(RegistrationDto.MAX_PERSONS) Integer personsMax,
         Boolean daysSelectable,
+        Boolean waitlist,
         LocalDate lastDay
 ) {
 
@@ -21,6 +22,7 @@ public record RegistrationDto(
         places = places != null ? places : 0;
         personsMax = personsMax != null ? personsMax : 0;
         daysSelectable = Boolean.TRUE.equals(daysSelectable);
+        waitlist = Boolean.TRUE.equals(waitlist);
     }
 
 

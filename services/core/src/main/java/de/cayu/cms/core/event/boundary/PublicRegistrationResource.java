@@ -149,8 +149,8 @@ public class PublicRegistrationResource {
             case CONFIRMED, CANCELLED -> this.siteGenerator.generate()
                     .onFailure().invoke(failure -> Log.warnf("website not made anew after a registration changed: %s", failure.getClass().getSimpleName()))
                     .onFailure().recoverWithNull();
-            // nothing changed on these: no new website
-            case SENT, FAILED, FULL, CLOSED, INVALID, CONFIRM, CANCEL -> Uni.createFrom().voidItem();
+            // nothing changed on these: no new website (a registration on the waiting list takes no place)
+            case WAITING, SENT, FAILED, FULL, CLOSED, INVALID, CONFIRM, CANCEL -> Uni.createFrom().voidItem();
         };
     }
 

@@ -68,6 +68,9 @@ public class RegistrationService {
     RegistrationMail registrationMail;
 
     @Inject
+    RegistrationWaitlist registrationWaitlist;
+
+    @Inject
     FormSubmissionService formSubmissionService;
 
     @Inject
@@ -80,8 +83,12 @@ public class RegistrationService {
     record Request(String name, String email, int persons, Set<LocalDate> days) {
     }
 
-    /** A registration kept or confirmed, with its date — for the mail after the transaction. */
-    record Kept(RegistrationPage page, EventRegistration registration, Event event, List<LocalDate> days) {
+    /** A registration kept or confirmed, with its date — for the mail after the transaction. {@code place}: on the waiting list (0: not waiting). */
+    record Kept(RegistrationPage page, EventRegistration registration, Event event, List<LocalDate> days, int place) {
+
+        Kept(final RegistrationPage page, final EventRegistration registration, final Event event, final List<LocalDate> days) {
+            this(page, registration, event, days, 0);
+        }
 
         static Kept refused(final RegistrationPage page) {
             return new Kept(page, null, null, List.of());
@@ -169,6 +176,10 @@ public class RegistrationService {
             if (result.registration() == null) {
                 return Uni.createFrom().item(result.page());
             }
+            if (result.registration().isWaiting()) {
+                final Uni<Void> waiting = this.registrationMail.waiting(result.registration(), result.event(), token, result.days(), result.place(), siteName);
+                return waiting.map(_ -> result.page());
+            }
             final Uni<Void> mailed = this.registrationMail.confirmed(result.registration(), result.event(), token, result.days(), siteName);
             return mailed
                     .call(() -> this.registrationMail.notifyNew(result.registration(), result.event(), result.days()))
@@ -186,6 +197,9 @@ public class RegistrationService {
             }
             if (registration.isConfirmed()) {
                 return Uni.createFrom().item(Kept.refused(RegistrationPage.CONFIRMED));
+            }
+            if (registration.isWaiting()) {
+                return Uni.createFrom().item(Kept.refused(RegistrationPage.WAITING));
             }
             if (!stillValid(registration.getDateCreated(), Instant.now())) {
                 return Uni.createFrom().item(Kept.refused(RegistrationPage.INVALID));
@@ -209,26 +223,44 @@ public class RegistrationService {
             Log.infof("registration %s not confirmed: %s", registration.getId(), decision.refused());
             return Kept.refused(decision.refused());
         }
+        if (decision.waiting()) {
+            final int place = RegistrationPlaces.waitingPlace(registration, registrations);
+            registration.waitForPlace();
+            Log.infof("registration %s for event %s confirmed onto the waiting list", registration.getId(), event.getId());
+            return new Kept(RegistrationPage.WAITING, registration, event, this.daysOf(registration, days), place);
+        }
         registration.confirm();
         Log.infof("registration %s for event %s confirmed", registration.getId(), event.getId());
         return new Kept(RegistrationPage.CONFIRMED, registration, event, this.daysOf(registration, days));
     }
 
-    /** The link in the second mail (or the first), button clicked: the registration is deleted, its places are free. */
-    @WithTransaction
+    /** The link in the second mail (or the first), button clicked: the registration is deleted, its places are free — the waiting list moves up. */
     public Uni<RegistrationPage> cancel(final String token) {
         if (!SecretTokens.plausible(token)) {
             return Uni.createFrom().item(RegistrationPage.INVALID);
         }
-        final Uni<EventRegistration> found = this.registrationRepository.findByTokenHash(SecretTokens.hash(token));
+        final Uni<UUID> signedOff = this.signedOff(SecretTokens.hash(token));
+        return signedOff.flatMap(eventId -> {
+            if (eventId == null) {
+                return Uni.createFrom().item(RegistrationPage.INVALID);
+            }
+            final Uni<Integer> moved = this.registrationWaitlist.moveUp(eventId);
+            return moved.replaceWith(RegistrationPage.CANCELLED);
+        });
+    }
+
+    /** Deleted — the date it was for, or null for a secret that is no registration. */
+    @WithTransaction
+    Uni<UUID> signedOff(final String tokenHash) {
+        final Uni<EventRegistration> found = this.registrationRepository.findByTokenHash(tokenHash);
         return found.flatMap(registration -> {
             if (registration == null) {
-                return Uni.createFrom().item(RegistrationPage.INVALID);
+                return Uni.createFrom().nullItem();
             }
             final Uni<Long> deleted = this.registrationRepository.deleteRow(registration.getId());
             return deleted
                     .invoke(() -> Log.infof("registration %s for event %s signed off", registration.getId(), registration.getEventId()))
-                    .replaceWith(RegistrationPage.CANCELLED);
+                    .map(_ -> registration.getEventId());
         });
     }
 

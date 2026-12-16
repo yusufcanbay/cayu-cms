@@ -25,6 +25,7 @@ import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.event.control.EventRights;
 import de.cayu.cms.core.event.control.EventScope;
 import de.cayu.cms.core.event.control.EventService;
+import de.cayu.cms.core.event.control.RegistrationWaitlist;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 
 /**
@@ -45,6 +46,9 @@ public class EventAdminResource {
 
     @Inject
     SiteGenerator siteGenerator;
+
+    @Inject
+    RegistrationWaitlist registrationWaitlist;
 
     @Inject
     SecurityIdentity identity;
@@ -77,7 +81,8 @@ public class EventAdminResource {
     @Path("/{id}")
     public Uni<EventDto> update(@PathParam("id") final UUID id, @NotNull @Valid final EventDto dto) {
         final Uni<EventDto> updated = this.eventService.update(this.identity, id, dto);
-        return updated.call(this.siteGenerator::generate);
+        // more places, or the waiting list on: whoever waits and fits now moves up
+        return updated.call(() -> this.registrationWaitlist.moveUp(id)).call(this.siteGenerator::generate);
     }
 
     @DELETE

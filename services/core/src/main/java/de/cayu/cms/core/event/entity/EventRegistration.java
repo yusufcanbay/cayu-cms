@@ -92,7 +92,17 @@ public class EventRegistration {
     public Set<LocalDate> getDays() { return this.days; }
 
     public boolean isConfirmed() { return this.status == RegistrationStatus.CONFIRMED; }
+    public boolean isWaiting() { return this.status == RegistrationStatus.WAITING; }
 
     /** The link in the mail was clicked: the places are taken. */
     public void confirm() { this.status = RegistrationStatus.CONFIRMED; }
+
+    /** The link in the mail was clicked, but all places are taken: on the waiting list (ticket #42). */
+    public void waitForPlace() { this.status = RegistrationStatus.WAITING; }
+
+    /** Moved up from the waiting list: a new secret for the link to sign off — only the hash is kept, so the mail needs a new one. */
+    public void moveUp(final String newTokenHash) {
+        this.status = RegistrationStatus.CONFIRMED;
+        this.tokenHash = newTokenHash;
+    }
 }

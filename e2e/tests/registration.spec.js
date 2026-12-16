@@ -77,3 +77,52 @@ test('signUpConfirmFullSignOffFreeAgain', async ({ page, browserName }) => {
     await page.goto(registration);
     await expect(page.locator('input[name="consent"]')).toHaveCount(ONE);
 });
+
+test('fullWithAWaitingListTheNextMovesUp', async ({ page, browserName }) => {
+    const day = new Date(Date.now() + DAYS_AHEAD * MS_PER_DAY).toISOString().slice(0, 10);
+    const course = await createEvent({ startDate: day, titles: { de: `E2E Kurs mit Warteliste ${browserName}` }, categories: [], status: 'PUBLISHED',
+        registration: { places: ONE, personsMax: ONE, daysSelectable: false, waitlist: true } });
+    try {
+        const registration = `/registration/${course.id}/`;
+        const first = `e2e-erste-${browserName}-${Date.now()}@example.org`;
+        const second = `e2e-zweite-${browserName}-${Date.now()}@example.org`;
+        await signUp(page, registration, first);
+        await page.goto(await linkInMail(first, CONFIRM));
+        await page.getByRole('button', { name: 'Ja, ich komme' }).click();
+        await expect(page).toHaveURL(/\/registration\/confirmed\/$/);
+
+        // full: the form stays and says the waiting list
+        await page.goto(registration);
+        await expect(page.getByText('Sie können sich auf die Warteliste setzen lassen')).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        await signUp(page, registration, second);
+        await page.goto(await linkInMail(second, CONFIRM));
+        await page.getByRole('button', { name: 'Ja, ich komme' }).click();
+        await expect(page).toHaveURL(/\/registration\/waiting\/$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Sie stehen auf der Warteliste' })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+        const waitingCancel = await linkInMail(second, CANCEL);
+
+        // the first signs off: the second moves up and gets a new link to sign off, which works
+        await page.goto(await linkInMail(first, CANCEL));
+        await page.getByRole('button', { name: 'Ja, abmelden' }).click();
+        await expect(page).toHaveURL(/\/registration\/cancelled\/$/);
+        await expect.poll(() => linkInMail(second, CANCEL)).not.toBe(waitingCancel);
+        await page.goto(await linkInMail(second, CANCEL));
+        await page.getByRole('button', { name: 'Ja, abmelden' }).click();
+        await expect(page).toHaveURL(/\/registration\/cancelled\/$/);
+    } finally {
+        await deleteEvent(course.id);
+    }
+});
+
+/** Fills and sends the form on the page of a date. */
+async function signUp(page, registration, email) {
+    await page.goto(registration);
+    const form = page.locator('form.cayu-form');
+    await form.getByLabel('Name').fill('Erika Muster');
+    await form.getByLabel('E-Mail-Adresse').fill(email);
+    await form.getByLabel(/Ich bin einverstanden/).check();
+    await form.getByRole('button', { name: 'Anmelden' }).click();
+    await expect(page).toHaveURL(/\/registration\/sent\/$/);
+}

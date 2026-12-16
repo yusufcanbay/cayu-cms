@@ -11,10 +11,12 @@
   <p class="cayu-registration__when">{r.when}{#if r.place} · {r.place}{/if}</p>
 {#if r.closed}
   <p>{registration:closed}</p>
-{#else if r.full}
+{#else if r.full && !r.waitlist}
   <p class="cayu-registration__full">{registration:full}</p>
 {#else}
-{#if !r.choosing}
+{#if r.full}
+  <p class="cayu-registration__full">{registration:waitlistOpen}</p>
+{#else if !r.choosing}
   <p class="cayu-registration__free">{registration:placesFree(r.free)}</p>
 {/if}
   <form class="cayu-form" method="post" action="{r.action}">
@@ -46,9 +48,9 @@
       <div class="cayu-form__hint" id="cayu-registration-days-hint">{registration:daysHint}</div>
 {#for day in r.days}
       <div class="cayu-form__field--check">
-{! a booked out day cannot be ticked: said in words beside it, not only by the greyed box !}
-        <input id="cayu-registration-day-{day.iso}" name="day" type="checkbox" value="{day.iso}"{#if day.full} disabled{#else} checked{/if}>
-        <label for="cayu-registration-day-{day.iso}">{day.label} · {#if day.full}{registration:dayFull}{#else}{registration:placesFree(day.free)}{/if}</label>
+{! a booked out day cannot be ticked — with a waiting list it can, not ticked at first: said in words beside it, not only by the greyed box !}
+        <input id="cayu-registration-day-{day.iso}" name="day" type="checkbox" value="{day.iso}"{#if day.full}{#if !r.waitlist} disabled{/if}{#else} checked{/if}>
+        <label for="cayu-registration-day-{day.iso}">{day.label} · {#if day.full}{#if r.waitlist}{registration:dayWaitlist}{#else}{registration:dayFull}{/if}{#else}{registration:placesFree(day.free)}{/if}</label>
       </div>
 {/for}
     </fieldset>

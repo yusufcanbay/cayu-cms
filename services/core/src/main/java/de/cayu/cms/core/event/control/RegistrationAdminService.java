@@ -44,6 +44,9 @@ public class RegistrationAdminService {
     RegistrationRepository registrationRepository;
 
     @Inject
+    RegistrationWaitlist registrationWaitlist;
+
+    @Inject
     EventRights eventRights;
 
     @Inject
@@ -91,9 +94,14 @@ public class RegistrationAdminService {
         });
     }
 
-    /** Somebody signed off by the people running the website (a call, a mail): the places are free. No mail goes out. */
-    @WithTransaction
+    /** Somebody signed off by the people running the website (a call, a mail): the places are free, the waiting list moves up. No mail to the one removed. */
     public Uni<Void> remove(final SecurityIdentity identity, final UUID eventId, final UUID registrationId) {
+        final Uni<Void> removed = this.removed(identity, eventId, registrationId);
+        return removed.call(() -> this.registrationWaitlist.moveUp(eventId));
+    }
+
+    @WithTransaction
+    Uni<Void> removed(final SecurityIdentity identity, final UUID eventId, final UUID registrationId) {
         final Uni<Event> event = this.allowed(identity, eventId);
         return event
                 .flatMap(_ -> this.registrationRepository.deleteOfEvent(registrationId, eventId))
@@ -152,12 +160,15 @@ public class RegistrationAdminService {
         int confirmed = 0;
         int persons = 0;
         int pending = 0;
+        int waiting = 0;
         for (final EventRegistration registration : registrations) {
-            if (registration.isConfirmed()) {
-                confirmed++;
-                persons += registration.getPersons();
-            } else {
-                pending++;
+            switch (registration.getStatus()) {
+                case CONFIRMED -> {
+                    confirmed++;
+                    persons += registration.getPersons();
+                }
+                case PENDING -> pending++;
+                case WAITING -> waiting++;
             }
         }
         LocalDate last = days.getLast();
@@ -165,7 +176,7 @@ public class RegistrationAdminService {
             last = event.getEndDate();
         }
         return new RegistrationListDto.Overview(event.getId(), new HashMap<>(event.getTitles()), event.getStartDate(), last,
-                event.getRegistration().getPlaces(), confirmed, persons, pending, event.getRegistration().getLastDay(), taken);
+                event.getRegistration().getPlaces(), confirmed, persons, pending, waiting, event.getRegistration().getLastDay(), taken);
     }
 
     private static RegistrationListDto.Entry entry(final EventRegistration registration) {

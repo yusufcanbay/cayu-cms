@@ -25,7 +25,7 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 12;
+    public static final int VERSION = 13;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
@@ -33,7 +33,8 @@ public final class TemplateFormat {
     private static final List<UnaryOperator<ObjectNode>> STEPS = List.of(TemplateFormat::withoutForeignPageLinks,
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
             TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar,
-            TemplateFormat::withRegistration, TemplateFormat::withSocial, TemplateFormat::withFooter);
+            TemplateFormat::withRegistration, TemplateFormat::withSocial, TemplateFormat::withFooter,
+            TemplateFormat::withWaitlist);
 
     private TemplateFormat() {
     }
@@ -233,6 +234,14 @@ public final class TemplateFormat {
      * dropping the footer.
      */
     private static ObjectNode withFooter(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 12 → 13: the registration of a date may have a waiting list ({@code "waitlist": true}; ticket #42). Older templates have none — read as off,
+     * nothing to change; an older CaYu refuses the new ones instead of dropping the waiting list.
+     */
+    private static ObjectNode withWaitlist(final ObjectNode template) {
         return template;
     }
 

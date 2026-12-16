@@ -41,10 +41,12 @@ describe('EventModel', () => {
     });
 
     it('bringsTheRegistrationToTheDialogAndBack', () => {
-        const draft = draftOf({ ...FEST, registration: { places: PLACES, personsMax: PERSONS, daysSelectable: false, lastDay: null } }, VIEWS);
-        expect(draft).toMatchObject({ registration: true, places: String(PLACES), personsMax: String(PERSONS), daysSelectable: false, lastDay: '' });
+        const draft = draftOf({ ...FEST, registration: { places: PLACES, personsMax: PERSONS, daysSelectable: false, waitlist: true, lastDay: null } }, VIEWS);
+        expect(draft).toMatchObject({ registration: true, places: String(PLACES), personsMax: String(PERSONS), daysSelectable: false, waitlist: true, lastDay: '' });
         draft.lastDay = DAY;
-        expect(toRequest(draft).registration).toEqual({ places: PLACES, personsMax: PERSONS, daysSelectable: false, lastDay: DAY });
+        expect(toRequest(draft).registration).toEqual({ places: PLACES, personsMax: PERSONS, daysSelectable: false, waitlist: true, lastDay: DAY });
+        // a date saved before the waiting list: off
+        expect(draftOf({ ...FEST, registration: { places: PLACES, personsMax: PERSONS, daysSelectable: false, lastDay: null } }, VIEWS).waitlist).toBe(false);
         draft.registration = false;
         expect(toRequest(draft).registration).toBeNull();
     });

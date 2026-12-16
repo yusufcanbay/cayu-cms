@@ -39,6 +39,10 @@ public class EventRegistrationSetup {
     @Column(name = "days_selectable", nullable = false)
     private boolean daysSelectable;
 
+    /** All places taken: further registrations go on the waiting list (ticket #42) instead of being refused. */
+    @Column(name = "waitlist", nullable = false)
+    private boolean waitlist;
+
     @OneToOne(mappedBy = "setup", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private EventRegistrationDeadline deadline;
 
@@ -52,6 +56,7 @@ public class EventRegistrationSetup {
     public int getPlaces() { return this.places; }
     public int getPersonsMax() { return this.personsMax; }
     public boolean isDaysSelectable() { return this.daysSelectable; }
+    public boolean isWaitlist() { return this.waitlist; }
 
     /** The last day one can sign up — null: up to the day the date begins. */
     public LocalDate getLastDay() {
@@ -61,10 +66,11 @@ public class EventRegistrationSetup {
         return this.deadline.getLastDay();
     }
 
-    void change(final int places, final int personsMax, final boolean daysSelectable, final LocalDate lastDay) {
+    void change(final int places, final int personsMax, final boolean daysSelectable, final boolean waitlist, final LocalDate lastDay) {
         this.places = places;
         this.personsMax = personsMax;
         this.daysSelectable = daysSelectable;
+        this.waitlist = waitlist;
         if (lastDay == null) {
             this.deadline = null;
         } else if (this.deadline == null) {

@@ -128,4 +128,27 @@ public interface RegistrationMessages {
 
     @Message
     String notifyText(String event, String when, String persons, String link);
+
+    // the waiting list (ticket #42)
+
+    @Message
+    String waitlistOpen();
+
+    @Message
+    String dayWaitlist();
+
+    @Message
+    String waitingTitle();
+
+    @Message
+    String waitingText();
+
+    @Message
+    String mailWaitingSubject(String event);
+
+    @Message
+    String mailWaitingText(String name, String event, String when, String persons, String position, String link);
+
+    @Message
+    String mailMovedUpText(String name, String event, String when, String persons, String link);
 }

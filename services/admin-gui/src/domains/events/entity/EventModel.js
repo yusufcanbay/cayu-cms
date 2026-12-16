@@ -3,7 +3,7 @@ import { EVENT_STATUS } from '../../../shared/contracts.js';
 /** Length of "HH:MM" — the server sends "18:00:00", the time field shows minutes. */
 const MINUTES = 5;
 /** A new registration (ticket #31): one person per registration, single days of a repeated date may be chosen. */
-const REGISTRATION_DEFAULTS = { registration: false, places: '', personsMax: '1', daysSelectable: true, lastDay: '' };
+const REGISTRATION_DEFAULTS = { registration: false, places: '', personsMax: '1', daysSelectable: true, waitlist: false, lastDay: '' };
 /** The parts of a date typed per language view. */
 export const TEXT_FIELDS = ['title', 'place', 'note'];
 
@@ -32,7 +32,7 @@ function registrationDraft(registration) {
         return { ...REGISTRATION_DEFAULTS };
     }
     return { registration: true, places: String(registration.places), personsMax: String(registration.personsMax),
-        daysSelectable: registration.daysSelectable, lastDay: registration.lastDay ?? '' };
+        daysSelectable: registration.daysSelectable, waitlist: Boolean(registration.waitlist), lastDay: registration.lastDay ?? '' };
 }
 
 /** What the server gets for the registration: null when it is off. */
@@ -40,7 +40,8 @@ function registrationOf(draft) {
     if (!draft.registration) {
         return null;
     }
-    return { places: Number(draft.places), personsMax: Number(draft.personsMax), daysSelectable: draft.daysSelectable, lastDay: orNull(draft.lastDay) };
+    return { places: Number(draft.places), personsMax: Number(draft.personsMax), daysSelectable: draft.daysSelectable, waitlist: draft.waitlist,
+        lastDay: orNull(draft.lastDay) };
 }
 
 const orNull = (value) => (value === '' ? null : value);

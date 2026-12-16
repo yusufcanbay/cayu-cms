@@ -94,7 +94,7 @@ class EventRulesTest {
         }
         RegistrationDto registration = null;
         if (lastDay != null) {
-            registration = new RegistrationDto(PLACES, PERSONS, false, lastDay);
+            registration = new RegistrationDto(PLACES, PERSONS, false, false, lastDay);
         }
         return new EventDto(null, START, end, TEN, endTime, repeat, registration, Map.of("de", "Termin"), Map.of(), Map.of(), Set.of(), EventStatus.DRAFT);
     }

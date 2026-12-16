@@ -32,7 +32,7 @@ function cell(value) {
 const row = (cells) => cells.map(cell).join(SEPARATOR) + LINE_END;
 
 /**
- * The people of a date as CSV for a spreadsheet: { header: [6 names], allDays: text for "every day", states: { PENDING, CONFIRMED },
+ * The people of a date as CSV for a spreadsheet: { header: [6 names], allDays: text for "every day", states: { PENDING, CONFIRMED, WAITING },
  * day: (YYYY-MM-DD) → text, time: (ISO instant) → text }.
  */
 export function toCsv(details, { header, allDays, states, day, time }) {
@@ -46,3 +46,12 @@ export function toCsv(details, { header, allDays, states, day, time }) {
 
 /** A name for the file: "anmeldungen-2030-05-04.csv" — the first day of the date. */
 export const csvName = (prefix, event) => `${prefix}-${event.startDate}.csv`;
+
+/** The place of each one on the waiting list (ticket #42), counted from 1 in the order they came — as the server moves them up: id → place. */
+export function waitingPlaces(registrations, waiting) {
+    const places = {};
+    registrations.filter(entry => entry.status === waiting)
+        .toSorted((a, b) => a.dateCreated.localeCompare(b.dateCreated) || a.id.localeCompare(b.id))
+        .forEach((entry, index) => { places[entry.id] = index + 1; });
+    return places;
+}

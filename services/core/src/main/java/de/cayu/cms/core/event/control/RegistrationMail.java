@@ -80,6 +80,40 @@ public class RegistrationMail {
                 });
     }
 
+    /** Confirmed while all places are taken (ticket #42): on the waiting list, its place, the link to sign off. Not sent: it waits all the same — only logged. */
+    Uni<Void> waiting(final EventRegistration registration, final Event event, final String token, final List<LocalDate> days, final int place,
+                      final String siteName) {
+        final RegistrationMessages texts = SiteTexts.registration(Languages.base(registration.getLanguage()));
+        final String title = title(event, registration.getLanguage());
+        final String body = texts.mailWaitingText(registration.getName(), title, this.when(event, days, registration.getLanguage()),
+                String.valueOf(registration.getPersons()), String.valueOf(place), this.link(CANCEL_PATH, token));
+        final Mail mail = Mail.withText(registration.getEmail(), texts.mailWaitingSubject(title), withFooter(body, texts, siteName));
+        return this.mailSender.send(mail)
+                .invoke(() -> Log.infof("registration %s for event %s: waiting list mail sent", registration.getId(), event.getId()))
+                .onFailure().recoverWithItem(failure -> {
+                    Log.warnf("registration %s: waiting list mail not sent (%s)", registration.getId(), MailSender.failureOf(failure));
+                    return null;
+                });
+    }
+
+    /** Moved up from the waiting list (ticket #42): signed up now, with a new link to sign off. Not sent: the place is theirs all the same — only logged. */
+    Uni<Void> movedUp(final EventRegistration registration, final Event event, final String token, final List<LocalDate> days) {
+        final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
+        return site.flatMap(loaded -> {
+            final RegistrationMessages texts = SiteTexts.registration(Languages.base(registration.getLanguage()));
+            final String title = title(event, registration.getLanguage());
+            final String body = texts.mailMovedUpText(registration.getName(), title, this.when(event, days, registration.getLanguage()),
+                    String.valueOf(registration.getPersons()), this.link(CANCEL_PATH, token));
+            final Mail mail = Mail.withText(registration.getEmail(), texts.mailConfirmedSubject(title), withFooter(body, texts, loaded.name()));
+            return this.mailSender.send(mail);
+        })
+                .invoke(() -> Log.infof("registration %s for event %s: moved up, mail sent", registration.getId(), event.getId()))
+                .onFailure().recoverWithItem(failure -> {
+                    Log.warnf("registration %s: mail after moving up not sent (%s)", registration.getId(), MailSender.failureOf(failure));
+                    return null;
+                });
+    }
+
     /**
      * To the people running the website, when the setting names an address: a registration is confirmed — the date and how many, no name and no address
      * of the person (they are in the admin). Not sent: the registration holds all the same — only logged.

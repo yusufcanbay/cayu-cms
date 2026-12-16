@@ -167,7 +167,8 @@ public class EventService {
         if (registration == null) {
             event.removeRegistration();
         } else {
-            event.setRegistration(registration.places(), registration.personsMax(), registration.daysSelectable(), registration.lastDay());
+            event.setRegistration(registration.places(), registration.personsMax(), registration.daysSelectable(), registration.waitlist(),
+                    registration.lastDay());
         }
         replace(event.getTitles(), dto.titles());
         replace(event.getPlaces(), dto.places());
@@ -206,7 +207,7 @@ public class EventService {
         if (setup == null) {
             return null;
         }
-        return new RegistrationDto(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.getLastDay());
+        return new RegistrationDto(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.isWaitlist(), setup.getLastDay());
     }
 
     /** For the log: the date and the first title. */

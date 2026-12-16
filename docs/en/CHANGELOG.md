@@ -32,6 +32,8 @@ has been built so far, sorted by area.
   team, questions and answers, quote, gallery, video with subtitles, directions map (OpenStreetMap), contact,
   opening hours, events, latest posts, form, divider.
 - Events sort themselves by time, even across several days; past ones disappear automatically overnight.
+- Waiting list for registration to dates: switched on per date; when everything is full, people go on the waiting list (place
+  in the mail) and move up automatically when a place becomes free.
 - Gallery with many images: two rows with "Show all images" ("Alle Bilder zeigen") or one row to scroll through; an
   image opens large over the page — all without script.
 - 225 icons in groups, with search.
