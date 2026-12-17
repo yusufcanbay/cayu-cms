@@ -37,6 +37,8 @@ entstanden ist, nach Bereichen geordnet.
   der Website; ohne Skript, die Liste bleibt der Hauptweg.
 - Termine zum Abonnieren: je Baustein einschaltbar; „Im Kalender abonnieren“ führt auf eine iCal-Datei, die Termine
   erscheinen im Kalender am Handy oder PC und bleiben dort aktuell. Mit QR-Code: Kamera auf den Code, das Handy abonniert.
+- Neuigkeiten als Feed (Atom) je Sprache: `/blog/feed.xml`, `/en/blog/feed.xml` … mit den neuesten 20 Beiträgen; jede
+  Seite nennt ihn im Kopf, Feed-Apps finden ihn mit der Adresse der Website. Statisch, ohne Einstellung. (fixes #10)
 - Termine in Website-Vorlagen in jeder Sprache (Vorlagen-Format 14): Titel, Ort und Hinweis auch in Englisch und Leichter
   Sprache. Die Vorlagen „Schule“ und die Demo zeigen ihre Termine aus dem Kalender, mit Monatsansicht und Abo.
 - Galerie mit vielen Bildern: zwei Reihen mit „Alle Bilder zeigen“ oder eine Reihe zum Durchblättern; ein Bild öffnet

@@ -162,7 +162,18 @@ class PostsTest {
         final String easy = this.read("leichte-sprache/blog/index.html");
         assertThat(easy).contains("Die Praxis macht Urlaub")
                 .contains("<a class=\"cayu-easy-link\" href=\"/blog/\">")
-                .doesNotContain("rel=\"alternate\"");
+                .doesNotContain("rel=\"alternate\" hreflang");
+
+        // a feed per view beside the list, named in the head of every page of the view, so feed apps find it (ticket #10)
+        assertThat(german).contains("<link rel=\"alternate\" type=\"application/atom+xml\" title=\"Praxis Muster: Beiträge\" href=\"/blog/feed.xml\">");
+        assertThat(this.read("blog/pt-index-de/index.html")).contains("href=\"/blog/feed.xml\"");
+        assertThat(english).contains("href=\"/en/blog/feed.xml\"");
+        assertThat(easy).contains("href=\"/leichte-sprache/blog/feed.xml\"");
+        assertThat(this.read("blog/feed.xml")).startsWith("<?xml").contains("<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:lang=\"de\">")
+                .contains("<title>Sommerpause</title>", "<link rel=\"alternate\" type=\"text/html\" href=\"http://localhost:8080/blog/pt-index-de/\"/>")
+                .doesNotContain("Summer break");
+        assertThat(this.read("en/blog/feed.xml")).contains("xml:lang=\"en\"", "<title>Summer break</title>").doesNotContain("Sommerpause");
+        assertThat(this.read("leichte-sprache/blog/feed.xml")).contains("<title>Die Praxis macht Urlaub</title>");
     }
 
     @Test

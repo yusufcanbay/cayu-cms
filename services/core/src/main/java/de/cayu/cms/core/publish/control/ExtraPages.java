@@ -70,6 +70,9 @@ public class ExtraPages {
     @Inject
     IcalFiles icalFiles;
 
+    @Inject
+    SiteClock siteClock;
+
     @Location("site/sitemap.xml")
     Template sitemap;
 
@@ -184,6 +187,21 @@ public class ExtraPages {
                     .data(TemplateData.BLOCKS, List.of(new RawString(block)))
                     .render();
             files.put(path.substring(1) + SiteRenderer.INDEX_HTML, utf8(html));
+            this.renderFeed(model, view, files);
+        }
+    }
+
+    /** The feed of the posts of a view, beside the page with all of them. */
+    private void renderFeed(final SiteModel model, final String view, final Map<String, byte[]> files) {
+        final String base = SiteViews.baseUrl(this.siteConfig);
+        final String language = Languages.base(view);
+        final String feedPath = SiteViews.paths(model).feed(view);
+        final String title = model.siteName() + ": " + SiteTexts.messages(language).posts();
+        final AtomFeed.Feed feed = new AtomFeed.Feed(title, language, base + feedPath, base + SiteViews.paths(model).blog(view), base,
+                this.siteClock.zone());
+        final String xml = AtomFeed.of(model.posts().getOrDefault(view, List.of()), feed, model.siteName());
+        if (xml != null) {
+            files.put(feedPath.substring(1), utf8(xml));
         }
     }
     /**

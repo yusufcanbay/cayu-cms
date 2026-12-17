@@ -16,6 +16,9 @@
 {#for alternate in alternates}
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
 {/for}
+{#if feedHref??}
+<link rel="alternate" type="application/atom+xml" title="{siteName}: {site:posts}" href="{feedHref}">
+{/if}
 {#if icons}
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 {#if iconSvg}

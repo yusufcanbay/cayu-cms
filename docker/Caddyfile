@@ -51,6 +51,8 @@
 	# Contact cards of contact boxes with a QR code: Caddy's own list of file types has no .vcf (it would guess text/plain, and a phone shows
 	# the text instead of offering to save the contact) — text/vcard (RFC 6350 section 10.1)
 	header /vcard/*.vcf Content-Type "text/vcard; charset=utf-8"
+	# The feed of the posts (/blog/feed.xml, /en/blog/feed.xml …): .xml alone would be read as any XML — application/atom+xml (RFC 4287 section 7)
+	header */blog/feed.xml Content-Type "application/atom+xml; charset=utf-8"
 	# Pages: always ask (a 304 if unchanged) — without it browsers guess how long to keep a page, and visitors see the
 	# old page after a change (new opening hours, new design) for minutes or hours
 	@pages {

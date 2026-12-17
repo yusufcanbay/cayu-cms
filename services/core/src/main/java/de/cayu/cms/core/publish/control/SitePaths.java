@@ -19,6 +19,8 @@ import de.cayu.cms.core.content.entity.PageType;
 public final class SitePaths {
 
     private static final String BLOG = "blog";
+    /** The file of the feed in the blog folder. */
+    private static final String FEED = "feed.xml";
     private static final String SEARCH = "search";
     private static final String FORM = "form";
     private static final String REGISTRATION = "registration";
@@ -83,6 +85,11 @@ public final class SitePaths {
     /** List of all posts of a view: {@code …/blog/}. */
     public String blog(final String view) {
         return this.prefix(view) + "/" + BLOG + "/";
+    }
+
+    /** The posts of a view as an Atom feed (ticket #10), beside the page with all posts: {@code …/blog/feed.xml}. */
+    public String feed(final String view) {
+        return this.blog(view) + FEED;
     }
 
     /** Search page of a view: {@code …/search/}, its index next to it ({@code …/search/index.json}). */

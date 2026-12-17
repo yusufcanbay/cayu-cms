@@ -75,6 +75,14 @@ public class SiteLayout {
     /** Hash of tokens.css + theme.css per theme — files of the application, unchanged while it runs. */
     private final Map<String, String> themeAssetHashes = new ConcurrentHashMap<>();
 
+    /** The feed of the view, so feed apps find it from any page; only on the published website (a preview has no feed file) and with posts. */
+    static String feedHref(final SiteModel model, final String view, final Mode mode) {
+        if (mode != SiteRenderer.PUBLIC || !model.posts().containsKey(view)) {
+            return null;
+        }
+        return SiteViews.paths(model).feed(view);
+    }
+
     TemplateInstance layoutInstance(final Template layout, final SiteModel model, final String view,
                                             final String currentPath, final Mode mode) {
         final String language = Languages.base(view);
@@ -85,6 +93,7 @@ public class SiteLayout {
                 // scripts only where needed: search page, forms with steps or conditions
                 .data(TemplateData.SCRIPTS, List.of())
                 .data(TemplateData.SEARCH_HREF, this.themes.hasSearch(this.themes.themeOf(model)) ? SiteViews.paths(model).search(view) : null)
+                .data(TemplateData.FEED_HREF, feedHref(model, view, mode))
                 .data(TemplateData.EXTENSION_LINKS, extensionLinks(model, language))
                 .data(TemplateData.EDIT, mode.edit())
                 .data(TemplateData.HTML_CLASSES, htmlClasses(model.design()))
