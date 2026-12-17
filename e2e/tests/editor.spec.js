@@ -114,6 +114,9 @@ test('englishViewShowsMissingTextsUntilTheyAreFilled', async ({ page: browserPag
     expect((await loadPage(page.id)).content.blocks[0].data.heading).toEqual({ de: 'Hallo Welt', en: 'Hello world' });
 });
 
+/** CaYu's own components in the insert dialog — the entries of components/index.json (21 since the logos block). */
+const OWN_COMPONENTS = 21;
+
 test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO]);
 
@@ -126,8 +129,8 @@ test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browser
         'Personen und Beiträge', 'Kontakt und Anfahrt']);
     await expect(dialog.getByRole('region', { name: 'Personen und Beiträge' }).getByRole('button')).toHaveCount(3);
     // every component drawn, none with the empty frame of an unknown one
-    await expect(own.locator('.cayu-add-block__choice')).toHaveCount(20);
-    await expect(own.locator('.cayu-add-block__choice svg.cayu-sketch')).toHaveCount(20);
+    await expect(own.locator('.cayu-add-block__choice')).toHaveCount(OWN_COMPONENTS);
+    await expect(own.locator('.cayu-add-block__choice svg.cayu-sketch')).toHaveCount(OWN_COMPONENTS);
     await expect(dialog.locator('.cayu-sketch--none')).toHaveCount(0);
     await browserPage.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
