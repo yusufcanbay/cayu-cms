@@ -71,7 +71,8 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
   cleaned on upload.
 - **Sharing:** when a page is shared in a messenger (Signal, WhatsApp, Telegram) or a social network, the preview
   shows its title, description and the first photo of the page – otherwise the logo. Everything comes from the page
-  itself, no field of its own; search engines also get a sitemap.
+  itself, no field of its own; search engines also get a sitemap. On the home page they read name, address, phone,
+  email and opening hours without guessing (schema.org), on posts title, date and image.
 - **Footer:** built right in the editor beside any page, from blocks like the page: short text, contact, opening
   hours, links (also to your own pages), image, button and social media. Each block is a column or a full row
   ("Breite"), the number of columns side by side can be chosen (automatic or 1–4), as can light (like the page) or

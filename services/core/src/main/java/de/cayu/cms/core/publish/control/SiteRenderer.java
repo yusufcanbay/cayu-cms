@@ -127,6 +127,9 @@ public class SiteRenderer {
     @Inject
     SharePreview sharePreview;
 
+    @Inject
+    StructuredData structuredData;
+
     public SiteFiles render(final SiteModel model) {
         final String theme = this.themes.themeOf(model);
         final Template layout = this.themes.template(theme, LAYOUT);
@@ -211,6 +214,7 @@ public class SiteRenderer {
         usedMedia.addAll(pageMedia);
         final String base = SiteViews.baseUrl(this.siteConfig);
         final Map<String, String> shareImage = this.sharePreview.image(model, pageMedia, page.view(), base);
+        final String jsonLd = this.structuredData.of(model, page, base, shareImage);
         // only a post shows its date
         Map<String, String> postDate = null;
         if (page.type() == PageType.POST && page.postDate() != null) {
@@ -228,6 +232,7 @@ public class SiteRenderer {
                 .data(TemplateData.CANONICAL, base + page.path())
                 .data(TemplateData.SHARE_IMAGE, shareImage)
                 .data(TemplateData.SHARE_LOCALE, SharePreview.locale(model, page.htmlLang()))
+                .data(TemplateData.STRUCTURED_DATA, jsonLd == null ? null : new RawString(jsonLd))
                 .data(TemplateData.ALTERNATES, alternates)
                 .data(TemplateData.LANGUAGE_LINKS, page.languageLinks())
                 .data(TemplateData.EASY_HREF, page.easyHref())

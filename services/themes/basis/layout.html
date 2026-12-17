@@ -31,6 +31,10 @@
 <meta name="twitter:card" content="summary_large_image">
 {/if}
 {/if}
+{#if structuredData}
+{! what search engines read without guessing (schema.org, ticket #9) — data, not run by the browser !}
+<script type="application/ld+json">{structuredData}</script>
+{/if}
 {#for alternate in alternates}
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
 {/for}

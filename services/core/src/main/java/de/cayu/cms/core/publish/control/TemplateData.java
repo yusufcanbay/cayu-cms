@@ -15,6 +15,8 @@ public final class TemplateData {
     public static final String SHARE_IMAGE = "shareImage";
     /** Language of the page for Open Graph ({@code de_DE}). */
     public static final String SHARE_LOCALE = "shareLocale";
+    /** schema.org of the page as JSON-LD (the website on the home page, a post) — null for other pages. */
+    public static final String STRUCTURED_DATA = "structuredData";
     public static final String ALTERNATES = "alternates";
     public static final String LANGUAGE_LINKS = "languageLinks";
     public static final String EASY_HREF = "easyHref";

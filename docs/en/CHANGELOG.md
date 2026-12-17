@@ -44,6 +44,9 @@ has been built so far, sorted by area.
 - Style "Elegant" with lighter headings.
 - Template "Shop or boutique" ("Geschäft oder Boutique"): range, appointments for advice and opening hours, for fashion,
   bridal wear, flowers, gifts or jewellery. Style Elegant in terracotta, black footer with contact and opening hours; free photos (CC0).
+- Structured data (schema.org): the home page names the website's name, address, phone, email, logo and opening hours
+  (with opening hours as a place, else as an organisation), every post its title, date, image and language. From what
+  is already there.
 - Preview when sharing (Open Graph): title, description, address, language and the first photo of the page (else the
   logo, never a drawing) are in the head of every page — messengers and social networks show a card from them. No new
   field.
