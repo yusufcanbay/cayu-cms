@@ -22,10 +22,14 @@ Until the first release, only the current state of `main` is maintained.
 
 ## How CaYu approaches security
 
-- The public website consists only of static files; the only public endpoint accepts forms
-  (validated, rate-limited, nothing stored).
-- The admin area is separate and can be restricted to private networks; sign-in with passkey or password with
-  app code.
-- No third-party plugins, no upload of executable files.
+- The public website consists only of static files. Only two things are accepted publicly, both validated and
+  rate-limited: forms (nothing stored, only passed on) and registrations for events (confirmed by mail, stored until
+  the deletion deadline that is set).
+- The admin area is separate and can be restricted to private networks; sign-in with passkey, password with app
+  code or the login of the school or company (OpenID Connect). Important changes require confirming again.
+- Addresses CaYu calls itself (webhooks, the login set up in the admin) must use https and must not point into the
+  own network. Known remaining gap: a name switched to another address after the check (DNS rebinding) is not
+  checked again. Only an admin could use this, and they do not see the answers.
+- No third-party plugins, no upload of executable files; SVG logos are cleaned on upload.
 
 Details: [architecture.md](architecture.md)
