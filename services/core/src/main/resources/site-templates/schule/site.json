@@ -1,6 +1,6 @@
 {
   "format": "cayu-site-template",
-  "version": 3,
+  "version": 14,
   "example": {
     "Name": "Grundschule am Lindenpark",
     "Straße und Hausnummer": "Lindenallee 5",
@@ -87,6 +87,11 @@
             },
             "required": true,
             "maxLength": 3000
+          },
+          {
+            "id": "consent",
+            "type": "consent",
+            "required": true
           }
         ],
         "successMessage": {
@@ -527,99 +532,9 @@
           "type": "events",
           "id": "events",
           "data": {
-            "events": [
-              {
-                "title": {
-                  "de": "Elternabend der 1. Klassen",
-                  "de-x-easy": "Eltern-Abend für die 1. Klassen"
-                },
-                "date": "$date:+9:tue",
-                "from": "19:00",
-                "to": "20:30",
-                "place": {
-                  "de": "Aula",
-                  "de-x-easy": "Aula. Das ist der große Saal in der Schule."
-                },
-                "note": {
-                  "de": "Für alle Eltern der neuen 1. Klassen.",
-                  "de-x-easy": "Für alle Eltern von Kindern in der 1. Klasse."
-                }
-              },
-              {
-                "title": {
-                  "de": "Sportfest",
-                  "de-x-easy": "Sport-Fest"
-                },
-                "date": "$date:+16:thu",
-                "place": {
-                  "de": "Sportplatz",
-                  "de-x-easy": "Sport-Platz"
-                },
-                "note": {
-                  "de": "Bei Regen am Freitag. Bitte Sportsachen und etwas zu trinken mitgeben.",
-                  "de-x-easy": "Regnet es? Dann ist das Sport-Fest am Freitag. Bitte geben Sie Ihrem Kind Sport-Sachen mit. Und etwas zum Trinken."
-                }
-              },
-              {
-                "title": {
-                  "de": "Klassenfahrt der 4. Klassen",
-                  "de-x-easy": "Klassen-Fahrt der 4. Klassen"
-                },
-                "date": "$date:+23:mon",
-                "until": "$date:+25:wed",
-                "from": "08:00",
-                "to": "15:30",
-                "place": {
-                  "de": "Jugendherberge am See",
-                  "de-x-easy": "Jugend-Herberge am See"
-                },
-                "note": {
-                  "de": "Abfahrt und Rückkehr am Schulhof.",
-                  "de-x-easy": "Die Fahrt beginnt auf dem Schul-Hof. Und sie endet auch dort."
-                }
-              },
-              {
-                "title": {
-                  "de": "Projektwoche „Unsere Umwelt“",
-                  "de-x-easy": "Projekt-Woche: Unsere Umwelt"
-                },
-                "date": "$date:+30:mon",
-                "until": "$date:+34:fri",
-                "note": {
-                  "de": "Täglich 8:00–12:30 Uhr, danach wie immer Ganztag und Hort.",
-                  "de-x-easy": "Jeden Tag ist Schule von 8 Uhr bis 12:30 Uhr. Danach ist alles wie immer. Zum Beispiel der Hort."
-                }
-              },
-              {
-                "title": {
-                  "de": "Schulfest",
-                  "de-x-easy": "Schul-Fest"
-                },
-                "date": "$date:+40:sat",
-                "from": "10:00",
-                "to": "14:00",
-                "place": {
-                  "de": "Schulhof",
-                  "de-x-easy": "Schul-Hof"
-                },
-                "note": {
-                  "de": "Mit den Ergebnissen der Projektwoche.",
-                  "de-x-easy": "Die Kinder zeigen, was sie in der Projekt-Woche gemacht haben."
-                }
-              },
-              {
-                "title": {
-                  "de": "Ferien",
-                  "de-x-easy": "Ferien"
-                },
-                "date": "$date:+44:mon",
-                "until": "$date:+55:fri",
-                "note": {
-                  "de": "Kein Unterricht.",
-                  "de-x-easy": "Keine Schule."
-                }
-              }
-            ],
+            "source": "calendar",
+            "month": true,
+            "subscribe": true,
             "note": {
               "de": "<p>Kurzfristige Änderungen stehen unter Aktuelles auf der Startseite. Die Ferientermine gibt das Land vor.</p>",
               "de-x-easy": "<p>Manchmal ändert sich ein Termin. Das steht dann auf der Start-Seite. Unter: Neues von der Schule.</p><p>Die Ferien legt das Land fest.</p>"
@@ -994,6 +909,102 @@
       {
         "page": "barrierefreiheit",
         "label": "Barrierefreiheit"
+      }
+    ]
+  },
+  "calendar": {
+    "categories": [],
+    "events": [
+      {
+        "date": "$date:+9:tue",
+        "from": "19:00",
+        "to": "20:30",
+        "title": {
+          "de": "Elternabend der 1. Klassen",
+          "de-x-easy": "Eltern-Abend für die 1. Klassen"
+        },
+        "place": {
+          "de": "Aula",
+          "de-x-easy": "Aula. Das ist der große Saal in der Schule."
+        },
+        "note": {
+          "de": "Für alle Eltern der neuen 1. Klassen.",
+          "de-x-easy": "Für alle Eltern von Kindern in der 1. Klasse."
+        }
+      },
+      {
+        "date": "$date:+16:thu",
+        "title": {
+          "de": "Sportfest",
+          "de-x-easy": "Sport-Fest"
+        },
+        "place": {
+          "de": "Sportplatz",
+          "de-x-easy": "Sport-Platz"
+        },
+        "note": {
+          "de": "Bei Regen am Freitag. Bitte Sportsachen und etwas zu trinken mitgeben.",
+          "de-x-easy": "Regnet es? Dann ist das Sport-Fest am Freitag. Bitte geben Sie Ihrem Kind Sport-Sachen mit. Und etwas zum Trinken."
+        }
+      },
+      {
+        "date": "$date:+23:mon",
+        "until": "$date:+25:wed",
+        "from": "08:00",
+        "to": "15:30",
+        "title": {
+          "de": "Klassenfahrt der 4. Klassen",
+          "de-x-easy": "Klassen-Fahrt der 4. Klassen"
+        },
+        "place": {
+          "de": "Jugendherberge am See",
+          "de-x-easy": "Jugend-Herberge am See"
+        },
+        "note": {
+          "de": "Abfahrt und Rückkehr am Schulhof.",
+          "de-x-easy": "Die Fahrt beginnt auf dem Schul-Hof. Und sie endet auch dort."
+        }
+      },
+      {
+        "date": "$date:+30:mon",
+        "until": "$date:+34:fri",
+        "title": {
+          "de": "Projektwoche „Unsere Umwelt“",
+          "de-x-easy": "Projekt-Woche: Unsere Umwelt"
+        },
+        "note": {
+          "de": "Täglich 8:00–12:30 Uhr, danach wie immer Ganztag und Hort.",
+          "de-x-easy": "Jeden Tag ist Schule von 8 Uhr bis 12:30 Uhr. Danach ist alles wie immer. Zum Beispiel der Hort."
+        }
+      },
+      {
+        "date": "$date:+40:sat",
+        "from": "10:00",
+        "to": "14:00",
+        "title": {
+          "de": "Schulfest",
+          "de-x-easy": "Schul-Fest"
+        },
+        "place": {
+          "de": "Schulhof",
+          "de-x-easy": "Schul-Hof"
+        },
+        "note": {
+          "de": "Mit den Ergebnissen der Projektwoche.",
+          "de-x-easy": "Die Kinder zeigen, was sie in der Projekt-Woche gemacht haben."
+        }
+      },
+      {
+        "date": "$date:+44:mon",
+        "until": "$date:+55:fri",
+        "title": {
+          "de": "Ferien",
+          "de-x-easy": "Ferien"
+        },
+        "note": {
+          "de": "Kein Unterricht.",
+          "de-x-easy": "Keine Schule."
+        }
       }
     ]
   }

@@ -171,7 +171,7 @@ public class SiteTemplateService {
                 .chain(() -> media)
                 .chain(() -> forms)
                 // the categories before the pages, whose blocks name them
-                .chain(() -> this.templateCalendar.created(template, from, language, ids))
+                .chain(() -> this.templateCalendar.created(template, from, language, others, ids))
                 .chain(() -> created)
                 .chain(() -> this.formPageLinks(template, ids, pages, language))
                 .chain(() -> this.menu(Menu.MAIN, template, pages, texts))

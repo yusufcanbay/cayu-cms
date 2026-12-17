@@ -215,6 +215,7 @@ class SiteTemplateTest {
     void theDemoIsHiddenAndBringsEveryLanguageVideoMapPostsAndPageLinks() throws IOException {
         TestSettings.siteWithLanguages();
         this.emptied();
+        this.calendarEmptied();
         final Map<String, String> basics = Map.of("name", "Hausarztpraxis Dr. Muster", "street", "Lindenstraße 12", "postalCode", "12345",
                 "city", "Musterstadt", "phone", "+49 1234 56789", "email", "praxis@example.org");
         given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/demo/apply").then().statusCode(200);
@@ -243,6 +244,14 @@ class SiteTemplateTest {
         assertThat(homeEnglish).contains("href=\"/en/services/\"");
         // not in the collection — only for scripts/docker.sh demo
         given().when().get("/api/admin/site-templates").then().body("templates.key", not(hasItem("demo")));
+        // its dates in every language, the month and the calendar to subscribe to switched on
+        final String dates = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "termine/index.html"));
+        assertThat(dates).contains("Vortrag: Gesund durch den Winter", "cayu-events-subscribe", "/month/");
+        final String datesEnglish = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "en/dates/index.html"));
+        assertThat(datesEnglish).contains("Talk: Healthy through the winter").doesNotContain("Vortrag: Gesund");
+        final String datesEasy = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve(root + "leichte-sprache/termine/index.html"));
+        assertThat(datesEasy).contains("Vortrag: So bleiben Sie im Winter gesund");
+        this.calendarEmptied();
         // its preview shows the video and the menu in the template's language
         final String aboutPreview = given().when().get("/api/admin/site-templates/demo/preview?path=/ueber-uns/").then().statusCode(200)
                 .extract().asString();
@@ -583,15 +592,16 @@ class SiteTemplateTest {
         final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Schule mit Terminen"))
                 .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
         final JsonPath site = new JsonPath(Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json")));
-        // days counted from today, the category by its key, texts in the main language; what is over stays behind
-        assertThat(site.getList("calendar.events.title", String.class)).containsExactlyInAnyOrder("Sommerfest", "Training");
+        // days counted from today, the category by its key; one text when only in the main language, else one per language (format 14); what is over
+        // stays behind
+        assertThat(site.getList("calendar.events.title")).containsExactlyInAnyOrder(Map.of("de", "Sommerfest", "en", "Summer party"), "Training");
         assertThat(site.getString("calendar.events.find { it.title == 'Training' }.repeat.until")).isEqualTo("$date:+" + (COMING_IN_DAYS + REPEATED_DAYS));
         assertThat(site.getString("calendar.events.find { it.title == 'Training' }.to")).isEqualTo("19:00");
         assertThat(site.getInt("calendar.events.find { it.title == 'Training' }.registration.places")).isEqualTo(PLACES);
         assertThat(site.getString("calendar.events.find { it.title == 'Training' }.registration.lastDay"))
                 .isEqualTo("$date:+" + (COMING_IN_DAYS - DEADLINE_DAYS_BEFORE));
-        assertThat(site.getString("calendar.events.find { it.title == 'Sommerfest' }.date")).isEqualTo("$date:+" + COMING_IN_DAYS);
-        assertThat(site.getList("calendar.events.find { it.title == 'Sommerfest' }.categories", String.class)).containsExactly("c1");
+        assertThat(site.getString("calendar.events.find { it.title.de == 'Sommerfest' }.date")).isEqualTo("$date:+" + COMING_IN_DAYS);
+        assertThat(site.getList("calendar.events.find { it.title.de == 'Sommerfest' }.categories", String.class)).containsExactly("c1");
         assertThat(site.getString("calendar.categories[0].name")).isEqualTo("Ferien");
         assertThat(site.getList("pages[0].blocks[0].data.categories", String.class)).containsExactly("$category:c1");
         given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200).body(containsString("Sommerfest"));
@@ -606,6 +616,7 @@ class SiteTemplateTest {
         given().when().get(EVENTS).then().statusCode(200).body("status", is(List.of("DRAFT", "DRAFT")))
                 .body("find { it.titles.de == 'Sommerfest' }.startDate", is(today.plusDays(COMING_IN_DAYS).toString()))
                 .body("find { it.titles.de == 'Sommerfest' }.categories", is(List.of(newCategory)))
+                .body("find { it.titles.de == 'Sommerfest' }.titles.en", is("Summer party"))
                 .body("find { it.titles.de == 'Training' }.repeat.every", is("WEEKLY")).body("find { it.titles.de == 'Training' }.notes.de", is("Turnschuhe mitbringen"))
                 .body("find { it.titles.de == 'Training' }.registration.places", is(PLACES))
                 .body("find { it.titles.de == 'Training' }.registration.lastDay", is(today.plusDays(COMING_IN_DAYS - DEADLINE_DAYS_BEFORE).toString()));

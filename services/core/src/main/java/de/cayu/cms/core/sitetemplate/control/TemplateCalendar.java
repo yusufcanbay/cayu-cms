@@ -25,6 +25,7 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.event.boundary.EventDto;
 import de.cayu.cms.core.event.boundary.RegistrationDto;
 import de.cayu.cms.core.event.boundary.RepeatDto;
@@ -72,6 +73,9 @@ public class TemplateCalendar {
     @Inject
     ObjectMapper objectMapper;
 
+    @Inject
+    TemplateContent templateContent;
+
     /** A date of a template, read: as the admin would send it (without categories), and the keys of its categories. */
     record TemplateEvent(EventDto dto, List<String> categories) {
     }
@@ -111,7 +115,7 @@ public class TemplateCalendar {
                 .filter(category -> keys.containsKey(category.getId()))
                 .forEach(category -> categories.addObject()
                         .put(TemplateJson.KEY, keys.get(category.getId()))
-                        .put(TemplateJson.NAME, category.getNames().get(language)));
+                        .set(TemplateJson.NAME, this.written(category.getNames(), language)));
         node.set(TemplateJson.EVENTS, events);
         return node;
     }
@@ -156,12 +160,12 @@ public class TemplateCalendar {
                 written.put(TemplateJson.LAST_DAY, relative(registration.getLastDay(), today));
             }
         }
-        node.put(TemplateJson.TITLE, title);
-        if (event.getPlaces().containsKey(language)) {
-            node.put(TemplateJson.PLACE, event.getPlaces().get(language));
+        node.set(TemplateJson.TITLE, this.written(event.getTitles(), language));
+        if (!event.getPlaces().isEmpty()) {
+            node.set(TemplateJson.PLACE, this.written(event.getPlaces(), language));
         }
-        if (event.getNotes().containsKey(language)) {
-            node.put(TemplateJson.NOTE, event.getNotes().get(language));
+        if (!event.getNotes().isEmpty()) {
+            node.set(TemplateJson.NOTE, this.written(event.getNotes(), language));
         }
         final ArrayNode categories = this.objectMapper.createArrayNode();
         event.getCategories().stream().filter(keys::containsKey).map(keys::get).sorted().forEach(categories::add);
@@ -186,8 +190,9 @@ public class TemplateCalendar {
      * The categories and dates of the template, in the website's main language {@code language} (texts written in {@code from}), as drafts —
      * only into an empty calendar; {@code ids} learns which category a {@code $category:c1} stands for. In the transaction of the template.
      */
-    Uni<Void> created(final JsonNode template, final String from, final String language, final Map<String, String> ids) {
-        final JsonNode calendar = template.path(TemplateJson.CALENDAR);
+    Uni<Void> created(final JsonNode template, final String from, final String language, final Set<String> others, final Map<String, String> ids) {
+        // texts in several languages move to the website's as those of the pages do (format 14)
+        final JsonNode calendar = this.templateContent.inLanguage(template.path(TemplateJson.CALENDAR).deepCopy(), from, language, others);
         if (!calendar.path(TemplateJson.EVENTS).isArray() || calendar.path(TemplateJson.EVENTS).isEmpty()) {
             return Uni.createFrom().voidItem();
         }
@@ -199,30 +204,30 @@ public class TemplateCalendar {
                     Log.infof("calendar of the template left out: the calendar has dates already");
                     return Uni.createFrom().voidItem();
                 }
-                return this.persisted(calendar, from, language, ids);
+                return this.persisted(calendar, language, ids);
             });
         });
     }
 
-    private Uni<Void> persisted(final JsonNode calendar, final String from, final String language, final Map<String, String> ids) {
+    private Uni<Void> persisted(final JsonNode calendar, final String language, final Map<String, String> ids) {
         final Map<String, UUID> keys = new LinkedHashMap<>();
         final List<EventCategory> categories = new ArrayList<>();
         for (final JsonNode given : calendar.path(TemplateJson.CATEGORIES)) {
             final String key = given.path(TemplateJson.KEY).asString("");
-            final String name = TemplateContent.text(given.path(TemplateJson.NAME), from).strip();
-            if (key.isEmpty() || name.isEmpty() || keys.containsKey(key)) {
+            final Map<String, String> names = texts(given.path(TemplateJson.NAME), language);
+            if (key.isEmpty() || !names.containsKey(language) || keys.containsKey(key)) {
                 continue;
             }
             final EventCategory category = new EventCategory();
             category.setId(UUID.randomUUID());
             category.setPosition(categories.size());
-            category.setNames(Map.of(language, name));
+            category.setNames(names);
             categories.add(category);
             keys.put(key, category.getId());
             ids.put(TemplateJson.CATEGORY_REF + key, category.getId().toString());
         }
         final List<Event> events = new ArrayList<>();
-        for (final TemplateEvent read : this.events(calendar, from, language, EventStatus.DRAFT)) {
+        for (final TemplateEvent read : this.events(calendar, language, EventStatus.DRAFT)) {
             final Set<UUID> in = new HashSet<>();
             read.categories().stream().filter(keys::containsKey).map(keys::get).forEach(in::add);
             final EventDto dto = read.dto();
@@ -248,7 +253,7 @@ public class TemplateCalendar {
     public List<CalendarEvents.CalendarEvent> preview(final JsonNode template, final String language) {
         final List<CalendarEvents.CalendarEvent> shown = new ArrayList<>();
         int number = 0;
-        for (final TemplateEvent read : this.events(template.path(TemplateJson.CALENDAR), language, language, EventStatus.PUBLISHED)) {
+        for (final TemplateEvent read : this.events(template.path(TemplateJson.CALENDAR), language, EventStatus.PUBLISHED)) {
             number++;
             final EventDto dto = read.dto();
             RepeatEvery every = null;
@@ -272,13 +277,13 @@ public class TemplateCalendar {
 
     /**
      * The dates of the template, each checked as if it were typed in — one that is not sensible (a template edited by hand) is left out, the rest
-     * comes all the same; texts written in {@code from}, kept in {@code language}.
+     * comes all the same; a single text counts for {@code language}, texts per language are taken as they are.
      */
-    private List<TemplateEvent> events(final JsonNode calendar, final String from, final String language, final EventStatus status) {
+    private List<TemplateEvent> events(final JsonNode calendar, final String language, final EventStatus status) {
         final LocalDate today = this.siteClock.today();
         final List<TemplateEvent> events = new ArrayList<>();
         for (final JsonNode given : calendar.path(TemplateJson.EVENTS)) {
-            final TemplateEvent read = this.event(given, from, language, status, today);
+            final TemplateEvent read = this.event(given, language, status, today);
             if (read != null) {
                 events.add(read);
             }
@@ -286,7 +291,7 @@ public class TemplateCalendar {
         return events;
     }
 
-    TemplateEvent event(final JsonNode given, final String from, final String language, final EventStatus status, final LocalDate today) {
+    TemplateEvent event(final JsonNode given, final String language, final EventStatus status, final LocalDate today) {
         try {
             final LocalDate start = this.day(given.path(TemplateJson.DATE), today);
             final LocalDate end = this.day(given.path(TemplateJson.UNTIL), today);
@@ -298,9 +303,9 @@ public class TemplateCalendar {
                 repeat = new RepeatDto(RepeatEvery.valueOf(repeated.path(TemplateJson.EVERY).asString()), this.day(repeated.path(TemplateJson.UNTIL), today));
             }
             final RegistrationDto registration = this.registration(given.path(TemplateJson.REGISTRATION), today);
-            final Map<String, String> titles = this.texts(given.path(TemplateJson.TITLE), from, language);
-            final Map<String, String> places = this.texts(given.path(TemplateJson.PLACE), from, language);
-            final Map<String, String> notes = this.texts(given.path(TemplateJson.NOTE), from, language);
+            final Map<String, String> titles = texts(given.path(TemplateJson.TITLE), language);
+            final Map<String, String> places = texts(given.path(TemplateJson.PLACE), language);
+            final Map<String, String> notes = texts(given.path(TemplateJson.NOTE), language);
             final EventDto dto = new EventDto(null, start, end, startTime, endTime, repeat, registration, titles, places, notes, Set.of(),
                     status);
             if (start == null || !this.validator.validate(dto).isEmpty()) {
@@ -341,12 +346,32 @@ public class TemplateCalendar {
         return LocalTime.parse(value.asString());
     }
 
-    /** The text in the template's language, kept in the website's — none if it is empty. */
-    private Map<String, String> texts(final JsonNode value, final String from, final String language) {
-        final String text = TemplateContent.text(value, from).strip();
-        if (text.isEmpty()) {
-            return Map.of();
+    /** One text ({@code "Sportfest"}) for {@code language}, or one per language ({@code {"de": …, "en": …}}) — empty ones left out. */
+    static Map<String, String> texts(final JsonNode value, final String language) {
+        final Map<String, String> texts = new LinkedHashMap<>();
+        if (value.isObject()) {
+            value.properties().forEach(entry -> {
+                final String text = entry.getValue().asString("").strip();
+                if (entry.getKey().matches(Languages.KEY_PATTERN) && !text.isEmpty()) {
+                    texts.put(entry.getKey(), text);
+                }
+            });
+            return texts;
         }
-        return Map.of(language, text);
+        final String text = value.asString("").strip();
+        if (!text.isEmpty()) {
+            texts.put(language, text);
+        }
+        return texts;
+    }
+
+    /** Written back: one text if the date has only the main language (as before format 14), else one per language. */
+    private JsonNode written(final Map<String, String> texts, final String language) {
+        if (texts.size() == 1 && texts.containsKey(language)) {
+            return this.objectMapper.getNodeFactory().stringNode(texts.get(language));
+        }
+        final ObjectNode node = this.objectMapper.createObjectNode();
+        texts.forEach(node::put);
+        return node;
     }
 }

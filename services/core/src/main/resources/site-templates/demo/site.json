@@ -1,6 +1,6 @@
 {
   "format": "cayu-site-template",
-  "version": 8,
+  "version": 14,
   "name": "Demo: Hausarztpraxis",
   "description": "Jeder Baustein einmal, auf Deutsch, Englisch und in Leichter Sprache — für scripts/docker.sh demo.",
   "hidden": true,
@@ -655,6 +655,39 @@
       ]
     },
     {
+      "key": "termine",
+      "slug": "termine",
+      "title": "Termine",
+      "easyTitle": "Termine",
+      "views": {
+        "en": {
+          "slug": "dates",
+          "title": "Dates"
+        }
+      },
+      "blocks": [
+        {
+          "type": "events",
+          "id": "events",
+          "data": {
+            "source": "calendar",
+            "month": true,
+            "subscribe": true,
+            "heading": {
+              "de": "Termine der Praxis",
+              "en": "Practice dates",
+              "de-x-easy": "Termine von der Praxis"
+            },
+            "note": {
+              "de": "<p>Termine für Ihre Behandlung vereinbaren Sie bitte am Telefon.</p>",
+              "en": "<p>Please book appointments for treatment by phone.</p>",
+              "de-x-easy": "<p>Sie brauchen einen Termin beim Arzt? Dann rufen Sie bitte an.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "grippeimpfung",
       "slug": "grippeimpfung",
       "title": "Grippeimpfung ab sofort",
@@ -980,6 +1013,13 @@
         }
       },
       {
+        "page": "termine",
+        "label": {
+          "de": "Termine",
+          "en": "Dates"
+        }
+      },
+      {
         "page": "kontakt",
         "label": {
           "de": "Kontakt",
@@ -1000,6 +1040,76 @@
         "label": {
           "de": "Datenschutz",
           "en": "Privacy"
+        }
+      }
+    ]
+  },
+  "calendar": {
+    "categories": [],
+    "events": [
+      {
+        "date": "$date:+5:wed",
+        "from": "14:00",
+        "to": "17:00",
+        "title": {
+          "de": "Grippe-Impfsprechstunde",
+          "en": "Flu vaccination hours",
+          "de-x-easy": "Grippe-Impfung"
+        },
+        "place": {
+          "de": "Praxis, Raum 2",
+          "en": "Practice, room 2",
+          "de-x-easy": "In der Praxis. Raum 2."
+        },
+        "note": {
+          "de": "Ohne Termin, bitte Impfpass mitbringen.",
+          "en": "No appointment needed, please bring your vaccination card.",
+          "de-x-easy": "Sie brauchen keinen Termin. Bringen Sie bitte Ihren Impf-Pass mit."
+        },
+        "repeat": {
+          "every": "WEEKLY",
+          "until": "$date:+40"
+        }
+      },
+      {
+        "date": "$date:+12:thu",
+        "from": "18:30",
+        "to": "20:00",
+        "title": {
+          "de": "Vortrag: Gesund durch den Winter",
+          "en": "Talk: Healthy through the winter",
+          "de-x-easy": "Vortrag: So bleiben Sie im Winter gesund"
+        },
+        "place": {
+          "de": "Gemeindesaal, Marktplatz 3",
+          "en": "Community hall, Marktplatz 3",
+          "de-x-easy": "Im Gemeinde-Saal. Am Markt-Platz 3."
+        },
+        "note": {
+          "de": "Eintritt frei. Bitte melden Sie sich an.",
+          "en": "Free entry. Please sign up.",
+          "de-x-easy": "Der Eintritt kostet nichts. Bitte melden Sie sich an."
+        },
+        "registration": {
+          "places": 30,
+          "personsMax": 2,
+          "daysSelectable": false,
+          "waitlist": true,
+          "lastDay": "$date:+11"
+        }
+      },
+      {
+        "date": "$date:+26:mon",
+        "until": "$date:+30:fri",
+        "title": {
+          "de": "Praxis geschlossen (Fortbildung)",
+          "en": "Practice closed (training)",
+          "de-x-easy": "Die Praxis ist zu"
+        },
+        "note": {
+          "de": "Vertretung: Praxis Dr. Beispiel, Telefon siehe Startseite.",
+          "en": "Cover: Dr. Beispiel’s practice, phone on the home page.",
+          "de-x-easy": "Das Team lernt Neues. Gehen Sie in dieser Zeit bitte zu Dr. Beispiel. Die Telefon-Nummer steht auf der Start-Seite."
         }
       }
     ]

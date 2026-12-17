@@ -24,6 +24,10 @@ class TemplateCalendarLimitsTest {
     /** Any day: the template counts from it. */
     private static final LocalDate TODAY = LocalDate.of(2027, 3, 1);
     private static final String LANGUAGE = "de";
+    /** Further languages of a template (format 14). */
+    private static final String EASY = "de-x-easy";
+    private static final String ENGLISH = "en";
+    private static final String FRENCH = "fr";
 
     private final TemplateCalendar calendar = new TemplateCalendar();
     private final ValidatorFactory validation = Validation.buildDefaultValidatorFactory();
@@ -57,7 +61,7 @@ class TemplateCalendarLimitsTest {
     }
 
     private TemplateCalendar.TemplateEvent read(final ObjectNode given) {
-        return this.calendar.event(given, LANGUAGE, LANGUAGE, EventStatus.DRAFT, TODAY);
+        return this.calendar.event(given, LANGUAGE, EventStatus.DRAFT, TODAY);
     }
 
     /** A date of a template: its first day, its last (or none), its title in German (or none). */
@@ -96,5 +100,34 @@ class TemplateCalendarLimitsTest {
         final Event event = on(start);
         event.setRepeat(RepeatEvery.WEEKLY, TODAY);
         return event;
+    }
+
+    @Test
+    void textsInEachLanguageOfTheTemplateOrOneForTheMainLanguage() {
+        final ObjectNode given = this.given("$date:+1", null, null);
+        // a key that is no language and an empty text are left out (a template edited by hand)
+        given.putObject(TemplateJson.TITLE).put(LANGUAGE, "Sportfest").put(EASY, "Sport-Fest").put(ENGLISH, "Sports day").put("not a language", "x")
+                .put(FRENCH, " ");
+        given.put(TemplateJson.PLACE, "Sportplatz");
+        final TemplateCalendar.TemplateEvent read = this.read(given);
+        assertThat(read.dto().titles()).containsExactly(Map.entry(LANGUAGE, "Sportfest"), Map.entry(EASY, "Sport-Fest"), Map.entry(ENGLISH, "Sports day"));
+        assertThat(read.dto().places()).containsExactly(Map.entry(LANGUAGE, "Sportplatz"));
+        assertThat(read.dto().notes()).isEmpty();
+    }
+
+    @Test
+    void writtenAsOneTextOnlyWhileTheDateHasNothingButTheMainLanguage() {
+        final Event event = on(TODAY.plusDays(1));
+        event.getPlaces().put(LANGUAGE, "Aula");
+        final ObjectNode german = this.calendar.event(event, LANGUAGE, Map.of(), TODAY);
+        assertThat(german.path(TemplateJson.TITLE).isString()).isTrue();
+        assertThat(german.path(TemplateJson.PLACE).asString()).isEqualTo("Aula");
+        assertThat(german.has(TemplateJson.NOTE)).isFalse();
+        event.getTitles().put(EASY, "Ein Termin");
+        final ObjectNode both = this.calendar.event(event, LANGUAGE, Map.of(), TODAY);
+        assertThat(both.path(TemplateJson.TITLE).path(EASY).asString()).isEqualTo("Ein Termin");
+        assertThat(both.path(TemplateJson.TITLE).path(LANGUAGE).asString()).isEqualTo("Termin");
+        // read back, the template brings the same texts again
+        assertThat(this.read(both).dto().titles()).isEqualTo(event.getTitles());
     }
 }

@@ -25,7 +25,7 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 13;
+    public static final int VERSION = 14;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
@@ -34,7 +34,7 @@ public final class TemplateFormat {
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
             TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar,
             TemplateFormat::withRegistration, TemplateFormat::withSocial, TemplateFormat::withFooter,
-            TemplateFormat::withWaitlist);
+            TemplateFormat::withWaitlist, TemplateFormat::withCalendarLanguages);
 
     private TemplateFormat() {
     }
@@ -242,6 +242,15 @@ public final class TemplateFormat {
      * nothing to change; an older CaYu refuses the new ones instead of dropping the waiting list.
      */
     private static ObjectNode withWaitlist(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 13 → 14: title, place and note of a date of the calendar, and the name of a category, may come in each language of the template
+     * ({@code {"de": …, "de-x-easy": …, "en": …}}) like the texts of a page, instead of one text in its main language. Older templates have one text —
+     * read as the main language, nothing to change; an older CaYu refuses the new ones instead of dropping the other languages.
+     */
+    private static ObjectNode withCalendarLanguages(final ObjectNode template) {
         return template;
     }
 

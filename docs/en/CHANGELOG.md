@@ -39,6 +39,8 @@ has been built so far, sorted by area.
   country of the website; without script, the list stays the main way.
 - Dates to subscribe to: switched on per block; "Subscribe in your calendar" leads to an iCal file, the dates appear in
   the calendar on phone or PC and stay up to date there. With a QR code: point the camera at it, the phone subscribes.
+- Dates in website templates in every language (template format 14): title, place and note in English and easy language
+  too. The templates "Schule" (school) and the demo show their dates from the calendar, with month view and subscription.
 - Gallery with many images: two rows with "Show all images" ("Alle Bilder zeigen") or one row to scroll through; an
   image opens large over the page — all without script.
 - 225 icons in groups, with search.
