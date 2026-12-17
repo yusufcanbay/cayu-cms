@@ -53,6 +53,24 @@ test('theShopTemplateShowsItsBlackFooterAccessibly', async ({ page }) => {
     await axe(page);
 });
 
+test('theCentredMenuOpensWhollyOnTheNarrowestPhone', async ({ page }) => {
+    // the shop template has the menu in the middle: its list opens centred below the button, never past the left edge
+    const narrowest = 320;
+    await page.setViewportSize({ width: narrowest, height: 800 });
+    await page.goto('/admin/site-templates/laden');
+    await page.getByText('Handy').click();
+    const frame = page.frameLocator('.cayu-template-preview__frame');
+    await frame.getByRole('button', { name: 'Menü' }).click();
+    const list = frame.getByRole('list').filter({ hasText: 'Kontakt & Termin' }).filter({ visible: true }).first();
+    await expect(list).toBeVisible();
+    const [left, right, width] = await list.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return [box.left, box.right, document.documentElement.clientWidth];
+    });
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(width);
+});
+
 test('theWebsiteIsSavedAsATemplateLookedAtAndDeletedAgain', async ({ page, browserName }) => {
     // saving makes the website belong to the new template: once (not in both browsers at the same time), and never on a
     // website that belongs to a template of someone working on it
