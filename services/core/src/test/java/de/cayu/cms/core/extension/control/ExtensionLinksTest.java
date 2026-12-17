@@ -36,6 +36,8 @@ class ExtensionLinksTest {
     void onlyNamedLinksOfTheSameWebsiteAndOnlyAFew() {
         assertThat(this.links.valid(SHOP, "[{\"name\": {\"de\": \"" + TOO_LONG + "\"}, \"href\": \"/shop/\"}, {\"name\": {}, \"href\": \"/shop/\"},"
                 + " {\"name\": {\"de\": \"A\"}, \"href\": \"https://x/\"}, {\"name\": {\"de\": \"B\"}, \"href\": \"/a b/\"}]")).isEmpty();
+        // a tab in the path (JSON \t): the browser drops it and the link leads to //x/
+        assertThat(this.links.valid(SHOP, "[{\"name\": {\"de\": \"A\"}, \"href\": \"/\\t/x/\"}]")).isEmpty();
         assertThat(this.links.valid(SHOP, "[{\"name\": {\"de\": \"A\"}, \"href\": \"/a/\"}, {\"name\": {\"de\": \"B\"}, \"href\": \"/b/\"},"
                 + " {\"name\": {\"de\": \"C\"}, \"href\": \"/c/\"}]")).hasSize(ExtensionLinks.MAX_PER_EXTENSION);
     }

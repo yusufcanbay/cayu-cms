@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.common.Urls;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.publish.control.SiteModel.ExtensionLink;
 
@@ -88,6 +89,6 @@ public class ExtensionLinks {
 
     /** A path on the same website: "/" first, not "//" (another server), no spaces (✓ {@code /shop/}; ✗ {@code https://x/}, {@code //x/}). */
     private static boolean sameSite(final String href) {
-        return href != null && href.startsWith("/") && !href.startsWith("//") && !href.contains(" ") && !href.contains("\\");
+        return Urls.isSameSitePath(href) && !href.contains(" ");
     }
 }

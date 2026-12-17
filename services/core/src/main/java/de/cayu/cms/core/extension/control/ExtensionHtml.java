@@ -8,6 +8,8 @@ import org.owasp.html.AttributePolicy;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
+import de.cayu.cms.core.common.Urls;
+
 /**
  * What CaYu takes from the HTML of a block of a program next to CaYu: headings, text, lists, links, pictures in sections and figures — no scripts,
  * no styles, no forms, no frames. Classes only of CaYu ({@code cayu-…}), so the program uses the look of the theme; pictures only from the same
@@ -74,6 +76,6 @@ public final class ExtensionHtml {
 
     /** A path on the same website ("/shop/p1.webp"), not one to another server ("//other.example/x", "https://…"). */
     private static boolean sameSite(final String path) {
-        return path.startsWith("/") && !path.startsWith("//") && !path.contains("\\");
+        return Urls.isSameSitePath(path);
     }
 }

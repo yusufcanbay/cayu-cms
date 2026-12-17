@@ -12,6 +12,9 @@ class ExtensionHtmlTest {
         assertThat(ExtensionHtml.clean("<img src=\"/shop/a.webp\" alt=\"A\" width=\"640\" height=\"480\" loading=\"lazy\">"))
                 .contains("src=\"/shop/a.webp\"", "width=\"640\"", "loading=\"lazy\"");
         assertThat(ExtensionHtml.clean("<img src=\"//other.example/a.webp\"><img src=\"https://other.example/a.webp\">")).doesNotContain("other.example");
+        // a tab (&#9;) in the path: a browser drops a raw one and would load //other.example — never let through as it is
+        assertThat(ExtensionHtml.clean("<img src=\"/&#9;/other.example/a.webp\"><img src=\"/a.webp\" srcset=\"/&#9;/other.example/b.webp 2x\">"))
+                .doesNotContain("\t", "//other.example");
         assertThat(ExtensionHtml.clean("<picture><source type=\"image/webp\" srcset=\"/a.webp 640w, /b.webp 1280w\" sizes=\"(min-width: 40em) 33vw, 100vw\">"
                 + "<img src=\"/a.jpg\" alt=\"\"></picture>")).contains("/a.webp 640w", "/b.webp 1280w", "type=\"image/webp\"", "sizes=");
         assertThat(ExtensionHtml.clean("<img src=\"/a.jpg\" srcset=\"/a.webp 1x, https://other.example/b.webp 2x\" width=\"50%\" loading=\"soon\">"))
