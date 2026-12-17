@@ -130,11 +130,11 @@ public class TemplateContent {
      */
     public JsonNode resolved(final JsonNode node, final Map<String, String> ids) {
         if (node.isString() && ids.containsKey(node.asString())) {
-            return this.objectMapper.getNodeFactory().textNode(ids.get(node.asString()));
+            return this.objectMapper.getNodeFactory().stringNode(ids.get(node.asString()));
         }
         if (node.isString() && node.asString().startsWith("$date:")) {
             final LocalDate today = this.siteClock.today();
-            return this.objectMapper.getNodeFactory().textNode(dayFrom(node.asString(), today));
+            return this.objectMapper.getNodeFactory().stringNode(dayFrom(node.asString(), today));
         }
         if (node.isObject()) {
             final ObjectNode object = (ObjectNode) node;

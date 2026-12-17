@@ -153,7 +153,7 @@ public class TemplateFields {
         if (!used.contains(id)) {
             used.add(id);
         }
-        return this.objectMapper.getNodeFactory().textNode(prefix + key.apply(id));
+        return this.objectMapper.getNodeFactory().stringNode(prefix + key.apply(id));
     }
 
     /**
@@ -169,7 +169,7 @@ public class TemplateFields {
         if (!refs.usedAddresses.contains(id)) {
             refs.usedAddresses.add(id);
         }
-        return this.objectMapper.getNodeFactory().textNode(TemplateJson.ADDRESS_REF + addressKey(refs.usedAddresses.indexOf(id)));
+        return this.objectMapper.getNodeFactory().stringNode(TemplateJson.ADDRESS_REF + addressKey(refs.usedAddresses.indexOf(id)));
     }
 
     /** The addresses besides the main one that the pages show, each with its key. */
@@ -193,7 +193,7 @@ public class TemplateFields {
             return value;
         }
         final String address = refs.pageAddresses.get(value.asString());
-        return address == null ? null : this.objectMapper.getNodeFactory().textNode(address);
+        return address == null ? null : this.objectMapper.getNodeFactory().stringNode(address);
     }
 
     /**
@@ -219,7 +219,7 @@ public class TemplateFields {
         for (final Map.Entry<String, String> page : refs.pageAddresses.entrySet()) {
             html = html.replace(page.getKey(), page.getValue());
         }
-        return this.objectMapper.getNodeFactory().textNode(html);
+        return this.objectMapper.getNodeFactory().stringNode(html);
     }
 
     /** A copy of the object, each value with the addresses (a text per view: {@code {"de": "…", "en": "…"}}). */
