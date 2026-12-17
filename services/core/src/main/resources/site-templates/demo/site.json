@@ -14,24 +14,24 @@
       "key": "hero-sprechstunde",
       "file": "hero-sprechstunde.jpg",
       "alt": {
-        "de": "Ein Arzt bespricht mit einer Patientin am Schreibtisch die Behandlung",
-        "en": "A doctor discusses the treatment with a patient at his desk"
+        "de": "Ein ruhiges Wartezimmer mit Stühlen und einem Bild an der Wand",
+        "en": "A quiet waiting room with chairs and a painting on the wall"
       }
     },
     {
       "key": "zuwendung",
       "file": "zuwendung.jpg",
       "alt": {
-        "de": "Ein Pfleger hält einer älteren Patientin lächelnd die Hand",
-        "en": "A nurse smiles and holds an elderly patient's hand"
+        "de": "Am Arm einer Patientin wird mit Manschette und Stethoskop der Blutdruck gemessen",
+        "en": "A patient's blood pressure is taken on her arm with a cuff and a stethoscope"
       }
     },
     {
       "key": "beratung",
       "file": "beratung.jpg",
       "alt": {
-        "de": "Eine Ärztin bespricht mit einem Patienten und seiner Mutter die Werte",
-        "en": "A doctor goes through the results with a patient and his mother"
+        "de": "Ein Stethoskop auf einem dunklen Holztisch",
+        "en": "A stethoscope on a dark wooden table"
       }
     },
     {
@@ -40,22 +40,6 @@
       "alt": {
         "de": "Ein blaues Stethoskop auf einem hellen Tisch",
         "en": "A blue stethoscope on a light desk"
-      }
-    },
-    {
-      "key": "team-arzt",
-      "file": "team-arzt.jpg",
-      "alt": {
-        "de": "Porträt von Dr. med. Ben Beispiel im weißen Kittel",
-        "en": "Portrait of Dr. Ben Beispiel in a white coat"
-      }
-    },
-    {
-      "key": "team-kollegin",
-      "file": "team-kollegin.jpg",
-      "alt": {
-        "de": "Porträt von Clara Klein mit einem Tablet",
-        "en": "Portrait of Clara Klein with a tablet"
       }
     },
     {
@@ -70,8 +54,8 @@
       "key": "gespraech",
       "file": "gespraech.jpg",
       "alt": {
-        "de": "Gespräch zwischen Ärztin und Patient im Sprechzimmer",
-        "en": "Conversation between doctor and patient in the consulting room"
+        "de": "Eine Fachkraft misst einer Patientin den Blutdruck",
+        "en": "A professional takes a patient's blood pressure"
       }
     },
     {
@@ -520,8 +504,7 @@
                 "role": {
                   "de": "Facharzt für Innere Medizin",
                   "en": "Specialist in internal medicine"
-                },
-                "image": "$media:team-arzt"
+                }
               },
               {
                 "name": "Clara Klein",
@@ -532,8 +515,7 @@
                 "text": {
                   "de": "Ihre erste Ansprechpartnerin am Empfang.",
                   "en": "Your first contact at the reception."
-                },
-                "image": "$media:team-kollegin"
+                }
               }
             ]
           }
@@ -618,8 +600,8 @@
               {
                 "image": "$media:gespraech",
                 "caption": {
-                  "de": "Im Gespräch",
-                  "en": "In conversation"
+                  "de": "Blutdruck messen",
+                  "en": "Taking blood pressure"
                 }
               },
               {

@@ -1,17 +1,16 @@
 # Fotos der Website-Vorlagen
 
 Alle Fotos sind gemeinfrei bzw. unter CC0 1.0 — frei nutzbar, auch kommerziell und in dieser Software, ohne
-Namensnennung. Die abgebildeten Personen sind Fotomodelle. Quelle je Foto:
+Namensnennung. Fotos mit erkennbaren Gesichtern nehmen wir bewusst nicht: CC0 regelt nur das Urheberrecht, nicht das
+Recht der abgebildeten Person am eigenen Bild. Quelle je Foto:
 
 ## praxis
 
 | Datei | Quelle |
 |---|---|
-| hero-sprechstunde.jpg | https://stocksnap.io/photo/hospital-medical-GZWA3OWENX (CC0) |
-| beratung.jpg | https://stocksnap.io/photo/medical-staff-YG98MVAAAF (CC0) |
-| zuwendung.jpg | https://stocksnap.io/photo/caregiver-nurse-PMZZ7WLOAJ (CC0) |
-| team-arzt.jpg | https://stocksnap.io/photo/male-doctor-KN1OCKC4Y2 (CC0) |
-| team-kollegin.jpg | https://stocksnap.io/photo/female-nurse-XYNYITNTU1 (CC0) |
+| hero-sprechstunde.jpg | https://commons.wikimedia.org/wiki/File:Doctor_office_waiting_room.jpg (CC0) |
+| beratung.jpg | https://commons.wikimedia.org/wiki/File:Stethoscope_No.120.JPG (CC0) |
+| zuwendung.jpg | https://commons.wikimedia.org/wiki/File:Know_your_blood_pressure._(43811315094).jpg (CC0) |
 | blutdruck.jpg | https://commons.wikimedia.org/wiki/File:Blood_pressure_monitoring.jpg (CC0, über rawpixel) |
 
 Alle folgenden von Wikimedia Commons, Lizenz je Datei als CC0 geprüft (Commons-Lizenzangabe „CC0“); auf 1600 px
@@ -64,20 +63,18 @@ verkleinert.
 
 ## demo (versteckt, für `scripts/docker.sh demo`)
 
-Fotos von [StockSnap](https://stocksnap.io) unter CC0 1.0 (frei nutzbar, ohne Namensnennung), auf 1600 px verkleinert.
-Die abgebildeten Personen sind Fotomodelle — keine echte Praxis.
+Fotos von [StockSnap](https://stocksnap.io) und Wikimedia Commons unter CC0 1.0 (frei nutzbar, ohne Namensnennung), auf
+1600 px verkleinert; ohne erkennbare Gesichter (17.12.2026 geprüft).
 
 | Datei | Quelle |
 |---|---|
-| hero-sprechstunde.jpg | https://stocksnap.io/photo/hospital-medical-GZWA3OWENX |
-| zuwendung.jpg | https://stocksnap.io/photo/caregiver-nurse-PMZZ7WLOAJ |
-| beratung.jpg | https://stocksnap.io/photo/medical-staff-YG98MVAAAF |
+| hero-sprechstunde.jpg | https://commons.wikimedia.org/wiki/File:Doctor_office_waiting_room.jpg |
+| zuwendung.jpg | https://commons.wikimedia.org/wiki/File:Know_your_blood_pressure._(43811315094).jpg |
+| beratung.jpg | https://commons.wikimedia.org/wiki/File:Stethoscope_No.120.JPG |
 | stethoskop.jpg | https://stocksnap.io/photo/stethoscope-medical-9M1HWW2JFV |
-| team-arzt.jpg | https://stocksnap.io/photo/male-doctor-KN1OCKC4Y2 |
-| team-kollegin.jpg | https://stocksnap.io/photo/female-nurse-XYNYITNTU1 |
 | stethoskop-tablet.jpg | https://stocksnap.io/photo/stethoscope-medical-RAW1RLRTM7 |
-| gespraech.jpg | https://stocksnap.io/photo/caregiver-nurse-YZHPH1XOHC |
-| rundgang.webm | für CaYu aus drei der Fotos oben erstellt (Überblendung, ohne Ton), ebenfalls CC0; Untertitel `rundgang-de.vtt`, `rundgang-en.vtt` |
+| gespraech.jpg | https://commons.wikimedia.org/wiki/File:Blood_pressure_monitoring.jpg (wie praxis/blutdruck.jpg) |
+| rundgang.webm | für CaYu aus hero-sprechstunde, stethoskop-tablet und zuwendung erstellt (Überblendung, ohne Ton), ebenfalls CC0; Untertitel `rundgang-de.vtt`, `rundgang-en.vtt` |
 | karte.jpg | Kartenbild des Pariser Platzes (Berlin), von CaYu aus Kacheln von OpenStreetMap gemacht — © OpenStreetMap-Mitwirkende, ODbL; die Website nennt die Quelle unter der Karte |
 
 ## laden

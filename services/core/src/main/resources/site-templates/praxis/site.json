@@ -24,12 +24,12 @@
     {
       "key": "hero",
       "file": "hero-sprechstunde.jpg",
-      "alt": "Ein Arzt bespricht mit einer Patientin am Schreibtisch die Behandlung"
+      "alt": "Ein ruhiges Wartezimmer mit Stühlen und einem Bild an der Wand"
     },
     {
       "key": "advice",
       "file": "beratung.jpg",
-      "alt": "Eine Ärztin bespricht mit einem Patienten die Untersuchungsergebnisse"
+      "alt": "Ein Stethoskop auf einem dunklen Holztisch"
     },
     {
       "key": "pressure",
@@ -39,17 +39,7 @@
     {
       "key": "care",
       "file": "zuwendung.jpg",
-      "alt": "Ein Pfleger hält einer älteren Patientin lächelnd die Hand"
-    },
-    {
-      "key": "doctor",
-      "file": "team-arzt.jpg",
-      "alt": "Porträt eines Arztes im weißen Kittel"
-    },
-    {
-      "key": "assistant",
-      "file": "team-kollegin.jpg",
-      "alt": "Porträt einer Praxismitarbeiterin mit Tablet"
+      "alt": "Am Arm einer Patientin wird mit Manschette und Stethoskop der Blutdruck gemessen"
     }
   ],
   "forms": [
@@ -475,15 +465,13 @@
                 "name": "[[Name, Titel]]",
                 "role": {
                   "de": "[[Fachärztin/Facharzt für …]]"
-                },
-                "image": "$media:doctor"
+                }
               },
               {
                 "name": "[[Vorname Nachname]]",
                 "role": {
                   "de": "Medizinische Fachangestellte, Anmeldung"
-                },
-                "image": "$media:assistant"
+                }
               }
             ]
           }
