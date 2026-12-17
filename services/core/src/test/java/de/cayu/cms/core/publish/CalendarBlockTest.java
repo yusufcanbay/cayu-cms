@@ -177,8 +177,8 @@ class CalendarBlockTest {
         try {
             given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
             final String months = "/month/" + id + "/";
-            // beside the date: a link to its month, named with its title
-            assertThat(this.read(slug)).contains("href=\"" + months + last + "/\"", "aria-label=\"Monatsansicht: Sommerfest " + suffix + "\"");
+            // beside the date: a link to its month, named with its title and its day (a date held twice gets two names)
+            assertThat(this.read(slug)).contains("href=\"" + months + last + "/\"", "aria-label=\"Monatsansicht: Sommerfest " + suffix + ", ");
 
             // this month: a table with weekdays (Monday first in Germany) and weeks as heads; only a way forward
             final String first = this.read(months.substring(1) + now);
