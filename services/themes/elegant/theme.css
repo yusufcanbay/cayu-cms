@@ -1,6 +1,6 @@
 /*
  * Theme "Elegant" — calm and refined, for law offices, private practices, guesthouses. Builds on "klar" and says only
- * what differs: a light page with fine lines instead of surfaces, headings in Playfair Display (a font of the design
+ * what differs: a light page with fine lines instead of surfaces, headings in Playfair Display at its lightest weight (a font of the design
  * system, loaded from this website only), centred titles, small letter-spaced menu, much white space, no shadows.
  * Only design-system tokens and M3 colour pairs, so text contrast stays WCAG AA in every palette.
  */
@@ -25,7 +25,7 @@
 .cayu-quote__text,
 .cayu-text-image__heading {
     font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    font-weight: 500;
+    font-weight: 400;
 }
 
 /* menu: small letters, a little apart; the current page underlined instead of a pill */
@@ -115,5 +115,5 @@
 /* the heading of a large hero sets its size with a more precise rule — the font of the theme still goes with it */
 .cayu-body .cayu-hero__heading {
     font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    font-weight: 500;
+    font-weight: 400;
 }

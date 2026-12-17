@@ -39,6 +39,9 @@ has been built so far, sorted by area.
   country of the website; without script, the list stays the main way.
 - Dates to subscribe to: switched on per block; "Subscribe in your calendar" leads to an iCal file, the dates appear in
   the calendar on phone or PC and stay up to date there. With a QR code: point the camera at it, the phone subscribes.
+- Block "Logos": partners, sponsors or seals in a row, the same height, wrapping on phones; optionally grey and in colour
+  when pointed at, with names below and a link. The name is the image's description, no carousel.
+- Style "Elegant" with lighter headings.
 - News as a feed (Atom) per language: `/blog/feed.xml`, `/en/blog/feed.xml` … with the newest 20 posts; every page names
   it in its head, feed apps find it from the website's address. Static, no setting. (fixes #10)
 - Footer light, dark or black: chosen in the editor's footer panel, online with "Fußzeile veröffentlichen". Dark takes a

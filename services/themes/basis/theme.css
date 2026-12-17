@@ -2940,6 +2940,66 @@ img.cayu-text-image__image {
     text-decoration: underline;
 }
 
+/* ── Logos (ticket #50) ─────────────────────────────────────────────────────── */
+
+/* partners, sponsors, seals: the same height side by side, centred, wrapping on small screens; no carousel (WCAG 2.2.2) */
+.cayu-logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--pf-space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cayu-logos__item,
+.cayu-logos__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--pf-space-2);
+}
+
+.cayu-logos__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.cayu-logos__link:hover .cayu-logos__name {
+    text-decoration: underline;
+}
+
+/* a logo is as high as the others and at most three times as wide — a wide word mark stays readable, a square seal no giant */
+.cayu-logos__image {
+    width: auto;
+    height: var(--pf-space-16);
+    max-width: calc(var(--pf-space-16) * 3);
+    object-fit: contain;
+}
+
+.cayu-logos__name {
+    font: var(--md-sys-typescale-body-medium);
+    text-align: center;
+}
+
+/* grey: the logos in grey, in their colours when pointed at or focused with the keyboard (the same for both) */
+.cayu-logos--gray .cayu-logos__image {
+    filter: grayscale(1);
+}
+
+.cayu-logos--gray .cayu-logos__item:hover .cayu-logos__image,
+.cayu-logos--gray .cayu-logos__item:focus-within .cayu-logos__image {
+    filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cayu-logos__image {
+        transition: filter var(--md-sys-motion-duration-medium) ease;
+    }
+}
+
 /* ── Footer ────────────────────────────────────────────────────────────────── */
 
 .cayu-footer {

@@ -4,7 +4,7 @@ import { isExtension } from '../entity/ComponentName.js';
 export const COMPONENT_GROUPS = [
     { key: 'text', types: ['heading', 'text', 'text-image', 'faq', 'divider'] },
     { key: 'media', types: ['image', 'gallery', 'video', 'hero'] },
-    { key: 'highlight', types: ['cards', 'button', 'call-to-action'] },
+    { key: 'highlight', types: ['cards', 'logos', 'button', 'call-to-action'] },
     { key: 'people', types: ['team', 'quote', 'latest-posts'] },
     { key: 'contact', types: ['contact-box', 'opening-hours', 'events', 'map', 'form'] },
 ];

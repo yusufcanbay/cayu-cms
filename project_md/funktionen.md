@@ -51,8 +51,8 @@ kümmert sich CaYu.
 ## Bearbeiten, wo man es sieht
 
 - **Direkt in der Seite:** Man klickt auf einen Text und schreibt. Keine versteckten Felder, keine Formulare.
-- **20 Bausteine:** Text, Überschrift, Bild, Text mit Bild, großer Einstieg, Karten, Knopf, Öffnungszeiten,
-  Termine, Kontakt, Aufruf, Formular, Team, Häufige Fragen, Zitat, Galerie, Video, Karte (Anfahrt), neueste Beiträge,
+- **21 Bausteine:** Text, Überschrift, Bild, Text mit Bild, großer Einstieg, Karten, Knopf, Öffnungszeiten,
+  Termine, Kontakt, Aufruf, Formular, Team, Häufige Fragen, Zitat, Galerie, Logos (Partner, Förderer, Siegel), Video, Karte (Anfahrt), neueste Beiträge,
   Trennlinie.
 - **Termine:** nach Zeit sortiert; Vergangenes verschwindet nachts von selbst von der Website. Termine über mehrere
   Tage werden eindeutig angezeigt.

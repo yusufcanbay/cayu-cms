@@ -397,6 +397,37 @@
         "choices" : [ 3, 6, 9 ]
       }
     },
+    "logos" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.logos" : {
+        "kind" : "list"
+      },
+      "data.logos.image" : {
+        "kind" : "media",
+        "accept" : "image"
+      },
+      "data.logos.link" : {
+        "kind" : "url"
+      },
+      "data.logos.name" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      },
+      "options.logoColor" : {
+        "kind" : "choice",
+        "choices" : [ "color", "gray" ]
+      },
+      "options.showNames" : {
+        "kind" : "boolean"
+      }
+    },
     "map" : {
       "data.address" : {
         "kind" : "text"

@@ -37,6 +37,9 @@ entstanden ist, nach Bereichen geordnet.
   der Website; ohne Skript, die Liste bleibt der Hauptweg.
 - Termine zum Abonnieren: je Baustein einschaltbar; „Im Kalender abonnieren“ führt auf eine iCal-Datei, die Termine
   erscheinen im Kalender am Handy oder PC und bleiben dort aktuell. Mit QR-Code: Kamera auf den Code, das Handy abonniert.
+- Baustein „Logos“: Partner, Förderer oder Siegel in einer Reihe, gleich hoch, auf dem Handy umgebrochen; auf Wunsch
+  grau und farbig beim Zeigen, mit Namen darunter und Link. Der Name ist die Beschreibung des Bildes, kein Laufband.
+- Stil „Elegant“ mit leichteren Überschriften.
 - Neuigkeiten als Feed (Atom) je Sprache: `/blog/feed.xml`, `/en/blog/feed.xml` … mit den neuesten 20 Beiträgen; jede
   Seite nennt ihn im Kopf, Feed-Apps finden ihn mit der Adresse der Website. Statisch, ohne Einstellung. (fixes #10)
 - Fußzeile hell, dunkel oder schwarz: im Editor bei der Fußzeile wählbar, online mit „Fußzeile veröffentlichen“. Dunkel

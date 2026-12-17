@@ -51,8 +51,8 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 ## Edit where you see it
 
 - **Directly in the page:** You click on a text and write. No hidden fields, no forms.
-- **20 blocks:** text, heading, image, text with image, large intro (hero), cards, button, opening hours,
-  events, contact, call to action, form, team, FAQ, quote, gallery, video, map (directions), latest posts,
+- **21 blocks:** text, heading, image, text with image, large intro (hero), cards, button, opening hours,
+  events, contact, call to action, form, team, FAQ, quote, gallery, logos (partners, sponsors, seals), video, map (directions), latest posts,
   divider.
 - **Events:** sorted by time; past ones disappear from the website by themselves overnight. Events spanning several
   days are shown unambiguously.

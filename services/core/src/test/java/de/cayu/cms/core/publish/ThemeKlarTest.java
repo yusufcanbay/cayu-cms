@@ -372,6 +372,45 @@ class ThemeKlarTest {
     }
 
     @Test
+    void logosAreNamedByTheirNameOnceAndLinkWhereALinkIsGiven() throws Throwable {
+        // the medium has an alt text of its own: the logo still says its name, the one thing a visitor needs to know
+        final String mediaId = this.createMedia("partner.png", Map.of("de", "Grünes Blatt auf Weiß"));
+        final List<Map<String, Object>> logos = List.of(
+                Map.of("name", Map.of("de", "Förderverein"), "image", mediaId, "link", "https://example.org/"),
+                Map.of("name", Map.of("de", "Gütesiegel"), "image", mediaId));
+        final String html = this.publishPage("klar-logos", List.of(Map.of("type", "logos", "id", "l1",
+                "data", Map.of("heading", Map.of("de", "Mit wem wir zusammenarbeiten"), "logos", logos), "options", Map.of("logoColor", "gray"))));
+
+        assertThat(html).contains("<ul class=\"cayu-logos cayu-logos--gray\" role=\"list\">");
+        assertThat(html).contains("alt=\"Förderverein\"").contains("alt=\"Gütesiegel\"").doesNotContain("Grünes Blatt");
+        // only the logo with an address is a link, named by its alt text
+        assertThat(this.count(html, "<a class=\"cayu-logos__link\" href=\"https://example.org/\">")).isEqualTo(1);
+        assertThat(this.count(html, "<a class=\"cayu-logos__link\"")).isEqualTo(1);
+        assertThat(html).doesNotContain("cayu-logos__name");
+    }
+
+    @Test
+    void logosWithNamesShowThemAsTextAndLeaveTheImageUndescribed() throws Throwable {
+        final String mediaId = this.createMedia("siegel.png", Map.of());
+        final String html = this.publishPage("klar-logos-namen", List.of(Map.of("type", "logos", "id", "l1",
+                "data", Map.of("logos", List.of(Map.of("name", Map.of("de", "Gütesiegel"), "image", mediaId))), "options", Map.of("showNames", true))));
+
+        // the name is read once: as the text below, the image beside it alt="" (WCAG 1.1.1 — no double announcement)
+        assertThat(html).contains("<span class=\"cayu-logos__name\">Gütesiegel</span>").contains("alt=\"\"").doesNotContain("alt=\"Gütesiegel\"");
+        assertThat(html).contains("cayu-logos--color");
+    }
+
+    @Test
+    void aLogoNeedsItsNameInEveryLanguageBeforeThePageGoesOnline() throws Throwable {
+        final String mediaId = this.createMedia("ohne-name.png", Map.of("de", "Logo"));
+        final String id = this.createPage(Map.of("de", this.translation("klar-logos-pflicht", "Logos")), List.of(
+                Map.of("type", "logos", "id", "l1", "data", Map.of("logos", List.of(Map.of("name", Map.of("de", ""), "image", mediaId))))));
+
+        given().when().get(PAGES + "/" + id).then().statusCode(200).body("views.de.missing.field", contains("logos[0].name"));
+        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(400);
+    }
+
+    @Test
     void teamShowsTheChosenSectionOfThePhoto() throws Throwable {
         final String mediaId = this.createMedia("anna.jpg", Map.of("de", "Dr. Anna Muster lacht"));
         // a real photo: the left half red, the right half blue

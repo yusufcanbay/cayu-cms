@@ -1,0 +1,39 @@
+{! partners, sponsors, seals in a row (ticket #50). The name is the alt text — or, with showNames, the visible text below the logo and the image alt="",
+   so a screen reader says it once; a link is named by it. In the editor the name always shows, so it is typed where it is seen. !}
+{#let heading=data.heading.or('').tr(view)}
+<section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+    <ul class="cayu-logos cayu-logos--{options.logoColor}" role="list">
+{#for logo in data.logos.orEmpty}
+{#let name=logo.name.or('').tr(view)}
+      <li class="cayu-logos__item"{edit.entry('logos', logo_index)}>
+{#if logo.link}
+        <a class="cayu-logos__link" href="{logo.link}"{edit.link('logos', logo_index, 'link')}>
+{/if}
+{#if logo.image}
+        <picture>{#if logo.image.webp}<source type="image/webp" srcset="{logo.image.webp}" sizes="12rem">{/if}<img class="cayu-logos__image" src="{logo.image.src}" srcset="{logo.image.srcset}" sizes="12rem" alt="{#if options.showNames || edit.active}{#else}{name}{/if}"{#if logo.image.width} width="{logo.image.width}" height="{logo.image.height}"{/if} loading="lazy"{edit.field('logos', logo_index, 'image')}></picture>
+{#else if edit.active}
+        <div class="cayu-edit-image-placeholder cayu-logos__image"{edit.field('logos', logo_index, 'image')}></div>
+{/if}
+{#if options.showNames || edit.active}
+        <span class="cayu-logos__name"{edit.field('logos', logo_index, 'name')}>{name}</span>
+{/if}
+{#if logo.link}
+        </a>
+{#else if edit.active}
+        <span class="cayu-logos__link"{edit.link('logos', logo_index, 'link')}></span>
+{/if}
+      </li>
+{/let}
+{/for}
+    </ul>
+{! in the editor: a new logo after the others, its name typed right in it !}
+{#if edit.active}
+    <p{edit.entryAdd('logos')}></p>
+{/if}
+  </div>
+</section>
+{/let}

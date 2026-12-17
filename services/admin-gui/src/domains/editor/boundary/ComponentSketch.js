@@ -62,6 +62,8 @@ const SKETCHES = {
         <path class="cayu-sketch__chevron" d="M97 ${top + 5} l4 4 l4 -4"/>`)}`,
     quote: () => svg`${[44, 52, 60, 68, 76].map(cx => star(cx, 12, 4.5))}${line(14, 26, 92)}${line(20, 35, 80)}
         ${line(28, 44, 64)}${line(42, 58, 36, 3)}`,
+    logos: () => svg`${[8, 46, 84].map((left, index) => svg`${frame(left, 22, 28, 28, 3)}${index === 1 ? circle('strong', left + 14, 36, 8)
+        : strong(left + 5, 32, 18, 8)}`)}`,
     gallery: () => svg`${[8, 46, 84].map(left => svg`${picture(left, 8, 28, 26)}${picture(left, 40, 28, 26)}`)}`,
     divider: () => svg`${line(10, 10, 100)}${line(10, 19, 80)}${strong(10, 34, 100, 3, 1.5)}${line(10, 48, 100)}${line(10, 57, 66)}`,
     'latest-posts': () => svg`${[8, 46, 84].map(left => svg`${picture(left, 6, 28, 22)}<rect class="cayu-sketch__strong" x="${left}" y="33" width="14" height="3" rx="1.5"/>

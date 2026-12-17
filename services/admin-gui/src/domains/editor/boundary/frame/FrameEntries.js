@@ -5,7 +5,7 @@ import { attachCrop, CENTER, MIN_ZOOM } from './CropHandle.js';
 import { CROP_FIELD } from '../../../../shared/contracts.js';
 
 /** Components whose entries stand side by side: their arrows point left and right. */
-const SIDE_BY_SIDE = new Set(['cards', 'team', 'gallery']);
+const SIDE_BY_SIDE = new Set(['cards', 'team', 'gallery', 'logos']);
 
 /**
  * The entries of a block in the preview: entries typed in the page, list items opened in a dialog, stars, and the handles for size and crop.

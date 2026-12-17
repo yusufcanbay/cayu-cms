@@ -75,6 +75,11 @@ function samples({ image, video, captions, form }) {
             { data: { heading: de('Team auf Akzentgrund'), members: [member('Dr. Cem Yilmaz')] }, options: { columns: 2, background: 'accent' } },
         ],
         'gallery': [{ data: { heading: de('Einblicke'), images: [{ image, alt: de('Flur'), caption: de('Der Flur') }, { image }] }, options: { columns: 3 } }],
+        'logos': [
+            { data: { heading: de('Mit wem wir zusammenarbeiten'), logos: [{ name: de('Förderverein'), image, link: 'https://example.org/' }, { name: de('Gütesiegel'), image }] },
+                options: { logoColor: 'gray', background: 'surface' } },
+            { data: { logos: [{ name: de('Partner auf Akzentgrund'), image }] }, options: { showNames: true, background: 'accent' } },
+        ],
         'latest-posts': [
             { data: { heading: de('Aktuelles') }, options: { count: 3, background: 'surface' } },
             { data: { heading: de('Beiträge auf Akzentgrund') }, options: { count: 3, background: 'accent' } },
