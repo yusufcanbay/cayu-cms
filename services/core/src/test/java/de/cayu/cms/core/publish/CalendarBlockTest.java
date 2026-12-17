@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +45,10 @@ class CalendarBlockTest {
     private static final int SHOWN = 3;
     /** A date some months back: still on the page of past dates (a year), older than the one of last week. */
     private static final int MONTHS_AGO = 5;
+    /** The last date of the month view lies this many months ahead: three months, this one counted. */
+    private static final int MONTHS_AHEAD = 2;
+    /** A day every month has, in its middle. */
+    private static final int MID_MONTH = 15;
     /** The class and words that mark a date not released yet in the editor. */
     private static final String DRAFT_MARK = "cayu-events__item--draft";
     private static final String DRAFT_LABEL = "Entwurf – noch nicht auf der Website";
@@ -146,6 +151,48 @@ class CalendarBlockTest {
         } finally {
             given().when().delete(PAGES + "/" + id).then().statusCode(204);
             for (final String event : List.of(coming, lately, earlier, tooOld, other)) {
+                given().when().delete(EVENTS + "/" + event);
+            }
+            given().when().delete(CATEGORIES + "/" + sport).then().statusCode(204);
+            given().when().delete(CATEGORIES + "/" + parents).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void monthViewFromThisMonthUpToTheLastDate() throws IOException {
+        final YearMonth now = YearMonth.from(LocalDate.now(ZONE));
+        final YearMonth last = now.plusMonths(MONTHS_AHEAD);
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final String sport = this.category("Sport " + suffix);
+        final String parents = this.category("Eltern " + suffix);
+        final String fest = this.event(sport, last.atDay(MID_MONTH), "Sommerfest " + suffix, "PUBLISHED", Map.of("startTime", "15:00", "endTime", "18:00"));
+        final String other = this.event(parents, last.atDay(MID_MONTH), "Elternabend " + suffix, "PUBLISHED", Map.of());
+        final String slug = "monat-" + suffix;
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Sport")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("source", "calendar",
+                                "categories", List.of(sport), "month", true, "heading", Map.of("de", "Sporttermine")))))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        try {
+            given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+            final String months = "/month/" + id + "/";
+            // beside the date: a link to its month, named with its title
+            assertThat(this.read(slug)).contains("href=\"" + months + last + "/\"", "aria-label=\"Monatsansicht: Sommerfest " + suffix + "\"");
+
+            // this month: a table with weekdays (Monday first in Germany) and weeks as heads; only a way forward
+            final String first = this.read(months.substring(1) + now);
+            assertThat(first).contains("<caption id=\"cayu-month-caption\">", "<th scope=\"col\"><abbr title=\"Montag\">", "<th scope=\"row\"",
+                    "href=\"" + months + now.plusMonths(1) + "/\"", "Nächster Monat").doesNotContain("Voriger Monat");
+            assertThat(first.indexOf("title=\"Montag\"")).isLessThan(first.indexOf("title=\"Sonntag\""));
+            // the month of the last date: the fest with its time on its day, not the other category; only a way back
+            final String lastPage = this.read(months.substring(1) + last);
+            assertThat(lastPage).containsSubsequence("datetime=\"" + last.atDay(MID_MONTH) + "\"", "15:00–18:00", "Sommerfest " + suffix)
+                    .contains("Sporttermine", "Voriger Monat", "href=\"/" + slug + "/\"").doesNotContain("Elternabend " + suffix, "Nächster Monat");
+            // no month after the last date
+            assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current" + months + last.plusMonths(1))).doesNotExist();
+        } finally {
+            given().when().delete(PAGES + "/" + id).then().statusCode(204);
+            for (final String event : List.of(fest, other)) {
                 given().when().delete(EVENTS + "/" + event);
             }
             given().when().delete(CATEGORIES + "/" + sport).then().statusCode(204);

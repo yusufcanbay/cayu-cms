@@ -96,7 +96,7 @@ public class BlockTemplates {
     }
 
     /** The categories an events block shows — none: all. */
-    private static Set<String> categoriesOf(final Map<String, Object> values) {
+    static Set<String> categoriesOf(final Map<String, Object> values) {
         final Set<String> categories = new HashSet<>();
         if (values.get(CalendarEvents.CATEGORIES) instanceof final List<?> chosen) {
             chosen.forEach(id -> categories.add(String.valueOf(id)));

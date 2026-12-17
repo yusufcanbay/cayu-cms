@@ -19,8 +19,9 @@
 {#if data.calendar && !data.archived && event.placesFree != null}
         <p class="cayu-events__places">{#if event.placesFree > 0}{registration:placesFree(event.placesFree)}{#else if event.waitlist}{registration:dayWaitlist}{#else}{registration:dayFull}{/if}</p>
 {/if}
-{#if data.calendar && !data.archived && event.registerHref}
-        <p class="cayu-events__register"><a class="cayu-button cayu-button--secondary" href="{event.registerHref}" aria-label="{site:eventRegister}: {event.title.or('').tr(view)}">{site:eventRegister}</a></p>
+{! sign up and the month of the date side by side; the name of each link says which date it is for !}
+{#if data.calendar && !data.archived && (event.registerHref || event.monthHref??)}
+        <p class="cayu-events__register">{#if event.registerHref}<a class="cayu-button cayu-button--secondary" href="{event.registerHref}" aria-label="{site:eventRegister}: {event.title.or('').tr(view)}">{site:eventRegister}</a>{/if}{#if event.monthHref??}<a class="cayu-button cayu-button--tertiary" href="{event.monthHref}" aria-label="{site:eventsMonth}: {event.title.or('').tr(view)}">{site:eventsMonth}</a>{/if}</p>
 {/if}
 {#if event.past && !data.archived}
         <p class="cayu-events__past">{site:eventPast}</p>

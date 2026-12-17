@@ -34,6 +34,9 @@ has been built so far, sorted by area.
 - Events sort themselves by time, even across several days; past ones disappear automatically overnight.
 - Waiting list for registration to dates: switched on per date; when everything is full, people go on the waiting list (place
   in the mail) and move up automatically when a place becomes free.
+- Month view for dates: switched on per block; each date links beside "sign up" to the table of its month (leaf through
+  up to the last date), the week begins as in the
+  country of the website; without script, the list stays the main way.
 - Gallery with many images: two rows with "Show all images" ("Alle Bilder zeigen") or one row to scroll through; an
   image opens large over the page — all without script.
 - 225 icons in groups, with search.

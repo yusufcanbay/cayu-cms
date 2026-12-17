@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
+import java.time.YearMonth;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -22,10 +23,14 @@ public final class SitePaths {
     private static final String FORM = "form";
     private static final String REGISTRATION = "registration";
     private static final String ARCHIVE = "archive";
+    private static final String MONTH = "month";
     /** The contact cards of contact boxes with a QR code: {@code /vcard/<address id>.vcf} and {@code .svg} (ContactCards). */
     public static final String CONTACT_CARDS = "vcard";
-    /** Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates, past dates, contact cards. */
-    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE, CONTACT_CARDS);
+    /**
+     * Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates, past dates, months of dates,
+     * contact cards.
+     */
+    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE, MONTH, CONTACT_CARDS);
     /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */
@@ -104,6 +109,18 @@ public final class SitePaths {
             return path;
         }
         return path + number + "/";
+    }
+
+    /**
+     * One month of an events block as a table (ticket #32): {@code …/month/<page id>/2026-12/}, for a second block of the page
+     * {@code …/month/<page id>/2/2026-12/} — counted as {@link #archive}.
+     */
+    public String month(final String pageId, final int number, final String view, final YearMonth month) {
+        String path = this.prefix(view) + "/" + MONTH + "/" + pageId + "/";
+        if (number > 1) {
+            path = path + number + "/";
+        }
+        return path + month + "/";
     }
 
     /** A page of the registration beside the dates: {@code …/registration/sent/}, {@code …/registration/confirm/} … */

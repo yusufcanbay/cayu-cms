@@ -246,6 +246,22 @@ public interface SiteMessages {
     @Message
     String eventsArchiveNone();
 
+    /** The month view of an events block (ticket #32): the link to it, the links between the months and their group, a row head ("Week 51"). */
+    @Message
+    String eventsMonth();
+
+    @Message
+    String monthPrevious();
+
+    @Message
+    String monthNext();
+
+    @Message
+    String monthNavigation();
+
+    @Message
+    String monthWeek(int number);
+
     /** On the page of past dates: back to the page with the coming ones. */
     @Message
     String eventsUpcoming();

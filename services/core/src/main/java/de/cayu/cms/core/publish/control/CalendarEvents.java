@@ -31,11 +31,11 @@ public final class CalendarEvents {
     static final String CALENDAR = "calendar";
     /** The keys of one date in the block's list (events.json). */
     static final String ID = "id";
-    private static final String DATE = "date";
-    private static final String UNTIL = "until";
-    private static final String FROM = "from";
-    private static final String TO = "to";
-    private static final String TITLE = "title";
+    static final String DATE = "date";
+    static final String UNTIL = "until";
+    static final String FROM = "from";
+    static final String TO = "to";
+    static final String TITLE = "title";
     private static final String PLACE = "place";
     private static final String NOTE = "note";
     /** Not released yet: only the editor preview gets such a date, and marks it. */

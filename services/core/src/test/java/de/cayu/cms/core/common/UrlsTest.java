@@ -38,5 +38,22 @@ class UrlsTest {
         assertThat(Urls.isSafe("/\\other.example/")).isFalse();
         assertThat(Urls.isSafe("https://other.example/")).isTrue();
         assertThat(Urls.isSafe("javascript:alert(1)")).isFalse();
+        // nothing, blanks, or a word without scheme and without "/" — no link
+        assertThat(Urls.isSafe(null)).isFalse();
+        assertThat(Urls.isSafe("   ")).isFalse();
+        assertThat(Urls.isSafe("kontakt")).isFalse();
+    }
+
+    @Test
+    void pageLinksAndTheContactOfTheWebsiteAreNoAddresses() {
+        final String id = "0193c6a0-5d4e-7000-8000-000000000001";
+        assertThat(Urls.isPageLink(Urls.PAGE_PREFIX + id)).isTrue();
+        assertThat(Urls.pageIdOf(Urls.PAGE_PREFIX + id)).isEqualTo(id);
+        assertThat(Urls.isPageLink(Urls.PAGE_PREFIX + "keine-id")).isFalse();
+        assertThat(Urls.isPageLink("/" + id)).isFalse();
+        assertThat(Urls.isPageLink(null)).isFalse();
+        assertThat(Urls.isSiteContact(Urls.SITE_PHONE)).isTrue();
+        assertThat(Urls.isSiteContact(Urls.SITE_EMAIL)).isTrue();
+        assertThat(Urls.isSiteContact("tel:+49301234")).isFalse();
     }
 }

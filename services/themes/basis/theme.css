@@ -1911,6 +1911,9 @@ img.cayu-text-image__image {
 }
 
 .cayu-events__register {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-2);
     margin-top: var(--pf-space-2);
 }
 
@@ -1934,6 +1937,87 @@ img.cayu-text-image__image {
 /* Back from the page of past dates */
 .cayu-events__archive {
     margin-top: var(--pf-space-4);
+}
+
+/* Month view of an events block (ticket #32): a table, weekdays as column heads, weeks as row heads; sideways scrolling on a narrow screen */
+.cayu-month-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pf-space-3);
+    margin-bottom: var(--pf-space-4);
+}
+
+.cayu-month-scroll {
+    overflow-x: auto;
+}
+
+.cayu-month-scroll:focus-visible {
+    outline: var(--pf-focus-ring);
+    outline-offset: var(--pf-focus-ring-offset);
+}
+
+.cayu-month {
+    width: 100%;
+    min-width: 42rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.cayu-month caption {
+    font: var(--md-sys-typescale-title-large);
+    text-align: start;
+    margin-bottom: var(--pf-space-3);
+}
+
+.cayu-month th,
+.cayu-month td {
+    border: var(--pf-border);
+    padding: var(--pf-space-2);
+    vertical-align: top;
+    text-align: start;
+}
+
+.cayu-month thead th {
+    font: var(--md-sys-typescale-label-large);
+}
+
+.cayu-month abbr {
+    text-decoration: none;
+}
+
+.cayu-month__week {
+    font: var(--md-sys-typescale-label-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    width: 4.5rem;
+}
+
+.cayu-month__day {
+    height: 5rem;
+}
+
+.cayu-month__other {
+    background: var(--md-sys-color-surface-container);
+}
+
+.cayu-month__number {
+    display: block;
+    font: var(--md-sys-typescale-label-large);
+    color: var(--md-sys-color-primary);
+}
+
+.cayu-month__events {
+    list-style: none;
+    margin: var(--pf-space-1) 0 0;
+    padding: 0;
+    font: var(--md-sys-typescale-body-small);
+}
+
+.cayu-month__events li + li {
+    margin-top: var(--pf-space-1);
+}
+
+.cayu-month__clock {
+    font: var(--md-sys-typescale-label-medium);
 }
 
 /* Places still free / booked out: in words, so it does not depend on colour */

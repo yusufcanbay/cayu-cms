@@ -1009,7 +1009,7 @@ export default {
         links: 'Links', url: 'Adresse des Profils', platform: 'Plattform', showName: 'Namen der Website zeigen', span: 'Breite',
     },
     blockFields: {
-        events: { source: 'Termine', categories: 'Kategorien', count: 'Wie viele', archive: 'Vergangene Termine zeigen', date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
+        events: { source: 'Termine', categories: 'Kategorien', count: 'Wie viele', archive: 'Vergangene Termine zeigen', month: 'Monatsansicht zeigen', date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
     },
     blockFieldHints: {
         hero: {
@@ -1018,6 +1018,7 @@ export default {
         },
         events: {
             archive: 'Ein Link unter der Liste führt auf eine eigene Seite mit den Terminen des letzten Jahres.',
+            month: 'Bei jedem Termin führt ein Link auf die Tabelle seines Monats; blättern bis zum letzten Termin. Die Woche beginnt wie im Land der Website.',
             categories: 'Keine angehakt: Termine aller Kategorien.',
             source: '„Aus Termine“: einmal eintragen, auf allen Seiten gleich. Termine anklicken, um sie zu ändern.',
             until: 'Nur bei mehreren Tagen, z. B. Klassenfahrt oder Projektwoche.',

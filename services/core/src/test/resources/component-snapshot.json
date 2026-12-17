@@ -179,6 +179,9 @@
         "kind" : "text",
         "translatable" : true
       },
+      "data.month" : {
+        "kind" : "boolean"
+      },
       "data.note" : {
         "kind" : "richtext",
         "translatable" : true

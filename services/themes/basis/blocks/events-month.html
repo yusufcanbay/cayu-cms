@@ -1,0 +1,54 @@
+{! one month of an events block as a table (ticket #32): weekdays as column heads, weeks as row heads, no script — the list stays the main way !}
+<section class="cayu-block">
+  <div class="cayu-container">
+{#if data.heading}
+    <h2 class="cayu-heading">{data.heading}</h2>
+{/if}
+    <nav class="cayu-month-nav" aria-label="{site:monthNavigation}">
+{#if data.previousHref}
+      <a class="cayu-button cayu-button--secondary" href="{data.previousHref}">{site:monthPrevious}</a>
+{/if}
+{#if data.nextHref}
+      <a class="cayu-button cayu-button--secondary" href="{data.nextHref}">{site:monthNext}</a>
+{/if}
+    </nav>
+{! a narrow screen scrolls the table sideways: the region can be reached and scrolled with the keyboard !}
+    <div class="cayu-month-scroll" role="region" aria-labelledby="cayu-month-caption" tabindex="0">
+      <table class="cayu-month">
+        <caption id="cayu-month-caption">{data.caption}</caption>
+        <thead>
+          <tr>
+            <td></td>
+{#for weekday in data.weekdays}
+            <th scope="col"><abbr title="{weekday.long}">{weekday.short}</abbr></th>
+{/for}
+          </tr>
+        </thead>
+        <tbody>
+{#for week in data.weeks}
+          <tr>
+            <th scope="row" class="cayu-month__week">{week.label}</th>
+{#for day in week.days}
+{#if day.inMonth}
+            <td class="cayu-month__day">
+              <time class="cayu-month__number" datetime="{day.iso}">{day.number}</time>
+{#if day.events}
+              <ul class="cayu-month__events">
+{#for event in day.events}
+                <li>{#if event.clock}<span class="cayu-month__clock">{event.clock}</span> {/if}{event.title}</li>
+{/for}
+              </ul>
+{/if}
+            </td>
+{#else}
+            <td class="cayu-month__other"></td>
+{/if}
+{/for}
+          </tr>
+{/for}
+        </tbody>
+      </table>
+    </div>
+    <p class="cayu-events__archive"><a class="cayu-button cayu-button--secondary" href="{data.backHref}">{site:eventsUpcoming}</a></p>
+  </div>
+</section>

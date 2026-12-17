@@ -7,6 +7,7 @@
     "categories": { "kind": "categories" },
     "count": { "kind": "choice", "choices": [3, 5, 10, "all"], "default": "all" },
     "archive": { "kind": "boolean" },
+    "month": { "kind": "boolean" },
     "events": {
       "kind": "list", "max": 100,
       "fields": {
