@@ -30,6 +30,10 @@ class OidcCheckFetchTest {
     /** One byte more than OidcCheck reads of an answer (64 KB). */
     private static final int TOO_LONG = 64 * 1024 + 1;
 
+    /** An address on the internet (an IP, so no name has to be looked up) and one in the own network (RFC 1918). */
+    private static final String PUBLIC = "https://93.184.215.14";
+    private static final String INSIDE = "https://10.0.0.1";
+
     private HttpServer server;
     private String base;
     private final OidcCheck check = new OidcCheck();
@@ -79,6 +83,41 @@ class OidcCheckFetchTest {
             closed = free.getLocalPort();
         }
         assertThatThrownBy(() -> this.check.named("http://127.0.0.1:" + closed)).satisfies(error -> assertThat(code(error)).isEqualTo("oidc.unreachable"));
+    }
+
+    @Test
+    void endpointsOnTheInternetAreTakenAsTheProviderNamesThem() {
+        this.document("/ok", PUBLIC + "/auth", PUBLIC + "/token", PUBLIC + "/certs");
+        final OidcCheck.Endpoints endpoints = this.check.endpoints(this.base + "/ok", false);
+        assertThat(endpoints).isEqualTo(new OidcCheck.Endpoints(PUBLIC + "/auth", PUBLIC + "/token", PUBLIC + "/certs"));
+    }
+
+    @Test
+    void anEndpointInTheOwnNetworkIsRefusedUnlessTheInstallationAllowsIt() {
+        // the token endpoint is called by CaYu itself: pointing it into the own network would let CaYu call a service there
+        this.document("/inside", PUBLIC + "/auth", INSIDE + "/token", PUBLIC + "/certs");
+        assertThatThrownBy(() -> this.check.endpoints(this.base + "/inside", false)).satisfies(error -> assertThat(code(error)).isEqualTo("oidc.private"));
+        assertThat(this.check.endpoints(this.base + "/inside", true).token()).isEqualTo(INSIDE + "/token");
+        // the same for the keys and for plain http
+        this.document("/keys", PUBLIC + "/auth", PUBLIC + "/token", INSIDE + "/certs");
+        assertThatThrownBy(() -> this.check.endpoints(this.base + "/keys", false)).satisfies(error -> assertThat(code(error)).isEqualTo("oidc.private"));
+        this.document("/plain", PUBLIC + "/auth", "http://93.184.215.14/token", PUBLIC + "/certs");
+        assertThatThrownBy(() -> this.check.endpoints(this.base + "/plain", false)).satisfies(error -> assertThat(code(error)).isEqualTo("oidc.invalidAddress"));
+    }
+
+    @Test
+    void aMissingEndpointOrAnotherIssuerIsNoProviderToUse() {
+        this.answer("/nokeys" + OidcCheck.DISCOVERY, OK, "{\"issuer\":\"" + this.base + "/nokeys\",\"authorization_endpoint\":\"" + PUBLIC
+                + "/auth\",\"token_endpoint\":\"" + PUBLIC + "/token\"}");
+        assertThatThrownBy(() -> this.check.endpoints(this.base + "/nokeys", false)).satisfies(error -> assertThat(code(error)).isEqualTo("oidc.notOidc"));
+        this.answer("/other" + OidcCheck.DISCOVERY, OK, "{\"issuer\":\"https://login.schule.example/realms/x\"}");
+        assertThatThrownBy(() -> this.check.endpoints(this.base + "/other", false)).satisfies(error -> assertThat(code(error)).isEqualTo("oidc.issuerMismatch"));
+    }
+
+    /** A discovery document naming the address it is served from as issuer, with these endpoints. */
+    private void document(final String path, final String authorization, final String token, final String jwks) {
+        this.answer(path + OidcCheck.DISCOVERY, OK, "{\"issuer\":\"" + this.base + path + "\",\"authorization_endpoint\":\"" + authorization
+                + "\",\"token_endpoint\":\"" + token + "\",\"jwks_uri\":\"" + jwks + "\"}");
     }
 
     private void answer(final String path, final int status, final String body) {

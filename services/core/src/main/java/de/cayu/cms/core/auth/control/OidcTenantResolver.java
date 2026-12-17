@@ -19,12 +19,17 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.oidc.OidcRequestContext;
+import io.quarkus.logging.Log;
 import io.quarkus.oidc.OidcTenantConfig;
+import io.quarkus.oidc.OidcTenantConfigBuilder;
 import io.quarkus.oidc.TenantConfigResolver;
 import io.quarkus.oidc.runtime.OidcTenantConfig.ApplicationType;
 import io.quarkus.oidc.runtime.OidcTenantConfig.TokenStateManager.Strategy;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
+
+import de.cayu.cms.core.common.Workers;
+import de.cayu.cms.core.form.control.WebhookSender;
 
 /**
  * Hands quarkus-oidc the provider of {@link OidcSettingsService} for the code flow (#33) — read on every sign-in, so a changed provider holds without a
@@ -58,6 +63,12 @@ public class OidcTenantResolver implements TenantConfigResolver {
     @Inject
     OidcSettingsService oidcSettingsService;
 
+    @Inject
+    OidcCheck oidcCheck;
+
+    @Inject
+    WebhookSender webhookSender;
+
     /** The admin's address: behind Caddy with https, the address the provider sends people back to must be https too. */
     @ConfigProperty(name = "quarkus.webauthn.origins")
     List<String> origins;
@@ -83,30 +94,59 @@ public class OidcTenantResolver implements TenantConfigResolver {
         }
         final boolean confirming = CONFIRM_PATH.equals(path);
         final Uni<Optional<OidcSettingsService.Provider>> active = this.oidcSettingsService.active();
-        return active.map(provider -> provider.map(found -> this.configOf(found, confirming)).orElse(null));
+        return active.flatMap(provider -> {
+            if (provider.isEmpty()) {
+                return Uni.createFrom().nullItem();
+            }
+            return this.configOf(provider.get(), confirming);
+        });
     }
 
-    private OidcTenantConfig configOf(final OidcSettingsService.Provider provider, final boolean confirming) {
+    /**
+     * The tenant of the provider, built once. The installation's provider is found by discovery in quarkus-oidc; one set up in the admin gets its
+     * endpoints from CaYu, checked like webhook addresses — refused, there is no provider (signing in is refused, the reason is in the log).
+     */
+    private Uni<OidcTenantConfig> configOf(final OidcSettingsService.Provider provider, final boolean confirming) {
         String tenant = TENANT + tenantHash(provider);
         if (confirming) {
             tenant = tenant + CONFIRM_TENANT;
         }
         final String id = tenant;
-        return this.built.computeIfAbsent(id, _ -> this.config(provider, id, confirming));
+        final OidcTenantConfig known = this.built.get(id);
+        if (known != null) {
+            return Uni.createFrom().item(known);
+        }
+        if (provider.installed()) {
+            return Uni.createFrom().item(this.built.computeIfAbsent(id, _ -> this.config(provider, id, confirming, null)));
+        }
+        final boolean allowPrivate = this.webhookSender.allowsPrivate();
+        final Uni<OidcCheck.Endpoints> endpoints = Workers.blocking(() -> this.oidcCheck.endpoints(provider.issuer(), allowPrivate));
+        return endpoints
+                .map(checked -> this.built.computeIfAbsent(id, _ -> this.config(provider, id, confirming, checked)))
+                .onFailure().recoverWithItem(failure -> {
+                    Log.warnf("oidc provider %s not used: %s", WebhookSender.serverOf(provider.issuer()), failure.getMessage());
+                    return null;
+                });
     }
 
     /**
      * Signing in, or — on its own path, as its own tenant — confirming: then the provider must ask for the password again ({@code prompt=login},
      * {@code max_age=0}, OpenID Connect Core 1.0 §3.1.2.1) and comes back to the confirming path.
      */
-    private OidcTenantConfig config(final OidcSettingsService.Provider provider, final String tenant, final boolean confirming) {
+    private OidcTenantConfig config(final OidcSettingsService.Provider provider, final String tenant, final boolean confirming,
+            final OidcCheck.Endpoints endpoints) {
         String redirectPath = OidcSettingsService.CALLBACK_PATH;
         Map<String, String> extra = Map.of();
         if (confirming) {
             redirectPath = CONFIRM_PATH;
             extra = Map.of(PROMPT, LOGIN, MAX_AGE, NOW);
         }
-        return OidcTenantConfig.authServerUrl(provider.issuer())
+        final OidcTenantConfigBuilder builder = OidcTenantConfig.authServerUrl(provider.issuer());
+        if (endpoints != null) {
+            // the endpoints checked by CaYu, not those quarkus-oidc would read from the discovery document itself
+            builder.discoveryEnabled(false).authorizationPath(endpoints.authorization()).tokenPath(endpoints.token()).jwksPath(endpoints.jwks());
+        }
+        return builder
                 .tenantId(tenant)
                 .applicationType(ApplicationType.WEB_APP)
                 .clientId(provider.clientId())
@@ -120,12 +160,12 @@ public class OidcTenantResolver implements TenantConfigResolver {
                     .forceRedirectHttpsScheme(this.origins.getFirst().startsWith(HTTPS))
                     .stateSecret(this.keyFor(STATE_PURPOSE))
                     .end()
-                // only the ID token is needed (who signed in), and its session lives only until CaYu's own starts: one small cookie
                 // the token must come from the address stored, not from whatever issuer its discovery document claims: else a provider of
                 // one's own could name the school's login as issuer and sign in as anyone connected to it (OpenID Connect Core 1.0 §3.1.3.7)
                 .token()
                     .issuer(provider.issuer())
                     .end()
+                // only the ID token is needed (who signed in), and its session lives only until CaYu's own starts: one small cookie
                 .tokenStateManager()
                     .strategy(Strategy.ID_TOKEN)
                     .encryptionSecret(this.keyFor(TOKENS_PURPOSE))

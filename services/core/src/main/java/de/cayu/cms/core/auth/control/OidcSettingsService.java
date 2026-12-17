@@ -79,8 +79,11 @@ public class OidcSettingsService {
     @ConfigProperty(name = "quarkus.webauthn.origins")
     List<String> origins;
 
-    /** A provider with its secret in plain — only for signing in, never handed out. */
-    public record Provider(String issuer, String clientId, String secret, String name) {
+    /**
+     * A provider with its secret in plain — only for signing in, never handed out. {@code installed}: given by the installation (CAYU_OIDC_*), whose
+     * addresses the server's owner chose; otherwise set up in the admin, so its endpoints are checked before CaYu calls them (OidcCheck.endpoints).
+     */
+    public record Provider(String issuer, String clientId, String secret, String name, boolean installed) {
     }
 
     /** What the admin shows: the provider of the installation, else the one set there, else none — never a secret. */
@@ -157,7 +160,7 @@ public class OidcSettingsService {
             return Optional.empty();
         }
         final String name = filled(this.installedName).orElseGet(() -> hostOf(issuer.get()));
-        return Optional.of(new Provider(issuer.get(), clientId.get(), secret.get(), name));
+        return Optional.of(new Provider(issuer.get(), clientId.get(), secret.get(), name, true));
     }
 
     private Optional<Provider> stored(final SiteSetting setting) {
@@ -166,7 +169,7 @@ public class OidcSettingsService {
         }
         final JsonNode value = setting.getValue();
         final String secret = this.secretBox.open(textOrNull(value, SECRET));
-        return Optional.of(new Provider(value.path(ISSUER).asString(), value.path(CLIENT_ID).asString(), secret, value.path(NAME).asString()));
+        return Optional.of(new Provider(value.path(ISSUER).asString(), value.path(CLIENT_ID).asString(), secret, value.path(NAME).asString(), false));
     }
 
     private ObjectNode value(final OidcSettingsDto given, final SiteSetting existing) {

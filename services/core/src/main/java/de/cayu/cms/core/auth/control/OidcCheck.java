@@ -10,6 +10,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -21,6 +23,7 @@ import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.form.control.WebhookSender;
+import de.cayu.cms.core.form.control.WebhookTarget;
 
 /**
  * Checks the address of a login set up in the admin (#33). quarkus-oidc fetches from it on every sign-in (discovery, keys): like a webhook, it must
@@ -39,6 +42,8 @@ public class OidcCheck {
     private static final int OK = 200;
     private static final String UNREACHABLE = "oidc.unreachable";
     private static final String NOT_OIDC = "oidc.notOidc";
+    private static final String ISSUER_MISMATCH = "oidc.issuerMismatch";
+    private static final String ISSUER = "issuer";
 
     @Inject
     WebhookSender webhookSender;
@@ -64,7 +69,7 @@ public class OidcCheck {
             return Workers.blocking(() -> this.named(issuer));
         }).flatMap(named -> {
             if (!issuer.equals(named)) {
-                return Uni.createFrom().failure(ApiErrors.badRequest("oidc.issuerMismatch"));
+                return Uni.createFrom().failure(ApiErrors.badRequest(ISSUER_MISMATCH));
             }
             return Uni.createFrom().voidItem();
         });
@@ -72,6 +77,45 @@ public class OidcCheck {
 
     /** The issuer the discovery document names, or the failure as the admin is told it. */
     String named(final String issuer) {
+        return this.document(issuer).path(ISSUER).asString(null);
+    }
+
+    /**
+     * Where to send people and where CaYu fetches from, as the provider set up in the admin names them — each checked like a webhook address (https,
+     * not the own network), so the discovery document cannot point CaYu's calls into its own network; the issuer named must be the address stored.
+     * Blocking (DNS, HTTP). Fails with the code of the problem.
+     */
+    Endpoints endpoints(final String issuer, final boolean allowPrivate) {
+        final JsonNode document = this.document(issuer);
+        if (!issuer.equals(document.path(ISSUER).asString(null))) {
+            throw ApiErrors.badRequest(ISSUER_MISMATCH);
+        }
+        final Endpoints endpoints = new Endpoints(document.path("authorization_endpoint").asString(null), document.path("token_endpoint").asString(null),
+                document.path("jwks_uri").asString(null));
+        for (final String endpoint : endpoints.all()) {
+            if (endpoint == null) {
+                throw ApiErrors.badRequest(NOT_OIDC);
+            }
+            final String problem = asOidcProblem(WebhookTarget.problem(endpoint, allowPrivate));
+            if (problem != null) {
+                Log.warnf("oidc provider %s names an endpoint CaYu must not use: %s (%s)", WebhookSender.serverOf(issuer), WebhookSender.serverOf(endpoint),
+                        problem);
+                throw ApiErrors.badRequest(problem);
+            }
+        }
+        return endpoints;
+    }
+
+    /** The endpoints of a provider CaYu uses: the browser is sent to the first, CaYu itself fetches from the others. */
+    record Endpoints(String authorization, String token, String jwks) {
+
+        List<String> all() {
+            return Arrays.asList(this.authorization, this.token, this.jwks);
+        }
+    }
+
+    /** The discovery document with an issuer, or the failure as the admin is told it. */
+    private JsonNode document(final String issuer) {
         final URI address = URI.create(TextRules.stripTrailing(issuer, '/') + DISCOVERY);
         final HttpRequest request = HttpRequest.newBuilder(address).timeout(TIMEOUT).header("Accept", "application/json").GET().build();
         try {
@@ -82,11 +126,10 @@ public class OidcCheck {
                 }
                 final byte[] read = body.readNBytes(MAX_ANSWER_BYTES);
                 final JsonNode document = this.objectMapper.readTree(read);
-                final String named = document.path("issuer").asString(null);
-                if (named == null) {
+                if (document.path(ISSUER).asString(null) == null) {
                     throw ApiErrors.badRequest(NOT_OIDC);
                 }
-                return named;
+                return document;
             }
         } catch (final JacksonException exception) {
             Log.debugf("oidc check %s: no JSON (%s)", WebhookSender.serverOf(issuer), exception.getOriginalMessage());
