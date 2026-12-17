@@ -260,6 +260,17 @@ unlock_admin() {
     "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c 'rm -f /srv/site/update-running' >/dev/null 2>&1 || true
 }
 
+# --no-owner gives every restored object to cayu. A program next to CaYu (CAYU_EXTENSIONS) has its own database user and could no longer read its
+# tables ("permission denied for schema …"): its owners are taken from the backup again — every "ALTER … OWNER TO" there that is not cayu's.
+# A user that does not exist (any more) only gives a warning; CaYu's own data is restored either way.
+restore_owners() {
+    local dump="$1"
+    "${COMPOSE[@]}" exec -T db pg_restore --schema-only -f - < "$dump" \
+        | { grep -E '^ALTER .+ OWNER TO ' || true; } \
+        | { grep -vE ' OWNER TO cayu;$' || true; } \
+        | "${COMPOSE[@]}" exec -T db psql -q -U cayu -d cayu
+}
+
 # Database and media from a backup, core stopped meanwhile. "keep-site": the published website stays (a way back after an update — the
 # website from before is still there); otherwise it is removed and core makes it anew from the restored database.
 restore_data() {
@@ -277,6 +288,7 @@ restore_data() {
         && "${COMPOSE[@]}" stop core \
         && "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists --force cayu && createdb -U cayu cayu' \
         && "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump" \
+        && restore_owners "$tmp/db.dump" \
         && "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
             "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar" \
         || result=$?
