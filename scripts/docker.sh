@@ -656,10 +656,17 @@ case "${1:-up}" in
         # the port of this installation (docker/.env — behind the shared entrance each has its own), else the local default
         port=$(env_value CAYU_HTTP_PORT)
         url="http://localhost:${CAYU_HTTP_PORT:-${port:-8480}}"
+        reach=()
+        # a server with its own domain: Caddy sends http on to https (308) — ask there, on this machine, with its real certificate
+        site=$(env_value CAYU_SITE)
+        if [ -n "$site" ] && [ "${site#:}" = "$site" ]; then
+            url="https://$site"
+            reach=(--resolve "$site:443:127.0.0.1")
+        fi
         wait_core_ready || exit 1
         basics='{"name": "Hausarztpraxis Dr. Muster", "street": "Lindenstraße 12", "postalCode": "12345", "city": "Musterstadt",
                  "phone": "+49 1234 56789", "email": "praxis@example.org"}'
-        answer=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+        answer=$(curl -s ${reach[@]+"${reach[@]}"} -w '\n%{http_code}' -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
             -d "$basics" "$url/api/admin/site-templates/demo/apply")
         status=${answer##*$'\n'}
         case "$status" in
@@ -667,7 +674,7 @@ case "${1:-up}" in
             409) echo "Die Website hat schon Seiten — die Demo braucht eine leere: scripts/docker.sh fresh (löscht alles)" >&2; exit 1 ;;
             *)   echo "Demo nicht angelegt (HTTP $status): ${answer%$'\n'*}" >&2; exit 1 ;;
         esac
-        curl -sf -o /dev/null -X POST -H "Authorization: Bearer $token" "$url/api/admin/site-templates/launch"
+        curl -sf ${reach[@]+"${reach[@]}"} -o /dev/null -X POST -H "Authorization: Bearer $token" "$url/api/admin/site-templates/launch"
         echo "Demo fertig: $url/  ·  $url/en/  ·  $url/leichte-sprache/"
         ;;
     logs)
