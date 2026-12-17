@@ -20,6 +20,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.common.QrCodes;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
 import static io.restassured.RestAssured.given;
@@ -193,6 +194,45 @@ class CalendarBlockTest {
         } finally {
             given().when().delete(PAGES + "/" + id).then().statusCode(204);
             for (final String event : List.of(fest, other)) {
+                given().when().delete(EVENTS + "/" + event);
+            }
+            given().when().delete(CATEGORIES + "/" + sport).then().statusCode(204);
+            given().when().delete(CATEGORIES + "/" + parents).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void theDatesOfTheBlockToSubscribeTo() throws IOException {
+        final LocalDate day = LocalDate.now(ZONE).plusDays(AHEAD);
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final String sport = this.category("Sport " + suffix);
+        final String parents = this.category("Eltern " + suffix);
+        final String fest = this.event(sport, day, "Sportfest " + suffix, "PUBLISHED", Map.of("startTime", "15:00"));
+        final String draft = this.event(sport, day, "Entwurf " + suffix, "DRAFT", Map.of());
+        final String other = this.event(parents, day, "Elternabend " + suffix, "PUBLISHED", Map.of());
+        final String slug = "abo-" + suffix;
+        final String id = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Sport")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("source", "calendar",
+                                "categories", List.of(sport), "subscribe", true, "heading", Map.of("de", "Sporttermine")))))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        try {
+            given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
+            final String file = "/ical/" + id + ".ics";
+            // the link, and the whole address to copy into a calendar app
+            assertThat(this.read(slug)).contains("href=\"" + file + "\"", "Im Kalender abonnieren", "<code>" + this.siteConfig.baseUrl().strip());
+            final String ical = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current" + file), StandardCharsets.UTF_8);
+            assertThat(ical).startsWith("BEGIN:VCALENDAR\r\n").contains("Sporttermine", "SUMMARY:Sportfest " + suffix, "UID:" + fest + "-")
+                    .doesNotContain("Entwurf " + suffix, "Elternabend " + suffix);
+            // the QR code beside it holds the same address as webcal://, so the phone subscribes instead of reading the dates once
+            final String qr = "/ical/" + id + ".svg";
+            assertThat(this.read(slug)).contains("src=\"" + qr + "\"", "Termine im Kalender abonnieren");
+            final String https = this.siteConfig.baseUrl().strip();
+            final String webcal = "webcal" + https.substring(https.indexOf(':')) + file;
+            assertThat(Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current" + qr), StandardCharsets.UTF_8)).isEqualTo(QrCodes.svg(webcal));
+        } finally {
+            given().when().delete(PAGES + "/" + id).then().statusCode(204);
+            for (final String event : List.of(fest, draft, other)) {
                 given().when().delete(EVENTS + "/" + event);
             }
             given().when().delete(CATEGORIES + "/" + sport).then().statusCode(204);

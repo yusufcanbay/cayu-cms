@@ -17,7 +17,7 @@ import { FOOTER_SOCIAL } from './FooterSocialPanel.js';
  */
 
 /** The fields of an events block that only mean something when it shows the calendar (ticket #32); past dates only of the calendar. */
-const CALENDAR_FIELDS = ['categories', 'count', 'archive', 'month'];
+const CALENDAR_FIELDS = ['categories', 'count', 'archive', 'month', 'subscribe'];
 
 /** Fields of one level that belong in the panel (not typed in the page). */
 /** The values of the level of {@code prefix}: the block's data, or one entry of a list ("cards[2]." → data.cards[2]). */

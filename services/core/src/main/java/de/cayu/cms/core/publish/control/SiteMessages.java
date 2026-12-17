@@ -262,6 +262,19 @@ public interface SiteMessages {
     @Message
     String monthWeek(int number);
 
+    /** The calendar file of an events block to subscribe to: the link, and the words before its address to copy into a calendar app. */
+    @Message
+    String eventsSubscribe();
+
+    @Message
+    String eventsSubscribeHint();
+
+    /** Alt text of the QR code to subscribe to the dates of an events block. */
+    String eventsQrAlt();
+
+    /** Below that QR code: how to use it. */
+    String eventsScanQr();
+
     /** On the page of past dates: back to the page with the coming ones. */
     @Message
     String eventsUpcoming();

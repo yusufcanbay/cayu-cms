@@ -59,9 +59,12 @@ public class BlockTemplates {
             return values;
         }
         final LocalDate today = this.siteClock.today();
-        // the template asks for both on every events block: no page of past dates (yet) — SiteRenderer sets its address when switched on
+        // the template asks for these on every events block: no page of past dates, no calendar file (yet) — SiteRenderer sets them when switched on
         values.put(ARCHIVED, false);
         values.put(ARCHIVE_HREF, null);
+        values.put(IcalFiles.ICAL_HREF, null);
+        values.put(IcalFiles.ICAL_URL, null);
+        values.put(IcalFiles.ICAL_QR_SRC, null);
         // the template marks the dates for the editor by their id (calendar) or by their place in the block's own list
         values.put(CalendarEvents.CALENDAR, CalendarEvents.fromCalendar(values));
         if (!CalendarEvents.fromCalendar(values)) {

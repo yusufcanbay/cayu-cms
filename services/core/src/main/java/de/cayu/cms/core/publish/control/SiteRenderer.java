@@ -92,6 +92,9 @@ public class SiteRenderer {
     MonthPages monthPages;
 
     @Inject
+    IcalFiles icalFiles;
+
+    @Inject
     SiteMedia media;
 
     @Inject
@@ -265,6 +268,8 @@ public class SiteRenderer {
         int archives = 0;
         // counted as MonthPages counts them: the same block leads to the same months
         int months = 0;
+        // counted as IcalFiles counts them: the same block leads to the same file
+        int calendars = 0;
         for (final JsonNode block : page.blocks()) {
             final String type = block.path(BlockJson.TYPE).asString();
             if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
@@ -302,6 +307,10 @@ public class SiteRenderer {
                 if (MonthPages.wanted(type, block.get(BlockJson.DATA))) {
                     months++;
                     this.monthPages.link(values, model, page, months);
+                }
+                if (IcalFiles.wanted(type, block.get(BlockJson.DATA))) {
+                    calendars++;
+                    this.icalFiles.link(values, model, page.pageId(), calendars, page.view());
                 }
                 final String html = this.blockTemplates.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), BlockTemplates.MAP),

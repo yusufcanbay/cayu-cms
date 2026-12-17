@@ -189,6 +189,9 @@
       "data.source" : {
         "kind" : "choice",
         "choices" : [ "calendar", "own" ]
+      },
+      "data.subscribe" : {
+        "kind" : "boolean"
       }
     },
     "faq" : {

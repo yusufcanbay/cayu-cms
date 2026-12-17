@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.control;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -50,10 +51,13 @@ public final class CalendarEvents {
     private CalendarEvents() {
     }
 
-    /** One date of the calendar, as the generator needs it — loaded once per website build. */
+    /**
+     * One date of the calendar, as the generator needs it — loaded once per website build. {@code modified}: when it was changed last (the iCal file
+     * names it, so calendars see a change); null for a date of a website template.
+     */
     public record CalendarEvent(String id, LocalDate start, LocalDate end, LocalTime from, LocalTime to, RepeatEvery every, LocalDate repeatUntil,
                                 Map<String, String> titles, Map<String, String> places, Map<String, String> notes, Set<String> categories,
-                                boolean draft, Registration registration) {
+                                boolean draft, Registration registration, Instant modified) {
 
         /** A date as it is, without places taken — enough to know its days. */
         public static CalendarEvent of(final Event event) {
@@ -72,10 +76,10 @@ public final class CalendarEvents {
             final Set<String> categories = Set.copyOf(event.getCategories().stream().map(String::valueOf).toList());
             final CalendarEvent plain = new CalendarEvent(event.getId().toString(), event.getStartDate(), event.getEndDate(), event.getStartTime(),
                     event.getEndTime(), every, until, Map.copyOf(event.getTitles()), Map.copyOf(event.getPlaces()), Map.copyOf(event.getNotes()), categories,
-                    !event.isPublished(), null);
+                    !event.isPublished(), null, event.getDateModified());
             final Registration registration = Registration.of(event.getRegistration(), days(plain), confirmed);
             return new CalendarEvent(plain.id(), plain.start(), plain.end(), plain.from(), plain.to(), plain.every(), plain.repeatUntil(), plain.titles(),
-                    plain.places(), plain.notes(), plain.categories(), plain.draft(), registration);
+                    plain.places(), plain.notes(), plain.categories(), plain.draft(), registration, plain.modified());
         }
     }
 

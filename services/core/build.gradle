@@ -128,6 +128,7 @@ pitest {
             'de.cayu.cms.core.content.control.PageContentValidator',
             'de.cayu.cms.core.publish.control.VCard',
             'de.cayu.cms.core.publish.control.MonthGrid',
+            'de.cayu.cms.core.publish.control.IcalFile',
             'de.cayu.cms.core.common.Urls',
     ]
     targetTests = [
@@ -143,6 +144,7 @@ pitest {
             'de.cayu.cms.core.content.control.PageContent*Test',
             'de.cayu.cms.core.publish.control.VCardTest',
             'de.cayu.cms.core.publish.control.MonthGridTest',
+            'de.cayu.cms.core.publish.control.IcalFileTest',
             'de.cayu.cms.core.common.UrlsTest',
     ]
     // what a log line says is not a rule: a removed log call is no mutation worth a test

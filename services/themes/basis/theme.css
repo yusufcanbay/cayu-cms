@@ -1939,6 +1939,21 @@ img.cayu-text-image__image {
     margin-top: var(--pf-space-4);
 }
 
+/* The dates to subscribe to: link, and the address to copy — long, so it may break anywhere */
+.cayu-events-subscribe {
+    margin-top: var(--pf-space-4);
+}
+
+.cayu-events-subscribe__hint {
+    margin: var(--pf-space-2) 0 0;
+    font: var(--md-sys-typescale-body-small);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-events-subscribe__hint code {
+    overflow-wrap: anywhere;
+}
+
 /* Month view of an events block (ticket #32): a table, weekdays as column heads, weeks as row heads; sideways scrolling on a narrow screen */
 .cayu-month-nav {
     display: flex;

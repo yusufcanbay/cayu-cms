@@ -259,7 +259,7 @@ public class TemplateCalendar {
             }
             // not a draft: a template shows its dates as the website will have them once it is chosen; no sign-up from a preview
             shown.add(new CalendarEvents.CalendarEvent("event-" + number, dto.startDate(), dto.endDate(), dto.startTime(), dto.endTime(), every, until,
-                    dto.titles(), dto.places(), dto.notes(), Set.copyOf(read.categories()), false, null));
+                    dto.titles(), dto.places(), dto.notes(), Set.copyOf(read.categories()), false, null, null));
         }
         return shown;
     }

@@ -35,6 +35,8 @@ entstanden ist, nach Bereichen geordnet.
 - Monatsansicht für Termine: je Baustein einschaltbar; jeder Termin führt neben „Anmelden“ auf die Tabelle seines Monats
   (blättern bis zum letzten Termin), die Woche beginnt wie im Land
   der Website; ohne Skript, die Liste bleibt der Hauptweg.
+- Termine zum Abonnieren: je Baustein einschaltbar; „Im Kalender abonnieren“ führt auf eine iCal-Datei, die Termine
+  erscheinen im Kalender am Handy oder PC und bleiben dort aktuell. Mit QR-Code: Kamera auf den Code, das Handy abonniert.
 - Galerie mit vielen Bildern: zwei Reihen mit „Alle Bilder zeigen“ oder eine Reihe zum Durchblättern; ein Bild öffnet
   sich groß über der Seite — alles ohne Skript.
 - 225 Symbole in Gruppen, mit Suche.

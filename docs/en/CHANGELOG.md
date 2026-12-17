@@ -37,6 +37,8 @@ has been built so far, sorted by area.
 - Month view for dates: switched on per block; each date links beside "sign up" to the table of its month (leaf through
   up to the last date), the week begins as in the
   country of the website; without script, the list stays the main way.
+- Dates to subscribe to: switched on per block; "Subscribe in your calendar" leads to an iCal file, the dates appear in
+  the calendar on phone or PC and stay up to date there. With a QR code: point the camera at it, the phone subscribes.
 - Gallery with many images: two rows with "Show all images" ("Alle Bilder zeigen") or one row to scroll through; an
   image opens large over the page — all without script.
 - 225 icons in groups, with search.

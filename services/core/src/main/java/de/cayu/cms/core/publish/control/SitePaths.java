@@ -24,13 +24,14 @@ public final class SitePaths {
     private static final String REGISTRATION = "registration";
     private static final String ARCHIVE = "archive";
     private static final String MONTH = "month";
+    private static final String ICAL = "ical";
     /** The contact cards of contact boxes with a QR code: {@code /vcard/<address id>.vcf} and {@code .svg} (ContactCards). */
     public static final String CONTACT_CARDS = "vcard";
     /**
      * Sections of the website that are no pages: posts, search, the pages after sending a form, registration for dates, past dates, months of dates,
-     * contact cards.
+     * calendars to subscribe to, contact cards.
      */
-    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE, MONTH, CONTACT_CARDS);
+    public static final Set<String> SECTIONS = Set.of(BLOG, SEARCH, FORM, REGISTRATION, ARCHIVE, MONTH, ICAL, CONTACT_CARDS);
     /** Addresses Caddy serves outside the website (docker/Caddyfile): stylesheets and fonts, media, admin, API, passkey login. */
     public static final Set<String> SERVER_PATHS = Set.of("assets", "media", "admin", "api", "q");
     /** First segments a page must not take: it would hide a section or never be reached. */
@@ -121,6 +122,15 @@ public final class SitePaths {
             path = path + number + "/";
         }
         return path + month + "/";
+    }
+
+    /** The dates of an events block to subscribe to (ticket #32): {@code …/ical/<page id>.ics}, for a second block {@code …/ical/<page id>-2.ics}. */
+    public String ical(final String pageId, final int number, final String view) {
+        String name = pageId;
+        if (number > 1) {
+            name = name + "-" + number;
+        }
+        return this.prefix(view) + "/" + ICAL + "/" + name + ".ics";
     }
 
     /** A page of the registration beside the dates: {@code …/registration/sent/}, {@code …/registration/confirm/} … */

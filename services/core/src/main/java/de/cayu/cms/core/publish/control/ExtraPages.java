@@ -67,6 +67,9 @@ public class ExtraPages {
     @Inject
     MonthPages monthPages;
 
+    @Inject
+    IcalFiles icalFiles;
+
     @Location("site/sitemap.xml")
     Template sitemap;
 
@@ -83,6 +86,7 @@ public class ExtraPages {
         this.registrationPages.render(model, theme, layout, files);
         this.archivePages.render(model, theme, layout, files);
         this.monthPages.render(model, theme, layout, files);
+        this.icalFiles.render(model, files);
         files.put("sitemap.xml", utf8(this.renderSitemap(model)));
         files.put("robots.txt", utf8(this.robotsTxt(model)));
     }

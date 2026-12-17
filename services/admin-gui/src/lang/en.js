@@ -1009,7 +1009,7 @@ export default {
         links: 'Links', url: 'Address of the profile', platform: 'Platform', showName: 'Show the name of the website', span: 'Width',
     },
     blockFields: {
-        events: { source: 'Dates', categories: 'Categories', count: 'How many', archive: 'Show past dates', month: 'Show month view', date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
+        events: { source: 'Dates', categories: 'Categories', count: 'How many', archive: 'Show past dates', month: 'Show month view', subscribe: 'Offer to subscribe', date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
     },
     blockFieldHints: {
         hero: {
@@ -1018,6 +1018,7 @@ export default {
         },
         events: {
             archive: 'A link below the list leads to a page of its own with the dates of the past year.',
+            subscribe: 'Below the list: "Subscribe in your calendar" – the dates of this block appear in the calendar on phone or PC and stay up to date there.',
             month: 'Each date links to the table of its month; leaf through up to the last date. The week begins as in the country of the website.',
             categories: 'None ticked: dates of all categories.',
             source: '“From Dates”: entered once, the same on every page. Click a date to change it.',

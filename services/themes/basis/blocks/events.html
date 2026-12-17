@@ -72,6 +72,21 @@
 {/if}
     </div>
 {/if}
+{! the dates to subscribe to: the link opens the file, the address is there to copy into a calendar app (which then fetches it again by itself) !}
+{#if data.icalHref?? && !data.archived}
+    <div class="cayu-events-subscribe">
+      <a class="cayu-button cayu-button--tertiary" href="{data.icalHref}">{site:eventsSubscribe}</a>
+      <button class="cayu-button cayu-button--tertiary" type="button" commandfor="cayu-ical-qr-{blockNumber}" command="show-modal" popovertarget="cayu-ical-qr-{blockNumber}">{site:showQr}</button>
+      <p class="cayu-events-subscribe__hint">{site:eventsSubscribeHint} <code>{data.icalUrl}</code></p>
+    </div>
+    {! the same address as a QR code: the phone camera subscribes to it — without a script, like the contact card !}
+    <dialog class="cayu-zoom cayu-qr" id="cayu-ical-qr-{blockNumber}" popover closedby="any" aria-labelledby="cayu-ical-qr-{blockNumber}-title">
+      <button class="cayu-zoom__close" type="button" commandfor="cayu-ical-qr-{blockNumber}" command="close" popovertarget="cayu-ical-qr-{blockNumber}" popovertargetaction="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg><span class="cayu-visually-hidden">{site:closeQr}</span></button>
+      <p class="cayu-qr__title" id="cayu-ical-qr-{blockNumber}-title">{site:eventsSubscribe}</p>
+      <img class="cayu-qr__code" src="{data.icalQrSrc}" alt="{site:eventsQrAlt}">
+      <p class="cayu-qr__hint">{site:eventsScanQr}</p>
+    </dialog>
+{/if}
 {! in the editor: a click on a date edits it, below the list a date is added — into the calendar when the block shows it !}
 {#if edit.active}
     <p{#if data.calendar}{edit.eventAdd}{#else}{edit.itemAdd('events')}{/if}></p>
