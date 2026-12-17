@@ -121,6 +121,11 @@ public class OidcTenantResolver implements TenantConfigResolver {
                     .stateSecret(this.keyFor(STATE_PURPOSE))
                     .end()
                 // only the ID token is needed (who signed in), and its session lives only until CaYu's own starts: one small cookie
+                // the token must come from the address stored, not from whatever issuer its discovery document claims: else a provider of
+                // one's own could name the school's login as issuer and sign in as anyone connected to it (OpenID Connect Core 1.0 §3.1.3.7)
+                .token()
+                    .issuer(provider.issuer())
+                    .end()
                 .tokenStateManager()
                     .strategy(Strategy.ID_TOKEN)
                     .encryptionSecret(this.keyFor(TOKENS_PURPOSE))
