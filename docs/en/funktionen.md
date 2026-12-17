@@ -69,6 +69,9 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
   own – is checked for sufficient contrast. So you can't choose anything unreadable. The icon in the browser tab
   (favicon) is made automatically from the logo or the first letter. The logo may also be an SVG drawing; it is
   cleaned on upload.
+- **Sharing:** when a page is shared in a messenger (Signal, WhatsApp, Telegram) or a social network, the preview
+  shows its title, description and the first photo of the page – otherwise the logo. Everything comes from the page
+  itself, no field of its own; search engines also get a sitemap.
 - **Footer:** built right in the editor beside any page, from blocks like the page: short text, contact, opening
   hours, links (also to your own pages), image, button and social media. Each block is a column or a full row
   ("Breite"), the number of columns side by side can be chosen (automatic or 1–4), as can light (like the page) or

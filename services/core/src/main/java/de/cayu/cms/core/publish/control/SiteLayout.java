@@ -133,6 +133,8 @@ public class SiteLayout {
                 .data(TemplateData.IS_POST, false)
                 .data(TemplateData.DESCRIPTION, null)
                 .data(TemplateData.CANONICAL, null)
+                .data(TemplateData.SHARE_IMAGE, null)
+                .data(TemplateData.SHARE_LOCALE, null)
                 .data(TemplateData.ALTERNATES, List.of())
                 .data(TemplateData.LANGUAGE_LINKS, List.of())
                 .data(TemplateData.EASY_HREF, null)

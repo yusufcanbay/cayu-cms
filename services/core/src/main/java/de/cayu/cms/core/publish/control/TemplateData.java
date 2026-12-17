@@ -11,6 +11,10 @@ public final class TemplateData {
     public static final String DESCRIPTION = "description";
     public static final String LEAD = "lead";
     public static final String CANONICAL = "canonical";
+    /** Image of a shared link (Open Graph): {@code src} (whole address), {@code alt} — null without one. */
+    public static final String SHARE_IMAGE = "shareImage";
+    /** Language of the page for Open Graph ({@code de_DE}). */
+    public static final String SHARE_LOCALE = "shareLocale";
     public static final String ALTERNATES = "alternates";
     public static final String LANGUAGE_LINKS = "languageLinks";
     public static final String EASY_HREF = "easyHref";

@@ -124,6 +124,9 @@ public class SiteRenderer {
     @Inject
     ComponentValidator componentValidator;
 
+    @Inject
+    SharePreview sharePreview;
+
     public SiteFiles render(final SiteModel model) {
         final String theme = this.themes.themeOf(model);
         final Template layout = this.themes.template(theme, LAYOUT);
@@ -202,7 +205,12 @@ public class SiteRenderer {
         final List<Map<String, String>> alternates = page.alternates().stream()
                 .map(alternate -> Map.of(TemplateData.HREFLANG, alternate.hreflang(), TemplateData.HREF, SiteViews.baseUrl(this.siteConfig) + alternate.path()))
                 .toList();
-        final List<RawString> blocks = this.renderBlocks(model, theme, page, usedMedia, mode);
+        // the media of this page on their own: its first picture is the image of a shared link
+        final Set<String> pageMedia = new LinkedHashSet<>();
+        final List<RawString> blocks = this.renderBlocks(model, theme, page, pageMedia, mode);
+        usedMedia.addAll(pageMedia);
+        final String base = SiteViews.baseUrl(this.siteConfig);
+        final Map<String, String> shareImage = this.sharePreview.image(model, pageMedia, page.view(), base);
         // only a post shows its date
         Map<String, String> postDate = null;
         if (page.type() == PageType.POST && page.postDate() != null) {
@@ -217,7 +225,9 @@ public class SiteRenderer {
                 .data(TemplateData.LEAD, page.lead())
                 .data(TemplateData.IS_POST, page.type() == PageType.POST)
                 .data(TemplateData.DESCRIPTION, page.description())
-                .data(TemplateData.CANONICAL, SiteViews.baseUrl(this.siteConfig) + page.path())
+                .data(TemplateData.CANONICAL, base + page.path())
+                .data(TemplateData.SHARE_IMAGE, shareImage)
+                .data(TemplateData.SHARE_LOCALE, SharePreview.locale(model, page.htmlLang()))
                 .data(TemplateData.ALTERNATES, alternates)
                 .data(TemplateData.LANGUAGE_LINKS, page.languageLinks())
                 .data(TemplateData.EASY_HREF, page.easyHref())

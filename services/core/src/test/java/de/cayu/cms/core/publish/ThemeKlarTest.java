@@ -382,7 +382,9 @@ class ThemeKlarTest {
                 "data", Map.of("heading", Map.of("de", "Mit wem wir zusammenarbeiten"), "logos", logos), "options", Map.of("logoColor", "gray"))));
 
         assertThat(html).contains("<ul class=\"cayu-logos cayu-logos--gray\" role=\"list\">");
-        assertThat(html).contains("alt=\"Förderverein\"").contains("alt=\"Gütesiegel\"").doesNotContain("Grünes Blatt");
+        // in the page (the head may describe the picture of a shared link with the alt text of the medium)
+        final String body = html.substring(html.indexOf("<body"));
+        assertThat(body).contains("alt=\"Förderverein\"").contains("alt=\"Gütesiegel\"").doesNotContain("Grünes Blatt");
         // only the logo with an address is a link, named by its alt text
         assertThat(this.count(html, "<a class=\"cayu-logos__link\" href=\"https://example.org/\">")).isEqualTo(1);
         assertThat(this.count(html, "<a class=\"cayu-logos__link\"")).isEqualTo(1);

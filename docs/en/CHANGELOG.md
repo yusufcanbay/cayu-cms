@@ -44,6 +44,9 @@ has been built so far, sorted by area.
 - Style "Elegant" with lighter headings.
 - Template "Shop or boutique" ("Geschäft oder Boutique"): range, appointments for advice and opening hours, for fashion,
   bridal wear, flowers, gifts or jewellery. Style Elegant in terracotta, black footer with contact and opening hours; free photos (CC0).
+- Preview when sharing (Open Graph): title, description, address, language and the first photo of the page (else the
+  logo, never a drawing) are in the head of every page — messengers and social networks show a card from them. No new
+  field.
 - News as a feed (Atom) per language: `/blog/feed.xml`, `/en/blog/feed.xml` … with the newest 20 posts; every page names
   it in its head, feed apps find it from the website's address. Static, no setting. (fixes #10)
 - Footer light, dark or black: chosen in the editor's footer panel, online with "Fußzeile veröffentlichen". Dark takes a

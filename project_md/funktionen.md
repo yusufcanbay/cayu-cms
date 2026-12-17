@@ -69,6 +69,9 @@ kümmert sich CaYu.
   eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen. Das Symbol im
   Browser-Tab (Favicon) entsteht von selbst aus dem Logo oder dem Anfangsbuchstaben. Das Logo darf auch eine
   SVG-Zeichnung sein; sie wird beim Hochladen gesäubert.
+- **Teilen:** Wird eine Seite in einem Messenger (Signal, WhatsApp, Telegram) oder sozialen Netzwerk geteilt, zeigt
+  die Vorschau Titel, Beschreibung und das erste Foto der Seite – sonst das Logo. Alles kommt aus der Seite selbst,
+  ohne eigenes Feld; Suchmaschinen bekommen dazu eine Sitemap.
 - **Fußzeile:** wird direkt im Editor neben jeder Seite gebaut, aus Bausteinen wie die Seite: kurzer Text, Kontakt,
   Öffnungszeiten, Links (auch auf eigene Seiten), Bild, Button und Social Media. Jeder Baustein steht als Spalte oder
   als ganze Zeile („Breite“), die Zahl der Spalten nebeneinander ist wählbar (Automatisch oder 1–4), ebenso hell (wie die Seite) oder

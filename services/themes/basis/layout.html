@@ -12,6 +12,24 @@
 {/if}
 {#if canonical}
 <link rel="canonical" href="{canonical}">
+{! the preview when the page is shared in a messenger (Open Graph, ticket #9): from what the page has, nothing loaded from outside !}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{siteName}">
+<meta property="og:title" content="{title}">
+{#if description}
+<meta property="og:description" content="{description}">
+{/if}
+<meta property="og:url" content="{canonical}">
+{#if shareLocale}
+<meta property="og:locale" content="{shareLocale}">
+{/if}
+{#if shareImage}
+<meta property="og:image" content="{shareImage.src}">
+{#if shareImage.alt}
+<meta property="og:image:alt" content="{shareImage.alt}">
+{/if}
+<meta name="twitter:card" content="summary_large_image">
+{/if}
 {/if}
 {#for alternate in alternates}
 <link rel="alternate" hreflang="{alternate.hreflang}" href="{alternate.href}">
