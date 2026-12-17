@@ -30,6 +30,7 @@ public class ExtensionClient {
     /** Most bytes of an answer: a description or a block, not a whole catalogue. */
     static final int MAX_ANSWER_BYTES = 1024 * 1024;
     private static final int OK = 200;
+    private static final String TOO_BIG = "answer larger than " + MAX_ANSWER_BYTES + " bytes";
 
     @Inject
     Vertx vertx;
@@ -81,11 +82,17 @@ public class ExtensionClient {
         if (response.statusCode() != OK) {
             return Uni.createFrom().failure(new NoAnswer("status " + response.statusCode()));
         }
-        return response.body().map(buffer -> {
-            if (buffer.length() > MAX_ANSWER_BYTES) {
-                throw new NoAnswer("answer larger than " + MAX_ANSWER_BYTES + " bytes");
-            }
-            return buffer.toString();
-        });
+        // read piece by piece and hang up as soon as the answer is too big: never held in memory beyond the limit, not even with no length given
+        final Buffer read = Buffer.buffer();
+        return response.toMulti()
+                .onItem().invoke(piece -> {
+                    if (read.length() + piece.length() > MAX_ANSWER_BYTES) {
+                        response.request().reset();
+                        throw new NoAnswer(TOO_BIG);
+                    }
+                    read.appendBuffer(piece);
+                })
+                .collect().last()
+                .map(_ -> read.toString());
     }
 }

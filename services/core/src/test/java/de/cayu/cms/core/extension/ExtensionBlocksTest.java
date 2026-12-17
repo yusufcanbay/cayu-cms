@@ -1,11 +1,14 @@
 package de.cayu.cms.core.extension;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -65,6 +68,12 @@ class ExtensionBlocksTest {
              { "name": { "de": "Fremd" }, "href": "//other.example/", "icon": "shopping-bag" }]""";
     /** An answer one byte larger than CaYu takes (ExtensionClient: 1 MB). */
     private static final int TOO_BIG = 1024 * 1024 + 1;
+    /** Exactly as big as an answer may be (ExtensionClient: 1 MB): still taken. */
+    private static final int LARGEST = TOO_BIG - 1;
+    /** How long the endless answer stays open: longer than CaYu waits for an answer (ExtensionClient: 5 s). */
+    private static final Duration HOLD = Duration.ofSeconds(10);
+    /** Pause between the bytes of the endless answer. */
+    private static final Duration HOLD_STEP = Duration.ofMillis(100);
     private static final String ADDRESS = "http://127.0.0.1:" + PORT + "/laden/api/cayu/";
     /** Products from a category or by hand; a block with a field of CaYu's media, which an extension may not use; one with a field without a name. */
     private static final String DESCRIPTION = """
@@ -104,6 +113,8 @@ class ExtensionBlocksTest {
         this.shop.createContext("/laden/api/cayu/render", this::render);
         this.shop.createContext("/laden/api/cayu/site", this::site);
         this.shop.createContext("/laden/api/cayu/big", this::big);
+        this.shop.createContext("/laden/api/cayu/exact", this::exact);
+        this.shop.createContext("/laden/api/cayu/endless", this::endless);
         this.shop.start();
     }
 
@@ -156,6 +167,14 @@ class ExtensionBlocksTest {
                 .isInstanceOf(ExtensionClient.NoAnswer.class);
         assertThatThrownBy(() -> this.extensionClient.get(ADDRESS + "blocks", "falsch").await().indefinitely())
                 .isInstanceOf(ExtensionClient.NoAnswer.class);
+    }
+
+    @Test
+    void anAnswerIsTakenUpToTheLimitAndCutOffAsSoonAsItGoesBeyond() {
+        assertThat(this.extensionClient.get(ADDRESS + "exact", SECRET_VALUE).await().indefinitely()).hasSize(LARGEST);
+        // a stream that does not end: refused as too big once the limit is passed, not only after waiting for its end (the time limit)
+        assertThatThrownBy(() -> this.extensionClient.get(ADDRESS + "endless", SECRET_VALUE).await().indefinitely())
+                .isInstanceOf(ExtensionClient.NoAnswer.class).hasMessageContaining("larger than");
     }
 
     @Test
@@ -278,6 +297,31 @@ class ExtensionBlocksTest {
 
     private void big(final HttpExchange exchange) throws IOException {
         this.answer(exchange, new byte[TOO_BIG]);
+    }
+
+    private void exact(final HttpExchange exchange) throws IOException {
+        final byte[] body = new byte[LARGEST];
+        Arrays.fill(body, (byte) 'x');
+        this.answer(exchange, body);
+    }
+
+    /** More than CaYu takes, without a length, then held open — until CaYu hangs up or {@link #HOLD} is over. */
+    private void endless(final HttpExchange exchange) throws IOException {
+        exchange.sendResponseHeaders(OK, 0);
+        final long until = System.nanoTime() + HOLD.toNanos();
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(new byte[TOO_BIG]);
+            out.flush();
+            while (System.nanoTime() < until) {
+                out.write(' ');
+                out.flush();
+                Thread.sleep(HOLD_STEP.toMillis());
+            }
+        } catch (final IOException hungUp) {
+            // CaYu closed the connection: what the test expects, nothing more to send
+        } catch (final InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void answer(final HttpExchange exchange, final byte[] body) throws IOException {
