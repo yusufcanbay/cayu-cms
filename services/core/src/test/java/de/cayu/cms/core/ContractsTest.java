@@ -40,6 +40,7 @@ import de.cayu.cms.core.event.entity.EventStatus;
 import de.cayu.cms.core.event.entity.RegistrationStatus;
 import de.cayu.cms.core.event.entity.RepeatEvery;
 import de.cayu.cms.core.footer.control.FooterColumns;
+import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.control.FormDefinition;
@@ -170,6 +171,8 @@ class ContractsTest {
         final List<String> columns = new ArrayList<>(List.of(FooterColumns.AUTO));
         IntStream.rangeClosed(1, FooterColumns.MAX).forEach(count -> columns.add(String.valueOf(count)));
         assertThat(this.texts(file.path("footerColumns"))).as("footerColumns against FooterColumns").containsExactlyElementsOf(columns);
+        assertThat(this.texts(file.path("footerTones"))).as("footerTones against FooterTone (light first: the default)")
+                .containsExactlyElementsOf(Arrays.stream(FooterTone.values()).map(FooterTone::key).toList());
     }
 
     /**

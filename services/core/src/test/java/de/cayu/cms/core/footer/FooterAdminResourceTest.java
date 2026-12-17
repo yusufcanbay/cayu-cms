@@ -25,6 +25,7 @@ import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.footer.control.FooterColumns;
 import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.social.control.SocialLinks;
@@ -237,6 +238,30 @@ class FooterAdminResourceTest {
     }
 
     @Test
+    void aDarkOrBlackFooterGoesOnlineWithTheFooterAndLightIsLeftOut() throws IOException {
+        final String imprint = this.page("fuss-dunkel-impressum", true);
+        final String privacy = this.page("fuss-dunkel-datenschutz", true);
+        final Map<String, String> legal = Map.of(FooterJson.IMPRINT, imprint, FooterJson.PRIVACY, privacy);
+        this.saveTone(legal, FooterTone.DARK.key()).statusCode(200);
+        assertThat(TestSettings.get(FooterJson.DRAFT)).contains("\"tone\":\"dark\"");
+        final Path page = this.siteConfig.dir().toAbsolutePath().resolve("current/fuss-dunkel-impressum/index.html");
+        // a draft: the website stays light until the footer is published
+        assertThat(Files.readString(page)).doesNotContain("cayu-footer--dark");
+        given().when().post(PUBLISH).then().statusCode(200);
+        assertThat(Files.readString(page)).contains("cayu-footer--dark");
+        // light is stored by leaving it out: a footer saved unchanged stays the one made before
+        this.saveTone(legal, FooterTone.LIGHT.key()).statusCode(200);
+        assertThat(TestSettings.get(FooterJson.DRAFT)).doesNotContain(FooterJson.TONE);
+        given().when().post(PUBLISH).then().statusCode(200);
+        assertThat(Files.readString(page)).doesNotContain("cayu-footer--dark");
+        // black: pure black, a modifier of its own
+        this.saveTone(legal, FooterTone.BLACK.key()).statusCode(200);
+        given().when().post(PUBLISH).then().statusCode(200);
+        assertThat(Files.readString(page)).contains("<footer class=\"cayu-footer cayu-footer--black\">");
+        this.saveTone(legal, "grau").statusCode(400).body("code", equalTo("footer.invalid"));
+    }
+
+    @Test
     void thePreviewMarksTheBlocksOfTheFooterAndThePlaceForANewOne() {
         final String page = this.page("fuss-vorschau", false);
         this.save(List.of(this.text("Vorschau")), Map.of()).statusCode(200);
@@ -288,6 +313,10 @@ class FooterAdminResourceTest {
 
     private ValidatableResponse save(final List<?> blocks, final Map<String, String> legal) {
         return given().contentType(ContentType.JSON).body(Map.of("blocks", blocks, "legal", legal)).when().put(FOOTER).then();
+    }
+
+    private ValidatableResponse saveTone(final Map<String, String> legal, final String tone) {
+        return given().contentType(ContentType.JSON).body(Map.of("blocks", List.of(), "legal", legal, "tone", tone)).when().put(FOOTER).then();
     }
 
     private ValidatableResponse saveSocial(final List<?> profiles) {

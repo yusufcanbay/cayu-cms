@@ -59,7 +59,7 @@ class TemplateFooterTest {
         final UUID imprint = UUID.randomUUID();
         final UUID other = UUID.randomUUID();
         final JsonNode resolved = MAPPER.readTree("""
-                {"blocks":[],"legal":{"imprint":"page:%s","privacy":"page:%s","statement":"$page:weg"},"columns":2}""".formatted(imprint, other));
+                {"blocks":[],"legal":{"imprint":"page:%s","privacy":"page:%s","statement":"$page:weg"},"columns":2,"tone":"dark"}""".formatted(imprint, other));
 
         final JsonNode footer = TemplateFooter.applied(resolved, Set.of(imprint));
 
@@ -67,5 +67,6 @@ class TemplateFooterTest {
         assertThat(footer.path(FooterJson.LEGAL).properties()).hasSize(1);
         assertThat(footer.path(FooterJson.LEGAL).path(FooterJson.IMPRINT).asString()).isEqualTo(imprint.toString());
         assertThat(footer.path(FooterJson.COLUMNS).asInt()).isEqualTo(resolved.path(FooterJson.COLUMNS).asInt());
+        assertThat(footer.path(FooterJson.TONE).asString()).isEqualTo("dark");
     }
 }

@@ -1,4 +1,4 @@
-import { COMPONENT_PLACE, FOOTER_COLUMNS } from '../../../shared/contracts.js';
+import { COMPONENT_PLACE, FOOTER_COLUMNS, FOOTER_TONES } from '../../../shared/contracts.js';
 import { socialBody, socialRow } from '../../settings/entity/social.js';
 
 /*
@@ -11,10 +11,10 @@ import { socialBody, socialRow } from '../../settings/entity/social.js';
 /** The start of the id of a block added to the footer (a page's blocks are b1, b2 …): never the same as one of the page. */
 export const FOOTER_ID_PREFIX = 'footer-';
 
-/** The footer the server answered ({ footer: { blocks, legal, columns, social }, changed }) as the editor holds it. */
+/** The footer the server answered ({ footer: { blocks, legal, columns, tone, social }, changed }) as the editor holds it. */
 export function footerOf({ footer, changed }) {
     return { content: { blocks: footer.blocks ?? [] }, legal: { imprint: null, privacy: null, ...(footer.legal ?? {}) }, columns: columnsOf(footer.columns),
-        social: (footer.social ?? []).map(socialRow), changed: Boolean(changed) };
+        tone: toneOf(footer.tone), social: (footer.social ?? []).map(socialRow), changed: Boolean(changed) };
 }
 
 /** As many columns as fit: the first choice, stored by leaving the number out. */
@@ -26,11 +26,19 @@ export function columnsOf(stored) {
     return FOOTER_COLUMNS.includes(choice) ? choice : AUTO_COLUMNS;
 }
 
+/** Light like the page: the first tone, stored by leaving it out. */
+export const LIGHT_TONE = FOOTER_TONES[0];
+
+/** The tone of a stored footer: one of FOOTER_TONES. ✓ "dark" → "dark"  ✓ none → "light"  ✗ "black" → "light" */
+export function toneOf(stored) {
+    return FOOTER_TONES.includes(stored) ? stored : LIGHT_TONE;
+}
+
 /** The block of the website's social media links: the profiles are kept with the footer, the block only says where they stand (ticket #45). */
 const SOCIAL_BLOCK = 'footer-social';
 
 /**
- * What a save of the footer sends: the number of columns as a number, none for as many as fit; the profiles with an address; the social media
+ * What a save of the footer sends: the number of columns as a number, none for as many as fit; the tone, none for light; the profiles with an address; the social media
  * block without values (an older draft may still carry profiles of its own).
  */
 export function footerForSaving(footer) {
@@ -38,6 +46,9 @@ export function footerForSaving(footer) {
     const saved = { blocks, legal: footer.legal, social: socialBody(footer.social ?? []) };
     if (footer.columns && footer.columns !== AUTO_COLUMNS) {
         saved.columns = Number(footer.columns);
+    }
+    if (footer.tone && footer.tone !== LIGHT_TONE) {
+        saved.tone = footer.tone;
     }
     return saved;
 }

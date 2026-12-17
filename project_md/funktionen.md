@@ -71,7 +71,8 @@ kümmert sich CaYu.
   SVG-Zeichnung sein; sie wird beim Hochladen gesäubert.
 - **Fußzeile:** wird direkt im Editor neben jeder Seite gebaut, aus Bausteinen wie die Seite: kurzer Text, Kontakt,
   Öffnungszeiten, Links (auch auf eigene Seiten), Bild, Button und Social Media. Jeder Baustein steht als Spalte oder
-  als ganze Zeile („Breite“), die Zahl der Spalten nebeneinander ist wählbar (Automatisch oder 1–4). Die Fußzeile gilt
+  als ganze Zeile („Breite“), die Zahl der Spalten nebeneinander ist wählbar (Automatisch oder 1–4), ebenso hell (wie die Seite) oder
+  dunkel (dunkle Fläche aus der eigenen Farbe, Kontrast geprüft). Die Fußzeile gilt
   für alle Seiten und ist ein Entwurf, bis eine Admin-Person „Fußzeile veröffentlichen“ drückt; die Redaktion sieht sie,
   ändert sie aber nicht. Impressum, Datenschutz und die Erklärung zur Barrierefreiheit sind immer verlinkt — veröffentlicht
   wird erst, wenn die gewählten Seiten online sind. Links zu den eigenen Social-Media-Profilen gibt es nur hier, im

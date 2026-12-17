@@ -44,6 +44,7 @@ export const SITE_COLORS = [
     { key: 'red',        seed: '#f44336' },
     { key: 'pink',       seed: '#e91e63' },
     { key: 'purple',     seed: '#9c27b0' },
+    { key: 'terracotta', seed: '#a8472f' },   // warm red-brown, its containers come out rosé (boutiques, bridal, cafés)
     { key: 'brown',      seed: '#795548' },
     { key: 'slate',      seed: '#607d8b' },   // Material blue grey
 ];

@@ -25,7 +25,7 @@ test.describe.configure({ mode: 'serial' });
 
 const THEMES = ['klar', 'sanft', 'solide', 'elegant', 'frisch', 'klassisch', 'minimal', 'freundlich', 'amtlich'];
 const SCHEMES = ['calm', 'vivid', 'brand'];
-const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'brown', 'slate'];
+const PALETTES = ['violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'olive', 'yellow', 'amber', 'orange', 'deeporange', 'red', 'pink', 'purple', 'terracotta', 'brown', 'slate'];
 
 // Ticket #24: the contact bar above the header, switched on in the design — phone and mail of the main address, a link to the opening hours
 test('contactBarShowsWhatTheWebsiteAlreadyHas', async ({ page }) => {

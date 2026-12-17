@@ -52,7 +52,7 @@ public class FooterService {
 
     /** Most blocks of a footer — against huge requests; a footer of more columns is no footer any more. */
     public static final int MAX_BLOCKS = 12;
-    private static final Set<String> FOOTER_KEYS = Set.of(BlockJson.BLOCKS, FooterJson.LEGAL, FooterJson.COLUMNS, FooterJson.SOCIAL);
+    private static final Set<String> FOOTER_KEYS = Set.of(BlockJson.BLOCKS, FooterJson.LEGAL, FooterJson.COLUMNS, FooterJson.TONE, FooterJson.SOCIAL);
     private static final Set<String> LEGAL_KEYS = Set.of(FooterJson.IMPRINT, FooterJson.PRIVACY, FooterJson.STATEMENT);
     private static final Set<String> SOCIAL_KEYS = Set.of(SocialLinks.PLATFORM, SocialLinks.URL);
     /** The footer is not of the shape {@code {"blocks": [...], "legal": {...}, "social": [...]}}. */
@@ -123,10 +123,11 @@ public class FooterService {
             throw ApiErrors.badRequest(INVALID);
         }
         final int columns = FooterColumns.checked(footer.path(FooterJson.COLUMNS), INVALID);
+        final FooterTone tone = FooterTone.checked(footer.path(FooterJson.TONE), INVALID);
         final ArrayNode social = socialOf(footer.path(FooterJson.SOCIAL));
         return this.siteSettingsService.languages()
                 .map(languages -> this.pageContentValidator.validateFooter(footer.get(BlockJson.BLOCKS), languages.views(), MAX_BLOCKS))
-                .flatMap(blocks -> this.legalOf(legal).map(pages -> footerOf(blocks, pages, columns, social)));
+                .flatMap(blocks -> this.legalOf(legal).map(pages -> footerOf(blocks, pages, columns, tone, social)));
     }
 
     /** Draft and online footer exactly as stored — null where none was saved (the website then shows the one made from its footer menu). */
@@ -384,16 +385,24 @@ public class FooterService {
             social = SocialLinks.written(SocialLinks.read(footer.get(FooterJson.SOCIAL)));
         }
         final JsonNode blocks = checked.apply(footer.get(BlockJson.BLOCKS));
-        return footerOf((ArrayNode) blocks, legal, FooterColumns.checked(footer.path(FooterJson.COLUMNS), invalid), social);
+        final int columns = FooterColumns.checked(footer.path(FooterJson.COLUMNS), invalid);
+        final FooterTone tone = FooterTone.checked(footer.path(FooterJson.TONE), invalid);
+        return footerOf((ArrayNode) blocks, legal, columns, tone, social);
     }
 
-    /** {@code columns}: {@link FooterColumns#NONE} (as many as fit) is left out, so a footer saved unchanged equals the one made before. */
-    private static ObjectNode footerOf(final ArrayNode blocks, final ObjectNode legal, final int columns, final ArrayNode social) {
+    /**
+     * {@code columns}: {@link FooterColumns#NONE} (as many as fit) is left out, {@code tone}: {@link FooterTone#LIGHT} is left out — so a footer saved
+     * unchanged equals the one made before.
+     */
+    private static ObjectNode footerOf(final ArrayNode blocks, final ObjectNode legal, final int columns, final FooterTone tone, final ArrayNode social) {
         final ObjectNode footer = JsonNodeFactory.instance.objectNode();
         footer.set(BlockJson.BLOCKS, blocks);
         footer.set(FooterJson.LEGAL, legal);
         if (columns != FooterColumns.NONE) {
             footer.put(FooterJson.COLUMNS, columns);
+        }
+        if (tone != FooterTone.LIGHT) {
+            footer.put(FooterJson.TONE, tone.key());
         }
         if (social != null) {
             footer.set(FooterJson.SOCIAL, social);

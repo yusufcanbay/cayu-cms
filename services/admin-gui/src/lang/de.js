@@ -467,6 +467,8 @@ export default {
             settings: 'Fußzeile', panelTitle: 'Fußzeile — gilt für alle Seiten', columns: 'Spalten',
             columnsHint: 'So viele Spalten stehen auf großen Bildschirmen nebeneinander. Auf dem Handy steht immer alles untereinander, auf Tablets höchstens zwei nebeneinander.',
             columnsLabel: 'Spalten nebeneinander', columnOptions: { auto: 'Automatisch', 1: '1', 2: '2', 3: '3', 4: '4' },
+            tone: 'Farbe der Fußzeile', toneHint: 'Dunkel oder Schwarz schließt die Seite wie ein Rahmen ab. Dunkel nimmt einen dunklen Ton Ihrer Farbe unter Design, Schwarz ist reines Schwarz mit weißer Schrift. Beides ist gut lesbar.',
+            toneOptions: { light: 'Hell, wie die Seite', dark: 'Dunkel, aus Ihrer Farbe', black: 'Schwarz' },
         },
         calendar: { noCategories: 'Noch keine Kategorien, es erscheinen alle Termine. Kategorien legen Sie unter „Termine“ an.' },
         item: {
@@ -1376,7 +1378,7 @@ export default {
     colors: {
         violet: 'M3-Standard', indigo: 'Indigo', blue: 'Blau', cyan: 'Türkis', teal: 'Petrol', green: 'Grün', olive: 'Limette',
         yellow: 'Gelb', amber: 'Bernstein', orange: 'Orange', deeporange: 'Rotorange', red: 'Rot', pink: 'Pink', purple: 'Lila',
-        brown: 'Braun', slate: 'Blaugrau', custom: 'Eigene',
+        terracotta: 'Terrakotta', brown: 'Braun', slate: 'Blaugrau', custom: 'Eigene',
     },
     auth: {
         title:              'Anmelden',

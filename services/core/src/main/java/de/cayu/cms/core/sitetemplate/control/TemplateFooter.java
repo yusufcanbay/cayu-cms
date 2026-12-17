@@ -74,6 +74,9 @@ public class TemplateFooter {
         if (online.has(FooterJson.COLUMNS)) {
             footer.set(FooterJson.COLUMNS, online.get(FooterJson.COLUMNS));
         }
+        if (online.has(FooterJson.TONE)) {
+            footer.set(FooterJson.TONE, online.get(FooterJson.TONE));
+        }
         return footer;
     }
 

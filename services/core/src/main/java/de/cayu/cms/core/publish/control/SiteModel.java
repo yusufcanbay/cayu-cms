@@ -14,6 +14,7 @@ import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
+import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.social.boundary.SocialLinkDto;
 
@@ -59,7 +60,9 @@ public record SiteModel(
         // the blocks of the footer (ticket #45) in their order, ready for every view — the editor preview shows the draft, the website what is online
         List<FooterPart> footer,
         // how many columns the footer has side by side on wide screens: 1 to FooterColumns.MAX, FooterColumns.NONE for as many as fit
-        int footerColumns
+        int footerColumns,
+        // the colour of the footer: light like the page, dark (M3 inverse surface) or black — chosen in the editor, online with the footer
+        FooterTone footerTone
 ) {
 
     /**
@@ -77,7 +80,8 @@ public record SiteModel(
     public SiteModel withExtensions(final Map<String, String> html, final List<ExtensionLink> links) {
         return new SiteModel(this.sequence, this.theme, this.siteName, this.searchEngines, this.defaultLanguage, this.pages, this.homeHrefs, this.mainMenus,
                 this.footerMenus, this.media, this.design, this.forms, this.posts, this.footerTexts, this.signLanguagePageId, this.country, this.addresses,
-                this.frames, this.legalPages, this.events, this.registration, html, links, this.social, this.footer, this.footerColumns);
+                this.frames, this.legalPages, this.events, this.registration, html, links, this.social, this.footer, this.footerColumns,
+                this.footerTone);
     }
 
     /**

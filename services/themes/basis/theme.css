@@ -2958,6 +2958,37 @@ img.cayu-text-image__image {
     color: var(--md-sys-color-on-surface-variant);
 }
 
+/*
+ * dark footer (chosen in the editor's footer panel): the M3 inverse surface closes the page like a frame, in every theme. Text, links, contact and
+ * opening hours take the light inverse colour; the focus ring the inverse primary — the main colour is too dark on it. The palette script checks
+ * both pairs. Two classes, so it wins over the footer colours of every theme.
+ */
+.cayu-footer.cayu-footer--dark {
+    --pf-focus-ring: var(--pf-focus-ring-inverse);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+}
+
+.cayu-footer.cayu-footer--dark a,
+.cayu-footer.cayu-footer--dark .cayu-footer__link {
+    color: var(--md-sys-color-inverse-on-surface);
+}
+
+/*
+ * black footer: pure black with white text in every palette (21:1). The focus ring in white — a coloured ring could be too dark on black, white
+ * stands out at the most contrast there is.
+ */
+.cayu-footer.cayu-footer--black {
+    --pf-focus-ring: var(--pf-focus-ring-on-black);
+    background: var(--pf-color-black);
+    color: var(--pf-color-white);
+}
+
+.cayu-footer.cayu-footer--black a,
+.cayu-footer.cayu-footer--black .cayu-footer__link {
+    color: var(--pf-color-white);
+}
+
 /* the social media links (ticket #28): a row of icons below the rest of the footer, each a target of 44 px (WCAG 2.5.5) */
 .cayu-social {
     display: flex;

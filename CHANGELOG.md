@@ -39,6 +39,9 @@ entstanden ist, nach Bereichen geordnet.
   erscheinen im Kalender am Handy oder PC und bleiben dort aktuell. Mit QR-Code: Kamera auf den Code, das Handy abonniert.
 - Neuigkeiten als Feed (Atom) je Sprache: `/blog/feed.xml`, `/en/blog/feed.xml` … mit den neuesten 20 Beiträgen; jede
   Seite nennt ihn im Kopf, Feed-Apps finden ihn mit der Adresse der Website. Statisch, ohne Einstellung. (fixes #10)
+- Fußzeile hell, dunkel oder schwarz: im Editor bei der Fußzeile wählbar, online mit „Fußzeile veröffentlichen“. Dunkel
+  nimmt einen dunklen Ton der eigenen Farbe, Schwarz ist reines Schwarz mit weißer Schrift; in jedem Stil, Kontrast geprüft.
+- Neue Farbe „Terrakotta“: warmes Rotbraun mit Rosé-Flächen, für Läden, Cafés und alles, was warm wirken soll.
 - Termine in Website-Vorlagen in jeder Sprache (Vorlagen-Format 14): Titel, Ort und Hinweis auch in Englisch und Leichter
   Sprache. Die Vorlagen „Schule“ und die Demo zeigen ihre Termine aus dem Kalender, mit Monatsansicht und Abo.
 - Galerie mit vielen Bildern: zwei Reihen mit „Alle Bilder zeigen“ oder eine Reihe zum Durchblättern; ein Bild öffnet

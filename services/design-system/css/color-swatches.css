@@ -41,6 +41,9 @@
 .cayu-swatch--purple-calm { --cayu-swatch-color: #7b4e7f; }
 .cayu-swatch--purple-vivid { --cayu-swatch-color: #a200bb; }
 .cayu-swatch--purple-brand { --cayu-swatch-color: #9c27b0; }
+.cayu-swatch--terracotta-calm { --cayu-swatch-color: #8f4b3a; }
+.cayu-swatch--terracotta-vivid { --cayu-swatch-color: #b42800; }
+.cayu-swatch--terracotta-brand { --cayu-swatch-color: #a8472f; }
 .cayu-swatch--brown-calm { --cayu-swatch-color: #8f4c33; }
 .cayu-swatch--brown-vivid { --cayu-swatch-color: #a83900; }
 .cayu-swatch--brown-brand { --cayu-swatch-color: #795548; }
@@ -89,6 +92,9 @@
 .cayu-scheme--purple-calm { --cayu-scheme-1: #7b4e7f; --cayu-scheme-2: #f4dbf1; --cayu-scheme-3: #ffdad4; }
 .cayu-scheme--purple-vivid { --cayu-scheme-1: #a200bb; --cayu-scheme-2: #ffd7f0; --cayu-scheme-3: #ffd8e7; }
 .cayu-scheme--purple-brand { --cayu-scheme-1: #9c27b0; --cayu-scheme-2: #fbb9fe; --cayu-scheme-3: #ffd6fe; }
+.cayu-scheme--terracotta-calm { --cayu-scheme-1: #8f4b3a; --cayu-scheme-2: #ffdad2; --cayu-scheme-3: #f7e1a6; }
+.cayu-scheme--terracotta-vivid { --cayu-scheme-1: #b42800; --cayu-scheme-2: #ffdbc8; --cayu-scheme-3: #ffddbb; }
+.cayu-scheme--terracotta-brand { --cayu-scheme-1: #a8472f; --cayu-scheme-2: #ffbcac; --cayu-scheme-3: #ffdad2; }
 .cayu-scheme--brown-calm { --cayu-scheme-1: #8f4c33; --cayu-scheme-2: #ffdbcf; --cayu-scheme-3: #f2e2a8; }
 .cayu-scheme--brown-vivid { --cayu-scheme-1: #a83900; --cayu-scheme-2: #ffdcc4; --cayu-scheme-3: #ffddb4; }
 .cayu-scheme--brown-brand { --cayu-scheme-1: #795548; --cayu-scheme-2: #f4dad2; --cayu-scheme-3: #ffdbcf; }

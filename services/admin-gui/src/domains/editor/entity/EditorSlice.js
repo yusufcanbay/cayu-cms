@@ -127,6 +127,10 @@ const editorSlice = createSlice({
         footerColumnsChosen: edit((state, { columns }, footer) => {
             footer.columns = columns;
         }),
+        /** The colour of the footer (one of FOOTER_TONES): light like the page or dark. */
+        footerToneChosen: edit((state, { tone }, footer) => {
+            footer.tone = tone;
+        }),
         /**
          * The social media profiles of the footer (a draft, online with the footer): one more, its address typed (the platform follows until chosen),
          * its platform chosen, removed, moved.
@@ -273,7 +277,7 @@ const editorSlice = createSlice({
 });
 
 export const { blockValueChanged, mediaChosen, mapCreated, blockOptionDragged, blockShowChosen, blockListChanged, entryAdded, entryRestored, blockInserted, blockMoved,
-    blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, footerLegalChosen, footerColumnsChosen,
+    blockDropped, blockRemoved, pageFieldTyped, translationChanged, postDateChosen, viewAdded, viewRemoved, postCreatedFor, addressShown, footerLegalChosen, footerColumnsChosen, footerToneChosen,
     footerSocialAdded, footerSocialAddressTyped, footerSocialPlatformChosen, footerSocialRemoved, footerSocialMoved, viewChosen,
     panelOpened, panelClosed, revisionShown, editorSaid, editorRefused, menuEntryChanged } = editorSlice.actions;
 export default editorSlice.reducer;

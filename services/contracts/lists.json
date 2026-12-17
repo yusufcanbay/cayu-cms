@@ -13,5 +13,6 @@
   "componentPlaces": ["page", "footer"],
   "footerLegal": ["imprint", "privacy"],
   "footerColumns": ["auto", "1", "2", "3", "4"],
+  "footerTones": ["light", "dark", "black"],
   "passkeyKinds": ["windows", "apple", "google", "chrome", "samsung", "onepassword", "bitwarden", "keepassxc", "securityKey", "other"]
 }

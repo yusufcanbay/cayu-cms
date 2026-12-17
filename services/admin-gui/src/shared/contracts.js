@@ -54,6 +54,8 @@ export const COMPONENT_PLACE = named(LISTS.componentPlaces);
 export const FOOTER_LEGAL = named(LISTS.footerLegal);
 /** The choices of the footer's columns: as many as fit (the first), then the numbers (core: FooterColumns). Stored as a number, "auto" by none. */
 export const FOOTER_COLUMNS = Object.freeze([...LISTS.footerColumns]);
+/** The colours of the footer: light like the page (the first, stored by leaving it out), dark, black (core: FooterTone). */
+export const FOOTER_TONES = Object.freeze([...LISTS.footerTones]);
 /** First segments of addresses that are sections of the website, no pages (core: SitePaths.SECTIONS). */
 export const SITE_SECTIONS = Object.freeze([...LISTS.siteSections]);
 

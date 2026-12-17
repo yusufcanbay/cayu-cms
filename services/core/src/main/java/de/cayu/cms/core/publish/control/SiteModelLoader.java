@@ -46,6 +46,7 @@ import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.footer.control.FooterBlocks;
 import de.cayu.cms.core.footer.control.FooterColumns;
 import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -286,7 +287,8 @@ public class SiteModelLoader {
                 SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
                 FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events,
                 RegistrationSettings.toDto(settings.registration()), Map.of(), List.of(), socialOf(settings, storedFooter, drafts),
-                this.footer(settings, storedFooter, design, footer, pages, languages, menuPaths), footerColumns(storedFooter));
+                this.footer(settings, storedFooter, design, footer, pages, languages, menuPaths), footerColumns(storedFooter),
+                footerTone(storedFooter));
     }
 
     /**
@@ -301,6 +303,14 @@ public class SiteModelLoader {
     }
 
     /** The number of columns of the stored footer — as many as fit for one made from before. */
+    /** The colour of the stored footer — light for one made from before. */
+    private static FooterTone footerTone(final SiteSetting stored) {
+        if (stored == null || stored.getValue() == null) {
+            return FooterTone.LIGHT;
+        }
+        return FooterTone.of(stored.getValue());
+    }
+
     private static int footerColumns(final SiteSetting stored) {
         if (stored == null || stored.getValue() == null) {
             return FooterColumns.NONE;

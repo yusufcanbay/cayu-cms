@@ -278,7 +278,7 @@
 {/for}
 {/if}
 </main>
-<footer class="cayu-footer{#if footerColumns} cayu-footer--columns{/if}">
+<footer class="cayu-footer{#if footerColumns} cayu-footer--columns{/if}{#if footerTone} cayu-footer--{footerTone}{/if}">
 {! the blocks of the footer, each in themes/<theme>/footer/<type>.html: grids of columns and full-width rows in their order !}
 {#for segment in footerSegments}
 {#if segment.row}

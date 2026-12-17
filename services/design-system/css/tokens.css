@@ -465,9 +465,15 @@
     --pf-swatch-size: 40px;         /* colour dots */
     --pf-content-width: 640px;
 
+    /* ── Pure black and white ───────────────────────────────────────────────── */
+    /* the same in every palette and in high contrast: white on black is 21:1, the most there is (WCAG 1.4.6 asks 7:1) — e.g. the black footer */
+    --pf-color-black: #000000;
+    --pf-color-white: #ffffff;
+
     /* ── Focus ring ─────────────────────────────────────────────────────────── */
     --pf-focus-ring: 3px solid var(--md-sys-color-primary);
     --pf-focus-ring-inverse: 3px solid var(--md-sys-color-inverse-primary); /* on dark surfaces */
+    --pf-focus-ring-on-black: 3px solid var(--pf-color-white);                /* on pure black: white, the most contrast */
     --pf-focus-ring-offset: 2px;
 
     /* ── Lines and state layers ───────────────────────────────────────────────

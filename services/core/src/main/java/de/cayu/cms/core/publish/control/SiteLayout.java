@@ -32,6 +32,7 @@ import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.component.control.SiteIcons;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.publish.control.SiteModel.FooterPart;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
@@ -117,6 +118,7 @@ public class SiteLayout {
                 .data(TemplateData.SECTION, MenuWay.section(model.mainMenus().getOrDefault(view, List.of()), currentPath))
                 .data(TemplateData.FOOTER_COLUMNS, footerColumns(model))
                 .data(TemplateData.FOOTER_COLUMN_COUNT, model.footerColumns())
+                .data(TemplateData.FOOTER_TONE, footerTone(model))
                 .data(TemplateData.FOOTER_SEGMENTS, this.footerSegments(model, view, currentPath, mode))
                 .data(TemplateData.FOOTER_EDIT, footerEdit(mode))
                 .data(TemplateData.COUNTRY, model.country())
@@ -154,6 +156,11 @@ public class SiteLayout {
     private Map<String, String> footerContact(final SiteModel model) {
         return SiteViews.addressValues(model.addresses().main());
     }
+    /** The modifier of the footer's class — empty for light, also for a model made without a footer (tests). */
+    private static String footerTone(final SiteModel model) {
+        return Objects.requireNonNullElse(model.footerTone(), FooterTone.LIGHT).modifier();
+    }
+
     /**
      * The footer is laid out in columns as soon as it has more than links and social media links in a row of their own — a footer of only those keeps
      * the simple form it had before (ticket #45).

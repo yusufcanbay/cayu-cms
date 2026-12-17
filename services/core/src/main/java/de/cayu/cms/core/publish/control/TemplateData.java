@@ -58,6 +58,8 @@ public final class TemplateData {
     public static final String SECTION = "section";
     public static final String FOOTER_MENU = "footerMenu";
     public static final String FOOTER_COLUMNS = "footerColumns";
+    /** The colour of the footer chosen in the editor as the modifier of its class ({@code dark} → cayu-footer--dark), empty for light. */
+    public static final String FOOTER_TONE = "footerTone";
     /** The number of columns chosen for the footer (1 to FooterColumns.MAX), 0 for as many as fit. */
     public static final String FOOTER_COLUMN_COUNT = "footerColumnCount";
     /** footer-links: the number of this column of links among the footer's, from 2 on — so two lists of links are told apart by their names. */

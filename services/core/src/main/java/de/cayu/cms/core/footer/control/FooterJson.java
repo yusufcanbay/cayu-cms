@@ -16,6 +16,8 @@ public final class FooterJson {
     public static final String LEGAL = "legal";
     /** How many columns the footer has side by side on wide screens: {@link FooterColumns#AUTO} (as many as fit) or 1 to {@link FooterColumns#MAX}. */
     public static final String COLUMNS = "columns";
+    /** The colour of the footer: {@link FooterTone#DARK}, or left out for light. */
+    public static final String TONE = "tone";
     public static final String IMPRINT = "imprint";
     public static final String PRIVACY = "privacy";
     /** The page of the accessibility statement — set by CaYu when it makes that page, linked like the legal notice. */

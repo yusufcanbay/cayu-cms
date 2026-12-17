@@ -520,8 +520,11 @@ class DesignTest {
 
     @Test
     void paletteKeysAreListed() {
+        // the preset colours of design-system/js/sitePalette.js (SITE_COLORS), violet first and slate last
+        final int presetColors = 17;
+        final int last = presetColors - 1;
         given().when().get(DESIGN + "/colors").then().statusCode(200)
-                .body("size()", is(16)).body("[0]", is("violet")).body("[15]", is("slate"));
+                .body("size()", is(presetColors)).body("[0]", is("violet")).body("[" + last + "]", is("slate"));
     }
 
     @Test

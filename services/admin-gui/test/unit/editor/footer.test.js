@@ -8,10 +8,10 @@ import store from '../../../src/store/Store.js';
 import { signedIn } from '../../../src/domains/auth/entity/SessionSlice.js';
 import { blockOf } from '../../../src/domains/editor/entity/EditorDraft.js';
 import editorReducer, { blockInserted, blockMoved, blockRemoved, blockValueChanged, footerLegalChosen, footerSocialAdded, footerSocialAddressTyped,
-    footerSocialMoved, footerSocialPlatformChosen, footerSocialRemoved, initialState } from '../../../src/domains/editor/entity/EditorSlice.js';
+    footerSocialMoved, footerSocialPlatformChosen, footerSocialRemoved, footerToneChosen, initialState } from '../../../src/domains/editor/entity/EditorSlice.js';
 import { openEditor } from '../../../src/domains/editor/control/EditorRequests.js';
 import { footerPublished, saveFooterDraft } from '../../../src/domains/editor/control/FooterRequests.js';
-import { AUTO_COLUMNS, FOOTER_ID_PREFIX, besideNeighbour, columnsOf, footerBlockId, footerForSaving, footerOf, holderOf, inFooter, schemasOf } from '../../../src/domains/editor/entity/FooterEdit.js';
+import { AUTO_COLUMNS, FOOTER_ID_PREFIX, LIGHT_TONE, besideNeighbour, columnsOf, footerBlockId, footerForSaving, footerOf, holderOf, inFooter, schemasOf, toneOf } from '../../../src/domains/editor/entity/FooterEdit.js';
 
 const TEXT = { type: 'text', fields: { text: { kind: 'text', translatable: true } } };
 const FOOTER_TEXT = { type: 'footer-text', place: 'footer', fields: { text: { kind: 'text', translatable: true } } };
@@ -43,7 +43,7 @@ async function openAs(role) {
 describe('FooterEdit', () => {
     it('holdsTheFooterLikeAPageAndSendsOnlyBlocksAndLegal', () => {
         const footer = footerOf({ footer: { blocks: [] }, changed: true });
-        expect(footer).toEqual({ content: { blocks: [] }, legal: { imprint: null, privacy: null }, columns: AUTO_COLUMNS, social: [], changed: true });
+        expect(footer).toEqual({ content: { blocks: [] }, legal: { imprint: null, privacy: null }, columns: AUTO_COLUMNS, tone: LIGHT_TONE, social: [], changed: true });
         expect(footerForSaving(footer)).toEqual({ blocks: [], legal: { imprint: null, privacy: null }, social: [] });
     });
 
@@ -58,6 +58,17 @@ describe('FooterEdit', () => {
         const footer = footerOf({ footer: { blocks: [], columns: 3 }, changed: false });
         expect(footerForSaving(footer).columns).toBe(3);
         expect(footerForSaving({ ...footer, columns: AUTO_COLUMNS })).not.toHaveProperty('columns');
+    });
+
+    it('choosesLightDarkOrBlackAndSendsAllButLight', () => {
+        // light by none, as every footer before it could be chosen; an unknown tone is light too
+        expect(toneOf(undefined)).toBe(LIGHT_TONE);
+        expect(toneOf('dark')).toBe('dark');
+        expect(toneOf('black')).toBe('black');
+        expect(toneOf('grey')).toBe(LIGHT_TONE);
+        const footer = footerOf({ footer: { blocks: [], tone: 'dark' }, changed: false });
+        expect(footerForSaving(footer).tone).toBe('dark');
+        expect(footerForSaving({ ...footer, tone: LIGHT_TONE })).not.toHaveProperty('tone');
     });
 
     it('givesANewBlockAnIdNoneOfTheFooterHas', () => {
@@ -174,6 +185,15 @@ describe('the footer in the editor (ticket #45)', () => {
         expect(put).toHaveBeenCalledWith('/api/admin/footer', { blocks: savedFooter().footer.blocks, legal: { imprint: 'i1', privacy: 'p9' }, social: [] });
         expect(editor()).toMatchObject({ footerDirty: false, status: 'saved' });
         expect(editor().footer.changed).toBe(true);
+    });
+
+    it('savesTheDarkToneChosenWithTheBlocks', async () => {
+        await openAs('ADMIN');
+        store.dispatch(footerToneChosen({ tone: 'dark', footer: true }));
+        put.mockReturnValue(answer({ ...savedFooter(), changed: true }));
+        await store.dispatch(saveFooterDraft());
+        expect(put).toHaveBeenCalledWith('/api/admin/footer', { blocks: savedFooter().footer.blocks, legal: savedFooter().footer.legal, tone: 'dark', social: [] });
+        expect(editor().footer.tone).toBe('dark');
     });
 
     it('doesNotSaveAnUnchangedFooter', async () => {

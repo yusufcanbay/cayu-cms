@@ -42,6 +42,7 @@ import de.cayu.cms.core.navigation.control.MenuLevels;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.CalendarEvents;
 import de.cayu.cms.core.footer.control.FooterColumns;
+import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.publish.control.FooterParts;
 import de.cayu.cms.core.publish.control.SiteModel.FooterPart;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
@@ -174,7 +175,7 @@ public class SiteTemplatePreview {
                 forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
                     throw new IllegalStateException("the preview adds no address");
                 }), false, Map.of(), events, RegistrationSettings.DEFAULTS, Map.of(), List.of(), List.of(),
-                this.footer(template, design, footerMenu, pages, ids), this.footerColumns(template));
+                this.footer(template, design, footerMenu, pages, ids), this.footerColumns(template), this.footerTone(template));
     }
 
     /** The footer the template brings (ticket #45) — one without gets the footer made from its footer menu, as the website would. */
@@ -192,6 +193,14 @@ public class SiteTemplatePreview {
         });
         final JsonNode footer = this.templateContent.resolved(template.get(TemplateJson.FOOTER).deepCopy(), ids);
         return TemplateFooter.preview(footer, language, paths, titles);
+    }
+
+    /** The colour of the footer the template brings — light without one. */
+    private FooterTone footerTone(final JsonNode template) {
+        if (!template.hasNonNull(TemplateJson.FOOTER)) {
+            return FooterTone.LIGHT;
+        }
+        return FooterTone.of(template.get(TemplateJson.FOOTER));
     }
 
     private int footerColumns(final JsonNode template) {

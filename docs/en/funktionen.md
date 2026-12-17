@@ -71,7 +71,8 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
   cleaned on upload.
 - **Footer:** built right in the editor beside any page, from blocks like the page: short text, contact, opening
   hours, links (also to your own pages), image, button and social media. Each block is a column or a full row
-  ("Breite"), the number of columns side by side can be chosen (automatic or 1–4). The footer applies to all pages and
+  ("Breite"), the number of columns side by side can be chosen (automatic or 1–4), as can light (like the page) or
+  dark (a dark area from your own colour, contrast checked). The footer applies to all pages and
   is a draft until an admin presses "Fußzeile veröffentlichen"; the editorial team sees it but cannot change it.
   Imprint, privacy policy and accessibility statement are always linked — it is only published when the chosen pages
   are online. Links to your own social media profiles exist only here, in the social media block, as icons, without

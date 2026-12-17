@@ -467,6 +467,8 @@ export default {
             settings: 'Footer', panelTitle: 'Footer — applies to every page', columns: 'Columns',
             columnsHint: 'This many columns stand side by side on large screens. On phones everything is always one below the other, on tablets at most two side by side.',
             columnsLabel: 'Columns side by side', columnOptions: { auto: 'Automatic', 1: '1', 2: '2', 3: '3', 4: '4' },
+            tone: 'Colour of the footer', toneHint: 'Dark or black closes the page like a frame. Dark takes a dark shade of your colour under Design, black is pure black with white text. Both are easy to read.',
+            toneOptions: { light: 'Light, like the page', dark: 'Dark, from your colour', black: 'Black' },
         },
         calendar: { noCategories: 'No categories yet, all dates show. Categories are made under “Dates”.' },
         item: {
@@ -1376,7 +1378,7 @@ export default {
     colors: {
         violet: 'M3 Baseline', indigo: 'Indigo', blue: 'Blue', cyan: 'Cyan', teal: 'Teal', green: 'Green', olive: 'Lime',
         yellow: 'Yellow', amber: 'Amber', orange: 'Orange', deeporange: 'Deep orange', red: 'Red', pink: 'Pink', purple: 'Purple',
-        brown: 'Brown', slate: 'Blue grey', custom: 'Own',
+        terracotta: 'Terracotta', brown: 'Brown', slate: 'Blue grey', custom: 'Own',
     },
     auth: {
         title:              'Sign in',

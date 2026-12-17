@@ -41,6 +41,9 @@ has been built so far, sorted by area.
   the calendar on phone or PC and stay up to date there. With a QR code: point the camera at it, the phone subscribes.
 - News as a feed (Atom) per language: `/blog/feed.xml`, `/en/blog/feed.xml` … with the newest 20 posts; every page names
   it in its head, feed apps find it from the website's address. Static, no setting. (fixes #10)
+- Footer light, dark or black: chosen in the editor's footer panel, online with "Fußzeile veröffentlichen". Dark takes a
+  dark shade of your own colour, black is pure black with white text; in every style, contrast checked.
+- New colour "Terracotta": a warm red-brown with rosé areas, for shops, cafés and anything that should feel warm.
 - Dates in website templates in every language (template format 14): title, place and note in English and easy language
   too. The templates "Schule" (school) and the demo show their dates from the calendar, with month view and subscription.
 - Gallery with many images: two rows with "Show all images" ("Alle Bilder zeigen") or one row to scroll through; an
