@@ -141,8 +141,13 @@ class EventTest {
         final String mine = this.categoryAsAdmin("Klasse 5a");
         final String other = this.categoryAsAdmin("Förderverein");
         final UUID editor = UUID.fromString(EDITOR);
+        // made while the editor still had every date: a date of the whole website, without a category
+        final String whole = given().contentType(ContentType.JSON).body(this.event(null, DRAFT)).when().post(EVENTS).then().statusCode(201).extract().path("id");
         VertxContextSupport.subscribeAndAwait(() -> this.userService.setEventCategories(editor, Set.of(UUID.fromString(mine)), null));
         try {
+            // a date without a category is not theirs: neither taken over into their category nor deleted
+            given().contentType(ContentType.JSON).body(this.event(mine, DRAFT)).when().put(EVENTS + whole).then().statusCode(403).body(CODE, is("events.outside"));
+            given().when().delete(EVENTS + whole).then().statusCode(403);
             given().when().get(EVENTS + "scope").then().statusCode(200).body("all", is(false)).body("categories", hasItem(mine));
             final String own = given().contentType(ContentType.JSON).body(this.event(mine, PUBLISHED)).when().post(EVENTS).then().statusCode(201)
                     .extract().path("id");
@@ -158,6 +163,7 @@ class EventTest {
             given().when().delete(EVENTS + own).then().statusCode(204);
         } finally {
             VertxContextSupport.subscribeAndAwait(() -> this.userService.setEventCategories(editor, Set.of(), null));
+            given().when().delete(EVENTS + whole).then().statusCode(204);
         }
     }
 

@@ -79,7 +79,7 @@ public class EventService {
         EventRules.check(dto);
         final Uni<EventScope> scope = this.eventRights.of(identity);
         return scope
-                .invoke(found -> EventRights.requireChange(found, Set.of(), dto.categories(), identity.getPrincipal().getName()))
+                .invoke(found -> EventRights.requireNew(found, dto.categories(), identity.getPrincipal().getName()))
                 .call(_ -> this.requireCategories(dto.categories()))
                 .call(_ -> this.requireMayGoLive(identity, dto.status() == EventStatus.PUBLISHED))
                 .flatMap(_ -> {

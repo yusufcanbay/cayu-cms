@@ -64,15 +64,25 @@ public class EventRights {
         }).replaceWithVoid();
     }
 
+    /** A new date with the categories {@code after}: a person with categories gives it one of theirs and no other. */
+    public static void requireNew(final EventScope scope, final Set<UUID> after, final String who) {
+        requireChange(scope, true, Set.of(), after, who);
+    }
+
     /**
-     * A change from the categories {@code before} (empty: a new date) to {@code after}: a person with categories keeps one of theirs on the date and
-     * adds or removes only theirs.
+     * A change of an existing date from the categories {@code before} to {@code after}: a person with categories keeps one of theirs on the date and
+     * adds or removes only theirs. A date without a category belongs to the whole website, so it is not theirs.
      */
     public static void requireChange(final EventScope scope, final Set<UUID> before, final Set<UUID> after, final String who) {
+        requireChange(scope, false, before, after, who);
+    }
+
+    private static void requireChange(final EventScope scope, final boolean isNew, final Set<UUID> before, final Set<UUID> after, final String who) {
         if (scope.all()) {
             return;
         }
-        final boolean wasTheirs = before.isEmpty() || scope.covers(before);
+        // a new date has no categories yet; an existing one without any is the whole website's (not the person's)
+        final boolean wasTheirs = isNew || scope.covers(before);
         final boolean staysTheirs = scope.covers(after);
         final boolean touchesOthers = before.stream().filter(category -> !after.contains(category)).anyMatch(category -> !scope.categories().contains(category))
                 || after.stream().filter(category -> !before.contains(category)).anyMatch(category -> !scope.categories().contains(category));
