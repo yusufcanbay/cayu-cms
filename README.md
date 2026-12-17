@@ -81,6 +81,9 @@ Datenmodell: [entitaeten.md](project_md/entitaeten.md) · Roadmap: [roadmap.md](
 
 CaYu läuft im Testbetrieb (siehe Demo). Das erste offizielle Release folgt, sobald die Sicherheits-Durchsicht
 abgeschlossen ist. Bis dahin können sich Datenformate noch ändern; Updates stellen vorhandene Inhalte automatisch um.
+Vor dem ersten Release kann einmal eine neue Installation nötig sein: vorher die Website exportieren,
+danach neu installieren und den Export wieder importieren. Personen und Zugangsdaten sind nicht im Export — die erste
+Admin-Person wird neu angelegt und lädt die anderen wieder ein.
 
 ## Mitmachen
 

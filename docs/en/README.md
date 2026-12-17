@@ -83,6 +83,9 @@ Data model: [entitaeten.md](entitaeten.md) · Roadmap: [roadmap.md](roadmap.md)
 
 CaYu is in trial operation (see demo). The first official release will follow once the security review is
 complete. Until then, data formats may still change; updates convert existing content automatically.
+Before the first release, a fresh installation may be needed once: export the website first, then
+reinstall and import the export again. People and their sign-in data are not part of the export — the first admin is
+set up again and invites the others.
 
 ## Contributing
 
