@@ -115,7 +115,8 @@
 	}
 
 	# Who is signed in, for another program next to CaYu: only Caddy itself asks core (forward_auth in docker/extensions/), never a visitor
-	handle /api/auth/check {
+	# with "*": also /api/auth/check/ (trailing slash), which core would answer the same
+	handle /api/auth/check* {
 		respond 404
 	}
 
