@@ -130,7 +130,9 @@ class EventsTest {
                 .when().post(PAGES).then().statusCode(201).extract().path("id");
         try {
             given().when().post(PAGES + "/" + id + "/publish").then().statusCode(200);
-            final String html = this.read(slug);
+            // what visitors see (the head names every date for search engines, schema.org)
+            final String page = this.read(slug);
+            final String html = page.substring(page.indexOf("<body"));
             final int more = html.indexOf("<details class=\"cayu-gallery-more cayu-events-more\">");
             assertThat(more).as("show all").isPositive();
             assertThat(html.substring(0, more)).contains("Kurs " + SHOWN).doesNotContain("Kurs " + (SHOWN + 1));

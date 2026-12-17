@@ -37,7 +37,7 @@ public final class CalendarEvents {
     static final String FROM = "from";
     static final String TO = "to";
     static final String TITLE = "title";
-    private static final String PLACE = "place";
+    static final String PLACE = "place";
     private static final String NOTE = "note";
     /** Not released yet: only the editor preview gets such a date, and marks it. */
     private static final String DRAFT = "draft";

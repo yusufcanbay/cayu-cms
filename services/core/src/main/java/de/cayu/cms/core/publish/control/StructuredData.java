@@ -1,22 +1,28 @@
 package de.cayu.cms.core.publish.control;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.ContactField;
+import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 
 /**
  * What a search engine can read without guessing (schema.org as JSON-LD, ticket #9), made from what the website has: on the home page the
- * website itself — name, address, phone, mail, logo and opening hours — and on a post the post. Nothing typed twice, no field of its own.
+ * website itself — name, address, phone, mail, logo and opening hours —, on a post the post, and on every page the dates its events blocks show.
+ * Nothing typed twice, no field of its own.
  */
 @ApplicationScoped
 public class StructuredData {
@@ -42,6 +48,9 @@ public class StructuredData {
     @Inject
     SiteMedia media;
 
+    @Inject
+    BlockTemplates blockTemplates;
+
     /**
      * The JSON-LD of a page, ready for {@code <script type="application/ld+json">} — null for a page that has nothing to say beyond its
      * text. A browser does not run it, so it is no script for the Content-Security-Policy.
@@ -50,17 +59,96 @@ public class StructuredData {
      * @param shareImage the picture of the page ({@link SharePreview#image}), or null
      */
     String of(final SiteModel model, final PageView page, final String base, final Map<String, String> shareImage) {
-        final ObjectNode data;
+        final List<ObjectNode> things = new ArrayList<>();
         if (page.type() == PageType.POST) {
-            data = this.post(model, page, base, shareImage);
+            things.add(this.post(model, page, base, shareImage));
         } else if (page.path().equals(model.homeHrefs().get(page.view()))) {
-            data = this.website(model, page, base);
-        } else {
+            things.add(this.website(model, page, base));
+        }
+        things.addAll(this.events(model, page));
+        if (things.isEmpty()) {
             return null;
         }
-        final String json = this.objectMapper.writeValueAsString(data);
+        final ObjectNode data;
+        if (things.size() == 1) {
+            data = things.getFirst();
+        } else {
+            // several things on one page: one graph
+            data = this.objectMapper.createObjectNode();
+            data.putArray("@graph").addAll(things);
+        }
+        // every thing names the vocabulary once, at the top
+        things.forEach(thing -> thing.remove(KEY_CONTEXT));
+        final ObjectNode withContext = this.objectMapper.createObjectNode().put(KEY_CONTEXT, CONTEXT);
+        withContext.setAll(data);
+        final String json = this.objectMapper.writeValueAsString(withContext);
         // inside <script> a text could otherwise end it early ("</script>"); \u003c is the same character for a JSON reader
         return json.replace("<", "\\u003c");
+    }
+
+    /** The dates the events blocks of the page show (their own list or the calendar), each an Event — the same ones and as many as the page shows. */
+    private List<ObjectNode> events(final SiteModel model, final PageView page) {
+        final List<ObjectNode> events = new ArrayList<>();
+        for (final JsonNode block : page.blocks()) {
+            if (!Components.EVENTS.equals(block.path(BlockJson.TYPE).asString()) || !(block.get(BlockJson.DATA) instanceof final ObjectNode data)) {
+                continue;
+            }
+            final Map<String, Object> values = this.blockTemplates.blockValues(Components.EVENTS, data, model, page.view(),
+                    model.country().locale(page.htmlLang()), SiteRenderer.PUBLIC);
+            if (values.get(Components.FIELD_EVENTS) instanceof final List<?> shown) {
+                for (final Object entry : shown) {
+                    if (entry instanceof final Map<?, ?> date) {
+                        events.add(this.event(model, page, date));
+                    }
+                }
+            }
+        }
+        return events;
+    }
+
+    /** One date: its name, first and last day (with the times where given) and its place. */
+    private ObjectNode event(final SiteModel model, final PageView page, final Map<?, ?> date) {
+        final ObjectNode event = this.objectMapper.createObjectNode();
+        event.put(KEY_TYPE, "Event");
+        event.put(KEY_NAME, this.text(date.get(CalendarEvents.TITLE), model, page));
+        final String first = String.valueOf(date.get(CalendarEvents.DATE));
+        String last = first;
+        if (date.get(CalendarEvents.UNTIL) instanceof final String until && !until.isBlank()) {
+            last = until;
+        }
+        event.put("startDate", withTime(first, date.get(CalendarEvents.FROM)));
+        final Object end = date.get(CalendarEvents.TO);
+        if (!last.equals(first) || end instanceof String) {
+            event.put("endDate", withTime(last, end));
+        }
+        final String place = this.text(date.get(CalendarEvents.PLACE), model, page);
+        if (!place.isEmpty()) {
+            final ObjectNode location = event.putObject("location");
+            location.put(KEY_TYPE, "Place");
+            location.put(KEY_NAME, place);
+        }
+        return event;
+    }
+
+    /** {@code 2027-01-12} or with a time {@code 2027-01-12T15:00} (local time of the place, as on the page). */
+    private static String withTime(final String day, final Object time) {
+        if (time instanceof final String clock && !clock.isBlank()) {
+            return day + "T" + clock;
+        }
+        return day;
+    }
+
+    /** A text of a date: one string from the calendar, or the texts per language of the block's own list. */
+    private String text(final Object value, final SiteModel model, final PageView page) {
+        if (value instanceof final Map<?, ?> texts) {
+            final Map<String, String> byLanguage = new LinkedHashMap<>();
+            texts.forEach((language, text) -> byLanguage.put(String.valueOf(language), String.valueOf(text)));
+            return CalendarEvents.text(byLanguage, page.view(), model.defaultLanguage());
+        }
+        if (value instanceof final String text) {
+            return text;
+        }
+        return "";
     }
 
     private ObjectNode website(final SiteModel model, final PageView page, final String base) {

@@ -5,6 +5,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,11 @@ class StructuredDataTest {
     private static final String TYPE = "@type";
     /** Monday 8–12 and 14–18 (two times of one day), Saturday 9–12: three opening times. */
     private static final int OPENING_TIMES = 3;
+    /** Days from today to the dates of the test: one ahead, a stay over several days, and one already over (not on the page). */
+    private static final int SOON = 10;
+    private static final int TRIP = 20;
+    private static final int TRIP_DAYS = 2;
+    private static final int OVER = -5;
 
     @Inject
     SiteConfig siteConfig;
@@ -118,6 +124,38 @@ class StructuredDataTest {
         assertThat(post.path("inLanguage").asString()).isEqualTo("de");
         assertThat(post.path("datePublished").asString()).matches("\\d{4}-\\d{2}-\\d{2}");
         assertThat(post.path("publisher").path(TYPE).asString()).isEqualTo("Organization");
+    }
+
+    @Test
+    void theDatesAPageShowsAreEventsWithTimesAndPlaceThePastOnesNot() throws IOException {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final LocalDate today = LocalDate.now();
+        final LocalDate soon = today.plusDays(SOON);
+        final LocalDate trip = today.plusDays(TRIP);
+        final List<Map<String, Object>> dates = List.of(
+                Map.of("date", soon.toString(), "from", "15:00", "to", "18:00", "title", Map.of("de", "Sommerfest"), "place", Map.of("de", "Schulhof")),
+                Map.of("date", trip.toString(), "until", trip.plusDays(TRIP_DAYS).toString(), "title", Map.of("de", "Klassenfahrt")),
+                Map.of("date", today.plusDays(OVER).toString(), "title", Map.of("de", "Vorbei")));
+        final String id = this.create("PAGE", "termine-" + suffix, "Termine", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("events", dates))));
+        this.publish(id);
+
+        final JsonNode data = this.jsonLd("termine-" + suffix + "/index.html");
+        // two dates: one graph, the vocabulary named once at the top
+        assertThat(data.path("@context").asString()).isEqualTo("https://schema.org");
+        final JsonNode events = data.path("@graph");
+        assertThat(events.size()).isEqualTo(2);
+        final JsonNode fest = events.get(0);
+        assertThat(fest.path(TYPE).asString()).isEqualTo("Event");
+        assertThat(fest.path("name").asString()).isEqualTo("Sommerfest");
+        assertThat(fest.path("startDate").asString()).isEqualTo(soon + "T15:00");
+        assertThat(fest.path("endDate").asString()).isEqualTo(soon + "T18:00");
+        assertThat(fest.path("location").path("name").asString()).isEqualTo("Schulhof");
+        assertThat(fest.has("@context")).isFalse();
+        final JsonNode stay = events.get(1);
+        assertThat(stay.path("startDate").asString()).isEqualTo(trip.toString());
+        assertThat(stay.path("endDate").asString()).isEqualTo(trip.plusDays(TRIP_DAYS).toString());
+        assertThat(stay.has("location")).isFalse();
+        assertThat(this.read("termine-" + suffix + "/index.html")).doesNotContain("Vorbei\"");
     }
 
     private JsonNode jsonLd(final String file) throws IOException {

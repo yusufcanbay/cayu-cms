@@ -43,8 +43,8 @@ entstanden ist, nach Bereichen geordnet.
 - Vorlage „Geschäft oder Boutique“: Sortiment, Beratung mit Termin und Öffnungszeiten, für Mode, Brautmoden, Blumen,
   Geschenke oder Schmuck. Stil Elegant in Terrakotta, schwarze Fußzeile mit Kontakt und Öffnungszeiten; Fotos frei (CC0).
 - Strukturierte Daten (schema.org): die Startseite nennt Name, Adresse, Telefon, E-Mail, Logo und Öffnungszeiten der
-  Website (mit Öffnungszeiten als Ort, sonst als Organisation), jeder Beitrag Titel, Datum, Bild und Sprache. Aus dem,
-  was schon da ist.
+  Website (mit Öffnungszeiten als Ort, sonst als Organisation), jeder Beitrag Titel, Datum, Bild und Sprache, jeder
+  gezeigte Termin Tag, Uhrzeit und Ort. Aus dem, was schon da ist. (fixes #9)
 - Vorschau beim Teilen (Open Graph): Titel, Beschreibung, Adresse, Sprache und das erste Foto der Seite (sonst das
   Logo, nie eine Zeichnung) stehen im Kopf jeder Seite — Messenger und soziale Netzwerke zeigen damit eine Karte.
   Ohne neues Feld.

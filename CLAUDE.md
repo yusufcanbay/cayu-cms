@@ -140,6 +140,9 @@ CaYuCms/
 - Abfragen (HQL, Bedingungen wie `"id in ?1"`, Sortierungen) nur im Repository als benannte Methode — Dienste rufen
   `findWithUser(id)`, `listByName()` …, nie `find("from …")`; gelöscht wird per `deleteRow(id)` (`common/RowDelete`)
 - Öffentliche Website = nur statische Dateien, kein dynamischer Code im öffentlichen Pfad
+- Im HTML der Website kein ausführbares Skript außer den eigenen Dateien (CSP `script-src 'self'`); erlaubt sind
+  Daten-Blöcke wie JSON-LD (`<script type="application/ld+json">`, schema.org) — nur aus `StructuredData`, als JSON von
+  Jackson geschrieben und jedes `<` als `\u003c`, damit kein Text den Block beendet (`StructuredDataTest`)
 - Dateiformate, die weitergegeben oder später wieder gelesen werden (Export, Website-Vorlagen), tragen eine eigene
   Format-Version im Code (nicht die Gradle-Version): Format geändert → Version erhöhen + Migrationsschritt dazu
 - Nie .drawio / .*drawio.bkp committen
