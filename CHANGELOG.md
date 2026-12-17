@@ -40,6 +40,8 @@ entstanden ist, nach Bereichen geordnet.
 - Baustein „Logos“: Partner, Förderer oder Siegel in einer Reihe, gleich hoch, auf dem Handy umgebrochen; auf Wunsch
   grau und farbig beim Zeigen, mit Namen darunter und Link. Der Name ist die Beschreibung des Bildes, kein Laufband.
 - Stil „Elegant“ mit leichteren Überschriften.
+- Vorlage „Geschäft oder Boutique“: Sortiment, Beratung mit Termin und Öffnungszeiten, für Mode, Brautmoden, Blumen,
+  Geschenke oder Schmuck. Stil Elegant in Terrakotta, schwarze Fußzeile mit Kontakt und Öffnungszeiten; Fotos frei (CC0).
 - Neuigkeiten als Feed (Atom) je Sprache: `/blog/feed.xml`, `/en/blog/feed.xml` … mit den neuesten 20 Beiträgen; jede
   Seite nennt ihn im Kopf, Feed-Apps finden ihn mit der Adresse der Website. Statisch, ohne Einstellung. (fixes #10)
 - Fußzeile hell, dunkel oder schwarz: im Editor bei der Fußzeile wählbar, online mit „Fußzeile veröffentlichen“. Dunkel

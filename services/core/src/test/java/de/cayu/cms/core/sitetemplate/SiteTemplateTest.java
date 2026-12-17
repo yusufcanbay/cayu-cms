@@ -37,6 +37,7 @@ import de.cayu.cms.core.sitetemplate.control.TemplateFormat;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -103,7 +104,7 @@ class SiteTemplateTest {
         TestSettings.siteWithLanguages();
         // the built-in ones: other tests leave own templates (backups of the website they replaced)
         final List<String> keys = given().when().get("/api/admin/site-templates").then().statusCode(200).extract().path("templates.findAll { !it.own }.key");
-        assertThat(keys).containsExactly("schule", "praxis", "tierarzt", "handwerk", "verein", "cafe");
+        assertThat(keys).containsExactly("schule", "praxis", "tierarzt", "handwerk", "verein", "cafe", "laden");
         for (final String key : keys) {
             this.emptied();
             final Map<String, String> basics = Map.of("name", "Muster " + key, "street", "Hauptstraße 1", "postalCode", "12345",
@@ -130,6 +131,24 @@ class SiteTemplateTest {
                         .as(key + " links " + links.group(1)).exists();
             }
         }
+        this.emptied();
+    }
+
+    @Test
+    void shopTemplateBringsItsLookAndABlackFooterWithContactAndHours() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Atelier Probe", "street", "Hauptstraße 1", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "info@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/laden/apply").then().statusCode(200);
+        this.launched();
+
+        given().when().get("/api/admin/settings/design").then().statusCode(200)
+                .body("theme", equalTo("elegant")).body("color", equalTo("terracotta"));
+        // the footer the template brings is online at once: black, in three columns, with the website's contact and opening hours
+        final String home = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/index.html"));
+        assertThat(home).contains("<footer class=\"cayu-footer cayu-footer--columns cayu-footer--black\">")
+                .contains("cayu-footer__columns--3").contains("cayu-footer__hours").contains("Ausgesuchte Stücke und persönliche Beratung in Musterstadt.");
         this.emptied();
     }
 

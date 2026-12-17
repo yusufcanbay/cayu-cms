@@ -18,7 +18,7 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 ## A finished website in a few minutes
 
 - **Templates for industries:** school, medical and therapy practice, veterinary practice, trades business, club, café or
-  shop. You enter name, address, phone and email – and have a complete website with pages, menu,
+  shop, shop or boutique. You enter name, address, phone and email – and have a complete website with pages, menu,
   photos, contact form and templates for legal notice, privacy policy and accessibility statement.
 - **The "School" template** („Schule“) includes: news and parents' letters, events, information for parents (reporting sick,
   consultation hours, bell times), school meals, enrollment and contact – home and contact also in Easy Language.

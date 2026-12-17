@@ -176,6 +176,7 @@ export default {
             handwerk: { name: 'Craft business', description: 'Services, process, references and quote request — for electricians, painters, carpenters, plumbers …', example: 'Schneider Electrics Ltd' },
             verein:   { name: 'Club or association', description: 'Activities, board and membership application — for sports, culture and support associations.', example: 'Green-White Sports Club' },
             cafe:     { name: 'Café or shop', description: 'Opening hours, menu and reservations — for cafés, bakeries or farm shops.', example: 'Café Cornflower' },
+            laden:    { name: 'Shop or boutique', description: 'Range, appointments for advice and opening hours — for fashion, bridal wear, flowers, gifts or jewellery.', example: 'Atelier Rosemary' },
         },
     },
     richText: {

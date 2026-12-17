@@ -38,6 +38,21 @@ test('aTemplateIsClickedThroughAsAWholeWebsiteBeforeItIsChosen', async ({ page }
     expect(width).toBeLessThanOrEqual(392);
 });
 
+test('theShopTemplateShowsItsBlackFooterAccessibly', async ({ page }) => {
+    await page.goto('/admin/site-templates/laden');
+    await expect(page.getByRole('heading', { name: 'Geschäft oder Boutique', level: 1 })).toBeVisible();
+    const frame = page.frameLocator('.cayu-template-preview__frame');
+    await expect(frame.getByText('Atelier Rosmarin').first()).toBeVisible();
+    // black footer with white text: axe checks the contrast of every text in it, also of the opening hours and the links
+    const footer = frame.locator('footer.cayu-footer--black');
+    await expect(footer).toBeVisible();
+    await expect(footer).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+    await axe(page);
+    await page.getByLabel('Seite', { exact: true }).selectOption({ label: 'Kontakt & Termin' });
+    await expect(frame.getByRole('heading', { name: 'Kontakt & Termin', level: 1 })).toBeVisible();
+    await axe(page);
+});
+
 test('theWebsiteIsSavedAsATemplateLookedAtAndDeletedAgain', async ({ page, browserName }) => {
     // saving makes the website belong to the new template: once (not in both browsers at the same time), and never on a
     // website that belongs to a template of someone working on it

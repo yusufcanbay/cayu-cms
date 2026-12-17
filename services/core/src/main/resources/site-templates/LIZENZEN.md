@@ -79,3 +79,14 @@ Die abgebildeten Personen sind Fotomodelle — keine echte Praxis.
 | gespraech.jpg | https://stocksnap.io/photo/caregiver-nurse-YZHPH1XOHC |
 | rundgang.webm | für CaYu aus drei der Fotos oben erstellt (Überblendung, ohne Ton), ebenfalls CC0; Untertitel `rundgang-de.vtt`, `rundgang-en.vtt` |
 | karte.jpg | Kartenbild des Pariser Platzes (Berlin), von CaYu aus Kacheln von OpenStreetMap gemacht — © OpenStreetMap-Mitwirkende, ODbL; die Website nennt die Quelle unter der Karte |
+
+## laden
+
+Alle von Wikimedia Commons, Lizenz je Datei auf der Dateiseite als CC0 geprüft (17.12.2026); auf 1600 px verkleinert.
+
+| Datei | Quelle |
+|---|---|
+| hero-boutique.jpg | https://commons.wikimedia.org/wiki/File:Boutique_Details_(Unsplash).jpg |
+| auswahl.jpg | https://commons.wikimedia.org/wiki/File:Clothing_flatlay_(Unsplash).jpg |
+| handarbeit.jpg | https://commons.wikimedia.org/wiki/File:Seamstress_at_work_(Unsplash).jpg |
+| details.jpg | https://commons.wikimedia.org/wiki/File:Wedding_dress_detail_(31201868345).jpg (freestocks.org) |

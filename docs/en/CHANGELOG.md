@@ -42,6 +42,8 @@ has been built so far, sorted by area.
 - Block "Logos": partners, sponsors or seals in a row, the same height, wrapping on phones; optionally grey and in colour
   when pointed at, with names below and a link. The name is the image's description, no carousel.
 - Style "Elegant" with lighter headings.
+- Template "Shop or boutique" ("Geschäft oder Boutique"): range, appointments for advice and opening hours, for fashion,
+  bridal wear, flowers, gifts or jewellery. Style Elegant in terracotta, black footer with contact and opening hours; free photos (CC0).
 - News as a feed (Atom) per language: `/blog/feed.xml`, `/en/blog/feed.xml` … with the newest 20 posts; every page names
   it in its head, feed apps find it from the website's address. Static, no setting. (fixes #10)
 - Footer light, dark or black: chosen in the editor's footer panel, online with "Fußzeile veröffentlichen". Dark takes a

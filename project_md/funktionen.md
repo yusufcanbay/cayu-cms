@@ -17,7 +17,7 @@ kümmert sich CaYu.
 ## In wenigen Minuten zur fertigen Website
 
 - **Vorlagen für Branchen:** Schule, Arzt- und Therapiepraxis, Tierarztpraxis, Handwerksbetrieb, Verein, Café oder
-  Laden. Man gibt Name, Adresse, Telefon und E-Mail ein – und hat eine vollständige Website mit Seiten, Menü,
+  Laden, Geschäft oder Boutique. Man gibt Name, Adresse, Telefon und E-Mail ein – und hat eine vollständige Website mit Seiten, Menü,
   Fotos, Kontaktformular sowie Mustern für Impressum, Datenschutz und Erklärung zur Barrierefreiheit.
 - **Die Vorlage „Schule“** bringt mit: Aktuelles und Elternbriefe, Termine, Infos für Eltern (Krankmeldung,
   Sprechzeiten, Klingelzeiten), Schulessen, Anmeldung und Kontakt – Start und Kontakt auch in Leichter Sprache.

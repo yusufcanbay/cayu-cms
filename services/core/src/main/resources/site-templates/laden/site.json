@@ -1,0 +1,657 @@
+{
+  "format": "cayu-site-template",
+  "version": 14,
+  "photo": "hero-boutique.jpg",
+  "example": {
+    "Name": "Atelier Rosmarin",
+    "Straße und Hausnummer": "Lindenstraße 12",
+    "PLZ": "10969",
+    "Ort": "Berlin",
+    "Telefon": "030 123 456",
+    "E-Mail": "hallo@beispiel.de"
+  },
+  "design": {
+    "color": "terracotta",
+    "scheme": "calm",
+    "theme": "elegant",
+    "font": "elegant",
+    "background": "white",
+    "corners": "soft",
+    "nav": "centered"
+  },
+  "media": [
+    {
+      "key": "hero",
+      "file": "hero-boutique.jpg",
+      "alt": "Kleiner Kaktus im Terrakotta-Topf auf einem Tresen, dahinter eine Stange mit Hemden"
+    },
+    {
+      "key": "selection",
+      "file": "auswahl.jpg",
+      "alt": "Schuhe, Gürtel, Uhr, Sonnenbrille, Hose und Pullover ordentlich nebeneinander auf hellem Holz"
+    },
+    {
+      "key": "handwork",
+      "file": "handarbeit.jpg",
+      "alt": "Hände mit Fingerhut an einer Dose Stecknadeln, daneben eine Schere und pinker Stoff"
+    },
+    {
+      "key": "details",
+      "file": "details.jpg",
+      "alt": "Gürtel eines weißen Kleides mit Perlen und glitzernden Steinen"
+    }
+  ],
+  "forms": [
+    {
+      "key": "appointment",
+      "name": "Termin zur Beratung",
+      "consentPage": "datenschutz",
+      "definition": {
+        "fields": [
+          {
+            "id": "name",
+            "type": "text",
+            "label": {
+              "de": "Ihr Name"
+            },
+            "required": true,
+            "maxLength": 200,
+            "autocomplete": "name"
+          },
+          {
+            "id": "phone",
+            "type": "phone",
+            "label": {
+              "de": "Telefon"
+            },
+            "required": true,
+            "autocomplete": "tel"
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": {
+              "de": "E-Mail"
+            },
+            "required": false,
+            "autocomplete": "email"
+          },
+          {
+            "id": "date",
+            "type": "date",
+            "label": {
+              "de": "Wunschtermin"
+            },
+            "required": true
+          },
+          {
+            "id": "time",
+            "type": "text",
+            "label": {
+              "de": "Uhrzeit"
+            },
+            "required": false,
+            "maxLength": 20
+          },
+          {
+            "id": "message",
+            "type": "textarea",
+            "label": {
+              "de": "Worum geht es? (Anlass, Größe, Wünsche …)"
+            },
+            "required": false,
+            "maxLength": 2000
+          },
+          {
+            "id": "note",
+            "type": "note",
+            "label": {
+              "de": "<p>Der Termin gilt erst, wenn wir ihn bestätigt haben.</p>"
+            },
+            "required": false
+          }
+        ],
+        "successMessage": {
+          "de": "Danke! Wir melden uns so schnell wie möglich und bestätigen Ihren Termin."
+        }
+      }
+    }
+  ],
+  "home": "start",
+  "pages": [
+    {
+      "key": "start",
+      "slug": "start",
+      "title": "Willkommen",
+      "description": "[[Name]] in [[Ort]] — ausgesuchte Stücke und persönliche Beratung.",
+      "blocks": [
+        {
+          "type": "hero",
+          "id": "hero",
+          "data": {
+            "heading": {
+              "de": "[[Name]]"
+            },
+            "text": {
+              "de": "<p>Ausgesuchte Stücke und Zeit für Sie — persönliche Beratung in [[Ort]].</p>"
+            },
+            "image": "$media:hero",
+            "buttonLabel": {
+              "de": "Termin vereinbaren"
+            },
+            "buttonLink": "/kontakt/",
+            "buttonIcon": "calendar"
+          },
+          "options": {
+            "imageStyle": "cover"
+          }
+        },
+        {
+          "type": "cards",
+          "id": "offer",
+          "data": {
+            "heading": {
+              "de": "Was wir für Sie tun"
+            },
+            "items": [
+              {
+                "icon": "hanger",
+                "title": {
+                  "de": "Auswahl"
+                },
+                "text": {
+                  "de": "<p>Ausgesuchte Stücke, die wir selbst gern tragen, verschenken oder zu Hause hätten.</p>"
+                }
+              },
+              {
+                "icon": "heart",
+                "title": {
+                  "de": "Beratung"
+                },
+                "text": {
+                  "de": "<p>Wir nehmen uns Zeit — gern auch mit Termin, in Ruhe und ohne Eile.</p>"
+                }
+              },
+              {
+                "icon": "scissors",
+                "title": {
+                  "de": "Anpassen und Ändern"
+                },
+                "text": {
+                  "de": "<p>Damit alles passt: Wir passen an, ändern und packen auf Wunsch schön ein.</p>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text-image",
+          "id": "selection",
+          "data": {
+            "heading": {
+              "de": "Mit Liebe ausgesucht"
+            },
+            "text": {
+              "de": "<p>Jedes Stück in unserem Laden haben wir selbst ausgesucht. Wir achten auf gute Qualität, faire Herkunft und darauf, dass es lange Freude macht.</p>"
+            },
+            "image": "$media:selection"
+          }
+        },
+        {
+          "type": "gallery",
+          "id": "impressions",
+          "data": {
+            "heading": {
+              "de": "Eindrücke"
+            },
+            "images": [
+              {
+                "image": "$media:details"
+              },
+              {
+                "image": "$media:handwork"
+              },
+              {
+                "image": "$media:selection"
+              }
+            ]
+          },
+          "options": {
+            "columns": 3
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "hours",
+          "data": {
+            "heading": {
+              "de": "Öffnungszeiten"
+            },
+            "days": [
+              {
+                "day": "tue",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "wed",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "thu",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "fri",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "sat",
+                "from": "10:00",
+                "to": "16:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Montag geschlossen. Beratung gern auch nach Vereinbarung außerhalb der Öffnungszeiten.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "sortiment",
+      "slug": "sortiment",
+      "title": "Sortiment",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "range-intro",
+          "data": {
+            "text": {
+              "de": "<p>[[Stellen Sie Ihr Sortiment vor: was es gibt, für wen, in welcher Preisklasse.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "cards",
+          "id": "range",
+          "data": {
+            "items": [
+              {
+                "image": "$media:details",
+                "title": {
+                  "de": "[[Bereich 1]]"
+                },
+                "text": {
+                  "de": "<p>[[Kurze Beschreibung]]</p>"
+                }
+              },
+              {
+                "image": "$media:selection",
+                "title": {
+                  "de": "[[Bereich 2]]"
+                },
+                "text": {
+                  "de": "<p>[[Kurze Beschreibung]]</p>"
+                }
+              },
+              {
+                "image": "$media:handwork",
+                "title": {
+                  "de": "[[Bereich 3]]"
+                },
+                "text": {
+                  "de": "<p>[[Kurze Beschreibung]]</p>"
+                }
+              }
+            ]
+          },
+          "options": {
+            "columns": 3
+          }
+        }
+      ]
+    },
+    {
+      "key": "ueber-uns",
+      "slug": "ueber-uns",
+      "title": "Über uns",
+      "blocks": [
+        {
+          "type": "text-image",
+          "id": "story",
+          "data": {
+            "heading": {
+              "de": "Unsere Geschichte"
+            },
+            "text": {
+              "de": "<p>[[Seit wann gibt es Ihr Geschäft, wer steht dahinter, was ist Ihnen wichtig?]]</p>"
+            },
+            "image": "$media:handwork"
+          }
+        }
+      ]
+    },
+    {
+      "key": "kontakt",
+      "slug": "kontakt",
+      "title": "Kontakt & Termin",
+      "blocks": [
+        {
+          "type": "contact-box",
+          "id": "contact",
+          "data": {
+            "heading": {
+              "de": "So erreichen Sie uns"
+            }
+          }
+        },
+        {
+          "type": "opening-hours",
+          "id": "hours-contact",
+          "data": {
+            "heading": {
+              "de": "Öffnungszeiten"
+            },
+            "days": [
+              {
+                "day": "tue",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "wed",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "thu",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "fri",
+                "from": "10:00",
+                "to": "18:30"
+              },
+              {
+                "day": "sat",
+                "from": "10:00",
+                "to": "16:00"
+              }
+            ],
+            "note": {
+              "de": "<p>Montag geschlossen. Beratung gern auch nach Vereinbarung außerhalb der Öffnungszeiten.</p>"
+            }
+          }
+        },
+        {
+          "type": "form",
+          "id": "appointment",
+          "data": {
+            "heading": {
+              "de": "Termin zur Beratung"
+            },
+            "form": "$form:appointment"
+          }
+        }
+      ]
+    },
+    {
+      "key": "impressum",
+      "slug": "impressum",
+      "title": "Impressum",
+      "legal": true,
+      "blocks": [
+        {
+          "type": "text",
+          "id": "hint",
+          "data": {
+            "text": {
+              "de": "<p>[[Muster: Bitte füllen Sie alle markierten Stellen aus. Dieser Mustertext kann nicht jeden Fall abdecken und ist keine Rechtsberatung — Sie sind selbst für ihn verantwortlich; lassen Sie ihn im Zweifel prüfen, z. B. von einer Anwältin, einem Anwalt oder Ihrer Kammer. Danach diesen Hinweis löschen (Papierkorb in der Werkzeugleiste).]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "provider-heading",
+          "data": {
+            "text": {
+              "de": "Angaben gemäß § 5 DDG"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "provider-address",
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hidePhone": true,
+            "hideEmail": true
+          }
+        },
+        {
+          "type": "text",
+          "id": "provider",
+          "data": {
+            "text": {
+              "de": "<p>Vertreten durch: [[Inhaberin/Inhaber bzw. vertretungsberechtigte Personen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "contact-heading",
+          "data": {
+            "text": {
+              "de": "Kontakt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "contact-box",
+          "id": "contact",
+          "data": {},
+          "options": {
+            "look": "plain",
+            "hideName": true,
+            "hideAddress": true
+          }
+        },
+        {
+          "type": "heading",
+          "id": "register-heading",
+          "data": {
+            "text": {
+              "de": "Register und Umsatzsteuer"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "register",
+          "data": {
+            "text": {
+              "de": "<p>[[Registergericht und Registernummer, Umsatzsteuer-Identifikationsnummer nach § 27a UStG – oder Überschrift und Text dieses Abschnitts löschen, wenn nichts davon zutrifft]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "profession-heading",
+          "data": {
+            "text": {
+              "de": "Berufsrechtliche Angaben"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "profession",
+          "data": {
+            "text": {
+              "de": "<p>[[Handelsregister und Registernummer — falls eingetragen; sonst diesen Abschnitt löschen.]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "editorial-heading",
+          "data": {
+            "text": {
+              "de": "Verantwortlich für den Inhalt"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "editorial",
+          "data": {
+            "text": {
+              "de": "<p>Verantwortlich nach § 18 Abs. 2 MStV: [[Name und Anschrift – nötig, wenn Sie journalistisch-redaktionelle Inhalte veröffentlichen, z. B. Beiträge; sonst Überschrift und Text dieses Abschnitts löschen]]</p>"
+            }
+          }
+        },
+        {
+          "type": "heading",
+          "id": "dispute-heading",
+          "data": {
+            "text": {
+              "de": "Verbraucherstreitbeilegung"
+            },
+            "level": 2
+          }
+        },
+        {
+          "type": "text",
+          "id": "dispute",
+          "data": {
+            "text": {
+              "de": "<p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "datenschutz",
+      "slug": "datenschutz",
+      "title": "Datenschutz",
+      "legal": true,
+      "template": "privacy"
+    },
+    {
+      "key": "barrierefreiheit",
+      "slug": "barrierefreiheit",
+      "title": "Barrierefreiheit",
+      "template": "accessibility"
+    }
+  ],
+  "menus": {
+    "MAIN": [
+      {
+        "page": "start",
+        "label": "Start"
+      },
+      {
+        "page": "sortiment",
+        "label": "Sortiment"
+      },
+      {
+        "page": "ueber-uns",
+        "label": "Über uns"
+      },
+      {
+        "page": "kontakt",
+        "label": "Kontakt & Termin"
+      }
+    ],
+    "FOOTER": [
+      {
+        "page": "impressum",
+        "label": "Impressum"
+      },
+      {
+        "page": "datenschutz",
+        "label": "Datenschutz"
+      },
+      {
+        "page": "barrierefreiheit",
+        "label": "Barrierefreiheit"
+      }
+    ]
+  },
+  "footer": {
+    "blocks": [
+      {
+        "id": "footer-1",
+        "type": "footer-text",
+        "data": {
+          "text": {
+            "de": "Ausgesuchte Stücke und persönliche Beratung in [[Ort]]."
+          }
+        },
+        "options": {
+          "showName": true
+        }
+      },
+      {
+        "id": "footer-2",
+        "type": "footer-contact",
+        "data": {},
+        "options": {}
+      },
+      {
+        "id": "footer-3",
+        "type": "footer-hours",
+        "data": {},
+        "options": {}
+      },
+      {
+        "id": "footer-4",
+        "type": "footer-links",
+        "data": {
+          "links": [
+            {
+              "label": {
+                "de": "Impressum"
+              },
+              "link": "$page:impressum"
+            },
+            {
+              "label": {
+                "de": "Datenschutz"
+              },
+              "link": "$page:datenschutz"
+            },
+            {
+              "label": {
+                "de": "Barrierefreiheit"
+              },
+              "link": "$page:barrierefreiheit"
+            }
+          ]
+        },
+        "options": {
+          "span": "row"
+        }
+      }
+    ],
+    "legal": {
+      "imprint": "$page:impressum",
+      "privacy": "$page:datenschutz",
+      "statement": "$page:barrierefreiheit"
+    },
+    "columns": 3,
+    "tone": "black"
+  }
+}

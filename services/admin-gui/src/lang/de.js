@@ -176,6 +176,7 @@ export default {
             handwerk: { name: 'Handwerksbetrieb', description: 'Leistungen, Ablauf, Referenzen und Angebotsanfrage — für Elektro, Maler, Schreiner, Sanitär …', example: 'Elektro Schneider GmbH' },
             verein:   { name: 'Verein', description: 'Angebote, Vorstand und Mitgliedsantrag — für Sport-, Kultur- und Fördervereine.', example: 'SV Grün-Weiß 1920 e. V.' },
             cafe:     { name: 'Café oder Laden', description: 'Öffnungszeiten, Speisekarte und Reservierung — für Café, Bäckerei oder Hofladen.', example: 'Café Kornblume' },
+            laden:    { name: 'Geschäft oder Boutique', description: 'Sortiment, Beratung mit Termin und Öffnungszeiten — für Mode, Brautmoden, Blumen, Geschenke oder Schmuck.', example: 'Atelier Rosmarin' },
         },
     },
     richText: {
