@@ -2,7 +2,7 @@
 
 # Entities — Overview
 
-As of 2026-12-16, source: `services/core/src/main/resources/db/migration/V1__init.sql` to `V13__registration_waitlist.sql`.
+As of 2026-12-18, source: `services/core/src/main/resources/db/migration/V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1).
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -132,7 +132,7 @@ erDiagram
         int places "per day"
         int persons_max "per registration"
         boolean days_selectable "single days choosable"
-        boolean waitlist "waiting list when full (V13)"
+        boolean waitlist "waiting list when full"
     }
     event_registration_deadline {
         UUID event_id PK, FK

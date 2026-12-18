@@ -26,6 +26,10 @@ Eine Schule darf nie vor der Wahl stehen „Update mit Risiko“ oder „alte Ve
 - Ab Version 0.1 wird `V1__init.sql` nie mehr geändert; jede Änderung an der Datenbank ist eine neue Datei
   (`V2__…`, `V3__…`)
 
+**Zusammengefasst (18.12.2026):** Vor Version 0.1 wurden V1 bis V13 zu einer V1 zusammengefasst (gleiche Tabellen, mit
+`pg_dump` verglichen). Bestehende Datenbanken behalten alles: `docker.sh up`/`update` schreiben nur Flyways Liste um
+(`merge_migrations`, nur bei genau V13), der Rückweg bringt mit der Sicherung die alte Liste zurück.
+
 ### 2. Ein sicherer Update-Ablauf
 
 `scripts/docker.sh update` (und später automatisch) macht immer dasselbe:

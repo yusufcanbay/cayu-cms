@@ -23,7 +23,7 @@ public class Form extends UuidEntity implements WebhookFields {
     @Column(length = 100, nullable = false)
     private String name;
 
-    // null: no address yet, or the answers go to an endpoint only (V3) — a page with such a form needs one of both to go online
+    // null: no address yet, or the answers go to an endpoint only (an agreed exception, V1__init.sql) — a page with such a form needs one of both to go online
     @Column(name = "recipient_email", length = 254)
     private String recipientEmail;
 

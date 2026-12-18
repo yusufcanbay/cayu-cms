@@ -248,6 +248,33 @@ fetch_core_image() {
     echo "Fertiges Image geladen (${CAYU_REVISION:0:8}) — nichts zu bauen."
 }
 
+# Before version 0.1 the steps V1 to V13 of the database became one V1 (services/core/src/main/resources/db/migration). A database that ran them
+# keeps its tables — they are the same — only Flyway's list of steps is told: V1 with the checksum of the new file, V2 to V13 gone. Without this
+# Flyway would stop core ("checksum mismatch"). Only a database at exactly V13 (older ones would lack tables): else update to 9266e2f1 first.
+# Can go once every installation ran it.
+MERGED_V1_CHECKSUM=1928389053
+# the last step before the merge
+MERGED_LAST_VERSION=13
+merge_migrations() {
+    local newest
+    "${COMPOSE[@]}" up -d --wait db > /dev/null
+    newest=$("${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -Atc \
+        "SELECT coalesce(max(version::int), 0) FROM flyway_schema_history WHERE success" 2> /dev/null || echo 0)
+    # a new database (no list yet) or already merged
+    if [ "$newest" -le 1 ]; then
+        return 0
+    fi
+    if [ "$newest" -ne "$MERGED_LAST_VERSION" ]; then
+        echo "Die Datenbank steht auf Schritt V$newest — erst auf 9266e2f1 aktualisieren (V$MERGED_LAST_VERSION), dann auf diese Version." >&2
+        return 1
+    fi
+    "${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -v ON_ERROR_STOP=1 -q <<< "BEGIN;
+DELETE FROM flyway_schema_history WHERE version::int > 1;
+UPDATE flyway_schema_history SET checksum = $MERGED_V1_CHECKSUM, description = 'init' WHERE version = '1';
+COMMIT;"
+    echo "Datenbank-Schritte V1 bis V$MERGED_LAST_VERSION zu V1 zusammengefasst (Tabellen unverändert)."
+}
+
 # The commit the running core was built from ("" if none runs or it is from before the label): differs from git after an update
 # broken off between git merge and the build (power off, SSH gone) — the code is new then, the image still the old one
 running_revision() {
@@ -397,6 +424,7 @@ case "${1:-up}" in
         # admin-gui and core are built inside Docker (docker/Dockerfile)
         before=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         # a build that fails must say so — else the old version keeps running and this said "läuft" all the same
+        merge_migrations || exit 1
         build=(--build)
         fetch_core_image && build=(--no-build)
         if ! "${COMPOSE[@]}" up -d "${build[@]}"; then
@@ -495,7 +523,8 @@ case "${1:-up}" in
         fi
         # anew from now: the lock counts 30 minutes from its start, a slow build on a small server must not end it before the switch
         lock_admin
-        if "${COMPOSE[@]}" up -d --no-build && "${COMPOSE[@]}" restart caddy >/dev/null && wait_core_ready; then
+        # the way back (restore_data) brings Flyway's list of before back with the backup
+        if merge_migrations && "${COMPOSE[@]}" up -d --no-build && "${COMPOSE[@]}" restart caddy >/dev/null && wait_core_ready; then
             unlock_admin
             trap - EXIT
             docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null

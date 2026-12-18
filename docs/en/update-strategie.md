@@ -28,6 +28,10 @@ A school must never face the choice between "update with risk" and "old version 
 - From version 0.1 on, `V1__init.sql` is never changed again; every change to the database is a new file
   (`V2__…`, `V3__…`)
 
+**Merged (2026-12-18):** Before version 0.1, V1 to V13 were merged into one V1 (same tables, compared with `pg_dump`).
+Existing databases keep everything: `docker.sh up`/`update` only rewrite Flyway's list (`merge_migrations`, only at exactly
+V13), the way back restores the old list with the backup.
+
 ### 2. A safe update process
 
 `scripts/docker.sh update` (and later automatically) always does the same:
